@@ -82,6 +82,30 @@ services:
       # Pokusy o založení účtu se po dvou dnech mažou (limity vstupu,
       # konzilium vstup návštěvníka, ZAVER bod 7 a 8).
       Vstup__Uklid: "true"
+      # Zaznamenané trasy se drží stejně dlouho jako kontakty a do 22. 11. 2026
+      # se nemazaly vůbec, přestože `Trasa` to má v popisu od začátku. Mez je
+      # konec následující sezóny: podklad k protestu má přežít do dalšího
+      # ročníku.
+      Trasy__Uklid: "true"
+      # Cesta, kterou se u poskytovatele ruší účet. <b>Tvar cesty je jeho
+      # věc, ne naše</b> — proto je tady a ne v kódu, stejně jako autorita
+      # a publikum; aplikace se tím pořád nedozví, kdo za přihlášením stojí.
+      # `{subjekt}` se nahradí `sub` z tokenu toho člověka.
+      #
+      # <b>Ruší se tokenem uživatele, ne servisním účtem</b> (Filip,
+      # 22. 11. 2026): poskytovatel umí smazání sebe sama, takže na serveru
+      # nemusí ležet tajemství, kterým by se po úniku dal smazat kdokoliv
+      # včetně správce. Cenou je rozsah navíc v `IDENTITA_SCOPE` u webu —
+      # bez něj token na API poskytovatele nedosáhne.
+      #
+      # Prázdná hodnota funkci vypíná: smazání naší strany proběhne a účtenka
+      # přizná, že přihlášení u poskytovatele trvá.
+      #
+      # <b>Zatím vypnuté</b> (10. 12. 2026): nikdo neověřil, že členové
+      # organizace mají oprávnění `user.self.delete`. Zapíná se dvěma řádky
+      # v témže commitu — tady `"/v2/users/{subjekt}"` a u webu
+      # `IDENTITA_SCOPE` s rozsahem `urn:zitadel:iam:org:project:id:zitadel:aud`.
+      Identita__ZruseniUctu: ""
       # Regata, u které se zapomnělo na konec dne, se po dvou dnech zavře
       # sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje, a regatu, ve které
       # se nic nejelo, nechá stát.
@@ -235,6 +259,14 @@ services:
       # poskytovatele: heslo, e-mail, druhý faktor. Adresa je tady, a ne
       # v kódu, aby výměna poskytovatele neznamenala změnu webu.
       IDENTITA_UCET_URL: "https://ucty.${PLATFORM_DOMAIN:?}/ui/console/users/me"
+      # O co se žádá při přihlášení. Bez hodnoty web žádá `openid profile
+      # email offline_access` (web/lib/oidc.ts). Samoobslužné zrušení účtu
+      # u poskytovatele chce navíc jeho API v publiku tokenu — publikum se
+      # dodatečně rozšířit nedá. <b>Zatím vypnuté</b> spolu
+      # s `Identita__ZruseniUctu` u API (10. 12. 2026, čeká se na ověření
+      # oprávnění `user.self.delete`); zapne se hodnotou
+      # "openid profile email offline_access urn:zitadel:iam:org:project:id:zitadel:aud".
+      IDENTITA_SCOPE: ""
       # Adresa pro žádosti o osobní údaje (výpis, oprava, výmaz). Ukáže se
       # na stránce /osobni-udaje. Prázdná znamená, že stránka o adrese mlčí
       # a pošle čtenáře za pořadatelem regaty — mlčet je lepší než napsat
