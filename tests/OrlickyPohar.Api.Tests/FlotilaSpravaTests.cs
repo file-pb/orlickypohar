@@ -373,6 +373,81 @@ public class FlotilaSpravaTests(PostgresFixture fixture)
         Assert.Contains("UUID", await r.Content.ReadAsStringAsync());
     }
 
+    // --- Čtení publikací pro CI ---------------------------------------------
+
+    /// <summary>
+    /// CI z odpovědi hledá nejnovější commit, který do kanálu kdy publikovalo,
+    /// a pozná podle něj ruční návrat. Cizí kanál, platforma nebo otisk by mu
+    /// podstrčily commit, který sem nikdy nešel.
+    /// </summary>
+    [Fact]
+    public async Task Publikace_v_kanalu_vrati_jen_tu_kombinaci_od_posledniho_zapisu()
+    {
+        var otisk = $"otisk-{Znacka()}";
+        const string commitA = "69e42c7569e42c7569e42c7569e42c7569e42c75";
+        const string commitB = "a1ea0945a1ea0945a1ea0945a1ea0945a1ea0945";
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        // Ruční návrat na A: nová aktualizace se starým commitem.
+        var znovuA = Guid.NewGuid();
+        using var c = SVydanim();
+
+        foreach (var (id, commit) in new[] { (a, commitA), (b, commitB), (znovuA, commitA) })
+            (await c.PostAsJsonAsync("/appka/publikace",
+                new ZapisPublikaceAppky("android", "preview", otisk, id.ToString(), commit))).EnsureSuccessStatusCode();
+        foreach (var jinde in new[]
+                 {
+                     new ZapisPublikaceAppky("android", "production", otisk, Guid.NewGuid().ToString(), commitB),
+                     new ZapisPublikaceAppky("ios", "preview", otisk, Guid.NewGuid().ToString(), commitB),
+                     new ZapisPublikaceAppky("android", "preview", otisk + "-jiny", Guid.NewGuid().ToString(), commitB),
+                 })
+            (await c.PostAsJsonAsync("/appka/publikace", jinde)).EnsureSuccessStatusCode();
+
+        var r = await c.GetAsync($"/appka/publikace?kanal=preview&platforma=android&otisk={otisk}");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var seznam = (await r.Content.ReadFromJsonAsync<List<PublikaceVKanaluDto>>(Json))!;
+        Assert.Equal([znovuA, b, a], seznam.Select(p => p.Aktualizace));
+        Assert.Equal([commitA, commitB, commitA], seznam.Select(p => p.Commit));
+
+        // Kombinace, do které nic nešlo, je prázdný seznam, ne chyba: CI pak
+        // rozhoduje jako dřív.
+        var nic = await c.GetAsync($"/appka/publikace?kanal=preview&platforma=android&otisk=nikdy-{Znacka()}");
+        Assert.Equal(HttpStatusCode.OK, nic.StatusCode);
+        Assert.Empty((await nic.Content.ReadFromJsonAsync<List<PublikaceVKanaluDto>>(Json))!);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("spatny")]
+    // Importní ani satelitní token na čtení publikací nestačí.
+    [InlineData(PostgresFixture.Token)]
+    [InlineData(PostgresFixture.LandsatToken)]
+    public async Task Publikace_v_kanalu_bez_spravneho_tokenu_neprecte(string? token)
+    {
+        using var c = fixture.CreateClient();
+        if (token is not null) c.DefaultRequestHeaders.Add(VydaniAppkyEndpoints.Hlavicka, token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await c.GetAsync("/appka/publikace?kanal=preview&platforma=android&otisk=otisk")).StatusCode);
+        // Token dřív než tvar: bez něj se neprozradí, co by na dotazu vadilo.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync("/appka/publikace")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("kanal=preview&platforma=windows&otisk=otisk", "android ani ios")]
+    [InlineData("platforma=android&otisk=otisk", "Kanál")]
+    [InlineData("kanal=preview&platforma=android", "Otisk")]
+    public async Task Spatny_dotaz_na_publikace_vrati_duvod(string dotaz, string duvod)
+    {
+        using var c = SVydanim();
+        var r = await c.GetAsync($"/appka/publikace?{dotaz}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var chyba = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString();
+        Assert.Contains(duvod, chyba);
+    }
+
     // --- Přehled -----------------------------------------------------------
 
     [Theory]

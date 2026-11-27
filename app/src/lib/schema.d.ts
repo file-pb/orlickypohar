@@ -534,7 +534,48 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Publikace appky do jednoho kanálu pro platformu a otisk, pro CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis. Nejvýš 200 posledních, od posledního zápisu. CI z nich bere nejnovější commit, který do kanálu kdy publikovalo — podle historie gitu, ne podle času zápisu — a pozná tak ruční návrat kanálu na starší aktualizaci.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kanal?: string;
+                    platforma?: string;
+                    otisk?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublikaceVKanaluDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /**
          * Zápis publikované aktualizace appky z CI
@@ -9233,6 +9274,13 @@ export interface components {
         };
         PublikaceSerieVstup: {
             publikovano: boolean;
+        };
+        PublikaceVKanaluDto: {
+            /** Format: uuid */
+            aktualizace: string;
+            commit: null | string;
+            /** Format: date-time */
+            publikovanoV: string;
         };
         PublikaceVstup: {
             publikovano: boolean;

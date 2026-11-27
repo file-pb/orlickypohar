@@ -639,21 +639,34 @@ Teď platí:
 2. **Nikdy do minulosti.** Publikuje jen špice mainu a nikdy commit, který
    je předkem už publikovaného. Ruční `eas update:roll-back-to-embedded`
    automatika přebije teprve změnou v `app/`, která přišla po návratu.
+   **Stejně ruční návrat na starší aktualizaci** (`eas update:rollback`,
+   `republish`, `delete`): ty vrátí do kanálu předchozí skupinu i se
+   starým commitem A, zatímco CI naposledy publikovalo B. Rozhodnutí proto
+   čte z API, co sem CI kdy publikovalo (`GET /appka/publikace`, token
+   `APPKA_TOKEN`), bere nejnovější commit podle historie gitu, ne podle
+   času zápisu, a je-li B potomkem vydávaného A, publikuje jen opravu vpřed
+   — změnu `app/` od B. Do souhrnu běhu napíše „kanál je ručně vrácený na
+   A; čeká se na opravu v app/". Nečitelné API rozhodnutí zastaví.
 3. **O kompatibilitě rozhoduje `/verze`.** Úloha počká na testy (`appka`,
    `integrace`, `otisk`) a na konec nasazení, ale na jeho barvě nevisí:
    publikuje, jen když API běží tenhle commit nebo novější. Nečitelná verze
    publikaci zastaví.
 4. **Ověřuje se jako telefon.** Server aktualizací musí po publikaci vrátit
    právě publikované ID; teprve pak se publikace zapíše do API
-   (`POST /appka/publikace`) s commitem a otiskem.
+   (`POST /appka/publikace`) s commitem a otiskem. A **každý běh pošle do
+   API znovu všechno, co kanály pro dnešní otisk vydávají** (krok
+   *Dorovnat zápis do API*, zápis je idempotentní): selže-li zápis po
+   publikaci, doplní ho další běh. Dřív zapisoval jen běh, který sám
+   publikoval, a ten další skončil zeleně nad publikací, o které API neví.
 5. **Dorovnání bez pushe.** Plánovaný běh každých šest hodin pustí jen tuhle
    úlohu nad špicí mainu: když vydání toho commitu neprošlo a testy ano,
    zkusí to znovu. Má vlastní skupinu souběhu — ve společné by jako novější
    čekající běh zrušil čekající push i s nasazením.
 
 Selhání kteréhokoliv kroku je chyba, i chybějící `EXPO_TOKEN`. Rozhodnutí
-se dá vyzkoušet bez sítě s podvrženým stavem kanálu:
-`cd app && scripts/publikovat.sh rozhodni <commit> commit:<publikovaný>`.
+se dá vyzkoušet bez sítě s podvrženým stavem kanálu a záznamy z API:
+`cd app && scripts/publikovat.sh rozhodni <commit> commit:<publikovaný>
+zapsano:<sha>,<sha>`.
 
 ## Testy
 

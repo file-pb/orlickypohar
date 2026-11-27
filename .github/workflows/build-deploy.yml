@@ -1196,7 +1196,8 @@ jobs:
               echo "### Aktualizace appky se nedá vydat"
               echo ""
               echo "V secrets repozitáře chybí $chybi. Bez \`EXPO_TOKEN\` nejde zjistit"
-              echo "ani publikovat nic, bez \`APPKA_TOKEN\` se publikace nezapíše do API."
+              echo "ani publikovat nic, bez \`APPKA_TOKEN\` se z API nedá přečíst ani do něj"
+              echo "zapsat, co CI do kanálů publikovalo."
               echo ""
               echo "**Co s tím:** token Expa se vyrobí na <https://expo.dev/settings/access-tokens>,"
               echo "\`APPKA_TOKEN\` je totéž tajemství, které API čte z \`/run/secrets/Appka__Token\`."
@@ -1209,12 +1210,17 @@ jobs:
       # Ne přes `| tee`: tee by svým nulovým kódem schoval selhání, a skript
       # schválně rozlišuje `nevim` od `ne`. Nejistota je chyba (fail-closed):
       # radši žádná publikace než publikace podle stavu, který nikdo nezná.
+      #
+      # `APPKA_TOKEN` už i tady: rozhodnutí čte z API, co sem CI kdy
+      # publikovalo (`GET /appka/publikace`), a podle toho pozná ruční
+      # návrat kanálu na starší aktualizaci (`publikovat.sh`).
       - name: Je co publikovat?
         id: rozhodnuti
         if: ${{ steps.brana.outputs.pokracovat == 'ano' }}
         working-directory: app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
           COMMIT: ${{ github.sha }}
         run: |
           if ! vystup=$(scripts/publikovat.sh "$COMMIT"); then
@@ -1224,6 +1230,60 @@ jobs:
           fi
           printf '%s\n' "$vystup"
           printf '%s\n' "$vystup" >> "$GITHUB_OUTPUT"
+
+      # <b>Dorovnání zápisu do API při každém běhu</b> (27. 11. 2026, po
+      # nezávislé kontrole). Zápis dřív dělal jen běh, který sám publikoval.
+      # Selhal-li po publikaci zápis (401, 404, 503, 5xx po pokusech), nebo
+      # ověření, záznam už nevznikl nikdy: další běh i dorovnání cronem
+      # viděly „kanál vydává HEAD", rozhodly „ne" a úlohu přebarvily na
+      # zelenou nad publikací, o které API neví. Teď se pošle všechno, co
+      # kanály pro dnešní otisk vydávají a co prošlo kontrolou proti EAS
+      # (`dorovnat` z rozhodnutí). Zápis je idempotentní, už zapsané se jen
+      # potvrdí a čas prvního zápisu zůstane.
+      #
+      # Běží i po selhání rozhodnutí v jiné kombinaci — co se zjistit
+      # podařilo, se zapíše. A **před** publikací: přehled flotily bere jako
+      # nejnovější poslední zápis, takže nová publikace musí přijít po tom,
+      # co kanál vydával dosud. Když dorovnání selže, publikace se přeskočí
+      # (kroky publikace nemají `always()`, čekají na zelené předchozí):
+      # API, které nejde zapsat, by se o ní nedozvědělo.
+      - name: Dorovnat zápis do API
+        id: dorovnani
+        if: ${{ !cancelled() && steps.brana.outputs.pokracovat == 'ano' && steps.rozhodnuti.outputs.dorovnat != '' }}
+        env:
+          DOROVNAT: ${{ steps.rozhodnuti.outputs.dorovnat }}
+          OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
+          OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
+          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
+        run: |
+          set -uo pipefail
+          chyba=0
+          dorovnano=""
+          doplneno=""
+          for ctverice in $DOROVNAT; do
+            kanal=${ctverice%%:*}
+            zbytek=${ctverice#*:}
+            p=${zbytek%%:*}
+            zbytek=${zbytek#*:}
+            id=${zbytek%%:*}
+            commit=${zbytek#*:}
+            if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
+            if vystup=$(app/scripts/zapis-publikace.sh "$kanal" "$p" "$otisk" "$id" "$commit"); then
+              dorovnano="${dorovnano:+$dorovnano }$kanal:$p:$id"
+              if [ "$(printf '%s\n' "$vystup" | sed -n 's/^NOVE=//p')" = ano ]; then
+                echo "$kanal/$p: záznam o $id v API chyběl, doplněn."
+                doplneno="${doplneno:+$doplneno }$kanal:$p:$id"
+              else
+                echo "$kanal/$p: $id v API je."
+              fi
+            else
+              printf '%s\n' "$vystup"
+              chyba=1
+            fi
+          done
+          echo "dorovnano=$dorovnano" >> "$GITHUB_OUTPUT"
+          echo "doplneno=$doplneno" >> "$GITHUB_OUTPUT"
+          exit "$chyba"
 
       # <b>Kompatibilitu s API rozhoduje `/verze`, ne barva nasazení.</b> Appka
       # mluví s API a JavaScript, který čeká na endpoint, jenž ještě není
@@ -1485,7 +1545,9 @@ jobs:
       # aktualizace, které běží, a tady se k ID zapíše commit a otisk.
       # Zapisuje se jen ověřené: publikace, kterou telefon nedostane, by
       # v API lhala. Opakuje se jen při výpadku spojení a 5xx; 401 nebo
-      # 404 se opakováním nespraví.
+      # 404 se opakováním nespraví (`app/scripts/zapis-publikace.sh`,
+      # tentýž skript jako dorovnání). Když zápis selže, úloha je červená
+      # a záznam doplní dorovnání příštího běhu.
       - name: Zapsat publikaci do API
         id: zapis
         if: ${{ always() && steps.overeni.outputs.overeno != '' }}
@@ -1499,43 +1561,31 @@ jobs:
           set -uo pipefail
           chyba=0
           zapsano=""
-          odpoved=$(mktemp)
           for trojice in $OVERENO; do
             kanal=${trojice%%:*}
             zbytek=${trojice#*:}
             p=${zbytek%%:*}
             id=${zbytek#*:}
             if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
-            telo=$(python3 -c 'import json, sys; k = ("platforma", "kanal", "otisk", "aktualizace", "commit"); print(json.dumps(dict(zip(k, sys.argv[1:]))))' \
-              "$p" "$kanal" "$otisk" "$id" "$COMMIT")
-            kod=000
-            for pokus in 1 2 3; do
-              kod=$(curl -sS -o "$odpoved" -w '%{http_code}' --max-time 30 \
-                -X POST "$API_URL/appka/publikace" \
-                -H 'content-type: application/json' \
-                -H "X-Vydani-Token: $APPKA_TOKEN" \
-                --data "$telo") || kod=000
-              case "$kod" in
-                000 | 5??) sleep $((pokus * 10)) ;;
-                *) break ;;
-              esac
-            done
-            echo "$kanal/$p: API odpovědělo $kod: $(head -c 300 "$odpoved")"
-            if [ "$kod" = "200" ]; then
+            if vystup=$(app/scripts/zapis-publikace.sh "$kanal" "$p" "$otisk" "$id" "$COMMIT"); then
               zapsano="${zapsano:+$zapsano }$trojice"
             else
-              # 503 = na serveru chybí tajemství; 401 = nesedí s GitHubem.
-              echo "::error::$kanal/$p: zápis publikace do API se nepovedl (HTTP $kod)."
+              printf '%s\n' "$vystup"
               chyba=1
             fi
           done
           echo "zapsano=$zapsano" >> "$GITHUB_OUTPUT"
           exit "$chyba"
 
+      # Sloupec „dosavadní v API" říká, jestli API ví o tom, co kanál vydával
+      # před tímhle během: „doplněno" je zápis dřív ztracený, který teď
+      # dohnalo dorovnání; „nezapsáno" znamená, že dorovnání selhalo.
       - name: Co z toho vyšlo
         if: ${{ always() && steps.brana.outputs.pokracovat == 'ano' }}
         env:
           ROZHODNUTI: ${{ toJSON(steps.rozhodnuti.outputs) }}
+          DOROVNANO: ${{ steps.dorovnani.outputs.dorovnano }}
+          DOPLNENO: ${{ steps.dorovnani.outputs.doplneno }}
           PUBLIKOVANO: ${{ steps.publikace.outputs.publikovano }}
           OVERENO: ${{ steps.overeni.outputs.overeno }}
           ZAPSANO: ${{ steps.zapis.outputs.zapsano }}
@@ -1546,14 +1596,27 @@ jobs:
           r = json.loads(os.environ.get("ROZHODNUTI") or "{}")
           if not r:
               raise SystemExit
-          vyslo = {}
-          for t in os.environ.get("PUBLIKOVANO", "").split():
-              kanal, platforma, uid = t.split(":", 2)
-              vyslo[(kanal, platforma)] = [f"`{uid}`"]
-          for klic, slovo in (("OVERENO", "ověřeno"), ("ZAPSANO", "zapsáno do API")):
+
+
+          def trojice(klic):
               for t in os.environ.get(klic, "").split():
-                  kanal, platforma, _ = t.split(":", 2)
-                  vyslo.setdefault((kanal, platforma), []).append(slovo)
+                  kanal, platforma, uid = t.split(":", 2)
+                  yield (kanal, platforma), uid
+
+
+          vyslo = {}
+          for kp, uid in trojice("PUBLIKOVANO"):
+              vyslo[kp] = [f"`{uid}`"]
+          for klic, slovo in (("OVERENO", "ověřeno"), ("ZAPSANO", "zapsáno do API")):
+              for kp, _ in trojice(klic):
+                  vyslo.setdefault(kp, []).append(slovo)
+          v_api = {kp: "ano" for kp, _ in trojice("DOROVNANO")}
+          v_api.update({kp: "**doplněno**" for kp, _ in trojice("DOPLNENO")})
+          ceka = {tuple(c.split(":")[:2]) for c in r.get("dorovnat", "").split()}
+
+          kombinace = [(k, p) for k in ("preview", "production") for p in ("android", "ios")
+                       if f"publikovat_{k}_{p}" in r]
+          vraceno = [(k, p) for k, p in kombinace if r.get(f"rucni_navrat_{k}_{p}") == "ano"]
 
           pub = r.get("publikovat")
           print("### Aktualizace appky po síti")
@@ -1561,20 +1624,23 @@ jobs:
           if pub == "ano":
               print("Publikovalo se, kde to rozhodnutí vybralo; otisk android "
                     f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
-          elif pub == "ne":
+          elif pub == "ne" and not vraceno:
               print("Nic k publikaci: telefony už mají, co je v `app/`.")
+          elif pub == "ne":
+              print("Nic k publikaci.")
           else:
               print("**Stav kanálů se nepodařilo zjistit, nepublikovalo se nic** (fail-closed).")
           print()
-          print("| kanál | platforma | rozhodnutí | proč | vyšlo |")
-          print("|---|---|---|---|---|")
-          for kanal in ("preview", "production"):
-              for platforma in ("android", "ios"):
-                  k = f"{kanal}_{platforma}"
-                  if f"publikovat_{k}" not in r:
-                      continue
-                  print(f"| {kanal} | {platforma} | {r.get('publikovat_' + k)} | {r.get('duvod_' + k, '')} "
-                        f"| {', '.join(vyslo.get((kanal, platforma), [])) or '–'} |")
+          for k, p in vraceno:
+              print(f"- **{k}/{p}: {r.get(f'duvod_{k}_{p}', '')}**")
+          if vraceno:
+              print()
+          print("| kanál | platforma | rozhodnutí | proč | vyšlo | dosavadní v API |")
+          print("|---|---|---|---|---|---|")
+          for k, p in kombinace:
+              api = v_api.get((k, p)) or ("**nezapsáno**" if (k, p) in ceka else "–")
+              print(f"| {k} | {p} | {r.get(f'publikovat_{k}_{p}')} | {r.get(f'duvod_{k}_{p}', '')} "
+                    f"| {', '.join(vyslo.get((k, p), [])) or '–'} | {api} |")
           PY
 
   # <b>Nativní změna si řekne o nový balíček sama.</b> Aktualizace po síti

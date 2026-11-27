@@ -177,6 +177,12 @@ public class OpenApiTests(PostgresFixture fixture)
         foreach (var pole in new[] { "platforma", "kanal", "otisk", "aktualizace", "commit" })
             Assert.True(zapis.TryGetProperty(pole, out _), $"ZapisPublikaceAppky nemá „{pole}“.");
 
+        // Čtení pro CI: `app/scripts/publikovat.sh` z něj bere commit.
+        Assert.True(dokument.RootElement.GetProperty("paths").GetProperty("/appka/publikace").TryGetProperty("get", out _));
+        var vKanalu = schemata.GetProperty("PublikaceVKanaluDto").GetProperty("properties");
+        foreach (var pole in new[] { "aktualizace", "commit", "publikovanoV" })
+            Assert.True(vKanalu.TryGetProperty(pole, out _), $"PublikaceVKanaluDto nemá „{pole}“.");
+
         // Profil: balíček a stav u napojeného telefonu.
         var klic = schemata.GetProperty("KlicUctuDto").GetProperty("properties");
         Assert.True(klic.TryGetProperty("cisloBalicku", out _));

@@ -406,6 +406,57 @@
             }
         },
         "/appka/publikace": {
+            "get": {
+                "tags": [
+                    "Appka"
+                ],
+                "summary": "Publikace appky do jednoho kan\u00e1lu pro platformu a otisk, pro CI",
+                "description": "Chr\u00e1n\u011bno tokenem v hlavi\u010dce X-Vydani-Token, stejn\u00fdm jako z\u00e1pis. Nejv\u00fd\u0161 200 posledn\u00edch, od posledn\u00edho z\u00e1pisu. CI z nich bere nejnov\u011bj\u0161\u00ed commit, kter\u00fd do kan\u00e1lu kdy publikovalo \u2014 podle historie gitu, ne podle \u010dasu z\u00e1pisu \u2014 a pozn\u00e1 tak ru\u010dn\u00ed n\u00e1vrat kan\u00e1lu na star\u0161\u00ed aktualizaci.",
+                "parameters": [
+                    {
+                        "name": "kanal",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "platforma",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "otisk",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublikaceVKanaluDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            },
             "post": {
                 "tags": [
                     "Appka"
@@ -13051,6 +13102,30 @@
                 "properties": {
                     "publikovano": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "PublikaceVKanaluDto": {
+                "required": [
+                    "aktualizace",
+                    "commit",
+                    "publikovanoV"
+                ],
+                "type": "object",
+                "properties": {
+                    "aktualizace": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "commit": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "publikovanoV": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             },
