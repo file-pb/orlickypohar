@@ -7,9 +7,9 @@
 # čeká jen jeden běh a novější ten čekající zruší), pak nevyšel nikdy: další
 # push sáhl jinam a jeho diff byl prázdný. Tady se proto ptá, co telefon
 # v kanálu doopravdy dostane (`manifest.sh`), a z jakého commitu to je
-# (`eas update:view`). Publikuje se, když se app/ od toho commitu změnila,
-# nebo když pro dnešní otisk v kanálu nic neleží. Ať se běhy ruší, jak
-# chtějí, první, který doběhne, rozdíl uvidí.
+# (`eas update:view`). Publikuje se, když se od toho commitu změnily vstupy
+# bundlu (`VSTUPY_BUNDLU` níž), nebo když pro dnešní otisk v kanálu nic
+# neleží. Ať se běhy ruší, jak chtějí, první, který doběhne, rozdíl uvidí.
 #
 # <b>Nikdy do minulosti.</b> Commit, který je předkem už publikovaného, se
 # nepublikuje (`git merge-base --is-ancestor`): pozdě doběhlý starší běh by
@@ -18,20 +18,20 @@
 # <b>Ruční návrat se nepřebíjí naslepo.</b> Po `eas update:roll-back-to-embedded`
 # vrací kanál telefony na vestavěný bundle — to dělá člověk, když je venku
 # vadná verze. Takový zápis nemá commit, takže se publikuje jen tehdy, když
-# po návratu přišla do app/ nová změna (oprava). Commit docs by jinak vadnou
-# verzi poslal zpátky.
+# se po návratu změnily vstupy bundlu (oprava). Commit docs nebo skriptu by
+# jinak vadnou verzi poslal zpátky.
 #
 # <b>Ani návrat na starší aktualizaci</b> (27. 11. 2026, po nezávislé
 # kontrole). `eas update:rollback --group <vadná>`, `republish` i `delete`
 # vrátí do kanálu předchozí skupinu i s jejím starým `gitCommitHash`
 # (eas-cli 27.11.0, build/update/republish.js:111). Kanál pak vydává A,
-# zatímco CI naposledy publikovalo B, potomka A — a pravidlo „app/ se od
-# vydávaného commitu změnila" by nejbližším pushem, klidně jen do docs,
-# poslalo telefonům vadné B zpátky. Rozhoduje se proto i proti
+# zatímco CI naposledy publikovalo B, potomka A — a pravidlo „vstupy bundlu
+# se od vydávaného commitu změnily" by nejbližším pushem, klidně jen do
+# docs, poslalo telefonům vadné B zpátky. Rozhoduje se proto i proti
 # nejnovějšímu commitu, který CI do kanálu kdy publikovalo; zná ho API
 # (`GET /appka/publikace`). Je-li potomkem vydávaného, jde o ruční návrat
-# a publikuje se jen oprava vpřed — změna app/ od toho commitu. Stejně,
-# když pro otisk v kanálu nic neleží, přestože sem CI publikovalo
+# a publikuje se jen oprava vpřed — změna vstupů bundlu od toho commitu.
+# Stejně, když pro otisk v kanálu nic neleží, přestože sem CI publikovalo
 # (smazaná skupina). Bez záznamu v API se rozhoduje jako dřív.
 #
 # <b>Nejnovější podle historie, ne podle času zápisu.</b> Dorovnání (níž)
@@ -47,6 +47,11 @@
 # publikaci selhal, nezmizí: doplní ho další běh. Dřív zapisoval jen běh,
 # který sám publikoval, a ten další už viděl „kanál vydává HEAD" a skončil
 # zeleně nad publikací, o které API neví.
+#
+# Commit jde do dorovnání jen tehdy, když je v historii rozhodovaného —
+# jeho předek, nebo on sám. Ruční publikace z cizí větve se zapíše bez
+# commitu: po sloučení té větve by jinak vypadala jako to, co sem CI
+# publikovalo, a pravidlo o ručním návratu by počítalo od ní.
 #
 # Otisk se bere z `otisk.json`, ne z `node_modules`: shodu hlídá úloha
 # `otisk`, na které úloha `aktualizace-appky` visí, a rozhodnutí tak
@@ -67,7 +72,8 @@
 # Návratový kód 0, když je rozhodnuto (ano i ne); 1, když se rozhodnout
 # nedá — pak se nepublikuje nic (fail-closed). Nečitelné API je taky „nedá
 # se rozhodnout": bez záznamů by ochrana proti ručnímu návratu oslepla
-# a výpadek API ji nesmí obejít (stejná zásada jako u `/verze`).
+# a výpadek API ji nesmí obejít (stejná zásada jako u `/verze`). Stejně
+# změna pod app/, která není zařazená mezi vstupy bundlu ani mimo ně.
 #
 # `ROZBOR=adresář` uloží nezpracované odpovědi `eas update:view` — na
 # zjištění, jak se které pole jmenuje, bez hádání. `EAS_CLI=cesta` nahradí
@@ -89,9 +95,120 @@ PLATFORMY=(android ios)
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KOREN="$(git -C "$APP" rev-parse --show-toplevel)"
 
+# <b>Vstupy bundlu — jediné, co o publikaci rozhoduje</b> (27. 11. 2026, po
+# nezávislé kontrole). Dřív stačila jakákoliv změna pod app/: skript pro CI,
+# text pro Obchod Play, zkouška, záznam otisku. Zbytečná publikace je pro
+# telefon nová verze a nový banner; po ručním návratu je to horší —
+# „oprava vpřed" by kvůli změně skriptu poslala telefonům vadnou verzi
+# zpátky. Seznam platí pro všechna tři pravidla: změna od publikovaného
+# commitu, oprava vpřed i změna po návratu na vestavěný bundle.
+#
+# Odvozeno exportem se source mapami (`npx expo export --platform android
+# --source-maps`, 27. 11. 2026): z appky samotné Metro zabalí jen `src/`
+# (96 souborů) a `assets/` (10, zvuky a ikony, na které kód odkazuje);
+# zbytek bundlu je z `node_modules`, tedy podle `package.json`
+# a `package-lock.json`. Do publikované aktualizace vstupuje i mimo Metro:
+#   app.json               konfigurace; eas update ji vkládá do manifestu
+#   eas.json               EXPO_PUBLIC_* z profilu preview — krok publikace
+#                          je exportuje a Metro je zapéká do bundlu
+#   tsconfig.json          aliasy `@/` a `@/assets/`, podle nich Metro hledá
+#   fingerprint.config.js  otisk, pod kterým se publikuje
+#   modules/               dnes jen nativní kód (ten posune otisk); JavaScript
+#                          místního modulu by se zabalil
+#   babel/metro.config.js, app.config.*, .env*   dnes nejsou; Expo je čte,
+#                          kdyby přibyly
+VSTUPY_BUNDLU=(
+  app/src app/assets app/modules
+  app/package.json app/package-lock.json
+  app/app.json app/eas.json app/tsconfig.json app/fingerprint.config.js
+  app/babel.config.js app/metro.config.js app/app.config.js app/app.config.ts 'app/.env*'
+)
+
+# <b>Mimo bundl, vědomě</b> — změna tady publikaci nespustí ani nepřebije
+# ruční návrat:
+#   scripts/ testy/ listing/  nástroje a CI, zkoušky, texty pro Obchod Play
+#   *.md .claude/             dokumentace, nastavení agentů
+#   otisk.json                záznam otisku; posun se pozná i bez něj — pro
+#                             nový otisk v kanálu nic neleží (stav nic)
+#   google-services.json      jen nativní build a zdroj otisku
+#   vydane-apk.json           co vyšlo jako APK (kontroluje úloha appka)
+#   eslint.config.js .gitignore
+#
+# <b>Co pod app/ není ani v jednom seznamu, rozhodnutí zastaví</b> (fail-closed,
+# stejně jako nečitelný stav kanálu). Nový vstup bundlu, o kterém skript
+# neví, by jinak publikaci tiše vynechal — a seznam by zastarával potichu.
+# Cesta ven je zařadit novou cestu sem nebo do VSTUPY_BUNDLU.
+MIMO_BUNDL=(
+  app/scripts app/testy app/listing 'app/*.md' app/.claude
+  app/otisk.json app/google-services.json app/vydane-apk.json
+  app/eslint.config.js app/.gitignore
+)
+NEZARAZENE=(app/)
+for cesta in "${VSTUPY_BUNDLU[@]}" "${MIMO_BUNDL[@]}"; do
+  NEZARAZENE+=(":(exclude)$cesta")
+done
+
 vypis() { # ano|ne|nevim duvod
   echo "PUBLIKOVAT=$1"
   echo "DUVOD=$2"
+}
+
+popis_nezarazenych() { # seznam cest po řádcích
+  local seznam pocet
+  seznam=$(printf '%s\n' "$1" | head -n 3 | paste -sd ',' - | sed 's/,/, /g')
+  pocet=$(printf '%s\n' "$1" | wc -l | tr -d ' ')
+  [[ "$pocet" -gt 3 ]] && seznam="$seznam a další ($pocet celkem)"
+  echo "Pod app/ se změnilo, co není zařazené mezi vstupy bundlu ani mimo ně: $seznam. Zařaď to v scripts/publikovat.sh (VSTUPY_BUNDLU, MIMO_BUNDL)."
+}
+
+# Změnily se vstupy bundlu mezi dvěma commity? 0 ano, 1 ne, 2 nedá se
+# rozhodnout — důvod je pak v CHYBA_VSTUPU (git selhal, nebo se změnila
+# nezařazená cesta).
+zmena_vstupu() { # od do
+  local nezarazene kod
+  CHYBA_VSTUPU=""
+  if ! nezarazene=$(git -C "$KOREN" diff --name-only "$1" "$2" -- "${NEZARAZENE[@]}"); then
+    CHYBA_VSTUPU="git diff selhal."
+    return 2
+  fi
+  if [[ -n "$nezarazene" ]]; then
+    CHYBA_VSTUPU=$(popis_nezarazenych "$nezarazene")
+    return 2
+  fi
+  if git -C "$KOREN" diff --quiet "$1" "$2" -- "${VSTUPY_BUNDLU[@]}"; then
+    return 1
+  else
+    kod=$?
+  fi
+  if [[ "$kod" -eq 1 ]]; then
+    return 0
+  fi
+  CHYBA_VSTUPU="git diff selhal (kód $kod)."
+  return 2
+}
+
+# Totéž pro commity v historii <commit> novější než <epocha>: návrat na
+# vestavěný bundle nemá commit, jen čas.
+zmena_vstupu_od() { # epocha commit
+  local nezarazene posledni
+  CHYBA_VSTUPU=""
+  if ! nezarazene=$(git -C "$KOREN" log --format= --name-only --since="@$1" "$2" -- "${NEZARAZENE[@]}"); then
+    CHYBA_VSTUPU="git log selhal."
+    return 2
+  fi
+  nezarazene=$(printf '%s\n' "$nezarazene" | sed '/^$/d' | sort -u)
+  if [[ -n "$nezarazene" ]]; then
+    CHYBA_VSTUPU=$(popis_nezarazenych "$nezarazene")
+    return 2
+  fi
+  if ! posledni=$(git -C "$KOREN" log -1 --format=%H --since="@$1" "$2" -- "${VSTUPY_BUNDLU[@]}"); then
+    CHYBA_VSTUPU="git log selhal."
+    return 2
+  fi
+  if [[ -n "$posledni" ]]; then
+    return 0
+  fi
+  return 1
 }
 
 # Nejnovější zapsaný commit v historii <commit>. Topologické pořadí vypíše
@@ -115,21 +232,20 @@ if zapsane:
 PY
 }
 
-# Ruční zásah do kanálu: publikuje se jen oprava vpřed, tedy změna app/ od
-# nejnovějšího commitu, který sem CI publikovalo.
+# Ruční zásah do kanálu: publikuje se jen oprava vpřed, tedy změna vstupů
+# bundlu od nejnovějšího commitu, který sem CI publikovalo.
 oprava_vpred() { # commit zapsany uvod
-  local kod
+  local kod=0
   RUCNI_NAVRAT=ano
-  if git -C "$KOREN" diff --quiet "$2" "$1" -- app/; then
-    vypis ne "$3; čeká se na opravu v app/."
-  else
-    kod=$?
-    if [[ "$kod" -ne 1 ]]; then
-      vypis nevim "git diff selhal (kód $kod)."
+  zmena_vstupu "$2" "$1" || kod=$?
+  case "$kod" in
+    0) vypis ano "$3, ale vstupy bundlu se od ${2:0:8} změnily (oprava vpřed)." ;;
+    1) vypis ne "$3; čeká se na opravu ve vstupech bundlu." ;;
+    *)
+      vypis nevim "$CHYBA_VSTUPU"
       return 1
-    fi
-    vypis ano "$3, ale app/ se od ${2:0:8} změnila (oprava vpřed)."
-  fi
+      ;;
+  esac
 }
 
 # Vedle PUBLIKOVAT a DUVOD vypíše ZAPSANY (nejnovější commit, který sem CI
@@ -223,16 +339,16 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
           fi
         fi
       fi
-      if git -C "$KOREN" diff --quiet "$publikovany" "$commit" -- app/; then
-        vypis ne "Od publikovaného commitu ${publikovany:0:8} se app/ nezměnila."
-      else
-        kod=$?
-        if [[ "$kod" -ne 1 ]]; then
-          vypis nevim "git diff selhal (kód $kod)."
+      kod=0
+      zmena_vstupu "$publikovany" "$commit" || kod=$?
+      case "$kod" in
+        0) vypis ano "Vstupy bundlu se od publikovaného commitu ${publikovany:0:8} změnily." ;;
+        1) vypis ne "Od publikovaného commitu ${publikovany:0:8} se vstupy bundlu nezměnily." ;;
+        *)
+          vypis nevim "$CHYBA_VSTUPU"
           return 1
-        fi
-        vypis ano "app/ se od publikovaného commitu ${publikovany:0:8} změnila."
-      fi
+          ;;
+      esac
       ;;
 
     bez-commitu)
@@ -263,11 +379,16 @@ PY
         vypis nevim "Čas návratu na vestavěný bundle '$cas' se nedá přečíst."
         return 1
       fi
-      if [[ -n "$(git -C "$KOREN" log -1 --format=%H --since="@$epocha" "$commit" -- app/)" ]]; then
-        vypis ano "Po návratu na vestavěný bundle ($cas) se app/ změnila."
-      else
-        vypis ne "Kanál vrací telefony na vestavěný bundle ($cas) a app/ se od té doby nezměnila; ruční návrat se nepřebíjí."
-      fi
+      kod=0
+      zmena_vstupu_od "$epocha" "$commit" || kod=$?
+      case "$kod" in
+        0) vypis ano "Po návratu na vestavěný bundle ($cas) se vstupy bundlu změnily." ;;
+        1) vypis ne "Kanál vrací telefony na vestavěný bundle ($cas) a vstupy bundlu se od té doby nezměnily; ruční návrat se nepřebíjí." ;;
+        *)
+          vypis nevim "$CHYBA_VSTUPU"
+          return 1
+          ;;
+      esac
       ;;
 
     *)
@@ -308,14 +429,32 @@ hodnota() { # klíč text
 # ve tvaru třetího argumentu `rozhodni` (zapsano:<sha>,…). Jen plné hashe:
 # CI jiné nezapisuje a krátký se v historii nedá najít jednoznačně.
 zaznamy() { # kanal platforma otisk
-  local telo kod
+  local telo kod pokus
   telo=$(mktemp)
   # Hodnoty do adresy bez kódování: kanál a platforma jsou z pevného
   # seznamu a otisk má podle API jen písmena, číslice, tečku, pomlčku
   # a podtržítko.
-  if ! kod=$(curl -sS --max-time 30 -o "$telo" -w '%{http_code}' \
-    -H "X-Vydani-Token: $APPKA_TOKEN" \
-    "$API_URL/appka/publikace?kanal=$1&platforma=$2&otisk=$3"); then
+  #
+  # <b>Opakuje se stejně jako zápis</b> (`zapis-publikace.sh`): výpadek
+  # spojení (000) a chyba serveru (5xx) až třikrát s pauzou, 4xx ne — 401
+  # ani 404 další pokus nespraví. S jediným pokusem zastavilo rozhodnutí
+  # (fail-closed) i krátké zaškobrtnutí API, které by druhý pokus přešel.
+  kod=000
+  for pokus in 1 2 3; do
+    kod=$(curl -sS --max-time 30 -o "$telo" -w '%{http_code}' \
+      -H "X-Vydani-Token: $APPKA_TOKEN" \
+      "$API_URL/appka/publikace?kanal=$1&platforma=$2&otisk=$3") || kod=000
+    case "$kod" in
+      000 | 5??)
+        echo "$1/$2: dotaz po publikacích, pokus $pokus: HTTP $kod." >&2
+        if [[ "$pokus" -lt 3 ]]; then
+          sleep $((pokus * 10))
+        fi
+        ;;
+      *) break ;;
+    esac
+  done
+  if [[ "$kod" == "000" ]]; then
     rm -f "$telo"
     echo "$1/$2: API ($API_URL) na dotaz po publikacích neodpovědělo." >&2
     return 1
@@ -462,11 +601,16 @@ print(f"commit:{c}" if c else "bez-commitu")
 
     # Co kanál vydává a prošlo kontrolou proti EAS, se zapíše do API znovu
     # — i když se o publikaci rozhodnout nepodaří: ztracený zápis se tak
-    # doplní, ať se rozhodne cokoliv.
+    # doplní, ať se rozhodne cokoliv. Commit mimo historii rozhodovaného
+    # (cizí větev, neznámý) jde jako `-`: záznam s ID aktualizace přehled
+    # flotily potřebuje, cizí commit mezi „publikovanými z CI" ne.
+    # `--is-ancestor` platí i pro commit sám (rovnost).
     case "$stav" in
       commit:*)
-        if [[ "${stav#commit:}" =~ ^[0-9a-f]{40}$ ]]; then
-          dorovnat="${dorovnat:+$dorovnat }$k:$p:$aktualni:${stav#commit:}"
+        vydany="${stav#commit:}"
+        if [[ "$vydany" =~ ^[0-9a-f]{40}$ ]]; then
+          git -C "$KOREN" merge-base --is-ancestor "$vydany" "$commit" 2>/dev/null || vydany="-"
+          dorovnat="${dorovnat:+$dorovnat }$k:$p:$aktualni:$vydany"
         fi
         ;;
       bez-commitu)

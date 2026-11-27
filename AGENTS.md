@@ -634,23 +634,35 @@ Teď platí:
 1. **Rozhoduje stav, ne diff.** `app/scripts/publikovat.sh` se zeptá
    serveru aktualizací stejně jako telefon (`app/scripts/manifest.sh`),
    z jakého commitu je to, co kanál nabízí (`eas update:view`), a publikuje,
-   když se `app/` od toho commitu změnila nebo pro dnešní otisk nic neleží.
-   Zrušený běh tak nic neztratí, první další běh rozdíl uvidí.
+   když se od toho commitu změnily **vstupy bundlu** nebo pro dnešní otisk
+   nic neleží. Zrušený běh tak nic neztratí, první další běh rozdíl uvidí.
+   Vstupy bundlu jsou `app/src`, `app/assets`, `app/modules`, `package.json`
+   s lockfilem, `app.json`, `eas.json`, `tsconfig.json`
+   a `fingerprint.config.js` (ověřeno exportem se source mapami); skripty,
+   zkoušky, texty pro Obchod Play, dokumentace ani `otisk.json` publikaci
+   nespustí. Seznam i výjimky jsou v `publikovat.sh` (`VSTUPY_BUNDLU`,
+   `MIMO_BUNDL`); změna pod `app/`, která není v žádném z nich, rozhodnutí
+   zastaví, dokud ji někdo nezařadí.
 2. **Nikdy do minulosti.** Publikuje jen špice mainu a nikdy commit, který
    je předkem už publikovaného. Ruční `eas update:roll-back-to-embedded`
-   automatika přebije teprve změnou v `app/`, která přišla po návratu.
+   automatika přebije teprve změnou vstupů bundlu, která přišla po návratu.
    **Stejně ruční návrat na starší aktualizaci** (`eas update:rollback`,
    `republish`, `delete`): ty vrátí do kanálu předchozí skupinu i se
    starým commitem A, zatímco CI naposledy publikovalo B. Rozhodnutí proto
    čte z API, co sem CI kdy publikovalo (`GET /appka/publikace`, token
    `APPKA_TOKEN`), bere nejnovější commit podle historie gitu, ne podle
    času zápisu, a je-li B potomkem vydávaného A, publikuje jen opravu vpřed
-   — změnu `app/` od B. Do souhrnu běhu napíše „kanál je ručně vrácený na
-   A; čeká se na opravu v app/". Nečitelné API rozhodnutí zastaví.
-3. **O kompatibilitě rozhoduje `/verze`.** Úloha počká na testy (`appka`,
-   `integrace`, `otisk`) a na konec nasazení, ale na jeho barvě nevisí:
+   — změnu vstupů bundlu od B. Do souhrnu běhu napíše „kanál je ručně
+   vrácený na A; čeká se na opravu ve vstupech bundlu". Nečitelné API
+   rozhodnutí zastaví (výpadek spojení a 5xx se zkusí třikrát).
+3. **O kompatibilitě rozhoduje `/verze`.** Úloha počká, až doběhnou testy
+   (`appka`, `integrace`, `otisk`) a nasazení, ale na barvě nasazení nevisí:
    publikuje, jen když API běží tenhle commit nebo novější. Nečitelná verze
-   publikaci zastaví.
+   publikaci zastaví. **Testy hlídají jen publikaci** (krok *Smí se
+   publikovat?*): rozhodnutí a dorovnání běží při každém běhu na špici
+   mainu, i za červených testů — jen čtou EAS a API a zapisují, co v kanálu
+   už leží. Neprošlé testy tuhle úlohu nečervení (běh je červený kvůli
+   nim), nezjistitelný výsledek testů ano.
 4. **Ověřuje se jako telefon.** Server aktualizací musí po publikaci vrátit
    právě publikované ID; teprve pak se publikace zapíše do API
    (`POST /appka/publikace`) s commitem a otiskem. A **každý běh pošle do
@@ -658,10 +670,14 @@ Teď platí:
    *Dorovnat zápis do API*, zápis je idempotentní): selže-li zápis po
    publikaci, doplní ho další běh. Dřív zapisoval jen běh, který sám
    publikoval, a ten další skončil zeleně nad publikací, o které API neví.
+   Commit jde do API jen z historie rozhodovaného commitu; ruční publikace
+   z cizí větve se zapíše bez něj, aby se po sloučení netvářila jako
+   publikace z CI.
 5. **Dorovnání bez pushe.** Plánovaný běh každých šest hodin pustí jen tuhle
-   úlohu nad špicí mainu: když vydání toho commitu neprošlo a testy ano,
-   zkusí to znovu. Má vlastní skupinu souběhu — ve společné by jako novější
-   čekající běh zrušil čekající push i s nasazením.
+   úlohu nad špicí mainu: rozhodne a dorovná vždycky, publikuje znovu, když
+   vydání toho commitu neprošlo a jeho testy ano. Má vlastní skupinu
+   souběhu — ve společné by jako novější čekající běh zrušil čekající push
+   i s nasazením.
 
 Selhání kteréhokoliv kroku je chyba, i chybějící `EXPO_TOKEN`. Rozhodnutí
 se dá vyzkoušet bez sítě s podvrženým stavem kanálu a záznamy z API:

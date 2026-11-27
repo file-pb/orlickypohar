@@ -12,8 +12,9 @@ on:
   # běh pustí jen úlohu `aktualizace-appky` nad špicí mainu; build, testy
   # i nasazení se přeskočí (kořenové úlohy mají `if` na `schedule`, ostatní
   # visí na nich). Když vydání špice neprošlo a nikdo nic nepushne, telefony
-  # by na novinku čekaly do dalšího commitu. Mimo celou hodinu: plánované
-  # běhy se tehdy na GitHubu hromadí a zpožďují.
+  # by na novinku čekaly do dalšího commitu; a co se v kanálu změnilo ručně
+  # (návrat, publikace z ruky), dorovná do API i bez pushe. Mimo celou
+  # hodinu: plánované běhy se tehdy na GitHubu hromadí a zpožďují.
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
@@ -1048,8 +1049,10 @@ jobs:
   # 1. **Publikovalo se podle diffu jednoho pushe** (`before..sha`). Commit,
   #    jehož běh se zrušil, nevyšel nikdy — další push sáhl jinam a jeho
   #    diff byl prázdný. Teď `app/scripts/publikovat.sh` zjistí, co telefon
-  #    v kanálu dostane a z jakého commitu to je, a publikuje, když se app/
-  #    od toho commitu změnila nebo pro dnešní otisk nic neleží.
+  #    v kanálu dostane a z jakého commitu to je, a publikuje, když se od
+  #    toho commitu změnily vstupy bundlu (`app/src`, `app/assets`,
+  #    závislosti, `app.json`…; seznam je ve skriptu) nebo pro dnešní otisk
+  #    nic neleží.
   # 2. **Úloha visela na barvě nasazení** (`needs: [nasazeni]`). Falešně
   #    červené nebo zrušené nasazení (17. a 22. 11. 2026) vydání přeskočilo,
   #    i když produkce běžela nový kód. Teď úloha čeká na testy a o tom, jestli
@@ -1066,16 +1069,22 @@ jobs:
   # <b>Dorovnání bez pushe.</b> Plánovaný běh každých šest hodin pustí jen
   # tuhle úlohu nad špicí mainu. Když vydání toho commitu neprošlo (spadlo,
   # zrušilo se, API nebylo nasazené) a jeho testy ano, rozhodne a publikuje
-  # znovu. Běh, kde není co dohánět, skončí po jednom dotazu na API GitHubu:
-  # minuty Actions jsou kvóta (platform/docs/KVOTY.md).
+  # znovu.
+  #
+  # <b>Rozhodnutí a dorovnání při každém běhu na špici, publikace jen ze
+  # zelených testů</b> (27. 11. 2026, po nezávislé kontrole). Rozhodnutí
+  # i dorovnání jen čtou EAS a API a zapisují, co v kanálu už leží — nic
+  # nevydávají. Dřív ale běžely jen za zelených testů a plánovaný běh jen
+  # tehdy, když bylo co dohánět: ruční návrat kanálu nebo publikace z ruky
+  # se tak do API nedostaly, dokud nepřišel zelený push, a přehled flotily
+  # mezitím neznal ID, na kterém telefony jedou. Teď úloha běží po každém
+  # pushi do mainu i z cronu a testy hlídá brána před publikací (krok
+  # *Smí se publikovat?*). Cena: plánovaný běh už nekončí po jednom dotazu
+  # na GitHub, ale stojí minutu nebo dvě (dotazy na EAS a API) čtyřikrát
+  # denně — minuty Actions jsou kvóta (platform/docs/KVOTY.md).
   aktualizace-appky:
     needs: [build, appka, integrace, nasazeni, otisk]
-    if: >-
-      ${{ always() && (github.event_name == 'schedule'
-      || (github.event_name != 'pull_request'
-      && needs.appka.result == 'success'
-      && needs.integrace.result == 'success'
-      && needs.otisk.result == 'success')) }}
+    if: ${{ always() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Kanál je sdílený stav jako produkce: dvě souběžné publikace by se
@@ -1088,7 +1097,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      # Dorovnání čte, jak dopadly úlohy tohohle commitu (check runs).
+      # Brána plánovaného běhu čte, jak dopadly úlohy tohohle commitu
+      # (check runs).
       checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1121,69 +1131,12 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # <b>Dorovnání nedělá nic hotového ani nic neprověřeného.</b> Plánovaný
-      # běh testy nepouští (stály by minuty), takže se podívá, jak dopadly
-      # v běhu pro tenhle commit: `appka`, `integrace` a `otisk` musí být
-      # zelené a nasazení doběhlé, s jakoukoliv barvou — kompatibilitu s API
-      # rozhodne `/verze`. Je-li `aktualizace-appky` tohohle commitu už
-      # zelená, není co dohánět.
-      #
-      # `filter=all`: výchozí `latest` vrací poslední běh každé úlohy, a to by
-      # po prvním dorovnání byl `skipped` z plánovaného běhu, ne výsledek testů
-      # (docs.github.com/en/rest/checks/runs, „List check runs for a Git
-      # reference"). Přeskočené a nedokončené se proto zahodí a bere se
-      # poslední dokončený. Jména jsou id úloh; ověřeno 27. 11. 2026 na
-      # commitu `a1ea0945`.
-      - name: Smí tenhle běh vydávat?
-        id: brana
-        if: ${{ steps.spice.outputs.aktualni == 'ano' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          UDALOST: ${{ github.event_name }}
-          COMMIT: ${{ github.sha }}
-        run: |
-          if [ "$UDALOST" != "schedule" ]; then
-            echo "pokracovat=ano" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! behy=$(gh api --paginate \
-            "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?filter=all&per_page=100" \
-            --jq '.check_runs[] | select(.status == "completed" and .conclusion != "skipped") | [.name, .conclusion, .completed_at] | @tsv'); then
-            echo "::error::Nedá se zjistit, jak dopadly úlohy commitu $COMMIT."
-            exit 1
-          fi
-          posledni() {
-            printf '%s\n' "$behy" | awk -F '\t' -v u="$1" '$1 == u' \
-              | sort -t "$(printf '\t')" -k 3 | tail -n 1 | cut -f 2
-          }
-          appka=$(posledni appka)
-          integrace=$(posledni integrace)
-          otisk=$(posledni otisk)
-          nasazeni=$(posledni nasazeni)
-          vydani=$(posledni aktualizace-appky)
-          echo "appka=${appka:--} integrace=${integrace:--} otisk=${otisk:--} nasazeni=${nasazeni:--} aktualizace-appky=${vydani:--}"
-
-          duvod=""
-          if [ "$appka" != success ] || [ "$integrace" != success ] || [ "$otisk" != success ]; then
-            duvod="testy commitu \`${COMMIT:0:8}\` neprošly nebo nedoběhly (appka ${appka:--}, integrace ${integrace:--}, otisk ${otisk:--})"
-          elif [ -z "$nasazeni" ]; then
-            duvod="nasazení commitu \`${COMMIT:0:8}\` ještě neskončilo nebo neproběhlo"
-          elif [ "$vydani" = success ]; then
-            duvod="vydání commitu \`${COMMIT:0:8}\` už prošlo"
-          fi
-          if [ -n "$duvod" ]; then
-            echo "Dorovnání aktualizace appky: není co dělat — $duvod." >> "$GITHUB_STEP_SUMMARY"
-            echo "pokracovat=ne" >> "$GITHUB_OUTPUT"
-          else
-            echo "pokracovat=ano" >> "$GITHUB_OUTPUT"
-          fi
-
       # <b>Chybějící tajemství je chyba, ne varování.</b> Chybějící `EXPO_TOKEN`
       # dřív dal zelenou úlohu a řádek v souhrnu — telefon bez novinek a nikdo
       # o tom nevěděl. `APPKA_TOKEN` se kontroluje dřív, než cokoliv vyjde:
       # publikace, o které API neví, je napůl.
       - name: Jsou tajemství?
-        if: ${{ steps.brana.outputs.pokracovat == 'ano' }}
+        if: ${{ steps.spice.outputs.aktualni == 'ano' }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
@@ -1216,7 +1169,7 @@ jobs:
       # návrat kanálu na starší aktualizaci (`publikovat.sh`).
       - name: Je co publikovat?
         id: rozhodnuti
-        if: ${{ steps.brana.outputs.pokracovat == 'ano' }}
+        if: ${{ steps.spice.outputs.aktualni == 'ano' }}
         working-directory: app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -1249,7 +1202,7 @@ jobs:
       # API, které nejde zapsat, by se o ní nedozvědělo.
       - name: Dorovnat zápis do API
         id: dorovnani
-        if: ${{ !cancelled() && steps.brana.outputs.pokracovat == 'ano' && steps.rozhodnuti.outputs.dorovnat != '' }}
+        if: ${{ !cancelled() && steps.spice.outputs.aktualni == 'ano' && steps.rozhodnuti.outputs.dorovnat != '' }}
         env:
           DOROVNAT: ${{ steps.rozhodnuti.outputs.dorovnat }}
           OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
@@ -1285,6 +1238,72 @@ jobs:
           echo "doplneno=$doplneno" >> "$GITHUB_OUTPUT"
           exit "$chyba"
 
+      # <b>Brána publikace: zelené testy.</b> Rozhodnutí a dorovnání nad ní
+      # běží při každém běhu na špici, i za červených testů — nic nevydávají,
+      # jen čtou a zapisují, co v kanálu už leží. Publikaci pustí až tahle
+      # brána. Push a ruční spuštění berou výsledky testů z téhož běhu
+      # (`needs`). Plánovaný běh testy nepouští (stály by minuty), takže se
+      # podívá, jak dopadly v běhu pro tenhle commit: `appka`, `integrace`
+      # a `otisk` zelené a nasazení doběhlé, s jakoukoliv barvou —
+      # kompatibilitu s API rozhodne `/verze`.
+      #
+      # Neprošlé testy nejsou chyba téhle úlohy: běh je červený kvůli nim
+      # a tady se jen nepublikuje (krok skončí zeleně, důvod jde do souhrnu).
+      # Chyba je, když se výsledek testů nedá zjistit — pak se nepublikuje
+      # a úloha zčervená. Brána stojí za dorovnáním a bez `always()`, takže
+      # selhané rozhodnutí nebo dorovnání publikaci zastaví dřív, než se na
+      # testy vůbec ptá.
+      #
+      # `filter=all`: výchozí `latest` vrací poslední běh každé úlohy, a to by
+      # po prvním dorovnání byl `skipped` z plánovaného běhu, ne výsledek testů
+      # (docs.github.com/en/rest/checks/runs, „List check runs for a Git
+      # reference"). Přeskočené a nedokončené se proto zahodí a bere se
+      # poslední dokončený. Jména jsou id úloh; ověřeno 27. 11. 2026 na
+      # commitu `a1ea0945`.
+      - name: Smí se publikovat?
+        id: brana
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UDALOST: ${{ github.event_name }}
+          COMMIT: ${{ github.sha }}
+          APPKA: ${{ needs.appka.result }}
+          INTEGRACE: ${{ needs.integrace.result }}
+          OTISK: ${{ needs.otisk.result }}
+        run: |
+          duvod=""
+          if [ "$UDALOST" = "schedule" ]; then
+            if ! behy=$(gh api --paginate \
+              "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?filter=all&per_page=100" \
+              --jq '.check_runs[] | select(.status == "completed" and .conclusion != "skipped") | [.name, .conclusion, .completed_at] | @tsv'); then
+              echo "::error::Nedá se zjistit, jak dopadly úlohy commitu $COMMIT; nepublikuje se."
+              exit 1
+            fi
+            posledni() {
+              printf '%s\n' "$behy" | awk -F '\t' -v u="$1" '$1 == u' \
+                | sort -t "$(printf '\t')" -k 3 | tail -n 1 | cut -f 2
+            }
+            APPKA=$(posledni appka)
+            INTEGRACE=$(posledni integrace)
+            OTISK=$(posledni otisk)
+            nasazeni=$(posledni nasazeni)
+            echo "nasazeni=${nasazeni:--}"
+            if [ -z "$nasazeni" ]; then
+              duvod="nasazení commitu \`${COMMIT:0:8}\` ještě neskončilo nebo neproběhlo"
+            fi
+          fi
+          echo "appka=${APPKA:--} integrace=${INTEGRACE:--} otisk=${OTISK:--}"
+          if [ "$APPKA" != success ] || [ "$INTEGRACE" != success ] || [ "$OTISK" != success ]; then
+            duvod="testy commitu \`${COMMIT:0:8}\` neprošly nebo nedoběhly (appka ${APPKA:--}, integrace ${INTEGRACE:--}, otisk ${OTISK:--})"
+          fi
+          if [ -n "$duvod" ]; then
+            echo "Publikace čeká: $duvod."
+            echo "smi=ne" >> "$GITHUB_OUTPUT"
+            echo "duvod=$duvod" >> "$GITHUB_OUTPUT"
+          else
+            echo "smi=ano" >> "$GITHUB_OUTPUT"
+          fi
+
       # <b>Kompatibilitu s API rozhoduje `/verze`, ne barva nasazení.</b> Appka
       # mluví s API a JavaScript, který čeká na endpoint, jenž ještě není
       # venku, by ji rozbil. Stačí, když API běží tenhle commit nebo novější —
@@ -1292,7 +1311,7 @@ jobs:
       # Nečitelná verze publikaci **zastaví**: stejná zásada jako u nasazení,
       # výpadek `/verze` nesmí ochranu obejít.
       - name: Běží na API tenhle commit nebo novější?
-        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        if: ${{ steps.brana.outputs.smi == 'ano' }}
         env:
           COMMIT: ${{ github.sha }}
         run: |
@@ -1330,14 +1349,14 @@ jobs:
           exit 1
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        if: ${{ steps.brana.outputs.smi == 'ano' }}
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
 
       - name: Závislosti appky
-        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        if: ${{ steps.brana.outputs.smi == 'ano' }}
         run: npm ci
         working-directory: app
 
@@ -1349,7 +1368,7 @@ jobs:
       # by šel do obou včetně appky z obchodu. Samostatný krok, aby bylo
       # z přehledu běhu vidět, na čem publikace stojí.
       - name: Mají oba kanály tytéž proměnné?
-        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        if: ${{ steps.brana.outputs.smi == 'ano' }}
         working-directory: app
         run: |
           python3 - <<'PY'
@@ -1398,7 +1417,7 @@ jobs:
       # Připnutá verze, ne `@latest`: krok drží token a opírá se o tvar JSONu.
       - name: Publikovat aktualizaci appky
         id: publikace
-        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        if: ${{ steps.brana.outputs.smi == 'ano' }}
         working-directory: app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -1580,10 +1599,16 @@ jobs:
       # Sloupec „dosavadní v API" říká, jestli API ví o tom, co kanál vydával
       # před tímhle během: „doplněno" je zápis dřív ztracený, který teď
       # dohnalo dorovnání; „nezapsáno" znamená, že dorovnání selhalo.
+      # Rozhodnutí „ano", které brána nepustila, souhrn řekne nahoře — jinak
+      # by tabulka vypadala jako publikace, která se nestala.
       - name: Co z toho vyšlo
-        if: ${{ always() && steps.brana.outputs.pokracovat == 'ano' }}
+        if: ${{ always() && steps.spice.outputs.aktualni == 'ano' }}
         env:
           ROZHODNUTI: ${{ toJSON(steps.rozhodnuti.outputs) }}
+          BRANA: ${{ steps.brana.outputs.smi }}
+          BRANA_DUVOD: ${{ steps.brana.outputs.duvod }}
+          BRANA_VYSLEDEK: ${{ steps.brana.outcome }}
+          DOROVNANI_VYSLEDEK: ${{ steps.dorovnani.outcome }}
           DOROVNANO: ${{ steps.dorovnani.outputs.dorovnano }}
           DOPLNENO: ${{ steps.dorovnani.outputs.doplneno }}
           PUBLIKOVANO: ${{ steps.publikace.outputs.publikovano }}
@@ -1619,13 +1644,27 @@ jobs:
           vraceno = [(k, p) for k, p in kombinace if r.get(f"rucni_navrat_{k}_{p}") == "ano"]
 
           pub = r.get("publikovat")
+          brana = os.environ.get("BRANA", "")
+          dorovnani = os.environ.get("DOROVNANI_VYSLEDEK", "")
+          i_tak = "; dorovnání do API proběhlo i tak" if dorovnani == "success" else ""
           print("### Aktualizace appky po síti")
           print()
-          if pub == "ano":
+          if pub == "ano" and dorovnani == "failure":
+              print("**Nepublikovalo se: dorovnání do API selhalo** — publikace, o které by API "
+                    "nevědělo, se nepouští. Příčina je v logu kroku *Dorovnat zápis do API*.")
+          elif pub == "ano" and brana == "ne":
+              print(f"**Nepublikovalo se: {os.environ.get('BRANA_DUVOD', '')}.** Rozhodnutí by "
+                    f"publikovalo, kde je v tabulce „ano\"{i_tak}.")
+          elif pub == "ano" and os.environ.get("BRANA_VYSLEDEK") == "failure":
+              print("**Nepublikovalo se: výsledek testů se nedal zjistit** (krok *Smí se "
+                    f"publikovat?*){i_tak}.")
+          elif pub == "ano" and brana != "ano":
+              print("**Nepublikovalo se.** Brána publikace neproběhla; příčina je v logu úlohy.")
+          elif pub == "ano":
               print("Publikovalo se, kde to rozhodnutí vybralo; otisk android "
                     f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
           elif pub == "ne" and not vraceno:
-              print("Nic k publikaci: telefony už mají, co je v `app/`.")
+              print("Nic k publikaci: telefony už mají, co je ve vstupech bundlu.")
           elif pub == "ne":
               print("Nic k publikaci.")
           else:
