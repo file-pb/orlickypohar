@@ -267,12 +267,26 @@ curl -sD - -o /dev/null https://u.expo.dev/<projekt> \
   -H 'accept: multipart/mixed'
 ```
 
+Totéž bez skládání hlaviček: `cd app && scripts/manifest.sh preview ios
+<otisk>`, otisk je v `app/otisk.json`.
+
 Cesta ven je **publikovat aktualizaci pushem** a appku restartovat, ne
 instalovat podruhé. Z ruky ji nepublikuj: `eas update` nedostane proměnné
 `EXPO_PUBLIC_*` ze shellu a Metro je zapéká do bundle, takže by vyšla
 appka s prázdnou adresou poskytovatele identity a vypnutým přihlašováním
 (stalo se 28. 10. 2026). CI to dělá přes `--input-dir` s hodnotami
 z `eas.json`.
+
+**Nativní otisk se posouvá potichu.** Zdrojem otisku je `app.json`,
+obrázky, na které odkazuje, a nativní kód závislostí i `app/modules`;
+skripty v `package.json`, `eas.json` ani `.gitignore` od balíčku 19 ne
+(`app/fingerprint.config.js`). Posunutý otisk znamená, že telefony
+s dnešním balíčkem aktualizaci po síti nedostanou — a nic přitom neselže.
+Od 27. 11. 2026 to hlídá úloha `otisk` proti `app/otisk.json`: posun se
+zapíše vědomě v témže commitu (`cd app && scripts/otisk.sh --zapis`),
+jinak úloha spadne a nevyjde ani aktualizace, ani balíček do Play. Hláška
+„node_modules neodpovídá package-lock.json" není posun: spraví ji `npm ci`,
+ne zápis.
 
 **`pod install` na tomhle stroji chce UTF-8 locale.** `npx expo prebuild`
 projde, ale instalace podů za ním spadne na
@@ -566,9 +580,10 @@ kódem `curl`u, ale po 57 s stavem **`cancelled`** — takže větev `|| kod=$?`
 vůbec neproběhla, `prenos=selhal` se nenastavilo a krok `Ověřit, co
 doopravdy běží` se **přeskočil** na svém `if: !cancelled()`. Úloha tedy
 spadla, aniž by se kdokoliv podíval na produkci; ta přitom běžela `12f22c9f`
-na API i na webu, tedy přesně to, co se posílalo. Následek je ten známý:
+na API i na webu, tedy přesně to, co se posílalo. Následek byl ten známý:
 `aktualizace-appky` se kvůli `needs: [nasazeni]` neprovedla. Tady to
-samo zarostlo, protože hned další push nasadil novější commit.
+samo zarostlo, protože hned další push nasadil novější commit. Od 27. 11.
+2026 vydání na barvě nasazení nevisí (*Vydání do telefonů* níž).
 
 `!cancelled()` tam stojí schválně, aby zrušený běh nedržel pět minut
 čekáním na `/verze`. Jenže zrušení kroku a zrušení běhu se tím nerozliší,
@@ -589,7 +604,7 @@ Viník v cestě potvrzený není a oprava ho nepotřebuje. Jedno ale víme:
 **pevný strop na minutě to není.** První nasazení po téhle opravě
 (`b870bd39`) trvalo 118 s a přerušené nebylo. Resety jsou nahodilé.
 
-**Následek planého poplachu nebyl kosmetický.** `aktualizace-appky` má
+**Následek planého poplachu nebyl kosmetický.** `aktualizace-appky` měla
 `needs: [nasazeni]`, takže červená úloha nasazení **přeskočila vydání
 aktualizace do telefonů**. Server běžel nový kód a appka starý JavaScript,
 a poznat se to dalo jen dotazem na manifest `u.expo.dev`. 17. 11. 2026 to
@@ -609,6 +624,36 @@ případech:
 Ochrany popsané výš se toho netýkají: zámek na serveru, `X-Deploy-Sha`,
 `X-Deploy-Poradi` i zákaz posílat commit, který je předkem běžící verze,
 zůstávají beze změny.
+
+**Vydání do telefonů na nasazení nevisí** (27. 11. 2026). Úloha
+`aktualizace-appky` dřív publikovala podle diffu jednoho pushe, visela na
+`needs: [nasazeni]` a selhání měla zelené (`continue-on-error`) — takže
+aktualizace se tiše ztrácely a nikdo nevěděl, na čem který telefon jede.
+Teď platí:
+
+1. **Rozhoduje stav, ne diff.** `app/scripts/publikovat.sh` se zeptá
+   serveru aktualizací stejně jako telefon (`app/scripts/manifest.sh`),
+   z jakého commitu je to, co kanál nabízí (`eas update:view`), a publikuje,
+   když se `app/` od toho commitu změnila nebo pro dnešní otisk nic neleží.
+   Zrušený běh tak nic neztratí, první další běh rozdíl uvidí.
+2. **Nikdy do minulosti.** Publikuje jen špice mainu a nikdy commit, který
+   je předkem už publikovaného. Ruční `eas update:roll-back-to-embedded`
+   automatika přebije teprve změnou v `app/`, která přišla po návratu.
+3. **O kompatibilitě rozhoduje `/verze`.** Úloha počká na testy (`appka`,
+   `integrace`, `otisk`) a na konec nasazení, ale na jeho barvě nevisí:
+   publikuje, jen když API běží tenhle commit nebo novější. Nečitelná verze
+   publikaci zastaví.
+4. **Ověřuje se jako telefon.** Server aktualizací musí po publikaci vrátit
+   právě publikované ID; teprve pak se publikace zapíše do API
+   (`POST /appka/publikace`) s commitem a otiskem.
+5. **Dorovnání bez pushe.** Plánovaný běh každých šest hodin pustí jen tuhle
+   úlohu nad špicí mainu: když vydání toho commitu neprošlo a testy ano,
+   zkusí to znovu. Má vlastní skupinu souběhu — ve společné by jako novější
+   čekající běh zrušil čekající push i s nasazením.
+
+Selhání kteréhokoliv kroku je chyba, i chybějící `EXPO_TOKEN`. Rozhodnutí
+se dá vyzkoušet bez sítě s podvrženým stavem kanálu:
+`cd app && scripts/publikovat.sh rozhodni <commit> commit:<publikovaný>`.
 
 ## Testy
 

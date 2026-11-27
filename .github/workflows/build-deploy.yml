@@ -8,6 +8,14 @@ on:
   # dřív než se dotkne serveru.
   pull_request:
     branches: [main]
+  # <b>Dorovnání aktualizace appky bez pushe</b> (27. 11. 2026). Plánovaný
+  # běh pustí jen úlohu `aktualizace-appky` nad špicí mainu; build, testy
+  # i nasazení se přeskočí (kořenové úlohy mají `if` na `schedule`, ostatní
+  # visí na nich). Když vydání špice neprošlo a nikdo nic nepushne, telefony
+  # by na novinku čekaly do dalšího commitu. Mimo celou hodinu: plánované
+  # běhy se tehdy na GitHubu hromadí a zpožďují.
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       obnova:
@@ -57,8 +65,13 @@ env:
 # (`nasazeni-produkce`). Nekolidují: workflow-level skupina řeší „jeden
 # rozdělaný běh na větev", ta u jobu „jedno nasazení naráz přes všechny
 # cesty do produkce, včetně ručního spuštění". Obě musí zůstat.
+#
+# <b>Plánované dorovnání má skupinu vlastní.</b> Ve společné by jako
+# novější čekající běh **zrušilo čekající push** — a s ním nasazení, které
+# by se pak nikdy nestalo. Proti souběhu publikací ho drží skupina úlohy
+# `aktualizace-appky`.
 concurrency:
-  group: build-deploy-${{ github.ref }}
+  group: build-deploy-${{ github.ref }}${{ github.event_name == 'schedule' && '-dorovnani' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Externí akce jsou připnuté na otisk commitu, ne na značku. Značka se dá
@@ -66,6 +79,8 @@ concurrency:
 # a to má právo zápisu do registru. Otisky aktualizuje Dependabot.
 jobs:
   build:
+    # Plánovaný běh je jen dorovnání aktualizace appky (viz `on.schedule`).
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -352,6 +367,7 @@ jobs:
   # ve slovníku appky chyběl, a web tutéž chybu chytil jen proto, že
   # `next build` typy kontroluje.
   appka:
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -563,7 +579,45 @@ jobs:
         run: npm run testy
         working-directory: web
 
+  # <b>Nativní otisk se posouvá jen vědomě</b> (27. 11. 2026). Aktualizace
+  # po síti se doručí jen appce se stejným otiskem; posun znamená nový
+  # balíček do obchodu a ruční instalaci u každého, kdo má APK z webu.
+  # Dosud se posun poznal z varování v souhrnu, které nic nezastavilo —
+  # nebo až z telefonu. `app/otisk.json` drží vědomě zapsaný otisk obou
+  # platforem a tahle úloha spadne, když se dnešní strom liší: změna, která
+  # otisk posouvá, musí přepsat `otisk.json` v témže commitu
+  # (`cd app && scripts/otisk.sh --zapis`). Diff `otisk.json` pak v pull
+  # requestu ukáže, který zdroj se pohnul.
+  #
+  # <b>Vlastní úloha, ne krok v `appka`.</b> Na `appka` čeká `nasazeni`
+  # a web s API nemají stát kvůli nativní změně v appce. Na téhle úloze
+  # visí jen obě cesty do telefonů, `aktualizace-appky` a `balicek-do-play`.
+  # Telefonům tím neuteče nic, co by dostaly: s posunutým otiskem by
+  # aktualizace vyšla jen pro nový otisk, a ten zatím žádný telefon nemá.
+  otisk:
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Závislosti appky
+        run: npm ci
+        working-directory: app
+
+      - name: Sedí nativní otisk se zapsaným?
+        run: scripts/otisk.sh
+        working-directory: app
+
   integrace:
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -830,11 +884,12 @@ jobs:
       # spuštění spadlé úlohy prošlo — u toho posledního to dokonce přečetl
       # sám workflow: následující běh našel na produkci `c526d726`, jehož
       # nasazení hlásilo selhání.
-      # <b>Rozdíl je v následku:</b> dokud takový běh končil červeně,
+      # <b>Rozdíl byl v následku:</b> dokud takový běh končil červeně,
       # přeskočila se kvůli `needs: [nasazeni]` i `aktualizace-appky` —
       # server běžel nový a telefony starý JavaScript, a poznat se to dalo
       # jen dotazem na manifest `u.expo.dev` (17. 11. 2026 to stálo půl
-      # hodiny hledání v kódu, který byl správně).
+      # hodiny hledání v kódu, který byl správně). Od 27. 11. 2026 na barvě
+      # téhle úlohy vydání nevisí vůbec: rozhoduje samo podle `/verze`.
       #
       # <b>Nic se tím nezměkčuje.</b> Nesedící nebo nepřečtená verze je dál
       # chyba, ne varování, i po obnově: zelená nad službou, o které nevíme,
@@ -859,9 +914,10 @@ jobs:
       # nebo červená tak jako tak a nic se nezměkčuje — jen se přestane
       # tipovat, co na produkci je.
       #
-      # <b>Vydání do telefonů to neřeší.</b> `aktualizace-appky` visí na
-      # `needs: [nasazeni]`, takže se po zrušeném nasazení přeskočí dál;
-      # cesta ven je ruční spuštění úlohy.
+      # <b>Vydání do telefonů na tom nezávisí.</b> `aktualizace-appky` běží
+      # i po zrušeném nebo červeném nasazení (`always()`) a publikuje, jen
+      # když `/verze` ukáže tenhle commit nebo novější (27. 11. 2026).
+      #
       # Stav zrušení se sem musí donést výstupem kroku, ne výrazem.
       # `cancelled()` je status check funkce a ta smí stát **jen v `if:`**:
       # pro `jobs.<job_id>.steps.env` je povolená jediná zvláštní funkce,
@@ -903,8 +959,8 @@ jobs:
               echo
               if [ "$api" = "$ocekavano" ] && [ "$web" = "$ocekavano" ]; then
                 echo "Obě služby vydávají \`$ocekavano\`, takže nasazení"
-                echo "proběhlo ještě před zrušením. Vydání do telefonů se"
-                echo "ale přeskočilo — spusť úlohu ručně."
+                echo "proběhlo ještě před zrušením. Vydání do telefonů na"
+                echo "tom nevisí — \`aktualizace-appky\` se řídí podle \`/verze\`."
               else
                 echo "Produkce nevydává nasazovaný commit. Spusť úlohu znovu."
               fi
@@ -985,82 +1041,255 @@ jobs:
   # neposílal. „Appka se aktualizuje sama" tedy platilo o schopnosti, ne
   # o provozu — a příručka přitom Milošovi slibovala, že stahovat nebude.
   #
-  # <b>Běží až po nasazení</b>, ne vedle něj: appka mluví s API a vézt do
-  # telefonu kód, který čeká na endpoint, jenž ještě není venku, by znamenalo
-  # rozbít ji na dobu nasazení.
+  # <b>Rozhoduje stav, ne diff ani barva nasazení</b> (27. 11. 2026, Filip:
+  # *„musí se aktualizovat sama a to 100% spolehlivě"*). Do té doby se
+  # aktualizace ztrácely třemi cestami:
+  #
+  # 1. **Publikovalo se podle diffu jednoho pushe** (`before..sha`). Commit,
+  #    jehož běh se zrušil, nevyšel nikdy — další push sáhl jinam a jeho
+  #    diff byl prázdný. Teď `app/scripts/publikovat.sh` zjistí, co telefon
+  #    v kanálu dostane a z jakého commitu to je, a publikuje, když se app/
+  #    od toho commitu změnila nebo pro dnešní otisk nic neleží.
+  # 2. **Úloha visela na barvě nasazení** (`needs: [nasazeni]`). Falešně
+  #    červené nebo zrušené nasazení (17. a 22. 11. 2026) vydání přeskočilo,
+  #    i když produkce běžela nový kód. Teď úloha čeká na testy a o tom, jestli
+  #    je API na nový JavaScript připravené, rozhodne krok, který čte `/verze`.
+  # 3. **Selhání svítilo zeleně** (`continue-on-error`, chybějící token jen
+  #    varováním). Teď je každé selhání chyba a po publikaci se ověřuje, že
+  #    aktualizaci telefon doopravdy dostane.
+  #
+  # <b>`always()`, ne `!cancelled()`.</b> Běh 45070281902 (`12f22c9f`) skončil
+  # zrušeným krokem nasazení, zatímco produkce běžela nový commit; podmínka
+  # `!cancelled()` by vydání přeskočila stejně jako dřív `needs`. Cenou je,
+  # že zrušení běhu tuhle úlohu nezastaví — proto strop `timeout-minutes`.
+  #
+  # <b>Dorovnání bez pushe.</b> Plánovaný běh každých šest hodin pustí jen
+  # tuhle úlohu nad špicí mainu. Když vydání toho commitu neprošlo (spadlo,
+  # zrušilo se, API nebylo nasazené) a jeho testy ano, rozhodne a publikuje
+  # znovu. Běh, kde není co dohánět, skončí po jednom dotazu na API GitHubu:
+  # minuty Actions jsou kvóta (platform/docs/KVOTY.md).
   aktualizace-appky:
-    needs: [nasazeni]
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: [build, appka, integrace, nasazeni, otisk]
+    if: >-
+      ${{ always() && (github.event_name == 'schedule'
+      || (github.event_name != 'pull_request'
+      && needs.appka.result == 'success'
+      && needs.integrace.result == 'success'
+      && needs.otisk.result == 'success')) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Kanál je sdílený stav jako produkce: dvě souběžné publikace by se
+    # předbíhaly a rozhodnutí by četlo stav, který se pod ním mění. Platí pro
+    # push, ruční spuštění i dorovnání; rozdělaná publikace se neruší.
+    # Podle větve: publikuje jen `main` a ruční běh nad jinou větví by jinak
+    # mohl jako novější čekající zrušit čekající vydání mainu.
+    concurrency:
+      group: aktualizace-appky-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: read
+      # Dorovnání čte, jak dopadly úlohy tohohle commitu (check runs).
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Dva commity stačí ke zjištění, jestli se appka změnila.
-          fetch-depth: 2
+          # Celá historie: rozhodnutí porovnává s publikovaným commitem, který
+          # může být libovolně starý, a ochrana proti minulosti potřebuje
+          # `merge-base`.
+          fetch-depth: 0
 
-      # <b>Bez změny v appce se nepublikuje.</b> Každá publikace je pro
-      # telefon nová verze, takže by se po každém commitu do mainu rozsvítil
-      # banner „appka se sama aktualizovala" — i když se na ní nic nezměnilo.
-      # Otravné oznámení si lidé vypnou a pak jim unikne to pravé.
-      - name: Změnila se appka?
-        id: zmena
+      # <b>Publikovat smí jen špice mainu</b>, stejně jako do Play. Běhy se na
+      # `main` neruší, takže pozdě doběhlý starší běh by telefonům vrátil
+      # starší JavaScript. `publikovat.sh` to jistí podruhé z druhé strany —
+      # nikdy commit, který je předkem už publikovaného: tahle kontrola hlídá
+      # větev, ta druhá kanál. `git fetch` bez `--depth`: v úplném klonu by
+      # mělká hloubka udělala z historie mělkou a `merge-base` by oslepl.
+      - name: Je tohle špice mainu?
+        id: spice
         run: |
-          pred='${{ github.event.before }}'
-          # Prázdný nebo nulový hash (první push do větve, ruční spuštění):
-          # porovná se s rodičem.
-          case "$pred" in
-            ''|0000000000000000000000000000000000000000) pred="${{ github.sha }}^" ;;
-          esac
-          if git diff --quiet "$pred" '${{ github.sha }}' -- app/ 2>/dev/null; then
-            echo "publikovat=ne" >> "$GITHUB_OUTPUT"
-            echo "Appka se nezměnila, aktualizace se nepublikuje." >> "$GITHUB_STEP_SUMMARY"
+          git fetch origin main
+          spice=$(git rev-parse FETCH_HEAD)
+          if [ "$spice" = "${{ github.sha }}" ]; then
+            echo "aktualni=ano" >> "$GITHUB_OUTPUT"
           else
-            echo "publikovat=ano" >> "$GITHUB_OUTPUT"
+            echo "aktualni=ne" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Aktualizace appky se z tohohle běhu nepublikuje"
+              echo ""
+              echo "Na \`main\` je mezitím novější commit (\`${spice:0:8}\`). Jeho běh"
+              echo "rozhoduje podle stavu kanálů, takže změny z tohohle commitu nevypadnou."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # <b>Dorovnání nedělá nic hotového ani nic neprověřeného.</b> Plánovaný
+      # běh testy nepouští (stály by minuty), takže se podívá, jak dopadly
+      # v běhu pro tenhle commit: `appka`, `integrace` a `otisk` musí být
+      # zelené a nasazení doběhlé, s jakoukoliv barvou — kompatibilitu s API
+      # rozhodne `/verze`. Je-li `aktualizace-appky` tohohle commitu už
+      # zelená, není co dohánět.
+      #
+      # `filter=all`: výchozí `latest` vrací poslední běh každé úlohy, a to by
+      # po prvním dorovnání byl `skipped` z plánovaného běhu, ne výsledek testů
+      # (docs.github.com/en/rest/checks/runs, „List check runs for a Git
+      # reference"). Přeskočené a nedokončené se proto zahodí a bere se
+      # poslední dokončený. Jména jsou id úloh; ověřeno 27. 11. 2026 na
+      # commitu `a1ea0945`.
+      - name: Smí tenhle běh vydávat?
+        id: brana
+        if: ${{ steps.spice.outputs.aktualni == 'ano' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UDALOST: ${{ github.event_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if [ "$UDALOST" != "schedule" ]; then
+            echo "pokracovat=ano" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! behy=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?filter=all&per_page=100" \
+            --jq '.check_runs[] | select(.status == "completed" and .conclusion != "skipped") | [.name, .conclusion, .completed_at] | @tsv'); then
+            echo "::error::Nedá se zjistit, jak dopadly úlohy commitu $COMMIT."
+            exit 1
+          fi
+          posledni() {
+            printf '%s\n' "$behy" | awk -F '\t' -v u="$1" '$1 == u' \
+              | sort -t "$(printf '\t')" -k 3 | tail -n 1 | cut -f 2
+          }
+          appka=$(posledni appka)
+          integrace=$(posledni integrace)
+          otisk=$(posledni otisk)
+          nasazeni=$(posledni nasazeni)
+          vydani=$(posledni aktualizace-appky)
+          echo "appka=${appka:--} integrace=${integrace:--} otisk=${otisk:--} nasazeni=${nasazeni:--} aktualizace-appky=${vydani:--}"
+
+          duvod=""
+          if [ "$appka" != success ] || [ "$integrace" != success ] || [ "$otisk" != success ]; then
+            duvod="testy commitu \`${COMMIT:0:8}\` neprošly nebo nedoběhly (appka ${appka:--}, integrace ${integrace:--}, otisk ${otisk:--})"
+          elif [ -z "$nasazeni" ]; then
+            duvod="nasazení commitu \`${COMMIT:0:8}\` ještě neskončilo nebo neproběhlo"
+          elif [ "$vydani" = success ]; then
+            duvod="vydání commitu \`${COMMIT:0:8}\` už prošlo"
+          fi
+          if [ -n "$duvod" ]; then
+            echo "Dorovnání aktualizace appky: není co dělat — $duvod." >> "$GITHUB_STEP_SUMMARY"
+            echo "pokracovat=ne" >> "$GITHUB_OUTPUT"
+          else
+            echo "pokracovat=ano" >> "$GITHUB_OUTPUT"
+          fi
+
+      # <b>Chybějící tajemství je chyba, ne varování.</b> Chybějící `EXPO_TOKEN`
+      # dřív dal zelenou úlohu a řádek v souhrnu — telefon bez novinek a nikdo
+      # o tom nevěděl. `APPKA_TOKEN` se kontroluje dřív, než cokoliv vyjde:
+      # publikace, o které API neví, je napůl.
+      - name: Jsou tajemství?
+        if: ${{ steps.brana.outputs.pokracovat == 'ano' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
+        run: |
+          chybi=""
+          [ -n "${EXPO_TOKEN:-}" ] || chybi="EXPO_TOKEN"
+          [ -n "${APPKA_TOKEN:-}" ] || chybi="${chybi:+$chybi a }APPKA_TOKEN"
+          if [ -n "$chybi" ]; then
+            {
+              echo "### Aktualizace appky se nedá vydat"
+              echo ""
+              echo "V secrets repozitáře chybí $chybi. Bez \`EXPO_TOKEN\` nejde zjistit"
+              echo "ani publikovat nic, bez \`APPKA_TOKEN\` se publikace nezapíše do API."
+              echo ""
+              echo "**Co s tím:** token Expa se vyrobí na <https://expo.dev/settings/access-tokens>,"
+              echo "\`APPKA_TOKEN\` je totéž tajemství, které API čte z \`/run/secrets/Appka__Token\`."
+              echo "Obojí patří do Settings → Secrets → Actions."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Chybí $chybi, aktualizace appky se nedá vydat."
+            exit 1
+          fi
+
+      # Ne přes `| tee`: tee by svým nulovým kódem schoval selhání, a skript
+      # schválně rozlišuje `nevim` od `ne`. Nejistota je chyba (fail-closed):
+      # radši žádná publikace než publikace podle stavu, který nikdo nezná.
+      - name: Je co publikovat?
+        id: rozhodnuti
+        if: ${{ steps.brana.outputs.pokracovat == 'ano' }}
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if ! vystup=$(scripts/publikovat.sh "$COMMIT"); then
+            printf '%s\n' "$vystup" >> "$GITHUB_OUTPUT"
+            echo "::error::Stav kanálů se nepodařilo zjistit, nepublikuje se nic. Příčina je výš v logu."
+            exit 1
+          fi
+          printf '%s\n' "$vystup"
+          printf '%s\n' "$vystup" >> "$GITHUB_OUTPUT"
+
+      # <b>Kompatibilitu s API rozhoduje `/verze`, ne barva nasazení.</b> Appka
+      # mluví s API a JavaScript, který čeká na endpoint, jenž ještě není
+      # venku, by ji rozbil. Stačí, když API běží tenhle commit nebo novější —
+      # API se mění jen aditivně (AGENTS.md, *Změny veřejného API*).
+      # Nečitelná verze publikaci **zastaví**: stejná zásada jako u nasazení,
+      # výpadek `/verze` nesmí ochranu obejít.
+      - name: Běží na API tenhle commit nebo novější?
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          api=""
+          for _ in 1 2 3; do
+            api=$(curl -fsS --max-time 20 "$API_URL/verze" 2>/dev/null \
+              | python3 -c "import json,sys; print(json.load(sys.stdin).get('verze',''))" 2>/dev/null || true)
+            [ -n "$api" ] && break
+            sleep 10
+          done
+          if [ -z "$api" ] || ! git cat-file -e "$api^{commit}" 2>/dev/null; then
+            duvod="API nevydalo čitelnou verzi"
+            [ -n "$api" ] && duvod="API hlásí verzi $api, která v historii není"
+            {
+              echo "### Aktualizace appky se nepublikovala"
+              echo ""
+              echo "$duvod, takže se nedá ověřit, že nový JavaScript najde, co volá."
+              echo "Publikace se zastavila; příští běh nebo dorovnání to zkusí znovu."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$duvod. Publikace se zastavila."
+            exit 1
+          fi
+          if [ "$api" = "$COMMIT" ] || git merge-base --is-ancestor "$COMMIT" "$api"; then
+            echo "API běží $api, tedy tenhle commit nebo novější."
+            exit 0
+          fi
+          {
+            echo "### Aktualizace appky se nepublikovala"
+            echo ""
+            echo "API běží \`${api:0:8}\`, ne tenhle commit ani novější — nasazení nedoběhlo."
+            echo "Nový JavaScript by volal API, které ještě není venku. Publikuje příští"
+            echo "běh nebo dorovnání, až bude nasazeno."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::API běží $api, ne tenhle commit ani novější; publikace by předběhla nasazení."
+          exit 1
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: ${{ steps.zmena.outputs.publikovat == 'ano' }}
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
 
       - name: Závislosti appky
-        if: ${{ steps.zmena.outputs.publikovat == 'ano' }}
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
         run: npm ci
         working-directory: app
 
-      # <b>Proč se bundle staví zvlášť a `eas update` dostane `--input-dir`.</b>
-      # `eas update` si umí zabundlovat sám, ale proměnné `EXPO_PUBLIC_*` mu
-      # ze shellu neprojdou — bere je z EAS environmentu, a ten je prázdný.
-      # Metro přitom `process.env.EXPO_PUBLIC_*` **zapéká do bundle** při
-      # transformaci, takže bez nich je v `identita.ts` prázdný řetězec
-      # a `prihlasovaniJde` vyjde `false`. Změřeno 28. 10. 2026: čistý export
-      # bez proměnných adresu poskytovatele v bundle nemá, s nimi ano.
-      # Stalo se to doopravdy — první publikovaná aktualizace tím vypnula
-      # přihlašování a musela se přebít druhou.
-      #
-      # Hodnoty se čtou z `eas.json`, aby nebyly zapsané na dvou místech
-      # a nerozešly se.
-      #
-      # <b>Per platformu, ne `--platform all`.</b> `all` pustí i webový
-      # export, a ten padá na `expo-sqlite`, které na webu chce WASM.
-      # <b>Proč je to vlastní krok a ne řádek v tom dalším.</b> Krok
-      # publikace má `continue-on-error: true`, takže zastavená publikace
-      # by svítila zeleně a zbyl by po ní varovný řádek — přesně ten, co
-      # si nikdo nepřečte. Tahle kontrola proto stojí samostatně
-      # a **shodí úlohu**.
-      #
       # <b>Neměří rovnost, měří úplnost.</b> Rovnost sama projde i tehdy,
       # když `env` chybí v obou profilech (`None == None`), a Metro pak
       # zapeče do bundlu prázdnou adresu poskytovatele identity — appka
       # vyjde s vypnutým přihlašováním a v hotovém balíku to nepoznáš.
       # Stalo se 28. 10. 2026; tehdy šel bundle do jednoho kanálu, dnes
-      # by šel do obou včetně appky z obchodu.
+      # by šel do obou včetně appky z obchodu. Samostatný krok, aby bylo
+      # z přehledu běhu vidět, na čem publikace stojí.
       - name: Mají oba kanály tytéž proměnné?
-        if: ${{ steps.zmena.outputs.publikovat == 'ano' }}
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
         working-directory: app
         run: |
           python3 - <<'PY'
@@ -1083,60 +1312,270 @@ jobs:
               sys.exit("eas.json: " + "; ".join(chyby))
           PY
 
+      # <b>Proč se bundle staví zvlášť a `eas update` dostane `--input-dir`.</b>
+      # `eas update` si umí zabundlovat sám, ale proměnné `EXPO_PUBLIC_*` mu
+      # ze shellu neprojdou — bere je z EAS environmentu, a ten je prázdný.
+      # Metro přitom `process.env.EXPO_PUBLIC_*` **zapéká do bundle** při
+      # transformaci, takže bez nich je v `identita.ts` prázdný řetězec
+      # a `prihlasovaniJde` vyjde `false`. Změřeno 28. 10. 2026: čistý export
+      # bez proměnných adresu poskytovatele v bundle nemá, s nimi ano.
+      # Stalo se to doopravdy — první publikovaná aktualizace tím vypnula
+      # přihlašování a musela se přebít druhou. Hodnoty se čtou z `eas.json`,
+      # aby nebyly zapsané na dvou místech a nerozešly se.
+      #
+      # <b>Per platformu, ne `--platform all`.</b> `all` pustí i webový
+      # export, a ten padá na `expo-sqlite`, které na webu chce WASM.
+      #
+      # <b>Jen kombinace, které vybralo rozhodnutí.</b> Spadla-li minulá
+      # publikace v půlce, to, co už venku je, nevyjde podruhé: každá
+      # publikace je pro telefon nová verze a nový banner.
+      #
+      # <b>ID z `--json`, ne z textu.</b> `eas update --json` tiskne seznam
+      # nových aktualizací (eas-cli 27.11.0: build/commands/update/index.js:474,
+      # pole v build/update/utils.js:130). Ověří se, že je pro správnou
+      # platformu, otisk i commit; ID pak musí vrátit server aktualizací
+      # (krok pod tímhle) a telefon ho uvidí jako `Updates.updateId`.
+      # Připnutá verze, ne `@latest`: krok drží token a opírá se o tvar JSONu.
       - name: Publikovat aktualizaci appky
-        if: ${{ steps.zmena.outputs.publikovat == 'ano' }}
-        continue-on-error: true
+        id: publikace
+        if: ${{ steps.rozhodnuti.outputs.publikovat == 'ano' }}
         working-directory: app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # <b>Zpráva jde prostředím, ne do příkazu.</b> Dosazená rovnou
-          # do `run:` by se rozbila na první uvozovce v commitu — stalo se
-          # 30. 10. 2026 u commitu s citací a `eas update` si slova z ní
-          # vzal jako argumenty („Unexpected arguments: jak, si, tam"),
-          # takže aktualizace tiše nevyšla a úloha svítila zeleně.
-          # Shell by z ní navíc spustil `$(…)`, co by v ní stálo.
-          ZPRAVA_COMMITU: ${{ github.event.head_commit.message || 'Aktualizace appky' }}
+          KOMBINACE: ${{ steps.rozhodnuti.outputs.kombinace }}
+          OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
+          OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
+          COMMIT: ${{ github.sha }}
         run: |
-          if [ -z "${EXPO_TOKEN:-}" ]; then
-            echo "::warning::Chybí EXPO_TOKEN, aktualizace appky se nepublikovala."
-            {
-              echo "### ⚠️ Aktualizace appky se nepublikovala"
-              echo ""
-              echo "V secrets repozitáře chybí \`EXPO_TOKEN\`, takže novinky v appce"
-              echo "zůstaly jen v gitu. Kdo má APK v telefonu, je nedostane."
-              echo ""
-              echo "**Co s tím:** vyrobit token na"
-              echo "<https://expo.dev/settings/access-tokens> a vložit ho jako"
-              echo "\`EXPO_TOKEN\` do Settings → Secrets → Actions."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          set -uo pipefail
+
+          eval "$(python3 -c 'import json; e=json.load(open("eas.json"))["build"]["preview"]["env"]; print("\n".join(f"export {k}={json.dumps(v)}" for k, v in e.items()))')"
+          # Prázdná adresa poskytovatele by vypnula přihlašování (28. 10. 2026).
+          if [ -z "${EXPO_PUBLIC_IDENTITA_AUTHORITY:-}" ] || [ -z "${EXPO_PUBLIC_IDENTITA_CLIENT_ID:-}" ]; then
+            echo "::error::Proměnné EXPO_PUBLIC_* se z eas.json nenačetly, bundle by vyšel bez přihlašování."
+            exit 1
           fi
 
-          # Jedna pravda o konfiguraci: profil `preview` v eas.json.
-          eval "$(python3 -c 'import json; e=json.load(open("eas.json"))["build"]["preview"]["env"]; print("\n".join(f"export {k}={json.dumps(v)}" for k, v in e.items()))')"
+          # Zpráva z gitu, ne z události: dosazená do `run:` se rozbila na
+          # první uvozovce (30. 10. 2026) a plánovaný běh commit v události
+          # nemá. Jen první řádek — `--message` je popisek, ne celý commit.
+          zprava=$(git log -1 --format=%s "$COMMIT")
 
-          # Jen první řádek: `--message` je popisek, ne celý commit.
-          zprava="${ZPRAVA_COMMITU%%$'\n'*}"
+          precti_id() { # soubor platforma otisk commit
+            python3 - "$@" <<'PY'
+          import json, re, sys
 
+          soubor, platforma, otisk, commit = sys.argv[1:5]
+          # Řádky před JSONem se přeskočí: eas-cli tiskne `Log.warn` na stdout
+          # (build/log.js:47) a co zazní před zapnutím `--json`, skončí tam.
+          radky = open(soubor).read().splitlines()
+          data = None
+          for i in range(len(radky)):
+              if i and not radky[i].lstrip().startswith("["):
+                  continue
+              try:
+                  data = json.loads("\n".join(radky[i:]))
+                  break
+              except ValueError:
+                  continue
+          if data is None:
+              sys.exit(f"eas update nevrátil JSON: {open(soubor).read()[:300]!r}")
+          if not isinstance(data, list):
+              sys.exit("eas update nevrátil seznam aktualizací")
+          nove = [u for u in data if u.get("platform") == platforma]
+          if len(nove) != 1:
+              sys.exit(f"čekala se jedna aktualizace pro {platforma}, je jich {len(nove)}")
+          u = nove[0]
+          uid = str(u.get("id") or "").lower()
+          if not re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", uid):
+              sys.exit(f"aktualizace nemá platné id: {u.get('id')!r}")
+          if u.get("runtimeVersion") != otisk:
+              sys.exit(f"eas update publikoval pro otisk {u.get('runtimeVersion')!r}, otisk.json říká {otisk}")
+          if u.get("gitCommitHash") != commit:
+              sys.exit(f"eas update zapsal commit {u.get('gitCommitHash')!r}, publikoval se {commit}")
+          if u.get("isRollBackToEmbedded"):
+              sys.exit("eas update zapsal návrat na vestavěný bundle")
+          print(uid)
+          PY
+          }
+
+          publikovano=""
           chyba=0
+          # Výstup i při selhání v půlce: co už vyšlo, se ověří a zapíše.
+          trap 'echo "publikovano=$publikovano" >> "$GITHUB_OUTPUT"' EXIT
           for p in android ios; do
+            kanaly=""
+            for kp in $KOMBINACE; do
+              if [ "${kp#*:}" = "$p" ]; then kanaly="$kanaly ${kp%%:*}"; fi
+            done
+            [ -n "$kanaly" ] || continue
+            if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
+
             rm -rf dist
-            npx expo export --clear --platform "$p" --output-dir dist || { chyba=1; continue; }
-            for kanal in preview production; do
-              npx eas-cli@latest update --channel "$kanal" --platform "$p" \
+            if ! npx expo export --clear --platform "$p" --output-dir dist; then
+              echo "::error::Export bundle pro $p selhal."
+              chyba=1
+              continue
+            fi
+            for kanal in $kanaly; do
+              vystup="$RUNNER_TEMP/eas-update-$kanal-$p.json"
+              if ! npx -y eas-cli@27.11.0 update --channel "$kanal" --platform "$p" \
                 --input-dir dist --skip-bundler --non-interactive \
-                --environment preview \
-                --message "$zprava" \
-                || chyba=1
+                --environment preview --message "$zprava" --json > "$vystup"; then
+                echo "::error::Publikace do $kanal/$p selhala; příčina je výš v logu."
+                chyba=1
+                continue
+              fi
+              if ! id=$(precti_id "$vystup" "$p" "$otisk" "$COMMIT"); then
+                echo "::error::Publikace do $kanal/$p vrátila něco jiného, než se čekalo (výš v logu)."
+                chyba=1
+                continue
+              fi
+              echo "$kanal/$p: publikována aktualizace $id pro otisk $otisk."
+              publikovano="${publikovano:+$publikovano }$kanal:$p:$id"
             done
           done
-
-          if [ "$chyba" = "0" ]; then
-            echo "Aktualizace appky publikována do kanálů \`preview\` a \`production\`." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::Publikace aktualizace appky selhala; novinky zůstaly jen v gitu."
-          fi
           exit "$chyba"
+
+      # <b>Ověřit stejně jako telefon.</b> `eas update` může skončit zeleně
+      # a telefon přesto dostat něco jiného — kanál mapovaný na jinou větev,
+      # pozastavený kanál. Proto se server aktualizací zeptá přesně tak, jak
+      # se ptá appka (`scripts/manifest.sh`), a musí vrátit právě publikované
+      # ID. Server odpovídá s `cache-control: max-age=10`, proto pár pokusů.
+      # Běží i po selhání publikace v půlce: co vyšlo, se ověří.
+      - name: Dostane ji telefon?
+        id: overeni
+        if: ${{ always() && steps.publikace.outputs.publikovano != '' }}
+        working-directory: app
+        env:
+          PUBLIKOVANO: ${{ steps.publikace.outputs.publikovano }}
+          OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
+          OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
+        run: |
+          set -uo pipefail
+          chyba=0
+          overeno=""
+          for trojice in $PUBLIKOVANO; do
+            kanal=${trojice%%:*}
+            zbytek=${trojice#*:}
+            p=${zbytek%%:*}
+            id=${zbytek#*:}
+            if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
+            dostal=""
+            for _ in $(seq 1 12); do
+              if vystup=$(scripts/manifest.sh "$kanal" "$p" "$otisk"); then
+                dostal=$(printf '%s\n' "$vystup" | sed -n 's/^AKTUALIZACE=//p')
+                [ "$dostal" = "$id" ] && break
+              fi
+              sleep 10
+            done
+            if [ "$dostal" = "$id" ]; then
+              echo "$kanal/$p: telefon dostane $id."
+              overeno="${overeno:+$overeno }$trojice"
+            else
+              echo "::error::$kanal/$p: server aktualizací po publikaci vrací ${dostal:-nic}, ne $id."
+              chyba=1
+            fi
+          done
+          echo "overeno=$overeno" >> "$GITHUB_OUTPUT"
+          exit "$chyba"
+
+      # <b>Zápis do API</b>: díky němu se dá říct, na čem který telefon ve
+      # flotile jede — appka posílá v hlavičce `X-Appka-Verze` ID
+      # aktualizace, které běží, a tady se k ID zapíše commit a otisk.
+      # Zapisuje se jen ověřené: publikace, kterou telefon nedostane, by
+      # v API lhala. Opakuje se jen při výpadku spojení a 5xx; 401 nebo
+      # 404 se opakováním nespraví.
+      - name: Zapsat publikaci do API
+        id: zapis
+        if: ${{ always() && steps.overeni.outputs.overeno != '' }}
+        env:
+          OVERENO: ${{ steps.overeni.outputs.overeno }}
+          OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
+          OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
+          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          chyba=0
+          zapsano=""
+          odpoved=$(mktemp)
+          for trojice in $OVERENO; do
+            kanal=${trojice%%:*}
+            zbytek=${trojice#*:}
+            p=${zbytek%%:*}
+            id=${zbytek#*:}
+            if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
+            telo=$(python3 -c 'import json, sys; k = ("platforma", "kanal", "otisk", "aktualizace", "commit"); print(json.dumps(dict(zip(k, sys.argv[1:]))))' \
+              "$p" "$kanal" "$otisk" "$id" "$COMMIT")
+            kod=000
+            for pokus in 1 2 3; do
+              kod=$(curl -sS -o "$odpoved" -w '%{http_code}' --max-time 30 \
+                -X POST "$API_URL/appka/publikace" \
+                -H 'content-type: application/json' \
+                -H "X-Vydani-Token: $APPKA_TOKEN" \
+                --data "$telo") || kod=000
+              case "$kod" in
+                000 | 5??) sleep $((pokus * 10)) ;;
+                *) break ;;
+              esac
+            done
+            echo "$kanal/$p: API odpovědělo $kod: $(head -c 300 "$odpoved")"
+            if [ "$kod" = "200" ]; then
+              zapsano="${zapsano:+$zapsano }$trojice"
+            else
+              # 503 = na serveru chybí tajemství; 401 = nesedí s GitHubem.
+              echo "::error::$kanal/$p: zápis publikace do API se nepovedl (HTTP $kod)."
+              chyba=1
+            fi
+          done
+          echo "zapsano=$zapsano" >> "$GITHUB_OUTPUT"
+          exit "$chyba"
+
+      - name: Co z toho vyšlo
+        if: ${{ always() && steps.brana.outputs.pokracovat == 'ano' }}
+        env:
+          ROZHODNUTI: ${{ toJSON(steps.rozhodnuti.outputs) }}
+          PUBLIKOVANO: ${{ steps.publikace.outputs.publikovano }}
+          OVERENO: ${{ steps.overeni.outputs.overeno }}
+          ZAPSANO: ${{ steps.zapis.outputs.zapsano }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+
+          r = json.loads(os.environ.get("ROZHODNUTI") or "{}")
+          if not r:
+              raise SystemExit
+          vyslo = {}
+          for t in os.environ.get("PUBLIKOVANO", "").split():
+              kanal, platforma, uid = t.split(":", 2)
+              vyslo[(kanal, platforma)] = [f"`{uid}`"]
+          for klic, slovo in (("OVERENO", "ověřeno"), ("ZAPSANO", "zapsáno do API")):
+              for t in os.environ.get(klic, "").split():
+                  kanal, platforma, _ = t.split(":", 2)
+                  vyslo.setdefault((kanal, platforma), []).append(slovo)
+
+          pub = r.get("publikovat")
+          print("### Aktualizace appky po síti")
+          print()
+          if pub == "ano":
+              print("Publikovalo se, kde to rozhodnutí vybralo; otisk android "
+                    f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
+          elif pub == "ne":
+              print("Nic k publikaci: telefony už mají, co je v `app/`.")
+          else:
+              print("**Stav kanálů se nepodařilo zjistit, nepublikovalo se nic** (fail-closed).")
+          print()
+          print("| kanál | platforma | rozhodnutí | proč | vyšlo |")
+          print("|---|---|---|---|---|")
+          for kanal in ("preview", "production"):
+              for platforma in ("android", "ios"):
+                  k = f"{kanal}_{platforma}"
+                  if f"publikovat_{k}" not in r:
+                      continue
+                  print(f"| {kanal} | {platforma} | {r.get('publikovat_' + k)} | {r.get('duvod_' + k, '')} "
+                        f"| {', '.join(vyslo.get((kanal, platforma), [])) or '–'} |")
+          PY
 
   # <b>Nativní změna si řekne o nový balíček sama.</b> Aktualizace po síti
   # nese jen JavaScript a doručí se jedině do appky se **stejným nativním
@@ -1155,14 +1594,20 @@ jobs:
   # znamenal zápis z CI zpátky do mainu a tím riziko smyčky; EAS navíc ví,
   # co se doopravdy postavilo, kdežto soubor jen to, co si někdo zapamatoval
   # zapsat. Právě na tom rozchodu stál sedm týdnů starý odkaz na `/appka`.
+  # `app/otisk.json` tomu neodporuje: není to stav obchodu, ale otisk, který
+  # člověk vědomě schválil (úloha `otisk`). Píše ho člověk, ne CI.
   #
-  # <b>Nečeká na `nasazeni` schválně.</b> `aktualizace-appky` na něm visí
-  # a tenhle workflow si sám výš píše, co to dělá: po zrušeném nebo falešně
-  # červeném nasazení se vydání do telefonů **přeskočí** a cesta ven je
-  # ruční spuštění úlohy. To je přesně ta ruční práce, kterou tahle úloha
-  # ruší, takže ji nemá cenu dědit. Pořadí místo toho hlídá krok *Je tohle
-  # špice mainu?*, který je proti návratu do minulosti silnější: nezávisí
-  # na barvě cizí úlohy, ale na tom, co je doopravdy na větvi.
+  # <b>Nečeká na `nasazeni` schválně.</b> Po zrušeném nebo falešně červeném
+  # nasazení by se balíček **přeskočil** a cesta ven by byla ruční spuštění
+  # úlohy — přesně ta ruční práce, kterou tahle úloha ruší. Pořadí místo
+  # toho hlídá krok *Je tohle špice mainu?*, který je proti návratu do
+  # minulosti silnější: nezávisí na barvě cizí úlohy, ale na tom, co je
+  # doopravdy na větvi. Stejnou cestou od 27. 11. 2026 jde i
+  # `aktualizace-appky`.
+  #
+  # <b>Čeká na `otisk`.</b> Posun nativního otisku bez přepsaného
+  # `app/otisk.json` úlohu `otisk` shodí, a balíček se pak nestaví: nativní
+  # vydání má být vzácné a vědomé, ne vedlejší účinek Dependabota.
   #
   # <b>Co tím pořád není zaručené</b> a ví se o tom: strop na čas uvolní
   # skupinu souběhu, zatímco build na EAS běží dál a `--auto-submit` ho
@@ -1171,7 +1616,7 @@ jobs:
   # (`platform#7`) by to zavřel; dokud se to nestane, je to známá mezera,
   # ne nedopatření.
   balicek-do-play:
-    needs: [build, appka, integrace]
+    needs: [build, appka, integrace, otisk]
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     # Čeká se na dokončení buildu na serverech Expa, aby bylo z logu vidět,
@@ -1357,7 +1802,7 @@ jobs:
       #
       # <b>Selhání je chyba, ne varování.</b> Balíček je v Play tak jako
       # tak; červená úloha jen řekne, že o něm appka neví. Nic dalšího na ní
-      # nevisí — `aktualizace-appky` čeká na `nasazeni`, ne na tuhle úlohu.
+      # nevisí — `aktualizace-appky` na tuhle úlohu nečeká.
       #
       # <b>Při každém běhu na špici, ne jen po stavbě</b> (nález kontroly
       # 27. 11. 2026). Když zápis po nahrání selže, opakovaný běh dostane
