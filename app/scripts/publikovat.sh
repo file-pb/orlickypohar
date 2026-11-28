@@ -17,9 +17,12 @@
 #
 # <b>Ruční návrat se nepřebíjí naslepo.</b> Po `eas update:roll-back-to-embedded`
 # vrací kanál telefony na vestavěný bundle — to dělá člověk, když je venku
-# vadná verze. Takový zápis nemá commit, takže se publikuje jen tehdy, když
-# se po návratu změnily vstupy bundlu (oprava). Commit docs nebo skriptu by
-# jinak vadnou verzi poslal zpátky.
+# vadná verze. Publikuje se pak jen oprava vpřed: změna vstupů bundlu od
+# commitu, který sem CI naposledy publikovalo (API, viz níž). Commit docs
+# nebo skriptu by jinak vadnou verzi poslal zpátky. Rozhoduje historie, ne
+# datum: oprava napsaná před návratem a odeslaná po něm má datum commitu
+# starší než návrat, a přesto je to oprava. Jen když API nezná nic, počítá
+# se od špičky mainu v čase návratu.
 #
 # <b>Ani návrat na starší aktualizaci</b> (27. 11. 2026, po nezávislé
 # kontrole). `eas update:rollback --group <vadná>`, `republish` i `delete`
@@ -33,6 +36,16 @@
 # a publikuje se jen oprava vpřed — změna vstupů bundlu od toho commitu.
 # Stejně, když pro otisk v kanálu nic neleží, přestože sem CI publikovalo
 # (smazaná skupina). Bez záznamu v API se rozhoduje jako dřív.
+#
+# <b>Co `delete` udělá s přehledem flotily</b> (kontrola 27. 11. 2026).
+# `republish` vyrobí novou aktualizaci — nové ID, starý commit — a dorovnání
+# ji zapíše jako novou publikaci, takže ji přehled flotily (Flotila.cs) bere
+# jako nejnovější a má pravdu. `delete` ale vrátí do kanálu starou skupinu
+# i s jejím starým ID. To API už zná, zápis je idempotentní a čas publikace
+# nepřepíše, a tak přehled dál bere jako nejnovější smazanou verzi a telefony
+# na vrácené ukazuje jako pozadu. Návrat na vestavěný bundle se do API
+# nezapisuje vůbec. Rozhodnutí o publikaci tím netrpí, stojí na commitech,
+# ne na čase; přehled ano a spraví ho až údaj, co kanál vydával naposledy.
 #
 # <b>Nejnovější podle historie, ne podle času zápisu.</b> Dorovnání (níž)
 # zapíše i aktualizaci vrácenou člověkem — nové ID, starý commit —, takže
@@ -148,6 +161,35 @@ for cesta in "${VSTUPY_BUNDLU[@]}" "${MIMO_BUNDL[@]}"; do
   NEZARAZENE+=(":(exclude)$cesta")
 done
 
+# <b>Uvnitř vstupů, a přesto mimo bundl</b> — samostatné pole, ne položka ve
+# VSTUPY_BUNDLU: z toho se skládá NEZARAZENE a vzniklo by
+# `:(exclude):(exclude)…`, které git tiše bere jako doslovnou cestu.
+#   src/**/*.d.ts   jen typy, Metro je nebalí (chybí v source mapách exportu
+#                   a appka je bere přes `import type`). Dnes jediný
+#                   app/src/lib/schema.d.ts, který packages/api-client/generuj.sh
+#                   přepisuje při každé změně API. Bez výjimky by každá změna
+#                   backendu publikovala appku a po ručním návratu poslala
+#                   vadnou verzi zpátky. Z 82 commitů, které ho dosud
+#                   měnily, byl u 66 jedinou změnou mezi vstupy (spočteno
+#                   28. 11. 2026).
+VYJIMKY_VSTUPU=(':(exclude,glob)app/src/**/*.d.ts')
+
+# <b>Závislosti se posuzují podle obsahu, ne po souborech</b> (kontrola
+# 27. 11. 2026). Dependabot pro /app chodí každý týden a obě jeho dosud
+# sloučená PR zvedala jen nástroje (eslint 3b5653ac, eslint-config-expo
+# 27b1f23e); po ručním návratu by takový merge spustil „opravu vpřed"
+# a poslal vadnou verzi zpátky. Do bundlu jde jen to, co
+# appka bere z node_modules za běhu: package.json bez `scripts`
+# a `devDependencies`, v lockfilu položky bez `"dev": true`.
+ZAVISLOSTI=(app/package.json app/package-lock.json)
+VSTUPY_BEZ_ZAVISLOSTI=()
+for cesta in "${VSTUPY_BUNDLU[@]}"; do
+  case "$cesta" in
+    app/package.json | app/package-lock.json) ;;
+    *) VSTUPY_BEZ_ZAVISLOSTI+=("$cesta") ;;
+  esac
+done
+
 vypis() { # ano|ne|nevim duvod
   echo "PUBLIKOVAT=$1"
   echo "DUVOD=$2"
@@ -161,9 +203,88 @@ popis_nezarazenych() { # seznam cest po řádcích
   echo "Pod app/ se změnilo, co není zařazené mezi vstupy bundlu ani mimo ně: $seznam. Zařaď to v scripts/publikovat.sh (VSTUPY_BUNDLU, MIMO_BUNDL)."
 }
 
+# Liší se dvě verze v daných cestách? 0 ano, 1 ne, 2 git selhal.
+rozdil_cest() { # od do pathspec…
+  local od="$1" do_="$2" kod
+  shift 2
+  if git -C "$KOREN" diff --quiet "$od" "$do_" -- "$@"; then
+    return 1
+  else
+    kod=$?
+  fi
+  [[ "$kod" -eq 1 ]] && return 0
+  return 2
+}
+
+# Změnily se závislosti, které jdou do bundlu? 0 ano, 1 ne, 2 nedá se
+# přečíst (rozhodnutí se pak zastaví — naslepo se nepublikuje ani nemlčí).
+zmena_zavislosti() { # od do
+  python3 -I - "$KOREN" "$1" "$2" <<'PY'
+import json
+import subprocess
+import sys
+
+koren, od, do = sys.argv[1:4]
+
+
+def git(*argumenty):
+    return subprocess.run(["git", "-C", koren, *argumenty], capture_output=True, text=True)
+
+
+def nacti(rev, cesta):
+    r = git("show", f"{rev}:{cesta}")
+    # Soubor v té verzi není: rozdíl proti existujícímu se pozná sám. Že
+    # commit existuje, je ověřené předem, takže chyba tu znamená jen tohle.
+    return json.loads(r.stdout) if r.returncode == 0 else None
+
+
+def bez(d, klice):
+    return {k: v for k, v in d.items() if k not in klice}
+
+
+def balicek(d):
+    if d is None:
+        return None
+    if not isinstance(d, dict):
+        raise ValueError("package.json není objekt")
+    return bez(d, ("scripts", "devDependencies"))
+
+
+def zamek(d):
+    if d is None:
+        return None
+    polozky = d.get("packages") if isinstance(d, dict) else None
+    if not isinstance(polozky, dict):
+        raise ValueError("package-lock.json nemá packages (lockfileVersion 2+)")
+    vysledek = {}
+    for klic, v in polozky.items():
+        if not isinstance(v, dict):
+            raise ValueError(f"položka lockfilu {klic!r} není objekt")
+        if klic == "":
+            vysledek[klic] = bez(v, ("scripts", "devDependencies"))
+        elif v.get("dev") is not True:
+            vysledek[klic] = v
+    return vysledek
+
+
+# Každá chyba končí kódem 2. Nezachycená výjimka by skončila kódem 1,
+# a ten tu znamená „nezměnilo se" — tichá cesta k nepublikování.
+try:
+    for rev in (od, do):
+        if git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0:
+            raise ValueError(f"commit {rev} v historii není")
+    zmena = (balicek(nacti(od, "app/package.json")) != balicek(nacti(do, "app/package.json"))
+             or zamek(nacti(od, "app/package-lock.json")) != zamek(nacti(do, "app/package-lock.json")))
+except Exception as e:
+    print(f"závislosti: {e}", file=sys.stderr)
+    sys.exit(2)
+sys.exit(0 if zmena else 1)
+PY
+}
+
 # Změnily se vstupy bundlu mezi dvěma commity? 0 ano, 1 ne, 2 nedá se
-# rozhodnout — důvod je pak v CHYBA_VSTUPU (git selhal, nebo se změnila
-# nezařazená cesta).
+# rozhodnout — důvod je pak v CHYBA_VSTUPU (git selhal, změnila se
+# nezařazená cesta, nebo se nedají přečíst závislosti).
 zmena_vstupu() { # od do
   local nezarazene kod
   CHYBA_VSTUPU=""
@@ -175,39 +296,142 @@ zmena_vstupu() { # od do
     CHYBA_VSTUPU=$(popis_nezarazenych "$nezarazene")
     return 2
   fi
-  if git -C "$KOREN" diff --quiet "$1" "$2" -- "${VSTUPY_BUNDLU[@]}"; then
-    return 1
-  else
-    kod=$?
-  fi
-  if [[ "$kod" -eq 1 ]]; then
-    return 0
-  fi
-  CHYBA_VSTUPU="git diff selhal (kód $kod)."
-  return 2
+  kod=0
+  rozdil_cest "$1" "$2" "${VSTUPY_BEZ_ZAVISLOSTI[@]}" "${VYJIMKY_VSTUPU[@]}" || kod=$?
+  case "$kod" in
+    0) return 0 ;;
+    1) ;;
+    *)
+      CHYBA_VSTUPU="git diff selhal."
+      return 2
+      ;;
+  esac
+  # Závislosti až teprve, když se jejich soubory vůbec změnily: čtení dvou
+  # lockfilů je to nejdražší, co rozhodnutí dělá.
+  kod=0
+  rozdil_cest "$1" "$2" "${ZAVISLOSTI[@]}" || kod=$?
+  case "$kod" in
+    1) return 1 ;;
+    0) ;;
+    *)
+      CHYBA_VSTUPU="git diff selhal."
+      return 2
+      ;;
+  esac
+  kod=0
+  zmena_zavislosti "$1" "$2" || kod=$?
+  case "$kod" in
+    0 | 1) return "$kod" ;;
+    *)
+      CHYBA_VSTUPU="package.json nebo package-lock.json se nedá přečíst; naslepo se nerozhoduje."
+      return 2
+      ;;
+  esac
 }
 
-# Totéž pro commity v historii <commit> novější než <epocha>: návrat na
-# vestavěný bundle nemá commit, jen čas.
-zmena_vstupu_od() { # epocha commit
-  local nezarazene posledni
-  CHYBA_VSTUPU=""
-  if ! nezarazene=$(git -C "$KOREN" log --format= --name-only --since="@$1" "$2" -- "${NEZARAZENE[@]}"); then
-    CHYBA_VSTUPU="git log selhal."
-    return 2
-  fi
-  nezarazene=$(printf '%s\n' "$nezarazene" | sed '/^$/d' | sort -u)
-  if [[ -n "$nezarazene" ]]; then
-    CHYBA_VSTUPU=$(popis_nezarazenych "$nezarazene")
-    return 2
-  fi
-  if ! posledni=$(git -C "$KOREN" log -1 --format=%H --since="@$1" "$2" -- "${VSTUPY_BUNDLU[@]}"); then
-    CHYBA_VSTUPU="git log selhal."
-    return 2
-  fi
-  if [[ -n "$posledni" ]]; then
-    return 0
-  fi
+# Importuje kód appky (src, modules) něco mimo VSTUPY_BUNDLU? Nálezy
+# „soubor → cíl" na jednom řádku (nejvýš pět); 0 nic, 1 našlo se, 2 nedá
+# se zjistit.
+#
+# <b>Druhá strana seznamu</b> (kontrola 27. 11. 2026). NEZARAZENE hlídá nové
+# cesty, ale ne to, že cesta zařazená mimo bundl (třeba vydane-apk.json) se
+# do bundlu dostane importem. Její změny by se pak nepublikovaly a rozhodnutí
+# by tvrdilo „vstupy se nezměnily" — falešně záporné rozhodnutí je horší než
+# zbytečná publikace. Hledají se relativní importy a aliasy `@/` a
+# `@/assets/` (tsconfig.json); balíčky z node_modules hlídá lockfile.
+importy_mimo_bundl() { # commit
+  python3 -I - "$KOREN" "$1" "${VSTUPY_BUNDLU[@]}" <<'PY'
+import fnmatch
+import posixpath
+import re
+import subprocess
+import sys
+
+koren, commit, povolene = sys.argv[1], sys.argv[2], sys.argv[3:]
+PRIPONY = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+VZOR = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\n]+)['"]""")
+
+
+def povoleno(cesta):
+    for p in povolene:
+        if any(z in p for z in "*?["):
+            if fnmatch.fnmatchcase(cesta, p):
+                return True
+        elif cesta == p or cesta.startswith(p.rstrip("/") + "/"):
+            return True
+    return False
+
+
+def cil(soubor, spec):
+    if spec.startswith("@/assets/"):
+        return posixpath.normpath("app/assets/" + spec[len("@/assets/"):])
+    if spec.startswith("@/"):
+        return posixpath.normpath("app/src/" + spec[2:])
+    if spec.startswith("."):
+        return posixpath.normpath(posixpath.join(posixpath.dirname(soubor), spec))
+    return None
+
+
+def nalezy():
+    soubory = [f for f in subprocess.run(
+        ["git", "-C", koren, "ls-tree", "-r", "--name-only", commit, "--", "app/src", "app/modules"],
+        capture_output=True, text=True, check=True).stdout.splitlines()
+        if f.endswith(PRIPONY) and not f.endswith(".d.ts")]
+    davka = subprocess.Popen(["git", "-C", koren, "cat-file", "--batch"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    vysledek = set()
+    try:
+        for f in soubory:
+            davka.stdin.write(f"{commit}:{f}\n".encode())
+            davka.stdin.flush()
+            hlavicka = davka.stdout.readline().split()
+            if len(hlavicka) < 3 or hlavicka[1] != b"blob":
+                raise RuntimeError(f"{f}: git cat-file nevrátil soubor")
+            obsah = davka.stdout.read(int(hlavicka[2])).decode("utf-8", "replace")
+            davka.stdout.read(1)
+            for spec in VZOR.findall(obsah):
+                c = cil(f, spec)
+                if c is not None and not povoleno(c):
+                    vysledek.add(f"{f} → {c}")
+    finally:
+        davka.stdin.close()
+        davka.wait()
+    return sorted(vysledek)
+
+
+# Chyba je 2, ne výjimka: kód 1 tu znamená „našlo se".
+try:
+    seznam = nalezy()
+except Exception as e:
+    print(f"importy: {e}", file=sys.stderr)
+    sys.exit(2)
+if seznam:
+    ukazka = "; ".join(seznam[:5])
+    if len(seznam) > 5:
+        ukazka += f" a dalších {len(seznam) - 5}"
+    print(ukazka)
+    sys.exit(1)
+PY
+}
+
+# Kontrola importů jednou za běh: rozhodnutí pro čtyři kombinace běží
+# v podprocesech (`$(rozhodni …)`) a proměnné z rodiče dědí.
+IMPORTY_COMMIT=""
+IMPORTY_KOD=""
+IMPORTY_NALEZ=""
+zkontroluj_importy() { # commit
+  IMPORTY_COMMIT="$1"
+  IMPORTY_KOD=0
+  IMPORTY_NALEZ=$(importy_mimo_bundl "$1") || IMPORTY_KOD=$?
+}
+
+hlidej_importy() { # commit
+  [[ "$IMPORTY_COMMIT" == "$1" ]] || zkontroluj_importy "$1"
+  case "$IMPORTY_KOD" in
+    0) return 0 ;;
+    1) vypis nevim "Kód appky importuje mimo vstupy bundlu, takže by se změny těch souborů nepublikovaly: $IMPORTY_NALEZ. Zařaď cestu do VSTUPY_BUNDLU, nebo import zruš." ;;
+    *) vypis nevim "Importy kódu appky se nepodařilo zkontrolovat; příčina je výš v logu." ;;
+  esac
   return 1
 }
 
@@ -264,7 +488,7 @@ rozhodni() { # commit stav [zapsano:<sha>,…]
 # pathspec, a ten se čte relativně k pracovnímu adresáři. Spuštěno z app/
 # by `-- app/` znamenalo app/app/ — prázdný diff a věčné „nezměnilo se".
 rozhodni_stav() { # commit stav [zapsano:<sha>,…]
-  local commit stav publikovany cas epocha kod seznam
+  local commit stav publikovany cas epocha zaklad kod seznam
 
   if ! commit=$(git -C "$KOREN" rev-parse --verify --quiet "${1}^{commit}"); then
     vypis nevim "Commit $1 v historii není."
@@ -283,6 +507,10 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
       return 1
     fi
   fi
+
+  # Neúplný seznam vstupů by rozhodnutí potichu oslepil; zastaví ho dřív,
+  # než se na něj spolehne kterákoliv větev níž.
+  hlidej_importy "$commit" || return 1
 
   case "$stav" in
     nic)
@@ -357,9 +585,12 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
 
     navrat:*)
       cas="${stav#navrat:}"
-      # Epocha, ne ISO řetězec: `git log --since` čte ISO s milisekundami
-      # špatně (ověřeno 27. 11. 2026, git 2.x na macOS: s
+      RUCNI_NAVRAT=ano
+      # Epocha, ne ISO řetězec: `git rev-list --before` čte ISO
+      # s milisekundami špatně (ověřeno 27. 11. 2026, git 2.x na macOS:
       # `--since=2026-11-26T23:49:41.743Z` vrátil commit z 23:42:03Z).
+      # Převádí se vždycky, i když se čas níž nepoužije: nečitelný čas
+      # znamená, že se změnil tvar odpovědi serveru aktualizací.
       if ! epocha=$(python3 -I - "$cas" <<'PY'
 import re
 import sys
@@ -379,11 +610,37 @@ PY
         vypis nevim "Čas návratu na vestavěný bundle '$cas' se nedá přečíst."
         return 1
       fi
+      # <b>Podle historie, ne podle data</b> (kontrola 27. 11. 2026). Dřív
+      # rozhodovalo, jestli se vstupy změnily commitem s datem po návratu.
+      # Jenže datum commitu je chvíle vzniku, ne příchodu na main: oprava
+      # napsaná před návratem a odeslaná po něm by nevyšla nikdy. Člověk
+      # vrací telefony kvůli tomu, co sem CI naposledy publikovalo, takže
+      # oprava vpřed se počítá od toho commitu — stejně jako po návratu na
+      # starší aktualizaci.
+      if [[ -n "$ZAPSANY" ]]; then
+        oprava_vpred "$commit" "$ZAPSANY" \
+          "Kanál vrací telefony na vestavěný bundle ($cas; naposledy CI publikovalo ${ZAPSANY:0:8})"
+        return
+      fi
+      # Bez záznamu v API (publikace z doby před dorovnáním, ruční publikace
+      # odjinud) zbývá odhad: špička mainu v čase návratu, po linii prvních
+      # rodičů. Datum tu vybírá jen základ, od kterého se počítá; oprava
+      # odeslaná rychle-vpřed s datem před návratem se tím nepozná a počká
+      # na další změnu vstupů. Po prvním běhu s dorovnáním sem rozhodnutí
+      # spadne jen výjimečně.
+      if ! zaklad=$(git -C "$KOREN" rev-list --first-parent -1 --before="@$epocha" "$commit"); then
+        vypis nevim "git rev-list selhal."
+        return 1
+      fi
+      if [[ -z "$zaklad" ]]; then
+        vypis ano "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a celá historie mainu je mladší než návrat."
+        return 0
+      fi
       kod=0
-      zmena_vstupu_od "$epocha" "$commit" || kod=$?
+      zmena_vstupu "$zaklad" "$commit" || kod=$?
       case "$kod" in
-        0) vypis ano "Po návratu na vestavěný bundle ($cas) se vstupy bundlu změnily." ;;
-        1) vypis ne "Kanál vrací telefony na vestavěný bundle ($cas) a vstupy bundlu se od té doby nezměnily; ruční návrat se nepřebíjí." ;;
+        0) vypis ano "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a vstupy bundlu se od ${zaklad:0:8} (špička mainu v čase návratu) změnily." ;;
+        1) vypis ne "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a vstupy bundlu se od ${zaklad:0:8} (špička mainu v čase návratu) nezměnily; ruční návrat se nepřebíjí." ;;
         *)
           vypis nevim "$CHYBA_VSTUPU"
           return 1
@@ -518,6 +775,9 @@ for p in "${PLATFORMY[@]}"; do
   printf -v "otisk_$p" '%s' "$hodnota_otisku"
   echo "otisk_$p=$hodnota_otisku"
 done
+
+# Jednou za běh; rozhodnutí v podprocesech výsledek zdědí.
+zkontroluj_importy "$commit"
 
 kombinace=""
 dorovnat=""

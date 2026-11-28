@@ -1075,9 +1075,12 @@ jobs:
   # zelených testů</b> (27. 11. 2026, po nezávislé kontrole). Rozhodnutí
   # i dorovnání jen čtou EAS a API a zapisují, co v kanálu už leží — nic
   # nevydávají. Dřív ale běžely jen za zelených testů a plánovaný běh jen
-  # tehdy, když bylo co dohánět: ruční návrat kanálu nebo publikace z ruky
-  # se tak do API nedostaly, dokud nepřišel zelený push, a přehled flotily
-  # mezitím neznal ID, na kterém telefony jedou. Teď úloha běží po každém
+  # tehdy, když bylo co dohánět: `republish` nebo publikace z ruky se tak
+  # do API nedostaly, dokud nepřišel zelený push, a přehled flotily mezitím
+  # neznal ID, na kterém telefony jedou. Dvě věci mu nespraví ani dorovnání:
+  # návrat na vestavěný bundle nemá ID ani commit, a `delete` vrátí do
+  # kanálu starou skupinu se starým ID, které API už zná i s původním časem
+  # (podrobně v hlavičce `app/scripts/publikovat.sh`). Teď úloha běží po každém
   # pushi do mainu i z cronu a testy hlídá brána před publikací (krok
   # *Smí se publikovat?*). Cena: plánovaný běh už nekončí po jednom dotazu
   # na GitHub, ale stojí minutu nebo dvě (dotazy na EAS a API) čtyřikrát
@@ -1196,8 +1199,9 @@ jobs:
       #
       # Běží i po selhání rozhodnutí v jiné kombinaci — co se zjistit
       # podařilo, se zapíše. A **před** publikací: přehled flotily bere jako
-      # nejnovější poslední zápis, takže nová publikace musí přijít po tom,
-      # co kanál vydával dosud. Když dorovnání selže, publikace se přeskočí
+      # nejnovější publikaci tu, která přišla do API poprvé nejpozději
+      # (opakovaný zápis čas nemění), takže nová publikace musí přijít po
+      # tom, co kanál vydával dosud. Když dorovnání selže, publikace se přeskočí
       # (kroky publikace nemají `always()`, čekají na zelené předchozí):
       # API, které nejde zapsat, by se o ní nedozvědělo.
       - name: Dorovnat zápis do API
@@ -1243,9 +1247,12 @@ jobs:
       # jen čtou a zapisují, co v kanálu už leží. Publikaci pustí až tahle
       # brána. Push a ruční spuštění berou výsledky testů z téhož běhu
       # (`needs`). Plánovaný běh testy nepouští (stály by minuty), takže se
-      # podívá, jak dopadly v běhu pro tenhle commit: `appka`, `integrace`
-      # a `otisk` zelené a nasazení doběhlé, s jakoukoliv barvou —
-      # kompatibilitu s API rozhodne `/verze`.
+      # podívá, jak dopadly v běhu pro tenhle commit: `build`, `appka`,
+      # `integrace` a `otisk` zelené a nasazení doběhlé, s jakoukoliv barvou —
+      # kompatibilitu s API rozhodne `/verze`. `build` nese testy bez Dockeru
+      # a obrazy; dřív tu chyběl (kontrola 27. 11. 2026) a publikaci po jeho
+      # selhání zastavilo jen to, že se nenasadilo — tedy `/verze`, náhodou,
+      # ne brána.
       #
       # Neprošlé testy nejsou chyba téhle úlohy: běh je červený kvůli nim
       # a tady se jen nepublikuje (krok skončí zeleně, důvod jde do souhrnu).
@@ -1270,6 +1277,7 @@ jobs:
           APPKA: ${{ needs.appka.result }}
           INTEGRACE: ${{ needs.integrace.result }}
           OTISK: ${{ needs.otisk.result }}
+          BUILD: ${{ needs.build.result }}
         run: |
           duvod=""
           if [ "$UDALOST" = "schedule" ]; then
@@ -1283,6 +1291,7 @@ jobs:
               printf '%s\n' "$behy" | awk -F '\t' -v u="$1" '$1 == u' \
                 | sort -t "$(printf '\t')" -k 3 | tail -n 1 | cut -f 2
             }
+            BUILD=$(posledni build)
             APPKA=$(posledni appka)
             INTEGRACE=$(posledni integrace)
             OTISK=$(posledni otisk)
@@ -1292,9 +1301,9 @@ jobs:
               duvod="nasazení commitu \`${COMMIT:0:8}\` ještě neskončilo nebo neproběhlo"
             fi
           fi
-          echo "appka=${APPKA:--} integrace=${INTEGRACE:--} otisk=${OTISK:--}"
-          if [ "$APPKA" != success ] || [ "$INTEGRACE" != success ] || [ "$OTISK" != success ]; then
-            duvod="testy commitu \`${COMMIT:0:8}\` neprošly nebo nedoběhly (appka ${APPKA:--}, integrace ${INTEGRACE:--}, otisk ${OTISK:--})"
+          echo "build=${BUILD:--} appka=${APPKA:--} integrace=${INTEGRACE:--} otisk=${OTISK:--}"
+          if [ "$BUILD" != success ] || [ "$APPKA" != success ] || [ "$INTEGRACE" != success ] || [ "$OTISK" != success ]; then
+            duvod="testy commitu \`${COMMIT:0:8}\` neprošly nebo nedoběhly (build ${BUILD:--}, appka ${APPKA:--}, integrace ${INTEGRACE:--}, otisk ${OTISK:--})"
           fi
           if [ -n "$duvod" ]; then
             echo "Publikace čeká: $duvod."
@@ -1600,7 +1609,10 @@ jobs:
       # před tímhle během: „doplněno" je zápis dřív ztracený, který teď
       # dohnalo dorovnání; „nezapsáno" znamená, že dorovnání selhalo.
       # Rozhodnutí „ano", které brána nepustila, souhrn řekne nahoře — jinak
-      # by tabulka vypadala jako publikace, která se nestala.
+      # by tabulka vypadala jako publikace, která se nestala. Stejně nadpis
+      # po bráně: „publikovalo se" jen tam, kde publikace, ověření i zápis
+      # doopravdy proběhly. Dřív to stálo nahoře i po spadlém `/verze` nebo
+      # `eas update` (kontrola 27. 11. 2026).
       - name: Co z toho vyšlo
         if: ${{ always() && steps.spice.outputs.aktualni == 'ano' }}
         env:
@@ -1661,8 +1673,29 @@ jobs:
           elif pub == "ano" and brana != "ano":
               print("**Nepublikovalo se.** Brána publikace neproběhla; příčina je v logu úlohy.")
           elif pub == "ano":
-              print("Publikovalo se, kde to rozhodnutí vybralo; otisk android "
-                    f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
+              chtene = [kp for kp in kombinace if r.get(f"publikovat_{kp[0]}_{kp[1]}") == "ano"]
+              publikovane = {kp for kp, _ in trojice("PUBLIKOVANO")}
+              overene = {kp for kp, _ in trojice("OVERENO")}
+              zapsane = {kp for kp, _ in trojice("ZAPSANO")}
+              chybi = [
+                  (slovo, [kp for kp in chtene if kp in pred and kp not in mnozina])
+                  for slovo, pred, mnozina in (
+                      ("nepublikováno", set(chtene), publikovane),
+                      ("neověřeno", publikovane, overene),
+                      ("nezapsáno do API", overene, zapsane),
+                  )
+              ]
+              chybi = [f"{slovo} {', '.join(f'{k}/{p}' for k, p in kp)}" for slovo, kp in chybi if kp]
+              if not publikovane:
+                  print("**Nepublikovalo se: publikace neproběhla, nebo nevydala nic** — příčina je "
+                        f"v logu úlohy (`/verze`, závislosti, proměnné kanálů, *Publikovat*){i_tak}.")
+              elif chybi:
+                  print(f"**Publikace neproběhla celá: {'; '.join(chybi)}.** Příčina je v logu "
+                        "úlohy; další běh rozhodne znovu a dorovnání zapíše, co kanál vydává.")
+              else:
+                  print("Publikovalo se, ověřilo a zapsalo do API: "
+                        f"{', '.join(f'{k}/{p}' for k, p in chtene)}; otisk android "
+                        f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
           elif pub == "ne" and not vraceno:
               print("Nic k publikaci: telefony už mají, co je ve vstupech bundlu.")
           elif pub == "ne":

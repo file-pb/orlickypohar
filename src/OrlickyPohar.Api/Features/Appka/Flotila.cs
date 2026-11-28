@@ -136,6 +136,14 @@ public sealed class Vydano
 
         // Poslední je ta zapsaná naposledy. Identifikátory jsou náhodné,
         // pořadí nenesou; při shodě času rozhoduje pořadí zápisu.
+        //
+        // Známá mez (kontrola 27. 11. 2026): po `eas update:delete` vydává
+        // kanál zase starší skupinu se starým ID, jenže ta tu má svůj původní
+        // čas — poslední tak zůstane ta smazaná a telefony na vrácené verzi
+        // vypadají jako pozadu. Totéž po návratu na vestavěný bundle, který se
+        // do API nezapisuje vůbec. Týká se to jen ručního zásahu do kanálu;
+        // spraví to až čas „naposledy viděno v kanálu" z dorovnání
+        // (PublikaceAppkyEndpoints.UlozAsync).
         _publikace = publikace
             .GroupBy(p => (p.Platforma, p.Kanal, p.Otisk))
             .ToDictionary(

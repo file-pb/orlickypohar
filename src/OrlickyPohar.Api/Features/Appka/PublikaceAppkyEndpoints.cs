@@ -165,6 +165,14 @@ public static class PublikaceAppkyEndpoints
     /// zeptají, oba nic nenajdou a jeden narazí na unikátní index; pro CI by
     /// pětistovka znamenala červený krok nad publikací, která je v pořádku.
     /// </para>
+    /// <para>
+    /// <b>Proto přehled flotily nespraví ani dorovnání po `eas update:delete`</b>
+    /// (kontrola 27. 11. 2026). Smazání vrátí do kanálu starší skupinu i s jejím
+    /// starým ID; CI ji pošle znovu, jenže řádek už existuje a čas zůstane, takže
+    /// <c>Vydano</c> (Flotila.cs) dál bere jako poslední tu smazanou. Napraví to
+    /// až údaj, kdy byla aktualizace v kanálu viděna naposledy — nový sloupec,
+    /// rozšiř a stáhni.
+    /// </para>
     /// </summary>
     public static async Task<ZapisPublikaceAppkyVysledek> UlozAsync(
         AppDbContext db, ZapisPublikaceAppky v, DateTimeOffset ted, CancellationToken ct)
