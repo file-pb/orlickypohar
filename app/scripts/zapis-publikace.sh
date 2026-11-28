@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Zapíše do API jednu publikaci aktualizace appky (`POST /appka/publikace`).
 #
-# Volají ho dva kroky úlohy `aktualizace-appky`: zápis po publikaci (co právě
-# vyšlo a telefon to dostane) a dorovnání na začátku každého běhu (co kanál
-# pro dnešní otisk vydává). Zápis je idempotentní podle platformy, kanálu,
-# otisku a aktualizace, takže opakované odeslání jen potvrdí, co v API je,
-# a čas prvního zápisu nechá.
+# Volají ho dva kroky úlohy `aktualizace-appky`: publikace (hned po každém
+# `eas update`, ještě před ověřením — co právě vyšlo) a dorovnání na začátku
+# každého běhu (co kanál pro dnešní otisk vydává). Zápis je idempotentní
+# podle platformy, kanálu, otisku a aktualizace, takže opakované odeslání
+# jen potvrdí, co v API je, a čas prvního zápisu nechá.
 #
 # <b>Proč jeden skript pro oba kroky.</b> Dorovnání stojí na tom, že zapisuje
 # přesně tak jako krok po publikaci — stejné tělo, stejné opakování. Dvě

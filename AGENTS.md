@@ -642,10 +642,18 @@ Teď platí:
    zkoušky, texty pro Obchod Play, dokumentace ani `otisk.json` publikaci
    nespustí. Seznam i výjimky jsou v `publikovat.sh` (`VSTUPY_BUNDLU`,
    `MIMO_BUNDL`); změna pod `app/`, která není v žádném z nich, rozhodnutí
-   zastaví, dokud ji někdo nezařadí.
+   zastaví, dokud ji někdo nezařadí. Typy `*.d.ts` v `src` vstupem nejsou
+   (`schema.d.ts` se mění s každou změnou API) a závislosti se posuzují
+   podle toho, co appka za běhu může vzít: dosažitelnost z `dependencies`
+   v lockfilu, bez nástrojů a `@types/*` (28. 11. 2026). Import ze `src`
+   mimo vstupy, holý import balíčku mimo běhové závislosti a instalační
+   háček v `package.json` rozhodnutí zastaví.
 2. **Nikdy do minulosti.** Publikuje jen špice mainu a nikdy commit, který
    je předkem už publikovaného. Ruční `eas update:roll-back-to-embedded`
-   automatika přebije teprve změnou vstupů bundlu, která přišla po návratu.
+   automatika přebije teprve opravou vpřed — změnou vstupů bundlu od
+   commitu, který sem CI naposledy publikovalo. Rozhoduje historie, ne datum
+   commitu: oprava napsaná před návratem a odeslaná po něm je taky oprava.
+   Bez záznamu v API se rozhodnutí zastaví.
    **Stejně ruční návrat na starší aktualizaci** (`eas update:rollback`,
    `republish`, `delete`): ty vrátí do kanálu předchozí skupinu i se
    starým commitem A, zatímco CI naposledy publikovalo B. Rozhodnutí proto
@@ -656,16 +664,20 @@ Teď platí:
    vrácený na A; čeká se na opravu ve vstupech bundlu". Nečitelné API
    rozhodnutí zastaví (výpadek spojení a 5xx se zkusí třikrát).
 3. **O kompatibilitě rozhoduje `/verze`.** Úloha počká, až doběhnou testy
-   (`appka`, `integrace`, `otisk`) a nasazení, ale na barvě nasazení nevisí:
+   (`build`, `appka`, `integrace`, `otisk`) a nasazení, ale na barvě nasazení nevisí:
    publikuje, jen když API běží tenhle commit nebo novější. Nečitelná verze
    publikaci zastaví. **Testy hlídají jen publikaci** (krok *Smí se
    publikovat?*): rozhodnutí a dorovnání běží při každém běhu na špici
    mainu, i za červených testů — jen čtou EAS a API a zapisují, co v kanálu
    už leží. Neprošlé testy tuhle úlohu nečervení (běh je červený kvůli
    nim), nezjistitelný výsledek testů ano.
-4. **Ověřuje se jako telefon.** Server aktualizací musí po publikaci vrátit
-   právě publikované ID; teprve pak se publikace zapíše do API
-   (`POST /appka/publikace`) s commitem a otiskem. A **každý běh pošle do
+4. **Zapisuje se hned, ověřuje se jako telefon.** Publikace se zapíše do
+   API (`POST /appka/publikace`) s commitem a otiskem hned po `eas update`,
+   ještě před ověřením: ochrana proti ručnímu návratu stojí na tom, že API
+   zná každou publikaci z CI (28. 11. 2026; dřív se zapisovalo až ověřené
+   a nepovedené ověření publikaci z API vynechalo). Když zápis selže, další
+   kombinace se nepublikují. Pak musí server aktualizací vrátit právě
+   publikované ID. A **každý běh pošle do
    API znovu všechno, co kanály pro dnešní otisk vydávají** (krok
    *Dorovnat zápis do API*, zápis je idempotentní): selže-li zápis po
    publikaci, doplní ho další běh. Dřív zapisoval jen běh, který sám

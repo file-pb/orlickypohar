@@ -1424,6 +1424,21 @@ jobs:
       # platformu, otisk i commit; ID pak musí vrátit server aktualizací
       # (krok pod tímhle) a telefon ho uvidí jako `Updates.updateId`.
       # Připnutá verze, ne `@latest`: krok drží token a opírá se o tvar JSONu.
+      #
+      # <b>Zápis do API hned po každé publikaci, ještě před ověřením</b>
+      # (kontrola 28. 11. 2026). API k ID zapíše commit a otisk; z toho
+      # přehled flotily ví, na čem který telefon jede (appka posílá ID
+      # v hlavičce `X-Appka-Verze`), a ochrana proti ručnímu návratu
+      # (`publikovat.sh`) z toho počítá opravu vpřed od toho, co sem CI
+      # naposledy publikovalo. Dřív se zapisovalo až ověřené, v kroku na
+      # konci úlohy. Nepovedené ověření, selhaný zápis nebo návrat kanálu
+      # dřív, než ověření doběhlo, tak publikaci v API vynechaly — a příští
+      # běh by vadnou verzi po návratu poslal znovu. Když zápis selže, další
+      # kombinace se už nepublikují: API nesmí přijít o víc publikací.
+      # Opakuje se jen výpadek spojení a 5xx (`scripts/zapis-publikace.sh`,
+      # tentýž skript jako dorovnání). Cena: zapíše se i publikace, kterou
+      # server aktualizací nevydá (kanál mapovaný jinam); ověření pod tímhle
+      # krokem úlohu zčervená a souhrn to řekne.
       - name: Publikovat aktualizaci appky
         id: publikace
         if: ${{ steps.brana.outputs.smi == 'ano' }}
@@ -1434,6 +1449,7 @@ jobs:
           OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
           OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
           COMMIT: ${{ github.sha }}
+          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
         run: |
           set -uo pipefail
 
@@ -1488,9 +1504,10 @@ jobs:
           }
 
           publikovano=""
+          zapsano=""
           chyba=0
-          # Výstup i při selhání v půlce: co už vyšlo, se ověří a zapíše.
-          trap 'echo "publikovano=$publikovano" >> "$GITHUB_OUTPUT"' EXIT
+          # Výstup i při selhání v půlce: co už vyšlo, se ověří.
+          trap 'printf "publikovano=%s\nzapsano=%s\n" "$publikovano" "$zapsano" >> "$GITHUB_OUTPUT"' EXIT
           for p in android ios; do
             kanaly=""
             for kp in $KOMBINACE; do
@@ -1521,6 +1538,12 @@ jobs:
               fi
               echo "$kanal/$p: publikována aktualizace $id pro otisk $otisk."
               publikovano="${publikovano:+$publikovano }$kanal:$p:$id"
+              if ! scripts/zapis-publikace.sh "$kanal" "$p" "$otisk" "$id" "$COMMIT"; then
+                echo "::error::$kanal/$p: publikaci se nepodařilo zapsat do API; další kombinace se nepublikují."
+                chyba=1
+                break 2
+              fi
+              zapsano="${zapsano:+$zapsano }$kanal:$p:$id"
             done
           done
           exit "$chyba"
@@ -1568,43 +1591,6 @@ jobs:
           echo "overeno=$overeno" >> "$GITHUB_OUTPUT"
           exit "$chyba"
 
-      # <b>Zápis do API</b>: díky němu se dá říct, na čem který telefon ve
-      # flotile jede — appka posílá v hlavičce `X-Appka-Verze` ID
-      # aktualizace, které běží, a tady se k ID zapíše commit a otisk.
-      # Zapisuje se jen ověřené: publikace, kterou telefon nedostane, by
-      # v API lhala. Opakuje se jen při výpadku spojení a 5xx; 401 nebo
-      # 404 se opakováním nespraví (`app/scripts/zapis-publikace.sh`,
-      # tentýž skript jako dorovnání). Když zápis selže, úloha je červená
-      # a záznam doplní dorovnání příštího běhu.
-      - name: Zapsat publikaci do API
-        id: zapis
-        if: ${{ always() && steps.overeni.outputs.overeno != '' }}
-        env:
-          OVERENO: ${{ steps.overeni.outputs.overeno }}
-          OTISK_ANDROID: ${{ steps.rozhodnuti.outputs.otisk_android }}
-          OTISK_IOS: ${{ steps.rozhodnuti.outputs.otisk_ios }}
-          APPKA_TOKEN: ${{ secrets.APPKA_TOKEN }}
-          COMMIT: ${{ github.sha }}
-        run: |
-          set -uo pipefail
-          chyba=0
-          zapsano=""
-          for trojice in $OVERENO; do
-            kanal=${trojice%%:*}
-            zbytek=${trojice#*:}
-            p=${zbytek%%:*}
-            id=${zbytek#*:}
-            if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
-            if vystup=$(app/scripts/zapis-publikace.sh "$kanal" "$p" "$otisk" "$id" "$COMMIT"); then
-              zapsano="${zapsano:+$zapsano }$trojice"
-            else
-              printf '%s\n' "$vystup"
-              chyba=1
-            fi
-          done
-          echo "zapsano=$zapsano" >> "$GITHUB_OUTPUT"
-          exit "$chyba"
-
       # Sloupec „dosavadní v API" říká, jestli API ví o tom, co kanál vydával
       # před tímhle během: „doplněno" je zápis dřív ztracený, který teď
       # dohnalo dorovnání; „nezapsáno" znamená, že dorovnání selhalo.
@@ -1625,7 +1611,7 @@ jobs:
           DOPLNENO: ${{ steps.dorovnani.outputs.doplneno }}
           PUBLIKOVANO: ${{ steps.publikace.outputs.publikovano }}
           OVERENO: ${{ steps.overeni.outputs.overeno }}
-          ZAPSANO: ${{ steps.zapis.outputs.zapsano }}
+          ZAPSANO: ${{ steps.publikace.outputs.zapsano }}
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os
@@ -1644,7 +1630,7 @@ jobs:
           vyslo = {}
           for kp, uid in trojice("PUBLIKOVANO"):
               vyslo[kp] = [f"`{uid}`"]
-          for klic, slovo in (("OVERENO", "ověřeno"), ("ZAPSANO", "zapsáno do API")):
+          for klic, slovo in (("ZAPSANO", "zapsáno do API"), ("OVERENO", "ověřeno")):
               for kp, _ in trojice(klic):
                   vyslo.setdefault(kp, []).append(slovo)
           v_api = {kp: "ano" for kp, _ in trojice("DOROVNANO")}
@@ -1681,8 +1667,8 @@ jobs:
                   (slovo, [kp for kp in chtene if kp in pred and kp not in mnozina])
                   for slovo, pred, mnozina in (
                       ("nepublikováno", set(chtene), publikovane),
+                      ("nezapsáno do API", publikovane, zapsane),
                       ("neověřeno", publikovane, overene),
-                      ("nezapsáno do API", overene, zapsane),
                   )
               ]
               chybi = [f"{slovo} {', '.join(f'{k}/{p}' for k, p in kp)}" for slovo, kp in chybi if kp]
@@ -1691,9 +1677,10 @@ jobs:
                         f"v logu úlohy (`/verze`, závislosti, proměnné kanálů, *Publikovat*){i_tak}.")
               elif chybi:
                   print(f"**Publikace neproběhla celá: {'; '.join(chybi)}.** Příčina je v logu "
-                        "úlohy; další běh rozhodne znovu a dorovnání zapíše, co kanál vydává.")
+                        "úlohy. Další běh rozhodne znovu; publikaci, kterou API nezná, dorovnání "
+                        "zapíše jen tehdy, když ji kanál pořád vydává.")
               else:
-                  print("Publikovalo se, ověřilo a zapsalo do API: "
+                  print("Publikovalo se, zapsalo do API a ověřilo: "
                         f"{', '.join(f'{k}/{p}' for k, p in chtene)}; otisk android "
                         f"`{r.get('otisk_android', '?')[:12]}`, iOS `{r.get('otisk_ios', '?')[:12]}`.")
           elif pub == "ne" and not vraceno:

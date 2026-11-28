@@ -21,8 +21,10 @@
 # commitu, který sem CI naposledy publikovalo (API, viz níž). Commit docs
 # nebo skriptu by jinak vadnou verzi poslal zpátky. Rozhoduje historie, ne
 # datum: oprava napsaná před návratem a odeslaná po něm má datum commitu
-# starší než návrat, a přesto je to oprava. Jen když API nezná nic, počítá
-# se od špičky mainu v čase návratu.
+# starší než návrat, a přesto je to oprava. Když API nezná nic, rozhodnutí
+# se zastaví. Celé to stojí na tom, že API zná každou publikaci z CI: zapisuje
+# se hned po `eas update`, ještě před ověřením (build-deploy.yml, krok
+# *Publikovat aktualizaci appky*).
 #
 # <b>Ani návrat na starší aktualizaci</b> (27. 11. 2026, po nezávislé
 # kontrole). `eas update:rollback --group <vadná>`, `republish` i `delete`
@@ -174,13 +176,18 @@ done
 #                   28. 11. 2026).
 VYJIMKY_VSTUPU=(':(exclude,glob)app/src/**/*.d.ts')
 
-# <b>Závislosti se posuzují podle obsahu, ne po souborech</b> (kontrola
-# 27. 11. 2026). Dependabot pro /app chodí každý týden a obě jeho dosud
-# sloučená PR zvedala jen nástroje (eslint 3b5653ac, eslint-config-expo
-# 27b1f23e); po ručním návratu by takový merge spustil „opravu vpřed"
-# a poslal vadnou verzi zpátky. Do bundlu jde jen to, co
-# appka bere z node_modules za běhu: package.json bez `scripts`
-# a `devDependencies`, v lockfilu položky bez `"dev": true`.
+# <b>Závislosti se posuzují podle toho, co appka za běhu může vzít</b>
+# (kontroly 27. a 28. 11. 2026). Dependabot pro /app chodí každý týden
+# a zvedá hlavně nástroje: eslint (3b5653ac), eslint-config-expo
+# (27b1f23e); TypeScript se zvedá taky (502249c0). Po ručním návratu by
+# takový merge spustil „opravu vpřed" a poslal vadnou verzi zpátky.
+# Příznaky lockfilu na to nestačí: `typescript` má `devOptional` (je
+# volitelný peer běhového `@expo/require-utils`), jeho binárky jen
+# `optional` a `@types/react` žádný. Rozhoduje proto dosažitelnost
+# z kořenových `dependencies` přes `dependencies`, `optionalDependencies`
+# a povinné `peerDependencies` (`analyza` níž); typy (@types/*) se
+# vynechávají i s tím, co táhnou. Z package.json se nepočítají
+# `devDependencies` ani skripty kromě instalačních háčků.
 ZAVISLOSTI=(app/package.json app/package-lock.json)
 VSTUPY_BEZ_ZAVISLOSTI=()
 for cesta in "${VSTUPY_BUNDLU[@]}"; do
@@ -216,70 +223,230 @@ rozdil_cest() { # od do pathspec…
   return 2
 }
 
-# Změnily se závislosti, které jdou do bundlu? 0 ano, 1 ne, 2 nedá se
-# přečíst (rozhodnutí se pak zastaví — naslepo se nepublikuje ani nemlčí).
-zmena_zavislosti() { # od do
-  python3 -I - "$KOREN" "$1" "$2" <<'PY'
+# Python pro závislosti a hranice vstupů v jednom kuse: obojí stojí na tom,
+# co je běhová závislost, a dvě kopie by se rozešly.
+#   analyza zavislosti <od> <do>    0 změnily se, 1 nezměnily, 2 nedá se zjistit
+#   analyza hranice <commit> <vstup>…
+#                                    0 hranice drží, 1 neplatí (nálezy na
+#                                    jednom řádku na stdout), 2 nedá se zjistit
+# Každá chyba končí kódem 2. Nezachycená výjimka by v Pythonu skončila
+# kódem 1, a ten tu znamená „nezměnilo se" nebo „našlo se" — tichá cesta
+# k nepublikování, nebo k planému poplachu.
+analyza() { # režim argumenty…
+  python3 -I - "$KOREN" "$@" <<'PY'
+import fnmatch
 import json
+import posixpath
+import re
 import subprocess
 import sys
 
-koren, od, do = sys.argv[1:4]
+koren, rezim, argumenty = sys.argv[1], sys.argv[2], sys.argv[3:]
+
+# Skripty, které `npm ci` spouští sám — tedy i před exportem bundlu.
+INSTALACNI_HACKY = ("preinstall", "install", "postinstall", "prepare", "preprepare", "postprepare")
+# S vlastním babel.config.js nebo metro.config.js tvarují bundl i nástroje
+# z devDependencies; pak se lockfile porovnává celý.
+NASTROJE_BUNDLU = ("app/babel.config.js", "app/metro.config.js")
+PRIPONY = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+SPECIFIKATOR = re.compile(
+    r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(['"`])([^'"`\n]+)\1""")
+JEN_TYPY = re.compile(r"""\b(?:import|export)\s+type\b[^;]*?\bfrom\s*(['"`])[^'"`\n]+\1""", re.S)
+KOMENTARE = re.compile(r"/\*.*?\*/|^[ \t]*//[^\n]*", re.S | re.M)
 
 
-def git(*argumenty):
-    return subprocess.run(["git", "-C", koren, *argumenty], capture_output=True, text=True)
+def git(*argumenty_gitu):
+    return subprocess.run(["git", "-C", koren, *argumenty_gitu], capture_output=True, text=True)
 
 
-def nacti(rev, cesta):
+def over_commit(rev):
+    if git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0:
+        raise ValueError(f"commit {rev} v historii není")
+
+
+def nacti_json(rev, cesta):
+    # Soubor v té verzi není → None: rozdíl proti existujícímu se pozná sám.
+    # Že commit existuje, je ověřené předem, takže chyba tu znamená jen tohle.
     r = git("show", f"{rev}:{cesta}")
-    # Soubor v té verzi není: rozdíl proti existujícímu se pozná sám. Že
-    # commit existuje, je ověřené předem, takže chyba tu znamená jen tohle.
     return json.loads(r.stdout) if r.returncode == 0 else None
+
+
+def existuje(rev, cesta):
+    return git("cat-file", "-e", f"{rev}:{cesta}").returncode == 0
 
 
 def bez(d, klice):
     return {k: v for k, v in d.items() if k not in klice}
 
 
-def balicek(d):
-    if d is None:
-        return None
-    if not isinstance(d, dict):
-        raise ValueError("package.json není objekt")
-    return bez(d, ("scripts", "devDependencies"))
+def jmeno(cesta):
+    return cesta.rsplit("node_modules/", 1)[-1]
 
 
-def zamek(d):
-    if d is None:
-        return None
-    polozky = d.get("packages") if isinstance(d, dict) else None
-    if not isinstance(polozky, dict):
-        raise ValueError("package-lock.json nemá packages (lockfileVersion 2+)")
+def behove(zamek):
+    """Položky lockfilu, které appka za běhu může vzít (bez kořene)."""
+    polozky = zamek.get("packages") if isinstance(zamek, dict) else None
+    if not isinstance(polozky, dict) or "" not in polozky:
+        raise ValueError("package-lock.json nemá packages s kořenem (lockfileVersion 2+)")
+
+    # Rozlišení jména jako Node: nejbližší node_modules směrem ke kořeni.
+    def najdi(odkud, nazev):
+        zaklad = odkud
+        while True:
+            kandidat = f"{zaklad}/node_modules/{nazev}" if zaklad else f"node_modules/{nazev}"
+            if kandidat in polozky:
+                return kandidat
+            if not zaklad:
+                return None
+            i = zaklad.rfind("/node_modules/")
+            zaklad = zaklad[:i] if i >= 0 else ""
+
     vysledek = {}
-    for klic, v in polozky.items():
+    fronta, videno = [""], {""}
+    while fronta:
+        cesta = fronta.pop()
+        v = polozky[cesta]
         if not isinstance(v, dict):
-            raise ValueError(f"položka lockfilu {klic!r} není objekt")
-        if klic == "":
-            vysledek[klic] = bez(v, ("scripts", "devDependencies"))
-        elif v.get("dev") is not True:
-            vysledek[klic] = v
+            raise ValueError(f"položka lockfilu {cesta!r} není objekt")
+        if cesta:
+            vysledek[cesta] = v
+        if v.get("link") is True:
+            cil = v.get("resolved")
+            if isinstance(cil, str) and cil in polozky and cil not in videno:
+                videno.add(cil)
+                fronta.append(cil)
+            continue
+        meta = v.get("peerDependenciesMeta") or {}
+        nazvy = list(v.get("dependencies") or {}) + list(v.get("optionalDependencies") or {})
+        nazvy += [n for n in (v.get("peerDependencies") or {}) if not (meta.get(n) or {}).get("optional")]
+        for nazev in nazvy:
+            cil = najdi(cesta, nazev)
+            if cil is None or cil in videno or jmeno(cil).startswith("@types/"):
+                continue
+            videno.add(cil)
+            fronta.append(cil)
     return vysledek
 
 
-# Každá chyba končí kódem 2. Nezachycená výjimka by skončila kódem 1,
-# a ten tu znamená „nezměnilo se" — tichá cesta k nepublikování.
+def otisk_zavislosti(rev, plne):
+    balicek = nacti_json(rev, "app/package.json")
+    zamek = nacti_json(rev, "app/package-lock.json")
+    if balicek is not None and not isinstance(balicek, dict):
+        raise ValueError("package.json není objekt")
+    b = None
+    if balicek is not None:
+        b = bez(balicek, ("scripts",) if plne else ("scripts", "devDependencies"))
+        hacky = {k: v for k, v in (balicek.get("scripts") or {}).items() if k in INSTALACNI_HACKY}
+        if hacky:
+            b["scripts"] = hacky
+    z = None
+    if zamek is not None:
+        if plne:
+            if not isinstance(zamek, dict):
+                raise ValueError("package-lock.json není objekt")
+            z = zamek
+        else:
+            z = behove(zamek)
+            z[""] = bez(zamek["packages"][""], ("devDependencies",))
+    return b, z
+
+
+def povoleno(cesta, povolene):
+    for p in povolene:
+        if any(z in p for z in "*?["):
+            if fnmatch.fnmatchcase(cesta, p):
+                return True
+        elif cesta == p or cesta.startswith(p.rstrip("/") + "/"):
+            return True
+    return False
+
+
+def cil_importu(soubor, spec):
+    if spec.startswith("@/assets/"):
+        return posixpath.normpath("app/assets/" + spec[len("@/assets/"):])
+    if spec.startswith("@/"):
+        return posixpath.normpath("app/src/" + spec[2:])
+    if spec.startswith("."):
+        return posixpath.normpath(posixpath.join(posixpath.dirname(soubor), spec))
+    return None
+
+
+def balik(spec):
+    casti = spec.split("/")
+    return "/".join(casti[:2]) if spec.startswith("@") else casti[0]
+
+
+def hranice(commit, povolene):
+    over_commit(commit)
+    nalezy = set()
+    balicek = nacti_json(commit, "app/package.json")
+    if not isinstance(balicek, dict):
+        raise ValueError("app/package.json chybí nebo není objekt")
+    for hacek in sorted(set(balicek.get("scripts") or {}) & set(INSTALACNI_HACKY)):
+        nalezy.add(f"package.json: instalační háček {hacek} (co mění v bundlu, se odsud nepozná)")
+    zamek = nacti_json(commit, "app/package-lock.json")
+    if zamek is None:
+        raise ValueError("app/package-lock.json chybí")
+    dosazitelne = behove(zamek)
+    # -z: bez něj git jména s diakritikou uzavře do uvozovek a soubor by
+    # tiše vypadl (kontrola 28. 11. 2026).
+    seznam = git("ls-tree", "-r", "-z", "--name-only", commit, "--", "app/src", "app/modules")
+    if seznam.returncode != 0:
+        raise RuntimeError("git ls-tree selhal")
+    soubory = [f for f in seznam.stdout.split("\0") if f.endswith(PRIPONY) and not f.endswith(".d.ts")]
+    davka = subprocess.Popen(["git", "-C", koren, "cat-file", "--batch"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        for f in soubory:
+            davka.stdin.write(f"{commit}:{f}\n".encode())
+            davka.stdin.flush()
+            hlavicka = davka.stdout.readline().split()
+            if len(hlavicka) < 3 or hlavicka[1] != b"blob":
+                raise RuntimeError(f"{f}: git cat-file nevrátil soubor")
+            obsah = davka.stdout.read(int(hlavicka[2])).decode("utf-8", "replace")
+            davka.stdout.read(1)
+            obsah = JEN_TYPY.sub(" ", KOMENTARE.sub(" ", obsah))
+            for _, spec in SPECIFIKATOR.findall(obsah):
+                c = cil_importu(f, spec)
+                if c is not None:
+                    if not povoleno(c, povolene):
+                        nalezy.add(f"{f} → {c}")
+                elif f"node_modules/{balik(spec)}" not in dosazitelne:
+                    nalezy.add(f"{f} → balíček {balik(spec)} (není běhová závislost)")
+    finally:
+        davka.stdin.close()
+        davka.wait()
+    return sorted(nalezy)
+
+
 try:
-    for rev in (od, do):
-        if git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0:
-            raise ValueError(f"commit {rev} v historii není")
-    zmena = (balicek(nacti(od, "app/package.json")) != balicek(nacti(do, "app/package.json"))
-             or zamek(nacti(od, "app/package-lock.json")) != zamek(nacti(do, "app/package-lock.json")))
+    if rezim == "zavislosti":
+        od, do = argumenty
+        for rev in (od, do):
+            over_commit(rev)
+        plne = any(existuje(rev, c) for rev in (od, do) for c in NASTROJE_BUNDLU)
+        vysledek = 0 if otisk_zavislosti(od, plne) != otisk_zavislosti(do, plne) else 1
+    elif rezim == "hranice":
+        nalezy = hranice(argumenty[0], argumenty[1:])
+        if nalezy:
+            ukazka = "; ".join(nalezy[:5])
+            if len(nalezy) > 5:
+                ukazka += f" a dalších {len(nalezy) - 5}"
+            print(ukazka)
+        vysledek = 1 if nalezy else 0
+    else:
+        raise ValueError(f"neznámý režim {rezim!r}")
 except Exception as e:
-    print(f"závislosti: {e}", file=sys.stderr)
+    print(f"{rezim}: {e}", file=sys.stderr)
     sys.exit(2)
-sys.exit(0 if zmena else 1)
+sys.exit(vysledek)
 PY
+}
+
+# Změnily se závislosti, které jdou do bundlu? 0 ano, 1 ne, 2 nedá se
+# přečíst (rozhodnutí se pak zastaví — naslepo se nepublikuje ani nemlčí).
+zmena_zavislosti() { # od do
+  analyza zavislosti "$1" "$2"
 }
 
 # Změnily se vstupy bundlu mezi dvěma commity? 0 ano, 1 ne, 2 nedá se
@@ -329,108 +496,34 @@ zmena_vstupu() { # od do
   esac
 }
 
-# Importuje kód appky (src, modules) něco mimo VSTUPY_BUNDLU? Nálezy
-# „soubor → cíl" na jednom řádku (nejvýš pět); 0 nic, 1 našlo se, 2 nedá
-# se zjistit.
-#
-# <b>Druhá strana seznamu</b> (kontrola 27. 11. 2026). NEZARAZENE hlídá nové
-# cesty, ale ne to, že cesta zařazená mimo bundl (třeba vydane-apk.json) se
-# do bundlu dostane importem. Její změny by se pak nepublikovaly a rozhodnutí
-# by tvrdilo „vstupy se nezměnily" — falešně záporné rozhodnutí je horší než
-# zbytečná publikace. Hledají se relativní importy a aliasy `@/` a
-# `@/assets/` (tsconfig.json); balíčky z node_modules hlídá lockfile.
-importy_mimo_bundl() { # commit
-  python3 -I - "$KOREN" "$1" "${VSTUPY_BUNDLU[@]}" <<'PY'
-import fnmatch
-import posixpath
-import re
-import subprocess
-import sys
-
-koren, commit, povolene = sys.argv[1], sys.argv[2], sys.argv[3:]
-PRIPONY = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
-VZOR = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\n]+)['"]""")
-
-
-def povoleno(cesta):
-    for p in povolene:
-        if any(z in p for z in "*?["):
-            if fnmatch.fnmatchcase(cesta, p):
-                return True
-        elif cesta == p or cesta.startswith(p.rstrip("/") + "/"):
-            return True
-    return False
-
-
-def cil(soubor, spec):
-    if spec.startswith("@/assets/"):
-        return posixpath.normpath("app/assets/" + spec[len("@/assets/"):])
-    if spec.startswith("@/"):
-        return posixpath.normpath("app/src/" + spec[2:])
-    if spec.startswith("."):
-        return posixpath.normpath(posixpath.join(posixpath.dirname(soubor), spec))
-    return None
-
-
-def nalezy():
-    soubory = [f for f in subprocess.run(
-        ["git", "-C", koren, "ls-tree", "-r", "--name-only", commit, "--", "app/src", "app/modules"],
-        capture_output=True, text=True, check=True).stdout.splitlines()
-        if f.endswith(PRIPONY) and not f.endswith(".d.ts")]
-    davka = subprocess.Popen(["git", "-C", koren, "cat-file", "--batch"],
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    vysledek = set()
-    try:
-        for f in soubory:
-            davka.stdin.write(f"{commit}:{f}\n".encode())
-            davka.stdin.flush()
-            hlavicka = davka.stdout.readline().split()
-            if len(hlavicka) < 3 or hlavicka[1] != b"blob":
-                raise RuntimeError(f"{f}: git cat-file nevrátil soubor")
-            obsah = davka.stdout.read(int(hlavicka[2])).decode("utf-8", "replace")
-            davka.stdout.read(1)
-            for spec in VZOR.findall(obsah):
-                c = cil(f, spec)
-                if c is not None and not povoleno(c):
-                    vysledek.add(f"{f} → {c}")
-    finally:
-        davka.stdin.close()
-        davka.wait()
-    return sorted(vysledek)
-
-
-# Chyba je 2, ne výjimka: kód 1 tu znamená „našlo se".
-try:
-    seznam = nalezy()
-except Exception as e:
-    print(f"importy: {e}", file=sys.stderr)
-    sys.exit(2)
-if seznam:
-    ukazka = "; ".join(seznam[:5])
-    if len(seznam) > 5:
-        ukazka += f" a dalších {len(seznam) - 5}"
-    print(ukazka)
-    sys.exit(1)
-PY
-}
-
-# Kontrola importů jednou za běh: rozhodnutí pro čtyři kombinace běží
+# <b>Drží hranice vstupů bundlu?</b> Tři věci by rozhodnutí potichu
+# oslepily (kontroly 27. a 28. 11. 2026):
+#   - import ze src nebo modules na cestu mimo VSTUPY_BUNDLU: její změny by
+#     se nepublikovaly (vydane-apk.json, scripts…);
+#   - holý import balíčku, který není běhová závislost (třeba `zod`, který
+#     je v lockfilu jen přes eslint): Metro ho zabalí, protože CI instaluje
+#     i devDependencies, ale jeho posun by se počítal jako „nezměnilo se";
+#   - instalační háček v package.json (`postinstall`…): `npm ci` ho spustí
+#     před exportem a co změní, se odsud nepozná.
+# Komentáře a `import type` se přeskakují, bundl nemění. Falešně záporné
+# rozhodnutí je horší než zbytečná publikace, a tak se tu zastavuje.
+# Počítá se jednou za běh: rozhodnutí pro čtyři kombinace běží
 # v podprocesech (`$(rozhodni …)`) a proměnné z rodiče dědí.
-IMPORTY_COMMIT=""
-IMPORTY_KOD=""
-IMPORTY_NALEZ=""
-zkontroluj_importy() { # commit
-  IMPORTY_COMMIT="$1"
-  IMPORTY_KOD=0
-  IMPORTY_NALEZ=$(importy_mimo_bundl "$1") || IMPORTY_KOD=$?
+HRANICE_COMMIT=""
+HRANICE_KOD=""
+HRANICE_NALEZ=""
+zkontroluj_hranice() { # commit
+  HRANICE_COMMIT="$1"
+  HRANICE_KOD=0
+  HRANICE_NALEZ=$(analyza hranice "$1" "${VSTUPY_BUNDLU[@]}") || HRANICE_KOD=$?
 }
 
-hlidej_importy() { # commit
-  [[ "$IMPORTY_COMMIT" == "$1" ]] || zkontroluj_importy "$1"
-  case "$IMPORTY_KOD" in
+hlidej_hranice() { # commit
+  [[ "$HRANICE_COMMIT" == "$1" ]] || zkontroluj_hranice "$1"
+  case "$HRANICE_KOD" in
     0) return 0 ;;
-    1) vypis nevim "Kód appky importuje mimo vstupy bundlu, takže by se změny těch souborů nepublikovaly: $IMPORTY_NALEZ. Zařaď cestu do VSTUPY_BUNDLU, nebo import zruš." ;;
-    *) vypis nevim "Importy kódu appky se nepodařilo zkontrolovat; příčina je výš v logu." ;;
+    1) vypis nevim "Hranice vstupů bundlu neplatí, změna by mohla zůstat nepublikovaná: $HRANICE_NALEZ. Zařaď cestu do VSTUPY_BUNDLU, balíček mezi dependencies, nebo import či háček zruš." ;;
+    *) vypis nevim "Hranice vstupů bundlu se nepodařilo zkontrolovat; příčina je výš v logu." ;;
   esac
   return 1
 }
@@ -488,7 +581,7 @@ rozhodni() { # commit stav [zapsano:<sha>,…]
 # pathspec, a ten se čte relativně k pracovnímu adresáři. Spuštěno z app/
 # by `-- app/` znamenalo app/app/ — prázdný diff a věčné „nezměnilo se".
 rozhodni_stav() { # commit stav [zapsano:<sha>,…]
-  local commit stav publikovany cas epocha zaklad kod seznam
+  local commit stav publikovany cas kod seznam
 
   if ! commit=$(git -C "$KOREN" rev-parse --verify --quiet "${1}^{commit}"); then
     vypis nevim "Commit $1 v historii není."
@@ -508,9 +601,9 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
     fi
   fi
 
-  # Neúplný seznam vstupů by rozhodnutí potichu oslepil; zastaví ho dřív,
+  # Neplatná hranice vstupů by rozhodnutí potichu oslepila; zastaví ho dřív,
   # než se na něj spolehne kterákoliv větev níž.
-  hlidej_importy "$commit" || return 1
+  hlidej_hranice "$commit" || return 1
 
   case "$stav" in
     nic)
@@ -586,27 +679,9 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
     navrat:*)
       cas="${stav#navrat:}"
       RUCNI_NAVRAT=ano
-      # Epocha, ne ISO řetězec: `git rev-list --before` čte ISO
-      # s milisekundami špatně (ověřeno 27. 11. 2026, git 2.x na macOS:
-      # `--since=2026-11-26T23:49:41.743Z` vrátil commit z 23:42:03Z).
-      # Převádí se vždycky, i když se čas níž nepoužije: nečitelný čas
-      # znamená, že se změnil tvar odpovědi serveru aktualizací.
-      if ! epocha=$(python3 -I - "$cas" <<'PY'
-import re
-import sys
-from datetime import datetime, timezone
-
-s = sys.argv[1].strip().replace("Z", "+00:00")
-m = re.match(r"^(.*T\d\d:\d\d:\d\d)(\.\d+)?(.*)$", s)
-if not m:
-    sys.exit("čas není ISO 8601")
-zlomek = ("." + (m.group(2)[1:] + "000000")[:6]) if m.group(2) else ""
-d = datetime.fromisoformat(m.group(1) + zlomek + m.group(3))
-if d.tzinfo is None:
-    d = d.replace(tzinfo=timezone.utc)
-print(int(d.timestamp()))
-PY
-      ); then
+      # Tvar času se hlídá, i když slouží jen do zprávy: nečitelný čas
+      # znamená, že se změnila odpověď serveru aktualizací (manifest.sh).
+      if [[ ! "$cas" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} ]]; then
         vypis nevim "Čas návratu na vestavěný bundle '$cas' se nedá přečíst."
         return 1
       fi
@@ -622,30 +697,14 @@ PY
           "Kanál vrací telefony na vestavěný bundle ($cas; naposledy CI publikovalo ${ZAPSANY:0:8})"
         return
       fi
-      # Bez záznamu v API (publikace z doby před dorovnáním, ruční publikace
-      # odjinud) zbývá odhad: špička mainu v čase návratu, po linii prvních
-      # rodičů. Datum tu vybírá jen základ, od kterého se počítá; oprava
-      # odeslaná rychle-vpřed s datem před návratem se tím nepozná a počká
-      # na další změnu vstupů. Po prvním běhu s dorovnáním sem rozhodnutí
-      # spadne jen výjimečně.
-      if ! zaklad=$(git -C "$KOREN" rev-list --first-parent -1 --before="@$epocha" "$commit"); then
-        vypis nevim "git rev-list selhal."
-        return 1
-      fi
-      if [[ -z "$zaklad" ]]; then
-        vypis ano "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a celá historie mainu je mladší než návrat."
-        return 0
-      fi
-      kod=0
-      zmena_vstupu "$zaklad" "$commit" || kod=$?
-      case "$kod" in
-        0) vypis ano "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a vstupy bundlu se od ${zaklad:0:8} (špička mainu v čase návratu) změnily." ;;
-        1) vypis ne "Kanál vrací telefony na vestavěný bundle ($cas), v API záznam chybí a vstupy bundlu se od ${zaklad:0:8} (špička mainu v čase návratu) nezměnily; ruční návrat se nepřebíjí." ;;
-        *)
-          vypis nevim "$CHYBA_VSTUPU"
-          return 1
-          ;;
-      esac
+      # <b>Bez záznamu v API se nerozhoduje</b> (kontrola 28. 11. 2026).
+      # Dřív se tu odhadovala špička mainu v čase návratu podle data commitu
+      # po linii prvních rodičů. Merge, kde první rodič je větev (na mainu
+      # třeba 340c10c1), ale dá základ, který na mainu nikdy nebyl, a vadná
+      # verze by šla zpátky. Záznam chybí jen výjimečně (API přišlo o data,
+      # publikace odjinud), a tak rozhodne člověk.
+      vypis nevim "Kanál vrací telefony na vestavěný bundle ($cas) a API nezná žádnou publikaci z CI pro tenhle kanál, platformu a otisk, od které by se oprava vpřed počítala. Naslepo se nerozhoduje: vrať kanál na konkrétní aktualizaci (eas update:republish) a další běh rozhodne podle ní."
+      return 1
       ;;
 
     *)
@@ -777,7 +836,7 @@ for p in "${PLATFORMY[@]}"; do
 done
 
 # Jednou za běh; rozhodnutí v podprocesech výsledek zdědí.
-zkontroluj_importy "$commit"
+zkontroluj_hranice "$commit"
 
 kombinace=""
 dorovnat=""
