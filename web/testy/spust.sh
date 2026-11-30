@@ -74,3 +74,9 @@ node --experimental-strip-types ./papir.test.ts
 echo
 echo "== Kód k opsání =="
 node --experimental-strip-types ./kod-k-opsani.test.ts
+
+# Kroky mezi stavy regaty. Dělení na „vpřed" a „zpět" rozhoduje, kde se
+# úkon nabídne: vpřed na kartě v kalendáři, zbytek v oddílu „Stav regaty".
+echo
+echo "== Kroky regaty =="
+node --experimental-strip-types ./kroky-regaty.test.ts

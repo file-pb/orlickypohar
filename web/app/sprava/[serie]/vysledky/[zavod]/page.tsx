@@ -30,6 +30,7 @@ import {
 import { mistniZOkamziku } from "@/lib/cas-praha";
 import { StejnaTrat } from "@/app/sprava/stejna-trat";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ export const metadata = { title: "Výsledky regaty — správa" };
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
   searchParams: Promise<{
+    /** Co se povedlo v oddílu „Stav regaty" v patě okna. */
+    regata?: string;
     chyba?: string;
     stav?: string;
     cislo?: string;
@@ -323,6 +326,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
           <PanelTrackeru serie={serie} zavod={zavod} data={tracker} jenOdkazKdyzNic />
         </>
       )}
+
+      <PataRegaty serie={serie} zavod={zavod} usek="vysledky" hlaseni={zpravy.regata} />
     </>
   );
 }

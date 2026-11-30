@@ -6,6 +6,7 @@ import { nazevZastavky } from "@/lib/kalendar";
 import { nactiJa } from "@/lib/ja";
 import { prava, smi } from "@/lib/co-smim";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { datumClanku } from "@/app/datum";
 import type { ZpravaRegaty } from "@/lib/api";
 import {
@@ -32,7 +33,7 @@ import {
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; regata?: string }>;
 };
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po vteřinách.
@@ -142,6 +143,8 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
       <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
       <TelefonyNaPalube serie={serie} zavod={zavod} pole={pole.data} />
+
+      <PataRegaty serie={serie} zavod={zavod} usek="tracker" hlaseni={zpravy.regata} />
     </div>
   );
 }

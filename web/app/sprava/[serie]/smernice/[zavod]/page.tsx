@@ -2,6 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { Vypadek } from "@/app/vypadek";
 import { datumClanku } from "@/app/datum";
 import { NEJVIC_MB, nactiSmernice, visi, type Smernice } from "@/lib/smernice";
@@ -15,7 +16,7 @@ export const metadata = { title: "Plachetní směrnice — správa" };
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; regata?: string }>;
 };
 
 /**
@@ -155,6 +156,8 @@ export default async function SmerniceZastavky({ params, searchParams }: Paramet
           </p>
         </>
       )}
+
+      <PataRegaty serie={serie} zavod={zavod} usek="smernice" hlaseni={zpravy.regata} />
     </>
   );
 }

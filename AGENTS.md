@@ -124,6 +124,9 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               s javascriptem, klepání v cíli bez něj nejde
   …/[cislo]/porovnani         zápisy dvou zapisovatelů vedle sebe
   app/sprava/[serie]/lode/    kdo patří k lodím ročníku a kdo je kapitán
+  app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
+                              zpět, zrušení a skrytí na webu s větou následku;
+                              pravidla kroků v lib/kroky-regaty.ts
   lib/api.ts                  typovaný přístup k API, veřejné čtení
   lib/sprava.ts               volání administrace s tokenem; další lib/*.ts
                               po obrazovkách (kalendar, prihlasky, vysledky…)

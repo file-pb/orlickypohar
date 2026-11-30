@@ -5,7 +5,9 @@ import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { StavVRamu, tridaRamu } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
+import { StavRegaty } from "@/app/sprava/stav-regaty";
 import {
+  jeKrokVpred,
   nactiKalendar,
   nazevPrechodu,
   prechod,
@@ -416,10 +418,18 @@ function Zastavka({
   const zrusena = zastavka.stav === "Zruseny";
   const akce = zastavka.druh === "Akce";
   const zpet = akce ? "akce" : "";
-  // Komunitní akce výsledky ani přihlášky nemá a zrušená regata je má, ale
-  // API je odmítne — odkaz na ně by byl slib naprázdno (totéž pravidlo
-  // jako na rozcestníku ročníku).
-  const prace = akce || zrusena ? [] : polozkyZastavky(udelena, serie, zastavka.slug);
+  // <b>Karta nese stav, krok vpřed a jeden odkaz</b> (konzilium nad revizí
+  // webu, 27. 11. 2026, bod 1). Sedm odkazů na agendy, které tu stály,
+  // zdvojovalo pruh dlaždic v okně regaty; kroky zpět se odstěhovaly tamtéž
+  // do oddílu „Stav regaty" (bod 2), kde se nedají splést s vedlejší kartou.
+  //
+  // Odkaz dostane jen ten, kdo v okně regaty něco najde — kalendář vidí
+  // i pořadatel jediné zastávky a u cizích regat by vedl naprázdno.
+  // Komunitní akce okno nemá: výsledky ani přihlášky se u ní nevedou
+  // a API je odmítne.
+  const maOkno = !akce && polozkyZastavky(udelena, serie, zastavka.slug).length > 0;
+  const vpred = zastavka.mozneStavy.filter((na) => jeKrokVpred(zastavka.stav, na));
+  const zverejnit = zastavka.smiPublikovat && !zastavka.publikovano;
 
   return (
     <div
@@ -455,7 +465,8 @@ function Zastavka({
         {datum(zastavka.datum, zastavka.datumKonce)}
         {zastavka.poradatel && ` · ${zastavka.poradatel}`}
         {/* Medailonek je u klubu, ne u regaty, ale kalendář je jediné
-            místo, odkud se k pořadateli dá dojít. */}
+            místo, odkud se k pořadateli dá dojít — proto zůstal, když
+            odkazy na agendy odešly. */}
         {zastavka.poradatelSlug && zastavka.smiMedailonek && (
           <>
             {" · "}
@@ -465,74 +476,62 @@ function Zastavka({
         {zastavka.puvodniDatum && (
           <span className="presun"> · přesunuto z {datum(zastavka.puvodniDatum)}</span>
         )}
-        {/* Odsud se chodí na práci u té regaty. Seznam je tentýž jako na
-            rozcestníku ročníku (`polozkyZastavky`), a je to schválně: dvě
-            ruční kopie se rozešly hned při prvním přírůstku — bóje se
-            přidaly na rozcestník a v kalendáři na ně odkaz nebyl
-            (Filip, 9. 10. 2026: „do editace bójí nejde vlézt z kalendáře"). */}
-        {prace.map((p) => (
-          <span key={p.kam}>
-            {" · "}
-            <Link href={p.kam}>{p.kratky ?? p.nazev} →</Link>
-          </span>
-        ))}
       </div>
 
-      {/* Posun stavu rovnou ze seznamu: nejčastější úkon je „potvrdit
+      {/* Krok vpřed rovnou ze seznamu: nejčastější úkon je „potvrdit
           termín" nebo „odjeto", a ten nemá stát otevírání regaty. */}
-      <div className="stavy">
-        {zastavka.mozneStavy.map((na) => (
-          <form key={na} action={stavAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zastavka.slug} />
-            <input type="hidden" name="nazev" value={zastavka.nazev} />
-            <input type="hidden" name="stav" value={na} />
-            <input type="hidden" name="zpet" value={zpet} />
-            {/* Viditelný text napřed — viz obrazovka přihlášek. */}
-            <button
-              type="submit"
-              title={prechod(na, zastavka.druh).popis}
-              aria-label={`${nazevPrechodu(zastavka.stav, na, zastavka.druh)} — ${prechod(na, zastavka.druh).popis}`}
-            >
-              {nazevPrechodu(zastavka.stav, na, zastavka.druh)}
-            </button>
-          </form>
-        ))}
+      {(vpred.length > 0 || zverejnit) && (
+        <div className="stavy">
+          {vpred.map((na) => (
+            <form key={na} action={stavAkce}>
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zastavka.slug} />
+              <input type="hidden" name="nazev" value={zastavka.nazev} />
+              <input type="hidden" name="stav" value={na} />
+              <input type="hidden" name="zpet" value={zpet} />
+              {/* Viditelný text napřed — viz obrazovka přihlášek. */}
+              <button
+                type="submit"
+                title={prechod(na, zastavka.druh).popis}
+                aria-label={`${nazevPrechodu(zastavka.stav, na, zastavka.druh)} — ${prechod(na, zastavka.druh).popis}`}
+              >
+                {nazevPrechodu(zastavka.stav, na, zastavka.druh)}
+              </button>
+            </form>
+          ))}
 
-        {/* Krok, který server odmítne, se nenabízí — a tlačítko, které
-            zmizelo beze slova, vypadá jako chyba. Stojí proto na místě,
-            kde bývalo, a po rozbalení řekne proč. Sbalené schválně: věta
-            na každé odjeté regatě by byla šum pro toho, kdo nic vracet
-            nechce. Posílá ji server (`Kalendar.ProcNejdeZpetZOdjete`),
-            a jen tomu, kdo by krok jinak směl. Konzilium 27. 11. 2026,
-            bod 3. */}
-        {zastavka.procNejdeZpet && (
-          <details className="s-duvodem">
-            <summary>Vrátit mezi vypsané nejde</summary>
-            <p className="poznamka">{zastavka.procNejdeZpet}</p>
-          </details>
-        )}
+          {zverejnit && (
+            <form action={publikaceAkce}>
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zastavka.slug} />
+              <input type="hidden" name="nazev" value={zastavka.nazev} />
+              <input type="hidden" name="publikovano" value="ano" />
+              <input type="hidden" name="zpet" value={zpet} />
+              <button type="submit" title="Objeví se v kalendáři na webu i s tím, v jakém je stavu.">
+                Zveřejnit
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
-        {zastavka.smiPublikovat && (
-          <form action={publikaceAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zastavka.slug} />
-            <input type="hidden" name="nazev" value={zastavka.nazev} />
-            <input type="hidden" name="publikovano" value={zastavka.publikovano ? "ne" : "ano"} />
-            <input type="hidden" name="zpet" value={zpet} />
-            <button
-              type="submit"
-              title={
-                zastavka.publikovano
-                  ? "Zmizí z webu. Stav regaty se tím nemění."
-                  : "Objeví se v kalendáři na webu i s tím, v jakém je stavu."
-              }
-            >
-              {zastavka.publikovano ? "Stáhnout z webu" : "Zveřejnit"}
-            </button>
-          </form>
-        )}
-      </div>
+      {maOkno && (
+        <Link className="otevrit" href={`/sprava/${serie}/zavod/${zastavka.slug}`}>
+          Otevřít regatu →
+        </Link>
+      )}
+
+      {/* Akce okno nemá, takže její kroky zpět zůstávají na kartě — týmž
+          oddílem jako v okně regaty, ať se dvě podoby téhož nerozejdou. */}
+      {akce && (
+        <StavRegaty
+          serie={serie}
+          zastavka={zastavka}
+          skryta={{ zpet }}
+          stavAkce={stavAkce}
+          publikaceAkce={publikaceAkce}
+        />
+      )}
 
       {zastavka.smiUpravit && (
         <details className="uprava">

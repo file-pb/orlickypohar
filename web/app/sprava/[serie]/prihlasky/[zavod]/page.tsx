@@ -2,6 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { Lodka } from "@/app/lodka";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
@@ -35,6 +36,8 @@ export const metadata = { title: "Přihlášené lodě — správa" };
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
   searchParams: Promise<{
+    /** Co se povedlo v oddílu „Stav regaty" v patě okna. */
+    regata?: string;
     chyba?: string;
     /**
      * U které přihlášky se server ptá na potvrzení: id přihlášky, nebo
@@ -451,6 +454,8 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           poradatele={pomocnici.poradatele}
         />
       )}
+
+      <PataRegaty serie={serie} zavod={zavod} usek="prihlasky" hlaseni={zpravy.regata} />
     </>
   );
 }

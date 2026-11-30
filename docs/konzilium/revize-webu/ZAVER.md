@@ -355,8 +355,21 @@ K nim, bez námitky kteréhokoliv oboru:
 > vypsané nejde" s větou ze serveru (`procNejdeZpet`). **Automat** si po
 > vrácení měří dva dny znovu, od vrácení (`Zavod.VracenoMeziVypsaneV`) —
 > ne „už nikdy sama", protože vrácená a zapomenutá regata by se do poháru
-> tiše nepočítala. **Zbývá** obrazovka: oddíl „Stav regaty" v patě okna
-> (bod 2) a karta kalendáře (bod 1).
+> tiše nepočítala.
+>
+> **Obrazovka kroku 3 je hotová 28. 11. 2026** (body 1 a 2). Karta
+> kalendáře nese stav, krok vpřed, „Otevřít regatu →" a úpravu termínu;
+> odkazy na agendy a kroky zpět z ní odešly. Oddíl „Stav regaty: odjeto ·
+> na webu" (`web/app/sprava/stav-regaty.tsx`) stojí v patě šesti agend
+> okna i na stránce zrušené regaty: krok zpět, zrušení a skrytí na webu,
+> každé s větou následku a tlačítkem se jménem regaty; po zápisu se vrací
+> na tutéž agendu. Tři věci nad rámec závěru, **rozhodl stavitel, ne
+> konzilium**: (1) oddíl nese i krok vpřed a „Zveřejnit" — kdo si přečte
+> „vypsáno · nezveřejněno", čeká, že to půjde změnit tamtéž; (2) komunitní
+> akce okno nemá, takže tentýž oddíl má na kartě v kalendáři; (3) „Stáhnout
+> z webu" se u regaty jmenuje „Skrýt … na webu" (bod 8). **Nezměněno:**
+> krok vpřed na kartě má dál 32 px — obecné pravidlo 44 px je krok 4
+> a má přijít naráz.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví

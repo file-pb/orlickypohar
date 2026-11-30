@@ -2,6 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { mistniZOkamziku } from "@/lib/cas-praha";
 import { zastavka } from "@/lib/kalendar";
 import { vypsaniAkce } from "./akce";
@@ -13,7 +14,7 @@ export const metadata = { title: "Vypsání závodu — správa" };
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; regata?: string }>;
 };
 
 /**
@@ -172,6 +173,8 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
         <button type="submit">Uložit vypsání</button>
       </form>
+
+      <PataRegaty serie={serie} zavod={zavod} usek="vypsani" hlaseni={zpravy.regata} />
     </>
   );
 }

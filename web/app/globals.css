@@ -3357,6 +3357,48 @@ details.uprava-samostatna > summary:hover { color: var(--voda); }
 .karta > details.uprava > summary:hover { color: var(--voda); }
 .karta > details.uprava .formular { margin-top: 0.75rem; }
 
+/* Jediný odkaz karty regaty v kalendáři správy (konzilium nad revizí webu,
+   27. 11. 2026, bod 1). Přes celou šířku a 44 px vysoký: je to hlavní cesta
+   z kalendáře do regaty a klepe se na ni palcem. */
+.karta > a.otevrit {
+  display: flex; align-items: center; min-height: 2.75rem; margin-top: 0.7rem; padding: 0 0.9rem;
+  border: 1px solid var(--linka); border-radius: var(--r);
+  color: var(--voda); font-weight: 600; text-decoration: none;
+}
+.karta > a.otevrit:hover { border-color: var(--voda); }
+
+/* Oddíl „Stav regaty" — v patě okna regaty a na kartě komunitní akce
+   (tentýž závěr, bod 2). Sbalený je to jeden tlumený řádek; záhlaví si
+   nechává vlastní šipku prohlížeče, protože ta je tu celé sdělení „dá se
+   to rozbalit". Výška 44 px jde z výplně, ne z `min-height` — `summary`
+   musí zůstat `list-item`, jinak šipka zmizí. */
+details.stav-regaty { margin-top: 2.5rem; border-top: 1px solid var(--linka); }
+.karta > details.stav-regaty { margin-top: 0.7rem; }
+details.stav-regaty > summary {
+  cursor: pointer; padding: 0.7rem 0; font-size: var(--pismo-drobne); color: var(--tlumeny);
+}
+details.stav-regaty > summary b { color: var(--text); }
+details.stav-regaty > summary:hover { color: var(--voda); }
+.stav-regaty .hlaska { margin: 0.25rem 0 1rem; }
+.stav-regaty form { margin: 0; }
+.stav-regaty .kroky-vpred { display: grid; gap: 0.6rem; margin: 0.25rem 0 1.25rem; }
+.stav-regaty .kroky-vpred form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; }
+.stav-regaty .kroky-vpred .poznamka { margin: 0; }
+.stav-regaty .kroky-zpet { list-style: none; padding: 0; margin: 0.25rem 0 0; }
+.stav-regaty .kroky-zpet li { margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--linka); }
+.stav-regaty .kroky-zpet li:first-child { border-top: 0; padding-top: 0; }
+.stav-regaty .kroky-zpet p { margin: 0; font-size: var(--pismo-drobne); max-width: 44rem; }
+.stav-regaty .kroky-zpet p + form { margin-top: 0.6rem; }
+/* Obrysově, nikdy výplní: uvnitř jsou kroky zpět a plné tlačítko patří
+   na obrazovce jedinému, hlavnímu úkonu (bod 15). */
+.stav-regaty button {
+  font: inherit; font-size: var(--pismo-drobne); cursor: pointer; text-align: left;
+  min-height: 2.75rem; padding: 0.4rem 0.9rem; border-radius: var(--r);
+  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+}
+.stav-regaty button:hover { border-color: var(--voda); color: var(--voda); }
+.stav-regaty button.nebezpecne { color: var(--stav-zruseny); border-color: currentColor; }
+
 /* Stav článku jako štítek. Publikovaný nese barvu, protože jediný je
    venku; koncept a skryté jsou tlumené, smazané červené. */
 .stitek.clanek-publikovano { color: var(--voda); border-color: currentColor; }

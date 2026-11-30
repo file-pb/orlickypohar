@@ -252,6 +252,13 @@ export default function Napoveda() {
         a termín se pak potvrzuje znovu.
       </p>
       <p className="poznamka">
+        Krok vpřed je na kartě regaty v kalendáři. <b>Krok zpět, zrušení
+        a skrytí na webu</b> najdeš po otevření regaty úplně dole, v oddílu
+        „Stav regaty" — u každého stojí, co udělá. Odjetou regatu mezi
+        vypsané vrátit nejde, dokud se z ní aspoň jedna rozjížďka počítá do
+        poháru.
+      </p>
+      <p className="poznamka">
         Komunitní akce se zakládá týmž formulářem na druhé záložce. Do poháru
         se nepočítá a <b>nemá výsledky ani přihlášky lodí</b> — psát se k ní
         dá jako k regatě.
