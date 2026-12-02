@@ -81,6 +81,21 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           Ve startovní listině se loď objeví, až ji pořadatel zapíše.{" "}
           <Link href={`/serie/${slug}/zavody/${zavodSlug}`}>Zpátky na regatu →</Link>
         </p>
+        {/* <b>Konec přihlášky vede do appky</b> (zadání `VSTUP-LODI.md`,
+            2. 12. 2026). Stránka `/appka` i párování QR existovaly, jen na
+            ně odsud nic nevedlo — kapitán odešel s tím, že čeká, a appku
+            si stahoval až na břehu, kde nejsou data. Slib je jen ten, který
+            dnešní stav splní: s lodí ho spáruje pořadatel kódem z přihlášek,
+            až loď zapíše. */}
+        <h2>Mezitím si stáhni appku</h2>
+        <p>
+          Appka Orlického poháru ukazuje trať, pořadí a za jízdy posílá polohu
+          lodi. <Link href="/appka">Stáhnout appku</Link>
+        </p>
+        <p className="poznamka">
+          S lodí tě v ní spáruje pořadatel QR kódem, až přihlášku zapíše.
+          V klubovně to zabere chvilku, když budeš mít appku už v telefonu.
+        </p>
       </>
     );
 

@@ -684,17 +684,29 @@ function Tabulka({
                             </form>
                           </details>
                         ))}
+                      {/* <b>Smazání chce druhé klepnutí s větou následku</b>
+                          (revize webu, `ZAVER.md`, *Druhé klepnutí*; zadání
+                          `VSTUP-LODI.md`, 2. 12. 2026). Smazat šlo jedním
+                          klepnutím vedle tlačítek, která se v klubovně mačkají
+                          pořád dokola, a omyl nejde vrátit: s přihláškou
+                          zmizí i loď a osoba, pokud vznikly jen kvůli ní.
+                          Následek stojí v textu, ne v `title` — ten se na
+                          dotyku neukáže. Tlačítko nese předmět, aby bylo
+                          vidět, kterou loď maže. */}
                       {l.smiSmazat && (
-                        <form action={smazAkce}>
-                          <Skryte serie={serie} zavod={zavod} lod={l} />
-                          <button
-                            type="submit"
-                            className="nebezpecne"
-                            title="Smaže přihlášku i loď a osobu, pokud vznikly jen kvůli ní."
-                          >
-                            Smazat
-                          </button>
-                        </form>
+                        <details className="s-duvodem nebezpecne">
+                          <summary>Smazat…</summary>
+                          <form action={smazAkce}>
+                            <Skryte serie={serie} zavod={zavod} lod={l} />
+                            <p className="poznamka" style={{ margin: 0 }}>
+                              Přihláška zmizí. Když loď a kapitán vznikli jen
+                              kvůli ní, zmizí s ní i oni. Vrátit to nejde.
+                            </p>
+                            <button type="submit" className="nebezpecne">
+                              Opravdu smazat přihlášku {l.lod}
+                            </button>
+                          </form>
+                        </details>
                       )}
                     </div>
                   </td>
