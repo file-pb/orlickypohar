@@ -2452,6 +2452,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("Na")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Rozhodci")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("UcastId")
                         .HasColumnType("integer");
 

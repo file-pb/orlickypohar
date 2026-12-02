@@ -692,6 +692,15 @@ public class ZmenaUcasti
     /// <summary>Kdo změnu udělal. Prázdné znamená veřejnost — přihlášku bez účtu.</summary>
     public Guid? UzivatelId { get; set; }
 
+    /// <summary>
+    /// <b>Udělal ji jako rozhodčí?</b> Zapisuje se v okamžiku změny, ne
+    /// dopočítává z rolí: kdo je dnes pořadatel i rozhodčí, mohl loni
+    /// jednat jen jako jedno z toho, a role se mění. Na tomhle příznaku
+    /// stojí <see cref="Prihlasky.RozhodlRozhodci"/> — co naposledy
+    /// rozhodl rozhodčí, pořadatel nepřepíše (Filip, 2. 12. 2026).
+    /// </summary>
+    public bool Rozhodci { get; set; }
+
     public string? Duvod { get; set; }
 }
 

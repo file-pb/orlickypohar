@@ -60,7 +60,14 @@ public static class Prihlasky
     public const string PoRozprave =
         "Rozprava proběhla. Startovní listinu od té chvíle mění jen rozhodčí.";
 
-    private const string ListinuVedePoradatel = "Přihlášky vede pořadatel. Rozhodčí jen vylučuje.";
+    /// <summary>
+    /// <b>Rozhodčí má vyšší moc</b> (Filip, 2. 12. 2026: *„svolávat smí
+    /// rozhodčí i pořadatel. Ano, ale rozhodčí má vyšší moc."*). Co
+    /// u lodi naposledy rozhodl rozhodčí, pořadatel nepřepíše; obráceně
+    /// to jde. Bez toho by potvrzení rozhodčího v klubovně — to s největší
+    /// váhou — mohl kdokoliv z pořadatelů vzít zpátky jedním klepnutím.
+    /// </summary>
+    public const string RozhodlRozhodci = "Tohle rozhodl rozhodčí. Změnit to může jen on.";
 
     /// <summary>
     /// Proč tenhle člověk do startovní listiny sáhnout nemůže — nebo
@@ -68,15 +75,17 @@ public static class Prihlasky
     /// přepínání stavů má navíc svoje pravidla ve
     /// <see cref="ProcNejdePrepnout"/>.
     /// <para>
-    /// Před rozpravou vede listinu pořadatel, po ní rozhodčí. <b>Je to
-    /// výměna, ne přidání práva</b> — po rozpravě pořadatel nesmí nic,
-    /// takže dvě ruce v jednom seznamu nikdy nejsou.
+    /// <b>Rozhodčí smí vždycky</b> (Filip, 2. 12. 2026), pořadatel jen do
+    /// rozpravy. Dřív to byla výměna — do rozpravy jen pořadatel, po ní jen
+    /// rozhodčí —, jenže prezence v klubovně je před rozpravou a potvrzení
+    /// rozhodčího tam má mít největší váhu (zadání `VSTUP-LODI.md`, bod A).
+    /// Dvě ruce v jednom seznamu tím jsou; že si nepřepisují rozhodnutí,
+    /// hlídá <see cref="RozhodlRozhodci"/>.
     /// </para>
     /// </summary>
     public static string? ProcNejdeDoListiny(bool poRozprave, Kdo kdo) => (poRozprave, kdo) switch
     {
         (true, Kdo.Poradatel) => PoRozprave,
-        (false, Kdo.Rozhodci) => ListinuVedePoradatel,
         _ => null,
     };
 
@@ -89,21 +98,24 @@ public static class Prihlasky
     /// <list type="bullet">
     /// <item><b>Požadavek</b> vzniká jen přihláškou z webu, ručně se do něj nevrací.</item>
     /// <item><b>Vyloučení</b> je rozhodnutí rozhodčího, a to kdykoliv.</item>
-    /// <item><b>Všechno ostatní</b> patří tomu, kdo zrovna vede listinu —
-    /// do rozpravy pořadateli, po ní rozhodčímu
-    /// (<see cref="ProcNejdeDoListiny"/>).</item>
+    /// <item><b>Všechno ostatní</b> smí rozhodčí vždycky a pořadatel do
+    /// rozpravy (<see cref="ProcNejdeDoListiny"/>) — a to jen u lodi, o které
+    /// naposledy nerozhodl rozhodčí (<see cref="RozhodlRozhodci"/>).</item>
     /// <item><b>Loď s výsledky</b> přijela. Odhlásit, odmítnout, vrátit
     /// k doplnění ani zapsat jako nedostavenou ji nejde — zmizela by ze
     /// seznamu a výsledky by přitom dál platily.</item>
     /// </list>
     /// </summary>
     public static string? ProcNejdePrepnout(
-        StavUcasti ze, StavUcasti na, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false)
+        StavUcasti ze, StavUcasti na, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false,
+        bool rozhodlRozhodci = false)
     {
         if (ze == na) return null;
 
         if (na == StavUcasti.Pozadavek)
             return "Požadavek vzniká jen přihláškou z webu. Loď zapiš, nebo vrať k doplnění.";
+
+        if (kdo == Kdo.Poradatel && rozhodlRozhodci) return RozhodlRozhodci;
 
         var vylouceni = ze == StavUcasti.Vyloucena || na == StavUcasti.Vyloucena;
         // Vyloučení je rozhodčího vždycky; kolem něj se zámek rozpravy
@@ -158,9 +170,11 @@ public static class Prihlasky
 
     /// <summary>Stavy, do kterých jde loď přepnout. Posílá se na obrazovku.</summary>
     public static IEnumerable<StavUcasti> MozneZ(
-        StavUcasti ze, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false) =>
+        StavUcasti ze, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false,
+        bool rozhodlRozhodci = false) =>
         Enum.GetValues<StavUcasti>()
-            .Where(na => na != ze && ProcNejdePrepnout(ze, na, maVysledky, kdo, poRozprave) is null);
+            .Where(na => na != ze
+                         && ProcNejdePrepnout(ze, na, maVysledky, kdo, poRozprave, rozhodlRozhodci) is null);
 
     /// <summary>
     /// Je loď v tomhle stavu na veřejné stránce zastávky? Seznam je o tom,
