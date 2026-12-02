@@ -15,6 +15,14 @@ Cíl tedy: **jeden proces, jednou za loď.** Kapitán se zaregistruje i s lodí
 na webu Orlického poháru, rozhodčí nebo pořadatel ho schválí, a od té chvíle
 se loď na regaty jen vybírá a posádka chodí přes QR a odkazy.
 
+Upřesnění téhož dne (Filip):
+
+> *„Když vůbec tu loď ani toho kapitána neznáme a on se přihlásí do regaty,
+> tak se tím pádem přihlašuje i do toho poháru. Aby to nebyly dva kroky.
+> Jakmile je druhá regata … ji můžeme jenom potvrdit, že v té regatě
+> zaregistrovaná je. To může dělat pořadatel i rozhodčí … ale rozhodčí má
+> vyšší moc."*
+
 ---
 
 ## Jak to stojí dnes (ověřeno v kódu 2. 12. 2026)
@@ -34,14 +42,17 @@ se loď na regaty jen vybírá a posádka chodí přes QR a odkazy.
 
 ### 1. První vstup — kapitán, jednou
 
-Na webu poháru **Přihlásit loď do poháru**. Jeden formulář:
+**Vstupuje se přes regatu, ne přes pohár.** Kapitán, kterého neznáme, klikne
+u regaty **Přihlásit loď** a tím se přihlašuje zároveň do poháru — žádný
+samostatný krok „do poháru" neexistuje. Jeden formulář:
 
 - **o sobě:** jméno, příjmení, e-mail, telefon,
 - **přístup:** heslo,
 - **o lodi:** název, číslo plachty, typ, kategorie.
 
-Odesláním vznikne účet, osoba, loď a celoroční přihláška ve stavu
-**čeká na schválení**. Na e-mail přijde odkaz k ověření adresy.
+Odesláním vznikne účet, osoba, loď, celoroční přihláška ve stavu
+**čeká na schválení** a přihláška na tu regatu. Na e-mail přijde odkaz
+k ověření adresy.
 
 **Ověření e-mailu je podmínka, ne zdvořilost:** bez něj by šel založit účet
 na cizí adresu a rozhodčí by schválil podvrh, kterému nic nenasvědčuje.
@@ -62,17 +73,24 @@ Ve správě ročníku seznam **čekajících lodí**. U každé:
 | **Odmítnout** | s důvodem; účet zůstane, ale k lodi nic nesmí |
 | **Zablokovat** | i dříve schválenou loď; přihlásit na regatu už nejde |
 
-Schvaluje se **loď a kapitán dohromady, jedním úkonem** — ve Filipově
-popisu to je jedno rozhodnutí (*„že s takovýmhle člověkem souhlasí"*).
-Přihlásit se smí kapitán hned po ověření e-mailu a vidí, jak jeho přihláška
-stojí; **nic jiného nesmí, dokud není schválený.**
+Schvaluje se **loď a kapitán dohromady, jedním úkonem** (Filip potvrdil
+2. 12.) — a protože první vstup jde přes regatu, týž úkon schválí i
+přihlášku na tu regatu. Přihlásit se smí kapitán hned po ověření e-mailu a
+vidí, jak jeho přihláška stojí; **nic jiného nesmí, dokud není schválený.**
 
-### 3. Každá další regata — jen výběr
+**Schvalovat smí pořadatel i rozhodčí, rozhodčí má vyšší moc.** Prakticky:
+co rozhodl rozhodčí, pořadatel nepřepíše; co rozhodl pořadatel, rozhodčí
+přepsat smí. Každá změna stavu nese, kdo ji udělal a proč, takže se to dá
+hlídat — stejný vzor jako `ZmenaUcasti` u regaty.
+
+### 3. Každá další regata — výběr lodi a potvrzení
 
 Schválený kapitán na stránce regaty klikne **Přihlásit** a vybere svou loď
-(má-li jich víc). Přihláška jde **rovnou do startovky** jako přihlášená —
-pořadatel ji podruhé neschvaluje, schválení platí pro celý ročník. Startovné,
-nedostavení, vyloučení a zámek startovky zůstávají, jak jsou.
+(má-li jich víc). Pořadatel nebo rozhodčí tu přihlášku **jen potvrdí** —
+loď už znají, takže se neprověřuje znovu, potvrzuje se, že na téhle regatě
+je. Je to jedno klepnutí v seznamu přihlášek, ne nové schválení. Platí tu
+totéž pravidlo vyšší moci rozhodčího. Startovné, nedostavení, vyloučení a
+zámek startovky zůstávají, jak jsou.
 
 **Nový ročník:** celoroční přihláška se obnovuje kliknutím, s kategorií
 z loňska. Jestli ji má rozhodčí schvalovat znovu, viz *Otevřené*.
@@ -121,8 +139,11 @@ Co se musí ověřit, než se napíše první řádek:
   zablokovaná), s kým a proč — stejný vzor jako `ZmenaUcasti`;
 - vazba schválené přihlášky na **účet kapitána** (přes `Lod.Majitel` →
   `Osoba.UserId`, které už existuje);
-- přihláška na regatu od schváleného kapitána vzniká **přihlášená**, ne jako
-  požadavek.
+- přihláška na regatu od schváleného kapitána vzniká jako **požadavek
+  k potvrzení**, které je jedno klepnutí — od neznámé lodi se liší tím, že
+  k ní nepatří schvalování kapitána;
+- **vyšší moc rozhodčího:** změna stavu zapsaná rozhodčím se pořadateli
+  nenabídne k přepsání a API ji od pořadatele odmítne.
 
 ---
 
