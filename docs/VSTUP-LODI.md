@@ -204,8 +204,41 @@ podle toho, co s nimi zbývá udělat:
    *Potvrdit*, podají si ruku a jde se dál,
 2. **schválené v ročníku, ale na regatu nepřihlášené:** jedno klepnutí
    *Přihlásit a potvrdit*,
-3. **nová loď:** krátký formulář pořadatele. Kapitánovi pak e-mailem přijde
-   pozvánka k dokončení účtu, takže ho u stolu nikdo nenutí vymýšlet heslo.
+3. **nová loď:** celé zprovoznění projde u stolu, viz *Nová loď u stolu*.
+
+#### Nová loď u stolu
+
+Filip, 2. 12.: *„Přijde člověk, který řekne: slyšel jsem, že se jedou
+závody, chtěl bych jet taky. … V té klubovně bude spousta času ověřit, jestli
+si stáhl aplikaci a jestli mu trackuje."* Takže se nic neodkládá na doma.
+Pořadatel nového kapitána provede celým zprovozněním a na konci vidí na
+vlastní obrazovce, že poloha chodí.
+
+Vede to jeden průvodce na telefonu nebo tabletu pořadatele, pět kroků.
+Každý krok se odškrtne sám, jakmile je hotový:
+
+| Krok | Kdo dělá co | Proč takhle |
+| --- | --- | --- |
+| **1. Loď** | pořadatel zapíše název, plachtu, typ a kategorii. Systém hned řekne, jestli podobnou loď neznáme | ať nevznikne druhá FAR STAR |
+| **2. Kapitán** | pořadatel zapíše jméno, e-mail a telefon | e-mail je klíč k účtu a cesta k zapomenutému heslu |
+| **3. Heslo** | pořadatelova obrazovka ukáže QR, kapitán ho načte svým telefonem a **heslo si napíše sám** na stránce poháru s předvyplněným e-mailem | heslo nemá znát nikdo jiný, ani Miloš. *„Zapamatuj si heslo"* nadiktované přes stůl by byl první únik |
+| **4. Appka** | na téže stránce v kapitánově telefonu je odkaz do obchodu a pak tlačítko **Otevřít v aplikaci**, které appku rovnou spáruje (appka má vlastní adresu `orlickypohar://`, `app/app.json`) | kapitán nemusí skenovat vlastní obrazovku ani nic opisovat |
+| **5. Poloha chodí** | na obrazovce pořadatele se rozsvítí *telefon spárován*, *poloha přišla před 5 s* | tohle je to *„pípnutí"*. Odchází se od stolu s ověřeným trackerem, ne s nadějí |
+
+Na konci je loď **schválená v poháru, přihlášená a potvrzená na tuhle
+regatu**, protože ji zapsal pořadatel nebo rozhodčí, a to je schválení
+samo. E-mail se ověří odkazem později. Člověka u stolu viděl pořadatel na
+vlastní oči, takže ověření e-mailu tu hlídá jen zapomenuté heslo, nikoliv
+pravost.
+
+Když něco nejde (kapitán nemá data, iPhone bez appky v obchodě), průvodce
+dovolí krok přeskočit a loď je přesto zapsaná. Přeskočený krok zůstane
+u lodi vidět jako *nedokončeno* a kapitán ho dokončí sám z *Moje lodě*.
+
+Co z toho už existuje: stav telefonů na palubě i *naposled se ozval*
+(`web/app/moje-lode/page.tsx`), QR kreslené na serveru a odkaz na připojení
+(`web/lib/pripojeni.ts`). Nový je průvodce, který to spojí, a ostatní kroky
+podle zbytku tohoto zadání.
 
 **Co dnes chybí:**
 
@@ -237,9 +270,13 @@ v cestě B na prvním místě, už potvrzená.
 *čeká na schválení do poháru* a *čeká na potvrzení na nejbližší regatu*,
 a obě s počtem i na úvodní stránce správy. U lodi dvě různé věci:
 
-- **Deaktivovat:** loď z registrace zmizí, nedá se přihlásit na regatu,
-  historie i body zůstanou. Jde vrátit.
-- **Vyndat z poháru:** loď z ročníku odejde úplně.
+- **Deaktivovat:** loď není vidět, nedá se přihlásit na regatu a
+  **nezapočítává se do oficiálního pořadí**. Data i výsledky zůstanou,
+  ve správě se dá najít a aktivovat zpátky, i s výsledky. Jde to i u lodi
+  s výsledky (Filip, 2. 12.). Věta následku musí říct, že se tím ostatním
+  lodím **přepočítá pořadí**, a aktivací zpátky zase.
+- **Vyndat z poháru:** loď z ročníku odejde úplně. Jen loď **bez
+  výsledků**. U lodi s výsledky je jediná cesta deaktivace.
 
 Obojí s **potvrzením, které řekne následek**. Revize webu to už rozhodla
 (`ZAVER.md`, *Druhé klepnutí*): druhé klepnutí je rozbalovač s větou o tom,
@@ -259,19 +296,19 @@ okno. *Vyndat z poháru* je v tom seznamu jmenovitě.
 
 ## Otevřené — rozhodne Filip
 
-Z prověrky tří cest:
+**Rozhodnuto 2. 12. z prověrky tří cest:**
 
-A. **Rozhodčí v listině před rozpravou.** Dnes do ní nesmí
-   (`Prihlasky.cs:79`, rozhodnutí ze 7. 11.). Doporučuju: smí vždycky
-   a pořadatel nepřepíše, co rozhodčí rozhodl. Plyne to z *„rozhodčí má
-   vyšší moc"*.
-B. **Vyndat z poháru loď, která už má výsledky.** Ostatním lodím by se
-   přepočítaly body, což je táž otázka jako u vyloučení. Doporučuju: loď
-   s výsledky jde jen deaktivovat, vyndat z poháru jde jen loď bez výsledků.
-C. **Nová loď v klubovně:** účet se u stolu nevynucuje. Pořadatel zapíše loď
-   s e-mailem a kapitánovi přijde pozvánka k dokončení účtu.
+A. **Rozhodčí smí do listiny vždycky**, i před rozpravou, a pořadatel
+   nepřepíše, co rozhodčí rozhodl. Mění pravidlo ze 7. 11.
+   (`Prihlasky.cs:79`).
+B. **Loď s výsledky se deaktivuje, nemaže.** Je to vratné i s výsledky,
+   deaktivovaná loď se nepočítá do oficiálního pořadí. Vyndat z poháru jde
+   jen loď bez výsledků.
+C. **Nová loď v klubovně se zprovozní celá u stolu**, včetně appky
+   a ověření, že poloha chodí. Moje doporučení odložit účet na doma Filip
+   odmítl. Řešení je průvodce *Nová loď u stolu* výš.
 
-Z předchozího zadání:
+**Pořád otevřené**, z předchozího zadání:
 
 1. **Host na jednu regatu.** Loď, která přijede jednou a do poháru nechce.
    Doporučuju: zapíše ji pořadatel ve správě, jako dnes
@@ -302,7 +339,7 @@ dnešnímu formuláři a nikdo je nebude stavět dvakrát:
 - odkaz na appku na konci veřejné přihlášky,
 - upozornění na podobnou loď (jméno bez ohledu na velikost písmen, číslo
   plachty), než vznikne druhá,
-- rozhodčí v listině před rozpravou, až rozhodneš bod A.
+- rozhodčí v listině i před rozpravou (bod A).
 
 Potom účty a schvalování:
 
