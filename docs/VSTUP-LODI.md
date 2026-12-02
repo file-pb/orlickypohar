@@ -42,17 +42,27 @@ Upřesnění téhož dne (Filip):
 
 ### 1. První vstup — kapitán, jednou
 
-**Vstupuje se přes regatu, ne přes pohár.** Kapitán, kterého neznáme, klikne
-u regaty **Přihlásit loď** a tím se přihlašuje zároveň do poháru — žádný
-samostatný krok „do poháru" neexistuje. Jeden formulář:
+**Vstoupit jde dvěma dveřmi, za nimi je tentýž formulář.** (Filip,
+2. 12.: *„nevzdával bych se možnosti vstupu do poháru"*.)
+
+- **Přímo do poháru**, třeba když Miloš v lednu vyzve kapitány, ať se
+  zaregistrují předem. Loď je pak v poháru dřív, než začne první regata,
+  a na regatě ji už jen vybereme.
+- **Přes regatu**, protože většina lidí poprvé přijde až na regatu a má to
+  být jeden krok. Kapitán, kterého neznáme, klikne u regaty **Přihlásit
+  loď** a tím je přihlášený na regatu i do poháru zároveň.
+
+Obě cesty vedou na stejný formulář a ke stejnému schválení. Rozdíl je
+jen v tom, jestli s celoroční přihláškou vznikne i přihláška na regatu.
+Formulář:
 
 - **o sobě:** jméno, příjmení, e-mail, telefon,
 - **přístup:** heslo,
 - **o lodi:** název, číslo plachty, typ, kategorie.
 
-Odesláním vznikne účet, osoba, loď, celoroční přihláška ve stavu
-**čeká na schválení** a přihláška na tu regatu. Na e-mail přijde odkaz
-k ověření adresy.
+Odesláním vznikne účet, osoba, loď a celoroční přihláška ve stavu
+**čeká na schválení**. Pokud se přišlo přes regatu, vznikne k tomu
+i přihláška na ni. Na e-mail přijde odkaz k ověření adresy.
 
 **Ověření e-mailu je podmínka, ne zdvořilost:** bez něj by šel založit účet
 na cizí adresu a rozhodčí by schválil podvrh, kterému nic nenasvědčuje.
@@ -74,8 +84,9 @@ Ve správě ročníku seznam **čekajících lodí**. U každé:
 | **Zablokovat** | i dříve schválenou loď; přihlásit na regatu už nejde |
 
 Schvaluje se **loď a kapitán dohromady, jedním úkonem** (Filip potvrdil
-2. 12.) — a protože první vstup jde přes regatu, týž úkon schválí i
-přihlášku na tu regatu. Přihlásit se smí kapitán hned po ověření e-mailu a
+2. 12.). Když se přišlo přes regatu, týž úkon schválí i přihlášku na ni.
+Loď zaregistrovaná předem přes pohár se na regatě už jen vybere
+a potvrdí, jako v bodě 3. Přihlásit se smí kapitán hned po ověření e-mailu a
 vidí, jak jeho přihláška stojí; **nic jiného nesmí, dokud není schválený.**
 
 **Schvalovat smí pořadatel i rozhodčí, rozhodčí má vyšší moc.** Prakticky:
