@@ -158,7 +158,120 @@ Co se musí ověřit, než se napíše první řádek:
 
 ---
 
+## Tři cesty dovnitř a kde dnes drhnou
+
+Prověrka ze 2. 12. 2026 podle Filipova popisu téhož dne. Měřítko: každá cesta
+má být pro kapitána co nejkratší a Miloš má všechno vidět na jednom místě,
+bez bloudění.
+
+### Cesta A — výzva v lednu, kapitán se registruje sám
+
+Miloš pošle na Facebook nebo WhatsApp odkaz *„registrujte se na novou
+sezónu"*.
+
+**Jak by to mělo jít:**
+
+1. Odkaz vede na **přihlášku do ročníku**, ne na regatu. Na první obrazovce
+   stojí dvě volby: *Moje loď už v poháru jela* a *Jsem tu poprvé*.
+2. **Známá loď:** kapitán se přihlásí a uvidí svou loď s údaji, které o ní
+   víme. Zkontroluje je, potvrdí kategorii a zaškrtne *přihlásit do ročníku
+   2027*. Hotovo, víc nic.
+3. **Nový kapitán a nová loď:** jeden formulář (sebe, heslo, loď). Než se
+   odešle, systém zkontroluje, jestli loď nebo e-mail už neznáme, a když
+   ano, nabídne *tohle je moje loď* nebo *přihlas se*.
+4. **Závěr pro oba:** *„Čekáš na schválení."* Hned pod tím odkaz ke stažení
+   appky a QR, kterým se do ní přihlásí. Dokud není schválený, appka mu
+   ukáže stav přihlášky. Po schválení se mu odemkne loď.
+
+**Co dnes chybí:**
+
+| Mezera | Doklad |
+| --- | --- |
+| **Přihláška do ročníku neexistuje.** Veřejný formulář je jen u konkrétní regaty | `web/app/serie/[slug]/zavody/[zavod]/prihlaska/page.tsx` |
+| **E-mail ve formuláři není povinný** a účet se nezakládá, takže se kapitánovi nedá ozvat a nikdo neví, kdo přihlášku poslal | totéž, pole `email` bez `required` |
+| **Loď se páruje jen podle přesného jména.** Z „Far Star 3" a „FAR STAR III" vzniknou dvě lodě, a dvě různé lodě se stejným jménem splynou v jednu | `PrihlaskySprava.cs:536`, `l.Nazev == nazev` |
+| **Na konci není appka ani QR.** Stránka jen řekne, že se loď objeví, až ji pořadatel zapíše. Stránka `/appka` i QR v *Moje lodě* přitom existují, jen na ně nic nevede | `prihlaska/page.tsx`, stav `prijato` |
+
+### Cesta B — prezence v klubovně
+
+Miloš nebo pořadatel u stolu v klubovně, ještě před rozpravou.
+
+**Jak by to mělo jít:** na telefonu nebo tabletu **jeden seznam lodí
+ročníku** s vyhledáváním podle jména a plachty nahoře. Lodě jsou rozdělené
+podle toho, co s nimi zbývá udělat:
+
+1. **přihlášené předem na tuhle regatu** (cesta C): jedno klepnutí
+   *Potvrdit*, podají si ruku a jde se dál,
+2. **schválené v ročníku, ale na regatu nepřihlášené:** jedno klepnutí
+   *Přihlásit a potvrdit*,
+3. **nová loď:** krátký formulář pořadatele. Kapitánovi pak e-mailem přijde
+   pozvánka k dokončení účtu, takže ho u stolu nikdo nenutí vymýšlet heslo.
+
+**Co dnes chybí:**
+
+| Mezera | Doklad |
+| --- | --- |
+| **Rozhodčí před rozpravou do startovky nesmí.** To je v přímém rozporu s tím, že jeho potvrzení má největší váhu | `Prihlasky.cs:79`, `(false, Kdo.Rozhodci) => ListinuVedePoradatel` |
+| Seznam regaty umí potvrdit loď jedním klepnutím, ale **schválené lodi ročníku nabízí jen ve výběru** pod tabulkou, ne jako řádky k odškrtnutí | `sprava/[serie]/prihlasky/[zavod]/page.tsx`, sekce *Přihlásit loď* |
+| Neukáže, **kdo přihlášku potvrdil** (pořadatel, nebo rozhodčí), takže silnější potvrzení rozhodčího není vidět | tamtéž, řádek přihlášky |
+
+### Cesta C — kapitán se přihlásí z domu, Miloš potvrdí z domu
+
+Regata je v sobotu a kapitán už v pátek ví, že pojede.
+
+**Jak by to mělo jít:** schválený kapitán má v *Moje lodě* u nejbližší regaty
+tlačítko **Přihlásit** a to stačí. Miloš doma uvidí na úvodní stránce správy
+*„3 nové přihlášky na Jarní vítr"* a potvrdí je. V klubovně je pak loď
+v cestě B na prvním místě, už potvrzená.
+
+**Co dnes chybí:**
+
+| Mezera | Doklad |
+| --- | --- |
+| **Moje lodě neumí přihlásit loď na regatu ani obnovit do ročníku.** Umí jen posádku, klíče a žádosti o připojení | `web/app/moje-lode/akce.ts` (šest akcí, žádná přihláška) |
+| **Úvodní stránka správy nové přihlášky neukazuje.** Veřejný formulář slibuje *„pořadatel ji uvidí"*, a nic mu ji neukáže. Revize webu na to upozornila a stav na mainu je pořád stejný | `revize-webu/ZAVER.md:317`, `sprava/[serie]/page.tsx` |
+
+### Přehled pro Miloše a mazání
+
+**Jak by to mělo jít:** jedno místo *Přihlášky ročníku* se dvěma frontami,
+*čeká na schválení do poháru* a *čeká na potvrzení na nejbližší regatu*,
+a obě s počtem i na úvodní stránce správy. U lodi dvě různé věci:
+
+- **Deaktivovat:** loď z registrace zmizí, nedá se přihlásit na regatu,
+  historie i body zůstanou. Jde vrátit.
+- **Vyndat z poháru:** loď z ročníku odejde úplně.
+
+Obojí s **potvrzením, které řekne následek**. Revize webu to už rozhodla
+(`ZAVER.md`, *Druhé klepnutí*): druhé klepnutí je rozbalovač s větou o tom,
+co se stane, a tlačítko nese předmět (*„Opravdu vyndat FAR STAR III
+z poháru 2027"*). V administraci bez javascriptu to dělá totéž co modální
+okno. *Vyndat z poháru* je v tom seznamu jmenovitě.
+
+**Co dnes chybí:**
+
+| Mezera | Doklad |
+| --- | --- |
+| **Smazat přihlášku jde jedním klepnutím**, bez potvrzení | `sprava/[serie]/prihlasky/[zavod]/page.tsx:688–697` |
+| **Deaktivovat ani vyndat z poháru neexistuje.** Lodě ročníku umí jen kapitána, role a kategorii | `web/app/sprava/[serie]/lode/akce.ts` |
+| Přehled čekajících je **jen po regatách**, za celý ročník nikde, protože celoroční přihláška nemá stav (viz výš) | `Serial/Serie.cs:87` |
+
+---
+
 ## Otevřené — rozhodne Filip
+
+Z prověrky tří cest:
+
+A. **Rozhodčí v listině před rozpravou.** Dnes do ní nesmí
+   (`Prihlasky.cs:79`, rozhodnutí ze 7. 11.). Doporučuju: smí vždycky
+   a pořadatel nepřepíše, co rozhodčí rozhodl. Plyne to z *„rozhodčí má
+   vyšší moc"*.
+B. **Vyndat z poháru loď, která už má výsledky.** Ostatním lodím by se
+   přepočítaly body, což je táž otázka jako u vyloučení. Doporučuju: loď
+   s výsledky jde jen deaktivovat, vyndat z poháru jde jen loď bez výsledků.
+C. **Nová loď v klubovně:** účet se u stolu nevynucuje. Pořadatel zapíše loď
+   s e-mailem a kapitánovi přijde pozvánka k dokončení účtu.
+
+Z předchozího zadání:
 
 1. **Host na jednu regatu.** Loď, která přijede jednou a do poháru nechce.
    Doporučuju: zapíše ji pořadatel ve správě, jako dnes
@@ -179,6 +292,19 @@ Co se musí ověřit, než se napíše první řádek:
 - placení startovného přes web.
 
 ## Pořadí prací
+
+**Nejdřív to, co nečeká na nový účet.** Následující úpravy pomůžou ještě
+dnešnímu formuláři a nikdo je nebude stavět dvakrát:
+
+- potvrzení s větou následku u *Smazat přihlášku* (`ZAVER.md` už ho
+  rozhodl),
+- počet nových přihlášek na úvodní stránce správy,
+- odkaz na appku na konci veřejné přihlášky,
+- upozornění na podobnou loď (jméno bez ohledu na velikost písmen, číslo
+  plachty), než vznikne druhá,
+- rozhodčí v listině před rozpravou, až rozhodneš bod A.
+
+Potom účty a schvalování:
 
 1. Ověřit dva technické předpoklady výš (přepnutí přihlášení pro jednu
    aplikaci, servisní účet).
