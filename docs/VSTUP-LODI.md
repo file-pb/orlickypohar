@@ -135,14 +135,45 @@ bude dělat totéž pro svou vlastní aplikaci: přihlašovací stránka poháru
 převezme roli téhle obrazovky. **Tok tokenů se nemění**, takže API
 (`Poskytovatel.cs`) zůstane, jak je, a stávající účty fungují dál.
 
-Co se musí ověřit, než se napíše první řádek:
+Ověřeno 2. 12. 2026 ve zdrojích Zitadelu v4.16.0 (značka `v4.16.0`):
 
-1. že jde přihlašovací adresu přepnout **jen pro aplikaci poháru**, ne pro
-   celou instanci — ostatní projekty platformy mají zůstat, jak jsou;
-2. jaký servisní účet a s jakými právy web potřebuje k zakládání uživatelů
-   a ověřování hesla. **Založit ho jde jen z konzole Zitadelu** — tedy
-   tvým přístupem, nebo administrátorským tokenem platformy, pokud na to
-   stačí.
+1. **Přihlašovací adresu jde přepnout jen pro aplikaci poháru.** Každá OIDC
+   aplikace má vlastní `login_version.login_v2.base_uri`
+   (`proto/zitadel/app.proto:177`, `:262`). Instance má zapnuté
+   `LOGINV2_REQUIRED`, takže každá žádost o přihlášení vzniká ve verzi 2
+   (`internal/api/oidc/auth_request.go:60`). Zitadel pak u aplikace s vlastní
+   adresou pošle člověka na `{base_uri}/login?authRequest=V2_…`, ostatní dál
+   na `ucty.klihovka.cz` (`internal/api/oidc/client_converter.go:54–70`).
+   Ostatní projekty platformy se tím nezmění. **Appka je samostatná OIDC
+   aplikace** a přepíná se zvlášť. Dokud se nepřepne, přihlašuje se dál
+   u Zitadelu.
+2. **Servisní účet potřebuje roli `IAM_LOGIN_CLIENT`, užší nestačí.**
+   Dokončit přihlášení (`CreateCallback`) chce právo `session.link`
+   (`internal/command/auth_request.go:99`) a z výchozích rolí ho má jen
+   `IAM_LOGIN_CLIENT` (`cmd/defaults.yaml:1858`). Sezení s heslem chce
+   `session.write` (`internal/command/session.go:412`). Jde o stejnou roli,
+   jakou má dnešní přihlašovací obrazovka (`login-client` v
+   `platform/stack/docker-compose.yml:393`).
+   **Riziko:** role platí pro celou instanci a obsahuje i `user.write` a
+   `user.credential.write`. Unesený token by tedy otevřel každý účet
+   platformy, ne jen účty poháru. Je to stejná třída rizika jako u
+   `login-client`, jehož token už na stroji leží. Z toho plyne:
+   - token jen jako docker secret, nikdy jako proměnná prostředí;
+   - token jen na straně serveru webu, nikdy v prohlížeči;
+   - vlastní účet (`pohar-prihlaseni`), ne sdílený `login-client`, aby šel
+     zneplatnit zvlášť.
+
+   Užší vlastní roli by šlo nadefinovat v `InternalAuthZ`, jenže by to
+   znamenalo přepsat celý seznam výchozích rolí v konfiguraci platformy.
+   Za to to nestojí.
+3. **Založení účtu:** v konzoli Zitadelu jako správce instance (Filip). Jde
+   to i přes rozhraní tokenem `login-client`, protože má `user.write` i
+   `iam.member.write`. To by ale znamenalo sáhnout na produkční tajemství
+   platformy, takže jen s Filipovým výslovným souhlasem.
+4. **Ověřovací e-mail:** zda má instance nastavené SMTP, je uložené v její
+   databázi a z repozitáře to vyčíst nejde. Pro web to není podmínka:
+   `SendEmailCode` umí kód vrátit volajícímu (`return_code`) a ten ho pošle
+   sám. Platforma má funkční SMTP přes Gmail (`platform/.env.example:37`).
 
 ### Co přibude v modelu
 
