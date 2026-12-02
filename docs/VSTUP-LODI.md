@@ -330,16 +330,21 @@ C. **Nová loď v klubovně se zprovozní celá u stolu**, včetně appky
 
 ## Pořadí prací
 
-**Nejdřív to, co nečeká na nový účet.** Následující úpravy pomůžou ještě
-dnešnímu formuláři a nikdo je nebude stavět dvakrát:
+**Nejdřív to, co nečeká na nový účet — hotovo 2. 12. 2026:**
 
-- potvrzení s větou následku u *Smazat přihlášku* (`ZAVER.md` už ho
-  rozhodl),
+- potvrzení s větou následku u *Smazat přihlášku* (`a3290eba`),
+- odkaz na appku na konci veřejné přihlášky (`a3290eba`),
+- rozhodčí v listině i před rozpravou a pořadatel nepřepíše jeho
+  rozhodnutí (bod A, `f523c193`),
 - počet nových přihlášek na úvodní stránce správy,
-- odkaz na appku na konci veřejné přihlášky,
-- upozornění na podobnou loď (jméno bez ohledu na velikost písmen, číslo
-  plachty), než vznikne druhá,
-- rozhodčí v listině i před rozpravou (bod A).
+- *„nemyslíš tuhle loď?"* ve veřejné přihlášce i při zakládání nové lodi
+  ve správě: jméno bez ohledu na velikost písmen, diakritiku a římskou
+  číslovku, a číslo plachty (`web/lib/podobne-lode.ts`).
+
+**Co z toho ještě nejde vidět:** u přihlášky se zatím neukazuje, *kdo* ji
+potvrdil (pořadatel, nebo rozhodčí). Příznak se od teď ukládá, ale do
+obrazovky ho dostane až rozšíření kontraktu API, a to se dělá až po
+nasazení.
 
 Potom účty a schvalování:
 

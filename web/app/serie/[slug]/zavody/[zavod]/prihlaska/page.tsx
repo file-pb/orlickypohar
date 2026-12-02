@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { nactiSerii, nactiZavod, ApiNedostupne } from "@/lib/api";
 import { najdiLod, napoveda } from "@/lib/verejna-prihlaska";
+import { podobneLode } from "@/lib/podobne-lode";
 import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
@@ -109,6 +110,11 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 
   const kategorie = rocnik?.kategorie.map((k) => k.nazev) ?? null;
 
+  // <b>Nemyslíš tuhle?</b> Loď, kterou našeptávač nenašel přesně, může být
+  // jen napsaná jinak — „Far Star 3" místo „FAR STAR III". Bez otázky by
+  // vznikla druhá loď a body by se rozpadly mezi obě (`podobne-lode.ts`).
+  const podobne = hledana && !nalezena ? podobneLode(hledana, null, vsechny) : [];
+
   return (
     <>
       {hlava}
@@ -161,6 +167,27 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                 : `Loď jsme našli v poháru${nalezena.posledniRok ? ` (naposledy ${nalezena.posledniRok})` : ""}. Zkontroluj údaje a doplň kontakt.`
               : "Tuhle loď zatím neznáme. Vyplň, co o ní má pořadatel vědět."}
           </p>
+
+          {podobne.length > 0 && (
+            <div className="hlaska" role="status">
+              <p style={{ margin: 0 }}>
+                <b>Nemyslíš loď, která už v poháru jela?</b>
+              </p>
+              <ul style={{ margin: "0.4rem 0 0" }}>
+                {podobne.map((l) => (
+                  <li key={l.lod}>
+                    <Link href={`?lod=${encodeURIComponent(l.lod)}`}>
+                      {l.lod}
+                      {l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="poznamka" style={{ margin: "0.4rem 0 0" }}>
+                Jestli je to jiná loď, vyplň formulář níž.
+              </p>
+            </div>
+          )}
 
           <Formular
             serie={slug}

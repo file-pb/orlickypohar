@@ -80,3 +80,8 @@ node --experimental-strip-types ./kod-k-opsani.test.ts
 echo
 echo "== Kroky regaty =="
 node --experimental-strip-types ./kroky-regaty.test.ts
+
+# Podobná loď, než vznikne druhá: server páruje jen přesné jméno.
+echo
+echo "== Podobné lodě =="
+node --experimental-strip-types ./podobne-lode.test.ts

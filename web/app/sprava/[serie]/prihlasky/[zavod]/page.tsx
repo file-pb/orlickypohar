@@ -44,6 +44,8 @@ type Parametry = {
      * <c>nova</c> u lodi, která v ročníku ještě není a id tedy nemá.
      */
     potvrdit?: string;
+    /** Lodě podobné zakládané nové, oddělené novým řádkem. Viz `podobne-lode.ts`. */
+    podobna?: string;
     /** Souhlas zaškrtnutý před otázkou na pozdní přihlášku — nese se dál. */
     souhlas?: string;
     stav?: string;
@@ -188,6 +190,27 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           hláška o vyhlášených výsledcích pozdní přihlášku zablokovala
           úplně — a to je legitimní cesta: loď se domluví telefonem na
           startu a zapíše se dodatečně. */}
+      {/* <b>Nemyslíš tuhle?</b> Zakládaná loď se podobá lodi, kterou pohár
+          už zná. Volba „to je ona" pošle zadání znovu s jejím přesným
+          jménem, takže ji server spáruje místo založení druhé; „jiná loď"
+          založí novou a podruhé se neptá. */}
+      {zpravy.podobna && (
+        <div className="hlaska" role="status">
+          <p style={{ margin: 0 }}>
+            <b>Podobnou loď už pohár zná.</b> Je to ona?
+          </p>
+          {zpravy.podobna.split("\n").map((jmeno) => (
+            <form key={jmeno} action={novaLodAkce} className="formular radkove">
+              <SkryteZadani serie={serie} zavod={zavod} zpravy={zpravy} nazev={jmeno} />
+              <button type="submit">Ano, {jmeno}</button>
+            </form>
+          ))}
+          <form action={novaLodAkce} className="formular radkove">
+            <SkryteZadani serie={serie} zavod={zavod} zpravy={zpravy} nazev={zpravy.nazev ?? ""} />
+            <button type="submit">Ne, založit novou {zpravy.nazev}</button>
+          </form>
+        </div>
+      )}
       {zpravy.potvrdit &&
         (zpravy.potvrdit === NOVA ? (
           // Nová loď id nemá, takže se celé zadání posílá znovu z adresy —
@@ -898,5 +921,36 @@ function Kod({ kod, doKdy, qr }: { kod: string; doKdy?: string; qr: string | nul
         <Link href="/napoveda#role">Kapitána lodi určuje správce ročníku.</Link>
       </p>
     </div>
+  );
+}
+
+/**
+ * Zadání nové lodi znovu, z adresy — pro odpověď na otázku po podobné
+ * lodi. `jinaLod` říká, že se podruhé už neptáme.
+ */
+function SkryteZadani({
+  serie,
+  zavod,
+  zpravy,
+  nazev,
+}: {
+  serie: string;
+  zavod: string;
+  zpravy: { kategorie?: string; jmeno?: string; prijmeni?: string; cisloPlachty?: string; typ?: string; souhlas?: string };
+  nazev: string;
+}) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="nazev" value={nazev} />
+      <input type="hidden" name="kategorie" value={zpravy.kategorie ?? ""} />
+      <input type="hidden" name="jmeno" value={zpravy.jmeno ?? ""} />
+      <input type="hidden" name="prijmeni" value={zpravy.prijmeni ?? ""} />
+      <input type="hidden" name="cisloPlachty" value={zpravy.cisloPlachty ?? ""} />
+      <input type="hidden" name="typ" value={zpravy.typ ?? ""} />
+      <input type="hidden" name="jinaLod" value="ano" />
+      {zpravy.souhlas === "ano" && <input type="hidden" name="souhlas" value="ano" />}
+    </>
   );
 }

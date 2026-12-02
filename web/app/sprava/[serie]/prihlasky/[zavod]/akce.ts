@@ -10,6 +10,8 @@ import {
   type StavUcasti,
 } from "@/lib/prihlasky";
 import { nastavPomoc } from "@/lib/pomocnici";
+import { napoveda } from "@/lib/verejna-prihlaska";
+import { podobneLode } from "@/lib/podobne-lode";
 import { vystavKodPoradatel } from "@/lib/pripojeni";
 
 /**
@@ -82,6 +84,30 @@ export async function novaLodAkce(formular: FormData) {
   // otázka přišla, odpovědět na ni nebylo kde (16. 10. 2026).
   const potvrzeno = text(formular, "potvrzeno") === "ano";
   const souhlas = text(formular, "souhlas") === "ano";
+
+  // <b>Nemyslíš tuhle?</b> (zadání `VSTUP-LODI.md`, 2. 12. 2026). Server
+  // páruje loď jen podle přesného jména, takže „Far Star 3" by vedle
+  // „FAR STAR III" založil druhou. Ptáme se jednou; kdo odpoví „jiná loď",
+  // pošle `jinaLod` a podruhé se neptá. Výpadek našeptávače zakládání
+  // nezastaví — vrátí prázdný seznam.
+  if (text(formular, "jinaLod") !== "ano") {
+    const podobne = podobneLode(novaLod.nazev, novaLod.cisloPlachty, await napoveda(serie, { vse: true }));
+    if (podobne.length > 0)
+      redirect(
+        kam(serie, zavod, {
+          podobna: podobne.map((l) => l.lod).join("\n"),
+          souhlas: souhlas ? "ano" : undefined,
+          nova: "1",
+          nazev: novaLod.nazev,
+          kategorie: novaLod.kategorie,
+          jmeno: novaLod.majitelJmeno,
+          prijmeni: novaLod.majitelPrijmeni,
+          cisloPlachty: novaLod.cisloPlachty ?? undefined,
+          typ: novaLod.typ ?? undefined,
+        }),
+      );
+  }
+
   const vysledek = await prihlas(serie, zavod, { novaLod }, potvrzeno, souhlas);
 
   if ("chyba" in vysledek)
