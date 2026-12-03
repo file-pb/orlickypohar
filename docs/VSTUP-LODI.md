@@ -382,7 +382,21 @@ Potom účty a schvalování:
 1. Ověřit dva technické předpoklady výš (přepnutí přihlášení pro jednu
    aplikaci, servisní účet).
 2. API: stav celoroční přihlášky, schvalování, přihláška schváleného
-   kapitána na regatu.
+   kapitána na regatu. **Hotovo 3. 12. 2026, kromě přihlášky
+   schváleného kapitána na regatu z jeho účtu** (ta čeká na účty):
+   - `Prihlaska.Stav`, tedy schválená, čeká, k doplnění, odmítnutá nebo
+     deaktivovaná, s historií `ZmenyPrihlasek`. Pravidla jsou
+     v `Features/Serial/PrihlaskyRocniku.cs`.
+   - `/sprava/serie/{serie}/prihlasky` vrací přehled s frontami. Přes
+     `PUT …/{id}/stav` se loď přepíná, přes `DELETE …/{id}` se vyndává
+     z poháru, to jen bez výsledků a trestů. Smí rozhodčí ročníku
+     a pořadatel celého ročníku. Co rozhodl rozhodčí, pořadatel nepřepíše.
+   - Loď z veřejného formuláře vzniká jako *čeká*. Zapsání nebo potvrzení
+     na regatě ji schválí i do poháru. Odmítnutí lodi, která v poháru
+     nikdy nebyla, ji odmítne i z poháru.
+   - Deaktivovaná loď vypadne z pořadí ročníku, z výsledků regaty
+     i z veřejného seznamu lodí a na regatu ji přihlásit nejde.
+   - Existující přihlášky zůstávají schválené (výchozí hodnota 0).
 3. Web: registrace s lodí, ověření e-mailu, seznam čekajících ve správě.
 4. Web: vlastní přihlašovací stránka a zapomenuté heslo; přepnutí aplikace
    poháru v Zitadelu.

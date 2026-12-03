@@ -1401,6 +1401,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("SerieId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Stav")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("KategorieId");
@@ -1456,6 +1459,45 @@ namespace OrlickyPohar.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Serie");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.ZmenaPrihlasky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Duvod")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("Kdy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Na")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PrihlaskaId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Rozhodci")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Ze")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrihlaskaId");
+
+                    b.HasIndex("UzivatelId");
+
+                    b.ToTable("ZmenyPrihlasek", (string)null);
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Smernice.PlachetniSmernice", b =>
@@ -3056,6 +3098,22 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Serie");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.ZmenaPrihlasky", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Serial.Prihlaska", "Prihlaska")
+                        .WithMany("Zmeny")
+                        .HasForeignKey("PrihlaskaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
+                        .WithMany()
+                        .HasForeignKey("UzivatelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Prihlaska");
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Smernice.PlachetniSmernice", b =>
                 {
                     b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", "Stahl")
@@ -3422,6 +3480,11 @@ namespace OrlickyPohar.Api.Migrations
             modelBuilder.Entity("OrlickyPohar.Api.Features.Oponentura.SadaOtazek", b =>
                 {
                     b.Navigation("Otazky");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.Prihlaska", b =>
+                {
+                    b.Navigation("Zmeny");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.Serie", b =>

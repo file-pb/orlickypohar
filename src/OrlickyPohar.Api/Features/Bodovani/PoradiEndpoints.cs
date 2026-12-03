@@ -1,3 +1,4 @@
+using OrlickyPohar.Api.Features.Serial;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
@@ -103,7 +104,11 @@ public static class PoradiEndpoints
                         && v.Rozjizdka.Zavod!.SerieId == serie.Id
                         && v.Rozjizdka.Zavod.Publikovano
                         && v.Rozjizdka.Zavod.Stav == StavZavodu.Odjety
-                        && v.Rozjizdka.Zavod.Druh == DruhZastavky.Pohar)
+                        && v.Rozjizdka.Zavod.Druh == DruhZastavky.Pohar
+                        // Deaktivovaná loď se do pořadí nepočítá (Filip,
+                        // 2. 12. 2026): vypadne z rozjížděk, takže lodím za
+                        // ní se pořadí v cíli posune a body přepočítají.
+                        && PrihlaskyRocniku.Pocitane.Contains(v.Ucast!.Prihlaska!.Stav))
             .Select(v => new
             {
                 v.Rozjizdka!.ZavodId,
@@ -125,7 +130,7 @@ public static class PoradiEndpoints
         // materializuje přihlášky bez navigací, takže `p.Lod` by tam bylo
         // prázdné a klíč by spadl.
         var prihlasky = await db.Prihlasky
-            .Where(p => p.SerieId == serie.Id)
+            .Where(p => p.SerieId == serie.Id && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .Select(p => new
             {
                 Lod = p.Lod!.Nazev,
@@ -140,7 +145,8 @@ public static class PoradiEndpoints
         // neúčast i kódy (A5.2), ne z lodí, které dojely.
         var zastavkyId = zastavky.Select(z => z.Id).ToList();
         var ucasti = await db.Ucasti
-            .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav))
+            .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .Select(u => new { u.ZavodId, Lod = u.Prihlaska!.Lod!.Nazev, Kategorie = u.Prihlaska.Kategorie!.Nazev })
             .ToListAsync(ct);
 

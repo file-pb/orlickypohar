@@ -201,6 +201,15 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             prihlaska = nalezena!;
         }
 
+        // <b>Zapsat neschválenou loď na regatu je schválit ji do poháru</b>
+        // (Filip, 2. 12. 2026). Deaktivovanou ale ne — ta se vrací jen
+        // vědomě, v přihláškách ročníku.
+        var schvalit = prihlaska.Stav != StavPrihlasky.Schvalena;
+        if (schvalit && PrihlaskyRocniku.ProcNejdeSchvalitPrihlasenim(
+                prihlaska.Stav, KdoVRocniku(role),
+                prihlaska.Id != 0 && await RozhodlORocnikuRozhodciAsync(prihlaska.Id, ct)) is { } zamekRocniku)
+            return (null, false, zamekRocniku, false);
+
         var ucast = prihlaska.Id == 0
             ? null
             : await db.Ucasti.FirstOrDefaultAsync(u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaska.Id, ct);
@@ -230,6 +239,9 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 + "které už mají výsledek vyhlášený.", true);
 
         var rozhodci = role == Prihlasky.Kdo.Rozhodci;
+        if (schvalit || prihlaska.Id == 0)
+            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Schvalena, cas.GetUtcNow(), kdo, rozhodci,
+                vznik: prihlaska.Id == 0);
         var nova = true;
         if (ucast is null)
         {
@@ -283,8 +295,9 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Prihlasky.ProcNejdeNaZavod(zavod.Stav)) is { } zamceno)
             return (null, zamceno);
 
-        var ucast = await db.Ucasti.FirstOrDefaultAsync(
-            u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaskaId, ct);
+        var ucast = await db.Ucasti
+            .Include(u => u.Prihlaska)
+            .FirstOrDefaultAsync(u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaskaId, ct);
         if (ucast is null) return (null, null);
 
         var maVysledky = await db.Vysledky.AnyAsync(v => v.UcastId == ucast.Id, ct);
@@ -296,8 +309,28 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             return ((await LodeAsync(zavod.SerieId, zavodId, role, poRozprave, prihlaskaId, ct)).Single(), null);
         if (Prihlasky.ProcNejdeDuvod(na, duvod) is { } chybaDuvodu) return (null, chybaDuvodu);
 
-        Zaznamenej(ucast, ucast.Stav, na, kdo, duvod, role == Prihlasky.Kdo.Rozhodci);
+        var prihlaska = ucast.Prihlaska!;
+        var rozhodci = role == Prihlasky.Kdo.Rozhodci;
+        var zapisuje = na is StavUcasti.Prihlasena or StavUcasti.Potvrzena;
+        if (zapisuje && PrihlaskyRocniku.ProcNejdeSchvalitPrihlasenim(
+                prihlaska.Stav, KdoVRocniku(role), await RozhodlORocnikuRozhodciAsync(prihlaska.Id, ct))
+            is { } zamekRocniku)
+            return (null, zamekRocniku);
+
+        Zaznamenej(ucast, ucast.Stav, na, kdo, duvod, rozhodci);
         ucast.Stav = na;
+
+        // Potvrzení neznámé lodi je zároveň schválení do poháru — loď
+        // a kapitán jedním úkonem (Filip, 2. 12. 2026). Odmítnutí lodi,
+        // která v poháru ještě nikdy nebyla, ji odmítá i z poháru: jinak by
+        // visela ve frontě ročníku, na kterou už nikdo nečeká.
+        if (zapisuje && prihlaska.Stav != StavPrihlasky.Schvalena)
+            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Schvalena, cas.GetUtcNow(), kdo, rozhodci);
+        else if (na == StavUcasti.Odmitnuta && prihlaska.Stav == StavPrihlasky.Ceka
+                 && !await db.Ucasti.AnyAsync(u => u.PrihlaskaId == prihlaska.Id && u.Id != ucast.Id
+                                                   && u.Stav != StavUcasti.Odmitnuta, ct))
+            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Odmitnuta, cas.GetUtcNow(), kdo, rozhodci, duvod);
+
         await db.SaveChangesAsync(ct);
 
         return ((await LodeAsync(zavod.SerieId, zavodId, role, poRozprave, jenPrihlaska: prihlaskaId, ct)).Single(), null);
@@ -357,9 +390,18 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
 
         if (chyba is not null) return (null, chyba);
 
+        // Loď z formuláře do poháru teprve žádá. Schválí ji, kdo ji na regatu
+        // zapíše, nebo rozhodčí v přihláškách ročníku.
+        if (prihlaska!.Id == 0)
+            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Ceka, ted, null, rozhodci: false, vznik: true);
+        else if (prihlaska.Stav is StavPrihlasky.Deaktivovana or StavPrihlasky.Odmitnuta)
+            return (null, prihlaska.Stav == StavPrihlasky.Deaktivovana
+                ? "Loď teď v poháru startovat nemůže. Ozvi se rozhodčímu."
+                : PrihlaskyRocniku.Odmitnuta);
+
         var kapitan = await OsobaAsync(vstup.Kapitan, ct);
 
-        var ucast = prihlaska!.Id == 0
+        var ucast = prihlaska.Id == 0
             ? null
             : await db.Ucasti.FirstOrDefaultAsync(u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaska.Id, ct);
 
@@ -647,6 +689,17 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             Duvod = string.IsNullOrWhiteSpace(duvod) ? null : duvod.Trim(),
             Rozhodci = rozhodci,
         });
+
+    /// <summary>Rozhodl o lodi v ročníku naposledy rozhodčí? Viz <see cref="PrihlaskyRocniku"/>.</summary>
+    private Task<bool> RozhodlORocnikuRozhodciAsync(int prihlaskaId, CancellationToken ct) =>
+        db.Set<ZmenaPrihlasky>()
+            .Where(z => z.PrihlaskaId == prihlaskaId)
+            .OrderByDescending(z => z.Id)
+            .Select(z => z.Rozhodci)
+            .FirstOrDefaultAsync(ct);
+
+    private static PrihlaskyRocniku.Kdo KdoVRocniku(Prihlasky.Kdo role) =>
+        role == Prihlasky.Kdo.Rozhodci ? PrihlaskyRocniku.Kdo.Rozhodci : PrihlaskyRocniku.Kdo.Poradatel;
 
     /// <summary>Rozhodl o lodi naposledy rozhodčí? Viz <see cref="Prihlasky.RozhodlRozhodci"/>.</summary>
     private Task<bool> RozhodlRozhodciAsync(int ucastId, CancellationToken ct) =>

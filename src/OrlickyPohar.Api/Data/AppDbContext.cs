@@ -139,6 +139,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Loď jede celý rok v jedné kategorii, takže do ročníku patří jednou.
         prihlaska.HasIndex(x => new { x.SerieId, x.LodId }).IsUnique();
 
+        var zmenaPrihlasky = b.Entity<ZmenaPrihlasky>();
+        zmenaPrihlasky.ToTable("ZmenyPrihlasek");
+        zmenaPrihlasky.HasOne(x => x.Prihlaska).WithMany(x => x.Zmeny).HasForeignKey(x => x.PrihlaskaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        zmenaPrihlasky.Property(x => x.Duvod).HasMaxLength(Features.Zavody.Prihlasky.DuvodNejvic);
+        // Účty se nemažou; kdyby začaly, historie nesmí zmizet s nimi.
+        zmenaPrihlasky.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.UzivatelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         var zavod = b.Entity<Zavod>();
         zavod.Property(x => x.Nazev).HasMaxLength(120).IsRequired();
         zavod.Property(x => x.Slug).HasMaxLength(80).IsRequired();

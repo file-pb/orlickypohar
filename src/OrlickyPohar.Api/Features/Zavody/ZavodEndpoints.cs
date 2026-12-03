@@ -1,3 +1,4 @@
+using OrlickyPohar.Api.Features.Serial;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
@@ -192,7 +193,8 @@ public static class ZavodEndpoints
         db.Ucasti
             .Where(u => u.ZavodId == zavodId
                         && (u.Stav == StavUcasti.Prihlasena || u.Stav == StavUcasti.Potvrzena
-                            || u.Stav == StavUcasti.Vyloucena))
+                            || u.Stav == StavUcasti.Vyloucena)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .OrderBy(u => u.Prihlaska!.Kategorie!.Poradi).ThenBy(u => u.Prihlaska!.Lod!.Nazev)
             .Select(u => new UcastDto(
                 u.Prihlaska!.Lod!.Nazev,
@@ -356,7 +358,10 @@ public static class ZavodEndpoints
             .Where(v => v.Rozjizdka!.ZavodId == zavod.Id
                         && (v.Rozjizdka.Publikovano
                             || (zavod.ProcesniDej
-                                && v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano)))
+                                && v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano))
+                        // Deaktivovaná loď není vidět ani tady, jinak by
+                        // výsledky regaty a pořadí ročníku dávaly jiné body.
+                        && PrihlaskyRocniku.Pocitane.Contains(v.Ucast!.Prihlaska!.Stav))
             .OrderBy(v => v.Rozjizdka!.Cislo)
             .ThenBy(v => v.PoradiVCili ?? int.MaxValue)
             .Select(v => new
@@ -417,7 +422,8 @@ public static class ZavodEndpoints
         // Kódy mají přihlášených do závodu + 1 (A5.2), takže je potřeba
         // vědět, kolik lodí přihlášených je — i těch, co nepřijely.
         var prihlaseno = await db.Ucasti
-            .Where(u => u.ZavodId == zavod.Id && Vypocet.PrihlasenaDoZavodu.Contains(u.Stav))
+            .Where(u => u.ZavodId == zavod.Id && Vypocet.PrihlasenaDoZavodu.Contains(u.Stav)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .GroupBy(u => u.Prihlaska!.Kategorie!.Nazev)
             .Select(g => new { Kategorie = g.Key, Pocet = g.Count() })
             .ToDictionaryAsync(x => x.Kategorie, x => x.Pocet, ct);
