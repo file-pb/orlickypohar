@@ -4760,7 +4760,7 @@ export interface paths {
         put?: never;
         /**
          * Přihlásí loď na regatu — z ročníku, nebo novou
-         * @description Pořadatel regaty, od vypsání závodu; po rozpravě místo něj rozhodčí. Nová loď se stává účastníkem ročníku v zadané kategorii. Druhé přihlášení téže lodi vrací 200.
+         * @description Rozhodčí kdykoliv od vypsání závodu, pořadatel regaty do rozpravy. Nová loď se stává účastníkem ročníku v zadané kategorii. Druhé přihlášení téže lodi vrací 200.
          */
         post: {
             parameters: {
@@ -4863,7 +4863,7 @@ export interface paths {
         post?: never;
         /**
          * Smaže nesmyslnou přihlášku z webu
-         * @description Jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. Uklidí i loď a osoby, které vznikly jen kvůli ní. Pořadatel, po rozpravě rozhodčí.
+         * @description Jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. Uklidí i loď a osoby, které vznikly jen kvůli ní. Rozhodčí kdykoliv, pořadatel do rozpravy a jen přihlášku, o které naposledy nerozhodl rozhodčí.
          */
         delete: {
             parameters: {
@@ -4903,7 +4903,7 @@ export interface paths {
         put?: never;
         /**
          * Přepne stav přihlášky lodi
-         * @description Pořadatel zapisuje, potvrzuje, vrací k doplnění, odmítá, odhlašuje a značí nedostavení; rozhodčí vylučuje, a po rozpravě přebírá i všechno ostatní. Vrácení, odmítnutí a vyloučení chtějí důvod. Loď s výsledky odhlásit ani odmítnout nejde.
+         * @description Zapsat, potvrdit, vrátit k doplnění, odmítnout, odhlásit a označit nedostavení smí rozhodčí kdykoliv a pořadatel do rozpravy; vylučuje jen rozhodčí. Co naposledy rozhodl rozhodčí, pořadatel nezmění. Vrácení, odmítnutí a vyloučení chtějí důvod. Loď s výsledky odhlásit ani odmítnout nejde.
          */
         post: {
             parameters: {
@@ -5834,6 +5834,133 @@ export interface paths {
                     serie: string;
                     lod: number;
                     vazba: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše přihlášky ročníku i s frontami k vyřízení
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Čekající a vrácené jsou nahoře a mají počty zvlášť. U každé lodi je, kam ji smí přepnout ten, kdo se ptá — pořadateli se nenabízí nic, co naposledy rozhodl rozhodčí.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskyRocnikuDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}/stav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Přepne loď v ročníku: schválí, vrátí, odmítne, deaktivuje, aktivuje
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Vrátit a odmítnout jde jen s důvodem. Deaktivovaná loď není vidět, nedá se přihlásit na regatu a nepočítá se do pořadí — ostatním lodím kategorie se tím přepočítají body i za odjeté zastávky, aktivací zpátky zase. Co rozhodl rozhodčí, pořadatel nepřepíše.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZmenaPrihlaskyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskaRocnikuDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Vyndá loď z ročníku
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Jen loď bez výsledků a trestů; s nimi je cesta deaktivace. Odejdou i její přihlášky na regaty. Loď sama i vazby kapitána zůstávají.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
                 };
                 cookie?: never;
             };
@@ -8045,6 +8172,12 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -8237,12 +8370,6 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-        };
         /** Format: binary */
         IFormFile: string;
         JaDto: {
@@ -8283,6 +8410,8 @@ export interface components {
             serie: string;
             zavod: string;
         };
+        /** @enum {unknown} */
+        Kdo: "Poradatel" | "Rozhodci";
         KlicDto: {
             /** Format: int32 */
             id: number;
@@ -8976,9 +9105,36 @@ export interface components {
             majitel: string;
             kategorie: string;
         };
+        PrihlaskaRocnikuDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            cisloPlachty: null | string;
+            typ: null | string;
+            kategorie: string;
+            majitel: string;
+            stav: components["schemas"]["StavPrihlasky"];
+            duvod: null | string;
+            /** Format: date-time */
+            zmeneno: null | string;
+            rozhodlRozhodci: boolean;
+            maVysledky: boolean;
+            moznosti: components["schemas"]["StavPrihlasky"][];
+            smiVyndat: boolean;
+        };
         PrihlaskaVstup: {
             lod: string;
             kategorie: string;
+        };
+        PrihlaskyRocnikuDto: {
+            role: components["schemas"]["Kdo"];
+            /** Format: int32 */
+            ceka: number;
+            /** Format: int32 */
+            kDoplneni: number;
+            lode: components["schemas"]["PrihlaskaRocnikuDto"][];
         };
         PrihlaskyZastavkyDto: {
             serie: string;
@@ -9323,6 +9479,8 @@ export interface components {
         };
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
+        /** @enum {unknown} */
+        StavPrihlasky: "Schvalena" | "Ceka" | "KDoplneni" | "Odmitnuta" | "Deaktivovana";
         /** @enum {unknown} */
         StavRozjizdky: "Planovana" | "Probiha" | "Dokoncena" | "Zrusena";
         /** @enum {unknown} */
@@ -10166,6 +10324,10 @@ export interface components {
         ZmenaKategorieVstup: {
             /** Format: int32 */
             kategorieId: number;
+        };
+        ZmenaPrihlaskyVstup: {
+            stav: components["schemas"]["StavPrihlasky"];
+            duvod: null | string;
         };
         ZmenaRoleDto: {
             kdo: string;

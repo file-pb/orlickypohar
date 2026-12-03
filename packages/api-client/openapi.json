@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/"
+            "url": "http://orlickypohar-api.klihovka.cz/"
         }
     ],
     "paths": {
@@ -4695,7 +4695,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "P\u0159ihl\u00e1s\u00ed lo\u010f na regatu \u2014 z ro\u010dn\u00edku, nebo novou",
-                "description": "Po\u0159adatel regaty, od vyps\u00e1n\u00ed z\u00e1vodu; po rozprav\u011b m\u00edsto n\u011bj rozhod\u010d\u00ed. Nov\u00e1 lo\u010f se st\u00e1v\u00e1 \u00fa\u010dastn\u00edkem ro\u010dn\u00edku v zadan\u00e9 kategorii. Druh\u00e9 p\u0159ihl\u00e1\u0161en\u00ed t\u00e9\u017ee lodi vrac\u00ed 200.",
+                "description": "Rozhod\u010d\u00ed kdykoliv od vyps\u00e1n\u00ed z\u00e1vodu, po\u0159adatel regaty do rozpravy. Nov\u00e1 lo\u010f se st\u00e1v\u00e1 \u00fa\u010dastn\u00edkem ro\u010dn\u00edku v zadan\u00e9 kategorii. Druh\u00e9 p\u0159ihl\u00e1\u0161en\u00ed t\u00e9\u017ee lodi vrac\u00ed 200.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -4813,7 +4813,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Sma\u017ee nesmyslnou p\u0159ihl\u00e1\u0161ku z webu",
-                "description": "Jen po\u017eadavek, vr\u00e1cenou nebo odm\u00edtnutou p\u0159ihl\u00e1\u0161ku bez v\u00fdsledk\u016f. Uklid\u00ed i lo\u010f a osoby, kter\u00e9 vznikly jen kv\u016fli n\u00ed. Po\u0159adatel, po rozprav\u011b rozhod\u010d\u00ed.",
+                "description": "Jen po\u017eadavek, vr\u00e1cenou nebo odm\u00edtnutou p\u0159ihl\u00e1\u0161ku bez v\u00fdsledk\u016f. Uklid\u00ed i lo\u010f a osoby, kter\u00e9 vznikly jen kv\u016fli n\u00ed. Rozhod\u010d\u00ed kdykoliv, po\u0159adatel do rozpravy a jen p\u0159ihl\u00e1\u0161ku, o kter\u00e9 naposledy nerozhodl rozhod\u010d\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -4855,7 +4855,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "P\u0159epne stav p\u0159ihl\u00e1\u0161ky lodi",
-                "description": "Po\u0159adatel zapisuje, potvrzuje, vrac\u00ed k dopln\u011bn\u00ed, odm\u00edt\u00e1, odhla\u0161uje a zna\u010d\u00ed nedostaven\u00ed; rozhod\u010d\u00ed vylu\u010duje, a po rozprav\u011b p\u0159eb\u00edr\u00e1 i v\u0161echno ostatn\u00ed. Vr\u00e1cen\u00ed, odm\u00edtnut\u00ed a vylou\u010den\u00ed cht\u011bj\u00ed d\u016fvod. Lo\u010f s v\u00fdsledky odhl\u00e1sit ani odm\u00edtnout nejde.",
+                "description": "Zapsat, potvrdit, vr\u00e1tit k dopln\u011bn\u00ed, odm\u00edtnout, odhl\u00e1sit a ozna\u010dit nedostaven\u00ed sm\u00ed rozhod\u010d\u00ed kdykoliv a po\u0159adatel do rozpravy; vylu\u010duje jen rozhod\u010d\u00ed. Co naposledy rozhodl rozhod\u010d\u00ed, po\u0159adatel nezm\u011bn\u00ed. Vr\u00e1cen\u00ed, odm\u00edtnut\u00ed a vylou\u010den\u00ed cht\u011bj\u00ed d\u016fvod. Lo\u010f s v\u00fdsledky odhl\u00e1sit ani odm\u00edtnout nejde.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -5910,6 +5910,122 @@
                     },
                     {
                         "name": "vazba",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/prihlasky": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vyp\u00ed\u0161e p\u0159ihl\u00e1\u0161ky ro\u010dn\u00edku i s frontami k vy\u0159\u00edzen\u00ed",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku. \u010cekaj\u00edc\u00ed a vr\u00e1cen\u00e9 jsou naho\u0159e a maj\u00ed po\u010dty zvl\u00e1\u0161\u0165. U ka\u017ed\u00e9 lodi je, kam ji sm\u00ed p\u0159epnout ten, kdo se pt\u00e1 \u2014 po\u0159adateli se nenab\u00edz\u00ed nic, co naposledy rozhodl rozhod\u010d\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrihlaskyRocnikuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/prihlasky/{prihlaska}/stav": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "P\u0159epne lo\u010f v ro\u010dn\u00edku: schv\u00e1l\u00ed, vr\u00e1t\u00ed, odm\u00edtne, deaktivuje, aktivuje",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku. Vr\u00e1tit a odm\u00edtnout jde jen s d\u016fvodem. Deaktivovan\u00e1 lo\u010f nen\u00ed vid\u011bt, ned\u00e1 se p\u0159ihl\u00e1sit na regatu a nepo\u010d\u00edt\u00e1 se do po\u0159ad\u00ed \u2014 ostatn\u00edm lod\u00edm kategorie se t\u00edm p\u0159epo\u010d\u00edtaj\u00ed body i za odjet\u00e9 zast\u00e1vky, aktivac\u00ed zp\u00e1tky zase. Co rozhodl rozhod\u010d\u00ed, po\u0159adatel nep\u0159ep\u00ed\u0161e.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ZmenaPrihlaskyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrihlaskaRocnikuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/prihlasky/{prihlaska}": {
+            "delete": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vynd\u00e1 lo\u010f z ro\u010dn\u00edku",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku. Jen lo\u010f bez v\u00fdsledk\u016f a trest\u016f; s nimi je cesta deaktivace. Odejdou i jej\u00ed p\u0159ihl\u00e1\u0161ky na regaty. Lo\u010f sama i vazby kapit\u00e1na z\u016fst\u00e1vaj\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8656,6 +8772,28 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -9411,28 +9549,6 @@
                     }
                 }
             },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
             "IFormFile": {
                 "type": "string",
                 "format": "binary"
@@ -9586,6 +9702,12 @@
                         "type": "string"
                     }
                 }
+            },
+            "Kdo": {
+                "enum": [
+                    "Poradatel",
+                    "Rozhodci"
+                ]
             },
             "KlicDto": {
                 "required": [
@@ -12396,6 +12518,87 @@
                     }
                 }
             },
+            "PrihlaskaRocnikuDto": {
+                "required": [
+                    "id",
+                    "lodId",
+                    "lod",
+                    "cisloPlachty",
+                    "typ",
+                    "kategorie",
+                    "majitel",
+                    "stav",
+                    "duvod",
+                    "zmeneno",
+                    "rozhodlRozhodci",
+                    "maVysledky",
+                    "moznosti",
+                    "smiVyndat"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": "string"
+                    },
+                    "majitel": {
+                        "type": "string"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavPrihlasky"
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zmeneno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "rozhodlRozhodci": {
+                        "type": "boolean"
+                    },
+                    "maVysledky": {
+                        "type": "boolean"
+                    },
+                    "moznosti": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StavPrihlasky"
+                        }
+                    },
+                    "smiVyndat": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "PrihlaskaVstup": {
                 "required": [
                     "lod",
@@ -12408,6 +12611,34 @@
                     },
                     "kategorie": {
                         "type": "string"
+                    }
+                }
+            },
+            "PrihlaskyRocnikuDto": {
+                "required": [
+                    "role",
+                    "ceka",
+                    "kDoplneni",
+                    "lode"
+                ],
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "$ref": "#/components/schemas/Kdo"
+                    },
+                    "ceka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kDoplneni": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lode": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrihlaskaRocnikuDto"
+                        }
                     }
                 }
             },
@@ -13714,6 +13945,15 @@
                     "Cerstva",
                     "Starne",
                     "Nedostupna"
+                ]
+            },
+            "StavPrihlasky": {
+                "enum": [
+                    "Schvalena",
+                    "Ceka",
+                    "KDoplneni",
+                    "Odmitnuta",
+                    "Deaktivovana"
                 ]
             },
             "StavRozjizdky": {
@@ -16877,6 +17117,24 @@
                     "kategorieId": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                }
+            },
+            "ZmenaPrihlaskyVstup": {
+                "required": [
+                    "stav",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "stav": {
+                        "$ref": "#/components/schemas/StavPrihlasky"
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
