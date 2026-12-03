@@ -167,6 +167,14 @@ echo "== Poloha při stavbě trati =="
 # Mapka pro výběr bodu bez GPS. Dlaždice i pixely musí vycházet stejně jako
 # na webu, jinak by bod vzatý z mapy ležel jinde, než kam míří zaměřovač.
 echo
+echo "== Jedeme do přístavu =="
+"${NODE[@]}" ./konec-dne.test.ts
+
+echo
+echo "== Fronta konce dne =="
+TEST_DB=":memory:" "${NODE[@]}" ./konec-dne-fronta.test.ts
+
+echo
 echo "== Mapka pro výběr bodu =="
 "${NODE[@]}" ./mapa.test.ts
 

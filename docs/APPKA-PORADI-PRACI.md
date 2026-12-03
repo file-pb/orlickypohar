@@ -106,9 +106,11 @@ dopředu na břehu; pořádné řešení (dočasné číslo, které server potvr
   startovalo; ohlášení je to, co rozhodčí doopravdy dělá — řekne, že se
   pojede další, a teprve pak se nastaví čas a spustí procedura
   (Filip, 29. 10. 2026).
-- **Jedeme do přístavu** ukončuje závodní den: další signály budou na
-  břehu. Je to vedle ohlášení další rozjížďky, protože v tu chvíli se
-  rozhoduje mezi těmi dvěma.
+- **Jedeme do přístavu** ukončuje závodní den: dnes se už nezávodí
+  (AP nad A). Je to vedle ohlášení další rozjížďky, protože v tu chvíli se
+  rozhoduje mezi těmi dvěma. *(Oprava 28. 11. 2026: stávalo tu „další
+  signály budou na břehu", a to je znění AP nad H — návratu, po kterém se
+  pokračuje. Postaveno týž den, viz `PLAN.md`, Jedeme do přístavu.)*
 
 **Co zbývá probrat:** návrat do přístavu *jen na oběd*. Není to konec
 dne ani odložení před startem — den pokračuje, ale jinde, a pravidla pro

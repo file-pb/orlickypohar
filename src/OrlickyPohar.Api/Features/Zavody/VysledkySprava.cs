@@ -382,7 +382,34 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
                 $"/serie/{zavod.Serie}/zavody/{zavod.Slug}/vysledky");
         }
 
+        if (pousti) await UzavriKoncemRegatyAsync(rozjizdka, ct);
+
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// <b>Regata, kterou rozhodčí ukončil, se uzavře se svými prvními
+    /// výsledky</b> (<see cref="KonecDne.MaSeRegataUzavrit"/>). Ne dřív:
+    /// odjetá regata bez veřejných výsledků by v průběžném pořadí ukázala
+    /// všem lodím DNC. Zapisuje se v téže transakci jako publikace.
+    /// </summary>
+    private async Task UzavriKoncemRegatyAsync(Rozjizdka rozjizdka, CancellationToken ct)
+    {
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (zavod is not { Stav: StavZavodu.Vypsany, KonecDneRegataKonci: true }) return;
+
+        var ted = cas.GetUtcNow();
+        if (!KonecDne.Plati(zavod.KonecDneV, regataKonci: true,
+                await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), ted)) return;
+
+        var dojeta = rozjizdka is { DoSerie: true, Stav: StavRozjizdky.Dokoncena }
+                     && rozjizdka.StavVysledku != StavVysledku.Eliminovano
+                     && await db.Vysledky.AnyAsync(
+                         v => v.RozjizdkaId == rozjizdka.Id && (v.PoradiVCili != null || v.DojezdV != null), ct);
+        if (!KonecDne.MaSeRegataUzavrit(zavod.Stav, zavod.KonecDneRegataKonci, dojeta)) return;
+
+        zavod.Stav = StavZavodu.Odjety;
+        zavod.UzavrenoKoncemDneV = ted;
     }
 
     /// <summary>

@@ -70,6 +70,7 @@ try
     builder.Services.AddScoped<VysledkySprava>();
     builder.Services.AddScoped<CilZTrasovaniSprava>();
     builder.Services.AddScoped<ZapisSprava>();
+    builder.Services.AddScoped<KonecDneSprava>();
     builder.Services.AddScoped<VeleniSprava>();
     builder.Services.AddScoped<PomocniciSprava>();
     builder.Services.AddScoped<PrihlaskySprava>();
@@ -254,6 +255,7 @@ try
         app.MapSpravaSerie();
         app.MapKalendar();
         app.MapSpravaVysledku();
+        app.MapKonecDne();
         app.MapUkonyZaJizdy();
         app.MapTrestyZaJizdy();
         app.MapZavodnik();

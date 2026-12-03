@@ -94,7 +94,7 @@ public static class VysledkyEndpoints
             .Produces<RozjizdkaSpravaRadek>(StatusCodes.Status201Created)
             .WithSummary("Přidá zastávce další rozjížďku")
             .WithDescription(
-                "Pořadatel regaty, od vypsání závodu. Nová rozjížďka je návrh " +
+                "Pořadatel regaty nebo rozhodčí ročníku, od vypsání závodu. Nová rozjížďka je návrh " +
                 "a na webu není.");
 
         // <b>Velitelský čas</b> (nález R19, rozhodnuto 28. 10. 2026).
@@ -297,7 +297,7 @@ public static class VysledkyEndpoints
             [.. rozjizdky.Select(r => pohled.Radek(
                 rozsah.ZavodId.Value, r.Rozjizdka, r.PocetVysledku, r.PosledniDojezd,
                 cas.GetUtcNow()))],
-            SmiPridatRozjizdku: pohled.Poradatel(rozsah.ZavodId.Value)
+            SmiPridatRozjizdku: Workflow.SmiOhlasitRozjizdku(pohled.Poradatel(rozsah.ZavodId.Value), pohled.Rozhodci)
                                 && Zapis.ProcNejdeNaZavod(hlavicka.Stav) is null));
     }
 
@@ -477,7 +477,12 @@ public static class VysledkyEndpoints
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
 
-        if (!await SmiZapisovatAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        // Ohlásí pořadatel, nebo rozhodčí ročníku (Workflow.SmiOhlasitRozjizdku).
+        var poradatel = await SmiZapisovatAsync(kdo, rozsahy, rozsah, ct);
+        if (!Workflow.SmiOhlasitRozjizdku(
+                poradatel,
+                !poradatel && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct)))
+            return Results.Forbid();
 
         var (rozjizdka, chyba) = await zapis.PridejRozjizdkuAsync(
             rozsah.ZavodId.Value, ct, vstup?.DoSerie ?? true);
@@ -656,7 +661,11 @@ public static class VysledkyEndpoints
         var pozadavek = new Pozadavek(
             Workflow.KdoSmi(rozjizdka.StavVysledku, vstup.Stav), rozsah.SerieId, rozsah.ZavodId);
 
-        if (!await rozsahy.SmiAsync(kdo, pozadavek, ct)) return Results.Forbid();
+        // Rozepsanou rozjížďku zruší i rozhodčí ročníku (Workflow.ZrusitSmiIRozhodci).
+        var smi = await rozsahy.SmiAsync(kdo, pozadavek, ct)
+                  || (Workflow.ZrusitSmiIRozhodci(rozjizdka.StavVysledku, vstup.Stav)
+                      && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct));
+        if (!smi) return Results.Forbid();
 
         var spravce = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, rozsah.SerieId), ct);
 
@@ -679,7 +688,11 @@ public static class VysledkyEndpoints
         var pozadavek = new Pozadavek(
             Workflow.KdoSmiDoSerie(rozjizdka.StavVysledku), rozsah.SerieId, rozsah.ZavodId);
 
-        if (!await rozsahy.SmiAsync(kdo, pozadavek, ct)) return Results.Forbid();
+        // U rozepsané rozjížďky smí i rozhodčí ročníku (Workflow.DoSerieSmiIRozhodci).
+        var smi = await rozsahy.SmiAsync(kdo, pozadavek, ct)
+                  || (Workflow.DoSerieSmiIRozhodci(rozjizdka.StavVysledku)
+                      && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct));
+        if (!smi) return Results.Forbid();
 
         await sprava.DoSerieAsync(rozjizdka, vstup.DoSerie, ct);
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
@@ -715,9 +728,9 @@ public static class VysledkyEndpoints
     /// Pořadatel zastávky smí, protože směl vždycky. Navíc smí
     /// <b>zaškrtnutý pomocník</b>: pořadatel jiné zastávky ročníku, který
     /// dneska stojí u cíle a bez příznaku by musel dostat celou tuhle
-    /// regatu. Startovní listina, zakládání rozjížděk, posun výsledků,
-    /// pohár ani publikace za tímhle sítem <b>nejsou</b> — ty zůstávají
-    /// na <see cref="SmiZapisovatAsync"/>.
+    /// regatu. Startovní listina, posun výsledků, pohár ani publikace za
+    /// tímhle sítem <b>nejsou</b> — ty zůstávají na <see cref="SmiZapisovatAsync"/>;
+    /// zakládání rozjížděk má vlastní pravidlo (<see cref="Workflow.SmiOhlasitRozjizdku"/>).
     /// </para>
     /// </summary>
     private static async Task<bool> SmiUVodyAsync(
@@ -841,7 +854,8 @@ public static class VysledkyEndpoints
             var mozne = Workflow.MozneZ(r.StavVysledku, Spravce)
                 .Where(na => Workflow.KdoSmi(r.StavVysledku, na) switch
                 {
-                    Role.Organizator => organizator,
+                    Role.Organizator => organizator
+                                        || (Rozhodci && Workflow.ZrusitSmiIRozhodci(r.StavVysledku, na)),
                     Role.Rozhodci => Rozhodci,
                     _ => Spravce,
                 })
@@ -864,7 +878,8 @@ public static class VysledkyEndpoints
                 SmiZapisovat: UVody(zavodId) && Zapis.Otevreny(r.StavVysledku),
                 SmiDoPoharu: Workflow.KdoSmiDoSerie(r.StavVysledku) switch
                 {
-                    Role.Organizator => organizator,
+                    Role.Organizator => organizator
+                                        || (Rozhodci && Workflow.DoSerieSmiIRozhodci(r.StavVysledku)),
                     _ => Rozhodci,
                 },
                 MaPapir: r.FotkaId is not null,

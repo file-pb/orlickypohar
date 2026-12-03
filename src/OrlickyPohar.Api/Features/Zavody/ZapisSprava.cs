@@ -650,6 +650,19 @@ public class ZapisSprava(
         // plánovaná, dokud ten okamžik nepřijde — viz dokumentace metody.
         var planovany = rozjizdka.Stav == StavRozjizdky.Planovana && kdy > cas.GetUtcNow();
 
+        // <b>Start po konci dne server nevezme</b> — padlý start stejně jako
+        // spuštění procedury. <b>A plánovaný čas jen na další den</b>
+        // (kontrola 29. 11. 2026): dnešní čas by appka sama rozjela
+        // procedurou s klaksonem a telefony posádek by začaly nahrávat.
+        // Za okamžik úkonu se u plánovaného času bere „teď“. Oprava času
+        // jedoucí rozjížďky projde, ta se tu neptá.
+        var poPlatnostiKonce = planovany && zavod.KonecDneV is { } konecV
+            && KonecDne.PlatiDo(konecV, zavod.KonecDneRegataKonci) is { } platiDo && kdy >= platiDo;
+        if (rozjizdka.Stav == StavRozjizdky.Planovana && !poPlatnostiKonce
+            && await KonecDneSprava.ProcNejdeStartovatAsync(
+                db, zavod, planovany ? cas.GetUtcNow() : kdy, cas.GetUtcNow(), ct) is { } poKonci)
+            return poKonci;
+
         // <b>Bez přijaté trati se nestartuje</b> (Filip, 15. 10. 2026:
         // *„to, co nemá trať, nejde odstartovat"* — a na doptání: musí být
         // přijatá rozhodčím). Přijetí je to, čím rozhodčí říká „jede se
@@ -730,6 +743,15 @@ public class ZapisSprava(
         // posádky slyšely. Pravidlo se tím neobchází — z téhle chvíle se
         // čas pořád počítá podle ZPJ 26, resp. 29.2.
         var (ted, _) = Spolecne.CasKlienta.Kdy(zapsanoV, cas.GetUtcNow());
+
+        // <b>Po konci dne se nestartuje</b> (Jedeme do přístavu, AP nad A).
+        // Starší appka nebo zastaralá obrazovka o konci neví a nabídne
+        // „Pojede se další?“ — tady se to pozná. Odklad ani odvolání se
+        // nehlídají: nic nerozjedou.
+        if (druh is DruhProcedury.Spustit or DruhProcedury.OpakovacDolu
+            && await KonecDneSprava.ProcNejdeStartovatAsync(db, zavod, ted, cas.GetUtcNow(), ct) is { } poKonci)
+            return poKonci;
+
         rozjizdka.StartV = Procedura.NovyStart(druh, ted, zavod.DelkaProceduryMin)?.ToUniversalTime();
         rozjizdka.Stav = Procedura.StavPo(druh);
 

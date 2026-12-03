@@ -65,7 +65,14 @@ public class UzavreniRegat(IServiceScopeFactory sluzby, TimeProvider cas, ILogge
             .Select(z => new
             {
                 Zavod = z,
-                MaOdjetou = z.Rozjizdky.Any(r => r.Stav == StavRozjizdky.Dokoncena),
+                // Dojetá znamená s lodí v cíli (kontrola konce dne, 29. 11.
+                // 2026): den, kdy nefoukalo a všichni dostali DNF, není
+                // platná rozjížďka, a takovou regatu nechá automat člověku.
+                MaOdjetou = z.Rozjizdky.Any(r => r.DoSerie
+                    && r.Stav == StavRozjizdky.Dokoncena
+                    && r.StavVysledku != StavVysledku.Eliminovano
+                    && db.Vysledky.Any(v => v.RozjizdkaId == r.Id
+                                            && (v.PoradiVCili != null || v.DojezdV != null))),
                 KonecDne = db.Okna
                     .Where(o => o.ZavodId == z.Id)
                     .Select(o => (DateTimeOffset?)(o.ZavrenoV ?? o.TvrdyKonec))

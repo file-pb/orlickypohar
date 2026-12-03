@@ -1,4 +1,5 @@
 import type { Snimek } from "@/lib/tabule";
+import { jedeDoopravdy, platnyKonecDne, vetaKonceDne } from "./konec-dne.ts";
 
 /**
  * Co tabule říká o rozjížďkách — pravidla zvlášť od vykreslování.
@@ -107,16 +108,29 @@ function rozjizdek(kolik: number): string {
  *       za načtením závodu), takže tabule nemá co počítat a odjetá regata
  *       vypadala jako regata před startem. Stav zastávky ale ven jde.</li>
  * </ul>
+ *
+ * <b>Konec dne (Jedeme do přístavu) jde před počet odjetých</b> a před
+ * „čeká se na start" (28. 11. 2026). Odložená rozjížďka po konci „pro
+ * dnešek" dál existuje jako plánovaná bez času, takže by tabule po
+ * odjezdu do přístavu tvrdila, že se na start čeká.
  */
 export function stavDne(
-  snimek: Pick<Snimek, "rozjizdky" | "stav" | "vysledkySkryte" | "oknoDo">,
+  snimek: Pick<Snimek, "rozjizdky" | "stav" | "vysledkySkryte" | "oknoDo" | "konecDne">,
   ted: number,
 ): string {
-  if (snimek.rozjizdky.some((r) => r.stav === "Probiha"))
+  // Tabule běží celý den bez načtení stránky, takže „pro dnešek" musí
+  // o půlnoci zhasnout samo — viz `lib/konec-dne.ts`.
+  const doPristavu = platnyKonecDne(snimek.konecDne, ted);
+
+  // Po konci dne má přednost jen jízda mladší třiceti hodin; zapomenutá
+  // jízda konec dne nepřebije (`jedeDoopravdy`).
+  if (snimek.rozjizdky.some((r) => r.stav === "Probiha" && (!doPristavu || jedeDoopravdy(r, ted))))
     return "Rozjížďka běží — na mapu se lodě objeví, jakmile začnou hlásit polohu.";
 
   const hodiny = casomira(snimek, ted);
   if (hodiny) return hodiny.text;
+
+  if (doPristavu) return vetaKonceDne(doPristavu);
 
   const odjeto = snimek.rozjizdky.filter((r) => r.stav === "Dokoncena").length;
   if (odjeto > 0) return `Odjeto ${rozjizdek(odjeto)}`;

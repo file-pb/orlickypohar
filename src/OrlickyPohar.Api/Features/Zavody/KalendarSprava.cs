@@ -434,6 +434,11 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         zastavka.PuvodniDatum = Kalendar.PuvodniPoPresunu(
             zastavka.Stav, zastavka.Datum, vstup.Datum, zastavka.PuvodniDatum);
 
+        // <b>Náhradní termín ruší konec regaty</b>: pojede se jindy, a konec
+        // regaty by jinak visel na webu až do rozpravy v novém termínu.
+        if (zastavka.Datum != vstup.Datum || zastavka.DatumKonce != vstup.DatumKonce)
+            KonecDne.Zapomen(zastavka);
+
         zastavka.Nazev = vstup.Nazev.Trim();
         zastavka.Datum = vstup.Datum;
         zastavka.DatumKonce = vstup.DatumKonce;
@@ -487,6 +492,17 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         {
             zastavka.VracenoMeziVypsaneV = cas.GetUtcNow();
             zastavka.UzavrenoAutomatemV = null;
+            zastavka.UzavrenoKoncemDneV = null;
+            // Člověk regatu vrátil, takže nekončí: jinak by ji háček
+            // v publikaci zavřel zpátky a veřejně visel „Regata skončila“.
+            KonecDne.Zapomen(zastavka);
+        }
+
+        // Zrušená regata nekončí, nekoná se — dva naléhavé řádky, které si
+        // odporují, by na webu svítily vedle sebe.
+        if (na == StavZavodu.Zruseny)
+        {
+            KonecDne.Zapomen(zastavka);
         }
 
         zastavka.Stav = na;

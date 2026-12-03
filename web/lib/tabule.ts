@@ -1,4 +1,4 @@
-import type { VerejnaTrat, ZavodDetail, ZpravaRegaty } from "@/lib/api";
+import type { KonecDne, VerejnaTrat, ZavodDetail, ZpravaRegaty } from "@/lib/api";
 import type { Znacka } from "@/app/nacrt/mapa/plavba";
 import { znackyZTrati } from "@/lib/znacky";
 import { naMapu, type PrvekNaMape } from "@/app/mapka-trati";
@@ -103,6 +103,12 @@ export type Snimek = {
    */
   oknoDo: string | null;
   /**
+   * Konec závodního dne (Jedeme do přístavu), nebo `null`. Server ho vydá
+   * jen platný, ale <b>tabule visí celý den</b>, takže o vypršení „pro
+   * dnešek" o půlnoci rozhoduje i ona sama — `lib/konec-dne.ts`.
+   */
+  konecDne: KonecDne | null;
+  /**
    * Značky trati pro mapu. <b>Prázdné, dokud trať není</b> — tabule pak
    * jede po trati ukázkové plavby a napíše to u sebe.
    */
@@ -169,6 +175,7 @@ export function snimekZavodu(
   return {
     zpravy: zpravy ?? [],
     oknoDo: detail.oknoDo ?? null,
+    konecDne: detail.konecDne ?? null,
     znacky: znackyZTrati(trat),
     trat: trat
       ? {

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import type { Barvy } from '@/constants/theme';
-import { Chyba, Nacitani, Nadpis, Prazdno } from '@/components/ui';
+import { Akce, Chyba, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -102,6 +102,10 @@ type Ukladani = 'ulozeno' | 'ukladam' | 'ceka' | 'konflikt';
 export default function CilovaObrazovka() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
   const t = useTheme();
+  const router = useRouter();
+  // Která rozjížďka se tu právě ukončila — prázdná cílovka po ní má říct,
+  // že je hotovo a kam dál, ne „žádná rozjížďka není".
+  const [dojela, setDojela] = useState<number | null>(null);
 
   // <b>Displej nezhasne, dokud je cílovka otevřená.</b> Mezi dojezdy bývá
   // minuty klidu a telefon by se mezitím uspal; probudit ho a odemknout
@@ -122,12 +126,35 @@ export default function CilovaObrazovka() {
       {!nacita && !chyba && !zapis ? (
         <>
           <Nadpis>Cíl</Nadpis>
-          <Prazdno text={
-            'Na vodě teď žádná rozjížďka není. Cíl se otevře, jakmile některá odstartuje.'} />
+          {/* <b>Po ukončení rozjížďky cesta zpátky</b> (oponentura konce
+              dne, 28. 11. 2026). Šipka byla v hlavičce zápisu, která
+              s rozjížďkou zmizí — a rozhodčí stál na prázdné obrazovce,
+              zatímco rozhodnutí „další rozjížďka, nebo do přístavu“ je
+              na panelu. Nejčastější konec dne je právě tenhle. */}
+          <Prazdno
+            text={
+              dojela !== null
+                ? `Rozjížďka ${dojela} je kompletní. Na panelu se rozhodne, jestli se pojede další, nebo do přístavu.`
+                : 'Na vodě teď žádná rozjížďka není. Cíl se otevře, jakmile některá odstartuje.'
+            }
+          />
+          <Akce
+            text="‹ Zpět na panel"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
+            }
+          />
         </>
       ) : null}
       {zapis ? (
-        <Zapisovani zapis={zapis} serie={slug} zavod={zavod} t={t} obnov={obnov} />
+        <Zapisovani
+          zapis={zapis}
+          serie={slug}
+          zavod={zavod}
+          t={t}
+          obnov={obnov}
+          naDokonceni={setDojela}
+        />
       ) : null}
     </ScrollView>
   );
@@ -160,6 +187,7 @@ function Zapisovani({
   zavod,
   t,
   obnov,
+  naDokonceni,
 }: {
   zapis: ZapisRozjizdky;
   serie: string;
@@ -167,6 +195,8 @@ function Zapisovani({
   t: Barvy;
   /** Načtení zápisu znovu — po ukončení už rozjížďka není na vodě. */
   obnov: () => void;
+  /** Rozjížďka se ukončila; prázdná cílovka to pak řekne. */
+  naDokonceni?: (cislo: number) => void;
 }) {
   const router = useRouter();
   // Lodě, které projedou během cesty zpátky na cílovku, by neměly čas —
@@ -600,6 +630,7 @@ function Zapisovani({
           await ukonciRozjizdku(serie, zavod, zapis.cislo);
           ulozRozepsany(null);
           setUkoncuje(false);
+          naDokonceni?.(zapis.cislo);
           obnov();
         }}
       />

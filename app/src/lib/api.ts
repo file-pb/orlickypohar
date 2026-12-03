@@ -937,3 +937,42 @@ export async function ohlasRozjizdku(serie: string, zavod: string) {
   if (v === null) throw new Error('neprihlasen');
   return v;
 }
+
+/**
+ * <b>Jedeme do přístavu</b> — konec závodního dne (AP nad A, 28. 11. 2026).
+ *
+ * <b>Posílá se frontou</b> (`konec-dne-fronta.ts`), na rozdíl od ohlášení:
+ * nic neočíslovává a dvakrát poslané nic nezkazí. Proto se posílá chvíle
+ * klepnutí (`kdyRozhodl`) — konec dne platí od rozhodnutí, ne od chvíle,
+ * kdy telefon chytil signál.
+ */
+export async function ukonciDen(
+  serie: string,
+  zavod: string,
+  telo: {
+    duvod: components['schemas']['DuvodKonceDne'];
+    regataKonci: boolean;
+    kdyRozhodl: string;
+  },
+) {
+  const v = await posliZaSebe<components['schemas']['KonecDneDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/konec-dne`,
+    { duvod: telo.duvod, regataKonci: telo.regataKonci, okolnosti: { kdyRozhodl: telo.kdyRozhodl } },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
+ * Vezme konec dne zpět — do čtvrt hodiny, oprava omylu. <b>Přímo, ne
+ * frontou</b>: vrácení, které by doletělo za hodinu, by už nic neopravilo.
+ */
+export async function vratKonecDne(serie: string, zavod: string) {
+  const v = await posliZaSebe<components['schemas']['KonecDneVraceniDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/konec-dne`,
+    null,
+    'DELETE',
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}

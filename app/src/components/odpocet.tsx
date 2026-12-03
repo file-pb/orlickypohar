@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   AppState,
   Modal,
@@ -17,6 +18,14 @@ import { Pressable } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Preskok } from '@/components/preskok';
+import { Akce } from '@/components/ui';
+import {
+  nadpisKonce,
+  platiKonec,
+  podtitulKonce,
+  type DuvodKonceDne,
+  type KonecDne,
+} from '@/lib/konec-dne';
 import type { TrestZaJizdy } from '@/lib/api';
 import { PO_ODVOLANI_S } from '@/lib/cekajici-start';
 import { useDirigent } from '@/lib/dirigent';
@@ -88,6 +97,12 @@ export function Odpocet({
   chyba,
   nedoslano,
   polohy,
+  konecDne,
+  konecDoruceny,
+  cekaKonec,
+  naKonecDne,
+  naVratit,
+  vetaKonce,
 }: {
   rozjizdky: readonly RozjizdkaProOdpocet[];
   delkaProceduryMin?: number;
@@ -103,6 +118,30 @@ export function Odpocet({
    * `null`, dokud se to nenačetlo, nebo když se ptát nemá kdo.
    */
   polohy?: { vysila: number; celkem: number } | null;
+  /**
+   * <b>Jedeme do přístavu</b> — konec dne ze serveru. Server ho pošle jen
+   * platný; půlnoc bez signálu hlídá `platiKonec`.
+   */
+  konecDne?: KonecDne | null;
+  /**
+   * Konec dne, který server právě vzal, ale data o něm ještě nepřišla.
+   * <b>Jen pro kresbu karty</b>, ne pro hlášení: přechod se pozná až
+   * z dat, která přinesou i vyřazené rozjížďky — jinak by v další obnově
+   * zatroubilo zrušení rozjížďky, která nejela (kontrola 3. 12. 2026).
+   */
+  konecDoruceny?: KonecDne | null;
+  /**
+   * Konec dne, který visí ve frontě (`konec-dne-fronta.ts`). Karta naskočí
+   * hned po klepnutí, s řádkem, že se to ještě odesílá — fronta, která
+   * mlčí, vypadá jako hotová věc.
+   */
+  cekaKonec?: { duvod: DuvodKonceDne | null; regataKonci: boolean; kdy: string } | null;
+  /** Otevře plachtu Jedeme do přístavu. Chybí-li, tlačítko není. */
+  naKonecDne?: () => void;
+  /** Vezme konec dne zpět. Chybí-li, karta je jen ke čtení. */
+  naVratit?: () => void | Promise<void>;
+  /** Co server po doručení konce dne řekl — kterou rozjížďku odložil a kdy doběhne záznam. */
+  vetaKonce?: string | null;
   /**
    * Co udělat, když rozhodčí spustí proceduru. Chybí-li, tlačítko se
    * neukáže — obrazovku regaty čte i ten, kdo nevelí.
@@ -197,6 +236,38 @@ export function Odpocet({
   // má i obrazovka posádky — tady zbývá jen říct, kolik zbývá do startu.
   const doStartu = kolikDoStartu(stav, ted);
 
+  // <b>Konec dne: platný ze serveru, nebo čekající ve frontě.</b> Čekající
+  // má přednost — je to novější rozhodnutí, o kterém server ještě neví.
+  const konecZeServeru = platiKonec(konecDne, ted) ? konecDne : null;
+  const konecNaKartu = konecZeServeru ?? (platiKonec(konecDoruceny, ted) ? konecDoruceny : null);
+  const konec: KartaKonce | null = cekaKonec
+    ? { v: cekaKonec.kdy, duvod: cekaKonec.duvod, regataKonci: cekaKonec.regataKonci, vratitDo: null, ceka: true }
+    : konecNaKartu
+      ? { ...konecNaKartu, ceka: false }
+      : null;
+
+  // <b>Konec dne se ohlašuje přechodem dat</b>, stejně jako zrušení: ozve
+  // se i tehdy, když ho dal někdo jiný, a u vlastního úkonu až po
+  // doručení. <b>A v téže obnově nic jiného</b> — rozjížďky, které konec
+  // regaty vyřadil, by jinak zatroubily dva dlouhé, jediné vyhlášené
+  // znamení poháru, a to znamená zrušení podle 32.1 (oponentura,
+  // 28. 11. 2026). Konec dne je jeden ping a jedna věta.
+  // Klíč nese i to, jestli končí regata: povýšení dnešku na konec regaty
+  // z druhého telefonu je nový přechod, s hlášením i s tichem za vyřazené.
+  const konecV = konecZeServeru ? `${konecZeServeru.v}|${konecZeServeru.regataKonci}` : null;
+  const minulyKonec = useRef<string | null | undefined>(undefined);
+  const konecPrave =
+    minulyKonec.current !== undefined && konecV !== null && konecV !== minulyKonec.current;
+  const konecHlas = dirigent.konecDne;
+  const konecRegaty = konecZeServeru?.regataKonci ?? false;
+  useEffect(() => {
+    const drive = minulyKonec.current;
+    minulyKonec.current = konecV;
+    // První průchod si jen zapamatuje, co platilo před otevřením obrazovky.
+    if (drive === undefined || konecV === null || konecV === drive) return;
+    konecHlas(konecRegaty);
+  }, [konecV, konecHlas, konecRegaty]);
+
   // <b>Zrušení se ohlašuje přechodem, ne klepnutím.</b> Rozjížďku může
   // zrušit i někdo jiný z webu, a i tehdy má rozhodčí u vody slyšet, že
   // se nejede. Panel ji přitom přestane ukazovat (`stavStartu` zrušené
@@ -220,8 +291,14 @@ export function Odpocet({
     // První průchod jen zapamatuje, co bylo zrušené před otevřením
     // obrazovky — jinak by appka po otevření zatroubila za celý den.
     if (drive === null) return;
-    for (const c of ted2) if (!drive.has(c)) zrusenoHlas(c);
-  }, [zruseneCisla, zrusenoHlas]);
+    // V obnově, která přinesla konec dne, se netroubí za rozjížďky, které
+    // konec vyřadil — nejely. <b>Zrušení jedoucí rozjížďky podle 32.1 ale
+    // zatroubí dál</b>: snímek `uzVideno` je v tu chvíli ještě předchozí,
+    // protože efekt přerušení běží až po tomhle.
+    for (const c of ted2)
+      if (!drive.has(c) && (!konecPrave || uzVideno.current?.get(c)?.stav === 'Probiha'))
+        zrusenoHlas(c);
+  }, [zruseneCisla, zrusenoHlas, konecPrave]);
 
   // <b>Odklad a odvolání se ohlašují taky přechodem</b>, ze stejného
   // důvodu jako zrušení: udělat je může i web a rozhodčí u vody to má
@@ -254,7 +331,8 @@ export function Odpocet({
     );
     const drive = uzVideno.current;
     uzVideno.current = ted2;
-    if (drive === null) return;
+    // Odklad, který přinesl konec dne, ohlásí konec dne sám.
+    if (drive === null || konecPrave) return;
 
     for (const [cislo, nyni] of ted2) {
       const bylo = drive.get(cislo);
@@ -272,7 +350,7 @@ export function Odpocet({
         prerusenHlas('odklad', cislo, casStartu(nyni.startV));
       }
     }
-  }, [snimekStartu, prerusenHlas]);
+  }, [snimekStartu, prerusenHlas, konecPrave]);
 
   // <b>Start se neklepe, start padne.</b> Rozhodčí spustil proceduru,
   // odpočet doběhl — tím rozjížďka odstartovala a appka to serveru řekne
@@ -300,8 +378,22 @@ export function Odpocet({
   // k další rozjížďce nedostal: appka uměla proceduru spustit, ale
   // rozjížďku, kterou by spustil, zakládal jen web (Filip, 30. 10. 2026:
   // *„a jak si tam vklepnu novou rozjížďku?"*).
+  // <b>Konec dne má přednost před ohlášením i před odloženou rozjížďkou</b>,
+  // ne před tím, co jede nebo startuje: tam rozhoduje rozhodčí, ne konec
+  // dne (server takový konec dne ani nepřijme). Odložená rozjížďka zůstává
+  // plánovaná bez času, protože se pojede další den — bez téhle přednosti
+  // by panel hned po konci dne nabídl její start.
+  //
+  // <b>Kartu vidí i čtenář</b>, bez tlačítek: divák a posádka mají vědět,
+  // že se dnes už nejede, ne koukat na prázdnou obrazovku.
+  if (konec && (!stav || stav.druh === 'bezCasu')) {
+    return <KonecDneKarta t={t} konec={konec} ted={ted} naVratit={naVratit} veta={vetaKonce} chyba={chyba} />;
+  }
+
   if (!stav) {
-    return naOhlaseni ? <Ohlaseni t={t} naOhlaseni={naOhlaseni} chyba={chyba} /> : null;
+    return naOhlaseni ? (
+      <Ohlaseni t={t} naOhlaseni={naOhlaseni} naKonecDne={naKonecDne} chyba={chyba} />
+    ) : null;
   }
 
   // <b>Rozjížďka bez času startu je nástroj velitele, ne zpráva pro
@@ -336,6 +428,16 @@ export function Odpocet({
   return (
     <>
       {panel}
+
+      {/* <b>Odložená rozjížďka a vítr, který nepřišel</b> (AP nad A): do
+          přístavu se jde i odsud, ne jen z prázdné karty. Oddělené čarou
+          od spuštění procedury — dvě tlačítka s opačným významem nesmějí
+          stát v jedné řadě. */}
+      {stav.druh === 'bezCasu' && naKonecDne ? (
+        <View style={[s.oddeleni, { borderColor: t.linka }]}>
+          <DoPristavu t={t} naKonecDne={naKonecDne} odlozi={stav.cislo} />
+        </View>
+      ) : null}
 
       {/* <b>Fronta se nesmí tvářit jako hotovo.</b> Odpočet běží z hodin
           telefonu, takže na obrazovce vypadá všechno v pořádku i tehdy,
@@ -480,10 +582,18 @@ export function Odpocet({
 function Ohlaseni({
   t,
   naOhlaseni,
+  naKonecDne,
   chyba,
 }: {
   t: Barvy;
   naOhlaseni: () => void | Promise<void>;
+  /**
+   * <b>Druhá odpověď na „Pojede se další?“</b> (Filip, 28. 11. 2026: *„co
+   * když třeba počasí nedovoluje ohlásit další rozjížďku a zkrátka regata
+   * se končí"*). Rozhodnuto 29. 10. 2026, že stojí právě tady, vedle
+   * ohlášení — v tu chvíli se rozhoduje mezi těmi dvěma.
+   */
+  naKonecDne?: () => void;
   chyba?: string | null;
 }) {
   const [ohlasuje, setOhlasuje] = useState(false);
@@ -492,10 +602,6 @@ function Ohlaseni({
     <View style={[s.panel, { backgroundColor: t.zvyrazneni, borderColor: t.linka, borderWidth: 1 }]}>
       <Text style={[s.radek, { color: t.tlumeny }]}>Žádná rozjížďka nečeká</Text>
       <Text style={[s.vetaVelka, { color: t.text }]}>Pojede se další?</Text>
-      <Text style={[s.pripominka, { color: t.tlumeny }]}>
-        Ohlášením se rozjížďka jen založí. Čas startu padne až na konci
-        procedury, kterou spustíš potom.
-      </Text>
 
       <Pressable
         onPress={async () => {
@@ -519,6 +625,14 @@ function Ohlaseni({
           </Text>
         )}
       </Pressable>
+      {/* Věta pod tlačítkem, ne nad ním: vysvětluje to, nad čím je palec,
+          a druhé tlačítko odsouvá o kus dál (rozestup aspoň 24 bodů). */}
+      <Text style={[s.vetaPodTlacitkem, { color: t.text }]}>
+        Ohlášením se rozjížďka jen založí. Čas startu padne až na konci
+        procedury, kterou spustíš potom.
+      </Text>
+
+      {naKonecDne ? <DoPristavu t={t} naKonecDne={naKonecDne} vypnuto={ohlasuje} /> : null}
 
       {/* <b>Tohle jediné z úkonů startu se nedá podržet ve frontě.</b>
           Číslo rozjížďky určuje server, takže bez odpovědi není co
@@ -526,6 +640,137 @@ function Ohlaseni({
           odpočet nikdy nezačne. */}
       {chyba ? (
         <Text style={[s.pripominka, { color: t.stavZruseny }]}>{chyba}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * <b>Jedeme do přístavu</b> — tlačítko a věta pod ním. Běžná akce v obrysu
+ * (48 bodů), ne plná: plné je „co se dělá teď“, a to je ohlášení nebo
+ * spuštění procedury. Klepnutí jen otevře plachtu s důvody; teprve
+ * vybraný důvod něco udělá.
+ */
+function DoPristavu({
+  t,
+  naKonecDne,
+  odlozi,
+  vypnuto,
+}: {
+  t: Barvy;
+  naKonecDne: () => void;
+  /** Číslo rozjížďky, která čeká bez času a konec dne ji odloží. */
+  odlozi?: number;
+  vypnuto?: boolean;
+}) {
+  return (
+    <View style={s.doPristavu}>
+      <Akce text="Jedeme do přístavu" onPress={naKonecDne} vypnuto={vypnuto} />
+      <Text style={[s.vetaPodTlacitkem, { color: t.text }]}>
+        {odlozi !== undefined
+          ? `Dnes se už nezávodí. Rozjížďka ${odlozi} se odloží, nebo s koncem regaty vypadne.`
+          : 'Dnes se už nezávodí (AP nad A). Posádky to uvidí v appce.'}
+      </Text>
+    </View>
+  );
+}
+
+/** Co karta konce dne potřebuje — ze serveru, nebo z fronty. */
+type KartaKonce = {
+  v: string;
+  duvod: DuvodKonceDne | null | undefined;
+  regataKonci: boolean;
+  /** `null` u konce, který server ještě nezná: ten se vrací zahozením. */
+  vratitDo: string | null;
+  ceka: boolean;
+};
+
+/**
+ * <b>Pro dnešek konec.</b> Stojí na místě panelu, dokud konec dne platí.
+ *
+ * <b>Vrátit jde jen čtvrt hodiny</b> — AP nad A pravidla vzít zpět neumějí
+ * a start po něm by lodím, které už odjely, dal DNC. Je to oprava omylu,
+ * ne změna názoru. Konec, který ještě visí ve frontě, se vrací zahozením
+ * a jde to kdykoliv: server o něm neví.
+ */
+function KonecDneKarta({
+  t,
+  konec,
+  ted,
+  naVratit,
+  veta,
+  chyba,
+}: {
+  t: Barvy;
+  konec: KartaKonce;
+  ted: number;
+  naVratit?: () => void | Promise<void>;
+  veta?: string | null;
+  chyba?: string | null;
+}) {
+  const [vraci, setVraci] = useState(false);
+  // Věta serveru začíná tím, co už stojí v nadpisu („Regata skončila.“);
+  // podruhé pod ním by jen zabírala místo před tím, co je nové.
+  const doplneni = veta?.replace(/^(Pro dnešek konec|Regata skončila)\.\s*/, '').trim() || null;
+  const muzeVratit =
+    Boolean(naVratit) && (konec.ceka || (konec.vratitDo !== null && ted <= Date.parse(konec.vratitDo)));
+
+  const vrat = () =>
+    Alert.alert(
+      'Vrátit konec dne?',
+      konec.ceka
+        ? 'Konec dne se ještě neodeslal, takže se zahodí. Jestli mezitím odešel, vezme se zpět na serveru.'
+        : (konec.regataKonci
+            ? 'Regata nekončí a rozjížďky, které konec vyřadil, se vrátí do programu.'
+            : 'Dnes se pojede dál.') +
+          ' Lodě, které už jedou do přístavu, by měly nárok na nápravu.',
+      [
+        { text: 'Zpět', style: 'cancel' },
+        {
+          text: 'Vrátit',
+          style: 'destructive',
+          onPress: async () => {
+            if (vraci || !naVratit) return;
+            setVraci(true);
+            try {
+              await naVratit();
+            } finally {
+              setVraci(false);
+            }
+          },
+        },
+      ],
+    );
+
+  return (
+    <View style={[s.panel, { backgroundColor: t.zvyrazneni, borderColor: t.linka, borderWidth: 1 }]}>
+      {/* Pro čtečku jeden celek jen nadpis — stav, věta serveru a Vrátit
+          musí zůstat zvlášť, jinak na ně VoiceOver nedosáhne. */}
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${nadpisKonce(konec.regataKonci)}, do přístavu, ${podtitulKonce(konec.v, konec.duvod)}`}>
+        <Text style={[s.radek, { color: t.tlumeny }]}>{nadpisKonce(konec.regataKonci).toUpperCase()}</Text>
+        <Text style={[s.vetaVelka, { color: t.text }]}>Do přístavu</Text>
+        <Text style={[s.konecPodtitul, { color: t.text }]}>{podtitulKonce(konec.v, konec.duvod)}</Text>
+      </View>
+
+      {konec.ceka ? (
+        <Text style={[s.vetaPodTlacitkem, { color: t.vystraha }]}>
+          Zatím neodesláno — zkouším dál.
+        </Text>
+      ) : doplneni ? (
+        <Text style={[s.vetaPodTlacitkem, { color: t.text }]}>{doplneni}</Text>
+      ) : null}
+
+      {chyba ? (
+        <Text style={[s.vetaPodTlacitkem, { color: t.stavZruseny }]}>{chyba}</Text>
+      ) : null}
+
+      {muzeVratit ? (
+        <View style={s.doPristavu}>
+          <Akce text="Vrátit — omylem" onPress={vrat} pracuje={vraci} barva={t.stavZruseny} />
+        </View>
       ) : null}
     </View>
   );
@@ -1724,6 +1969,11 @@ const s = StyleSheet.create({
   spustitObsah: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   spustitText: { fontSize: 17, fontWeight: '700' },
   pripominka: { fontSize: 12, marginTop: 8, lineHeight: 16 },
+  // Věty, které se čtou na slunci: v barvě textu a aspoň patnáct bodů.
+  vetaPodTlacitkem: { fontSize: 15, marginTop: 8, lineHeight: 20 },
+  doPristavu: { marginTop: 24 },
+  oddeleni: { borderTopWidth: StyleSheet.hairlineWidth, marginBottom: 16 },
+  konecPodtitul: { fontSize: 20, fontWeight: '600', marginTop: 6, lineHeight: 26 },
 
   // Okno na čas startu (K6). Zástěna je tmavá, ne jen průhledná: na vodě
   // je displej v protisvětle a slabý závoj nerozdělí okno od panelu.

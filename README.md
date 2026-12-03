@@ -306,6 +306,10 @@ upravitelný zápis, nepodepsané výsledky ani běžící rozjížďka.
 rozjížďka je podepsaná a venku, druhá dojetá a nepodepsaná, třetí se jede
 a čtvrtá je naplánovaná. Časy se počítají od spuštění. Je to přepínač, ne
 výchozí stav, protože „po sezóně" je druhý stav, který se má dát vidět.
+`KONEC_DNE=1` k tomu dá *Jedeme do přístavu* pro dnešek (zkušební regata
+dostane i zítřek, čtvrtá rozjížďka se odloží), `KONEC_DNE=regata` konec
+regaty (čtvrtá se vyřadí, regata se uzavře jako odjetá); oba zapínají
+`DEN_REGATY` samy.
 
 Požadavky mlčí, dokud se o ně neřekne: `OP_LOG=1 python3 tools/fake-api.py`
 vypisuje každý na stderr jako `REQ "GET /ja/lode/3/naroky HTTP/1.1" 200`.

@@ -263,7 +263,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
             "Přidej první a rovnou do ní zapiš výsledky."
           ) : (
             <>
-              Přidat ji může pořadatel regaty, jakmile je závod vypsaný —
+              Přidat ji může pořadatel regaty nebo rozhodčí ročníku, jakmile je
+              závod vypsaný —
               vypisuje se v{" "}
               <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
             </>

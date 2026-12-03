@@ -11,6 +11,13 @@ echo
 echo "== Panýlky rozjížděk =="
 node --experimental-strip-types ./rozjizdky.test.ts
 
+# Konec závodního dne (Jedeme do přístavu). Hlídá, že „pro dnešek"
+# o půlnoci zhasne i na tabuli, která běží od rána, a že pruh, tabule
+# i appka mluví týmiž slovy.
+echo
+echo "== Konec závodního dne =="
+node --experimental-strip-types ./konec-dne.test.ts
+
 echo
 echo "== Režie tabule =="
 node --experimental-strip-types ./rezie.test.ts

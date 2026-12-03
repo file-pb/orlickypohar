@@ -33,6 +33,12 @@ public enum DruhRozhodnuti
 
     /// <summary>Zrušení rozjížďky.</summary>
     ZruseniRozjizdky = 6,
+
+    /// <summary>Konec závodního dne — Jedeme do přístavu (AP nad A).</summary>
+    KonecDne = 7,
+
+    /// <summary>Konec dne vzatý zpět (do čtvrt hodiny, oprava omylu).</summary>
+    OdvolaniKonceDne = 8,
 }
 
 /// <summary>

@@ -16,6 +16,7 @@ from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
+from datetime import datetime as _Okamzik  # porovnání časů okna (oknoDo)
 
 # Který ročník servírovat. Výchozí je mock; jiný se dá dát argumentem —
 # kalendář ročníku bez lodí (data/2027-kalendar.json) se jinak nedá na
@@ -107,7 +108,9 @@ def _nasad_den_regaty():
     })
 
 
-if os.environ.get("DEN_REGATY"):
+# `KONEC_DNE` stojí na zkušební regatě, takže ji zapíná taky — viz
+# `_nasad_konec_dne`.
+if os.environ.get("DEN_REGATY") or os.environ.get("KONEC_DNE"):
     _nasad_den_regaty()
 
 # Mock vznikl před workflow výsledků a o stavu zápisu neví. Doplní se
@@ -2525,6 +2528,16 @@ def kdo_smi_do_serie(stav):
     return "Organizator" if stav in OTEVRENY else "Rozhodci"
 
 
+def zrusit_smi_i_rozhodci(ze, na):
+    """Rozepsanou rozjížďku zruší i rozhodčí ročníku — `Workflow.ZrusitSmiIRozhodci` (3. 12. 2026)."""
+    return na == "Eliminovano" and ze in ("Navrzeno", "KRevizi")
+
+
+def do_serie_smi_i_rozhodci(stav):
+    """Pohár u rozepsané rozjížďky přepne i rozhodčí — `Workflow.DoSerieSmiIRozhodci`."""
+    return stav in ("Navrzeno", "KRevizi")
+
+
 MESICE_CESKY = ["ledna", "února", "března", "dubna", "května", "června",
                 "července", "srpna", "září", "října", "listopadu", "prosince"]
 
@@ -2633,9 +2646,11 @@ def rozjizdka_radek(r, zavod=None):
             "mozneStavy": [s for s in VSECHNY_VYSLEDKY
                            if s != r["stavVysledku"]
                            and not proc_nejde_vysledek(r["stavVysledku"], s, spravce)
-                           and smi(kdo_smi_na_stav(r["stavVysledku"], s), zavod)],
+                           and (smi(kdo_smi_na_stav(r["stavVysledku"], s), zavod)
+                                or (zrusit_smi_i_rozhodci(r["stavVysledku"], s) and smi("Rozhodci")))],
             "smiZapisovat": organizator and r["stavVysledku"] in OTEVRENY,
-            "smiDoPoharu": smi(kdo_smi_do_serie(r["stavVysledku"]), zavod),
+            "smiDoPoharu": smi(kdo_smi_do_serie(r["stavVysledku"]), zavod)
+                           or (do_serie_smi_i_rozhodci(r["stavVysledku"]) and smi("Rozhodci")),
             "maPapir": bool(r.get("papir"))}
 
 
@@ -3239,6 +3254,15 @@ def role_pro_cestu(metoda, cesta):
             return ("Rozhodci", None)
         if zbytek.endswith("/stav") or zbytek.endswith("/pohar"):
             return None
+        # Jedeme do přístavu dává pořadatel té regaty, nebo rozhodčí
+        # ročníku (`KonecDne.Smi`) — na vodě ho vyhlašuje právě rozhodčí,
+        # a role `Rozhodci` pořadatele nepokrývá.
+        if zbytek.endswith("/konec-dne"):
+            return (NAHLED, zavod)
+        # Rozjížďku ohlásí pořadatel té regaty, nebo rozhodčí ročníku
+        # (`Workflow.SmiOhlasitRozjizdku`, 3. 12. 2026); pomocník ne.
+        if zbytek.endswith("/rozjizdky") and metoda == "POST":
+            return (NAHLED, zavod)
         return ("Organizator", zavod)
 
     if (m := re.match(r'^/zastavky(?:/([a-z0-9-]+))?', zbytek)):
@@ -3287,6 +3311,389 @@ def role_pro_cestu(metoda, cesta):
         return (NAHLED, None)
 
     return None
+
+
+# --- Jedeme do přístavu: konec závodního dne z vody (AP nad A) -------------
+# Opsané z `Features/Zavody/KonecDne.cs` a `KonecDneSprava.cs`. Pravda
+# o pravidlech je tam a hlídají ji `KonecDneTests` a `KonecDneSpravaTests`;
+# tohle je přepis kvůli obrazovkám, ne druhý zdroj pravidel.
+#
+# Mock ho drží v paměti jako okna, takže ho restart srovná. Klíč je slug
+# regaty, hodnota totéž, co si pamatuje `Zavod`: kdy, proč, jestli končí
+# regata, které rozjížďky vyřadil a jak dlouhé bylo okno, které zkrátil.
+KONEC_DNE = {}
+
+# Tatáž čísla jako `KonecDne.RezervaNaNavrat`, `LhutaVraceni`,
+# `NejdelsiJizda` a `HlaseniStartu`.
+KONEC_DNE_REZERVA_MIN = 90
+KONEC_DNE_VRACENI_MIN = 15
+KONEC_DNE_NEJDELSI_JIZDA_H = 30
+KONEC_DNE_HLASENI_STARTU_MIN = 15
+
+# Kódy důvodů, jak je zná API (`DuvodKonceDne`), a jejich názvy — stejnými
+# slovy jako appka, web (`web/lib/konec-dne.ts`) a `KonecDne.Nazev`.
+NAZVY_DUVODU_KONCE = {
+    "ProgramOdjety": "Program je odjetý",
+    "NedostatekVetru": "Nedostatek větru",
+    "Pocasi": "Počasí",
+    "Bezpecnost": "Bezpečnost",
+    "PosledniStart": "Poslední možný start",
+}
+
+
+def _praha():
+    from zoneinfo import ZoneInfo
+    return ZoneInfo("Europe/Prague")
+
+
+def _cas(iso):
+    """ISO okamžik → datetime s pásmem. Mock píše `Z` i `+02:00`."""
+    from datetime import datetime
+    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def cas_v_praze(kdy):
+    """„H:mm" v čase Orlíku, jako `Vypsani.CasVPraze`."""
+    p = (_cas(kdy) if isinstance(kdy, str) else kdy).astimezone(_praha())
+    return f"{p.hour}:{p.minute:02d}"
+
+
+def pulnoc_po(kdy):
+    """Pražská půlnoc, která po `kdy` přijde — opsané z `Praha.PulnocPo`."""
+    from datetime import datetime, time, timedelta
+    den = kdy.astimezone(_praha()).date() + timedelta(days=1)
+    return datetime.combine(den, time(0, 0), tzinfo=_praha())
+
+
+def cas_klienta(z_klienta, ted):
+    """
+    Okamžik rozhodnutí z telefonu, nebo teď — opsané z `CasKlienta.Kdy`.
+    Appka drží úkon ve frontě, dokud nechytí signál, a konec dne platí od
+    stisku, ne od doručení. Čas z budoucnosti a starší než dva dny neplatí.
+    """
+    from datetime import timedelta
+    try:
+        klient = _cas(z_klienta) if z_klienta else None
+    except ValueError:
+        klient = None
+    if (klient is None or klient.tzinfo is None
+            or klient > ted + timedelta(minutes=2) or klient < ted - timedelta(days=2)):
+        return ted
+    return klient
+
+
+def posledni_rozprava(slug):
+    """Kdy se naposledy otevřelo okno dne — `PosledniRozpravaAsync`."""
+    return max((_cas(o["otevrenoV"]) for o in OKNA.get(slug, [])), default=None)
+
+
+def konec_dne_plati(k, slug, ted):
+    """
+    Platí konec dne? Opsané z `KonecDne.Plati`: dokud nezačal nový den
+    rozpravou a — u konce „pro dnešek" — dokud nepřišla pražská půlnoc.
+    Konec regaty půlnocí nevyprší.
+    """
+    if not k:
+        return False
+    v = _cas(k["v"])
+    rozprava = posledni_rozprava(slug)
+    if rozprava is not None and rozprava > v:
+        return False
+    return k["regataKonci"] or ted < pulnoc_po(v)
+
+
+def konec_dne_verejny(slug, ted=None):
+    """Konec dne pro detail regaty, nebo `None`, když neplatí (`KonecDne.Verejne`)."""
+    from datetime import timedelta
+    ted = ted or _ted()
+    k = KONEC_DNE.get(slug)
+    if not konec_dne_plati(k, slug, ted):
+        return None
+    v = _cas(k["v"])
+    return {"v": k["v"], "duvod": k["duvod"], "regataKonci": k["regataKonci"],
+            "platiDo": None if k["regataKonci"] else pulnoc_po(v).isoformat(),
+            "vratitDo": _iso(v + timedelta(minutes=KONEC_DNE_VRACENI_MIN))}
+
+
+def roztrid_pri_konci_dne(r, ted, delka_min):
+    """Co konec dne udělá s rozjížďkou — opsané z `KonecDne.Roztrid`."""
+    from datetime import timedelta
+    # Eliminovaná rozjížďka ze souboru mívá uložený starý `stav` (viz detail
+    # regaty), takže rozhoduje i stav zápisu.
+    if r["stav"] in ("Dokoncena", "Zrusena") or r.get("stavVysledku") == "Eliminovano":
+        return "Netyka"
+    start = _cas(r["startV"]) if r.get("startV") else None
+    if r["stav"] == "Probiha":
+        return ("Zbyla" if start and ted - start > timedelta(hours=KONEC_DNE_NEJDELSI_JIZDA_H)
+                else "Jede")
+    # Visící opakovač panel ukazuje vždycky: rozhodčí ho svěsí, nebo
+    # rozjížďku zruší.
+    if r.get("opakovacOd"):
+        return "Opakovac"
+    if start:
+        # Start v minulosti je buď ten, který appka zrovna hlásí, nebo
+        # start, o kterém server nikdy neslyšel — ten se nechá stát.
+        if start <= ted:
+            return ("Jede" if ted - start <= timedelta(minutes=KONEC_DNE_HLASENI_STARTU_MIN)
+                    else "Zbyla")
+        if start - timedelta(minutes=delka_min) <= ted:
+            return "Procedura"
+    # Plánovaná s výsledky je přepis papíru z břehu, ne čekání na vítr.
+    return "Zbyla" if r.get("vysledky") else "Cekajici"
+
+
+def proc_nejde_kvuli_rozjizdce(cislo, nalozeni):
+    """Věta, kterou konec dne odmítne — opsané z `KonecDne.ProcNejdeKvuliRozjizdce`."""
+    return {
+        "Procedura": (f"Rozjížďce {cislo} běží startovní procedura. "
+                      "Nejdřív start odlož, nebo rozjížďku zruš."),
+        "Opakovac": (f"U rozjížďky {cislo} visí první opakovač. "
+                     "Nejdřív ho svěs, nebo rozjížďku zruš."),
+        "Jede": (f"Rozjížďka {cislo} podle appky pořád jede. Je-li dojetá, zastav v cíli "
+                 "časomíru — dojezdy z papíru se dopíšou. Zrušit ji jde jen z důvodu "
+                 "podle ZPJ 32.1."),
+    }.get(nalozeni)
+
+
+def proc_nejde_ukoncit_den(z, den_regaty):
+    """Proč tu regatu ukončit nejde — opsané z `KonecDne.ProcNejde`."""
+    if z.get("druh") == "Akce":
+        return AKCE_BEZ_POHARU
+    if z["stav"] not in ("Vypsany", "Odjety"):
+        return ("Den se ukončuje u vypsané regaty. Tahle je ve stavu "
+                f'„{NAZVY_STAVU[z["stav"]]}“.')
+    if not den_regaty:
+        return "Regata se dnes nejede, takže není co ukončit."
+    return None
+
+
+def dojete_rozjizdky(z):
+    """
+    (má dojetou, má dojetou venku): započítaná dokončená rozjížďka s lodí
+    v cíli. Opsané z `KonecDneSprava.DojeteAsync`.
+    """
+    dojete = [r for r in z["rozjizdky"]
+              if r.get("doSerie") and r["stav"] == "Dokoncena"
+              and r.get("stavVysledku") != "Eliminovano"
+              and any(v.get("poradiVCili") is not None or v.get("dojezdV")
+                      for v in r.get("vysledky", []))]
+    return bool(dojete), any(r.get("publikovano") for r in dojete)
+
+
+def _cisla_rozjizdek(cisla):
+    """„Rozjížďky 4 a 5", „Rozjížďky 3, 4 a 5"."""
+    return f"Rozjížďky {', '.join(str(c) for c in cisla[:-1])} a {cisla[-1]}"
+
+
+def veta_konce_dne(regata_konci, odlozene, vyrazene, zbylo, okno_do, stav, ma_dojetou):
+    """Věta pro rozhodčího: co se stalo a co zbývá — opsané z `KonecDne.Veta`."""
+    casti = ["Regata skončila." if regata_konci else "Pro dnešek konec."]
+    if odlozene:
+        casti.append(
+            f"Rozjížďka {odlozene[0]} je odložená, pojede se pod svým číslem další závodní den."
+            if len(odlozene) == 1 else
+            f"{_cisla_rozjizdek(odlozene)} jsou odložené, pojedou se pod svými čísly "
+            "další závodní den.")
+    if vyrazene:
+        casti.append(f"Rozjížďka {vyrazene[0]} se nejela." if len(vyrazene) == 1
+                     else f"{_cisla_rozjizdek(vyrazene)} se nejely.")
+    if zbylo:
+        casti.append(f"Rozjížďka {zbylo[0]} zůstala otevřená — vyřeš ji na webu."
+                     if len(zbylo) == 1
+                     else f"{_cisla_rozjizdek(zbylo)} zůstaly otevřené — vyřeš je na webu.")
+    if okno_do:
+        casti.append(f"Záznam tras doběhne v {cas_v_praze(okno_do)}.")
+    if regata_konci:
+        casti.append(
+            "Regata je odjetá." if stav == "Odjety"
+            else "Odjetá bude, až budou venku výsledky první rozjížďky." if ma_dojetou
+            else ("Žádná rozjížďka nemá loď v cíli — o zrušení nebo náhradním termínu "
+                  "rozhodne rozhodčí na webu."))
+    return " ".join(casti)
+
+
+def konec_dne_dto(z, ted, odlozene, vyrazene, zbylo, okno, ma_dojetou):
+    """Odpověď rozhodčímu ve tvaru `KonecDneDto`."""
+    okno_do = okno["tvrdyKonec"] if okno else None
+    return {"konec": konec_dne_verejny(z["slug"], ted),
+            "odlozene": odlozene, "vyrazene": vyrazene, "zbylo": zbylo,
+            "oknoDo": okno_do, "stav": z["stav"],
+            "veta": veta_konce_dne(KONEC_DNE[z["slug"]]["regataKonci"], odlozene, vyrazene,
+                                   zbylo, okno_do, z["stav"], ma_dojetou)}
+
+
+def ukonci_den_regaty(z, vstup, ted=None):
+    """
+    Jedeme do přístavu — opsané z `KonecDneSprava.UkonciAsync`. Vrací
+    `(KonecDneDto, None)`, nebo `(None, věta odmítnutí)`.
+
+    <b>Odkládá, neruší</b>: neodstartovaná rozjížďka přijde o čas a pojede
+    se další závodní den pod svým číslem. Vyřadí se jen tehdy, když končí
+    celá regata — poslední vypsaný den, nebo když to rozhodčí řekne.
+    """
+    from datetime import timedelta, timezone
+    ted = ted or _ted()
+    slug = z["slug"]
+    kdy = cas_klienta((vstup.get("okolnosti") or {}).get("kdyRozhodl"), ted)
+    okno = okno_bezici(slug)
+    dnes = ted.astimezone(_praha()).date().isoformat()
+    posledni_den = z.get("datumKonce") or z["datum"]
+    den_regaty = okno is not None or z["datum"] <= dnes <= posledni_den
+    if (nejde := proc_nejde_ukoncit_den(z, den_regaty)):
+        return None, nejde
+
+    duvod = vstup.get("duvod")
+    if duvod is not None and duvod not in NAZVY_DUVODU_KONCE:
+        return None, "Takový důvod konce dne API nezná."
+    regata_konci = bool(vstup.get("regataKonci")) or dnes >= posledni_den
+    stary = KONEC_DNE.get(slug)
+    uz_plati = konec_dne_plati(stary, slug, ted)
+
+    # Druhé klepnutí nic nepřidá — ani druhý telefon, ani fronta, která
+    # poslala podruhé. Jediné, co se smí stát, je povýšení dnešku na konec
+    # regaty.
+    if uz_plati and (stary["regataKonci"] or not regata_konci):
+        return konec_dne_dto(z, ted, [], [], [], okno, dojete_rozjizdky(z)[0]), None
+
+    delka = z.get("delkaProceduryMin", 5)
+    trideni = [(r, roztrid_pri_konci_dne(r, ted, delka))
+               for r in sorted(z["rozjizdky"], key=lambda r: r["cislo"])]
+    for r, nalozeni in trideni:
+        if (brzdi := proc_nejde_kvuli_rozjizdce(r["cislo"], nalozeni)):
+            return None, brzdi
+
+    odlozene, vyrazene, zbylo = [], [], []
+    for r, nalozeni in trideni:
+        if nalozeni == "Zbyla":
+            zbylo.append(r["cislo"])
+        elif nalozeni == "Cekajici" and regata_konci:
+            # Jako zrušení ve workflow (`stav` jde s eliminací), jen
+            # s vlastním důvodem: není to ZPJ 32.1, rozjížďka nestartovala.
+            r["stavVysledku"] = "Eliminovano"
+            r["stav"] = "Zrusena"
+            r["duvodZruseni"] = ("Nejela — dnes se už nezávodí (AP nad A)"
+                                 + (f" · {NAZVY_DUVODU_KONCE[duvod]}" if duvod else ""))
+            vyrazene.append(r["cislo"])
+        elif nalozeni == "Cekajici":
+            # Plánovaný čas padá jako u odložení (ZPJ 27.3): další den by
+            # z něj byl zapomenutý čas v minulosti a panel by ji schoval.
+            r["startV"] = None
+            odlozene.append(r["cislo"])
+
+    if not uz_plati:
+        KONEC_DNE[slug] = {"v": _iso(kdy.astimezone(timezone.utc)), "duvod": duvod,
+                           "regataKonci": regata_konci, "vyrazene": [],
+                           "oknoId": None, "puvodniKonecOkna": None}
+    k = KONEC_DNE[slug]
+    k["regataKonci"] = regata_konci
+    k["vyrazene"] += vyrazene
+
+    # Okno se zkracuje, nezavírá: lodě teprve jedou do přístavu a poslední
+    # poloha je v počasí, kvůli kterému se končí, to nejcennější. Původní
+    # konec se pamatuje kvůli vrácení.
+    if okno:
+        if k["oknoId"] != okno["id"]:
+            k["oknoId"], k["puvodniKonecOkna"] = okno["id"], okno["tvrdyKonec"]
+        okno["tvrdyKonec"] = _iso(min(ted + timedelta(minutes=KONEC_DNE_REZERVA_MIN),
+                                      _cas(okno["tvrdyKonec"])))
+
+    # Odjetá je regata až se svými prvními výsledky venku, jinak by průběžné
+    # pořadí ukázalo sloupec DNC (`KonecDne.MaSeRegataUzavrit`).
+    ma_dojetou, ma_venku = dojete_rozjizdky(z)
+    if z["stav"] == "Vypsany" and regata_konci and ma_venku:
+        z["stav"] = "Odjety"
+
+    return konec_dne_dto(z, ted, odlozene, vyrazene, zbylo, okno, ma_dojetou), None
+
+
+def vrat_konec_dne_regaty(z, ted=None):
+    """
+    Vrácení konce dne do čtvrt hodiny, oprava omylu — opsané
+    z `KonecDneSprava.VratAsync`. Vyřazené rozjížďky jdou zpátky do programu
+    a okno na původní konec. <b>Stav regaty se nevrací</b> a odložené
+    rozjížďce ani čas: po čtvrthodině by stejně neplatil.
+    """
+    from datetime import timedelta
+    ted = ted or _ted()
+    slug = z["slug"]
+    k = KONEC_DNE.get(slug)
+    if not konec_dne_plati(k, slug, ted):
+        return {"vraceno": False, "veta": "Konec dne neplatí, není co vracet."}, None
+    v = _cas(k["v"])
+    if ted > v + timedelta(minutes=KONEC_DNE_VRACENI_MIN):
+        return None, (f"Konec dne z {cas_v_praze(v)} už vrátit nejde — vrací se jen do čtvrt "
+                      "hodiny, než lodě odjedou. Pokračovat se dá novou rozpravou.")
+
+    vracene = []
+    for cislo in k["vyrazene"]:
+        r = next((r for r in z["rozjizdky"] if r["cislo"] == cislo), None)
+        if not r or r.get("stavVysledku") != "Eliminovano":
+            continue
+        # Jako návrat ze zrušení ve workflow výsledků.
+        r["stav"] = "Planovana"
+        r["stav"] = stav_po_zapisu(z, r)
+        r["stavVysledku"] = "Navrzeno"
+        vracene.append(cislo)
+
+    # Okno, které mezitím uzavřel web, se znovu neotevírá: to udělal člověk,
+    # až byli všichni v přístavu.
+    okno = next((o for o in OKNA.get(slug, []) if o["id"] == k["oknoId"]), None)
+    if (okno and okno["zavrenoV"] is None and k["puvodniKonecOkna"]
+            and _cas(k["puvodniKonecOkna"]) > _cas(okno["tvrdyKonec"])):
+        okno["tvrdyKonec"] = k["puvodniKonecOkna"]
+
+    del KONEC_DNE[slug]
+    if not vracene:
+        veta = "Konec dne je vrácený. Pojede se dál."
+    elif len(vracene) == 1:
+        veta = f"Konec dne je vrácený, rozjížďka {vracene[0]} je zpátky v programu."
+    else:
+        veta = (f"Konec dne je vrácený, rozjížďky {', '.join(map(str, vracene))} "
+                "jsou zpátky v programu.")
+    return {"vraceno": True, "veta": veta}, None
+
+
+def _nasad_konec_dne():
+    """
+    Zkušební regata po „Jedeme do přístavu" — jen na vyžádání:
+    `KONEC_DNE=1` ukončí dnešek, `KONEC_DNE=regata` celou regatu. Zapíná
+    i `DEN_REGATY`, protože konec dne má smysl jen v den regaty.
+
+    Proč existuje: pruh nad regatou i tabule po konci dne mluví jinak, a ani
+    v „po sezóně", ani v „den regaty" to není vidět. Ručně to jde přes
+    POST `…/vysledky/zkusebni-regata/konec-dne`, jenže třetí rozjížďka se
+    jede a přes ni konec dne neprojde.
+
+    Stav vzniká týmiž kroky jako na vodě: rozhodčí dojede třetí rozjížďku
+    a před pěti minutami dá Jedeme do přístavu — vrátit se to dá ještě
+    deset minut. <b>Pro dnešek</b> potřebuje vícedenní regatu (poslední
+    vypsaný den končí regatu sám), takže zkušební regata dostane i zítřek;
+    čtvrtá rozjížďka se odloží a zůstane plánovaná bez času. <b>Konec
+    regaty</b> ji vyřadí a regatu uzavře jako odjetou, protože první
+    rozjížďka je venku — odjetých je pak osm a průběžné pořadí se hne.
+    """
+    from datetime import timedelta
+    z = next(z for z in D["zavody"] if z["slug"] == "zkusebni-regata")
+    ted = _ted()
+    regata = os.environ["KONEC_DNE"].strip().lower() == "regata"
+    if not regata:
+        zitra = ted.astimezone(_praha()).date() + timedelta(days=1)
+        z["datumKonce"] = zitra.isoformat()
+    for r in z["rozjizdky"]:
+        if r["stav"] == "Probiha":
+            r["konecV"] = _iso(ted - timedelta(minutes=8))
+            r["stav"] = stav_po_zapisu(z, r)
+    _, chyba = ukonci_den_regaty(z, {
+        "duvod": "Pocasi" if regata else "NedostatekVetru",
+        "regataKonci": regata,
+        "okolnosti": {"kdyRozhodl": _iso(ted - timedelta(minutes=5))},
+    }, ted)
+    if chyba:
+        raise SystemExit(f"KONEC_DNE: {chyba}")
+
+
+if os.environ.get("KONEC_DNE"):
+    _nasad_konec_dne()
 
 
 class H(BaseHTTPRequestHandler):
@@ -5053,6 +5460,8 @@ class H(BaseHTTPRequestHandler):
             return self.pridej_rozjizdku(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/velitel$', cesta)):
             return self.prevezmi_veleni(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/konec-dne$', cesta)):
+            return self.jedeme_do_pristavu(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/procedura$', cesta)):
             return self.procedura(m.group(1), int(m.group(2)))
@@ -5296,13 +5705,16 @@ class H(BaseHTTPRequestHandler):
 
         if co == "pohar":
             # Dokud jsou čísla rozepsaná, rozhoduje pořadatel; po podpisu rozhodčí.
-            if not muze(kdo_smi_do_serie(r["stavVysledku"]), zavod):
+            if not (muze(kdo_smi_do_serie(r["stavVysledku"]), zavod)
+                    or (do_serie_smi_i_rozhodci(r["stavVysledku"]) and muze("Rozhodci"))):
                 return self.chyba(403, "Na tohle nemáš v ročníku roli.")
             r["doSerie"] = bool(vstup.get("doSerie"))
             return self.odpoved(rozjizdka_radek(r, zavod))
 
         na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip()
-        if na in VSECHNY_VYSLEDKY and not muze(kdo_smi_na_stav(r["stavVysledku"], na), zavod):
+        if na in VSECHNY_VYSLEDKY and not (
+                muze(kdo_smi_na_stav(r["stavVysledku"], na), zavod)
+                or (zrusit_smi_i_rozhodci(r["stavVysledku"], na) and muze("Rozhodci"))):
             return self.chyba(403, f'Stav „{NAZVY_VYSLEDKU[na]}" je podpis někoho jiného.')
         if (chyba := proc_nejde_vysledek(r["stavVysledku"], na, muze("Spravce"))):
             return self.chyba(400, chyba)
@@ -5808,6 +6220,24 @@ class H(BaseHTTPRequestHandler):
         r["stav"] = stav_po_zapisu(z, r)
         return self.odpoved(zapis_dto(z, r))
 
+    def jedeme_do_pristavu(self, zavod):
+        """Konec závodního dne z vody. Pravidla v `ukonci_den_regaty`."""
+        z = self.zastavka(zavod)
+        if not z:
+            return None
+        dto, chyba = ukonci_den_regaty(z, self.telo_zadosti() or {})
+        # Odmítnutí je 400, ne 409: fronta v appce bere čtyřistovku jako
+        # větu pravidla, kterou opakování nespraví (`KonecDneEndpoints`).
+        return self.chyba(400, chyba) if chyba else self.odpoved(dto)
+
+    def vrat_jedeme_do_pristavu(self, zavod):
+        """Vrácení konce dne. Pravidla ve `vrat_konec_dne_regaty`."""
+        z = self.zastavka(zavod)
+        if not z:
+            return None
+        dto, chyba = vrat_konec_dne_regaty(z)
+        return self.chyba(400, chyba) if chyba else self.odpoved(dto)
+
     def pridej_rozjizdku(self, zavod):
         z = self.zastavka(zavod)
         if not z:
@@ -6190,6 +6620,10 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/konec-dne$',
+                          urlparse(self.path).path)):
+            return self.vrat_jedeme_do_pristavu(m.group(1))
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/papir$', urlparse(self.path).path)):
@@ -6662,7 +7096,7 @@ class H(BaseHTTPRequestHandler):
                     "rozjizdky": [rozjizdka_radek(r, z["slug"])
                                   for r in z["rozjizdky"]],
                     "smiPridatRozjizdku": proc_nejde_na_zavod(z["stav"], z["druh"]) is None
-                    and smi_ted("Organizator", z["slug"])}
+                    and (smi_ted("Organizator", z["slug"]) or smi_ted("Rozhodci"))}
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/velitel$', cesta)):
             # Kdo velí startu — telefon se na to ptá při každém připojení
             # (nález R19). Bez toho by se startér, kterému velení někdo
@@ -6832,9 +7266,17 @@ class H(BaseHTTPRequestHandler):
                     # tvrdila, že se na rozpravu čeká (nalezeno 28. 10. 2026).
                     # Hodnota ze zastávky zůstává jako záloha pro data ze
                     # souboru, kde okno nikdo neotvíral.
-                    "oknoDo": (okna[-1]["tvrdyKonec"]
+                    # Skutečný konec okna: dřívější z uzavření a tvrdého
+                    # konce, jako OknoRegaty.Konec v API.
+                    "oknoDo": ((min(okna[-1]["tvrdyKonec"], okna[-1]["zavrenoV"],
+                                    key=lambda t: _Okamzik.fromisoformat(t.replace("Z", "+00:00")))
+                                if okna[-1].get("zavrenoV") else okna[-1]["tvrdyKonec"])
                                if (okna := OKNA.get(z["slug"]))
                                else z.get("oknoDo")),
+                    # Jedeme do přístavu — jen když platí, jako v API.
+                    # Vydává se i u skrytých výsledků (zkratka níž ho
+                    # nechává): je to stav regaty, ne výsledek.
+                    "konecDne": konec_dne_verejny(z["slug"]),
                     "druh": z["druh"],
                     "medailonek": poradatel_zastavky(z),
                     "rozjizdky": [{

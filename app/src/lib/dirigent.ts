@@ -54,6 +54,7 @@ import {
 import { jdeTo as klidJdeTo, nastav as nastavKlid, otevriNastaveni, smime } from './nerusit';
 import { kolikDoStartu, maBytKlid, PROCEDURA_S, type StavStartu } from './start';
 import { nastavZvuk, useZvuk } from './zvuk';
+import { hlaseniKonce } from './konec-dne';
 
 /** Zvuky klaksonu. Krátký a dlouhý jsou dva soubory, ne jeden zkrácený:
  *  zkrácení uprostřed cvakne, protože doběh zvuku zmizí. */
@@ -222,6 +223,13 @@ export type Dirigent = {
    * `null`, když se odkládá bez času.
    */
   prerusen: (druh: 'odklad' | 'odvolani', cislo: number, kdy: string | null) => void;
+  /**
+   * <b>Jedeme do přístavu</b> (28. 11. 2026): ping a věta, ne klakson —
+   * konec dne směrnice poháru žádným zvukem nevyhlašuje, stejně jako odklad.
+   * Ozve se přechodem dat, takže i tehdy, když konec dne udělal někdo jiný,
+   * a u vlastního úkonu až po doručení.
+   */
+  konecDne: (regataKonci: boolean) => void;
 };
 
 /**
@@ -542,6 +550,27 @@ export function useDirigent(
     [ping, probud],
   );
 
+  const konecDne = useCallback(
+    (regataKonci: boolean) => {
+      const { mluvi: m, troubi: tr } = zniTed.current;
+      if (!m && !tr) return;
+      void (async () => {
+        await probud();
+        // Ping i tomu, kdo má jen klakson: potvrzení, že úkon prošel —
+        // stejná úvaha jako u odkladu.
+        zahraj(ping);
+        if (!m) return;
+        casovaceZruseni.current.push(
+          setTimeout(() => {
+            Speech.stop().catch(() => {});
+            Speech.speak(hlaseniKonce(regataKonci), { language: JAZYK, rate: TEMPO });
+          }, DELKA_PINGU_MS),
+        );
+      })();
+    },
+    [ping, probud],
+  );
+
   // Naplánované zvuky zrušení a přerušení nesmějí přežít odchod
   // z obrazovky.
   useEffect(
@@ -555,6 +584,7 @@ export function useDirigent(
   return {
     zruseno,
     prerusen,
+    konecDne,
     hlas: volba.hlas,
     klakson: volba.klakson,
     bezCestiny: mluvi && bezCestiny,

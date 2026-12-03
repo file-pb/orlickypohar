@@ -395,6 +395,9 @@ export default function Napoveda() {
         </li>
         <li>
           <b>Uzavřít den.</b> Okno se zavře a vysílání ven s ním přestane.
+          Když rozhodčí na vodě dal <i>Jedeme do přístavu</i>, okno doběhne
+          samo do hodiny a půl; tady se dá uzavřít dřív, až jsou všichni
+          v přístavu.
         </li>
       </ol>
       <p className="poznamka">
@@ -409,6 +412,14 @@ export default function Napoveda() {
         rozjížďku.</b> Konec rozjížďky je rozhodnutí rozhodčího, ne dopočet,
         takže bez uzavření dne by tabule vysílala i večer, kdy se pole vrací
         k molu.
+      </p>
+      <p className="poznamka">
+        <b>Jedeme do přístavu</b> je rozhodnutí z vody — v appce, vedle
+        ohlášení další rozjížďky: dnes se už nezávodí (AP nad A). Rozjížďka,
+        která neodstartovala, se odloží na další závodní den, nebo s koncem
+        regaty vypadne; posádky, stránka regaty i tabule uvidí <i>Pro dnešek
+        konec</i>. Rozhodčí to může do čtvrt hodiny vrátit. <b>Uzavřít
+        den</b> tady je jen konec vysílání poloh.
       </p>
       <p>
         Co uvidí posádky, jsou tři možnosti: <b>nic</b>, <b>jen sebe</b> nebo{" "}

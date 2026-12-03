@@ -3179,6 +3179,62 @@ nese `zbylo`: čísla běžících rozjížděk a počet nedokončených tras.
 **Co zbývá:** obrazovka pro okna ve správě. Dnes se rozprava i uzavření dne
 dají zavolat jen přes API, takže kontrola nemá kde promluvit k pořadateli.
 
+### Jedeme do přístavu: konec dne z vody (Filip, 28. 11. 2026)
+
+*„Nedává mi rozhraní rozhodčího jinou šanci při zrušení rozjížďky, než
+ohlásit další rozjížďku. Ale co když třeba počasí nedovoluje ohlásit další
+rozjížďku a zkrátka regata se končí."* Název a místo padly 29. 10.
+(`APPKA-PORADI-PRACI.md`), postavené to nebylo a z jednotné fronty to
+vypadlo. Návrh prošel oponenturou ze čtyř oborů, která ho v šesti bodech
+změnila; pravidla jsou v `Features/Zavody/KonecDne.cs`.
+
+**Pravidlově je to AP nad A**: rozjížďky, které neodstartovaly, se
+odkládají a ten den se už nezávodí. **Odkládají, neruší** — odložená
+rozjížďka se další závodní den vrátí pod svým číslem (u vícedenní regaty
+by jinak druhý den začal o číslo výš, než komise vyhlásí na vodě).
+**Vyřadí se jen s koncem regaty** — poslední vypsaný den samo, u vícedenní
+regaty na výslovné „Regata tím končí — zítra se nejede“ — a to jako
+„Nejela“, ne jako zrušení podle 32.1.
+
+| Otázka | Rozhodnutí | Proč |
+|---|---|---|
+| Kde | na kartě *Pojede se další?* vedle *Ohlásit rozjížďku*, a u odložené rozjížďky bez času | tam se mezi těmi dvěma rozhoduje; odklad „čekáme na vítr" jinak neměl konec |
+| Co s rozjížďkou, která jede nebo startuje | konec dne ji **nepřejede** — odmítne se větou, co udělat | konec rozjížďky je rozhodnutí rozhodčího (cíl, nebo 32.1) |
+| Co s nedořešenou (zapomenutá jízda, nepotvrzený start, přepis papíru) | nesahá se, jen se vypíše | panel ji nenajde, takže by blokovat znamenalo slepou uličku |
+| Okno dne | **zkrátí se** na teď + 90 min, nezavře | lodě teprve jedou do přístavu; v počasí, kvůli kterému se končí, je poslední poloha nejcennější. Dřív okno uzavře web, až jsou všichni zpátky |
+| Jak dlouho platí | „pro dnešek" do pražské půlnoci, konec regaty napořád; obojí přebije nová rozprava | den se počítá z rozprav, ne z kalendáře |
+| Uzavření regaty | s jejími **prvními zveřejněnými výsledky**, ne hned | odjetá regata bez veřejných výsledků by v pořadí ukázala všem DNC; nepřijdou-li, platí dvoudenní automat |
+| Regata, kde nikdo nedojel do cíle | zůstane vypsaná, rozhodne člověk na webu: zrušit, nebo náhradní termín | automat ji úmyslně nechává člověku; den bez větru (všichni DNF) není platná rozjížďka |
+| Vrácení | samostatný úkon, **jen 15 minut** | AP nad A vzít zpět nejde — start po něm dá odjetým lodím DNC; ohlášení konec dne nevrací, jinak by večerní přepis papíru na webu znovu pustil záznam |
+| Start po konci dne | server odmítne spuštění procedury i padlý start | starší appka nebo zastaralá obrazovka o konci neví |
+| Kdo | pořadatel zastávky, nebo rozhodčí ročníku | totéž síto jako okno dne; vyřazení neodstartované rozjížďky je pojmenovaná výjimka z `Workflow.KdoSmi` |
+| Zvuk | ping a věta, ne klakson; v téže obnově netroubí zrušení vyřazených rozjížděk | směrnice konec dne nevyhlašuje; dva dlouhé znamenají zrušení |
+| Bez signálu | appka ho drží ve frontě (`outbox.ts`) a karta naskočí hned s „Zatím neodesláno" | zapomenutý konec dne je přesně to, čemu se plán brání |
+
+**Veřejně** jde jen kód důvodu a platnost počítá server: detail regaty
+i `/lod/dnes` mají `konecDne`, jen když platí. Posádka místo *Čeká se*
+uvidí *Do přístavu*, web a tabule *Pro dnešek konec* / *Regata skončila*.
+Obrazovka regaty se veliteli tiše obnovuje (30 s a při návratu), posádce
+po minutě — dřív se po cizí akci neobnovila nikdy. Cílovka po *Ukončit
+rozjížďku* řekne, že je kompletní, a vrátí na panel, kde volba je.
+
+**Pokračovat týž den po čtvrthodině** jde jen novou rozpravou. Ta nové
+okno založí, až to zkrácené doběhne, nebo po *Uzavřít den* na webu.
+
+**Vědomě se nedělá:** *zrušit a dnes konec* (N nad A) jedním klepnutím
+v plachtě zrušení — dva kroky stačí; AP nad H a N nad H (na břeh,
+pokračuje se); push posádkám; vypnutí hlášení v telefonech posádek;
+protestní lhůta od konce dne; nabídka podle času posledního startu
+(`PosledniStartV`).
+
+**Ohlásit i zrušit rozepsanou rozjížďku smí od 3. 12. 2026 i rozhodčí
+ročníku** (Filip: *„V praxi Miloš většinou řídí celý pohár. Až na Izolepu
+a možná Vánoční … to všechno startuje rozhodčí"*; *„takhle by to musel mít
+v rolích rozhodčí i pořadatel u většiny regat"*). Do té doby dostal bez
+role pořadatele u první rozjížďky 403. Pořadatel nepřichází o nic;
+pomocník u cíle rozjížďky dál nezakládá. Pravidla jsou
+`Workflow.SmiOhlasitRozjizdku` a `Workflow.ZrusitSmiIRozhodci`.
+
 ### Co z toho čeká na přihlášení
 
 Všechna tři pravidla výš (loď v regatě, telefon u posádky, okno regaty)

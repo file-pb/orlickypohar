@@ -77,6 +77,12 @@ nabídne *„Pojede se další?"*, až žádná rozjížďka nečeká. Souhrn
 **Jedeme do přístavu neexistuje vůbec** — `grep -i přístav` nad `app/src`
 nevrací nic. Závodní den se tedy v appce nedá ukončit.
 
+*Od 28. 11. 2026 existuje* — na kartě *Pojede se další?* i u odložené
+rozjížďky, s plachtou důvodů (`PLAN.md`, Jedeme do přístavu). Karta
+*„Rozjížďka 2 je kompletní"* je postavená jen zčásti: cílovka po ukončení
+řekne, že je kompletní, a vrátí na panel, kde volba stojí. Souhrn
+s pořadím na obrazovce velitele schválně ne (viz „Rozchází se vědomě").
+
 ### 4. Posádka nevidí, které znamení padlo naposledy
 
 `Zavodnik-svetly.dc.html` má v barevném pruhu pod nadpisem *Startuje se*
@@ -272,9 +278,10 @@ hotové:
 3. ~~**Vlajka u pokynu** (č. 6)~~ — **postaveno 7. 11. 2026.**
 4. ~~**Kolik lodí vysílá** (č. 1)~~ — **postaveno 7. 11. 2026.**
 5. ~~**Předání velení** (č. 7)~~ — **postaveno 7. 11. 2026.**
-6. **Konec rozjížďky a konec dne** (č. 3) — zbývá, a je to jediná
-   položka, která potřebuje nový endpoint: *Jedeme do přístavu* na
-   serveru neexistuje.
+6. **Konec rozjížďky a konec dne** (č. 3) — *Jedeme do přístavu*
+   **postaveno 28. 11. 2026** i s endpointem (`POST` a `DELETE
+   …/vysledky/{zavod}/konec-dne`). Karta *„kompletní"* jen zčásti, viz
+   č. 3.
 7. **Role posádky** (č. 5) — čeká na `ClenPosadkyDto`; v appce není co
    udělat.
 

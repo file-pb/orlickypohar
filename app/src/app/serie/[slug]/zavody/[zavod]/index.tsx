@@ -1,11 +1,12 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Baterie } from '@/components/baterie';
 import { Odpocet } from '@/components/odpocet';
 import {
+  Akce,
   Chyba,
   Karta,
   Nacitani,
@@ -32,6 +33,7 @@ import {
   oznacTrestVykonan,
   ulozTrest,
   zrusRozjizdku,
+  vratKonecDne,
   ohlasStart,
   OdmitnutoServerem,
   provedProceduru,
@@ -56,6 +58,23 @@ import { PROCEDURA_S, DUVODY_ZRUSENI, stavStartu } from '@/lib/start';
 import { rozsah } from '@/lib/datum';
 import { body } from '@/lib/body';
 import { useZamekRestartu } from '@/lib/restart';
+import {
+  DUVODY_KONCE_DNE,
+  NAZVY_DUVODU,
+  dusledkyKonce,
+  jeDenRegaty,
+  jePosledniDen,
+  type DuvodKonceDne,
+  type KonecDne,
+} from '@/lib/konec-dne';
+import {
+  cekajiciKonec,
+  posliKonec,
+  zahodKonec,
+  zaradKonec,
+  type CekajiciKonec,
+  type VysledekOdeslani,
+} from '@/lib/konec-dne-fronta';
 
 /**
  * Jak často se zkouší odeslat podržený úkon. Deset vteřin: na vodě signál
@@ -74,11 +93,26 @@ const POKUS_MS = 10_000;
  */
 const POLOHY_MS = 15_000;
 
+/**
+ * Jak často si velitel tiše obnoví detail regaty. <b>Po cizí akci se
+ * obrazovka dřív neobnovila nikdy</b> (SCENARE-OVLADANI.md) — konec dne,
+ * který dal pořadatel z břehu, by velitel u vody neuviděl ani neslyšel,
+ * dokud by obrazovku nestáhl dolů. Půl minuty: konec dne se nehlásí na
+ * vteřinu, a detail regaty je větší dotaz než polohy.
+ */
+const OBNOVA_MS = 30_000;
+
 export default function Zastavka() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
   const t = useTheme();
   const router = useRouter();
-  const { data, chyba, nacita, obnov } = useData(() => nactiZavod(slug, zavod), [slug, zavod]);
+  const { data, chyba, nacita, obnov, obnovTise } = useData(
+    () => nactiZavod(slug, zavod),
+    [slug, zavod],
+    // Při nasazení vrací server chvíli 404; panel startu kvůli tomu
+    // nesmí zmizet (kontrola 29. 11. 2026).
+    { nullDrziStara: true },
+  );
   const { data: ja } = useData(nactiJa);
 
   // <b>Spodní plachty musí minout ukazatel domů.</b> `paddingBottom: 24`
@@ -102,6 +136,25 @@ export default function Zastavka() {
   // Neodeslaný úkon startu dosílá jen tahle obrazovka; restart by ho
   // nechal ležet, dokud se sem velitel nevrátí.
   useZamekRestartu('cekajici-ukon', ceka !== null);
+
+  // <b>Jedeme do přístavu, který ještě neodešel</b> (`konec-dne-fronta.ts`).
+  // Čte se z fronty, takže přežije i zabití appky; restart počká, dokud
+  // ho obrazovka nedošle — dosílá ho jen ona, stejně jako úkon startu.
+  const [cekaKonec, setCekaKonec] = useState<CekajiciKonec | null>(() =>
+    cekajiciKonec(slug, zavod),
+  );
+  useZamekRestartu('konec-dne', cekaKonec !== null);
+  // Co server po doručení konce dne řekl („Rozjížďka 4 je odložená…“).
+  const [vetaKonce, setVetaKonce] = useState<string | null>(null);
+  const [plachtaKonce, setPlachtaKonce] = useState(false);
+  const [konciRegata, setKonciRegata] = useState(false);
+  // <b>Doručený konec, než dorazí data.</b> Po odeslání karta jinak na
+  // okamžik spadla zpátky na „Pojede se další?“ — a bez signálu tam
+  // zůstala, i když server konec vzal (kontrola 29. 11. 2026).
+  const [dorucenyKonec, setDorucenyKonec] = useState<KonecDne | null>(null);
+  useEffect(() => {
+    if (data?.konecDne) setDorucenyKonec(null);
+  }, [data?.konecDne]);
 
   const delkaS = (data?.delkaProceduryMin ?? PROCEDURA_S / 60) * 60;
 
@@ -180,6 +233,31 @@ export default function Zastavka() {
     };
   }, [uVody, slug, zavod]);
 
+  // <b>Tichá obnova</b>: při návratu na obrazovku (z cíle, kde se
+  // rozjížďka ukončila), při návratu appky z pozadí a veliteli i průběžně.
+  // Bez ní se o cizím konci dne — nebo o vlastní dojeté rozjížďce —
+  // obrazovka dozvěděla jen stažením dolů.
+  const prvniFokus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (prvniFokus.current) {
+        prvniFokus.current = false;
+        return;
+      }
+      void obnovTise();
+    }, [obnovTise]),
+  );
+  useEffect(() => {
+    const posluchac = AppState.addEventListener('change', (stavAppky) => {
+      if (stavAppky === 'active') void obnovTise();
+    });
+    const id = uVody ? setInterval(() => void obnovTise(), OBNOVA_MS) : null;
+    return () => {
+      posluchac.remove();
+      if (id) clearInterval(id);
+    };
+  }, [uVody, obnovTise]);
+
   const zapisVykonani = async (trest: number) => {
     if (cisloVPanelu === null) return;
     try {
@@ -240,6 +318,53 @@ export default function Zastavka() {
     };
   }, [ceka, obnov]);
 
+  // <b>Odesílání konce dne.</b> Až po podrženém úkonu procedury: konec dne
+  // doručený před odkladem by na serveru narazil na proceduru, která
+  // podle něj pořád běží. Jeden pokus naráz — přímé volání nemá časový
+  // limit a dva souběžné by si jen překážely.
+  const posilaKonec = useRef(false);
+  // Pokus, který zrovna letí — vrácení na něj musí počkat (viz `vratit`).
+  const pokusKonce = useRef<Promise<VysledekOdeslani> | null>(null);
+  useEffect(() => {
+    if (!cekaKonec || ceka) return;
+    let zivy = true;
+
+    const zkus = async () => {
+      if (posilaKonec.current) return;
+      posilaKonec.current = true;
+      try {
+        const pokus = posliKonec(slug, zavod);
+        pokusKonce.current = pokus;
+        const v = await pokus;
+        if (!zivy) return;
+        if (v.co === 'odeslano') {
+          setCekaKonec(null);
+          setVetaKonce(v.odpoved.veta);
+          setDorucenyKonec(v.odpoved.konec ?? null);
+          void obnov();
+        } else if (v.co === 'odmitnuto') {
+          // Server odpověděl pravidlem (rozjížďka jede, procedura běží…):
+          // karta se vrátí a věta jde nahoru, opakování by nepomohlo.
+          setCekaKonec(null);
+          setChybaStartu(v.proc);
+          void obnov();
+        } else if (v.co === 'nic') {
+          setCekaKonec(null);
+        }
+      } finally {
+        posilaKonec.current = false;
+        pokusKonce.current = null;
+      }
+    };
+
+    void zkus();
+    const id = setInterval(() => void zkus(), POKUS_MS);
+    return () => {
+      zivy = false;
+      clearInterval(id);
+    };
+  }, [cekaKonec, ceka, slug, zavod, obnov]);
+
   // Proceduru spouští jen ten, kdo velí. Práva hlídá server; tohle jen
   // neukazuje tlačítko tomu, komu nepatří — obrazovku regaty čte každý.
   const spustit = veliNekde(ja ?? null)
@@ -294,6 +419,67 @@ export default function Zastavka() {
             e instanceof OdmitnutoServerem
               ? (e.duvod ?? 'Server rozjížďku odmítl založit.')
               : 'Nepovedlo se ohlásit — zkus to znovu.',
+          );
+        }
+      }
+    : undefined;
+
+  // <b>Jedeme do přístavu</b> (Filip, 28. 11. 2026). Nabízí se jen v den
+  // regaty a u vypsané (nebo už odjeté) regaty — rozhodčí, který si otevře
+  // příští regatu kvůli přihláškám, ji nemá jak omylem ukončit. Server to
+  // hlídá taky; tohle jen nekreslí tlačítko, které by odmítl.
+  const ted = Date.now();
+  const denRegaty = data ? jeDenRegaty(data.datum, data.datumKonce, ted) : false;
+  const posledniDen = data ? jePosledniDen(data.datum, data.datumKonce, ted) : true;
+  const vicedenni = Boolean(data?.datumKonce && data.datumKonce !== data.datum);
+  const panelTed = stavStartu(rozjizdky, ted, delkaS);
+  const odlozena = panelTed?.druh === 'bezCasu' ? panelTed.cislo : null;
+  const regataKonci = posledniDen || konciRegata;
+
+  const otevriKonec =
+    uVody && denRegaty && (data?.stav === 'Vypsany' || data?.stav === 'Odjety')
+      ? () => {
+          setKonciRegata(false);
+          setPlachtaKonce(true);
+        }
+      : undefined;
+
+  // Klepnutí na důvod: do fronty a hned karta. Nečeká se na server — na
+  // vodě signál přichází a odchází a rozhodnutí se nesmí ztratit.
+  const ukonci = (duvod: DuvodKonceDne) => {
+    zaradKonec(slug, zavod, duvod, regataKonci);
+    setCekaKonec(cekajiciKonec(slug, zavod));
+    setVetaKonce(null);
+    setChybaStartu(null);
+    setPlachtaKonce(false);
+  };
+
+  // <b>Vrátit</b>: neodeslaný konec se zahodí, odeslaný vezme zpět server
+  // (do čtvrt hodiny, `KonecDne.LhutaVraceni`).
+  const vratit = uVody
+    ? async () => {
+        setChybaStartu(null);
+        if (cekaKonec) {
+          // <b>Pokus, který už letí, se nezastaví</b> — počká se na něj.
+          // Nedoletěl-li, konec se zahodí; doletěl-li, vrací se na serveru.
+          const letici = pokusKonce.current;
+          const v = letici ? await letici : null;
+          if (v?.co !== 'odeslano') {
+            zahodKonec(slug, zavod);
+            setCekaKonec(null);
+            return;
+          }
+        }
+        try {
+          await vratKonecDne(slug, zavod);
+          setVetaKonce(null);
+          setDorucenyKonec(null);
+          await obnov();
+        } catch (e) {
+          setChybaStartu(
+            e instanceof OdmitnutoServerem
+              ? (e.duvod ?? 'Server vrácení odmítl.')
+              : 'Nepovedlo se vrátit — zkus to znovu.',
           );
         }
       }
@@ -526,6 +712,12 @@ export default function Zastavka() {
             chyba={chybaStartu}
             nedoslano={ceka !== null}
             polohy={polohy}
+            konecDne={data.konecDne ?? null}
+            konecDoruceny={dorucenyKonec}
+            cekaKonec={cekaKonec}
+            naKonecDne={otevriKonec}
+            naVratit={vratit}
+            vetaKonce={vetaKonce}
           />
 
           {uVody ? null : data.vysledkySkryte ? (
@@ -805,6 +997,139 @@ export default function Zastavka() {
               </Pressable>
             ))}
           </ScrollView>
+        </View>
+      </Modal>
+      {/* <b>Jedeme do přístavu — proč?</b> Plachta podle vzoru zrušení, aby
+          ruka nemusela hledat: stejné rozložení, stejná slova důvodů ve
+          stejných buňkách. Nahoře nejvýš dvě věty, co se stane — čte se
+          na houpající se lodi. Dole Zpět, protože plachtu zrušení šlo
+          zavřít jen klepnutím mimo ni, a to na lodi nikoho nenapadne. */}
+      <Modal
+        visible={plachtaKonce}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPlachtaKonce(false)}>
+        <Pressable
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: 'rgba(0,0,0,0.45)',
+          }}
+          onPress={() => setPlachtaKonce(false)}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            maxHeight: '88%',
+            backgroundColor: t.papir,
+            borderTopWidth: 1,
+            borderColor: t.linka,
+            paddingBottom: 24 + okraje.bottom,
+          }}>
+          <Text
+            style={{
+              color: t.text,
+              fontSize: 17,
+              fontWeight: '700',
+              paddingHorizontal: 16,
+              paddingTop: 16,
+              paddingBottom: 4,
+            }}>
+            Jedeme do přístavu — proč?
+          </Text>
+          <Text
+            style={{
+              color: t.text,
+              fontSize: 15,
+              lineHeight: 20,
+              paddingHorizontal: 16,
+              paddingBottom: 10,
+            }}>
+            {dusledkyKonce(regataKonci, odlozena)} Důvod uvidí i posádky.
+          </Text>
+
+          {/* <b>Regata končí i jindy než poslední den</b> — dvoudenní
+              regata, u které se zítra nepojede. Poslední den to platí
+              samo a přepínač se neukazuje. Výchozí je vypnutý: konec
+              regaty vyřadí čekající rozjížďku, a to se nemá stát
+              mimochodem. */}
+          {vicedenni && !posledniDen ? (
+            <Pressable
+              onPress={() => setKonciRegata((v) => !v)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: konciRegata }}
+              style={({ pressed }) => ({
+                minHeight: 52,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                marginHorizontal: 16,
+                marginBottom: 10,
+                paddingHorizontal: 14,
+                borderWidth: 1,
+                borderRadius: 12,
+                borderColor: konciRegata ? t.stavZruseny : t.linka,
+                opacity: pressed ? 0.6 : 1,
+              })}>
+              <Text style={{ fontSize: 22, color: konciRegata ? t.stavZruseny : t.tlumeny }}>
+                {konciRegata ? '☑' : '☐'}
+              </Text>
+              <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: t.text }}>
+                Regata tím končí — zítra se nejede
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <ScrollView
+            contentContainerStyle={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 10,
+              paddingHorizontal: 16,
+              paddingTop: 4,
+              paddingBottom: 8,
+            }}>
+            {DUVODY_KONCE_DNE.map((d) => {
+              // „Program je odjetý“ neplatí, dokud čeká rozjížďka — ale
+              // buňka zůstává, ztlumená: ostatní důvody se nesmějí
+              // posunout jinam než v plachtě zrušení.
+              const nejde = d === 'ProgramOdjety' && odlozena !== null;
+              return (
+                <Pressable
+                  key={d}
+                  onPress={() => ukonci(d)}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: nejde }}
+                  disabled={nejde}
+                  style={({ pressed }) => ({
+                    flexGrow: 1,
+                    flexBasis: '46%',
+                    minHeight: 72,
+                    borderWidth: 1,
+                    borderRadius: 14,
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    justifyContent: 'center',
+                    backgroundColor: t.papir,
+                    borderColor: t.linka,
+                    opacity: nejde ? 0.35 : pressed ? 0.6 : 1,
+                  })}>
+                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+                    {NAZVY_DUVODU[d]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+            <Akce text="Zpět" onPress={() => setPlachtaKonce(false)} barva={t.tlumeny} />
+          </View>
         </View>
       </Modal>
     </ScrollView>

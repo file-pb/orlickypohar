@@ -108,7 +108,8 @@ public static class Pomocnici
     /// věty *„mnohdy např. u cíle a startu nestojí pouze rozhodčí"*, tedy
     /// z toho, že tam <b>stojí</b>; a přitom rozhodčí, který není zároveň
     /// pořadatel, nemohl u cíle klepnout jedinou loď. Hlavní rozhodčí
-    /// přitom smí zápis vrátit k revizi, rozjížďku zrušit i publikovat —
+    /// přitom smí zápis vrátit k revizi, rozjížďku zrušit (od 3. 12. 2026
+    /// i rozepsanou, Workflow.ZrusitSmiIRozhodci) i publikovat —
     /// nepustit ho k zápisu dojezdů bylo jediné místo, kde se mu nevěřilo.
     /// <c>Rozhodci</c> totiž <b>nepokrývá</b> <c>Organizator</c>
     /// (<c>Prava.Pokryva</c>: *„rozhodčí není stupeň"*), takže se k té

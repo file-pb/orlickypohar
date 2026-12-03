@@ -123,6 +123,7 @@ const den = (
     stav: 'Vypsany',
     vysledkySkryte: false,
     oknoDo: null,
+    konecDne: null,
     ...extra,
   }) as unknown as Den;
 
@@ -170,6 +171,52 @@ zkus('skrytý ročník: odjetá regata se netváří jako regata před startem',
   // Ročník se skrytými výsledky nevydá rozjížďky vůbec.
   const skryto = den([], { stav: 'Odjety', vysledkySkryte: true, oknoDo: za(-3600) });
   assert.equal(stavDne(skryto, TED), 'Odjeto — výsledky ročník zatím nezveřejnil.');
+});
+
+// Jedeme do přístavu v 11:50 pražského času (TED je 12:00), pro dnešek,
+// tedy do pražské půlnoci — 22:00 UTC.
+type Konec = NonNullable<Den['konecDne']>;
+const PRO_DNESEK: Konec = {
+  v: za(-600),
+  duvod: 'NedostatekVetru',
+  regataKonci: false,
+  platiDo: '2027-05-15T22:00:00Z',
+  vratitDo: za(300),
+};
+
+zkus('konec dne má přednost před počtem odjetých', () => {
+  const s = den(
+    [{ stav: 'Dokoncena', startV: za(-7200) }, { stav: 'Planovana', startV: null }],
+    { oknoDo: za(3600), konecDne: PRO_DNESEK },
+  );
+  assert.equal(stavDne(s, TED), 'Pro dnešek konec — jedeme do přístavu od 11:50 · Nedostatek větru');
+});
+
+zkus('odložená rozjížďka po konci dne netvrdí, že se čeká na start', () => {
+  // Odložená zůstává plánovaná bez času; po rozpravě by z ní bylo
+  // „Po rozpravě — čeká se na start".
+  const s = den([{ stav: 'Planovana', startV: null }], { oknoDo: za(3600), konecDne: PRO_DNESEK });
+  assert.match(stavDne(s, TED), /^Pro dnešek konec — jedeme do přístavu/);
+});
+
+zkus('běžící rozjížďka i časomíra jdou před konec dne', () => {
+  const jede = den([{ stav: 'Probiha', startV: za(-300) }], { konecDne: PRO_DNESEK });
+  assert.match(stavDne(jede, TED), /^Rozjížďka běží/);
+  const startuje = den([{ stav: 'Planovana', startV: za(120) }], { konecDne: PRO_DNESEK });
+  assert.equal(stavDne(startuje, TED), 'startovní procedura 2:00');
+});
+
+zkus('o půlnoci pro dnešek zhasne i na tabuli, která běží od rána', () => {
+  const s = den([{ stav: 'Dokoncena', startV: za(-7200) }], { konecDne: PRO_DNESEK });
+  assert.equal(stavDne(s, Date.parse('2027-05-15T22:00:00Z')), 'Odjeto 1 rozjížďka');
+});
+
+zkus('konec regaty půlnocí nezhasne', () => {
+  const s = den(
+    [{ stav: 'Dokoncena', startV: za(-7200) }],
+    { konecDne: { ...PRO_DNESEK, regataKonci: true, platiDo: null, duvod: null } },
+  );
+  assert.equal(stavDne(s, Date.parse('2027-05-16T08:00:00Z')), 'Regata skončila — jedeme do přístavu od 11:50');
 });
 
 console.log(`\n${prosly} kontrol prošlo.`);

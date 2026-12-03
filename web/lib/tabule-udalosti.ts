@@ -1,4 +1,5 @@
 import type { Snimek } from "@/lib/tabule";
+import { vetaKonceDne } from "./konec-dne.ts";
 
 /**
  * Co se na tabuli mezi dvěma snímky stalo.
@@ -143,6 +144,19 @@ export function udalosti(stary: Snimek | null, novy: Snimek): Udalost[] {
           : "rozhodčí ji ještě nepřijal",
     });
 
+  // <b>Jedeme do přístavu</b>: nástup konce dne je jedna karta. Rozjížďky,
+  // které konec vyřadil, byly plánované a nejely — jako „zrušené" se
+  // nehlásí (kontrola 29. 11. 2026; appka v téže obnově taky netroubí).
+  const klicKonce = (s: Snimek) => (s.konecDne ? `${s.konecDne.v}|${s.konecDne.regataKonci}` : null);
+  const konecNove = klicKonce(novy) !== null && klicKonce(novy) !== klicKonce(stary);
+  if (konecNove && novy.konecDne)
+    ven.push({
+      klic: `konec-dne-${klicKonce(novy)}`,
+      druh: "zavod",
+      titulek: novy.konecDne.regataKonci ? "Regata skončila" : "Pro dnešek konec",
+      detail: vetaKonceDne(novy.konecDne),
+    });
+
   // Stav celé regaty. Nejsilnější zpráva, proto první.
   if (stary.stav !== novy.stav && novy.stav === "Odjety")
     ven.push({ klic: `zavod-${novy.stav}`, druh: "zavod", titulek: "Dojeto", detail: novy.nazev });
@@ -176,7 +190,7 @@ export function udalosti(stary: Snimek | null, novy: Snimek): Udalost[] {
 
     // Zrušená rozjížďka je na vodě zpráva jako každá jiná — lodě se
     // podle ní rozhodují, jestli zůstat na vodě.
-    if (r.stav === "Zrusena" && pred?.stav !== "Zrusena")
+    if (r.stav === "Zrusena" && pred?.stav !== "Zrusena" && !(konecNove && pred?.stav === "Planovana"))
       ven.push({
         klic: `zrusena-${r.cislo}`,
         druh: "zrusena",

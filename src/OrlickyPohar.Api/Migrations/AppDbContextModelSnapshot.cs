@@ -2352,6 +2352,27 @@ namespace OrlickyPohar.Api.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<int?>("KonecDneDuvod")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("KonecDneKdoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("KonecDneOknoId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("KonecDnePuvodniKonecOkna")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("KonecDneRegataKonci")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("KonecDneV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<int[]>("KonecDneVyrazene")
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("MistoKonani")
                         .HasColumnType("text");
 
@@ -2416,6 +2437,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("date");
 
                     b.Property<DateTimeOffset?>("UzavrenoAutomatemV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UzavrenoKoncemDneV")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("VracenoMeziVypsaneV")

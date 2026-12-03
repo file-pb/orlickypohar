@@ -507,6 +507,63 @@ public class Zavod
     public DateTimeOffset? VracenoMeziVypsaneV { get; set; }
 
     /// <summary>
+    /// <b>Konec závodního dne</b> — kdy rozhodčí dal Jedeme do přístavu
+    /// (<see cref="KonecDne"/>, 28. 11. 2026). <c>null</c>, když ho nikdo
+    /// nedal, nebo ho vzal zpět.
+    ///
+    /// <para>
+    /// <b>Drží se jen ten poslední.</b> Historie je v okolnostech rozhodnutí
+    /// (<see cref="Spolecne.DruhRozhodnuti.KonecDne"/>), takže druhý den
+    /// vícedenní regaty nepřepíše doklad o prvním.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Po půlnoci se nemaže, přestane platit sám</b> (<see cref="KonecDne.Plati"/>):
+    /// konec „pro dnešek“ vyprší pražskou půlnocí, jakýkoliv konec přebije
+    /// nový den — rozprava, kterou se otevře další okno. Mazat by ho musel
+    /// robot, a ten by se s pravidlem rozešel.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? KonecDneV { get; set; }
+
+    /// <summary>Kdo konec dne dal.</summary>
+    public Guid? KonecDneKdoId { get; set; }
+
+    /// <summary>Proč. Veřejně se vydává jen tenhle kód, ne věta.</summary>
+    public DuvodKonceDne? KonecDneDuvod { get; set; }
+
+    /// <summary>
+    /// Skončila celá regata, ne jen dnešek. Poslední vypsaný den samo, jindy
+    /// na výslovné slovo rozhodčího.
+    /// </summary>
+    public bool KonecDneRegataKonci { get; set; }
+
+    /// <summary>
+    /// Okno dne, které konec zkrátil (<see cref="KonecDne.RezervaNaNavrat"/>),
+    /// a jeho původní tvrdý konec. Jen kvůli vrácení; vazba přes číslo okna,
+    /// ne přes shodu časů.
+    /// </summary>
+    public int? KonecDneOknoId { get; set; }
+
+    /// <inheritdoc cref="KonecDneOknoId"/>
+    public DateTimeOffset? KonecDnePuvodniKonecOkna { get; set; }
+
+    /// <summary>
+    /// Rozjížďky (podle id), které vyřadil konec regaty jako nejeté. Jen kvůli
+    /// vrácení: co vyřadil konec dne, vrací zpátky zase jen on.
+    /// </summary>
+    public int[]? KonecDneVyrazene { get; set; }
+
+    /// <summary>
+    /// Kdy regatu uzavřel konec regaty, spolu s jejími prvními zveřejněnými
+    /// výsledky (<see cref="KonecDne.MaSeRegataUzavrit"/>). Obdoba
+    /// <see cref="UzavrenoAutomatemV"/> a ze stejného důvodu: odjetá regata,
+    /// kterou nikdo neodklepl, musí po sobě nechat stopu. Ruční vrácení mezi
+    /// vypsané ho smaže.
+    /// </summary>
+    public DateTimeOffset? UzavrenoKoncemDneV { get; set; }
+
+    /// <summary>
     /// <b>Popis dráhy do vypsání</b> — J1.3(4). Volný text, jak ho dnes
     /// Miloš píše do plachetní směrnice: *„start a cíl u koupacího mola
     /// Mariny Orlík … obeplout točnou bóji levobokem a zpět do cíle."*

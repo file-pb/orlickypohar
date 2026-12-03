@@ -3503,7 +3503,7 @@ export interface paths {
         put?: never;
         /**
          * Přidá zastávce další rozjížďku
-         * @description Pořadatel regaty, od vypsání závodu. Nová rozjížďka je návrh a na webu není.
+         * @description Pořadatel regaty nebo rozhodčí ročníku, od vypsání závodu. Nová rozjížďka je návrh a na webu není.
          */
         post: {
             parameters: {
@@ -4311,6 +4311,78 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/konec-dne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jedeme do přístavu: ukončí závodní den
+         * @description Pořadatel regaty, nebo rozhodčí ročníku. Pravidlově AP nad A: rozjížďky, které neodstartovaly, se odloží na další závodní den; když končí regata (poslední vypsaný den, nebo `regataKonci`), vyřadí se jako nejeté. Rozjížďku, která jede nebo startuje, konec dne nepřejede — odmítne se větou. Záznam tras doběhne do 90 minut. Regata se uzavře jako odjetá se svými prvními zveřejněnými výsledky. Opakované volání nic nepřidá.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["KonecDneVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KonecDneDto"];
+                    };
+                };
+            };
+        };
+        /**
+         * Vrátí konec závodního dne
+         * @description Pořadatel regaty, nebo rozhodčí ročníku, do 15 minut od konce dne — oprava omylu. Vyřazené rozjížďky se vrátí do programu a okno dne zpátky na původní konec. Potom se pokračuje jen novou rozpravou.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KonecDneVraceniDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8092,6 +8164,8 @@ export interface components {
         DruhZnaceni: "DrahaPrava" | "DrahaLeva" | "DrahaSport" | "DrahaZakaz" | "NaseBoje" | "Plavidlo" | "ObjektNaBrehu" | null;
         /** @enum {unknown} */
         DruhZpravy: "Informace" | "Program" | "Vystraha";
+        /** @enum {unknown} */
+        DuvodKonceDne: "ProgramOdjety" | "NedostatekVetru" | "Pocasi" | "Bezpecnost" | "PosledniStart" | null;
         FlotilaDto: {
             souhrn: components["schemas"]["FlotilaSouhrnDto"][];
             radky: components["schemas"]["FlotilaRadekDto"][];
@@ -8268,6 +8342,36 @@ export interface components {
              * @default 0
              */
             fotek: number;
+        };
+        KonecDneDto: {
+            konec: components["schemas"]["KonecDneVerejnyDto"];
+            odlozene: number[];
+            vyrazene: number[];
+            zbylo: number[];
+            /** Format: date-time */
+            oknoDo: null | string;
+            stav: components["schemas"]["StavZavodu"];
+            veta: string;
+        };
+        KonecDneVerejnyDto: {
+            /** Format: date-time */
+            v: string;
+            duvod: null | components["schemas"]["DuvodKonceDne"];
+            regataKonci: boolean;
+            /** Format: date-time */
+            platiDo: null | string;
+            /** Format: date-time */
+            vratitDo: string;
+        };
+        KonecDneVraceniDto: {
+            vraceno: boolean;
+            veta: string;
+        };
+        KonecDneVstup: {
+            duvod?: null | components["schemas"]["DuvodKonceDne"];
+            /** @default false */
+            regataKonci: boolean;
+            okolnosti?: null | components["schemas"]["OkolnostiVstup"];
         };
         KonecVstup: {
             /** Format: date-time */
@@ -9940,6 +10044,7 @@ export interface components {
              * @default 5
              */
             delkaProceduryMin: number;
+            konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
         };
         ZavodnikDto: {
             serie: string;
@@ -9958,6 +10063,7 @@ export interface components {
             nahravatOd: null | string;
             stavLodi: null | components["schemas"]["StavLodiDto"];
             pokyny: components["schemas"]["PokynDto"][];
+            konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
         };
         ZavodShrnutiDto: {
             slug: string;

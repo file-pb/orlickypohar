@@ -465,7 +465,9 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         {
             var db = sp.GetRequiredService<AppDbContext>();
             var prvni = await db.Rozjizdky.SingleAsync(r => r.ZavodId == zavodId && r.Cislo == 1);
-            prvni.DoSerie = false;
+            // Venku nic, takže se z ní nic nepočítá a vrátit jde. Do poháru
+            // ale patří a loď v cíli má — přesně takovou by robot zavřel.
+            prvni.Publikovano = false;
             // Jako by ji předtím zavřel robot: štítek po něm nesmí přežít.
             (await db.Zavody.SingleAsync(z => z.Id == zavodId)).UzavrenoAutomatemV =
                 new DateTimeOffset(2026, 4, 28, 3, 0, 0, TimeSpan.Zero);

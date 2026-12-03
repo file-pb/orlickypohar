@@ -23,6 +23,8 @@ import { kolikDoStartu, PO_STARTU_NERUSIT_S, PREDEHRA_KLIDU_S, type StavStartu }
 export type Zamek =
   | 'start'
   | 'cekajici-ukon'
+  // Jedeme do přístavu, který ještě neodešel — dosílá ho jen obrazovka regaty.
+  | 'konec-dne'
   | 'cil'
   | 'stavba'
   | 'simulace'
@@ -123,6 +125,8 @@ export function popisPrekazky(p: Prekazka): string {
       return 'běží startovní procedura';
     case 'cekajici-ukon':
       return 'čeká neodeslaný úkon startu';
+    case 'konec-dne':
+      return 'čeká neodeslaný konec dne';
     case 'cil':
       return 'je otevřený zápis v cíli';
     case 'stavba':

@@ -20,7 +20,8 @@ namespace OrlickyPohar.Api.Features.Zavody;
 /// </para>
 ///
 /// <para>
-/// <b>Co se samo nezavře: regata, ve které se nic nejelo.</b>
+/// <b>Co se samo nezavře: regata, ve které se nic nejelo</b> — od 29. 11.
+/// 2026 i ta, kde nikdo nedojel do cíle (všichni DNF, typicky bezvětří).
 /// <c>Odjety</c> znamená „jelo se", takže by robot tvrdil něco, co se
 /// nestalo — a u regaty, která se nekonala a nikdo ji nezrušil, je to
 /// tvrzení obzvlášť drahé: dostala by se do poháru jako odjetá bez

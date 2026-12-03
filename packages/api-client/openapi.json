@@ -3136,7 +3136,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "P\u0159id\u00e1 zast\u00e1vce dal\u0161\u00ed rozj\u00ed\u017e\u010fku",
-                "description": "Po\u0159adatel regaty, od vyps\u00e1n\u00ed z\u00e1vodu. Nov\u00e1 rozj\u00ed\u017e\u010fka je n\u00e1vrh a na webu nen\u00ed.",
+                "description": "Po\u0159adatel regaty nebo rozhod\u010d\u00ed ro\u010dn\u00edku, od vyps\u00e1n\u00ed z\u00e1vodu. Nov\u00e1 rozj\u00ed\u017e\u010fka je n\u00e1vrh a na webu nen\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -4150,6 +4150,98 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/RozjizdkaSpravaRadek"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/vysledky/{zavod}/konec-dne": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Jedeme do p\u0159\u00edstavu: ukon\u010d\u00ed z\u00e1vodn\u00ed den",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku. Pravidlov\u011b AP nad A: rozj\u00ed\u017e\u010fky, kter\u00e9 neodstartovaly, se odlo\u017e\u00ed na dal\u0161\u00ed z\u00e1vodn\u00ed den; kdy\u017e kon\u010d\u00ed regata (posledn\u00ed vypsan\u00fd den, nebo `regataKonci`), vy\u0159ad\u00ed se jako nejet\u00e9. Rozj\u00ed\u017e\u010fku, kter\u00e1 jede nebo startuje, konec dne nep\u0159ejede \u2014 odm\u00edtne se v\u011btou. Z\u00e1znam tras dob\u011bhne do 90 minut. Regata se uzav\u0159e jako odjet\u00e1 se sv\u00fdmi prvn\u00edmi zve\u0159ejn\u011bn\u00fdmi v\u00fdsledky. Opakovan\u00e9 vol\u00e1n\u00ed nic nep\u0159id\u00e1.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/KonecDneVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/KonecDneDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vr\u00e1t\u00ed konec z\u00e1vodn\u00edho dne",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku, do 15 minut od konce dne \u2014 oprava omylu. Vy\u0159azen\u00e9 rozj\u00ed\u017e\u010fky se vr\u00e1t\u00ed do programu a okno dne zp\u00e1tky na p\u016fvodn\u00ed konec. Potom se pokra\u010duje jen novou rozpravou.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/KonecDneVraceniDto"
                                 }
                             }
                         }
@@ -9036,6 +9128,16 @@
                     "Vystraha"
                 ]
             },
+            "DuvodKonceDne": {
+                "enum": [
+                    "ProgramOdjety",
+                    "NedostatekVetru",
+                    "Pocasi",
+                    "Bezpecnost",
+                    "PosledniStart",
+                    null
+                ]
+            },
             "FlotilaDto": {
                 "required": [
                     "souhrn",
@@ -9719,6 +9821,141 @@
                         "type": "integer",
                         "format": "int32",
                         "default": 0
+                    }
+                }
+            },
+            "KonecDneDto": {
+                "required": [
+                    "konec",
+                    "odlozene",
+                    "vyrazene",
+                    "zbylo",
+                    "oknoDo",
+                    "stav",
+                    "veta"
+                ],
+                "type": "object",
+                "properties": {
+                    "konec": {
+                        "$ref": "#/components/schemas/KonecDneVerejnyDto"
+                    },
+                    "odlozene": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "vyrazene": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "zbylo": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "oknoDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavZavodu"
+                    },
+                    "veta": {
+                        "type": "string"
+                    }
+                }
+            },
+            "KonecDneVerejnyDto": {
+                "required": [
+                    "v",
+                    "duvod",
+                    "regataKonci",
+                    "platiDo",
+                    "vratitDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "v": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "duvod": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DuvodKonceDne"
+                            }
+                        ]
+                    },
+                    "regataKonci": {
+                        "type": "boolean"
+                    },
+                    "platiDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "vratitDo": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "KonecDneVraceniDto": {
+                "required": [
+                    "vraceno",
+                    "veta"
+                ],
+                "type": "object",
+                "properties": {
+                    "vraceno": {
+                        "type": "boolean"
+                    },
+                    "veta": {
+                        "type": "string"
+                    }
+                }
+            },
+            "KonecDneVstup": {
+                "type": "object",
+                "properties": {
+                    "duvod": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DuvodKonceDne"
+                            }
+                        ]
+                    },
+                    "regataKonci": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "okolnosti": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/OkolnostiVstup"
+                            }
+                        ]
                     }
                 }
             },
@@ -16196,6 +16433,16 @@
                         "type": "integer",
                         "format": "int32",
                         "default": 5
+                    },
+                    "konecDne": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/KonecDneVerejnyDto"
+                            }
+                        ]
                     }
                 }
             },
@@ -16293,6 +16540,16 @@
                         "items": {
                             "$ref": "#/components/schemas/PokynDto"
                         }
+                    },
+                    "konecDne": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/KonecDneVerejnyDto"
+                            }
+                        ]
                     }
                 }
             },

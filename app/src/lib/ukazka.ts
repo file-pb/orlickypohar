@@ -40,6 +40,7 @@
 
 import snimek from '../ukazka/snimek.json';
 import type { components } from './schema';
+import { LHUTA_VRACENI_MS, denVPraze, pulnocPoVPraze } from './konec-dne';
 
 type S = components['schemas'];
 
@@ -228,7 +229,9 @@ function nachystejStart(data: Record<string, unknown>): void {
   // stál štítek *odjeto* a datum ze září — a nikdo by dovnitř nešel
   // hledat odpočet, který se tam za chvíli rozběhne. Nalezeno zkouškou
   // v simulátoru 7. 11. 2026.
-  const dnes = new Date().toISOString().slice(0, 10);
+  // Pražský den, ne UTC: appka den regaty počítá v Praze, a po půlnoci by
+  // jinak „Jedeme do přístavu“ v ukázce chybělo (kontrola 29. 11. 2026).
+  const dnes = denVPraze(Date.now());
   z.stav = 'Vypsany';
   z.datum = dnes;
   z.datumKonce = null;
@@ -263,6 +266,12 @@ type TrestUkazky = {
 };
 
 let tresty: { cislo: number; trest: TrestUkazky }[] = [];
+
+/**
+ * Které rozjížďky vyřadil konec regaty v ukázce — kvůli vrácení. Server si
+ * to pamatuje u regaty (`KonecDneVyrazene`), ukázka tady.
+ */
+let vyrazeneKoncem: number[] = [];
 let dalsiTrestId = 1;
 
 function nachystejTresty(data: Record<string, unknown>): void {
@@ -303,6 +312,7 @@ export function zapniUkazku(): void {
   // Pokaždé čerstvá kopie: druhá ukázka nemá začínat tam, kde skončila
   // ta první.
   stav = JSON.parse(JSON.stringify(snimek)) as Record<string, unknown>;
+  vyrazeneKoncem = [];
   nachystejStart(stav);
   nachystejZavodnika(stav);
   nachystejTresty(stav);
@@ -340,6 +350,101 @@ const odpoved = (status: number, telo: unknown = null): OdpovedSite => ({
   json: () => Promise.resolve(telo),
   text: () => Promise.resolve(telo === null ? '' : JSON.stringify(telo)),
 });
+
+/**
+ * Konec dne v ukázce — POST ho dá, DELETE vezme zpět. Promítá se do
+ * detailu regaty i do `/lod/dnes`, protože obrazovku posádky ukázka skládá
+ * zvlášť (tatáž past jako u zrušení rozjížďky).
+ */
+function konecDneUkazky(
+  z: S['ZavodDetailDto'],
+  metoda: string,
+  telo: Record<string, unknown>,
+): OdpovedSite {
+  const dnes = stav?.['/lod/dnes'] as
+    | {
+        konecDne?: S['KonecDneVerejnyDto'] | null;
+        rozjizdka?: number | null;
+        stavRozjizdky?: string | null;
+        startV?: string | null;
+      }
+    | undefined;
+
+  if (metoda === 'DELETE') {
+    if (!z.konecDne) return odpoved(200, { vraceno: false, veta: 'Konec dne neplatí, není co vracet.' });
+    for (const r of z.rozjizdky)
+      if (vyrazeneKoncem.includes(r.cislo) && r.stav === 'Zrusena') r.stav = 'Planovana';
+    if (dnes && dnes.rozjizdka !== null && dnes.rozjizdka !== undefined && vyrazeneKoncem.includes(dnes.rozjizdka))
+      dnes.stavRozjizdky = 'Planovana';
+    vyrazeneKoncem = [];
+    z.konecDne = null;
+    if (dnes) dnes.konecDne = null;
+    return odpoved(200, { vraceno: true, veta: 'Konec dne je vrácený. Pojede se dál.' });
+  }
+
+  const ted = Date.now();
+  if (z.konecDne) {
+    return odpoved(200, {
+      konec: z.konecDne, odlozene: [], vyrazene: [], zbylo: [], oknoDo: null, stav: z.stav,
+      veta: z.konecDne.regataKonci ? 'Regata skončila.' : 'Pro dnešek konec.',
+    });
+  }
+
+  const delkaMs = (z.delkaProceduryMin ?? 5) * 60_000;
+  for (const r of z.rozjizdky) {
+    const start = r.startV ? Date.parse(r.startV) : null;
+    if (r.stav === 'Probiha' || (r.stav === 'Planovana' && start !== null && start <= ted && ted - start <= 15 * 60_000))
+      return odpoved(400, {
+        error: `Rozjížďka ${r.cislo} podle appky pořád jede. Je-li dojetá, zastav v cíli časomíru — dojezdy z papíru se dopíšou. Zrušit ji jde jen z důvodu podle ZPJ 32.1.`,
+      });
+    if (r.stav === 'Planovana' && r.opakovacOd)
+      return odpoved(400, { error: `U rozjížďky ${r.cislo} visí první opakovač. Nejdřív ho svěs, nebo rozjížďku zruš.` });
+    if (r.stav === 'Planovana' && start !== null && start > ted && start - delkaMs <= ted)
+      return odpoved(400, { error: `Rozjížďce ${r.cislo} běží startovní procedura. Nejdřív start odlož, nebo rozjížďku zruš.` });
+  }
+
+  // Ukázka je jednodenní (`nachystejStart` nuluje datum konce), takže
+  // konec dne v ní končí i regatu — stejně jako by to rozhodl server.
+  const regataKonci = telo.regataKonci === true || !z.datumKonce;
+  const odlozene: number[] = [];
+  const vyrazene: number[] = [];
+  for (const r of z.rozjizdky) {
+    if (r.stav !== 'Planovana' || r.opakovacOd) continue;
+    if (r.startV && Date.parse(r.startV) <= ted) continue; // nepotvrzený start: nesahá se
+    if (r.vysledky.length > 0) continue; // přepis papíru
+    if (regataKonci) {
+      r.stav = 'Zrusena';
+      vyrazene.push(r.cislo);
+    } else {
+      r.startV = null;
+      odlozene.push(r.cislo);
+    }
+  }
+
+  const konec: S['KonecDneVerejnyDto'] = {
+    v: new Date(ted).toISOString(),
+    duvod: (telo.duvod ?? null) as S['KonecDneVerejnyDto']['duvod'],
+    regataKonci,
+    platiDo: regataKonci ? null : new Date(pulnocPoVPraze(ted)).toISOString(),
+    vratitDo: new Date(ted + LHUTA_VRACENI_MS).toISOString(),
+  };
+  z.konecDne = konec;
+  vyrazeneKoncem = vyrazene;
+  if (dnes) {
+    dnes.konecDne = konec;
+    if (dnes.rozjizdka !== null && dnes.rozjizdka !== undefined) {
+      if (vyrazene.includes(dnes.rozjizdka)) dnes.stavRozjizdky = 'Zrusena';
+      if (odlozene.includes(dnes.rozjizdka)) dnes.startV = null;
+    }
+  }
+
+  const veta = [
+    regataKonci ? 'Regata skončila.' : 'Pro dnešek konec.',
+    ...odlozene.map((c) => `Rozjížďka ${c} je odložená, pojede se pod svým číslem další závodní den.`),
+    ...vyrazene.map((c) => `Rozjížďka ${c} se nejela.`),
+  ].join(' ');
+  return odpoved(200, { konec, odlozene, vyrazene, zbylo: [], oknoDo: null, stav: z.stav, veta });
+}
 
 /** Cesta bez dotazu — snímek je klíčovaný cestou, ne celou adresou. */
 const bezDotazu = (cesta: string) => cesta.split('?')[0];
@@ -514,6 +619,13 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
 
   const z = regata(c);
   if (!z) return Promise.resolve(odpoved(200, {}));
+
+  // <b>Jedeme do přístavu</b> (28. 11. 2026). Bez téhle větve by ukázka
+  // vrátila 200 {} a nic nezměnila — karta by se po odeslání vrátila do
+  // „Pojede se další?“, tatáž past jako dřív u zrušení. Pravidla jsou
+  // zjednodušená podle `KonecDne.Roztrid`: jedoucí rozjížďku nebo běžící
+  // proceduru odmítne stejnou větou, čekající odloží nebo vyřadí.
+  if (/\/konec-dne$/.test(c)) return Promise.resolve(konecDneUkazky(z, metoda, telo));
 
   // Ohlášení rozjížďky: číslo určuje server, tady tedy ukázka.
   if (/\/rozjizdky$/.test(c)) {

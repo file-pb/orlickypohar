@@ -121,7 +121,7 @@ public record ZavodDetailDto(
     // (Filip, 9. 10. 2026, „procesní děj"). Čtenář to musí vědět, jinak
     // by předběžné pořadí vypadalo jako hotové. Aditivně, výchozí false.
     bool ProcesniDej = false,
-    // Tvrdý konec okna závodního dne, pokud nějaké běželo. Vydává se kvůli
+    // Konec okna závodního dne (skutečný, ne jen tvrdý), pokud nějaké běželo. Vydává se kvůli
     // tabuli: <b>rozjížďka, která „běží" po konci okna, je zapomenutá</b>,
     // a tenhle čas je jediná mez, která to pozná u dvacetičtyřhodinovky
     // stejně dobře jako u odpolední regaty (Filip, 24. 10. 2026: *„24 se
@@ -136,7 +136,12 @@ public record ZavodDetailDto(
     // Bez tohohle pole by appka i tabule počítaly pětku i u regaty, která
     // startuje jinak, a lhaly by tím hlasitěji, čím blíž je start.
     // Aditivně, výchozí je ta pětka — starší klient o poli neví.
-    int DelkaProceduryMin = Procedura.DelkaVychozi);
+    int DelkaProceduryMin = Procedura.DelkaVychozi,
+    // <b>Jedeme do přístavu</b> (28. 11. 2026): konec závodního dne, pokud
+    // platí — server ho sem dá jen tehdy, takže klient nic nepočítá.
+    // Posádka podle něj místo „Čeká se“ ukáže konec dne, divák taky.
+    // Aditivně, starší klient o poli neví.
+    KonecDneVerejnyDto? KonecDne = null);
 
 /// <summary>
 /// Veřejné čtení jedné zastávky. Pravidla závodu (škrty, vyhodnocení,
@@ -279,7 +284,8 @@ public static class ZavodEndpoints
     }
 
     private static async Task<Results<Ok<ZavodDetailDto>, NotFound>> DetailAsync(
-        string serieSlug, string slug, AppDbContext db, IUloziste uloziste, CancellationToken ct)
+        string serieSlug, string slug, AppDbContext db, IUloziste uloziste, TimeProvider cas,
+        CancellationToken ct)
     {
         var zavod = await db.Zavody
             .Where(z => z.Slug == slug && z.Publikovano
@@ -293,10 +299,17 @@ public static class ZavodEndpoints
                 VysledkyVerejne = z.Serie!.VysledkyZavoduVerejne,
                 z.Serie.VerzePravidel,
                 z.DelkaProceduryMin,
+                z.KonecDneV, z.KonecDneDuvod, z.KonecDneRegataKonci,
             })
             .FirstOrDefaultAsync(ct);
 
         if (zavod is null) return TypedResults.NotFound();
+
+        var konecDne = zavod.KonecDneV is null
+            ? null
+            : KonecDne.Verejne(
+                zavod.KonecDneV, zavod.KonecDneDuvod, zavod.KonecDneRegataKonci,
+                await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), cas.GetUtcNow());
 
         // Ročník, který výsledky regat veřejně nevydává: stránka zastávky
         // zůstane — termín, pořadatel, kdo přijel — ale rozjížďky a pořadí
@@ -318,7 +331,8 @@ public static class ZavodEndpoints
                 Smernice: smerniceSkryte,
                 VerzePravidel: zavod.VerzePravidel,
                 OknoDo: await OknoDoAsync(db, zavod.Id, ct),
-                DelkaProceduryMin: zavod.DelkaProceduryMin));
+                DelkaProceduryMin: zavod.DelkaProceduryMin,
+                KonecDne: konecDne));
         }
 
         // Jeden dotaz na všechny výsledky závodu, ne dotaz na rozjížďku.
@@ -472,12 +486,15 @@ public static class ZavodEndpoints
             VerzePravidel: zavod.VerzePravidel,
             ProcesniDej: zavod.ProcesniDej,
             OknoDo: await OknoDoAsync(db, zavod.Id, ct),
-            DelkaProceduryMin: zavod.DelkaProceduryMin));
+            DelkaProceduryMin: zavod.DelkaProceduryMin,
+            KonecDne: konecDne));
     }
 
     /// <summary>
-    /// Tvrdý konec posledního okna závodního dne, nebo <c>null</c>, když
-    /// regata žádné nemá.
+    /// Konec posledního okna závodního dne, nebo <c>null</c>, když regata
+    /// žádné nemá. <b>Skutečný konec, ne jen tvrdý</b>: uzavřel-li den
+    /// člověk dřív, platí jeho čas — tabule jinak o dřív uzavřeném dni
+    /// nevěděla a rozjížďku po něm měla za jedoucí.
     /// <para>
     /// <b>Bere se poslední otevřené, ne to běžící.</b> Tabule s ním pozná
     /// rozjížďku, kterou nikdo neuzavřel — a ta se pozná právě tím, že
@@ -489,6 +506,8 @@ public static class ZavodEndpoints
         await db.Okna
             .Where(o => o.ZavodId == zavodId)
             .OrderByDescending(o => o.OtevrenoV)
-            .Select(o => (DateTimeOffset?)o.TvrdyKonec)
+            .Select(o => (DateTimeOffset?)(o.ZavrenoV != null && o.ZavrenoV < o.TvrdyKonec
+                ? o.ZavrenoV
+                : o.TvrdyKonec))
             .FirstOrDefaultAsync(ct);
 }

@@ -7,6 +7,7 @@ import { ZnakTridy } from "@/app/tridy";
 import { Infopanel } from "./infopanel";
 import type { Snimek } from "@/lib/tabule";
 import { body } from "@/app/body";
+import { platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
 
 /**
  * Jak daleko je zápis. <b>Pořadí řady je pořadí jistoty</b>
@@ -45,6 +46,10 @@ export function Vysledky({
   konec: boolean;
 }) {
   const odjete = snimek.rozjizdky.filter((r) => r.stav === "Dokoncena");
+  // <b>Jedeme do přístavu</b> (28. 11. 2026). Jakmile se něco dojelo,
+  // tabule ukazuje pořadí místo věty dne — a bez téhle řádky by o konci
+  // dne mlčela přesně ve chvíli, kdy pole jede do přístavu.
+  const konecDne = platnyKonecDne(snimek.konecDne, ted);
   const hotovo = odjete.filter((r) => r.stavVysledku === "Potvrzeno").length;
 
   /**
@@ -126,6 +131,11 @@ export function Vysledky({
             </>
           )}
         </p>
+        {konecDne && (
+          <p className="tabule-vysledky-stav">
+            <strong>{vetaKonceDne(konecDne)}</strong>
+          </p>
+        )}
         {/* <b>Dokud se zapisuje, musí to být vidět nahlas.</b> Předběžné
             pořadí, které vypadá jako hotové, je horší než žádné. */}
         {!snimek.vysledkySkryte && nejmene !== "Potvrzeno" && (
