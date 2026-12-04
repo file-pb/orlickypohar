@@ -4208,6 +4208,141 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/vysledky/{zavod}/uznani": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vyp\u00ed\u0161e stav uzn\u00e1n\u00ed regaty: podm\u00ednky, lh\u016ftu, souhrn a historii",
+                "description": "Kdo sm\u00ed na v\u00fdsledky ro\u010dn\u00edku. `podminky` jsou v\u0161echny najednou, spln\u011bn\u00e9 i nespln\u011bn\u00e9, ka\u017ed\u00e1 p\u0159\u00edpadn\u011b s \u010d\u00edslem rozj\u00ed\u017e\u010fky. `otisk` se p\u0159i uzn\u00e1n\u00ed pos\u00edl\u00e1 zp\u00e1tky beze zm\u011bny.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UznaniRegatyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Uzn\u00e1 v\u00fdsledky regaty",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo spr\u00e1vce; po\u0159adatel regaty jen se zapnut\u00fdm `poradatelUznava`. V jedn\u00e9 transakci zamkne rozj\u00ed\u017e\u010fky (Schvaleno, i z revize), pust\u00ed je ven, ulo\u017e\u00ed sn\u00edmek pro po\u0159ad\u00ed poh\u00e1ru a historii a za\u0159ad\u00ed jeden push. `otisk` jsou revize ze souhrnu: kdy\u017e se kter\u00e1koliv rozj\u00ed\u017e\u010fka mezit\u00edm zm\u011bnila, vrac\u00ed 409 s v\u011btou kter\u00e1. Nespln\u011bn\u00e9 podm\u00ednky vrac\u00ed 400 se seznamem `podminky`. `duvodZkraceni` zkr\u00e1t\u00ed b\u011b\u017e\u00edc\u00ed protestn\u00ed lh\u016ftu na te\u010f v t\u00e9m\u017e po\u017eadavku.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UznaniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UznaniRegatyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/vysledky/{zavod}/uznani/zpet": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vezme uzn\u00e1n\u00ed v\u00fdsledk\u016f regaty zp\u011bt",
+                "description": "Tat\u00e1\u017e pr\u00e1va jako uzn\u00e1n\u00ed, povinn\u00fd `duvod`. Po\u0159ad\u00ed poh\u00e1ru d\u00e1l po\u010d\u00edt\u00e1 z naposled uznan\u00e9ho sn\u00edmku; rozj\u00ed\u017e\u010fky z\u016fst\u00e1vaj\u00ed zapsan\u00e9 a oprava jde p\u0159es vr\u00e1cen\u00ed k revizi.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VzetiUznaniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UznaniRegatyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/vysledky/{zavod}/konec-dne": {
             "post": {
                 "tags": [
@@ -10045,6 +10180,16 @@
                     },
                     "veta": {
                         "type": "string"
+                    },
+                    "zamcene": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
                     }
                 }
             },
@@ -10154,6 +10299,62 @@
                             {
                                 "$ref": "#/components/schemas/OkolnostiVstup"
                             }
+                        ]
+                    }
+                }
+            },
+            "LhutaUznaniDto": {
+                "required": [
+                    "zaklad",
+                    "do",
+                    "uplynula",
+                    "zkracena",
+                    "fixovana",
+                    "zkraceniNeplati",
+                    "duvodZkraceni",
+                    "zkratil"
+                ],
+                "type": "object",
+                "properties": {
+                    "zaklad": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "do": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "uplynula": {
+                        "type": "boolean"
+                    },
+                    "zkracena": {
+                        "type": "boolean"
+                    },
+                    "fixovana": {
+                        "type": "boolean"
+                    },
+                    "zkraceniNeplati": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "duvodZkraceni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zkratil": {
+                        "type": [
+                            "null",
+                            "string"
                         ]
                     }
                 }
@@ -11560,6 +11761,42 @@
                     "Ios"
                 ],
                 "default": "Android"
+            },
+            "PodminkaUznaniDto": {
+                "required": [
+                    "kod",
+                    "splnena",
+                    "veta"
+                ],
+                "type": "object",
+                "properties": {
+                    "kod": {
+                        "type": "string"
+                    },
+                    "splnena": {
+                        "type": "boolean"
+                    },
+                    "veta": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "rozjizdka": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "zkratitJde": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                }
             },
             "PohledPosadky": {
                 "required": [
@@ -13223,6 +13460,23 @@
                     }
                 }
             },
+            "RevizeRozjizdkyDto": {
+                "required": [
+                    "cislo",
+                    "revize"
+                ],
+                "type": "object",
+                "properties": {
+                    "cislo": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "revize": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
             "Role": {
                 "enum": [
                     "Ctenar",
@@ -13419,6 +13673,69 @@
                     "smiZkratitLhutu": {
                         "type": "boolean",
                         "default": false
+                    }
+                }
+            },
+            "RozjizdkaVSouhrnuDto": {
+                "required": [
+                    "cislo",
+                    "stav",
+                    "stavVysledku",
+                    "doSerie",
+                    "zrusena",
+                    "duvodZruseni",
+                    "predbezneVyvesenoV",
+                    "zmenenoPoVyveseni",
+                    "duvodRevize",
+                    "opravuje",
+                    "pocetVysledku"
+                ],
+                "type": "object",
+                "properties": {
+                    "cislo": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavRozjizdky"
+                    },
+                    "stavVysledku": {
+                        "$ref": "#/components/schemas/StavVysledku"
+                    },
+                    "doSerie": {
+                        "type": "boolean"
+                    },
+                    "zrusena": {
+                        "type": "boolean"
+                    },
+                    "duvodZruseni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "predbezneVyvesenoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "zmenenoPoVyveseni": {
+                        "type": "boolean"
+                    },
+                    "duvodRevize": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "opravuje": {
+                        "type": "boolean"
+                    },
+                    "pocetVysledku": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 }
             },
@@ -13952,6 +14269,47 @@
                         "items": {
                             "type": "string"
                         }
+                    }
+                }
+            },
+            "SouhrnUznaniDto": {
+                "required": [
+                    "pocitanych",
+                    "zrusenych",
+                    "lodi",
+                    "kategorii",
+                    "rozjizdky",
+                    "konecDneDal"
+                ],
+                "type": "object",
+                "properties": {
+                    "pocitanych": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "zrusenych": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lodi": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kategorii": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rozjizdky": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RozjizdkaVSouhrnuDto"
+                        }
+                    },
+                    "konecDneDal": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -14667,6 +15025,15 @@
                     }
                 }
             },
+            "UdalostUznani": {
+                "enum": [
+                    "Uznano",
+                    "VzatoZpet",
+                    "DeaktivaceLodi",
+                    "Import",
+                    "Zavedeni"
+                ]
+            },
             "UdeleniVstup": {
                 "required": [
                     "email",
@@ -14874,6 +15241,197 @@
                     "uzivatelId": {
                         "type": "string",
                         "format": "uuid"
+                    }
+                }
+            },
+            "UznaniRegatyDto": {
+                "required": [
+                    "zavod",
+                    "zavodNazev",
+                    "uznano",
+                    "uznanoV",
+                    "uznal",
+                    "snimekV",
+                    "smiUznat",
+                    "jdeUznat",
+                    "jdeUznatSeZkracenim",
+                    "podminky",
+                    "lhuta",
+                    "souhrn",
+                    "otisk",
+                    "predvyplnenyDuvod",
+                    "historie",
+                    "vzatoZpetV",
+                    "duvodVzetiZpet",
+                    "opravuje"
+                ],
+                "type": "object",
+                "properties": {
+                    "zavod": {
+                        "type": "string"
+                    },
+                    "zavodNazev": {
+                        "type": "string"
+                    },
+                    "uznano": {
+                        "type": "boolean"
+                    },
+                    "uznanoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "uznal": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "snimekV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "smiUznat": {
+                        "type": "boolean"
+                    },
+                    "jdeUznat": {
+                        "type": "boolean"
+                    },
+                    "jdeUznatSeZkracenim": {
+                        "type": "boolean"
+                    },
+                    "podminky": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PodminkaUznaniDto"
+                        }
+                    },
+                    "lhuta": {
+                        "$ref": "#/components/schemas/LhutaUznaniDto"
+                    },
+                    "souhrn": {
+                        "$ref": "#/components/schemas/SouhrnUznaniDto"
+                    },
+                    "otisk": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RevizeRozjizdkyDto"
+                        }
+                    },
+                    "predvyplnenyDuvod": {
+                        "type": "string"
+                    },
+                    "historie": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ZaznamUznaniDto"
+                        }
+                    },
+                    "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "duvodVzetiZpet": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "opravuje": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                }
+            },
+            "UznaniVerejneDto": {
+                "required": [
+                    "uznano",
+                    "uznanoV",
+                    "uznal",
+                    "vzatoZpetV",
+                    "duvodVzetiZpet",
+                    "opravuje",
+                    "platiUznaneZ",
+                    "zeSnimku"
+                ],
+                "type": "object",
+                "properties": {
+                    "uznano": {
+                        "type": "boolean"
+                    },
+                    "uznanoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "uznal": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "duvodVzetiZpet": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "opravuje": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "platiUznaneZ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "zeSnimku": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "UznaniVstup": {
+                "required": [
+                    "otisk"
+                ],
+                "type": "object",
+                "properties": {
+                    "otisk": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RevizeRozjizdkyDto"
+                        }
+                    },
+                    "duvodZkraceni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -15700,6 +16258,20 @@
                     }
                 }
             },
+            "VzetiUznaniVstup": {
+                "required": [
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "ZalozTrasuVstup": {
                 "required": [
                     "lokalniId",
@@ -16379,6 +16951,17 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "poradatelUznava": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "vysledkyUznanoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -16464,6 +17047,12 @@
                         ]
                     },
                     "poradatelZapisujeVysledky": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
+                    },
+                    "poradatelUznava": {
                         "type": [
                             "null",
                             "boolean"
@@ -16760,6 +17349,16 @@
                             },
                             {
                                 "$ref": "#/components/schemas/KonecDneVerejnyDto"
+                            }
+                        ]
+                    },
+                    "uznani": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/UznaniVerejneDto"
                             }
                         ]
                     }
@@ -17080,6 +17679,36 @@
                         "items": {
                             "$ref": "#/components/schemas/LodZaznamu"
                         }
+                    }
+                }
+            },
+            "ZaznamUznaniDto": {
+                "required": [
+                    "udalost",
+                    "kdy",
+                    "kdo",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "udalost": {
+                        "$ref": "#/components/schemas/UdalostUznani"
+                    },
+                    "kdy": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "kdo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

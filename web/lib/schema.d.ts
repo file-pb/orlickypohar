@@ -4357,6 +4357,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/vysledky/{zavod}/uznani": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše stav uznání regaty: podmínky, lhůtu, souhrn a historii
+         * @description Kdo smí na výsledky ročníku. `podminky` jsou všechny najednou, splněné i nesplněné, každá případně s číslem rozjížďky. `otisk` se při uznání posílá zpátky beze změny.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Uzná výsledky regaty
+         * @description Rozhodčí ročníku nebo správce; pořadatel regaty jen se zapnutým `poradatelUznava`. V jedné transakci zamkne rozjížďky (Schvaleno, i z revize), pustí je ven, uloží snímek pro pořadí poháru a historii a zařadí jeden push. `otisk` jsou revize ze souhrnu: když se kterákoliv rozjížďka mezitím změnila, vrací 409 s větou která. Nesplněné podmínky vrací 400 se seznamem `podminky`. `duvodZkraceni` zkrátí běžící protestní lhůtu na teď v témž požadavku.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UznaniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/uznani/zpet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vezme uznání výsledků regaty zpět
+         * @description Tatáž práva jako uznání, povinný `duvod`. Pořadí poháru dál počítá z naposled uznaného snímku; rozjížďky zůstávají zapsané a oprava jde přes vrácení k revizi.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VzetiUznaniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/vysledky/{zavod}/konec-dne": {
         parameters: {
             query?: never;
@@ -8522,6 +8640,7 @@ export interface components {
             oknoDo: null | string;
             stav: components["schemas"]["StavZavodu"];
             veta: string;
+            zamcene?: null | number[];
         };
         KonecDneVerejnyDto: {
             /** Format: date-time */
@@ -8549,6 +8668,18 @@ export interface components {
             /** @default false */
             pustit: boolean;
             okolnosti?: null | components["schemas"]["OkolnostiVstup"];
+        };
+        LhutaUznaniDto: {
+            /** Format: date-time */
+            zaklad: null | string;
+            /** Format: date-time */
+            do: null | string;
+            uplynula: boolean;
+            zkracena: boolean;
+            fixovana: boolean;
+            zkraceniNeplati: null | string;
+            duvodZkraceni: null | string;
+            zkratil: null | string;
         };
         LodDetailSpravaDto: {
             lod: components["schemas"]["LodSpravaDto"];
@@ -8901,6 +9032,16 @@ export interface components {
          * @enum {unknown}
          */
         PlatformaZarizeni: "Android" | "Ios";
+        PodminkaUznaniDto: {
+            kod: string;
+            splnena: boolean;
+            veta: string;
+            detail?: null | string;
+            /** Format: int32 */
+            rozjizdka?: null | number;
+            /** @default false */
+            zkratitJde: boolean;
+        };
         PohledPosadky: {
             vidi: boolean;
             /** Format: date-time */
@@ -9308,6 +9449,12 @@ export interface components {
             /** Format: int32 */
             zmenaHladinyCm: null | number;
         };
+        RevizeRozjizdkyDto: {
+            /** Format: int32 */
+            cislo: number;
+            /** Format: int32 */
+            revize: number;
+        };
         /** @enum {unknown} */
         Role: "Ctenar" | "Editor" | "Rozhodci" | "Spravce" | "Organizator";
         /** @enum {unknown} */
@@ -9364,6 +9511,22 @@ export interface components {
             duvodZkraceniLhuty?: null | string;
             /** @default false */
             smiZkratitLhutu: boolean;
+        };
+        RozjizdkaVSouhrnuDto: {
+            /** Format: int32 */
+            cislo: number;
+            stav: components["schemas"]["StavRozjizdky"];
+            stavVysledku: components["schemas"]["StavVysledku"];
+            doSerie: boolean;
+            zrusena: boolean;
+            duvodZruseni: null | string;
+            /** Format: date-time */
+            predbezneVyvesenoV: null | string;
+            zmenenoPoVyveseni: boolean;
+            duvodRevize: null | string;
+            opravuje: boolean;
+            /** Format: int32 */
+            pocetVysledku: number;
         };
         RozjizdkaVstup: {
             /** Format: int32 */
@@ -9509,6 +9672,18 @@ export interface components {
         SnimekZPapiruVstup: {
             radky: components["schemas"]["ZapisRadekVstup"][];
             neprecteno: null | string[];
+        };
+        SouhrnUznaniDto: {
+            /** Format: int32 */
+            pocitanych: number;
+            /** Format: int32 */
+            zrusenych: number;
+            /** Format: int32 */
+            lodi: number;
+            /** Format: int32 */
+            kategorii: number;
+            rozjizdky: components["schemas"]["RozjizdkaVSouhrnuDto"][];
+            konecDneDal: null | string;
         };
         /** @enum {unknown} */
         SpusteniAppky: "vestavena" | "stazena" | "nouzova" | null;
@@ -9700,6 +9875,8 @@ export interface components {
             /** Format: date-time */
             naposledyPrihlasenV: null | string;
         };
+        /** @enum {unknown} */
+        UdalostUznani: "Uznano" | "VzatoZpet" | "DeaktivaceLodi" | "Import" | "Zavedeni";
         UdeleniVstup: {
             email: string;
             role: components["schemas"]["Role"];
@@ -9758,6 +9935,46 @@ export interface components {
         UrceniKapitanaVstup: {
             /** Format: uuid */
             uzivatelId: string;
+        };
+        UznaniRegatyDto: {
+            zavod: string;
+            zavodNazev: string;
+            uznano: boolean;
+            /** Format: date-time */
+            uznanoV: null | string;
+            uznal: null | string;
+            /** Format: date-time */
+            snimekV: null | string;
+            smiUznat: boolean;
+            jdeUznat: boolean;
+            jdeUznatSeZkracenim: boolean;
+            podminky: components["schemas"]["PodminkaUznaniDto"][];
+            lhuta: components["schemas"]["LhutaUznaniDto"];
+            souhrn: components["schemas"]["SouhrnUznaniDto"];
+            otisk: components["schemas"]["RevizeRozjizdkyDto"][];
+            predvyplnenyDuvod: string;
+            historie: components["schemas"]["ZaznamUznaniDto"][];
+            /** Format: date-time */
+            vzatoZpetV: null | string;
+            duvodVzetiZpet: null | string;
+            opravuje: number[];
+        };
+        UznaniVerejneDto: {
+            uznano: boolean;
+            /** Format: date-time */
+            uznanoV: null | string;
+            uznal: null | string;
+            /** Format: date-time */
+            vzatoZpetV: null | string;
+            duvodVzetiZpet: null | string;
+            opravuje: number[];
+            /** Format: date-time */
+            platiUznaneZ: null | string;
+            zeSnimku: boolean;
+        };
+        UznaniVstup: {
+            otisk: components["schemas"]["RevizeRozjizdkyDto"][];
+            duvodZkraceni?: null | string;
         };
         VazbaSpravaDto: {
             /** Format: int32 */
@@ -9948,6 +10165,9 @@ export interface components {
         };
         VysledkySerieVstup: {
             verejne: boolean;
+        };
+        VzetiUznaniVstup: {
+            duvod: null | string;
         };
         ZalozTrasuVstup: {
             lokalniId: string;
@@ -10151,6 +10371,10 @@ export interface components {
             /** Format: time */
             napovedaPoslednihoStartu?: null | string;
             procNejdeZpet?: null | string;
+            /** @default false */
+            poradatelUznava: boolean;
+            /** Format: date-time */
+            vysledkyUznanoV?: null | string;
         };
         ZastavkaVolbaDto: {
             slug: string;
@@ -10174,6 +10398,7 @@ export interface components {
             posunDoSerie?: null | number;
             procesniDej?: null | boolean;
             poradatelZapisujeVysledky?: null | boolean;
+            poradatelUznava?: null | boolean;
             /** Format: date */
             uzaverkaPrihlasek?: null | string;
             mistoKonani?: null | string;
@@ -10253,6 +10478,7 @@ export interface components {
              */
             delkaProceduryMin: number;
             konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
+            uznani?: null | components["schemas"]["UznaniVerejneDto"];
         };
         ZavodnikDto: {
             serie: string;
@@ -10338,6 +10564,13 @@ export interface components {
             /** Format: date-time */
             do: null | string;
             lode: components["schemas"]["LodZaznamu"][];
+        };
+        ZaznamUznaniDto: {
+            udalost: components["schemas"]["UdalostUznani"];
+            /** Format: date-time */
+            kdy: string;
+            kdo: null | string;
+            duvod: null | string;
         };
         /**
          * @default Telefon
