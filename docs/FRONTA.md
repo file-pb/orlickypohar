@@ -54,22 +54,14 @@ z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 > konání se ve vypsání pořád tiskne jako *neuvedené* (ověřeno na produkci
 > 22. 11.). Vyplnění těch sedmi kolonek ty tři body zaplní.
 
-## B) Čeká na Miloše — zpráva je napsaná, zbývá ji poslat
+## B) Čeká na Miloše — nic
 
-Text k odeslání stojí v [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md).
-
-Z osmi otázek zbyla **jedna** (vyloučení): pět jich 21. 11. odpadlo, protože dvě věci
-aplikace už umí (revize trati v editoru bójí, vyloučení obojím způsobem)
-a tři rozhodl Filip (uzavření dne, protestní lhůta, vypsání po regatách).
-Šestou rozhodl Filip 4. 12.: **přehled o lodích za jízdy patří na web
-a tabuli**, informativně a bez nároku na přesnost. Rozhodčí na vodě
-startuje a cíl odklepává podle toho, co vidí; poloha lodí v appce je
-jen *nice to have* a mapa pro telefon se nestaví. Sedmou taky: **uznání
-výsledků je jeden úkon za celou regatu** — stavba je ve skupině A.
-
-| Otázka | Co na ní visí |
-| --- | --- |
-| **Zůstávají vyloučené lodi odjeté rozjížďky v bodování?** Dnes zůstávají a loď se dál počítá mezi přihlášené | K4, a mez z pravidla 76.1(a), kterou aplikace nehlídá |
+Všech osm otázek oponentury rozhodčího je zodpovězených (poslední tři
+Filip 4. 12. 2026): přehled o lodích za jízdy patří na web a tabuli,
+uznání výsledků je jeden úkon za celou regatu (stavba ve skupině A)
+a vyloučená loď si odjeté rozjížďky v bodování nechá — tak, jak to
+aplikace dělá. V [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md) zůstala jen
+informační zpráva; poslat ji je na Filipovi.
 
 ## C) Čeká na rozhodnutí Filipa
 

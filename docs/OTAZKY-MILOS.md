@@ -1,6 +1,6 @@
-# Zpráva pro Miloše: jedna otázka (22. 11. 2026, upraveno 4. 12.)
+# Zpráva pro Miloše: bez otázek, jen co se rozhodlo (22. 11. 2026, upraveno 4. 12.)
 
-Z osmi otázek oponentury rozhodčího zbyla jedna. Pět odpadlo: dvě věci
+Z osmi otázek oponentury rozhodčího nezbyla žádná. Pět odpadlo: dvě věci
 aplikace už umí (revize trati v editoru bójí, vyloučení obojím způsobem)
 a tři rozhodl Filip (uzavření dne, protestní lhůta, vypsání po regatách).
 Šestou, **kde má být přehled o lodích za jízdy**, rozhodl Filip 4. 12.:
@@ -13,20 +13,16 @@ regatu, až je odjeto a protesty vyřízené. Praxe: odjedou se dvě tři
 rozjížďky, lodě jdou do přístavu, protesty se řeší v klubovně, a pak
 přijde uzavření výsledků a oficiální vyhlášení. Uznávat mezi rozjížďkami
 nedává smysl.
+Osmou, **vyloučení uprostřed regaty**, potvrdil Filip týž den (a byla už
+jednou zodpovězená): odjeté rozjížďky zůstávají v bodování, body se
+neodebírají a loď se dál počítá mezi přihlášené. Aplikace to tak dělá.
 
-Text níž je k odeslání, jak je. Poslední čtyři informační odrážky přibyly po
-Filipových rozhodnutích z 21. a 22. 11. a 4. 12.; kdyby se zdály zbytečné,
-dají se vyškrtnout bez zásahu do otázek.
+Otázka tedy nezbyla žádná. Text níž je jen informace o tom, co se
+rozhodlo; poslat ho Milošovi je na Filipovi, nic na odpovědi nečeká.
 
 ```text
-Miloši, jedna otázka. Odpověz klidně nahrávkami, jak jsi zvyklý.
-
-VYLOUČENÍ. Obojí aplikace umí: vyloučit loď z celého závodu (rozhoduješ
-ty, s napsaným důvodem) i dát jí DSQ v jedné rozjížďce. Když někoho
-vyloučíš uprostřed regaty, mají mu rozjížďky, které už odjel, zůstat
-v bodování? Dnes zůstávají a loď se dál počítá mezi přihlášené.
-
-A šest věcí jako informace, ne jako otázky — rozhodly se u nás:
+Miloši, pár věcí, které se u nás rozhodly — jen pro informaci, nic se
+neptám:
 
 - Čísla průkazu VMP a technického průkazu se do přihlášky sbírat nebudou.
   Závodník při přihlášení potvrzuje, že je má a že je to jeho odpovědnost;
@@ -46,4 +42,6 @@ A šest věcí jako informace, ne jako otázky — rozhodly se u nás:
   na vodě startuješ a cíl odklepáváš podle toho, co vidíš.
 - Výsledky se budou uznávat jedním úkonem za celou regatu, až je odjeto
   a protesty v klubovně vyřízené — ne po každé rozjížďce.
+- Loď vyloučená uprostřed regaty si odjeté rozjížďky v bodování nechá
+  a dál se počítá mezi přihlášené.
 ```
