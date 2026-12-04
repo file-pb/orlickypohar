@@ -244,8 +244,9 @@ dvojice „průběžné / uznané" pod podmínkou výše.
    párkrát stalo.
 4. **Procesní děj nese totéž označení „předběžné"** jako hotové
    rozjížďky. Veřejně platí dva stavy.
-5. **Uznat půjde z webu i z appky.** Maketa
-   (`navrh/Uznani.html`) je webová správa, appka dostane stejný blok.
+5. **Uznává se na webu.** Maketa (`navrh/Uznani.html`) je webová správa:
+   v klubovně se všechno sejde na webu a rozhodčí tam výsledky uzná.
+   Uznání v appce je *nice to have* a nestaví se.
 
 ## Co se při stavbě zapomene první
 
