@@ -73,14 +73,12 @@ připisují tam.
 - **Kdo appku nemá, se o přeloženém termínu nedozví** (zbytek K5). Zpráva
   odchází odběrem ročníku, tedy jen do telefonů. Druhý kanál je rozhodnutí
   (mail? SMS? vůbec?), ne práce.
-- **Licence** — **Play je zaplacená** (Filip, 22. 11.), Apple 99 USD ročně
-  dodělá. Co z toho přesto zbývá a v repozitáři to vidět je: `app/eas.json`
-  má `submit.production` prázdné, takže vydání na Play není čím odeslat
-  (chybí účet služby a kanál), a veřejný záznam appka nemá — Play na
-  `cz.klihovka.orlickypohar` vrací 404 (ověřeno 22. 11.; uzavřený test by
-  se taky nezobrazil, tak to tvrdí jen tolik, že publikovaná není).
-  Podklady pro záznam hotové jsou (`app/listing`: ikona 512, feature
-  1024×500, odpovědi na dotazníky).
+- **Licence** — **Play je zaplacená** (Filip, 22. 11.) a vydání do Play
+  jede: `app/eas.json` posílá na stopu `internal` a úloha `balicek-do-play`
+  je v CI zelená (Miloš appku má z interního testu). Zbývá **veřejný
+  záznam** — Play na `cz.klihovka.orlickypohar` vrací 404 (ověřeno 4. 12.)
+  — a **Apple** 99 USD ročně, bez kterého appka na iPhone mimo kabel
+  nedojde. Podklady pro záznam jsou hotové (`app/listing`).
 - **Publikovat zbylé zastávky 2027 a plachetní směrnici.** Ověřeno na produkci
   22. 11.: ročník má devět zastávek a vypsaná je **jedna** — *Jarní vítr*,
   která jako jediná nese i směrnici. Ostatních osm stojí ve stavu *Plánovaný*.
