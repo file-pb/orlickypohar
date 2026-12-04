@@ -37,6 +37,7 @@ import {
   presnejsiCas,
   radky,
   radkyPriUkonceni,
+  revizePoKonfliktu,
   rozdel,
   skupiny,
   ulozRozepsany,
@@ -87,15 +88,6 @@ const NAVRHY_MS = 10_000;
 
 /** Jak často se překresluje stáří návrhů. */
 const STARI_MS = 5000;
-
-/**
- * Kolikrát po sobě se smí sada uložit přes konflikt.
- *
- * Konflikt znamená, že zápis mezitím změnil někdo jiný. Jednou dvakrát
- * je to souběh a vyhraje ten, kdo je u vody; když se to opakuje, zapisují
- * dva najednou a přepisovat by znamenalo mazat cizí opravy donekonečna.
- */
-const KONFLIKTU_NEJVIC = 3;
 
 type Ukladani = 'ulozeno' | 'ukladam' | 'ceka' | 'konflikt';
 
@@ -213,10 +205,12 @@ function Zapisovani({
 
   // Rozepsaný zápis z téhle rozjížďky přebíjí to, co má server: jsou to
   // klepnutí, která se ještě nestihla odeslat.
-  const [mista, setMista] = useState<Misto[]>(
-    () => nactiRozepsany(serie, zavod, zapis.cislo)?.mista ?? zeZapisu(lode),
-  );
-  const [revize, setRevize] = useState(zapis.revize);
+  // Rozepsaná klepnutí jdou na server s revizí, ze které vyšla, ne
+  // s dnešní: jinak by tiše přepsala, co mezitím uložil někdo jiný.
+  // Nesedí-li, server vrátí konflikt a rozhodne `revizePoKonfliktu`.
+  const [rozepsany] = useState(() => nactiRozepsany(serie, zavod, zapis.cislo));
+  const [mista, setMista] = useState<Misto[]>(() => rozepsany?.mista ?? zeZapisu(lode));
+  const [revize, setRevize] = useState(rozepsany?.revize ?? zapis.revize);
   const [stav, setStav] = useState<Ukladani>('ulozeno');
   const [vybrane, setVybrane] = useState<Misto | null>(null);
   const [ukoncuje, setUkoncuje] = useState(false);
@@ -272,9 +266,9 @@ function Zapisovani({
   const zmen = useCallback(
     (dalsi: Misto[]) => {
       setMista(dalsi);
-      ulozRozepsany({ serie, zavod, cislo: zapis.cislo, mista: dalsi });
+      ulozRozepsany({ serie, zavod, cislo: zapis.cislo, mista: dalsi, revize });
     },
-    [serie, zavod, zapis.cislo],
+    [serie, zavod, zapis.cislo, revize],
   );
 
   // Ukládání: po klepnutí se chvíli počká, ať se série klepnutí pošle
@@ -306,19 +300,20 @@ function Zapisovani({
       } catch (e) {
         if (!zivy) return;
         // <b>Konflikt: zapisoval ještě někdo jiný.</b> Server k němu
-        // přiloží současný zápis, takže se z něj vezme nová revize a
-        // sada se pošle znovu — u vody stojí rozhodčí, který právě
-        // viděl, kdo projel. Když se to opakuje, zapisují dva najednou
-        // a přepisovat dál by mazalo cizí opravy.
+        // přiloží současný zápis. Dokud se jede, vezme se z něj nová
+        // revize a sada se pošle znovu — u vody stojí rozhodčí, který
+        // právě viděl, kdo projel. Po dojetí se cílovka zastaví: cizí
+        // změnu tehdy dělá ten, kdo opravuje (`revizePoKonfliktu`).
         if (e instanceof OdmitnutoServerem && e.stav === 409) {
-          const telo = e.telo as { zapis?: { revize?: number } } | null;
+          const telo = e.telo as { zapis?: Parameters<typeof revizePoKonfliktu>[0] } | null;
           konfliktu.current += 1;
-          if (konfliktu.current >= KONFLIKTU_NEJVIC || typeof telo?.zapis?.revize !== 'number') {
+          const dalsi = revizePoKonfliktu(telo?.zapis, konfliktu.current);
+          if (dalsi === null) {
             stoji.current = true;
             setStav('konflikt');
             return;
           }
-          setRevize(telo.zapis.revize);
+          setRevize(dalsi);
           return;
         }
         // Sada, kterou server odmítl kvůli datům, se opakováním
@@ -659,7 +654,7 @@ function StavUkladani({ stav, t }: { stav: Ukladani; t: Barvy }) {
     return <Text style={[s.stav, { color: t.tlumeny }]}>ukládám…</Text>;
   if (stav === 'ceka')
     return <Text style={[s.stav, { color: t.vystraha }]}>zatím neodesláno</Text>;
-  return <Text style={[s.stav, { color: t.stavZruseny }]}>zapisuje ještě někdo — otevři web</Text>;
+  return <Text style={[s.stav, { color: t.stavZruseny }]}>zapsal i někdo jiný · tvůj je v telefonu</Text>;
 }
 
 /** Oprava jednoho místa: smazat, nebo prohodit s tím před ním. */

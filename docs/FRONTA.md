@@ -31,11 +31,6 @@ položka ve skupině E je právě to ověření.
   běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
   děj „předběžné"); zapsané v závěru. **Před stavbou zbývá maketa** bloku
   „Uznání" a stavového pruhu ve čtyřech stavech.
-- **Cílovka po 409 přepíše cizí opravu** (`app/…/cil.tsx:313-321`,
-  našlo konzilium 4. 12.). Na „revize nesedí" převezme revizi ze serveru
-  a pošle svou sadu znovu, takže pozdní telefon pomocníka přepíše DSQ
-  zapsané v klubovně. U rozjížďky `Dokoncena` má ukázat konflikt.
-  Předpoklad stavby uznání.
 - **Rozhodčí bez role pořadatele nedokončí opravu po revizi** (konzilium
   4. 12., ověřeno čtyřmi obory): `KRevizi → Navrzeno` smí jen pořadatel
   (`Workflow.cs:111-113`, `:193-197`). U regaty, kde Miloš nemá obě role,
@@ -203,6 +198,13 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **4. 12. 2026 — cílovka v appce už nepřepíše cizí opravu.** Po 409
+  posílá sadu znovu jen u rozjížďky, která se jede; po dojetí, zastavené
+  časomíře nebo vrácení k revizi se zastaví a sadu si nechá
+  (`lib/cil.ts`, `revizePoKonfliktu`). Rozepsaný zápis si pamatuje revizi,
+  ze které vyšel, takže po znovuotevření appky už nejde na server s novou.
+  Našlo konzilium nad uznáním výsledků, předpoklad jeho stavby.
 
 - **4. 12. 2026 — pořadí dlaždic stavitele podle četnosti.** Filip:
   *„většina rozjížděk je start, cíl, dvě bójky plavební dráhy, otočná
