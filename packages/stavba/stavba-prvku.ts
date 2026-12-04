@@ -253,11 +253,13 @@ export const TYPY: TypStavby[] = [
  * <para>
  * <b>Pořadí je hitparáda podle použití</b> (Filip, 18. 11. 2026), ne
  * abeceda a ne pořadí v kódu: první dlaždice je pod palcem nejlevnější.
- * Čísla o tom, co se na Orlíku staví, ale nikde nejsou — tohle je odhad
- * z domény (otočných je na trati několik, start a cíl po jednom, otočná
- * zóna je výjimka) a od 1-ergonomie víme jen to, že <b>odskok je nejřidší
- * prvek na trati</b>. Až budou postavené tratě, přepsat se to má podle
- * nich.
+ * <b>Četnost dodal Filip 4. 12. 2026:</b> *„většina rozjížděk je start,
+ * cíl, dvě bójky plavební dráhy, otočná bóje"* — plavební dráha jsou dvě
+ * průjezdní, třetí je otočná. *„A pak už jsou jednotky případů"*: otočka
+ * pod dráty (otočná zóna) a průjezdy branou. Odskok nezmínil vůbec, a od
+ * 1-ergonomie víme, že je nejřidší prvek na trati — proto na konci.
+ * Levobok a pravobok téhož stojí v mřížce vedle sebe, v jednom řádku.
+ * Až budou postavené tratě, přepsat se to má podle nich.
  * </para>
  *
  * <para>
@@ -282,18 +284,18 @@ export const NABIDKA: {
   typ: TypStavby["id"];
   volba: string;
 }[] = [
-  { jmeno: "Otočná — po levoboku", detail: "jedna bóje, točí se", typ: "Jedna", volba: "Otočná — ponechat po levoboku" },
-  { jmeno: "Otočná — po pravoboku", detail: "jedna bóje, točí se", typ: "Jedna", volba: "Otočná — ponechat po pravoboku" },
   { jmeno: "Start — pevná linie", detail: "mezi dvěma body", typ: "Start", volba: "Pevná linie" },
   { jmeno: "Cíl", detail: "mezi dvěma body", typ: "Cil", volba: "Proplout cílem" },
-  { jmeno: "Brána", detail: "projede se a jede dál", typ: "Dve", volba: "Projet mezi nimi" },
   { jmeno: "Průjezdní — levobokem", detail: "jen se míjí", typ: "Jedna", volba: "Nechat po levoboku" },
   { jmeno: "Průjezdní — pravobokem", detail: "jen se míjí", typ: "Jedna", volba: "Nechat po pravoboku" },
+  { jmeno: "Otočná — po levoboku", detail: "jedna bóje, točí se", typ: "Jedna", volba: "Otočná — ponechat po levoboku" },
+  { jmeno: "Otočná — po pravoboku", detail: "jedna bóje, točí se", typ: "Jedna", volba: "Otočná — ponechat po pravoboku" },
+  { jmeno: "Otočná zóna", detail: "dráty nad vodou", typ: "Dve", volba: "Otočit se za linií" },
+  { jmeno: "Brána", detail: "projede se a jede dál", typ: "Dve", volba: "Projet mezi nimi" },
   { jmeno: "Otočná brána", detail: "stranu volí loď", typ: "Dve", volba: "Projet a otočit se" },
   { jmeno: "Start — otevírající se", detail: "brána se otevírá", typ: "Start", volba: "Otevírající se brána" },
   { jmeno: "Odskok — po levoboku", detail: "s odskokovou za ní", typ: "Odskok", volba: "Ponechat po levoboku" },
   { jmeno: "Odskok — po pravoboku", detail: "s odskokovou za ní", typ: "Odskok", volba: "Ponechat po pravoboku" },
-  { jmeno: "Otočná zóna", detail: "dráty nad vodou", typ: "Dve", volba: "Otočit se za linií" },
 ];
 
 /** Jedna dlaždice nabídky i s tím, co se po klepnutí nastaví. */
