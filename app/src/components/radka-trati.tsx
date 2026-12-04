@@ -1,6 +1,8 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SiluetaZnacky } from '@/components/znak-boje';
+import Svg, { Line, Polygon } from 'react-native-svg';
+
+import { SiluetaZnacky, ZnakBoje } from '@/components/znak-boje';
 import type { Barvy } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { barvaNaVyplni } from '@/lib/kontrast';
@@ -105,19 +107,8 @@ export function RadkaTrati({
       style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={s.zlabek}>
         {druha ? (
-          <View style={s.dvojice}>
-            {[{ barva, tvar, znaceni }, druha].map((z, i) => (
-              <View key={i} style={s.mala}>
-                <SiluetaZnacky
-                  barva={z.barva}
-                  tvar={z.tvar}
-                  znaceni={z.znaceni}
-                  vychoziVypln={t.tlumeny}
-                  lem={barvaNaVyplni(t, t.papir, t.tlumeny)}
-                />
-              </View>
-            ))}
-          </View>
+          // Uzel na ose; samotná branka je větší a stojí v kartě.
+          <View style={[s.uzel, { backgroundColor: t.tlumeny }]} />
         ) : (
           <SiluetaZnacky
             barva={barva}
@@ -134,6 +125,16 @@ export function RadkaTrati({
       </View>
 
       <View style={s.karta}>
+        {druha ? (
+          <Branka
+            a={{ barva, tvar, znaceni }}
+            b={druha}
+            vypln={t.tlumeny}
+            lem={barvaNaVyplni(t, t.papir, t.tlumeny)}
+            cara={t.tlumeny}
+            sipka={t.voda}
+          />
+        ) : null}
         <View style={s.stred}>
           <Text style={s.jmeno} numberOfLines={1}>
             {jmeno}
@@ -195,6 +196,39 @@ export function RadkaTrati({
 }
 
 /**
+ * <b>Průjezdní branka v řádce</b> (Filip, 4. 12. 2026: *„inteligentnější
+ * než dvě kuličky vedle sebe … aby to ukázalo průjezdní branku"*). Oba
+ * konce se kreslí svými značkami — bóje plavební dráhy, naše bóje, bod na
+ * břehu se tak liší —, od sebe, s čárkovanou linií mezi nimi a šipkou
+ * průjezdu, jako náhled prvku na dlaždici.
+ */
+function Branka({
+  a,
+  b,
+  vypln,
+  lem,
+  cara,
+  sipka,
+}: {
+  a: { barva?: BarvaBoje; tvar?: TvarBoje; znaceni?: DruhZnaceni };
+  b: { barva?: BarvaBoje; tvar?: TvarBoje; znaceni?: DruhZnaceni };
+  vypln: string;
+  lem: string;
+  cara: string;
+  sipka: string;
+}) {
+  return (
+    <Svg width={64} height={44} viewBox="0 0 64 44" style={{ marginRight: 10 }} accessible={false}>
+      <Line x1={12} y1={24} x2={52} y2={24} stroke={cara} strokeWidth={1.5} strokeDasharray="3 3" />
+      <Line x1={32} y1={40} x2={32} y2={9} stroke={sipka} strokeWidth={2.5} strokeLinecap="round" />
+      <Polygon points="32,3 37,11 27,11" fill={sipka} />
+      <ZnakBoje x={10} y={24} r={8} barva={a.barva} tvar={a.tvar} znaceni={a.znaceni} vychoziVypln={vypln} lem={lem} />
+      <ZnakBoje x={54} y={24} r={8} barva={b.barva} tvar={b.tvar} znaceni={b.znaceni} vychoziVypln={vypln} lem={lem} />
+    </Svg>
+  );
+}
+
+/**
  * Osa pod siluetami: <b>souvislé vlákno 1,5 dp</b> v `tlumeny`
  * (rozhodnutí 4, jednomyslně).
  *
@@ -237,8 +271,7 @@ const styly = (t: Barvy) =>
       marginBottom: MEZERA,
     },
     zlabek: { width: ZLABEK, alignItems: 'center', justifyContent: 'center' },
-    dvojice: { flexDirection: 'row', alignItems: 'center' },
-    mala: { transform: [{ scale: 0.62 }], marginHorizontal: -8 },
+    uzel: { width: 10, height: 10, borderRadius: 5 },
     fotka: { width: 48, height: 48, borderRadius: 8, backgroundColor: t.zvyrazneni },
     karta: {
       flex: 1,

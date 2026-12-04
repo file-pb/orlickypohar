@@ -30,7 +30,7 @@ function mista(typ: TypStavby): { x: number; y: number; r: number }[] {
   if (typ.id === "Odskok")
     return [
       { x: 150, y: 96, r: 12 },
-      { x: 196, y: 118, r: 9 },
+      { x: 196, y: 118, r: 7 },
     ];
   return [
     { x: 96, y: 100, r: 12 },
