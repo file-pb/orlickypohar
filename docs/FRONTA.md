@@ -24,50 +24,6 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-- **Uznání výsledků za celou regatu** (Filip, 4. 12. 2026). **Konzilium
-  je hotové** (sedm oborů, tři kola, hlasování 7 : 0), závěr je
-  v [`konzilium/uznani-vysledku/ZAVER.md`](konzilium/uznani-vysledku/ZAVER.md).
-  Filip na otázky ze závěru odpověděl týž den (lhůta 60.3(b), zkrácení
-  běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
-  děj „předběžné"); zapsané v závěru. Maketa bloku „Uznání" ve čtyřech
-  stavech je v `konzilium/uznani-vysledku/navrh/Uznani.html` (4. 12.);
-  **Uznává se na webu**, v klubovně (Filip, 4. 12.); uznání v appce je
-  *nice to have* a nestaví se. Filip maketu dočítá, pak dá pokyn ke stavbě.
-
-Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
-*Co z fronty vypadlo*. Starší čtyři položky
-z Filipových odpovědí jsou postavené a nasazené (22. 11.):
-
-| Co | Jak to dopadlo |
-| --- | --- |
-| **Zámek startovní listiny** | Visí na tom dřívějším ze dvou: vyhlášená rozprava (otevřené okno dne), nebo zapsaný čas startu. Dvacetiminutová mezera mezi klubovnou a zápisem času zmizela |
-| **Protestní lhůta drží podpis** | `Protesty.ProcNejdePodepsat` se zbývajícími minutami a koncem v čase Orlíku; web tlačítko během lhůty nenabízí. Rozjížďka bez dojezdu nečeká. **Zkrátit** ji jde na výslovný pokyn s povinným důvodem (rozbalovač u rozjížďky, `Protesty.ProcNejdeZkratit`); prodloužit ne, pod dojezd poslední lodi ne, uplynulou ne, a zkrácení zůstane napsané i po podpisu |
-| **Uzavření regaty** | Úkon existoval (Vypsaný → Odjetý); přibyl automat po dvou dnech od konce posledního závodního dne. Zavírá, nepodepisuje, a regatu, ve které se nic nejelo, nechá stát |
-| **Dráha a hodina posledního startu** | Dvě kolonky u regaty, s nápovědou z ročníku — medián hodiny, poslední použitá dráha. K tomu **místo konání**, které vypsání do 22. 11. mělo zadrátované jako „neuvedené" |
-
-> **Formulář je hotový** (22. 11., `62eb314b`): vypsání má vlastní sekci
-> u regaty (`/sprava/<ročník>/vypsani/<regata>`) se všemi sedmi kolonkami
-> a nápovědou z ročníku, karta kalendáře nese štítek *uzavřeno samo*.
-> Vzhled na produkci ověřený není — správa chce přihlášení. A má co dělat:
-> u *Jarního větru* jsou dnes J1.1(5), J1.1(6) i J1.3(4) prázdné a místo
-> konání se ve vypsání pořád tiskne jako *neuvedené* (ověřeno na produkci
-> 22. 11.). Vyplnění těch sedmi kolonek ty tři body zaplní.
-
-## B) Čeká na Miloše — nic
-
-Všech osm otázek oponentury rozhodčího je zodpovězených (poslední tři
-Filip 4. 12. 2026): přehled o lodích za jízdy patří na web a tabuli,
-uznání výsledků je jeden úkon za celou regatu (stavba ve skupině A)
-a vyloučená loď si odjeté rozjížďky v bodování nechá — tak, jak to
-aplikace dělá. V [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md) zůstala jen
-soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
-dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
-připisují tam.
-
-## C) Čeká na rozhodnutí Filipa — nic
-
-Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
-
 - **Přeložený termín pro lidi bez appky:** mail ano, ale *„není to zas tak
   úplně must"*; SMS se řešit nebudou. Pořadí kanálů: appka, pak mail.
   Stavba je ve skupině F.
@@ -195,6 +151,15 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **4. 12. 2026 — uznání výsledků za celou regatu** podle závěru
+  konzilia (`konzilium/uznani-vysledku/ZAVER.md`): blok Uznání ve správě
+  regaty, lhůta a její zkrácení v jednom toku, zámek koncem dne
+  rozhodčího, „Zapsat rozhodnutí protestu", uznaná regata zmrazená
+  a pohár ze snímku, veřejný pruh předběžné/uznané, přepínač „Výsledky
+  smí uznat i pořadatel". Importované odjeté regaty se uznají samy.
+  Spolu s tím trať na webu sladěná s appkou (seznam varianta A, blok
+  Přijetí trati).
 
 - **4. 12. 2026 — přijetí trati ve staviteli v appce** (Filip: rozhodčí
   na břehu otevře stavitele ve svém mobilu, přijme trať a jde rovnou ke
