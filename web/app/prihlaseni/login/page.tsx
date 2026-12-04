@@ -71,7 +71,7 @@ export default async function Prihlaseni({
         <button type="submit">Přihlásit se</button>
       </form>
       <p className="poznamka">
-        Zapomenuté heslo, přístupový klíč nebo druhé ověření:{" "}
+        Zapomenuté heslo, přístupový klíč nebo dvoufázové přihlášení:{" "}
         {/* Ve stejném okně, ne v novém: je to pokračování téhož přihlášení
             a návrat s kódem musí přijít sem, ne do druhé záložky. */}
         <a href={prihlaseniJinde(authRequest, predvyplneno || undefined)}>
