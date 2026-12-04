@@ -184,6 +184,10 @@ echo
 echo "== Fronta prvků trati =="
 TEST_DB=":memory:" "${NODE[@]}" ./fronta.test.ts
 
+echo
+echo "== Úkony stavitele proti odpovědi 204 =="
+TEST_DB=":memory:" "${NODE[@]}" ./prazdna-odpoved.test.ts
+
 # Předpisy průvodce proti pravidlům serveru. Odskok se kvůli rozchodu
 # nedal postavit a chyba se poznala až pátým klepnutím na vodě.
 echo

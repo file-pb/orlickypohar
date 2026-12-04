@@ -190,7 +190,14 @@ export async function posliZaSebe<T>(
     }
     throw new OdmitnutoServerem(odpoved.status, duvod, cesta, telo);
   }
-  return (await odpoved.json()) as T;
+  // <b>Úspěch bez těla je pořád úspěch.</b> Server potvrzuje změnu
+  // značení, sebrání i smazání prvku `204 No Content`. Čtení jako JSON
+  // na prázdném těle spadlo bez čísla stavu, fronta to vzala jako výpadek
+  // signálu a úkon s celým jeho druhem zůstal viset — barva se na server
+  // nedostala nikdy (Filip, 4. 12. 2026, `testy/prazdna-odpoved.test.ts`).
+  // Vrací se `{}`, ne `null`: `null` tu znamená „nikdo přihlášený".
+  const text = await odpoved.text();
+  return (text ? JSON.parse(text) : {}) as T;
 }
 
 /**

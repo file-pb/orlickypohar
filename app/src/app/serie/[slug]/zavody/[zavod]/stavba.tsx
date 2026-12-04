@@ -170,8 +170,13 @@ export default function StavbaTrati() {
     setZMapy(false);
   };
 
-  // Která značka má otevřený detail.
-  const [vybrana, setVybrana] = useState<ZnackaNaOse | null>(null);
+  // Která značka má otevřený detail. <b>Drží se jen jako klíč k bóji</b>:
+  // detail ukazuje vždycky tu ze seznamu, který se po každém úkonu načte
+  // znovu. Snímek z okamžiku klepnutí ukazoval po přebarvení starou barvu,
+  // i když ji server už měl novou (Filip, 4. 12. 2026). Kdyby bóje ze
+  // seznamu zmizela, zůstane poslední známý tvar, ať se detail nezavře
+  // uprostřed rozhodování.
+  const [otevrena, setVybrana] = useState<ZnackaNaOse | null>(null);
 
   // Kdo se dívá. Pomocník smí přesouvat, ale ne sebrat, přerovnat ani
   // mazat (rozhodnutí 10) — a to pravidlo patří k rolím, ne sem.
@@ -194,6 +199,9 @@ export default function StavbaTrati() {
   );
 
   const [prvky, setPrvky] = useState<PrvekSpravy[] | null>(null);
+  const vybrana = otevrena
+    ? (znackyZTrati(prvky ?? []).find((z) => z.boje.id === otevrena.boje.id) ?? otevrena)
+    : null;
   const [fronta, setFronta] = useState<CekajiciPrvek[]>([]);
   const [hlaska, setHlaska] = useState<string | null>(null);
   const [posila, setPosila] = useState(false);
