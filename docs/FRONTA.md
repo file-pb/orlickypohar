@@ -61,7 +61,9 @@ Filip 4. 12. 2026): přehled o lodích za jízdy patří na web a tabuli,
 uznání výsledků je jeden úkon za celou regatu (stavba ve skupině A)
 a vyloučená loď si odjeté rozjížďky v bodování nechá — tak, jak to
 aplikace dělá. V [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md) zůstala jen
-informační zpráva; poslat ji je na Filipovi.
+soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
+dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
+připisují tam.
 
 ## C) Čeká na rozhodnutí Filipa
 

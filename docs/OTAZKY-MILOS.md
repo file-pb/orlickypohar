@@ -17,8 +17,10 @@ Osmou, **vyloučení uprostřed regaty**, potvrdil Filip týž den (a byla už
 jednou zodpovězená): odjeté rozjížďky zůstávají v bodování, body se
 neodebírají a loď se dál počítá mezi přihlášené. Aplikace to tak dělá.
 
-Otázka tedy nezbyla žádná. Text níž je jen informace o tom, co se
-rozhodlo; poslat ho Milošovi je na Filipovi, nic na odpovědi nečeká.
+Otázka tedy nezbyla žádná. **Soupis níž se uchovává a Miloš ho dostane
+dodatečně k posouzení** (Filip, 4. 12. 2026) — rozhodlo se to bez něj,
+takže jeho slovo k tomu ještě přijde. Odesílá Filip; nová rozhodnutí
+za Miloše se připisují sem, ať soupis zůstane úplný.
 
 ```text
 Miloši, pár věcí, které se u nás rozhodly — jen pro informaci, nic se
