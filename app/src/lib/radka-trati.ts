@@ -367,3 +367,58 @@ export function radkySeznamu(znacky: ZnackaNaOse[]): RadkaSeznamu[] {
   }
   return ven;
 }
+
+/**
+ * Řádka seznamu po <b>věcech ve vodě</b> (varianta A, Filip, 4. 12. 2026):
+ * jedna řádka = jedna bóje, nebo jedna dvojice (start, cíl, brána, zóna).
+ * Prvky se stejnými konci — start a cíl na týchž bójích, otočná objížděná
+ * dvakrát — jsou jedna řádka s oběma čísly průjezdu, stejně jako popisek na
+ * mapce („1. start · 5. cíl"). Bóje je tak v seznamu jednou, jak chtělo
+ * rozhodnutí 3, a dvojice se nerozpadá na dva řádky.
+ */
+export type RadkaPrvku = {
+  klic: string;
+  /** Prvky té řádky v pořadí jetí. */
+  clenove: PrvekProRadku[];
+  /** Konce (jeden, nebo dva) tak, jak je má první prvek. */
+  konce: KonecProRadku[];
+};
+
+export function radkyPrvku(prvky: PrvekProRadku[]): RadkaPrvku[] {
+  const poradi: string[] = [];
+  const podleKlice = new Map<string, RadkaPrvku>();
+  for (const p of [...prvky].sort((x, y) => x.poradi - y.poradi)) {
+    const konce = p.b ? [p.a, p.b] : [p.a];
+    const klic = konce.map((k) => k.id).sort((x, y) => x - y).join('-');
+    let r = podleKlice.get(klic);
+    if (!r) {
+      r = { klic, clenove: [], konce };
+      podleKlice.set(klic, r);
+      poradi.push(klic);
+    }
+    r.clenove.push(p);
+  }
+  return poradi.map((k) => podleKlice.get(k)!);
+}
+
+/** Jméno prvku v řádce: u jedné bóje její jméno, u dvojice druh prvku. */
+const NAZVY_PRVKU: Record<string, string> = {
+  Brana: 'brána',
+  OtocnaBrana: 'otočná brána',
+  OtocnaZona: 'otočná zóna',
+  Odskok: 'odskok',
+  Start: 'start',
+  Cil: 'cíl',
+};
+
+/**
+ * Nadpis řádky: čísla průjezdu a jméno, jako na mapce. Když mají všechny
+ * průjezdy stejné jméno (otočná dvakrát), jméno se neopakuje: „2. · 4. bóje 1".
+ */
+export function nadpisRadky(r: RadkaPrvku): string {
+  const jmeno = (p: PrvekProRadku) => (p.b ? (NAZVY_PRVKU[p.typ] ?? p.typ) : p.a.nazev);
+  const jmena = r.clenove.map(jmeno);
+  if (jmena.every((j) => j === jmena[0]))
+    return `${r.clenove.map((p) => `${p.poradi}.`).join(' · ')} ${jmena[0]}`;
+  return r.clenove.map((p, i) => `${p.poradi}. ${jmena[i]}`).join(' · ');
+}

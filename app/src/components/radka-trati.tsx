@@ -2,11 +2,13 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Svg, { Line, Polygon } from 'react-native-svg';
 
-import { SiluetaZnacky, ZnakBoje } from '@/components/znak-boje';
+import { NahledPrvku } from '@/components/nahled-prvku';
+import { NAZVY_BAREV, NAZVY_ZNACENI, SiluetaZnacky, ZnakBoje } from '@/components/znak-boje';
 import type { Barvy } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { barvaNaVyplni } from '@/lib/kontrast';
-import type { StavRadky } from '@/lib/radka-trati';
+import { nadpisRadky, predpisPrvku, predpisRadky, type RadkaPrvku as RadkaPrvkuData, type StavRadky } from '@/lib/radka-trati';
+import { stopaProPrvek, typStavbyProPrvek } from '@/lib/stavba-prvku';
 import type { components } from '@/lib/schema';
 
 type S = components['schemas'];
@@ -195,6 +197,92 @@ export function RadkaTrati({
   );
 }
 
+/** Jak se konec jmenuje v podtitulku: značení, barva, jinak jméno bóje. */
+function popisKonce(k: { nazev: string; znaceni?: DruhZnaceni; barva?: BarvaBoje }): string {
+  const z = k.znaceni ? NAZVY_ZNACENI[k.znaceni] : '';
+  if (z) return z;
+  if (k.barva) return `${NAZVY_BAREV[k.barva]} bóje`;
+  return k.nazev;
+}
+
+/**
+ * <b>Řádka seznamu, varianta A</b> (Filip, 4. 12. 2026: *„ta A. To je
+ * výborný"*). Na ose je u každé řádky stejně velký čtvereček s piktogramem
+ * průjezdu — týž obrazový jazyk jako dlaždice „Co stavíš", takže co si
+ * stavitel vybral, to v seznamu pozná. Skutečné značky (tvar a barva:
+ * dráha, naše bóje, břeh) jsou malé vpravo v kartě a vedle nich náhled
+ * fotky, když ji někdo z vody pořídil. Klepnutí na náhled ukáže fotku,
+ * jinam na řádku detail.
+ */
+export function RadkaPrvku({
+  radka,
+  fotka,
+  naFotku,
+  onPress,
+  chybiDruhyKonec,
+}: {
+  radka: RadkaPrvkuData;
+  fotka?: string | null;
+  naFotku?: () => void;
+  onPress: () => void;
+  chybiDruhyKonec?: boolean;
+}) {
+  const t = useTheme();
+  const s = styly(t);
+  const prvni = radka.clenove[0];
+  const stopa = stopaProPrvek(prvni.typ as never, (prvni.strana ?? null) as never);
+  const typ = typStavbyProPrvek(prvni.typ as never);
+  const nadpis = nadpisRadky(radka);
+  const podtitul =
+    radka.konce.length === 2
+      ? radka.konce.map(popisKonce).join(' · ')
+      : (predpisRadky(radka.clenove.map((p) => predpisPrvku(p.typ, p.strana))) ?? '');
+  const lem = barvaNaVyplni(t, t.papir, t.tlumeny);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessible={!fotka}
+      accessibilityRole="button"
+      accessibilityLabel={`${nadpis}, ${podtitul}`}
+      style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>
+      <View style={s.zlabek}>
+        <View style={[s.piktogram, { backgroundColor: t.papir, borderColor: t.linka }]}>
+          {stopa ? <NahledPrvku typ={typ} stopa={stopa} vyska={26} /> : null}
+        </View>
+      </View>
+
+      <View style={s.karta}>
+        <View style={s.stred}>
+          <Text style={s.jmeno} numberOfLines={1}>
+            {nadpis}
+          </Text>
+          <Text style={s.predpis} numberOfLines={2}>
+            {podtitul}
+          </Text>
+        </View>
+        {chybiDruhyKonec ? <Text style={[s.stav, { marginRight: 8 }]}>chybí druhý konec</Text> : null}
+        <View style={s.znacky}>
+          {radka.konce.map((k) => (
+            <View key={k.id} style={s.malaZnacka}>
+              <SiluetaZnacky barva={k.barva} tvar={k.tvar} znaceni={k.znaceni} vychoziVypln={t.tlumeny} lem={lem} />
+            </View>
+          ))}
+        </View>
+        {fotka ? (
+          <Pressable
+            onPress={naFotku}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Fotka: ${nadpis}`}
+            style={({ pressed }) => ({ minHeight: 48, minWidth: 48, marginLeft: 6, opacity: pressed ? 0.6 : 1 })}>
+            <Image source={{ uri: fotka }} style={s.fotka} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
 /**
  * <b>Průjezdní branka v řádce</b> (Filip, 4. 12. 2026: *„inteligentnější
  * než dvě kuličky vedle sebe … aby to ukázalo průjezdní branku"*). Oba
@@ -272,6 +360,9 @@ const styly = (t: Barvy) =>
     },
     zlabek: { width: ZLABEK, alignItems: 'center', justifyContent: 'center' },
     uzel: { width: 10, height: 10, borderRadius: 5 },
+    piktogram: { width: 40, height: 40, borderRadius: 9, borderWidth: 1, overflow: 'hidden', justifyContent: 'center', paddingHorizontal: 1 },
+    znacky: { flexDirection: 'row', alignItems: 'center' },
+    malaZnacka: { transform: [{ scale: 0.8 }], marginHorizontal: -2 },
     fotka: { width: 48, height: 48, borderRadius: 8, backgroundColor: t.zvyrazneni },
     karta: {
       flex: 1,

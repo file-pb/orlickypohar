@@ -17,7 +17,7 @@ import { DetailZnacky } from '@/components/detail-znacky';
 import { MapkaTrati } from '@/components/mapka-trati';
 import { NahledPrvku } from '@/components/nahled-prvku';
 import { MapkaVyber } from '@/components/mapka-vyber';
-import { OsaTrati, RadkaTrati } from '@/components/radka-trati';
+import { OsaTrati, RadkaPrvku, RadkaTrati } from '@/components/radka-trati';
 import { PrijetiTrati } from '@/components/prijeti-trati';
 import { Chyba, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import type { Barvy } from '@/constants/theme';
@@ -44,8 +44,8 @@ import { cekajici as cekajiciUkony } from '@/lib/outbox';
 import { jePouzePomocnik } from '@/lib/role';
 import {
   predpisRadky,
-  nazevBrany,
-  radkySeznamu,
+  dvoukonec,
+  radkyPrvku,
   stavRadky,
   znackyZTrati,
   type ZnackaNaOse,
@@ -835,58 +835,23 @@ export default function StavbaTrati() {
             </View>
           ) : (
             <OsaTrati>
-              {radkySeznamu(znackyZTrati(prvky ?? [])).map((r) => {
-                if (r.druh === 'brana') {
-                  const fotka = fotkyBoji.get(r.a.boje.id) ?? fotkyBoji.get(r.b.boje.id);
+              {(() => {
+                const znacky = new Map(znackyZTrati(prvky ?? []).map((z) => [z.boje.id, z]));
+                return radkyPrvku(prvky ?? []).map((r) => {
+                  const fotka = r.konce.map((k) => fotkyBoji.get(k.id)).find(Boolean);
+                  const znacka = znacky.get(r.konce[0].id);
                   return (
-                    <RadkaTrati
-                      key={`brana-${r.a.boje.id}`}
-                      jmeno={nazevBrany(r.prvek.typ)}
-                      predpis={predpisRadky(r.a.predpisy)}
-                      barva={r.a.boje.barva ?? undefined}
-                      tvar={r.a.boje.tvar ?? undefined}
-                      znaceni={r.a.boje.znaceni ?? undefined}
-                      druha={{
-                        barva: r.b.boje.barva ?? undefined,
-                        tvar: r.b.boje.tvar ?? undefined,
-                        znaceni: r.b.boje.znaceni ?? undefined,
-                      }}
-                      stav={stavRadky({
-                        zamceno: zamcena,
-                        veFronte: false,
-                        chybiDruhyKonec: false,
-                        zPlanu: r.a.boje.zdroj === 'Mapa' || r.b.boje.zdroj === 'Mapa',
-                        bezFotky: r.a.boje.fotek === 0 && r.b.boje.fotek === 0,
-                      })}
+                    <RadkaPrvku
+                      key={r.klic}
+                      radka={r}
+                      chybiDruhyKonec={!zamcena && r.clenove.some((p) => dvoukonec(p.typ) && !p.b)}
                       fotka={fotka?.nahled}
                       naFotku={() => fotka && setVelkaFotka(fotka.velky)}
-                      onPress={() => setVybrana(r.a)}
+                      onPress={() => znacka && setVybrana(znacka)}
                     />
                   );
-                }
-                const z = r.z;
-                const fotka = fotkyBoji.get(z.boje.id);
-                return (
-                  <RadkaTrati
-                    key={z.boje.id}
-                    jmeno={z.boje.nazev}
-                    predpis={predpisRadky(z.predpisy)}
-                    barva={z.boje.barva ?? undefined}
-                    tvar={z.boje.tvar ?? undefined}
-                    znaceni={z.boje.znaceni ?? undefined}
-                    stav={stavRadky({
-                      zamceno: zamcena,
-                      veFronte: false,
-                      chybiDruhyKonec: z.chybiDruhyKonec,
-                      zPlanu: z.boje.zdroj === 'Mapa',
-                      bezFotky: z.boje.fotek === 0,
-                    })}
-                    fotka={fotka?.nahled}
-                    naFotku={() => fotka && setVelkaFotka(fotka.velky)}
-                    onPress={() => setVybrana(z)}
-                  />
-                );
-              })}
+                });
+              })()}
             </OsaTrati>
           )}
           {fronta.map((f) => (

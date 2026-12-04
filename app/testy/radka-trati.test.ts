@@ -18,6 +18,8 @@ import {
   type KonecProRadku,
   type VstupRadky,
   radkySeznamu,
+  radkyPrvku,
+  nadpisRadky,
 } from '../src/lib/radka-trati.ts';
 
 let prosly = 0;
@@ -250,6 +252,18 @@ zkus('konec brány, který je i v jiném prvku, zůstane na svém řádku', () =
     { id: 2, poradi: 2, typ: 'Cil', a: k(3, 'brána pravá'), b: k(4, 'cíl') },
   ]));
   assert.ok(radky.every((r) => r.druh === 'znacka'));
+});
+
+zkus('varianta A: start a cíl na týchž bójích je jedna řádka, otočná dvakrát taky', () => {
+  const k = (id: number, nazev: string) => ({ id, nazev, sirka: 49.5, delka: 14.1, zdroj: 'Telefon', fotek: 0 });
+  const r = radkyPrvku([
+    { id: 1, poradi: 1, typ: 'Start', a: k(1, 'start u plavidla'), b: k(2, 'start u bóje') },
+    { id: 2, poradi: 2, typ: 'OtocnaBoje', strana: 'PoLeve', a: k(3, 'bóje 1') },
+    { id: 3, poradi: 3, typ: 'Brana', a: k(4, 'levá'), b: k(5, 'pravá') },
+    { id: 4, poradi: 4, typ: 'OtocnaBoje', strana: 'PoPrave', a: k(3, 'bóje 1') },
+    { id: 5, poradi: 5, typ: 'Cil', a: k(2, 'start u bóje'), b: k(1, 'start u plavidla') },
+  ]);
+  assert.deepEqual(r.map(nadpisRadky), ['1. start · 5. cíl', '2. · 4. bóje 1', '3. brána']);
 });
 
 console.log(`\n  ${prosly} v pořádku`);
