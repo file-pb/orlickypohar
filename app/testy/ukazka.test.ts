@@ -21,6 +21,7 @@ import {
   vypniUkazku,
   zapniUkazku,
 } from '../src/lib/ukazka.ts';
+import { denVPraze } from '../src/lib/konec-dne.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void | Promise<void>) {
@@ -203,7 +204,9 @@ testyAsync.push(['regata je v kalendáři vidět jako dnešní, ne jako odjetá'
   // takže by u téhle v kalendáři stál štítek „odjeto" a datum ze září —
   // a nikdo by dovnitř nešel hledat odpočet.
   zapniUkazku();
-  const dnes = new Date().toISOString().slice(0, 10);
+  // Pražský den, jako ukázka sama. Den v UTC se od něj liší každou noc
+  // mezi půlnocí a jednou (v létě dvěma) — 5. 12. 2026 tím spadlo CI.
+  const dnes = denVPraze(Date.now());
   const z = (await odpoved('/serie/2026-nanecisto/zavody/izolepa')).telo;
   assert.equal(z.stav, 'Vypsany');
   assert.equal(z.datum, dnes);
