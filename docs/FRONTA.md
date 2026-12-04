@@ -31,7 +31,9 @@ položka ve skupině E je právě to ověření.
   běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
   děj „předběžné"); zapsané v závěru. Maketa bloku „Uznání" ve čtyřech
   stavech je v `konzilium/uznani-vysledku/navrh/Uznani.html` (4. 12.);
-  čeká na Filipův pohled, pak stavba.
+  Filip ji viděl a bere ji. **Uznat půjde z webu i z appky** (Filip,
+  4. 12.: *„to, že to bude i z aplikace, i z webu, je prostě fajn"*).
+  Maketa je webová správa; v appce stejný blok na obrazovce regaty.
 
 Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
