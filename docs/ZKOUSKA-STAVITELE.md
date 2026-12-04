@@ -118,13 +118,10 @@ nečekal.
 
 Není to seznam nedodělků, je to hranice zkoušky:
 
-- **Fotka papíru u značky** a výběr bodu z mapy nejsou postavené.
-- **Detail značky ukazuje jen fakta.** Úkony, které k němu patří podle
-  závěru druhého konzilia — přesun, fotka, sebrání z vody, barva, pořadí,
-  mazání —, postavené nejsou; jejich pravidla ano, i s testy
-  (`app/src/lib/detail-prvku.ts`). Nehledej je.
-- **Pevný dolní pruh s pípnutím ve všech stavech** (rozhodnutí 1 druhého
-  konzilia) taky ještě není; pípá se v průvodci.
-- **Karta zádrhelu** z prvního konzilia není postavená.
+- **Fotka papíru u značky** postavená není: detail ukazuje fotky, které
+  už u bóje leží, ale novou nepořídí (nativní závislost).
+- Výběr bodu z mapy, úkony detailu (přesun, sebrání, barva, tvar, mazání),
+  dolní pruh pípání a karta zádrhelu (*Zkusit znovu* nad *Zahodit*)
+  **postavené jsou** a do zkoušky patří (ověřeno 5. 12. 2026 v kódu).
 - **Web pořád staví po krocích** přes starou cestu; nový atomický
   endpoint používá jen appka. Je to schválně, viz `docs/PLAN.md`.

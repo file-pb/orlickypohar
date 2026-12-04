@@ -85,9 +85,11 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 - **Sezení se skutečným pořadatelem.** Ze 37 scénářů (`SCENARE-OVLADANI.md`)
   jsou skupiny E a F odjeté **reprodukcí** (9. 10.) a část C a D při
   reprodukci 8. 10.; u skutečného pořadatele neodjel zatím nikdo.
-- **Zátěžový test tempem 40** před prvním ostrým závodem. Postup
-  v `platform/docs/PROVOZ.md` takhle nepoběží — míří na `orlickypohar-web-1`
-  v síti `edge`, kde web od 22. 9. 2026 není.
+- **Zátěžový test tempem 40** před prvním ostrým závodem. Postup je
+  opravený: `platform/scripts/zatez.sh` míří na cache a jména kontejnerů
+  bere ze štítků compose (`platform/docs/PROVOZ.md`, *Zátěžový test*;
+  ověřeno 5. 12. 2026 proti běžícímu serveru). Zbývá ho pustit — mimo den
+  závodu.
 - **Nerušit si dirigent na iPhonu nevyžádá** (na Androidu ano). Není to vada,
   je to mez systému — patří sem proto, aby se u vody nečekalo, že to zabere.
 
@@ -99,22 +101,6 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   60.3(b). Visí na tom **zbytek R13**: protest vytlačené lodi, náprava podle
   61.4(c) a zproštění viny podle 43.1(a). Cesta komise (zrušení s důvodem,
   odložení, důkaz z trasy podle 61.4(d)) běží.
-- **Stavitel: co z konzilia nestojí.** Session stavitele odpověděla
-  21. 11., takže se to nemusí dočítat z kódu. Postavená jsou rozhodnutí 2,
-  3 a 4 (řádka na značku, osa značek, souvislé vlákno); rozhodnutí 5 a 6 se
-  appky netýkají, byly to vady makety. **Nepostavené zůstává rozhodnutí 1**
-  (pevný dolní pruh s pípnutím ve všech stavech), **akce detailu** (přesun,
-  fotka, sebrání, barva, pořadí, mazání — pravidla a testy ano, obrazovka
-  ne) a **karta zádrhelu** z prvního konzilia. Staví to ta session, ne já.
-- **Barvy bójí, až je stavitel začne malovat.** Konzilium (bod 3) žádá
-  vlastní tokeny, protože makety si barvu bóje půjčují od
-  `pripravaZnameni` a `stavZruseny`. V živém kódu ten rozchod **není**:
-  appka bóje barvou nemaluje vůbec a web má na ně vlastní tabulku
-  (`web/app/znak-boje.tsx`, `BARVY`) s rozhodnutím, že to tokeny nejsou —
-  *„zelená bóje je zelená i na tmavém pozadí, je to vlastnost předmětu ve
-  vodě"*. Až stavitel barvy dostane, má si vzít **tu tabulku**, ne vyrobit
-  třetí zdroj. Ověřeno 18. 11.: jediné dva výskyty těch dvou tokenů
-  v `trat.tsx` jsou texty chyb.
 - **Vypsání jako plný dokument J1** (R1, R8). Osnova stojí, dva body si
   aplikace dosadí sama (skupina A), dva vydává Miloš a místo konání nevede
   nikdo (skupina B). Teprve pak je to dokument, o kterém R8 mluví.
@@ -185,6 +171,13 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **5. 12. 2026 — dvě položky stavitele byly zastaralé.** *Co z konzilia
+  nestojí*: karta zádrhelu, úkony detailu (přesun, sebrání, barva, tvar,
+  mazání) i dolní pruh pípání stojí v kódu (`stavba.tsx`,
+  `detail-znacky.tsx`). *Barvy bójí*: appka je maluje z kopie webové
+  tabulky (`app/src/components/znak-boje.tsx`, originál
+  `web/app/znak-boje.tsx`), třetí zdroj nevznikl.
 
 - **4. 12. 2026 — uznání výsledků za celou regatu** podle závěru
   konzilia (`konzilium/uznani-vysledku/ZAVER.md`): blok Uznání ve správě
@@ -258,7 +251,7 @@ z appky*, postavily `a4710ffa`, `34605f3d` a `4b9c256d`.
 **18. 11. odpoledne** vypadly tři položky skupiny A: shoda v cíli na webu
 (`8dee3387`, 15 testů), verze 3 souhlasu s podmínkami účasti (`8a254875`,
 6 testů a nová kontrola rozchodu znění v CI) a verze buildu na `/appka`
-(`0b00bb36`). Čtvrtá se rozpadla při čtení kódu — barvy bójí, viz skupinu E.
+(`0b00bb36`). Čtvrtá se rozpadla při čtení kódu — barvy bójí (od 5. 12. vyřízené, viz výš).
 
 **22. 11. odpoledne** vypadlo **„integrační testy nejdou na tomhle
 stroji"**, a to beze zbytku. Dvakrát se k té položce napsala špatná
