@@ -653,6 +653,9 @@ function Tabulka({
                       </span>
                     )}
                     {l.maVysledky && <span className="stitek">má výsledky</span>}
+                    {/* Co rozhodl rozhodčí, pořadatel nepřepíše (`Prihlasky.RozhodlRozhodci`).
+                        Štítek to řekne u lodi dřív, než by to řekla chyba po klepnutí. */}
+                    {l.rozhodlRozhodci && <span className="stitek">rozhodl rozhodčí</span>}
                     {l.duvod && <div className="poznamka" style={{ margin: "0.25rem 0 0" }}>{l.duvod}</div>}
                   </td>
                   <td>
@@ -856,7 +859,8 @@ function Podrobnosti({ serie, zavod, lod }: { serie: string; zavod: string; lod:
         <ol className="historie">
           {lod.historie.map((z, i) => (
             <li key={i}>
-              {cas(z.kdy)} · {z.kdo ?? "z webu"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
+              {cas(z.kdy)} · {z.kdo ?? "z webu"}
+              {z.rozhodci && " (rozhodčí)"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
               {STAVY_UCASTI[z.na].stitek}
               {z.duvod && ` — ${z.duvod}`}
             </li>

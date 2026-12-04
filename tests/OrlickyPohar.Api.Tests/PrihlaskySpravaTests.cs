@@ -183,6 +183,11 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
         Assert.Null(chybaPotvrzeni);
         Assert.Equal(StavUcasti.Potvrzena, potvrzena!.Stav);
 
+        // Obrazovka to má říct u lodi, ne až chybou po klepnutí: příznak
+        // jde ven v DTO i u poslední změny v historii.
+        Assert.True(potvrzena.RozhodlRozhodci);
+        Assert.True(potvrzena.Historie![^1].Rozhodci);
+
         // Pořadatel to nevezme zpátky.
         Assert.Equal(Prihlasky.RozhodlRozhodci, (await k.Sprava.PrepniAsync(
             k.ZavodId, k.Bora, StavUcasti.Zrusena, default)).Chyba);
@@ -202,11 +207,14 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
             k.ZavodId, k.Anicka, StavUcasti.Prihlasena, default);
         Assert.Null(chybaPoradatele);
         Assert.Equal(StavUcasti.Prihlasena, vracena!.Stav);
+        Assert.False(vracena.RozhodlRozhodci);
+        Assert.False(vracena.Historie![^1].Rozhodci);
 
         var (znovu, chybaRozhodciho) = await k.Sprava.PrepniAsync(
             k.ZavodId, k.Anicka, StavUcasti.Potvrzena, default, role: Prihlasky.Kdo.Rozhodci);
         Assert.Null(chybaRozhodciho);
         Assert.Equal(StavUcasti.Potvrzena, znovu!.Stav);
+        Assert.True(znovu.RozhodlRozhodci);
     }
 
     [Fact]

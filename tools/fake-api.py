@@ -2832,6 +2832,9 @@ def lod_na_zastavce(z, lod, smi=True):
             "souhlasV": (u or {}).get("souhlasV"),
             "startovnePoznamka": (u or {}).get("startovnePoznamka"),
             "historie": (u or {}).get("historie", []),
+            # Rozhodl naposledy rozhodčí? Jako `LodNaZastavceDto.RozhodlRozhodci`.
+            "rozhodlRozhodci": bool((u or {}).get("historie"))
+                               and bool(u["historie"][-1].get("rozhodci")),
             "smiSmazat": bool(u) and smi and not vysledky
                          and u["stav"] in ("Pozadavek", "KDoplneni", "Odmitnuta"),
             "mozneStavy": [] if not u or not smi or not kdo else
@@ -6008,7 +6011,7 @@ class H(BaseHTTPRequestHandler):
         from datetime import datetime, timezone
         u.setdefault("historie", []).append(
             {"ze": u["stav"], "na": na, "kdo": self.prihlaseny()["zobrazovane"],
-             "duvod": duvod or None,
+             "duvod": duvod or None, "rozhodci": kdo == "Rozhodci",
              "kdy": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")})
         u["stav"], u["duvod"] = na, duvod or None
         return self.odpoved(lod_na_zastavce(z, lod))

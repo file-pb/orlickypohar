@@ -53,10 +53,20 @@ public record LodNaZastavceDto(
     /// z importu ji nemají skoro všechny.
     /// </para>
     /// </summary>
-    DateTimeOffset? SouhlasV = null);
+    DateTimeOffset? SouhlasV = null,
+    /// <summary>
+    /// Rozhodl o lodi na téhle regatě naposledy rozhodčí? Pak to pořadatel
+    /// nepřepíše (<see cref="Prihlasky.RozhodlRozhodci"/>) a obrazovka to
+    /// musí říct u lodi, ne až chybou po klepnutí. Aditivně, na konci.
+    /// </summary>
+    bool RozhodlRozhodci = false);
 
-/// <summary>Jedna změna stavu pro obrazovku. <c>Kdo</c> prázdný znamená „z webu".</summary>
-public record ZmenaUcastiDto(StavUcasti? Ze, StavUcasti Na, DateTimeOffset Kdy, string? Kdo, string? Duvod);
+/// <summary>
+/// Jedna změna stavu pro obrazovku. <c>Kdo</c> prázdný znamená „z webu".
+/// <c>Rozhodci</c>: změnu udělal rozhodčí ze své role, ne pořadatel.
+/// </summary>
+public record ZmenaUcastiDto(
+    StavUcasti? Ze, StavUcasti Na, DateTimeOffset Kdy, string? Kdo, string? Duvod, bool Rozhodci = false);
 
 public record StartovneVstup(bool Zaplaceno, string? Poznamka = null);
 
@@ -742,7 +752,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 u.Posadka, u.Poznamka, u.PodanoV, u.Zaplaceno, u.StartovnePoznamka, u.SouhlasV,
                 Historie = u.Zmeny.OrderBy(z => z.Id).Select(z => new
                 {
-                    z.Ze, z.Na, z.Kdy, z.Duvod,
+                    z.Ze, z.Na, z.Kdy, z.Duvod, z.Rozhodci,
                     Kdo = db.Uzivatele.Where(x => x.Id == z.UzivatelId).Select(x => x.Zobrazovane).FirstOrDefault(),
                 }).ToList(),
             })
@@ -765,7 +775,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     u?.Stav, u?.MaVysledky ?? false, mozne, u?.Duvod,
                     u?.Kapitan, u?.Email, u?.Telefon, u?.Posadka, u?.Poznamka, u?.PodanoV,
                     u?.Zaplaceno ?? false, u?.StartovnePoznamka,
-                    u is null ? null : [.. u.Historie.Select(z => new ZmenaUcastiDto(z.Ze, z.Na, z.Kdy, z.Kdo, z.Duvod))],
+                    u is null ? null : [.. u.Historie.Select(z => new ZmenaUcastiDto(z.Ze, z.Na, z.Kdy, z.Kdo, z.Duvod, z.Rozhodci))],
                     // Mazat smí ten, kdo zrovna vede listinu — do rozpravy
                     // pořadatel, po ní rozhodčí. Stejná funkce jako u zápisu,
                     // aby se tlačítko nenabídlo tomu, komu pak zápis nevyjde.
@@ -774,7 +784,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                         && !(kdo == Prihlasky.Kdo.Poradatel && u.RozhodlRozhodci)
                         && Prihlasky.SmiSmazat(u.Stav, u.MaVysledky),
                     p.LodId,
-                    u?.SouhlasV);
+                    u?.SouhlasV,
+                    u?.RozhodlRozhodci ?? false);
             })
             .ToList();
     }

@@ -8213,12 +8213,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -8411,6 +8405,12 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+        };
         /** Format: binary */
         IFormFile: string;
         JaDto: {
@@ -8587,6 +8587,8 @@ export interface components {
             lodId: number;
             /** Format: date-time */
             souhlasV?: null | string;
+            /** @default false */
+            rozhodlRozhodci: boolean;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -10395,6 +10397,8 @@ export interface components {
             kdy: string;
             kdo: null | string;
             duvod: null | string;
+            /** @default false */
+            rozhodci: boolean;
         };
         ZnaceniBojeVstup: {
             barva?: null | components["schemas"]["BarvaBoje"];

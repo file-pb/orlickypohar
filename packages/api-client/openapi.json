@@ -8823,28 +8823,6 @@
                     }
                 }
             },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -9600,6 +9578,28 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
             "IFormFile": {
                 "type": "string",
                 "format": "binary"
@@ -10318,6 +10318,10 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "rozhodlRozhodci": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -17307,6 +17311,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "rozhodci": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
