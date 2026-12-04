@@ -1,0 +1,71 @@
+/**
+ * Přijetí trati rozhodčím přímo ve staviteli (Filip, 4. 12. 2026):
+ * *„stavitel mu bude jezdit na lodi, bude stavět bojky a v okamžiku, kdy
+ * bude dostavěno, tak by rozhodčí mohl použít toho stavitele trati ve svém
+ * mobilu … prohlídnout, jak na tom jsou s tou tratí, uznat ji jako platnou
+ * a rovnou přejít k startování rozjížďky."*
+ *
+ * Server to umí od začátku (Rozestaveno → Hotovo → Přijato, vrácení
+ * s důvodem, přestavba; `TratSprava`). Tady je jen to, co obrazovka
+ * z dat vyčte: ve které fázi trať je a co jí ještě chybí. Co kdo smí,
+ * říká server (`smi*` v `TratDto`), ne tenhle modul.
+ */
+import type { TratSpravy } from '../api';
+
+type Prvek = { typ: string; smer?: string | null };
+
+/** Fáze z pohledu obrazovky. Vrácená trať je rozestavěná s důvodem. */
+export type FazePrijeti = 'stavi' | 'vraceno' | 'ceka' | 'prijato';
+
+export function fazePrijeti(trat: Pick<TratSpravy, 'stav' | 'duvodVraceni'>): FazePrijeti {
+  if (trat.stav === 'Prijato') return 'prijato';
+  if (trat.stav === 'Hotovo') return 'ceka';
+  return trat.duvodVraceni ? 'vraceno' : 'stavi';
+}
+
+export type Podminka = { ok: boolean; veta: string; pozn?: string; ceka?: boolean };
+
+/**
+ * Co trati chybí k přijetí. <b>Neblokuje</b>: hotovo jde hlásit i tak
+ * a rozhodčí rozhodne sám — seznam mu jen řekne, nač se dívá. Polohu má
+ * každá postavená značka vždycky (server bez ní prvek nepřijme), proto tu
+ * podmínka o poloze není; místo ní fronta, která na vodě drží prvky, o
+ * kterých server ještě neví.
+ */
+export function podminkyPrijeti(prvky: readonly Prvek[], cekaNaSignal: number): Podminka[] {
+  const start = prvky.find((p) => p.typ === 'Start');
+  const cil = prvky.some((p) => p.typ === 'Cil');
+  const znacek = prvky.filter((p) => p.typ !== 'Start' && p.typ !== 'Cil').length;
+  const ven: Podminka[] = [
+    start
+      ? { ok: true, veta: 'Start postavený', pozn: start.smer ? `směr ${start.smer}` : undefined }
+      : { ok: false, veta: 'Start ještě není', pozn: 'Pípni oba konce startovní linie.' },
+    cil
+      ? { ok: true, veta: 'Cíl postavený' }
+      : { ok: false, veta: 'Cíl ještě není', pozn: 'Pípni cíl, nebo ho dej na start.' },
+    znacek > 0
+      ? { ok: true, veta: znacek === 1 ? '1 značka na trati' : `${znacek} značek na trati` }
+      : { ok: false, veta: 'Na trati není žádná značka' },
+  ];
+  if (start && !start.smer)
+    ven.push({ ok: false, veta: 'Start nemá směr', pozn: 'Bez směru se nepozná strana konců linie.' });
+  if (cekaNaSignal > 0)
+    ven.push({
+      ok: false,
+      ceka: true,
+      veta: cekaNaSignal === 1 ? '1 úkon čeká na signál' : `${cekaNaSignal} úkonů čeká na signál`,
+      pozn: 'Odešle se sám. Rozhodčí ho zatím nevidí.',
+    });
+  return ven;
+}
+
+/**
+ * Nejčastější důvody vrácení jedním klepnutím. Vlastní věta zůstává jako
+ * druhá možnost; na břehu s mobilem v jedné ruce se psát nechce.
+ */
+export const DUVODY_VRACENI = [
+  'Návětrná je moc blízko',
+  'Posunout start',
+  'Chybí bóje',
+  'Jiné pořadí',
+] as const;

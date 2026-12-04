@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SiluetaZnacky } from '@/components/znak-boje';
 import type { Barvy } from '@/constants/theme';
@@ -53,6 +53,9 @@ export function RadkaTrati({
   stav,
   onPress,
   posun,
+  druha,
+  fotka,
+  naFotku,
 }: {
   jmeno: string;
   /**
@@ -75,6 +78,18 @@ export function RadkaTrati({
    * `null` znamená, že tahle značka se přerovnat nedá (opakovaný průjezd).
    */
   posun?: { vys?: () => void; niz?: () => void } | null;
+  /**
+   * Druhý konec brány (Filip, 4. 12. 2026: brána je v seznamu jeden
+   * řádek). Silueta se pak kreslí dvakrát, zmenšená vedle sebe — podle
+   * nich se pozná, z čeho brána je (bóje dráhy, naše bóje, bod na břehu).
+   */
+  druha?: { barva?: BarvaBoje; tvar?: TvarBoje; znaceni?: DruhZnaceni };
+  /**
+   * Náhled fotky, když ji někdo z vody pořídil (Filip, 4. 12. 2026).
+   * Stojí na místě stavu: kde je fotka, není co hlásit „chybí fotka".
+   */
+  fotka?: string | null;
+  naFotku?: () => void;
 }) {
   const t = useTheme();
   const s = styly(t);
@@ -84,22 +99,38 @@ export function RadkaTrati({
       onPress={onPress}
       disabled={posun !== undefined}
       // Na iOS by přístupný rodič schoval vnořené šipky před VoiceOverem.
-      accessible={posun === undefined}
+      accessible={posun === undefined && !fotka}
       accessibilityRole="button"
       accessibilityLabel={`${jmeno}${predpis ? `, ${predpis}` : ''}${stav ? `, ${stav}` : ''}`}
       style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={s.zlabek}>
-        <SiluetaZnacky
-          barva={barva}
-          tvar={tvar}
-          znaceni={znaceni}
-          // Bez zapsané barvy tlumená, ne červená: červená je pravá
-          // strana plavební dráhy a `Barva` je nepovinná schválně.
-          vychoziVypln={t.tlumeny}
-          // Lem se počítá z podkladu karty. Bílý lem je na `papir`
-          // 1,00:1, takže žlutá a bílá silueta by zmizely.
-          lem={barvaNaVyplni(t, t.papir, t.tlumeny)}
-        />
+        {druha ? (
+          <View style={s.dvojice}>
+            {[{ barva, tvar, znaceni }, druha].map((z, i) => (
+              <View key={i} style={s.mala}>
+                <SiluetaZnacky
+                  barva={z.barva}
+                  tvar={z.tvar}
+                  znaceni={z.znaceni}
+                  vychoziVypln={t.tlumeny}
+                  lem={barvaNaVyplni(t, t.papir, t.tlumeny)}
+                />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <SiluetaZnacky
+            barva={barva}
+            tvar={tvar}
+            znaceni={znaceni}
+            // Bez zapsané barvy tlumená, ne červená: červená je pravá
+            // strana plavební dráhy a `Barva` je nepovinná schválně.
+            vychoziVypln={t.tlumeny}
+            // Lem se počítá z podkladu karty. Bílý lem je na `papir`
+            // 1,00:1, takže žlutá a bílá silueta by zmizely.
+            lem={barvaNaVyplni(t, t.papir, t.tlumeny)}
+          />
+        )}
       </View>
 
       <View style={s.karta}>
@@ -147,6 +178,15 @@ export function RadkaTrati({
               </>
             )}
           </View>
+        ) : fotka ? (
+          <Pressable
+            onPress={naFotku}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Fotka: ${jmeno}`}
+            hitSlop={6}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <Image source={{ uri: fotka }} style={s.fotka} />
+          </Pressable>
         ) : stav ? (
           <Text style={s.stav}>{stav}</Text>
         ) : null}
@@ -198,6 +238,9 @@ const styly = (t: Barvy) =>
       marginBottom: MEZERA,
     },
     zlabek: { width: ZLABEK, alignItems: 'center', justifyContent: 'center' },
+    dvojice: { flexDirection: 'row', alignItems: 'center' },
+    mala: { transform: [{ scale: 0.62 }], marginHorizontal: -8 },
+    fotka: { width: 48, height: 48, borderRadius: 8, backgroundColor: t.zvyrazneni },
     karta: {
       flex: 1,
       height: VYSKA,

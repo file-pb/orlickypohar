@@ -26,7 +26,6 @@ import type { components } from '@/lib/schema';
 type S = components['schemas'];
 
 export type StavRadky =
-  | 'čeká na odemčení'
   | 'čeká'
   | 'chybí druhý konec'
   | 'z plánu'
@@ -34,7 +33,12 @@ export type StavRadky =
   | null;
 
 export type VstupRadky = {
-  /** Trať je přijatá rozhodčím. Nedovolí žádný úkon, takže přebíjí vše. */
+  /**
+   * Trať je přijatá rozhodčím. Nedovolí žádný úkon, takže přebíjí vše —
+   * a řádka pak **mlčí** (Filip, 4. 12. 2026: *„není potřeba tam plýtvat
+   * místem a psát pořád okolo nějaký stav"*). Zámek je jednou nahoře
+   * v bloku Přijetí trati; dřív tu každá řádka psala „čeká na odemčení".
+   */
   zamceno: boolean;
   /** Prvek čeká ve frontě, na server ještě nedošel. */
   veFronte: boolean;
@@ -47,7 +51,7 @@ export type VstupRadky = {
 };
 
 export function stavRadky(v: VstupRadky): StavRadky {
-  if (v.zamceno) return 'čeká na odemčení';
+  if (v.zamceno) return null;
   if (v.veFronte) return 'čeká';
   if (v.chybiDruhyKonec) return 'chybí druhý konec';
   if (v.zPlanu) return 'z plánu';
@@ -318,4 +322,48 @@ export function popisekBoku(z: ZnackaNaOse): string | null {
     if (!casti.includes(cast)) casti.push(cast);
   }
   return casti.length > 0 ? casti.join(' · ') : null;
+}
+
+/** Typy se dvěma bójemi, které se v seznamu ukazují jako jeden řádek. */
+const BRANY = new Set(['Brana', 'OtocnaBrana', 'OtocnaZona']);
+
+/** Jak se brána jmenuje na řádku — prvek, ne jeho dva konce. */
+export function nazevBrany(typ: string): string {
+  return typ === 'OtocnaBrana' ? 'otočná brána' : typ === 'OtocnaZona' ? 'otočná zóna' : 'brána';
+}
+
+export type RadkaSeznamu =
+  | { druh: 'znacka'; z: ZnackaNaOse }
+  | { druh: 'brana'; a: ZnackaNaOse; b: ZnackaNaOse; prvek: PrvekProRadku };
+
+/**
+ * Řádky seznamu: <b>brána je jeden řádek</b> (Filip, 4. 12. 2026:
+ * *„v okamžiku, kdy ji ukazujeme na seznamu prvků, tak to je prostě jeden
+ * řádek … maximálně může ukazovat ikonka toho prvku"*). Dva řádky
+ * „brána levá" a „brána pravá" za sebou mátly: vypadaly jako dva průjezdy.
+ * S oběma konci se pracuje až v detailu.
+ *
+ * Sloučí se jen konce, které nestojí v žádném jiném prvku. Bóje sdílená
+ * víc prvky (brána, která je zároveň cílem) zůstane na svých řádcích —
+ * jinak by její druhý průjezd zmizel.
+ */
+export function radkySeznamu(znacky: ZnackaNaOse[]): RadkaSeznamu[] {
+  const ven: RadkaSeznamu[] = [];
+  const hotove = new Set<number>();
+  const podleBoje = new Map(znacky.map((z) => [z.boje.id, z]));
+  for (const z of znacky) {
+    if (hotove.has(z.boje.id)) continue;
+    const p = z.prvky.length === 1 ? z.prvky[0] : null;
+    const druhy = p && BRANY.has(p.typ) && p.b ? podleBoje.get(p.b.id === z.boje.id ? p.a.id : p.b.id) : undefined;
+    if (p && druhy && druhy.prvky.length === 1 && druhy.prvky[0] === p) {
+      const [a, b] = p.a.id === z.boje.id ? [z, druhy] : [druhy, z];
+      ven.push({ druh: 'brana', a, b, prvek: p });
+      hotove.add(a.boje.id);
+      hotove.add(b.boje.id);
+    } else {
+      ven.push({ druh: 'znacka', z });
+      hotove.add(z.boje.id);
+    }
+  }
+  return ven;
 }

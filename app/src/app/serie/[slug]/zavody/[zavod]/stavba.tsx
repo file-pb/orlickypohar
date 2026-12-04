@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -17,6 +18,7 @@ import { MapkaTrati } from '@/components/mapka-trati';
 import { NahledPrvku } from '@/components/nahled-prvku';
 import { MapkaVyber } from '@/components/mapka-vyber';
 import { OsaTrati, RadkaTrati } from '@/components/radka-trati';
+import { PrijetiTrati } from '@/components/prijeti-trati';
 import { Chyba, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import type { Barvy } from '@/constants/theme';
 import { useData } from '@/hooks/use-data';
@@ -25,6 +27,8 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   nactiPrvkySpravy,
   nactiRozestavenouTrat,
+  nactiBojeSpravy,
+  posunTrati,
   prestavbaTrati,
   type PrvekSpravy,
 } from '@/lib/api';
@@ -34,11 +38,14 @@ import { mojeOpravneni } from '@/lib/opravneni';
 import { lzePotvrdit, vyprselo } from '@/lib/stavba/potvrzeni';
 import { naMapuZeSpravy, popisekPrvku } from '@/lib/mapka-trati';
 import { moznostiPosunu, prerovnani } from '@/lib/stavba/poradi';
+import { podminkyPrijeti } from '@/lib/stavba/prijeti';
 import { posliUkony, zaradPoradi } from '@/lib/stavba/ukony';
 import { cekajici as cekajiciUkony } from '@/lib/outbox';
 import { jePouzePomocnik } from '@/lib/role';
 import {
   predpisRadky,
+  nazevBrany,
+  radkySeznamu,
   stavRadky,
   znackyZTrati,
   type ZnackaNaOse,
@@ -204,6 +211,28 @@ export default function StavbaTrati() {
   );
 
   const [prvky, setPrvky] = useState<PrvekSpravy[] | null>(null);
+
+  // Fotky bójí pro náhled v řádce (Filip, 4. 12. 2026): kde ji někdo
+  // z vody pořídil, ukáže se v seznamu a klepnutím se zvětší. Načítá se
+  // jen tehdy, když nějaká bóje fotku má — jinak je to dotaz navíc.
+  const [fotkyBoji, setFotkyBoji] = useState<Map<number, { nahled: string; velky: string }>>(new Map());
+  const [velkaFotka, setVelkaFotka] = useState<string | null>(null);
+  const fotekCelkem = (prvky ?? []).reduce((n, p) => n + p.a.fotek + (p.b?.fotek ?? 0), 0);
+  useEffect(() => {
+    if (fotekCelkem === 0) return;
+    let plati = true;
+    nactiBojeSpravy(slug, zavod)
+      .then((boje) => {
+        if (!plati || !boje) return;
+        const m = new Map<number, { nahled: string; velky: string }>();
+        for (const b of boje) if (b.fotky?.length) m.set(b.id, b.fotky[0]);
+        setFotkyBoji(m);
+      })
+      .catch(() => undefined);
+    return () => {
+      plati = false;
+    };
+  }, [slug, zavod, fotekCelkem]);
   const naMape = useMemo(() => naMapuZeSpravy(prvky ?? []), [prvky]);
   const vybrana = otevrena
     ? (znackyZTrati(prvky ?? []).find((z) => z.boje.id === otevrena.boje.id) ?? otevrena)
@@ -238,6 +267,27 @@ export default function StavbaTrati() {
       setPosila(false);
     }
   }, [slug, zavod, obnov]);
+
+  // Posun stavu trati z bloku Přijetí. Bez fronty: rozhodnutí o trati
+  // padá na břehu se signálem a bez něj se nemá tvářit, že prošlo.
+  const posunStavu = useCallback(
+    async (krok: 'hotovo' | 'prijeti' | 'vraceni', duvod?: string) => {
+      if (!zavodData) return;
+      setPosila(true);
+      setHlaska(null);
+      try {
+        await posunTrati(slug, zavod, krok, zavodData.id, duvod);
+        // Výsledek ukáže blok Přijetí sám (štítek, důvod, další krok);
+        // věta pod ním by jen opakovala, co je nad ní.
+        obnov();
+      } catch (e) {
+        setHlaska(e instanceof Error ? e.message : 'Nepovedlo se. Zkus to znovu, až bude signál.');
+      } finally {
+        setPosila(false);
+      }
+    },
+    [slug, zavod, zavodData, obnov],
+  );
 
   const nactiPrvky = useCallback(async () => {
     setPrvky(await nactiPrvkySpravy(slug, zavod));
@@ -326,6 +376,10 @@ export default function StavbaTrati() {
   }, [slug, zavod]);
 
   const zamcena = zavodData?.stav === 'Prijato';
+  // Rozhodčí, který přišel trať přijmout, se dívá, ne staví: průvodce
+  // a dolní pruh pípání se mu schovají, ať je mapka hned pod blokem
+  // Přijetí. Stavitel (bez práva přijmout) staví dál i v „hotovo".
+  const kontroluje = zavodData?.stav === 'Hotovo' && zavodData.smiPrijmout;
   // Režim platí, jen dokud dává smysl: když trať zamkne rozhodčí nebo
   // prvek zbude jeden, tlačítko „Hotovo" zmizí — a s ním i režim, jinak
   // by zůstaly neklepatelné řádky (nezávislá kontrola, 4. 12. 2026).
@@ -468,63 +522,24 @@ export default function StavbaTrati() {
         Stavba trati
       </Nadpis>
 
-      {/* Zámek se ukazuje nahoře, ne až jako chyba od serveru: dozvědět se
-          o něm z odmítnutého prvku je na vodě o dvě klepnutí navíc — a ten
-          prvek by do té doby seděl ve frontě a držel ji. */}
-      {zamcena ? (
-        <View style={[s.pas, { backgroundColor: t.zvyrazneni, borderColor: t.vystraha }]}>
-          <Text style={{ color: t.text, fontWeight: '600' }}>
-            Trať je přijatá rozhodčím a zamčená.
-          </Text>
-          <Text style={{ color: t.tlumeny, marginTop: 2 }}>
-            Stavět do ní nejde. Odemkne ji přestavba — ta se veřejně hlásí.
-          </Text>
-
-          {/* <b>Cesta ven má být tam, kde se o zámku člověk dozví</b>
-              (Filip, 21. 11. 2026: *„má to jít odevšad"*). Pruh tuhle
-              větu psal od začátku, ale úkon k ní v appce nebyl: API ho
-              pouští pořadateli i rozhodčímu, a kdo je na vodě zrovna
-              u odfouklé bóje, nemá se kam přepnout.
-
-              Pomocníkovi se nenabízí — přestavba je rozhodnutí o trati,
-              ne měření, stejně jako sebrání a mazání (rozhodnutí 10). */}
-          {jePouzePomocnik(ja ?? null, slug, zavod) ? null : prestavuje ? (
-            <View style={s.prestavba}>
-              <Text style={{ color: t.tlumeny, marginBottom: 8 }}>
-                Veřejně se tím řekne, že se trať přestavuje. Podle odjeté se už jelo,
-                takže se nepřepíše — vznikne nová a stará zůstane přijatá.
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Pressable
-                  disabled={posila}
-                  onPress={odemkni}
-                  style={({ pressed }) => [
-                    s.odemknout,
-                    { borderColor: t.vystraha, opacity: pressed ? 0.6 : 1 },
-                  ]}>
-                  <Text style={{ color: t.vystraha, fontWeight: '600' }}>Ano, odemkni</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setPrestavuje(false)}
-                  style={({ pressed }) => [
-                    s.odemknout,
-                    { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                  ]}>
-                  <Text style={{ color: t.text, fontWeight: '600' }}>Nechat zamčené</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : (
-            <Pressable
-              onPress={() => setPrestavuje(true)}
-              style={({ pressed }) => [
-                s.odemknout,
-                { borderColor: t.vystraha, marginTop: 10, opacity: pressed ? 0.6 : 1 },
-              ]}>
-              <Text style={{ color: t.vystraha, fontWeight: '600' }}>Přestavět trať</Text>
-            </Pressable>
-          )}
-        </View>
+      {/* <b>Přijetí trati nahoře</b> (Filip, 4. 12. 2026): stavitel tu
+          hlásí hotovo, rozhodčí ve svém mobilu přijme nebo vrátí a jde
+          rovnou ke startu. Zámek se tím ukazuje nahoře, ne až jako chyba
+          od serveru — dozvědět se o něm z odmítnutého prvku je na vodě
+          o dvě klepnutí navíc. Přestavba je v bloku u přijaté trati
+          (Filip, 21. 11. 2026: *„má to jít odevšad"*). */}
+      {zavodData ? (
+        <PrijetiTrati
+          trat={zavodData}
+          podminky={podminkyPrijeti(prvky ?? [], fronta.length + cekaUkonu)}
+          posila={posila}
+          pomocnik={jePouzePomocnik(ja ?? null, slug, zavod)}
+          posun={posunStavu}
+          prestavba={odemkni}
+          keStartu={() =>
+            router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
+          }
+        />
       ) : null}
 
       {opravneni === 'ne' ? (
@@ -602,7 +617,7 @@ export default function StavbaTrati() {
 
       {hlaska ? <Text style={{ color: t.jede, marginBottom: 12 }}>{hlaska}</Text> : null}
 
-      {zamcena ? null : (
+      {zamcena || kontroluje ? null : (
         <>
           <Sekce>
             {!typ
@@ -820,24 +835,58 @@ export default function StavbaTrati() {
             </View>
           ) : (
             <OsaTrati>
-              {znackyZTrati(prvky ?? []).map((z) => (
-                <RadkaTrati
-                  key={z.boje.id}
-                  jmeno={z.boje.nazev}
-                  predpis={predpisRadky(z.predpisy)}
-                  barva={z.boje.barva ?? undefined}
-                  tvar={z.boje.tvar ?? undefined}
-                  znaceni={z.boje.znaceni ?? undefined}
-                  stav={stavRadky({
-                    zamceno: zamcena,
-                    veFronte: false,
-                    chybiDruhyKonec: z.chybiDruhyKonec,
-                    zPlanu: z.boje.zdroj === 'Mapa',
-                    bezFotky: z.boje.fotek === 0,
-                  })}
-                  onPress={() => setVybrana(z)}
-                />
-              ))}
+              {radkySeznamu(znackyZTrati(prvky ?? [])).map((r) => {
+                if (r.druh === 'brana') {
+                  const fotka = fotkyBoji.get(r.a.boje.id) ?? fotkyBoji.get(r.b.boje.id);
+                  return (
+                    <RadkaTrati
+                      key={`brana-${r.a.boje.id}`}
+                      jmeno={nazevBrany(r.prvek.typ)}
+                      predpis={predpisRadky(r.a.predpisy)}
+                      barva={r.a.boje.barva ?? undefined}
+                      tvar={r.a.boje.tvar ?? undefined}
+                      znaceni={r.a.boje.znaceni ?? undefined}
+                      druha={{
+                        barva: r.b.boje.barva ?? undefined,
+                        tvar: r.b.boje.tvar ?? undefined,
+                        znaceni: r.b.boje.znaceni ?? undefined,
+                      }}
+                      stav={stavRadky({
+                        zamceno: zamcena,
+                        veFronte: false,
+                        chybiDruhyKonec: false,
+                        zPlanu: r.a.boje.zdroj === 'Mapa' || r.b.boje.zdroj === 'Mapa',
+                        bezFotky: r.a.boje.fotek === 0 && r.b.boje.fotek === 0,
+                      })}
+                      fotka={fotka?.nahled}
+                      naFotku={() => fotka && setVelkaFotka(fotka.velky)}
+                      onPress={() => setVybrana(r.a)}
+                    />
+                  );
+                }
+                const z = r.z;
+                const fotka = fotkyBoji.get(z.boje.id);
+                return (
+                  <RadkaTrati
+                    key={z.boje.id}
+                    jmeno={z.boje.nazev}
+                    predpis={predpisRadky(z.predpisy)}
+                    barva={z.boje.barva ?? undefined}
+                    tvar={z.boje.tvar ?? undefined}
+                    znaceni={z.boje.znaceni ?? undefined}
+                    stav={stavRadky({
+                      zamceno: zamcena,
+                      veFronte: false,
+                      chybiDruhyKonec: z.chybiDruhyKonec,
+                      zPlanu: z.boje.zdroj === 'Mapa',
+                      bezFotky: z.boje.fotek === 0,
+                    })}
+                    fotka={fotka?.nahled}
+                    naFotku={() => fotka && setVelkaFotka(fotka.velky)}
+                    onPress={() => setVybrana(z)}
+                  />
+                );
+              })}
             </OsaTrati>
           )}
           {fronta.map((f) => (
@@ -854,6 +903,23 @@ export default function StavbaTrati() {
       )}
 
       {posila ? <ActivityIndicator color={t.tlumeny} style={{ marginTop: 12 }} /> : null}
+
+      <Modal
+        visible={velkaFotka !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVelkaFotka(null)}>
+        <Pressable
+          onPress={() => setVelkaFotka(null)}
+          accessibilityRole="button"
+          accessibilityLabel="Zavřít fotku"
+          style={s.fotkaPodklad}>
+          {velkaFotka ? (
+            <Image source={{ uri: velkaFotka }} resizeMode="contain" style={s.fotkaVelka} />
+          ) : null}
+          <Text style={s.fotkaZavrit}>Klepnutím zavřeš</Text>
+        </Pressable>
+      </Modal>
 
       {vybrana ? (
         <DetailZnacky
@@ -885,7 +951,7 @@ export default function StavbaTrati() {
         číslo nad tlačítkem se nehledá vůbec. Azimut a vzdálenost ke
         značce patří do detailu, kde je ke které — tady se teprve pípá,
         takže cíl zatím neexistuje. */}
-    {zamcena ? null : (
+    {zamcena || kontroluje ? null : (
       <View
         style={[
           s.pruh,
@@ -1027,6 +1093,15 @@ function pocetPrvku(n: number): string {
 
 const styly = (t: Barvy) =>
   StyleSheet.create({
+    fotkaPodklad: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.92)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 12,
+    },
+    fotkaVelka: { width: '100%', height: '80%' },
+    fotkaZavrit: { color: '#fff', marginTop: 14, fontSize: 15 },
     pas: {
       borderWidth: 1,
       borderRadius: 10,

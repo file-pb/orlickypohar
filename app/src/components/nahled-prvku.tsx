@@ -38,21 +38,21 @@ function stopaPodle(stopa: Stopa): {
 } | null {
   switch (stopa) {
     case 'otocLevobok':
-      return { d: 'M 300 176 Q 228 146 222 100 Q 216 56 150 56', hrot: 'translate(150,56) rotate(-90)' };
+      return { d: 'M 222 190 L 222 100 Q 222 42 170 42 Q 118 42 118 100 L 118 150', hrot: 'translate(118,158) rotate(180)' };
     case 'otocPravobok':
-      return { d: 'M 40 176 Q 112 146 118 100 Q 124 56 190 56', hrot: 'translate(190,56) rotate(90)' };
+      return { d: 'M 118 190 L 118 100 Q 118 42 170 42 Q 222 42 222 100 L 222 150', hrot: 'translate(222,158) rotate(180)' };
     case 'mineLevobok':
-      return { d: 'M 300 176 Q 222 140 222 100 Q 222 62 300 26', hrot: 'translate(300,26) rotate(40)' };
+      return { d: 'M 228 188 Q 250 40 90 55', hrot: 'translate(90,55) rotate(-95)' };
     case 'minePravobok':
-      return { d: 'M 40 176 Q 118 140 118 100 Q 118 62 40 26', hrot: 'translate(40,26) rotate(-40)' };
+      return { d: 'M 112 188 Q 90 40 250 55', hrot: 'translate(250,55) rotate(95)' };
     case 'mezi':
       return { d: 'M 170 180 L 170 32', hrot: 'translate(170,32) rotate(0)' };
     case 'branaOtocna':
       return {
         d: 'M 170 180 L 170 118',
         hrot: '',
-        vetve: ['M 170 118 Q 162 94 134 90 Q 100 86 96 48', 'M 170 118 Q 178 94 206 90 Q 240 86 244 48'],
-        hroty: ['translate(96,48) rotate(0)', 'translate(244,48) rotate(0)'],
+        vetve: ['M 170 118 Q 150 48 96 46 Q 46 46 48 108', 'M 170 118 Q 190 48 244 46 Q 294 46 292 108'],
+        hroty: ['translate(48,116) rotate(180)', 'translate(292,116) rotate(180)'],
       };
     case 'dotek':
       return { d: 'M 106 180 Q 170 132 170 104 Q 170 132 234 180', hrot: 'translate(234,180) rotate(135)' };

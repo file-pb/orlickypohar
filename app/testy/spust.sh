@@ -191,6 +191,7 @@ TEST_DB=":memory:" "${NODE[@]}" ./prazdna-odpoved.test.ts
 echo
 echo "== Přerovnání v seznamu trati =="
 "${NODE[@]}" ./poradi.test.ts
+"${NODE[@]}" ./prijeti-trati.test.ts
 
 echo
 echo "== Mapka trati =="

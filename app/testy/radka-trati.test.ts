@@ -17,6 +17,7 @@ import {
   znackyZTrati,
   type KonecProRadku,
   type VstupRadky,
+  radkySeznamu,
 } from '../src/lib/radka-trati.ts';
 
 let prosly = 0;
@@ -43,11 +44,9 @@ zkus('hotová řádka mlčí, protože je nejčastější', () => {
   assert.equal(stavRadky(nic), null);
 });
 
-zkus('zámek přebíjí i chybějící fotku a plán', () => {
-  assert.equal(
-    stavRadky({ ...nic, zamceno: true, bezFotky: true, zPlanu: true }),
-    'čeká na odemčení',
-  );
+zkus('u zamčené trati řádka mlčí, i když chybí fotka a jde o plán', () => {
+  // Zámek je jednou nahoře v bloku Přijetí, ne u každé značky.
+  assert.equal(stavRadky({ ...nic, zamceno: true, bezFotky: true, zPlanu: true }), null);
 });
 
 zkus('fronta je dřív než chybějící konec', () => {
@@ -230,6 +229,27 @@ zkus('start a cíl na týchž bójích opačným směrem: řeknou se oba boky', 
     { id: 2, poradi: 2, typ: 'Cil', a: plavidlo, b: bojeStartu, smer: 'J' as const },
   ]).find((x) => x.boje.id === 1)!;
   assert.equal(popisekBoku(z), 'pravobok startu · levobok cíle');
+});
+
+zkus('brána je v seznamu jeden řádek (Filip, 4. 12. 2026)', () => {
+  const k = (id: number, nazev: string) => ({ id, nazev, sirka: 49.5, delka: 14.1, zdroj: 'Telefon', fotek: 0 });
+  const radky = radkySeznamu(znackyZTrati([
+    { id: 1, poradi: 1, typ: 'OtocnaBoje', strana: 'PoLeve', a: k(1, 'návětrná') },
+    { id: 2, poradi: 2, typ: 'Brana', a: k(2, 'brána levá'), b: k(3, 'brána pravá') },
+  ]));
+  assert.deepEqual(radky.map((r) => r.druh), ['znacka', 'brana']);
+  const br = radky[1] as Extract<(typeof radky)[number], { druh: 'brana' }>;
+  assert.equal(br.a.boje.nazev, 'brána levá');
+  assert.equal(br.b.boje.nazev, 'brána pravá');
+});
+
+zkus('konec brány, který je i v jiném prvku, zůstane na svém řádku', () => {
+  const k = (id: number, nazev: string) => ({ id, nazev, sirka: 49.5, delka: 14.1, zdroj: 'Telefon', fotek: 0 });
+  const radky = radkySeznamu(znackyZTrati([
+    { id: 1, poradi: 1, typ: 'Brana', a: k(2, 'brána levá'), b: k(3, 'brána pravá') },
+    { id: 2, poradi: 2, typ: 'Cil', a: k(3, 'brána pravá'), b: k(4, 'cíl') },
+  ]));
+  assert.ok(radky.every((r) => r.druh === 'znacka'));
 });
 
 console.log(`\n  ${prosly} v pořádku`);

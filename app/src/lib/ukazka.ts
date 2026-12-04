@@ -617,6 +617,28 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     return Promise.resolve(odpoved(404));
   }
 
+  // <b>Stav trati</b> (přijetí ve staviteli, 4. 12. 2026). Ukázku si
+  // prohlíží pořadatel, který je v ní stavitel i rozhodčí zároveň: po
+  // „Hlásit hotovo" proto smí i přijmout, aby šel projít celý kruh.
+  const kt = /^(.*\/trat)\/(hotovo|prijeti|vraceni|prestavba)$/.exec(c);
+  if (kt && metoda === 'POST' && kt[1] in stav) {
+    const t = stav[kt[1]] as Record<string, unknown>;
+    if (kt[2] === 'hotovo') Object.assign(t, { stav: 'Hotovo', duvodVraceni: null, smiPrijmout: true });
+    if (kt[2] === 'vraceni')
+      Object.assign(t, { stav: 'Rozestaveno', duvodVraceni: String(telo.duvod ?? ''), smiPrijmout: false });
+    if (kt[2] === 'prijeti')
+      Object.assign(t, {
+        stav: 'Prijato', prijal: 'ty', prijatoV: new Date().toISOString(),
+        smiHlasitHotovo: false, smiPrijmout: false, smiPrestavet: true,
+      });
+    if (kt[2] === 'prestavba')
+      Object.assign(t, {
+        stav: 'Rozestaveno', prijal: null, prijatoV: null, duvodVraceni: null,
+        smiHlasitHotovo: true, smiPrijmout: false, smiPrestavet: false,
+      });
+    return Promise.resolve(odpoved(200, t));
+  }
+
   const z = regata(c);
   if (!z) return Promise.resolve(odpoved(200, {}));
 

@@ -546,6 +546,24 @@ export const prestavbaTrati = (serie: string, zavod: string) =>
   posliZaSebe<unknown>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prestavba`, {});
 
 /**
+ * <b>Posun stavu trati</b> ve staviteli (Filip, 4. 12. 2026): stavitel
+ * hlásí hotovo, rozhodčí přijme, nebo vrátí s důvodem. Totéž, co dělá
+ * webový oddíl „Stav trati" (`web/lib/trat.ts`, `posunTrat`); co kdo
+ * smí, rozhodne server. Vrací trať v novém stavu, `null` = nepřihlášený.
+ */
+export const posunTrati = (
+  serie: string,
+  zavod: string,
+  krok: 'hotovo' | 'prijeti' | 'vraceni',
+  trat: number,
+  duvod?: string,
+) =>
+  posliZaSebe<TratSpravy>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/${krok}?trat=${trat}`,
+    krok === 'vraceni' ? { duvod } : {},
+  );
+
+/**
  * <b>Přepíše značení bóje</b> — barvu, tvar, druh a poznámku.
  *
  * <para>

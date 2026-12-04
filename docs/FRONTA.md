@@ -196,6 +196,17 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 
 ## Co z fronty vypadlo
 
+- **4. 12. 2026 — přijetí trati ve staviteli v appce** (Filip: rozhodčí
+  na břehu otevře stavitele ve svém mobilu, přijme trať a jde rovnou ke
+  startu). Blok „Přijetí trati" nahoře: stavitel hlásí hotovo a vidí
+  vrácení s důvodem, rozhodčí přijme nebo vrátí (čipy důvodů) a po
+  přijetí „Ke startu N. rozjížďky"; při kontrole se mu schová průvodce.
+  K tomu podle Filipa: průjezdní se kreslí jako zatáčka, otočná a otočná
+  brána jako obrat o 180°, dlaždice „Otočná — levobokem/pravobokem",
+  brána je v seznamu jeden řádek se dvěma siluetami, řádka ukazuje náhled
+  fotky (klepnutím velká) a u zamčené trati nepíše nic. Odskok značit
+  jinak — domluvit s Milošem.
+
 - **4. 12. 2026 — rozhodčí dokončí opravu po revizi sám.** Krok
   `KRevizi → Navrzeno` smí vedle pořadatele i rozhodčí ročníku
   (`Workflow.OtevritSmiIRozhodci`), na serveru i v nabídce stavů pro web.
