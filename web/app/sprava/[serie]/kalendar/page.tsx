@@ -367,18 +367,19 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
               úpravě termínu by bylo horší než konzervativní výchozí
               hodnota. */}
           <label>
-            Kdy ukazovat průběžné výsledky
+            Kdy ukazovat předběžné výsledky
             <select
               name="procesniDej"
               defaultValue={(zastavka ? zastavka.procesniDej : true) ? "ano" : "ne"}
             >
-              <option value="ne">Až po podpisu rozhodčího</option>
-              <option value="ano">Hned, i nepodepsané</option>
+              <option value="ne">Až rozjížďka dojede</option>
+              <option value="ano">Hned, i během rozjížďky</option>
             </select>
             <span className="poznamka">
-              Na tabuli a na stránce regaty se objeví i čísla, která ještě
-              neprošla rozhodčím, každé se svým stavem. Bez toho jsou venku
-              až po publikaci — někdy i o půl hodiny později.
+              Dojetá rozjížďka jde ven sama jako předběžná. Se zapnutým
+              přepínačem jsou na tabuli a na stránce regaty vidět i dojezdy
+              rozjížďky, která se ještě jede — taky jako předběžné. Do poháru
+              jdou výsledky až uznané.
             </span>
           </label>
 
@@ -402,6 +403,26 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
               Týká se zápisu dojezdů z cíle, z webu i z appky. Velení,
               startovní proceduru a konec rozjížďky pořadatel smí tak jako
               tak; správce ročníku a pomocník zaškrtnutý rozhodčím taky.
+            </span>
+          </label>
+
+          {/* <b>Uznat smí i pořadatel, jen kde se to povolí</b> (Filip,
+              4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne
+              defaultně"*). Výběr, ne zaškrtávátko — ze stejného důvodu jako
+              procesní děj výš. */}
+          <label>
+            Výsledky smí uznat
+            <select
+              name="poradatelUznava"
+              defaultValue={zastavka?.poradatelUznava ? "ano" : "ne"}
+            >
+              <option value="ne">Jen rozhodčí ročníku a správce</option>
+              <option value="ano">Výsledky smí uznat i pořadatel</option>
+            </select>
+            <span className="poznamka">
+              Uznáním jdou výsledky regaty do pořadí poháru a závodníkům
+              přijde upozornění. Hodí se u regat, které startuje pořadatel
+              bez rozhodčího.
             </span>
           </label>
         </>

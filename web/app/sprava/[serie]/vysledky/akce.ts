@@ -10,6 +10,8 @@ import {
   type StavVysledku,
 } from "@/lib/vysledky";
 import { okamzikZMistniho } from "@/lib/cas-praha";
+import { uznej, vezmiZpet, type RevizeRozjizdky } from "@/lib/uznani";
+import { DUVOD_PROTESTU } from "@/lib/protest";
 import { klonujTrat, nactiTrate, odvazTrat, posunTrat, priradTrat, zalozDalsiTrat } from "@/lib/trat";
 
 /**
@@ -46,6 +48,72 @@ export async function stavAkce(formular: FormData) {
   redirect(
     kam(serie, zavod, chyba ? { chyba } : { stav: "prepnuto", cislo: String(cislo), nastav: stav }),
   );
+}
+
+/**
+ * <b>Zapsat rozhodnutí protestu</b> (ZAVER, bod 3). Pod tím je vrácení
+ * k revizi s předvyplněným důvodem — a rovnou zápis, kde se opraví loď
+ * a kód. Zamkne až uznání; pořadatel k tomu potřeba není. Na téhle cestě
+ * nestojí „Co je špatně" ani „revize": ta slova patří chybě v zápisu.
+ */
+export async function protestAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+
+  const chyba = await prepniStav(serie, zavod, cislo, "KRevizi", DUVOD_PROTESTU);
+  if (chyba) redirect(kam(serie, zavod, { chyba }));
+
+  redirect(
+    `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${cislo}?stav=protest`,
+  );
+}
+
+/**
+ * Uznání výsledků regaty — druhé klepnutí ze souhrnu.
+ *
+ * <b>Otisk jde zpátky beze změny</b>: je to to, co rozhodčí v souhrnu
+ * viděl. Při 409 se ukáže věta, která rozjížďka se změnila, a nový souhrn.
+ * Důvod zkrácení je předvyplněný; „Jiný důvod…" ho nahradí textem z pole.
+ */
+export async function uznejAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const zkratit = formular.get("zkratit") === "ano";
+
+  let otisk: RevizeRozjizdky[] = [];
+  try {
+    otisk = JSON.parse(String(formular.get("otisk") ?? "[]")) as RevizeRozjizdky[];
+  } catch {
+    redirect(kam(serie, zavod, { chyba: "Souhrn se nedal přečíst. Načti ho znovu.", uznat: "souhrn" }));
+  }
+
+  let duvod: string | undefined;
+  if (zkratit) {
+    duvod =
+      formular.get("volba") === "jiny"
+        ? String(formular.get("jinyDuvod") ?? "").trim()
+        : String(formular.get("predvyplneny") ?? "").trim();
+    if (!duvod)
+      redirect(kam(serie, zavod, { chyba: "Napiš, proč se lhůta zkracuje.", uznat: "souhrn", jiny: "ano" }));
+  }
+
+  const { chyba, konflikt } = await uznej(serie, zavod, otisk, duvod);
+  if (chyba) redirect(kam(serie, zavod, { chyba, uznat: konflikt ? "souhrn" : undefined }));
+
+  redirect(kam(serie, zavod, { stav: "uznano" }));
+}
+
+/** Vzetí uznání zpět. Povinný důvod hlídá i server. */
+export async function vezmiZpetAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const duvod = String(formular.get("duvod") ?? "").trim();
+
+  if (!duvod) redirect(kam(serie, zavod, { chyba: "Napiš, proč se uznání bere zpět.", zpet: "ano" }));
+
+  const { chyba } = await vezmiZpet(serie, zavod, duvod);
+  redirect(kam(serie, zavod, chyba ? { chyba, zpet: "ano" } : { stav: "vzatoZpet" }));
 }
 
 /**

@@ -6612,3 +6612,102 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 /* Přihlášky ročníku (`app/sprava/[serie]/prihlasky`): důvod vrácení
    a odmítnutí se píše do pole za druhým klepnutím. */
 .prihlasky-rocniku textarea { width: min(40rem, 100%); }
+
+/* <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
+   `docs/konzilium/uznani-vysledku/ZAVER.md`, maketa `navrh/Uznani.html`).
+
+   Stavový pruh: předběžné přerušovaný obrys, uznané plný tenký pruh
+   v `--voda`. <b>Nestojí jen na barvě</b> — liší se i obrys a první slovo.
+   Patří nad tabulku. Jeden tvar pro web, tabuli i správu. */
+.pruh-uznani {
+  display: grid; gap: 0.15rem; margin: 0.6rem 0 0.9rem;
+  padding: 0.55rem 0.75rem; border-radius: var(--r);
+  font-size: var(--pismo-drobne);
+}
+.pruh-uznani b { color: var(--text); }
+.pruh-uznani .radek { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.pruh-uznani .radek.oprava { color: var(--text); }
+.pruh-uznani.predbezne { border: 2px dashed var(--tlumeny); }
+.pruh-uznani.uznane {
+  border: 2px solid var(--voda);
+  background: color-mix(in srgb, var(--voda) 8%, var(--papir));
+}
+.pruh-uznani.uznane b { color: var(--voda); }
+.oprava-v-poradi { margin: 0.4rem 0; }
+
+/* Blok „Uznání" ve správě regaty, nad kartami rozjížděk. */
+.uznani { margin: 0.8rem 0 1.2rem; }
+.blok-uznani {
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
+  padding: 0.8rem;
+}
+.blok-uznani h2 { font-size: var(--pismo-nadpis); margin: 0 0 0.5rem; }
+.blok-uznani .podminky { list-style: none; margin: 0 0 0.7rem; padding: 0; }
+.blok-uznani .podminky li {
+  display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.2rem;
+  padding: 0.35rem 0; border-top: 1px solid var(--linka); font-size: var(--pismo-drobne);
+}
+.blok-uznani .podminky li:first-child { border-top: 0; }
+.blok-uznani .podminky small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.blok-uznani .ok { color: var(--stav-vypsany); font-weight: 700; }
+.blok-uznani .ne { color: var(--stav-zruseny); font-weight: 700; }
+.blok-uznani .ceka { color: var(--vystraha); font-weight: 700; }
+/* Jediné plné tlačítko stránky (bod 15 revize webu). */
+.uznani .uznat {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: var(--dotyk, 44px); padding: 0.6rem 1rem;
+  border: 0; border-radius: var(--r); cursor: pointer;
+  background: var(--voda); color: var(--papir);
+  font: inherit; font-weight: 700; text-decoration: none; text-align: center;
+}
+.uznani .uznat:hover { color: var(--papir); filter: brightness(1.08); }
+
+/* Druhé klepnutí: souhrn k přečtení nahlas po řádcích. */
+.souhrn-uznani { display: grid; gap: 0.6rem; }
+.souhrn-uznani h3 { margin: 0; font-size: var(--pismo-nadpis); }
+.souhrn-uznani dl {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.7rem;
+  margin: 0; font-size: var(--pismo-drobne);
+}
+.souhrn-uznani dt { color: var(--tlumeny); }
+.souhrn-uznani dd { margin: 0; }
+.souhrn-uznani .radek-souhrnu { display: block; }
+.souhrn-uznani .volby-zkraceni { border: 0; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.souhrn-uznani .volby-zkraceni legend { font-size: var(--pismo-drobne); color: var(--tlumeny); padding: 0; margin-bottom: 0.3rem; }
+.souhrn-uznani .volba {
+  display: flex; gap: 0.55rem; align-items: flex-start;
+  border: 1.5px solid var(--linka); border-radius: var(--r);
+  padding: 0.55rem 0.6rem; font-size: var(--pismo-drobne); min-height: var(--dotyk, 0);
+}
+.souhrn-uznani .volba:has(input:checked) {
+  border-color: var(--voda);
+  background: color-mix(in srgb, var(--voda) 6%, var(--papir));
+}
+.souhrn-uznani .zpet-souhrn {
+  display: inline-flex; align-items: center; min-height: var(--dotyk, 0); justify-self: start;
+}
+
+/* Karta uznané rozjížďky: sbalená na řádek, tlumená věta s odkazem nahoru. */
+.karta.sbalena { padding-block: 0.45rem; }
+.karta.sbalena .nazev { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.karta.sbalena .poznamka { margin: 0.25rem 0 0; }
+.stitek.uznany { color: var(--voda); border-color: currentColor; }
+.karta .krok-protest { margin: 0.6rem 0 0.2rem; }
+.karta .krok-protest > button {
+  font: inherit; cursor: pointer; padding: 0.45rem 0.9rem; border-radius: var(--r);
+  border: 1.5px solid var(--voda); background: none; color: var(--voda); font-weight: 600;
+}
+
+/* Tabule: pruh je v hlavičce a čte se z dálky — stejný tvar, větší písmo. */
+.tabule .pruh-uznani { margin: 0.3rem 0; font-size: calc(1 * var(--tv)); }
+.tabule .pruh-uznani .radek { font-size: calc(0.8 * var(--tv)); }
+.souhrn-uznani textarea, .blok-uznani textarea { width: 100%; font: inherit; }
+.souhrn-uznani .volby-zkraceni > label:not(.volba) { display: block; }
+/* Odkaz na blok a na kartu rozjížďky nesmí skončit pod pevnou hlavičkou. */
+.uznani, li[id^="rozjizdka-"] { scroll-margin-top: 5rem; }
+/* Přepínač náčrtu trati v mapě trackeru: zaškrtávátko s popiskem je terč
+   jako každý jiný. Na obrazovce výsledků regaty ho našla `dotyk-webu`,
+   jakmile měřila i regatu s trasami (Izolepa, 4. 12. 2026). */
+@media (pointer: coarse) {
+  .nacrt-prepinac { display: inline-flex; align-items: center; min-height: var(--dotyk); }
+}

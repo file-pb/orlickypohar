@@ -19,15 +19,17 @@ import { dataTrackeru, PanelTrackeru } from "../../tracker/[zavod]/panel";
 import {
   poharAkce,
   pridejRozjizdkuAkce,
+  protestAkce,
   publikaceAkce,
   novaTratAkce,
   odpojTratAkce,
   stavAkce,
   stavTratiURozjizdkyAkce,
   tratRozjizdceAkce,
-  zkraceniLhutyAkce,
 } from "../akce";
-import { mistniZOkamziku } from "@/lib/cas-praha";
+import { nactiUznani } from "@/lib/uznani";
+import { jeProtest } from "@/lib/protest";
+import { BlokUznani } from "./uznani";
 import { StejnaTrat } from "@/app/sprava/stejna-trat";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
@@ -47,7 +49,12 @@ type Parametry = {
     cislo?: string;
     nastav?: StavVysledku;
     revize?: string;
-    lhuta?: string;
+    /** Druhé klepnutí uznání: `souhrn`. */
+    uznat?: string;
+    /** Po odmítnutém prázdném vlastním důvodu zkrácení. */
+    jiny?: string;
+    /** Po odmítnutém vzetí uznání zpět — rozbalit ho znovu. */
+    zpet?: string;
   }>;
 };
 
@@ -65,11 +72,15 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
   // Tratě jen kvůli ukazateli u rozjížďky. Vlastní volání schválně: když
   // selže, ukazatel prostě nic netvrdí a zbytek obrazovky jede dál —
   // workflow výsledků na trati nestojí.
-  const [{ stav, data: prehled }, trate, { ja }] = await Promise.all([
+  // Uznání má vlastní volání, a výpadek ho nesmí přenést na obrazovku:
+  // bez bloku se dá dál zapisovat, bez karet ne.
+  const [{ stav, data: prehled }, trate, { ja }, { data: uznani }] = await Promise.all([
     nactiRozjizdky(serie, zavod),
     nactiTrate(serie, zavod),
     nactiJa(),
+    nactiUznani(serie, zavod),
   ]);
+  const uznana = uznani?.uznano ?? false;
 
   // <b>Živé polohy mají vlastní podmínku, a užší</b> (oponentura, 24. 10.
   // 2026). Čtení výsledků je otázka na celý ročník —
@@ -186,8 +197,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          K výsledkům téhle regaty nemáš přístup. Zapisuje je její pořadatel,
-          ověřuje a schvaluje rozhodčí ročníku —{" "}
+          K výsledkům téhle regaty nemáš přístup. Zapisuje je rozhodčí
+          a pomocníci u cíle, uznává rozhodčí ročníku —{" "}
           <Link href="/napoveda#vysledky">který krok komu patří</Link>.
         </p>
       </>
@@ -256,6 +267,20 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
         </p>
       )}
 
+      {/* <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026):
+          blok stojí pod nadpisem, nad kartami rozjížděk. Výpadek jeho
+          čtení obrazovku nebere — uznat se pak nedá, zapisovat ano. */}
+      {uznani && prehled.rozjizdky.length > 0 && (
+        <BlokUznani
+          serie={serie}
+          zavod={zavod}
+          uznani={uznani}
+          souhrn={zpravy.uznat === "souhrn"}
+          jinyDuvod={zpravy.jiny === "ano"}
+          otevriZpet={zpravy.zpet === "ano"}
+        />
+      )}
+
       {prehled.rozjizdky.length === 0 ? (
         <p className="prazdno">
           Regata zatím nemá jedinou rozjížďku.{" "}
@@ -273,13 +298,13 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       ) : (
         <ul className="seznam">
           {prehled.rozjizdky.map((r) => (
-            <li key={r.cislo}>
+            <li key={r.cislo} id={`rozjizdka-${r.cislo}`}>
               <Rozjizdka
                 serie={serie}
                 zavod={zavod}
                 rozjizdka={r}
+                uznana={uznana}
                 otevriRevizi={zpravy.revize === String(r.cislo)}
-                otevriLhutu={zpravy.lhuta === String(r.cislo)}
                 trat={podleRozjizdky.get(r.cislo)}
                 stejnaTrat={stejnaTrat.get(r.cislo) ?? []}
                 naVyber={naVyber}
@@ -337,8 +362,8 @@ function Rozjizdka({
   serie,
   zavod,
   rozjizdka,
+  uznana,
   otevriRevizi,
-  otevriLhutu,
   trat,
   stejnaTrat,
   naVyber,
@@ -347,9 +372,9 @@ function Rozjizdka({
   serie: string;
   zavod: string;
   rozjizdka: RozjizdkaRadek;
+  /** Regata je uznaná: karta je sbalená na řádek a nic nenabízí. */
+  uznana: boolean;
   otevriRevizi: boolean;
-  /** Rozbalit zkrácení lhůty? Po odmítnutém pokusu, aby text nebyl pryč. */
-  otevriLhutu: boolean;
   /** Trať rozjížďky, nebo `undefined`. */
   trat?: TratNaVyber;
   /** Čísla rozjížděk, které jedou totéž. Prázdné, když je trať jedinečná. */
@@ -359,23 +384,42 @@ function Rozjizdka({
   /** Táhne se regata přes víc dní? Pak se u startu píše i den. */
   vicDnu: boolean;
 }) {
-  const skryta = ["Navrzeno", "Schvaleno"] as const;
+  // <b>Uznaná regata je zmrazená</b> (ZAVER, bod 4): karta se sbalí na
+  // řádek a místo úkonů nese tlumenou větu s odkazem na blok nahoře.
+  if (uznana)
+    return (
+      <div className="karta sbalena">
+        <div className="nazev">
+          <CisloRozjizdky cislo={rozjizdka.cislo} stav={rozjizdka.stav} />
+          <span className="stitek uznany">uznáno</span>
+          {!rozjizdka.doSerie && <span className="stitek">mimo pohár</span>}
+          <Link href={`/sprava/${serie}/vysledky/${zavod}/${rozjizdka.cislo}`}>zobrazit zápis</Link>
+        </div>
+        <p className="poznamka">
+          Regata je uznaná. Opravit jde až po <a href="#uznani">vzetí uznání zpět ↑</a>
+        </p>
+      </div>
+    );
 
-  // Krok, na který se čeká — ten jediný dostane váhu.
-  const naVpred = krokVpred(rozjizdka.stavVysledku, rozjizdka.mozneStavy);
+  // <b>Podpis po rozjížďkách zmizel</b> (konzilium 4. 12. 2026): zápis
+  // zamyká „Jedeme do přístavu" od rozhodčího a co zbude, zamkne uznání
+  // regaty. Krok „Podepsat" (→ Schvaleno) se proto nenabízí vůbec.
+  const mozne = rozjizdka.mozneStavy.filter((na) => na !== "Schvaleno");
+  const protest = jeProtest(rozjizdka.duvodRevize);
+
+  // Krok, na který se čeká — ten jediný dostane váhu. U rozhodnutí
+  // protestu žádný: zápis je otevřený a zamkne ho uznání.
+  const naVpred = protest && rozjizdka.stavVysledku === "KRevizi"
+    ? null
+    : krokVpred(rozjizdka.stavVysledku, mozne);
   const vpred = naVpred ? { na: naVpred, ...krokZe(rozjizdka.stavVysledku, naVpred) } : null;
-  // <b>Čeká podpis na protestní lhůtu?</b> Rozhoduje server (vydává
-  // `protestniLimit` a `limitUplynul`), stránka se jen řídí tím, co
-  // dostala — druhý výpočet v prohlížeči by se s tím rozešel.
-  const cekaNaLhutu =
-    vpred?.na === "Schvaleno" && !!rozjizdka.protestniLimit && !rozjizdka.limitUplynul;
   // Zbyde po vyzdvižení hlavního kroku ještě něco do rozbalovače?
   const maDalsiUkony =
-    rozjizdka.mozneStavy.some(
-      (na) => na !== "KRevizi" && na !== "Eliminovano" && na !== naVpred,
-    ) ||
+    mozne.some((na) => na !== "KRevizi" && na !== "Eliminovano" && na !== naVpred) ||
     rozjizdka.smiDoPoharu ||
     rozjizdka.smiPublikovat;
+  // Venku je i dojetá rozjížďka bez publikace — jako předběžná (bod 6).
+  const venku = rozjizdka.publikovano || rozjizdka.stav === "Dokoncena";
 
   return (
     <div className="karta">
@@ -386,10 +430,12 @@ function Rozjizdka({
             hospody, ve správě se do 27. 10. 2026 nepoznala vůbec. */}
         <CisloRozjizdky cislo={rozjizdka.cislo} stav={rozjizdka.stav} />
         <span className={`stitek vysledek-${rozjizdka.stavVysledku.toLowerCase()}`}>
-          {nazevStavu(rozjizdka.stavVysledku)}
+          {protest && rozjizdka.stavVysledku === "KRevizi"
+            ? "opravuje se"
+            : nazevStavu(rozjizdka.stavVysledku)}
         </span>
-        {rozjizdka.publikovano ? (
-          <span className="stitek venku">venku</span>
+        {venku ? (
+          <span className="stitek venku">venku předběžně</span>
         ) : (
           <span className="stitek neverejne">nezveřejněno</span>
         )}
@@ -448,7 +494,17 @@ function Rozjizdka({
 
       {/* Důvod revize zůstává u rozjížďky i potom, co se vrátí do návrhu —
           kdo zápis opravuje, potřebuje ho vidět právě tehdy. */}
-      {rozjizdka.duvodRevize && (
+      {rozjizdka.duvodRevize && protest ? (
+        <p className="duvod">
+          <b>Rozhodnutí protestu</b>
+          {rozjizdka.stavVysledku === "KRevizi" && (
+            <span className="dal">
+              {" "}
+              Zápis je otevřený — oprav loď a kód, zamkne se uznáním regaty.
+            </span>
+          )}
+        </p>
+      ) : rozjizdka.duvodRevize && (
         <p className="duvod">
           <b>K revizi:</b> {rozjizdka.duvodRevize}
           {/* <b>Co bude dál, musí stát u důvodu</b> (Filip, 20. 10. 2026).
@@ -458,36 +514,9 @@ function Rozjizdka({
           {rozjizdka.stavVysledku === "KRevizi" && (
             <span className="dal">
               {" "}
-              Zápis je zamčený. Otevři ho k opravě, pak projde ověřením
-              a schválením znovu.
+              Otevři zápis k opravě; opravený zamkne uznání regaty.
             </span>
           )}
-        </p>
-      )}
-
-      {/* <b>Protestní časový limit</b> (ZPJ 60.3(b), nález K2). Od
-          22. 11. 2026 <b>drží podpis</b> — Filip: *„dvě hodiny jsou v poho,
-          klidně."* Do té doby to byla jen věta a stálo u ní, že aplikace
-          o protestech neví, takže nehlídá. Pořád o nich neví: tohle nehlídá,
-          že je čisto, hlídá uplynutí lhůty na podání. Rozhodčí tím
-          nedostane jistotu, dostane čas. Rozjížďka, ze které nikdo
-          nedokončil, nečeká — není od čeho měřit. */}
-      {rozjizdka.protestniLimit && !rozjizdka.limitUplynul && (
-        <p className="poznamka">
-          <b>Protestní limit běží</b> do{" "}
-          {/* <b>Bez `timeZone` tu stál čas serveru</b>, a ten jede v UTC —
-              `deploy/docker-compose.yml` žádné `TZ` nenastavuje —, takže
-              se limit v létě ukazoval o dvě hodiny dřív, než doopravdy
-              uplyne. Zbytek webu píše `Europe/Prague` všude. */}
-          {new Date(rozjizdka.protestniLimit).toLocaleTimeString("cs-CZ", {
-            timeZone: "Europe/Prague",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}{" "}
-          — {rozjizdka.lhutaZkracena ? "zkrácená lhůta" : "dvě hodiny po dojezdu poslední lodi"}{" "}
-          (ZPJ 60.3(b)). Do té doby <b>podepsat nejde</b>. Že nikdo
-          neprotestoval, aplikace neví; hlídá jen to, že lhůta na podání
-          ještě běží.
         </p>
       )}
 
@@ -516,50 +545,9 @@ function Rozjizdka({
         </p>
       )}
 
-      {/* <b>Zkrátit lhůtu jde jen na výslovný pokyn</b> (Filip,
-          22. 11. 2026: *„tu bych umožnil zkrátit, ale jen na výslovný
-          pokyn"*). Proto je to rozbalovač s povinným důvodem, ne tlačítko
-          vedle podpisu: dvě hodiny z ZPJ 60.3(b) jsou čas závodníků na
-          protest a kdo jim ho ubere, má to podepsané svým jménem.
-          Prodloužit nejde a nabídka na to ani nemá pole — delší lhůta by
-          byla vypsání, ne úkon u zápisu. Komu to API nepustí, ten tu
-          rozbalovač nevidí (`smiZkratitLhutu`). */}
-      {rozjizdka.smiZkratitLhutu && (
-        <details className="uprava" open={otevriLhutu}>
-          <summary>Zkrátit protestní lhůtu</summary>
-          <form action={zkraceniLhutyAkce} className="formular">
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zavod} />
-            <input type="hidden" name="cislo" value={rozjizdka.cislo} />
-            <label>
-              Do kdy
-              {/* Předplněné na lhůtu, jak běží teď — odtud se posouvá dolů.
-                  Prázdné pole je pokyn „končí hned", ne chyba. */}
-              <input
-                type="datetime-local"
-                name="do"
-                defaultValue={mistniZOkamziku(rozjizdka.protestniLimit)}
-              />
-            </label>
-            <label>
-              Proč
-              <textarea
-                name="duvod"
-                required
-                rows={2}
-                maxLength={400}
-                placeholder="Všichni závodníci na vodě i na břehu se vzdali práva protestovat."
-              />
-            </label>
-            <button type="submit">Zkrátit lhůtu</button>
-            <p className="poznamka">
-              Prázdný čas znamená <b>hned</b>. Dřív než dojela poslední loď
-              lhůta skončit nemůže a prodloužit ji nejde. Zapíše se, kdo
-              zkrátil, kdy a proč — a zůstane to u rozjížďky napsané.
-            </p>
-          </form>
-        </details>
-      )}
+      {/* Protestní lhůta je od 4. 12. 2026 lhůta <b>regaty</b>: ukazuje ji
+          blok „Uznání" a zkracuje se v témž kroku jako uznání (ZAVER,
+          bod 5). Po rozjížďkách ji hlídal podpis, a ten zmizel. */}
 
       {/* <b>Jeden krok má váhu, ostatní jsou po ruce</b> (18. 11. 2026).
           Karta nabízela všechny úkony jako stejně vypadající tlačítka —
@@ -580,12 +568,7 @@ function Rozjizdka({
               nenabízí, aby se na odmítnutí nepřišlo až po klepnutí. Platí
               to na podpis, ne na ostatní kroky — vrátit k revizi nebo
               zrušit rozjížďku jde pořád. */}
-          <button
-            type="submit"
-            disabled={cekaNaLhutu}
-            title={cekaNaLhutu ? "Podepsat půjde, až uplyne protestní lhůta." : vpred.popis}
-            aria-label={`${vpred.tlacitko} — ${cekaNaLhutu ? "čeká na konec protestní lhůty" : vpred.popis}`}
-          >
+          <button type="submit" title={vpred.popis} aria-label={`${vpred.tlacitko} — ${vpred.popis}`}>
             {vpred.tlacitko}
           </button>
         </form>
@@ -599,7 +582,7 @@ function Rozjizdka({
         <details className="uprava">
           <summary>Další úkony</summary>
         <div className="stavy">
-          {rozjizdka.mozneStavy
+          {mozne
             // <b>Zrušení má od 28. 10. 2026 povinný důvod</b> (nálezy R13
             // a R17), takže se stejně jako revize nevejde mezi tlačítka na
             // jedno kliknutí — má vlastní rozbalovací formulář níž.
@@ -680,9 +663,22 @@ function Rozjizdka({
 
       {/* Vrácení má povinný důvod, takže se nevejde mezi tlačítka na jedno
           kliknutí. Rozbaluje se v kartě, ne na vlastní stránce. */}
-      {rozjizdka.mozneStavy.includes("KRevizi") && (
+      {/* <b>Zapsat rozhodnutí protestu</b> (ZAVER, bod 3): vrácení
+          s předvyplněným důvodem a rovnou zápis — nejvýš čtyři klepnutí
+          bez psaní. Slova „revize" a „Co je špatně" tu nestojí; ta patří
+          chybě v zápisu z vody, rozbalovač pod tím. */}
+      {mozne.includes("KRevizi") && (
+        <form action={protestAkce} className="krok-protest">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="zavod" value={zavod} />
+          <input type="hidden" name="cislo" value={rozjizdka.cislo} />
+          <button type="submit">Zapsat rozhodnutí protestu</button>
+        </form>
+      )}
+
+      {mozne.includes("KRevizi") && (
         <details className="uprava" open={otevriRevizi}>
-          <summary>Vrátit k revizi</summary>
+          <summary>Chyba v zápisu — vrátit k revizi</summary>
           <form action={stavAkce} className="formular">
             <input type="hidden" name="serie" value={serie} />
             <input type="hidden" name="zavod" value={zavod} />
@@ -700,8 +696,8 @@ function Rozjizdka({
             </label>
             <button type="submit">Vrátit k revizi</button>
             <p className="poznamka">
-              Zápis se vrátí tomu, kdo ho pořídil. Opravený projde ověřením
-              znovu — i když už byl potvrzený.
+              Zápis se otevře k opravě. Opravený zamkne uznání regaty — i když
+              už byl potvrzený.
             </p>
           </form>
         </details>
@@ -712,7 +708,7 @@ function Rozjizdka({
           a ZPJ 32.1 má po startu čtyři různé příčiny, které v zápisu
           vypadaly stejně. „Nefouká" a „vytlačili je z čáry" jsou přitom
           dvě různé věci: druhé z toho je náprava, o které se vede spor. */}
-      {rozjizdka.mozneStavy.includes("Eliminovano") && (
+      {mozne.includes("Eliminovano") && (
         <details className="uprava">
           <summary>Zrušit rozjížďku</summary>
           <form action={stavAkce} className="formular">
@@ -763,14 +759,6 @@ function Rozjizdka({
         </p>
       )}
 
-      {skryta.includes(rozjizdka.stavVysledku as (typeof skryta)[number]) &&
-        rozjizdka.publikovano && (
-          <p className="poznamka">
-            Čísla jsou venku, i když zápis ještě neprošel celým workflow.
-            Publikace je vlastní příznak, ne poslední stupeň —{" "}
-            <Link href="/napoveda#vysledky">jak to spolu souvisí</Link>.
-          </p>
-        )}
     </div>
   );
 }
@@ -805,8 +793,10 @@ function hotovo(stav: string, cislo?: string, nastav?: StavVysledku) {
       return `${kdo} se počítá do poháru.`;
     case "mimoPohar":
       return `${kdo} je mimo pohár. Do výsledku regaty se počítá dál.`;
-    case "lhutaZkracena":
-      return `${kdo}: protestní lhůta je zkrácená. Důvod je u ní zapsaný.`;
+    case "uznano":
+      return "Výsledky regaty jsou uznané. Počítají se do poháru a závodníkům odešlo upozornění.";
+    case "vzatoZpet":
+      return "Uznání je vzaté zpět. V poháru do nového uznání platí naposled uznané výsledky.";
     default:
       return "Hotovo.";
   }

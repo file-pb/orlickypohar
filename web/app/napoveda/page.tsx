@@ -199,7 +199,7 @@ export default function Napoveda() {
           <b>Lodě jsou přihlášené</b>, směrnice vyvěšená, trať postavená.
         </li>
         <li>
-          <b>Rozjížďky se zapíšou</b>, rozhodčí je ověří, správce pustí ven.
+          <b>Rozjížďky se zapíšou</b> a jdou ven jako předběžné; rozhodčí regatu uzná.
         </li>
       </ol>
 
@@ -530,7 +530,7 @@ export default function Napoveda() {
             <tr>
               <td>Schváleno</td>
               <td>rozhodčí ročníku</td>
-              <td>pořadí v cíli sedí, rozhodčí ho podepsal</td>
+              <td>zápis je zamčený — koncem dne od rozhodčího, nebo uznáním regaty</td>
             </tr>
             <tr>
               <td>K revizi</td>
@@ -641,9 +641,10 @@ export default function Napoveda() {
         nemá kvůli termínu závodu nic zakládat.
       </p>
       <p>
-        <b>Dnes chodí jediná zpráva: výsledky rozjížďky, jakmile je pořadatel
-        pustí ven.</b> Ne při zápisu a ne při ověření — teprve když jdou na
-        web. Opakované puštění téže rozjížďky zprávu podruhé nepošle.
+        <b>Zpráva o výsledcích chodí jedna za regatu: když je rozhodčí
+        uzná.</b> Předběžné výsledky po rozjížďkách jdou na web samy a bez
+        zprávy. Opakované uznání po opravě pošle „Opravené výsledky jsou
+        znovu uznané."
       </p>
       <p className="poznamka">
         <b>Upozornění pro účastníky zatím nejsou</b> — odložený start ani
@@ -689,7 +690,7 @@ export default function Napoveda() {
             <tr>
               <td>Rozhodčí ročníku</td>
               <td>
-                kalendář a termíny, ověřit a schválit výsledky, vrátit k revizi,
+                kalendář a termíny, uznat výsledky regaty, zapsat rozhodnutí protestu,
                 vyloučit loď, udělit pořadatele a editora jedné regatě
               </td>
             </tr>

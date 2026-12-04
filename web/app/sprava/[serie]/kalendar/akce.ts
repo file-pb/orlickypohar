@@ -69,6 +69,8 @@ function vstupZFormulare(formular: FormData) {
     procesniDej: text("procesniDej") === "ano",
     // Totéž co procesní děj: výběr se dvěma hodnotami, posílá se vždycky.
     poradatelZapisujeVysledky: text("poradatelZapisujeVysledky") === "ano",
+    // Uznání pořadatelem, výchozí vypnuto (Filip, 4. 12. 2026).
+    poradatelUznava: text("poradatelUznava") === "ano",
     // Druh platí jen při založení; úprava ho v API nemění.
     druh: tab(formular) === "akce" ? ("Akce" as const) : ("Pohar" as const),
   };

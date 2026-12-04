@@ -1,3 +1,4 @@
+import { jeProtest } from "@/lib/protest";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
@@ -103,8 +104,8 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <>
         {hlava}
         <p className="prazdno">
-          K výsledkům téhle regaty nemáš přístup. Zapisuje je její pořadatel,
-          ověřuje a schvaluje rozhodčí ročníku.
+          K výsledkům téhle regaty nemáš přístup. Zapisuje je rozhodčí
+          a pomocníci u cíle, uznává rozhodčí ročníku.
         </p>
       </>
     );
@@ -150,12 +151,22 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <p className="podtitulek">
         {zapis.zavodNazev}
         <span className={`stitek vysledek-${zapis.stavVysledku.toLowerCase()}`}>
-          {nazevStavu(zapis.stavVysledku)}
+          {zapis.stavVysledku === "KRevizi" && jeProtest(zapis.duvodRevize)
+            ? "opravuje se"
+            : nazevStavu(zapis.stavVysledku)}
         </span>
       </p>
 
       {/* Důvod vrácení stojí nahoře: kdo zápis opravuje, čte ho první. */}
-      {zapis.duvodRevize && (
+      {/* Rozhodnutí protestu není chyba zápisu (ZAVER, bod 3): bez slova
+          „revize", bez červené. Zamkne ho uznání regaty. */}
+      {zapis.duvodRevize && jeProtest(zapis.duvodRevize) ? (
+        zapis.stavVysledku === "KRevizi" && (
+          <p className="hlaska" role="status">
+            <b>Rozhodnutí protestu.</b> Oprav loď a kód a ulož. Zápis zamkne uznání regaty.
+          </p>
+        )
+      ) : zapis.duvodRevize && (
         <p className="hlaska chyba" role="status">
           <b>Vráceno k revizi:</b> {zapis.duvodRevize}
         </p>
@@ -166,7 +177,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           {zpravy.chyba}
         </p>
       )}
-      {zpravy.stav && !zpravy.chyba && (
+      {zpravy.stav && zpravy.stav !== "protest" && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
           {hotovo(zpravy.stav, zapis.stavVysledku === "KRevizi")}
         </p>
@@ -189,7 +200,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           poradi: l.poradiVCili ?? null,
           kod: l.kod ?? null,
         }))}
-        ulozeno={Boolean(zpravy.stav && !zpravy.chyba)}
+        ulozeno={Boolean(zpravy.stav && zpravy.stav !== "protest" && !zpravy.chyba)}
       />
 
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
@@ -468,14 +479,14 @@ function hotovo(stav: string, kRevizi: boolean) {
       // Uložení samo zápis z revize nevrací — to je vědomý krok ve workflow,
       // a bez téhle věty by oprava zůstala ležet a rozhodčí by o ní nevěděl.
       return kRevizi
-        ? "Zápis uložen. Až bude opravený celý, vrať ho na stránce regaty do návrhu, ať ho rozhodčí ověří znovu."
+        ? "Zápis uložen. Opravený zápis zamkne uznání regaty."
         : "Zápis uložen.";
     case "papir":
       return "Fotka papírového zápisu nahraná. Veřejně nikde není.";
     case "papir-odebran":
       return "Fotka papírového zápisu odebraná a smazaná z úložiště.";
     case "nova":
-      return "Rozjížďka přidaná. Je v návrhu a na webu ji nikdo neuvidí, dokud ji správce nepustí ven.";
+      return "Rozjížďka přidaná. Až dojede, půjdou její čísla ven jako předběžná.";
     default:
       return "Hotovo.";
   }

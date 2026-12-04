@@ -8,21 +8,7 @@ import { Infopanel } from "./infopanel";
 import type { Snimek } from "@/lib/tabule";
 import { body } from "@/app/body";
 import { platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
-
-/**
- * Jak daleko je zápis. <b>Pořadí řady je pořadí jistoty</b>
- * (`Workflow.Rada` v API), takže stačí vzít ten nejméně hotový stav
- * a ten platí pro celou regatu.
- */
-const RADA = ["Navrzeno", "Schvaleno", "Potvrzeno"] as const;
-
-const JAK_JISTE: Record<string, string> = {
-  Navrzeno: "zapisuje se",
-  Schvaleno: "zapsáno",
-  Potvrzeno: "potvrzeno",
-  KRevizi: "v revizi",
-  Eliminovano: "eliminováno",
-};
+import { PruhUznani } from "@/app/pruh-uznani";
 
 /**
  * Co tabule ukazuje mezi rozjížďkami a po dojetí regaty.
@@ -50,35 +36,11 @@ export function Vysledky({
   // tabule ukazuje pořadí místo věty dne — a bez téhle řádky by o konci
   // dne mlčela přesně ve chvíli, kdy pole jede do přístavu.
   const konecDne = platnyKonecDne(snimek.konecDne, ted);
-  const hotovo = odjete.filter((r) => r.stavVysledku === "Potvrzeno").length;
 
-  /**
-   * Nejméně hotový stav ze všech odjetých rozjížděk. <b>Platí ten
-   * nejslabší</b>: dokud se jedna dopisuje, není potvrzené celé pořadí,
-   * i když tři ostatní jsou.
-   *
-   * <b>Revize stojí pod celou řadou</b>, ne mimo ni. Dokud se to počítalo
-   * `RADA.indexOf`, vracela revize −1 a „neznámý" stav se pak nechal
-   * přebít kterýmkoliv pozdějším: regata s první rozjížďkou v revizi
-   * a druhou potvrzenou hlásila <i>potvrzeno</i> a schovala i varování,
-   * že se čísla ještě mohou změnit (změřeno 26. 10. 2026). Výsledek
-   * navíc záležel na pořadí rozjížděk, což je u „nejslabšího ze všech"
-   * samo o sobě špatně.
-   */
-  const jistota = (stav: string) => {
-    const i = RADA.indexOf(stav as (typeof RADA)[number]);
-    // Eliminovaná se mezi odjeté nedostane (vydává se jako zrušená),
-    // ale kdyby se tam dostala, je to taky „hotové to není".
-    return i === -1 ? -1 : i;
-  };
-
-  const nejmene = odjete.reduce<string | null>((nej, r) => {
-    const s = r.stavVysledku;
-    if (!s) return nej;
-    if (!nej) return s;
-    return jistota(s) < jistota(nej) ? s : nej;
-  }, null);
-
+  // <b>Stav regaty místo „Průběžné/Konečné pořadí" a „N z M potvrzeno"</b>
+  // (konzilium nad uznáním, 4. 12. 2026, ZAVER bod 7). Veřejně platí dva
+  // stavy, předběžné a uznané, a nese je pruh — týž jako na webu.
+  // Jak dlouho regata na uznání čeká, se veřejně neukazuje (7-psycholog).
   /**
    * Je v pořadí vůbec co ukázat? <b>Počet panelů nestačí</b>: `panely`
    * v `lib/tabule.ts` vrací i při prázdném pořadí jeden náhradní panel,
@@ -115,34 +77,20 @@ export function Vysledky({
         <h1>
           <NazevZavodu text={snimek.nazev} zarovnani="vlevo" />
         </h1>
-        <p className="tabule-vysledky-stav">
-          {konec ? "Konečné pořadí" : "Průběžné pořadí"}
-          {" · "}
-          {snimek.vysledkySkryte ? (
-            <>pořadí se počítá, rozhodčí ho zatím nezveřejnil</>
-          ) : (
-            <>
+        {snimek.vysledkySkryte ? (
+          <p className="tabule-vysledky-stav">pořadí se počítá, rozhodčí ho zatím nezveřejnil</p>
+        ) : (
+          <>
+            <PruhUznani uznani={snimek.uznani} />
+            <p className="tabule-vysledky-stav">
               odjeto {odjete.length}{" "}
               {odjete.length === 1 ? "rozjížďka" : odjete.length < 5 ? "rozjížďky" : "rozjížděk"}
-              {nejmene && <> · {JAK_JISTE[nejmene] ?? nejmene}</>}
-              {hotovo < odjete.length && (
-                <> · {hotovo} z {odjete.length} potvrzeno</>
-              )}
-            </>
-          )}
-        </p>
+            </p>
+          </>
+        )}
         {konecDne && (
           <p className="tabule-vysledky-stav">
             <strong>{vetaKonceDne(konecDne)}</strong>
-          </p>
-        )}
-        {/* <b>Dokud se zapisuje, musí to být vidět nahlas.</b> Předběžné
-            pořadí, které vypadá jako hotové, je horší než žádné. */}
-        {!snimek.vysledkySkryte && nejmene !== "Potvrzeno" && (
-          <p className="tabule-vysledky-varovani">
-            {konec
-              ? "Pořadí ještě není potvrzené — dojezdy se dopisují a schvalují."
-              : "Předběžné pořadí; čísla se ještě mohou změnit."}
           </p>
         )}
           </div>
@@ -154,7 +102,7 @@ export function Vysledky({
           {snimek.vysledkySkryte
             ? "Až to rozhodčí pustí ven, objeví se to tady."
             : odjete.length > 0
-              ? "Odjeto je, čísla ještě nejsou venku. Jakmile je správce pustí, objeví se tady."
+              ? "Odjeto je, čísla tu budou, jakmile rozjížďka dojede."
               : "Zatím se nejelo."}
         </p>
       ) : (

@@ -29,6 +29,7 @@ export function DruheKlepnuti({
   tlacitko,
   akce,
   nebezpecne = true,
+  otevreno = false,
   children,
 }: {
   /** Záhlaví rozbalovače — sloveso úkonu s trojtečkou, „Odebrat fotku…". */
@@ -39,10 +40,12 @@ export function DruheKlepnuti({
   tlacitko: string;
   akce: (formular: FormData) => Promise<void>;
   nebezpecne?: boolean;
+  /** Rozbalené hned — po odmítnutí, ať rozepsaný úkon nezmizí z očí. */
+  otevreno?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <details className={`druhe-klepnuti${nebezpecne ? " nebezpecne" : ""}`}>
+    <details className={`druhe-klepnuti${nebezpecne ? " nebezpecne" : ""}`} open={otevreno || undefined}>
       <summary>{shrnuti}</summary>
       <form action={akce}>
         {children}

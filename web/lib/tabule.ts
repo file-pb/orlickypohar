@@ -109,6 +109,12 @@ export type Snimek = {
    */
   konecDne: KonecDne | null;
   /**
+   * Stav uznání výsledků (konzilium 4. 12. 2026). Tabule z něj kreslí
+   * pruh „Předběžné / Uznané výsledky" místo „Průběžné pořadí" a „N z M
+   * potvrzeno". `null` = předběžné.
+   */
+  uznani: ZavodDetail["uznani"] | null;
+  /**
    * Značky trati pro mapu. <b>Prázdné, dokud trať není</b> — tabule pak
    * jede po trati ukázkové plavby a napíše to u sebe.
    */
@@ -176,6 +182,7 @@ export function snimekZavodu(
     zpravy: zpravy ?? [],
     oknoDo: detail.oknoDo ?? null,
     konecDne: detail.konecDne ?? null,
+    uznani: detail.uznani ?? null,
     znacky: znackyZTrati(trat),
     trat: trat
       ? {

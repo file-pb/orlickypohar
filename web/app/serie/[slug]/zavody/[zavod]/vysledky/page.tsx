@@ -7,6 +7,7 @@ import { CELKEM, NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { HlavaZastavky, adresaSekce } from "../hlava";
 import { nactiZastavku } from "../data";
 import { naRadky, Tabulka } from "../sekce-vysledky";
+import { PruhUznani } from "@/app/pruh-uznani";
 
 export const dynamic = "force-dynamic";
 
@@ -78,18 +79,18 @@ export default async function Vysledky({ params, searchParams }: Parametry) {
         </>
       ) : (
         <>
+          {/* Stav výsledků nad taby tříd: předběžné, nebo uznané (ZAVER,
+              bod 7). Pod tabulkou by se na telefonu nepřečetl. */}
+          <PruhUznani uznani={detail.uznani} />
           <TabyTrid kategorie={kategorie} aktivni={aktivni} adresa={naTridu} />
           <NadpisTridy kategorie={kategorie} aktivni={aktivni} />
           <Tabulka kategorie={aktivni} radky={videt} rozjizdky={detail.rozjizdky} />
 
-          {/* Výsledky u regaty, která není vedená jako odjetá, do poháru
-              nejdou — průběžné pořadí počítá jen z odjetých. Bez téhle věty
-              by se čtenář marně sháněl po bodech, které v tabulce seriálu
-              nejsou. */}
-          {detail.stav !== "Odjety" && (
+          {/* Do poháru jdou jen uznané výsledky. Bez téhle věty by se čtenář
+              marně sháněl po bodech, které v tabulce seriálu nejsou. */}
+          {!detail.uznani && (
             <p className="poznamka">
-              Regata není vedená jako odjetá, takže se tyhle výsledky do
-              průběžného pořadí seriálu nepočítají —{" "}
+              Předběžné výsledky se do pořadí seriálu nepočítají —{" "}
               <Link href={`/serie/${slug}/poradi`}>co v pořadí je</Link>.
             </p>
           )}

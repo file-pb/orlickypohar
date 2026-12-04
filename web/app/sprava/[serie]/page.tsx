@@ -283,18 +283,20 @@ function coTeď(
     });
   }
 
-  // 3. Čeká na podpis rozhodčího. Nikde jinde se to nepřipomíná — a dřív
+  // 3. Otevřený zápis, který zamkne až uznání regaty (konzilium nad
+  //    uznáním, 4. 12. 2026 — podpis po rozjížďkách zmizel). Dřív „čeká
+  //    na podpis rozhodčího". Nikde jinde se to nepřipomíná — a dřív
   //    se to počítalo z publikace, takže rozjížďka, která už venku byla
   //    a jen prošla revizí, rozhodčímu nenaskočila vůbec: pořadatel mu ji
   //    předal a on se to nedozvěděl (průchod scénářem D3, 8. 10. 2026).
   for (const z of zastavky.filter((z) => z.kPodpisu.length > 0)) {
     if (!smi(udelena, { role: "Rozhodci", serie })) continue;
     ukoly.push({
-      nazev: `Ověřit výsledky — ${z.nazev}`,
+      nazev: `Uznat výsledky — ${z.nazev}`,
       popis:
         z.kPodpisu.length === 1
-          ? `${z.kPodpisu[0]}. rozjížďka čeká na tvůj podpis.`
-          : `${z.kPodpisu.length} z ${z.pocetRozjizdek} rozjížděk čekají na tvůj podpis.`,
+          ? `${z.kPodpisu[0]}. rozjížďka má otevřený zápis. Zamkne ho uznání regaty.`
+          : `${z.kPodpisu.length} z ${z.pocetRozjizdek} rozjížděk mají otevřený zápis. Zamkne ho uznání regaty.`,
       kam: kRozjizdkam(z.zavod, z.kPodpisu),
       role: "Rozhodci",
     });
@@ -310,8 +312,8 @@ function coTeď(
       nazev: `Pustit ven — ${z.nazev}`,
       popis:
         z.kPublikaci.length === 1
-          ? `${z.kPublikaci[0]}. rozjížďka je podepsaná, a nikdo ji neuvidí.`
-          : `${z.kPublikaci.length} podepsaných rozjížděk nikdo neuvidí.`,
+          ? `${z.kPublikaci[0]}. rozjížďka je zapsaná, a nikdo ji neuvidí.`
+          : `${z.kPublikaci.length} zapsaných rozjížděk nikdo neuvidí.`,
       // Tahle jediná zůstává na seznamu i u jedné: pouští se po dávkách
       // a tlačítko „Pustit ven" je právě tam.
       kam: kam(z.zavod),

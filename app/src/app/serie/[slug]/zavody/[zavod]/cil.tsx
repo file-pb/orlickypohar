@@ -762,11 +762,12 @@ function Ukonceni({
         <View style={[s.dialog, { backgroundColor: t.papir }]}>
           <Text style={[s.dialogNadpis, { color: t.text }]}>Ukončit rozjížďku</Text>
           <Text style={[s.dialogVeta, { color: t.tlumeny }]}>
+            {/* Stávalo tu, že se zbylým lodím zapíše DNF — nepravda: server
+                zastaví časomíru a zápis nechá otevřený (konzilium nad
+                uznáním výsledků, 4. 12. 2026, 4-jazyk). */}
             {zbyva === 0
-              ? 'Všechny lodě mají dojezd. Rozjížďka se uzavře a časomíra se zastaví.'
-              : zbyva === 1
-                ? 'Zbylé lodi se zapíše DNF — nedokončila. Časomíra se zastaví.'
-                : `Zbylým ${zbyva} lodím se zapíše DNF — nedokončily. Časomíra se zastaví.`}
+              ? 'Všechny lodě mají dojezd. Časomíra se zastaví.'
+              : 'Časomíra se zastaví. Dojezdy a kódy jde dál dopisovat.'}
           </Text>
           {chyba ? <Text style={[s.dialogVeta, { color: t.stavZruseny }]}>{chyba}</Text> : null}
 

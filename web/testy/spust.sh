@@ -4,6 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 export NODE_NO_WARNINGS=1
+echo "== Uznání výsledků: stavový pruh =="
+node --experimental-strip-types ./uznani.test.ts
+
+echo
+echo "== Slovník zastaralých slov =="
+node --experimental-strip-types ./slovnik.test.ts
+
+echo
 echo "== Pořadí na vodě =="
 node --experimental-strip-types ./poradi.test.ts
 

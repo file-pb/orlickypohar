@@ -63,10 +63,14 @@ export const STAVY: Record<StavVysledku, { stitek: string; tlacitko: string; pop
   // zůstávají venku přiznaně, jako celek s vlastním rozhodnutím.
   // Tentýž text je u `StavVysledku.Schvaleno` v `Zavod.cs` — ať se
   // nerozejdou.
+  // <b>Podpis po rozjížďkách zmizel</b> (konzilium nad uznáním výsledků,
+  // 4. 12. 2026). Do `Schvaleno` vede zámek koncem dne od rozhodčího
+  // a uznání regaty; tlačítko na kartě se nenabízí. Štítek „zamčeno" říká,
+  // co to pro zápis znamená — „uznáno" nese až regata (blok „Uznání").
   Schvaleno: {
-    stitek: "zapsáno",
-    tlacitko: "Podepsat",
-    popis: "Pořadí v cíli sedí, rozhodčí ho podepsal.",
+    stitek: "zamčeno",
+    tlacitko: "Zamknout zápis",
+    popis: "Zápis je zamčený. Opravit ho jde vrácením k revizi.",
   },
   Potvrzeno: {
     stitek: "potvrzeno",
@@ -113,7 +117,7 @@ export function krokZe(
   if (na === "Navrzeno" && ze === "KRevizi")
     return {
       tlacitko: "Otevřít k opravě",
-      popis: "Zápis se odemkne. Po opravě projde ověřením a schválením znovu.",
+      popis: "Zápis se odemkne. Opravený zamkne uznání regaty.",
     };
 
   if (na === "Navrzeno" && ze === "Eliminovano")
