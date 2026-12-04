@@ -311,6 +311,22 @@ dostane i zítřek, čtvrtá rozjížďka se odloží), `KONEC_DNE=regata` konec
 regaty (čtvrtá se vyřadí, regata se uzavře jako odjetá); oba zapínají
 `DEN_REGATY` samy.
 
+**Uznání výsledků** (blok „Uznání" ve správě regaty, pruh předběžné /
+uznané na webu a tabuli) má v mocku všech pět stavů:
+
+| Stav | Kde ho vidět |
+|---|---|
+| uznáno | každá odjetá regata, třeba `jarni-vitr` — jako po migraci |
+| v opravě | `izolepa`: uznání vzaté zpět, 2. rozjížďka otevřená rozhodnutím protestu |
+| nejde uznat | `DEN_REGATY=1`, *Zkušební regata* — třetí rozjížďka se jede |
+| jde uznat, lhůta běží | `UZNANI_LHUTA=1`, *Zkušební regata* dojetá před dvaceti minutami |
+| druhé klepnutí | z „jde uznat" tlačítkem *Uznat výsledky regaty* (`?uznat=souhrn`) |
+
+Uznání, vzetí zpět a *Zapsat rozhodnutí protestu* jdou v mocku proklikat
+a stav drží, dokud mock běží. Přihlášený web proti `UZNANI_LHUTA` pouští
+dvojice `fake-api-uznani` + `web-prihlaseny` z `.claude/launch.json`
+(cookie `op_token=filip`).
+
 Požadavky mlčí, dokud se o ně neřekne: `OP_LOG=1 python3 tools/fake-api.py`
 vypisuje každý na stderr jako `REQ "GET /ja/lode/3/naroky HTTP/1.1" 200`.
 Je to jediný způsob, jak ověřit, **kolik** dotazů která obrazovka posílá —

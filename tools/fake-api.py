@@ -132,6 +132,270 @@ for _z in D["zavody"]:
     for _u in _z["ucasti"]:
         _u.setdefault("stav", "Potvrzena")
 
+
+# <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026). Opsané
+# z `Features/Zavody/Uznani.cs` a `UznaniSprava.cs` v rozsahu, který web
+# potřebuje vidět — pravda je v C# a hlídají ji testy.
+#
+# Jak mezi stavy přepínat (README, oddíl Web):
+# - **uznáno**: všechny odjeté regaty jsou uznané, jako po migraci;
+# - **v opravě**: Izolepa má uznání vzaté zpět a 2. rozjížďku otevřenou
+#   rozhodnutím protestu;
+# - **nejde uznat**: `DEN_REGATY=1` — Zkušební regata, třetí rozjížďka se jede;
+# - **jde uznat, lhůta běží**: `UZNANI_LHUTA=1` — Zkušební regata dojetá,
+#   poslední loď před dvaceti minutami;
+# - **druhé klepnutí**: z „jde uznat" klepnutím na „Uznat výsledky regaty".
+# Uznání, vzetí zpět a rozhodnutí protestu jdou v mocku i proklikat; stav
+# drží, dokud mock běží.
+from copy import deepcopy as _hluboka
+from datetime import datetime as _Dt, timedelta as _Td, timezone as _Tz
+
+PUSH_UZNANI = []   # co by odešlo do telefonů — jen pro kontrolu ručně
+RECIT_UZNANI = "Regata je uznaná. Nejdřív vezmi uznání zpět."
+
+
+def _utc(text):
+    return _Dt.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def _iso_utc(kdy):
+    return kdy.astimezone(_Tz.utc).isoformat().replace("+00:00", "Z")
+
+
+def _nasad_uznani():
+    for z in D["zavody"]:
+        if z.get("stav") != "Odjety" or z.get("druh") != "Pohar":
+            continue
+        # Uznáno večer v den regaty (posledního dne), v 16:41 pražského času.
+        den = z.get("datumKonce") or z["datum"]
+        kdy = f"{den}T14:41:00Z"
+        z["uznani"] = {"uznanoV": kdy, "uznal": "Miloš Zvonař", "snimekV": kdy,
+                       "snimek": _hluboka(z["rozjizdky"]), "vzatoZpetV": None,
+                       "duvodVzetiZpet": None, "lhutaZkracenaDo": None, "lhutaDuvod": None,
+                       "historie": [{"udalost": "Zavedeni", "kdy": kdy, "kdo": None,
+                                     "duvod": "Převzato při zavedení uznání."}]}
+        for r in z["rozjizdky"]:
+            r.setdefault("revize", 0)
+
+    # V opravě: Izolepa, den po regatě vzato zpět kvůli protestu.
+    iz = next((z for z in D["zavody"] if z["slug"] == "izolepa" and z.get("uznani")), None)
+    if iz and len(iz["rozjizdky"]) >= 2:
+        u = iz["uznani"]
+        u["uznanoV"] = None
+        u["uznal"] = None
+        u["vzatoZpetV"] = f'{(_utc(iz["datum"] + "T00:00:00Z") + _Td(days=1)).date()}T08:14:00Z'
+        u["duvodVzetiZpet"] = "Protest Rybák proti Kotvě, rozhodnuto v neděli."
+        u["historie"].append({"udalost": "VzatoZpet", "kdy": u["vzatoZpetV"], "kdo": "Miloš Zvonař",
+                              "duvod": u["duvodVzetiZpet"]})
+        r2 = iz["rozjizdky"][1]
+        r2["stavVysledku"] = "KRevizi"
+        r2["duvodRevize"] = "Rozhodnutí protestu."
+        r2["revizePriVraceni"] = r2.get("revize", 0)
+        r2["revize"] = r2.get("revize", 0) + 1   # opravený zápis už je uložený
+
+
+def _nasad_lhutu():
+    """`UZNANI_LHUTA=1`: Zkušební regata dojetá, lhůta běží — „jde uznat"."""
+    z = next((z for z in D["zavody"] if z["slug"] == "zkusebni-regata"), None)
+    if not z:
+        return
+    ted = _Dt.now(_Tz.utc).replace(microsecond=0)
+    z["stav"] = "Odjety"
+    z["rozjizdky"] = [r for r in z["rozjizdky"] if r["stav"] != "Planovana"]
+    for r in z["rozjizdky"]:
+        if r["stav"] == "Probiha":
+            r["stav"] = "Dokoncena"
+            r["konecV"] = _iso_utc(ted - _Td(minutes=15))
+            for i, v in enumerate(r["vysledky"]):
+                v["dojezdV"] = _iso_utc(ted - _Td(minutes=20 + 3 * (len(r["vysledky"]) - i)))
+            r["vysledky"][-1]["dojezdV"] = _iso_utc(ted - _Td(minutes=20))
+        if r["stavVysledku"] == "Navrzeno":
+            r["stavVysledku"] = "Schvaleno"   # zamčeno koncem dne od rozhodčího
+        r.setdefault("predbezneVyvesenoV", _iso_utc(ted - _Td(minutes=60)))
+        r.setdefault("revize", 1)
+        r.setdefault("revizePriVyveseni", r["revize"])
+    # Po vyvěšení se 2. rozjížďka změnila — souhrn to musí říct.
+    if len(z["rozjizdky"]) >= 2:
+        z["rozjizdky"][1]["revize"] += 1
+        z["rozjizdky"][1]["duvodRevize"] = "Kotva DSQ po protestu."
+
+
+_nasad_uznani()
+if os.environ.get("UZNANI_LHUTA"):
+    if not any(z["slug"] == "zkusebni-regata" for z in D["zavody"]):
+        _nasad_den_regaty()
+        for _r in D["zavody"][-1]["rozjizdky"]:
+            _r.setdefault("stavVysledku", "Potvrzeno")
+            _r.setdefault("publikovano", True)
+        D["zavody"][-1]["druh"] = "Pohar"
+        D["zavody"][-1]["publikovano"] = True
+    _nasad_lhutu()
+
+
+def uznana(z):
+    return bool((z.get("uznani") or {}).get("uznanoV"))
+
+
+def rozjizdky_pro_body(z):
+    """Ze snímku, když ho regata má — jako `ZavodEndpoints` a pořadí v API."""
+    u = z.get("uznani")
+    return u["snimek"] if u and u.get("snimek") is not None else z["rozjizdky"]
+
+
+def opravuje(z):
+    u = z.get("uznani")
+    if not u or uznana(z) or u.get("snimek") is None:
+        return []
+    ve_snimku = {r["cislo"]: r.get("revize", 0) for r in u["snimek"]}
+    return sorted(r["cislo"] for r in z["rozjizdky"]
+                  if r.get("stavVysledku") != "Eliminovano"
+                  and (r.get("stavVysledku") in ("Navrzeno", "KRevizi")
+                       or ve_snimku.get(r["cislo"]) != r.get("revize", 0)))
+
+
+def uznani_verejne(z):
+    u = z.get("uznani")
+    if not u:
+        return None
+    if uznana(z):
+        return {"uznano": True, "uznanoV": u["uznanoV"], "uznal": u["uznal"], "vzatoZpetV": None,
+                "duvodVzetiZpet": None, "opravuje": [], "platiUznaneZ": u["snimekV"], "zeSnimku": True}
+    return {"uznano": False, "uznanoV": None, "uznal": None, "vzatoZpetV": u.get("vzatoZpetV"),
+            "duvodVzetiZpet": u.get("duvodVzetiZpet"), "opravuje": opravuje(z),
+            "platiUznaneZ": u.get("snimekV"), "zeSnimku": u.get("snimek") is not None}
+
+
+def _cas_praha(iso):
+    from zoneinfo import ZoneInfo
+    return _utc(iso).astimezone(ZoneInfo("Europe/Prague")).strftime("%H:%M")
+
+
+def lhuta_regaty(z, ted):
+    """(základ, do, uplynula, zkrácená, fixovaná) — `Uznani.Lhuta`."""
+    platne = [r for r in z["rozjizdky"] if r.get("stavVysledku") != "Eliminovano"]
+    dojezdy = [_utc(v["dojezdV"]) for r in platne for v in r.get("vysledky", []) if v.get("dojezdV")]
+    zaklad = max(dojezdy) if dojezdy else None
+    u = z.get("uznani") or {}
+    if u.get("fixovanaDo", "nic") != "nic":
+        do = _utc(u["fixovanaDo"]) if u["fixovanaDo"] else None
+        return zaklad, do, do is None or ted >= do, False, True
+    if zaklad is None:
+        return None, None, True, False, False
+    do = zaklad + _Td(hours=2)
+    zkraceno = False
+    if u.get("lhutaZkracenaDo") and u.get("lhutaZaklad") == _iso_utc(zaklad):
+        z_do = _utc(u["lhutaZkracenaDo"])
+        if z_do < do:
+            do, zkraceno = z_do, True
+    return zaklad, do, ted >= do, zkraceno, False
+
+
+def podminky_uznani(z, ted, s_zkracenim=False):
+    p = []
+    if uznana(z):
+        p.append({"kod": "uznana", "splnena": False, "veta": "Regata je už uznaná.",
+                  "detail": "Kdo chce cokoliv opravit, vezme nejdřív uznání zpět.", "zkratitJde": False})
+    from zoneinfo import ZoneInfo
+    dnes = ted.astimezone(ZoneInfo("Europe/Prague")).date().isoformat()
+    skoncila = z.get("stav") == "Odjety" or dnes > (z.get("datumKonce") or z["datum"])
+    p.append({"kod": "skoncila", "splnena": skoncila,
+              "veta": "Regata skončila." if skoncila else "Regata ještě neskončila.",
+              "detail": None if skoncila else "Ukončí ji „Jedeme do přístavu“ s volbou „regata končí“.",
+              "zkratitJde": False})
+    platne = sorted((r for r in z["rozjizdky"] if r.get("stavVysledku") != "Eliminovano"),
+                    key=lambda r: r["cislo"])
+    jede = False
+    for r in platne:
+        if r["stav"] == "Probiha":
+            jede = True
+            p.append({"kod": "jede", "splnena": False, "veta": f'{r["cislo"]}. rozjížďka se ještě jede.',
+                      "rozjizdka": r["cislo"], "zkratitJde": False,
+                      "detail": f'Dojelo {sum(1 for v in r["vysledky"] if v.get("poradiVCili"))} lodí.'})
+        elif r["stav"] == "Planovana":
+            jede = True
+            p.append({"kod": "jede", "splnena": False, "veta": f'{r["cislo"]}. rozjížďka je ohlášená a nejela.',
+                      "detail": "Odjeď ji, nebo ji zruš.", "rozjizdka": r["cislo"], "zkratitJde": False})
+    if not jede:
+        p.append({"kod": "jede", "splnena": True, "veta": "Nic se nejede.", "zkratitJde": False})
+    dojete = [r for r in platne if r["stav"] == "Dokoncena"]
+    ok = any(v.get("poradiVCili") or v.get("dojezdV") for r in dojete for v in r["vysledky"])
+    p.append({"kod": "vysledek", "splnena": ok, "zkratitJde": False,
+              "veta": (f"{len(dojete)} rozjížďky dojeté." if 2 <= len(dojete) <= 4 else
+                       "1 rozjížďka dojetá." if len(dojete) == 1 else f"{len(dojete)} rozjížděk dojetých.")
+              if ok else "Žádná rozjížďka nemá loď v cíli."})
+    for r in platne:
+        if r.get("stavVysledku") == "KRevizi" and r.get("revizePriVraceni") is not None \
+                and r.get("revize", 0) <= r["revizePriVraceni"]:
+            p.append({"kod": "revize", "splnena": False, "veta": f'{r["cislo"]}. rozjížďka je vrácená k opravě.',
+                      "detail": "Od vrácení ji nikdo neuložil.", "rozjizdka": r["cislo"], "zkratitJde": False})
+    _, do, uplynula, zkracena, _ = lhuta_regaty(z, ted)
+    if uplynula:
+        p.append({"kod": "lhuta", "splnena": True, "zkratitJde": False,
+                  "veta": "Protestní lhůta se nepočítá — žádná loď nemá čas dojezdu." if do is None
+                  else (f"Protestní lhůta zkrácená, skončila v {_cas_praha(_iso_utc(do))}." if zkracena
+                        else f"Protestní lhůta uplynula v {_cas_praha(_iso_utc(do))}.")})
+    elif s_zkracenim:
+        p.append({"kod": "lhuta", "splnena": True, "zkratitJde": True,
+                  "veta": f"Protestní lhůta běží do {_cas_praha(_iso_utc(do))} — zkrátí se na teď."})
+    else:
+        zbyva = int((do - ted).total_seconds() // 60) + 1
+        p.append({"kod": "lhuta", "splnena": False, "zkratitJde": True,
+                  "veta": f"Protestní lhůta běží do {_cas_praha(_iso_utc(do))}.",
+                  "detail": f"Zbývá {zbyva // 60} h {zbyva % 60} min. Zkrátit jde v témž kroku jako uznání."
+                  if zbyva >= 60 else f"Zbývá {zbyva} min. Zkrátit jde v témž kroku jako uznání."})
+    for x in p:
+        x.setdefault("detail", None)
+        x.setdefault("rozjizdka", None)
+    return p
+
+
+def uznani_sprava(z):
+    ted = _Dt.now(_Tz.utc)
+    u = z.get("uznani") or {}
+    podminky = podminky_uznani(z, ted)
+    zaklad, do, uplynula, zkracena, fixovana = lhuta_regaty(z, ted)
+    nesplnene = [x for x in podminky if not x["splnena"]]
+    oprav = opravuje(z)
+    from zoneinfo import ZoneInfo
+    return {
+        "zavod": z["slug"], "zavodNazev": z["nazev"], "uznano": uznana(z),
+        "uznanoV": u.get("uznanoV"), "uznal": u.get("uznal"), "snimekV": u.get("snimekV"),
+        "smiUznat": smi_ted("Rozhodci") or (bool(z.get("poradatelUznava")) and smi_ted("Organizator", z["slug"])),
+        "jdeUznat": not nesplnene,
+        "jdeUznatSeZkracenim": bool(nesplnene) and all(x["zkratitJde"] for x in nesplnene),
+        "podminky": podminky,
+        "lhuta": {"zaklad": _iso_utc(zaklad) if zaklad else None, "do": _iso_utc(do) if do else None,
+                  "uplynula": uplynula, "zkracena": zkracena, "fixovana": fixovana,
+                  "zkraceniNeplati": None,
+                  "duvodZkraceni": u.get("lhutaDuvod") if u.get("lhutaZkracenaDo") else None,
+                  "zkratil": "Miloš Zvonař" if u.get("lhutaZkracenaDo") else None},
+        "souhrn": {
+            "pocitanych": sum(1 for r in z["rozjizdky"] if r.get("stavVysledku") != "Eliminovano"),
+            "zrusenych": sum(1 for r in z["rozjizdky"] if r.get("stavVysledku") == "Eliminovano"),
+            "lodi": sum(1 for x in z["ucasti"] if x["stav"] in ("Prihlasena", "Potvrzena", "Vyloucena")),
+            "kategorii": len({KAT[x["lod"]] for x in z["ucasti"]
+                              if x["stav"] in ("Prihlasena", "Potvrzena", "Vyloucena")}),
+            "konecDneDal": None,
+            "rozjizdky": [{"cislo": r["cislo"], "stav": r["stav"], "stavVysledku": r["stavVysledku"],
+                           "doSerie": r["doSerie"], "zrusena": r["stavVysledku"] == "Eliminovano",
+                           "duvodZruseni": r.get("duvodZruseni"),
+                           "predbezneVyvesenoV": r.get("predbezneVyvesenoV"),
+                           "zmenenoPoVyveseni": r.get("revizePriVyveseni") is not None
+                           and r.get("revize", 0) > r["revizePriVyveseni"],
+                           "duvodRevize": r.get("duvodRevize"), "opravuje": r["cislo"] in oprav,
+                           "pocetVysledku": len(r["vysledky"])}
+                          for r in sorted(z["rozjizdky"], key=lambda r: r["cislo"])]},
+        "otisk": [{"cislo": r["cislo"], "revize": r.get("revize", 0)}
+                  for r in sorted(z["rozjizdky"], key=lambda r: r["cislo"])],
+        "predvyplnenyDuvod": "Protesty projednané. V "
+                             f'{ted.astimezone(ZoneInfo("Europe/Prague")).strftime("%H:%M")}'
+                             " po výzvě v klubovně se nikdo další nepřihlásil.",
+        "historie": u.get("historie", []),
+        "vzatoZpetV": None if uznana(z) else u.get("vzatoZpetV"),
+        "duvodVzetiZpet": None if uznana(z) else u.get("duvodVzetiZpet"),
+        "opravuje": oprav,
+    }
+
 # Snímek druhého zapisovatele u poslední odjeté regaty: dvě lodě prohozené
 # a jedna, kterou jeden z nich nemá. Přesně ty dva případy, které plán
 # u porovnání jmenuje.
@@ -394,7 +658,10 @@ def venku(z, r):
     """
     if r.get("publikovano", True):
         return True
-    return bool(z.get("procesniDej")) and r.get("stavVysledku") != "Eliminovano"
+    # Dojetá jde ven sama, jako předběžná (konzilium 4. 12. 2026, bod 6).
+    if r.get("stavVysledku") == "Eliminovano":
+        return False
+    return r.get("stav") == "Dokoncena" or bool(z.get("procesniDej"))
 
 
 def do_bodovani(z):
@@ -418,7 +685,10 @@ def poradi_serie():
     společně dokončenou regatou.
     """
     # Jen kola poháru — odjetá akce by tu jinak stála jako prázdný sloupec.
-    zastavky = [z for z in D["zavody"] if z.get("stav") == "Odjety" and z["druh"] == "Pohar"]
+    # Od 4. 12. 2026 jen regaty se snímkem uznání, a čísla ze snímku.
+    zastavky = [{**z, "rozjizdky": rozjizdky_pro_body(z)} for z in D["zavody"]
+                if z.get("stav") == "Odjety" and z["druh"] == "Pohar"
+                and (z.get("uznani") or {}).get("snimek") is not None]
     zastavky.sort(key=lambda z: z["poradi"])
     pocet_skrtu = D.get("pocetSkrtu", 1)
 
@@ -505,7 +775,11 @@ def poradi_serie():
 
     return {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"],
             "zastavky": [{"slug": z["slug"], "nazev": z["nazev"], "datum": z["datum"],
-                          "poradi": z["poradi"]} for z in zastavky],
+                          "poradi": z["poradi"],
+                          # Z původní regaty, ne z pohledu na snímek — „opravuje se"
+                          # se počítá z živých rozjížděk.
+                          "uznani": uznani_verejne(next(x for x in D["zavody"] if x["slug"] == z["slug"]))}
+                         for z in zastavky],
             "kategorie": kategorie}
 
 
@@ -3002,6 +3276,8 @@ def zastavka_radek(z):
             # by ho tím potichu vypnulo, ačkoliv proti API se to nestane
             # (nalezeno 27. 10. 2026).
             "procesniDej": bool(z.get("procesniDej")),
+            "poradatelUznava": bool(z.get("poradatelUznava")),
+            "vysledkyUznanoV": (z.get("uznani") or {}).get("uznanoV"),
             # Vypsat a odjet patří pořadateli, zbytek řady rozhodčímu
             # (`Kalendar.KdoSmi`).
             "mozneStavy": [s for s in VSECHNY_STAVY
@@ -3142,7 +3418,8 @@ def zastavka_ze_vstupu(vstup):
                           # nedělal nic a nešlo vyzkoušet, že tabule hlásí
                           # dojezdy, jak padají. Nalezeno 20. 10. 2026 při
                           # hledání, proč alert „v cíli" přijde pozdě.
-                          ("procesniDej", vstup.get("procesniDej"))):
+                          ("procesniDej", vstup.get("procesniDej")),
+                          ("poradatelUznava", vstup.get("poradatelUznava"))):
         if hodnota is not None:
             hodnoty[klic] = hodnota
 
@@ -3296,6 +3573,10 @@ def role_pro_cestu(metoda, cesta):
         if zbytek.endswith("/publikace"):
             return ("Rozhodci", None)
         if zbytek.endswith("/stav") or zbytek.endswith("/pohar"):
+            return None
+        # Uznání si práva hlídá samo: rozhodčí ročníku, nebo pořadatel
+        # s přepínačem regaty (`Uznani.Smi`).
+        if zbytek.endswith("/uznani") or zbytek.endswith("/uznani/zpet"):
             return None
         # Jedeme do přístavu dává pořadatel té regaty, nebo rozhodčí
         # ročníku (`KonecDne.Smi`) — na vodě ho vyhlašuje právě rozhodčí,
@@ -4579,7 +4860,10 @@ class H(BaseHTTPRequestHandler):
         if not st:
             return self.send_error(404)
         vstup = self.telo_zadosti() or {}
-        na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip() or None
+        na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip()
+        # Uznaná regata je zmrazená; projde jen archivní Potvrzeno.
+        if uznana(z) and na not in ("Potvrzeno", r["stavVysledku"]):
+            return self.chyba(400, RECIT_UZNANI) or None
         if na != st["stav"] and na not in MOZNE_Z[st["stav"]]:
             return self.chyba(400, "Z tohohle stavu loď takhle přepnout nejde.")
         if na in ("KDoplneni", "Odmitnuta") and not duvod:
@@ -5522,6 +5806,10 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/(stav|publikace|pohar)$', cesta)):
             return self.workflow(m.group(1), int(m.group(2)), m.group(3))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani$', cesta)):
+            return self.uznej(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani/zpet$', cesta)):
+            return self.vezmi_uznani_zpet(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/rozjizdky$', cesta)):
             return self.pridej_rozjizdku(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/velitel$', cesta)):
@@ -5749,6 +6037,71 @@ class H(BaseHTTPRequestHandler):
             self.send_error(404)
         return z
 
+    def uznej(self, slug):
+        """`UznaniSprava.UznejAsync` v rozsahu, který web potřebuje."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or (z.get("poradatelUznava") and smi_ted("Organizator", slug))):
+            return self.chyba(403, "Uznat výsledky smí rozhodčí ročníku.")
+        vstup = self.telo_zadosti()
+        if uznana(z):
+            return self.odpoved({"error": "Regata je už uznaná.", "uznani": uznani_sprava(z)}, 409)
+        poslane = {o["cislo"]: o["revize"] for o in vstup.get("otisk") or []}
+        for r in sorted(z["rozjizdky"], key=lambda r: r["cislo"]):
+            if poslane.get(r["cislo"]) != r.get("revize", 0):
+                return self.odpoved({"error": f'{r["cislo"]}. rozjížďka se mezitím změnila. '
+                                              "Souhrn neplatí, načti ho znovu.",
+                                     "uznani": uznani_sprava(z)}, 409)
+        duvod = (vstup.get("duvodZkraceni") or "").strip()
+        ted = _Dt.now(_Tz.utc).replace(microsecond=0)
+        nesplnene = [x for x in podminky_uznani(z, ted, bool(duvod)) if not x["splnena"]]
+        if nesplnene:
+            return self.odpoved({"error": "Výsledky regaty zatím uznat nejde: "
+                                          + " ".join(x["veta"] for x in nesplnene),
+                                 "podminky": nesplnene}, 400)
+        u = z.setdefault("uznani", {"historie": []})
+        zaklad, do, uplynula, _, _ = lhuta_regaty(z, ted)
+        if duvod and not uplynula:
+            u["lhutaZkracenaDo"] = _iso_utc(ted)
+            u["lhutaZaklad"] = _iso_utc(zaklad)
+            u["lhutaDuvod"] = duvod
+            do = ted
+        for r in z["rozjizdky"]:
+            if r.get("stavVysledku") != "Eliminovano":
+                if r["stavVysledku"] != "Potvrzeno":
+                    r["stavVysledku"] = "Schvaleno"
+                r["publikovano"] = True
+        opakovane = u.get("snimek") is not None
+        ja = (self.prihlaseny() or {}).get("zobrazovane", "Rozhodčí")
+        u.update({"uznanoV": _iso_utc(ted), "uznal": ja, "snimekV": _iso_utc(ted),
+                  "snimek": _hluboka(z["rozjizdky"]), "vzatoZpetV": None, "duvodVzetiZpet": None,
+                  "fixovanaDo": _iso_utc(do) if do else None})
+        u["historie"].append({"udalost": "Uznano", "kdy": _iso_utc(ted), "kdo": ja,
+                              "duvod": f"Lhůta zkrácena: {duvod}" if duvod else None})
+        z["stav"] = "Odjety"
+        PUSH_UZNANI.append((z["nazev"], "Opravené výsledky jsou znovu uznané." if opakovane
+                            else "Výsledky jsou uznané. Počítají se do poháru."))
+        return self.odpoved(uznani_sprava(z))
+
+    def vezmi_uznani_zpet(self, slug):
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or (z.get("poradatelUznava") and smi_ted("Organizator", slug))):
+            return self.chyba(403, "Vzít uznání zpět smí rozhodčí ročníku.")
+        duvod = (self.telo_zadosti().get("duvod") or "").strip()
+        if not uznana(z):
+            return self.chyba(400, "Regata uznaná není, není co brát zpět.")
+        if not duvod:
+            return self.chyba(400, "Napiš, proč se uznání bere zpět. Důvod se uloží do historie regaty.")
+        u = z["uznani"]
+        ted = _iso_utc(_Dt.now(_Tz.utc).replace(microsecond=0))
+        ja = (self.prihlaseny() or {}).get("zobrazovane", "Rozhodčí")
+        u.update({"uznanoV": None, "uznal": None, "vzatoZpetV": ted, "duvodVzetiZpet": duvod})
+        u["historie"].append({"udalost": "VzatoZpet", "kdy": ted, "kdo": ja, "duvod": duvod})
+        return self.odpoved(uznani_sprava(z))
+
     def workflow(self, zavod, cislo, co):
         if not self.headers.get("authorization"):
             return self.send_error(401)
@@ -5760,6 +6113,10 @@ class H(BaseHTTPRequestHandler):
 
         vstup = self.telo_zadosti()
         muze = smi_ted
+
+        if co in ("publikace", "pohar") and uznana(z) and not (
+                co == "publikace" and vstup.get("publikovano")):
+            return self.chyba(400, RECIT_UZNANI)
 
         if co == "publikace":
             # Ven pouští rozhodčí ročníku (`Workflow.KdoSmiPublikovat`,
@@ -5798,6 +6155,7 @@ class H(BaseHTTPRequestHandler):
 
         if na == "KRevizi":
             r["duvodRevize"] = duvod
+            r["revizePriVraceni"] = r.get("revize", 0)
         if na == "Eliminovano":
             r["duvodZruseni"] = duvod
 
@@ -5829,6 +6187,8 @@ class H(BaseHTTPRequestHandler):
         z, r = self.rozjizdka(zavod, cislo)
         if not r:
             return None
+        if uznana(z):
+            return self.chyba(400, RECIT_UZNANI)
         if (chyba := proc_nejde_prepsat(z, r)):
             return self.chyba(400, chyba)
 
@@ -6310,6 +6670,8 @@ class H(BaseHTTPRequestHandler):
             return None
         if (chyba := proc_nejde_na_zavod(z["stav"], z["druh"])):
             return self.chyba(400, chyba)
+        if uznana(z):
+            return self.chyba(400, RECIT_UZNANI)
 
         # Nová rozjížďka je návrh a venku není — stejně jako v API.
         nova = {"cislo": max((r["cislo"] for r in z["rozjizdky"]), default=0) + 1,
@@ -7183,6 +7545,11 @@ class H(BaseHTTPRequestHandler):
             if not z:
                 return None
             telo = veleni_dto(z["slug"], self.prihlaseny())
+        elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani$', cesta)):
+            z = self.zastavka(m.group(1))
+            if not z:
+                return None
+            telo = uznani_sprava(z)
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                             r'/rozjizdky/(\d+)/navrhy$', cesta)):
             return self.navrhy(m.group(1), int(m.group(2)))
@@ -7331,6 +7698,8 @@ class H(BaseHTTPRequestHandler):
             if not z:
                 return self.send_error(404)
             kormidelnici = {u["lod"]: u.get("kormidelnik") for u in z["ucasti"]}
+            # Uznaná i vzatá zpět ukazuje čísla ze snímku (ZAVER, bod 4).
+            pohled = {**z, "rozjizdky": rozjizdky_pro_body(z)}
             telo = {**{k: z.get(k) for k in
                        ("slug", "nazev", "datum", "datumKonce", "typ", "poradatel",
                         "stav", "puvodniDatum", "pocetSkrtu", "vyhodnoceni",
@@ -7356,6 +7725,7 @@ class H(BaseHTTPRequestHandler):
                     # nechává): je to stav regaty, ne výsledek.
                     "konecDne": konec_dne_verejny(z["slug"]),
                     "druh": z["druh"],
+                    "uznani": uznani_verejne(z),
                     "medailonek": poradatel_zastavky(z),
                     "rozjizdky": [{
                         "cislo": r["cislo"], "startV": r["startV"],
@@ -7387,13 +7757,13 @@ class H(BaseHTTPRequestHandler):
                             "casSekundy": v.get("casSekundy"),
                             "kod": v.get("kod"),
                         } for v in r["vysledky"]],
-                    } for r in z["rozjizdky"]],
+                    } for r in pohled["rozjizdky"]],
                     "poradi": [{**v, "lod": nazvy(v["lod"])}
                                for v in vysledky_zavodu(
-                                   do_bodovani(z), z.get("pocetSkrtu", 0))],
+                                   do_bodovani(pohled), z.get("pocetSkrtu", 0))],
                     "poradiCelkem": [{**v, "lod": nazvy(v["lod"])}
                                      for v in vysledky_zavodu(
-                                         do_bodovani(z),
+                                         do_bodovani(pohled),
                                          z.get("pocetSkrtu", 0), napric=True)],
                     # Zrušená přihláška veřejně neexistuje, nepotvrzená nese
                     # poznámku — jako v API.

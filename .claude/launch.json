@@ -48,6 +48,15 @@
       "port": 8099
     },
     {
+      "name": "fake-api-uznani",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=8099 UZNANI_LHUTA=1 python3 tools/fake-api.py"
+      ],
+      "port": 8099
+    },
+    {
       "name": "web-prihlaseny",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

@@ -64,7 +64,8 @@ const STRANKY = [
   `${R}/prihlasky/jarni-vitr`,
   `${R}/prihlasky/zkusebni-regata`, // DEN_REGATY: nepotvrzené lodě, Smazat…
   `${R}/vysledky/zkusebni-regata`, // DEN_REGATY: nepodepsaná a jedoucí rozjížďka
-  `${R}/vysledky/jarni-vitr`,
+  `${R}/vysledky/jarni-vitr`, // uznaná: sbalené karty, „Vzít uznání zpět…"
+  `${R}/vysledky/izolepa`, // uznání vzaté zpět: podmínky, rozhodnutí protestu
   `${R}/vysledky/jarni-vitr/1`,
   `${R}/vypsani/jarni-vitr`,
   `${R}/smernice/jarni-vitr`,
