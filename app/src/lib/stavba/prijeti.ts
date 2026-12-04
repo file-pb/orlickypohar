@@ -44,7 +44,7 @@ export function podminkyPrijeti(prvky: readonly Prvek[], cekaNaSignal: number): 
       ? { ok: true, veta: 'Cíl postavený' }
       : { ok: false, veta: 'Cíl ještě není', pozn: 'Pípni cíl, nebo ho dej na start.' },
     znacek > 0
-      ? { ok: true, veta: znacek === 1 ? '1 značka na trati' : `${znacek} značek na trati` }
+      ? { ok: true, veta: `${znacek} ${znacek === 1 ? 'značka' : znacek < 5 ? 'značky' : 'značek'} na trati` }
       : { ok: false, veta: 'Na trati není žádná značka' },
   ];
   if (start && !start.smer)
