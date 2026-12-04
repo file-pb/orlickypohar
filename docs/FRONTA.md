@@ -24,21 +24,9 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-**Stavitel trati podle Filipova videu (4. 12. 2026).** Filip prošel
-stavbu na telefonu a řekl, co chce; tyhle položky jsou rozhodnuté, ne
-návrhy. Chyba „barva ani tvar nejdou změnit" je opravená (`7a97007a`).
-
-| Co | Co přesně |
-| --- | --- |
-| **Mapka a fotka v detailu bóje** | kde bóje stojí, na mapovém podkladu; fotka, pokud vznikla při pípnutí nebo na vodě. Souřadnice zůstávají, ale menší — poslouží ke sdílení, ke stavbě ne |
-| **Mapka ve stavbě trati** | nakreslená dráha jako na webu (`web/app/mapka-trati.tsx`) |
-| **Výš/níž do seznamu trati** | v detailu jsou na špatném místě a leží hned nad *Smazat prvek z trati* — Filip se jednou proklepl až k potvrzení smazání. Pořadí je vidět v seznamu, tak tam patří |
-| **Strana startu** | u *start u plavidla* a *start u bóje* není poznat, který konec čáry to je: popisek *pravobok startu* / *levobok startu* |
-| **Ikonky na dlaždicích průvodce** | dlaždice jsou jen text; ikonky je oživí. Zkontrolovat, jestli je mezi tvary obyčejný válec |
-| **Větší Zpět** | návrat z detailu na trať je moc malý terč |
-
-Předchozí čtyři položky z Filipových odpovědí jsou postavené a nasazené
-(22. 11.):
+**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je
+postavený a nasazený, viz *Co z fronty vypadlo*. Starší čtyři položky
+z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 
 | Co | Jak to dopadlo |
 | --- | --- |
@@ -200,6 +188,15 @@ a tři rozhodl Filip (uzavření dne, protestní lhůta, vypsání po regatách)
 ---
 
 ## Co z fronty vypadlo
+
+**4. 12. 2026** vypadlo všech šest položek stavitele z Filipova videa,
+nasazené a vydané do telefonů (`7a97007a`, `0e2f857d`, `00685eba`): změna
+barvy a tvaru dojde na server (odpověď 204 se brala jako výpadek signálu),
+mapka s dráhou ve stavbě a mapka s fotkou v detailu bóje, pořadí jízdy
+v seznamu místo šipek v detailu, bok konce startu a cíle, ikonky na
+dlaždicích průvodce, větší Zpět. Obyčejný válec v nabídce tvarů byl
+(„válcová"); nešel vybrat kvůli té chybě fronty. Na telefonu a na vodě
+ověřené není — patří to ke zkoušce stavitele ve skupině D.
 
 **22. 11. večer** vypadly obě *Drobnosti* z plánu, které byly prací.
 **Kategorie lodi** (`ea19dc98`): správce loď přeřadí u ní na obrazovce
