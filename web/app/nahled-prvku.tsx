@@ -25,13 +25,22 @@ const STUPNE: Record<NonNullable<SvetovaStrana>, number> = {
 };
 
 /** Kde v náhledu značky stojí. Schematicky, ne podle souřadnic. */
-function mista(typ: TypStavby): { x: number; y: number; r: number }[] {
+function mista(typ: TypStavby, stopa: Stopa | null = null): { x: number; y: number; r: number }[] {
   if (typ.body.length === 1) return [{ x: 170, y: 100, r: 13 }];
+  // <b>Odskoková leží na straně, kam se z otočné odskakuje</b> (Filip,
+  // video 4. 12. 2026: *„odskok po levoboku… ta větší bojka by měla být
+  // vpravo, a odskok je doleva"*). Po pravoboku vpravo, po levoboku
+  // zrcadlově vlevo — dřív stála vpravo u obou.
   if (typ.id === "Odskok")
-    return [
-      { x: 150, y: 96, r: 12 },
-      { x: 196, y: 118, r: 7 },
-    ];
+    return stopa === "otocLevobok"
+      ? [
+          { x: 190, y: 96, r: 12 },
+          { x: 144, y: 118, r: 7 },
+        ]
+      : [
+          { x: 150, y: 96, r: 12 },
+          { x: 196, y: 118, r: 7 },
+        ];
   return [
     { x: 96, y: 100, r: 12 },
     { x: 244, y: 100, r: 12 },
@@ -133,7 +142,7 @@ export function NahledPrvku({
   smer: SvetovaStrana;
   popisek: string;
 }) {
-  const kde = mista(typ);
+  const kde = mista(typ, stopa);
   const dvoubodovy = kde.length === 2;
   const kresba = stopa ? stopaPodle(stopa) : null;
   const otoceni =
@@ -217,7 +226,7 @@ export function NahledPrvku({
  * průvodce, to ukazuje i seznam.
  */
 export function PiktogramPrvku({ typ, stopa }: { typ: TypStavby; stopa: Stopa | null }) {
-  const kde = mista(typ);
+  const kde = mista(typ, stopa);
   const kresba = stopa ? stopaPodle(stopa) : null;
   return (
     <svg className="piktogram-prvku" viewBox="0 0 340 200" aria-hidden="true" focusable="false">

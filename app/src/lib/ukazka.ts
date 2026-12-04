@@ -639,6 +639,28 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     return Promise.resolve(odpoved(200, t));
   }
 
+  // <b>Nový průjezd po stojící bóji</b> (5. 12. 2026). Bez téhle větve
+  // by ukázka vrátila 200 {} a v seznamu by nic nepřibylo.
+  if (metoda === 'POST' && /\/trat\/prvky$/.test(c) && Array.isArray(stav[c])) {
+    const prvky = stav[c] as Record<string, unknown>[];
+    const boje = (id: unknown) =>
+      prvky.flatMap((p) => [p.a, p.b]).find((b) => (b as { id?: unknown } | null)?.id === id) ?? null;
+    const novy = {
+      ...prvky[0],
+      id: Math.max(0, ...prvky.map((p) => Number(p.id))) + 1,
+      poradi: Math.max(0, ...prvky.map((p) => Number(p.poradi))) + 1,
+      typ: telo.typ,
+      a: boje(telo.bojeAId),
+      b: telo.bojeBId ? boje(telo.bojeBId) : null,
+      strana: telo.strana ?? null,
+      smer: telo.smer ?? null,
+      druhStartu: telo.druhStartu ?? null,
+      poznamka: null,
+    };
+    prvky.push(novy);
+    return Promise.resolve(odpoved(201, novy));
+  }
+
   const z = regata(c);
   if (!z) return Promise.resolve(odpoved(200, {}));
 

@@ -17,13 +17,22 @@ import type { Stopa, TypStavby } from '@/lib/stavba-prvku';
  * zrcadlení, a to je právě ta jedna věc, kterou se dvě dlaždice liší.
  * Kreslí se schematicky, ne podle souřadnic.
  */
-function mista(typ: TypStavby): { x: number; y: number; r: number }[] {
+function mista(typ: TypStavby, stopa: Stopa | null = null): { x: number; y: number; r: number }[] {
   if (typ.body.length === 1) return [{ x: 170, y: 100, r: 26 }];
+  // <b>Odskoková leží na straně, kam se z otočné odskakuje</b> (Filip,
+  // video 4. 12. 2026: *„odskok po levoboku… ta větší bojka by měla být
+  // vpravo, a odskok je doleva"*). Po pravoboku vpravo, po levoboku
+  // zrcadlově vlevo — dřív stála vpravo u obou.
   if (typ.id === 'Odskok')
-    return [
-      { x: 150, y: 96, r: 22 },
-      { x: 200, y: 122, r: 12 },
-    ];
+    return stopa === 'otocLevobok'
+      ? [
+          { x: 190, y: 96, r: 22 },
+          { x: 140, y: 122, r: 12 },
+        ]
+      : [
+          { x: 150, y: 96, r: 22 },
+          { x: 200, y: 122, r: 12 },
+        ];
   return [
     { x: 96, y: 100, r: 22 },
     { x: 244, y: 100, r: 22 },
@@ -67,7 +76,7 @@ function stopaPodle(stopa: Stopa): {
 
 export function NahledPrvku({ typ, stopa, vyska = 56 }: { typ: TypStavby; stopa: Stopa; vyska?: number }) {
   const t = useTheme();
-  const kde = mista(typ);
+  const kde = mista(typ, stopa);
   const kresba = stopaPodle(stopa);
 
   return (

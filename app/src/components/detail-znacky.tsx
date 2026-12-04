@@ -22,7 +22,9 @@ import {
   zaradSebrani,
   zaradSmazani,
   zaradZnaceni,
+  zaradZnovu,
 } from '@/lib/stavba/ukony';
+import { NahledPrvku } from '@/components/nahled-prvku';
 import { akceDetailu } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
 import { popisekBoku } from '@/lib/radka-trati';
@@ -30,7 +32,7 @@ import type { ZnackaNaOse } from '@/lib/radka-trati';
 import { MapkaVyber } from '@/components/mapka-vyber';
 import { BARVY, NAZVY_BAREV, NAZVY_TVARU, SiluetaZnacky } from '@/components/znak-boje';
 import { znakPodleVyhlasky } from '@/lib/znak-vyhlaska';
-import { azimut, vzdalenostM } from '@/lib/stavba-prvku';
+import { azimut, NABIDKA, typStavbyProPrvek, VOLBY, vzdalenostM } from '@/lib/stavba-prvku';
 import type { Bod } from '@/lib/mapa';
 import type { Fix, Posudek } from '@/lib/stavba/poloha';
 
@@ -539,6 +541,51 @@ export function DetailZnacky({
             )
           ) : null}
 
+          {/* <b>Projet znovu</b> (Filip, video 4. 12. 2026: *„chtěl bych
+              použít třetí průjezdní bojku znova jako pátou, ale jela by se
+              v opačném směru… na webu už máme"*). Jedno klepnutí přidá
+              průjezd na konec trati; bóje se nepípá, značení se nevybírá.
+              Jen u bóje jednoho prvku — u konce brány či startu by „znovu"
+              znamenalo vybírat i ten druhý. */}
+          {!zamcena && znacka.prvky.every((p) => p.id !== undefined && !p.b) ? (
+            <View style={s.znovu}>
+              <Text style={[s.radek, { color: t.tlumeny }]}>
+                Projet znovu — přidá se na konec trati, nic se nepípá
+              </Text>
+              <View style={s.znovuMrizka}>
+                {VOLBY.jedna.map((v) => {
+                  // Jméno jako na dlaždici „Co stavíš", ať je to jeden slovník.
+                  const jmeno = NABIDKA.find((n) => n.volba === v.jmeno)?.jmeno ?? v.jmeno;
+                  return (
+                  <Pressable
+                    key={v.jmeno}
+                    disabled={pracuje}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Projet znovu: ${jmeno}`}
+                    onPress={() =>
+                      udelej(() =>
+                        zaradZnovu({ serie, zavod }, `${znacka.boje.nazev}: ${jmeno}`, {
+                          typ: v.typ,
+                          poradi: 0,
+                          bojeAId: znacka.boje.id,
+                          strana: v.strana,
+                          poznamka: null,
+                        }),
+                      )
+                    }
+                    style={({ pressed }) => [
+                      s.znovuVolba,
+                      { borderColor: t.linka, opacity: pressed || pracuje ? 0.6 : 1 },
+                    ]}>
+                    <NahledPrvku typ={typStavbyProPrvek(v.typ)} stopa={v.stopa} vyska={44} />
+                    <Text style={[s.znovuText, { color: t.text }]}>{jmeno}</Text>
+                  </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
           {/* <b>Nejnevratnější věc na obrazovce, tedy dole a nejslabším
               tvarem.</b> Dvě fáze, a věta musí říct, že měření zůstává:
               bez toho si člověk myslí, že maže polohu, a sáhne místo toho
@@ -709,6 +756,18 @@ const styly = (t: Barvy) =>
     zpetText: { fontSize: 18, fontWeight: '700' },
     jmeno: { fontSize: 20, fontWeight: '700', marginTop: 4 },
     bok: { fontSize: 16, fontWeight: '600', marginTop: 2 },
+    znovu: { marginTop: 18 },
+    znovuMrizka: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+    znovuVolba: {
+      width: '47%',
+      flexGrow: 1,
+      minHeight: 96,
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 8,
+      gap: 6,
+    },
+    znovuText: { fontSize: 15, fontWeight: '600' },
     // Dva konce vedle sebe, levý vlevo: jak je loď vidí z čáry.
     konce: { flexDirection: 'row', gap: 10, marginTop: 12 },
     konec: {

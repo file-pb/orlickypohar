@@ -3,6 +3,7 @@ import {
   seberBoji,
   smazPrvek,
   upravPrvek,
+  zalozPrvek,
   znaceniBoje,
   type PipnutiVstup,
   type PrvekVstup,
@@ -32,6 +33,7 @@ export const ZNACENI = 'boje-znaceni';
 export const PRESUN = 'boje-presun';
 export const SMAZANI = 'prvek-smazani';
 export const PORADI = 'prvek-poradi';
+export const ZNOVU = 'prvek-znovu';
 
 type Kam = { serie: string; zavod: string };
 
@@ -80,6 +82,15 @@ export function zaradPoradi(kam: Kam, prvek: number, vstup: PrvekVstup): void {
   });
 }
 
+export function zaradZnovu(kam: Kam, popis: string, vstup: PrvekVstup, kdy = Date.now()): void {
+  // Dva průjezdy po téže bóji jsou dva úkony, klíč proto nese okamžik.
+  // <b>Pozor na ztracenou odpověď</b>: založení není idempotentní, takže
+  // kdyby server zapsal a odpověď se ztratila, fronta pošle znovu a vznikne
+  // dvojí průjezd. Je vidět v seznamu a smaže se; `postav` s klíčem tu
+  // nejde, protože staví vždycky nové bóje.
+  zarad(ZNOVU, `${ZNOVU}:${vstup.bojeAId}:${kdy}`, `Projet znovu ${popis}`, { ...kam, vstup });
+}
+
 /**
  * Kdo umí který druh odeslat.
  *
@@ -102,6 +113,10 @@ export const ODESILATELE: Odesilatele = {
   [SMAZANI]: (t: never) => {
     const u = t as unknown as Kam & { prvek: number };
     return smazPrvek(u.serie, u.zavod, u.prvek);
+  },
+  [ZNOVU]: (t: never) => {
+    const u = t as unknown as Kam & { vstup: PrvekVstup };
+    return zalozPrvek(u.serie, u.zavod, u.vstup);
   },
   [PORADI]: (t: never) => {
     const u = t as unknown as Kam & { prvek: number; vstup: PrvekVstup };

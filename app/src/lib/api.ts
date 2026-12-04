@@ -627,6 +627,16 @@ export const upravPrvek = (
   );
 
 /**
+ * <b>Nový průjezd po bóji, která už stojí</b> (Filip, video 4. 12. 2026:
+ * *„chtěl bych použít třetí průjezdní bojku znova jako pátou, ale jela by
+ * se v opačném směru"*). Totéž, co na webu „Projet to znovu jinak": nic se
+ * nepípá, prvek míří na staré id bóje. `poradi: 0` dává prvek na konec,
+ * pořadí určí server.
+ */
+export const zalozPrvek = (serie: string, zavod: string, vstup: PrvekVstup) =>
+  posliZaSebe<PrvekSpravy>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky`, vstup);
+
+/**
  * <b>Co komise za jízdy vyhlásila</b> — změna úseku (ZPJ 33) a chybějící
  * značka (34).
  */
