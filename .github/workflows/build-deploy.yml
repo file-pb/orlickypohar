@@ -712,7 +712,15 @@ jobs:
       # tedy jako správce ročníku z `tools/fake-api.py`, a bez databáze.
       # Den regaty kvůli úkonům, které jinak nejsou vidět: prezence,
       # smazání přihlášky, rozjížďka, která se jede.
+      # Bez proměnných IDENTITA_* a WEB_URL je přihlašování vypnuté
+      # (`prihlasovaniJde` v lib/oidc.ts), web cookie nečte a správa se
+      # vykreslí bez přihlášeného — kontrola by měřila jiné stránky.
+      # Hodnoty jsou atrapa: při vykreslení se na autoritu nevolá.
       - name: Mock API a web
+        env:
+          IDENTITA_AUTHORITY: http://localhost:8080
+          IDENTITA_CLIENT_ID: dotyk-webu
+          WEB_URL: http://localhost:3000
         run: |
           DEN_REGATY=1 python3 tools/fake-api.py > /tmp/mock.log 2>&1 &
           (cd web && npx next start -p 3000 > /tmp/web.log 2>&1 &)
@@ -727,6 +735,10 @@ jobs:
 
       - name: Kontrola klepacích míst webu
         run: node tools/dotyk-webu/kontrola.mjs
+
+      - name: Logy mocku a webu
+        if: failure()
+        run: tail -50 /tmp/mock.log /tmp/web.log
 
   # Nasazení. Vlastní úloha, ne poslední krok buildu, a to ze tří důvodů:
   #

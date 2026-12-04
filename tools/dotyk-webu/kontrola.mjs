@@ -115,6 +115,23 @@ for (const cesta of STRANKY) {
     nenabehlo.push(cesta);
     continue;
   }
+  // Přesměrování (třeba na přihlášení) není ta stránka, i když skončí 200.
+  // Výjimka je cíl, který sám stojí v seznamu: `/sprava` s jediným ročníkem
+  // vede rovnou do něj.
+  const kam = new URL(stranka.url()).pathname;
+  if (kam !== new URL(WEB + cesta).pathname && !STRANKY.some((s) => new URL(WEB + s).pathname === kam)) {
+    console.log(`  NENABĚHLO ${cesta}: přesměrováno na ${kam}`);
+    nenabehlo.push(cesta);
+    continue;
+  }
+  // Bez přihlášeného se správa vykreslí ořezaná — bez nabídky a úkonů —
+  // a kontrola by změřila jinou stránku, než jakou vidí správce. Stalo se
+  // 4. 12. 2026: web v CI neměl proměnné OIDC, `prihlasovaniJde` byl false
+  // a cookie se vůbec nečetla.
+  if (!(await stranka.locator(".profil").count())) {
+    console.error(`Na ${cesta} není přihlášený uživatel (chybí .profil) — má web proměnné IDENTITA_* a WEB_URL?`);
+    process.exit(2);
+  }
   naslo += 1;
 
   // Mobilní zobrazení se musí opravdu chovat jako dotyk, jinak kontrola
