@@ -547,9 +547,9 @@ export default function Napoveda() {
                 sestav, které k vodě jezdí, takže poslední krok po regatě
                 dělal někdo, kdo u ní nebyl. */}
             <tr>
-              <td>Pustit ven</td>
+              <td>Pustit ven a oznámit do telefonů</td>
               <td>rozhodčí ročníku</td>
-              <td>veřejnost vidí výsledky</td>
+              <td>veřejnost vidí výsledky a appka pošle zprávu</td>
             </tr>
           </tbody>
         </table>

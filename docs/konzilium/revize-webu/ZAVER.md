@@ -370,6 +370,23 @@ K nim, bez námitky kteréhokoliv oboru:
 > z webu" se u regaty jmenuje „Skrýt … na webu" (bod 8). **Nezměněno:**
 > krok vpřed na kartě má dál 32 px — obecné pravidlo 44 px je krok 4
 > a má přijít naráz.
+>
+> **Krok 4 je hotový 3. 12. 2026.** Obecné pravidlo 44 px stojí
+> v `globals.css` v bloku `@media (pointer: coarse)` — na dotyku, ne
+> všude, protože správa na monitoru má zůstat hustá; konzilium to
+> nerozlišovalo, **rozhodl stavitel**. Hlídá ho `tools/dotyk-webu/`,
+> v CI vlastní úloha, na kterou čeká nasazení: Playwright otevře
+> 24 stránek správy jako telefon a změří vykreslené terče, ne CSS.
+> Před pravidlem jich bylo pod mezí 181 (sabotáž obecného pravidla), teď
+> nula. Druhé klepnutí (`app/sprava/druhe-klepnuti.tsx`) dostaly
+> z tabulky bodu 6: náhrada a odebrání fotky papíru, odebrání vazby
+> k lodi (správa i Moje lodě), skrytí ročníku. Vyndat z poháru
+> a skrýt rozjížďku na webu za rozbalovačem „Další úkony" už byly,
+> přibyla jim viditelná věta následku a jména podle bodů 6 a 8
+> („Pustit ven a oznámit do telefonů"). Smazání přihlášky a zrušení
+> regaty to měly z dřívějška. **Nezměněno:** odebrání role čeká na
+> rozhodnutí k bodu 7; „Smazat článek" v aplikaci není, takže není co
+> potvrzovat.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví

@@ -127,6 +127,8 @@ web/                          veřejné stránky (Next.js, renderuje server)
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts
+  app/sprava/druhe-klepnuti.tsx  druhé klepnutí u nevratného úkonu: rozbalovač,
+                              věta následku, tlačítko s předmětem
   lib/api.ts                  typovaný přístup k API, veřejné čtení
   lib/sprava.ts               volání administrace s tokenem; další lib/*.ts
                               po obrazovkách (kalendar, prihlasky, vysledky…)
@@ -155,6 +157,9 @@ tools/fake-api.py             mock ročník jako API, pro vývoj webu bez datab�
                               identita podle tokenu a osobní cesty /ja/*
                               (jména a pravidla v README, oddíl Web)
 tools/gen-mock.py             vyrábí ten mock; skutečná fakta o ročníku patří sem
+tools/dotyk-webu/             kontrola 44 px na webu: Playwright jako telefon
+                              s dotykem měří vykreslené stránky správy proti
+                              mocku dne regaty; v CI úloha dotyk-webu
 tools/stroj.sh                postaví vývojový stroj od nuly (Debian/Ubuntu):
                               docker, .NET, node, tailscale, claude, code-server.
                               Ten stroj se smí zahodit — proto je recept tady

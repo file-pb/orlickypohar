@@ -1,0 +1,12 @@
+{
+  "name": "dotyk-webu",
+  "private": true,
+  "description": "Kontrola velikosti klepacích míst na vykresleném webu. Viz kontrola.mjs.",
+  "type": "module",
+  "scripts": {
+    "kontrola": "node kontrola.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0"
+  }
+}

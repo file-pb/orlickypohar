@@ -630,40 +630,47 @@ function Rozjizdka({
 
           {/* Do poháru, nebo mimo něj. Výsledku regaty se to netýká —
               ten se počítá ze všech odjetých rozjížděk. */}
+          {/* <b>Pohár a web s větou následku</b> (konzilium nad revizí
+              webu, 27. 11. 2026, body 6 a 8). Druhé klepnutí oba úkony mají
+              — leží pod rozbalovačem „Další úkony" —, ale co udělají, stálo
+              jen v `title`, a ten se na dotyku neukáže. Vyndat z poháru
+              přepočítá průběžné pořadí, které na téhle obrazovce není vidět;
+              pustit ven pošle zprávu do telefonů (`VysledkySprava.PublikujAsync`)
+              a ta se vzít zpátky nedá. */}
           {rozjizdka.smiDoPoharu && (
-            <form action={poharAkce}>
+            <form action={poharAkce} className="s-vetou">
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
               <input type="hidden" name="cislo" value={rozjizdka.cislo} />
               <input type="hidden" name="doSerie" value={rozjizdka.doSerie ? "ne" : "ano"} />
-              <button
-                type="submit"
-                title={
-                  rozjizdka.doSerie
-                    ? "Body z téhle rozjížďky přestanou platit v poháru. Výsledek regaty zůstává."
-                    : "Body z téhle rozjížďky se zase budou počítat do poháru."
-                }
-              >
-                {rozjizdka.doSerie ? "Vyndat z poháru" : "Vrátit do poháru"}
+              <span className="poznamka">
+                {rozjizdka.doSerie
+                  ? "Body z téhle rozjížďky přestanou platit v poháru a průběžné pořadí se přepočítá. Výsledek regaty zůstává."
+                  : "Body z téhle rozjížďky se zase budou počítat do poháru a průběžné pořadí se přepočítá."}
+              </span>
+              <button type="submit">
+                {rozjizdka.doSerie
+                  ? `Vyndat ${rozjizdka.cislo}. rozjížďku z poháru`
+                  : `Vrátit ${rozjizdka.cislo}. rozjížďku do poháru`}
               </button>
             </form>
           )}
 
           {rozjizdka.smiPublikovat && (
-            <form action={publikaceAkce}>
+            <form action={publikaceAkce} className="s-vetou">
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
               <input type="hidden" name="cislo" value={rozjizdka.cislo} />
               <input type="hidden" name="publikovano" value={rozjizdka.publikovano ? "ne" : "ano"} />
-              <button
-                type="submit"
-                title={
-                  rozjizdka.publikovano
-                    ? "Čísla z webu zmizí. Stav zápisu se tím nemění."
-                    : "Čísla uvidí veřejnost. Stav zápisu se tím nemění."
-                }
-              >
-                {rozjizdka.publikovano ? "Stáhnout z webu" : "Pustit ven"}
+              <span className="poznamka">
+                {rozjizdka.publikovano
+                  ? "Čísla z webu zmizí. Zpráva, která už do telefonů odešla, tam zůstane. Stav zápisu se nemění."
+                  : "Čísla uvidí veřejnost a do telefonů odejde zpráva, že jsou výsledky venku — tu vzít zpátky nejde. Stav zápisu se nemění."}
+              </span>
+              <button type="submit">
+                {rozjizdka.publikovano
+                  ? `Skrýt ${rozjizdka.cislo}. rozjížďku na webu`
+                  : "Pustit ven a oznámit do telefonů"}
               </button>
             </form>
           )}

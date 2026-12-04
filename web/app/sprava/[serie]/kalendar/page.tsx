@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
@@ -170,14 +171,27 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
               <Link href="/napoveda#proc-neni-venku">Proč web nic neukazuje</Link>{" "}
             </>
           )}
-          {rocnik.smiPublikovat && (
+          {/* <b>Skrýt ročník chce druhé klepnutí, pustit ven ne</b>
+              (konzilium nad revizí webu, bod 6 a slovník z bodu 8). Skrytý
+              ročník schová i zveřejněné regaty a výsledky — omyl ubere
+              veřejnosti celý web a tady na obrazovce není vidět vůbec. */}
+          {rocnik.smiPublikovat && !rocnik.publikovano && (
             <form action={publikaceRocnikuAkce} className="radkove">
               <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="publikovano" value={rocnik.publikovano ? "ne" : "ano"} />
-              <button type="submit" className="maly">
-                {rocnik.publikovano ? "Schovat ročník před veřejností" : "Pustit ročník ven"}
-              </button>
+              <input type="hidden" name="publikovano" value="ano" />
+              <button type="submit" className="maly">Pustit ročník ven</button>
             </form>
+          )}
+          {rocnik.smiPublikovat && rocnik.publikovano && (
+            <DruheKlepnuti
+              shrnuti="Skrýt ročník…"
+              veta="Veřejné stránky přestanou ukazovat celý ročník — kalendář, výsledky i průběžné pořadí, i regaty, které jsou samy zveřejněné. Zpátky ho pustíš tímtéž místem."
+              tlacitko={`Opravdu skrýt ročník ${prehled.serieNazev}`}
+              akce={publikaceRocnikuAkce}
+            >
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="publikovano" value="ne" />
+            </DruheKlepnuti>
           )}
         </div>
       )}

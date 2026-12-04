@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { Boky } from "@/app/boky";
@@ -227,11 +228,18 @@ export default async function MojeLode({ searchParams }: Parametry) {
                 <li key={p.id}>
                   {p.kdo} <span className="stitek">{NAZEV_ROLE[p.role]}</span>
                   <span className="detail"> připojeno {datumClanku(p.vzniklaV)}</span>
-                  <form action={odeberAkce} className="radkove">
+                  {/* Druhé klepnutí: odebraný se zpátky připojí jen novým
+                      kódem, který mu musíš znovu poslat (konzilium nad
+                      revizí webu, bod 6). */}
+                  <DruheKlepnuti
+                    shrnuti="Odebrat…"
+                    veta={`${p.kdo} přestane patřit k lodi a neuvidí ji v Mých lodích. Zpátky ho vrátí jen nový kód nebo nárok.`}
+                    tlacitko={`Opravdu odebrat ${p.kdo} od lodi ${vybrana.nazev}`}
+                    akce={odeberAkce}
+                  >
                     <input type="hidden" name="lod" value={vybrana.lodId} />
                     <input type="hidden" name="vazba" value={p.id} />
-                    <button type="submit">Odebrat</button>
-                  </form>
+                  </DruheKlepnuti>
                 </li>
               ))}
             </ul>

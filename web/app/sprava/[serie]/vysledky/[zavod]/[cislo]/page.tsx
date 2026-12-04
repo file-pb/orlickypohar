@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
@@ -383,40 +384,39 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           </form>
         )}
 
-        {zapis.smiPapir && (
+        {/* <b>Nahradit a odebrat fotku papíru chtějí druhé klepnutí</b>
+            (konzilium nad revizí webu, 27. 11. 2026, bod 6). Obojí smaže
+            dosavadní fotku i z úložiště (`FotkySprava.NastavAsync`
+            a `OdeberAsync`) a fotka papíru je jediný doklad, podle kterého
+            se pře o pořadí v cíli. Nahrát první fotku jde na jedno klepnutí
+            — tam se nic neztratí. */}
+        {zapis.smiPapir && !zapis.papir && (
+          <form action={papirAkce} className="formular">
+            <PapirPole serie={serie} zavod={zavod} cislo={zapis.cislo} />
+            <button type="submit">Nahrát fotku</button>
+          </form>
+        )}
+
+        {zapis.smiPapir && zapis.papir && (
           <>
-            <form action={papirAkce} className="formular">
+            <DruheKlepnuti
+              shrnuti="Nahradit jinou fotkou…"
+              veta="Dosavadní fotka se smaže i z úložiště a místo ní zůstane nová. Vrátit ji nejde."
+              tlacitko={`Opravdu nahradit fotku papíru z ${zapis.cislo}. rozjížďky`}
+              akce={papirAkce}
+            >
+              <PapirPole serie={serie} zavod={zavod} cislo={zapis.cislo} nahrazuje />
+            </DruheKlepnuti>
+            <DruheKlepnuti
+              shrnuti="Odebrat fotku…"
+              veta="Fotka se smaže i z úložiště. Vrátit ji nejde — zůstanou jen čísla, která už jsou zapsaná."
+              tlacitko={`Opravdu odebrat fotku papíru z ${zapis.cislo}. rozjížďky`}
+              akce={odeberPapirAkce}
+            >
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
               <input type="hidden" name="cislo" value={zapis.cislo} />
-              <label>
-                {zapis.papir ? "Nahradit jinou fotkou" : "Fotka papíru"}
-                <input
-                  name="soubor"
-                  type="file"
-                  required
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                />
-                <span className="poznamka">
-                  JPEG, PNG nebo WebP do {NEJVIC_MB} MB. Autor se doplní z tvého účtu, souhlas se
-                  neptá — fotka se nikde nezveřejňuje.
-                </span>
-              </label>
-              <button type="submit">{zapis.papir ? "Nahradit fotku" : "Nahrát fotku"}</button>
-            </form>
-
-            {zapis.papir && (
-              <form action={odeberPapirAkce} className="formular">
-                <input type="hidden" name="serie" value={serie} />
-                <input type="hidden" name="zavod" value={zavod} />
-                <input type="hidden" name="cislo" value={zapis.cislo} />
-                <p className="poznamka" style={{ margin: 0 }}>
-                  Odebraná fotka se smaže i z úložiště.
-                </p>
-                <button type="submit">Odebrat fotku</button>
-              </form>
-            )}
+            </DruheKlepnuti>
           </>
         )}
       </section>
@@ -479,4 +479,42 @@ function hotovo(stav: string, kRevizi: boolean) {
     default:
       return "Hotovo.";
   }
+}
+
+/**
+ * Pole fotky papíru — při prvním nahrání i při náhradě. Jedno místo, ať se
+ * dvě podoby téhož formuláře nerozejdou v tom, co přijímají.
+ */
+function PapirPole({
+  serie,
+  zavod,
+  cislo,
+  nahrazuje,
+}: {
+  serie: string;
+  zavod: string;
+  cislo: number;
+  nahrazuje?: boolean;
+}) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="cislo" value={cislo} />
+      <label>
+        {nahrazuje ? "Nová fotka" : "Fotka papíru"}
+        <input
+          name="soubor"
+          type="file"
+          required
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+        />
+        <span className="poznamka">
+          JPEG, PNG nebo WebP do {NEJVIC_MB} MB. Autor se doplní z tvého účtu, souhlas se
+          neptá — fotka se nikde nezveřejňuje.
+        </span>
+      </label>
+    </>
+  );
 }

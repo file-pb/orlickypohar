@@ -64,6 +64,15 @@
         "ConnectionStrings__Postgres='Host=localhost;Port=55432;Database=op;Username=postgres;Password=typy' Identita__Authority=https://localhost:9999 Identita__Audience=typy Fotky__Endpoint=http://localhost:9998 Fotky__Bucket=typy Fotky__VerejnaAdresa=http://localhost:9998 PORT=8085 ASPNETCORE_URLS=http://localhost:8085 dotnet run --project src/OrlickyPohar.Api --no-launch-profile"
       ],
       "port": 8085
+    },
+    {
+      "name": "web-produkce",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd web && npx next start -p 3000"
+      ],
+      "port": 3000
     }
   ]
 }

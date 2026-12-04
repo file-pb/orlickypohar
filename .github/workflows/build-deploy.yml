@@ -606,6 +606,66 @@ jobs:
           # Schválně jen tady, ne v kódu: lokálně uklízet potřeba je.
           TESTCONTAINERS_RYUK_DISABLED: 'true'
 
+  # Klepací místa webu: pravidlo 44 px na dotyku (konzilium nad revizí
+  # webu, krok 4). **Vlastní úloha, ne krok v `build`**, na rozdíl od
+  # kontroly appky: tamta čte deklarovanou geometrii ze zdrojáků, tahle
+  # měří vykreslené stránky v prohlížeči, protože výšku tlačítka na webu
+  # skládá kaskáda a kontrola nad CSS by zkoumala vstup, ne výsledek.
+  # Potřebuje tedy postavený web, mock API a Chromium — minuty navíc,
+  # které by jinak zdržovaly image. Repozitář je veřejný, minuty se
+  # do hladiny nepočítají (platform/docs/KVOTY.md).
+  #
+  # Nasazení na ni čeká: terč pod mezí je chyba stejně jako červený test,
+  # a kontrola, která nic nezastaví, by se stala komentářem.
+  dotyk-webu:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tools/dotyk-webu/package-lock.json
+
+      - name: Závislosti webu a kontroly
+        run: |
+          npm ci --prefix web
+          npm ci --prefix tools/dotyk-webu
+
+      # Produkční build, ne `next dev`: měří se to, co pojede na serveru,
+      # a vývojový server by navíc každou stránku překládal při prvním
+      # dotazu. API se při buildu nevolá — stránky správy jsou dynamické.
+      - name: Postavit web
+        run: npm run build --prefix web
+
+      - name: Chromium pro kontrolu
+        run: npx --prefix tools/dotyk-webu playwright install --with-deps chromium-headless-shell
+
+      # Mock místo API: kontrola se přihlašuje cookie `op_token=filip`,
+      # tedy jako správce ročníku z `tools/fake-api.py`, a bez databáze.
+      # Den regaty kvůli úkonům, které jinak nejsou vidět: prezence,
+      # smazání přihlášky, rozjížďka, která se jede.
+      - name: Mock API a web
+        run: |
+          DEN_REGATY=1 python3 tools/fake-api.py > /tmp/mock.log 2>&1 &
+          (cd web && npx next start -p 3000 > /tmp/web.log 2>&1 &)
+          for _ in $(seq 1 60); do
+            curl -fs -o /dev/null http://localhost:8080/serie && \
+            curl -fs -o /dev/null http://localhost:3000/ && exit 0
+            sleep 1
+          done
+          echo "::error::Mock nebo web nenaběhl."
+          tail -20 /tmp/mock.log /tmp/web.log
+          exit 1
+
+      - name: Kontrola klepacích míst webu
+        run: node tools/dotyk-webu/kontrola.mjs
+
   # Nasazení. Vlastní úloha, ne poslední krok buildu, a to ze tří důvodů:
   #
   # 1. **Čeká na testy.** Dokud byl deploy krokem buildu, běžel vedle
@@ -619,7 +679,7 @@ jobs:
   #    pozdě doběhlý starý build se zařadí za novější. Proto se před
   #    odesláním čte, co na produkci běží, a starší commit se neposílá.
   nasazeni:
-    needs: [build, appka, integrace]
+    needs: [build, appka, integrace, dotyk-webu]
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     concurrency:

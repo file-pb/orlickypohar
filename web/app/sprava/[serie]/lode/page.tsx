@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
@@ -262,7 +263,7 @@ function Detail({
       ) : (
         <ul className="seznam">
           {detail.lod.vazby.map((v) => (
-            <Vazba key={v.id} vazba={v} serie={serie} lodId={lod.lodId} />
+            <Vazba key={v.id} vazba={v} serie={serie} lodId={lod.lodId} lod={lod.nazev} />
           ))}
         </ul>
       )}
@@ -353,10 +354,13 @@ function Vazba({
   vazba,
   serie,
   lodId,
+  lod,
 }: {
   vazba: VazbaSpravy;
   serie: string;
   lodId: number;
+  /** Jméno lodi pro tlačítko druhého klepnutí. */
+  lod: string;
 }) {
   const skryte = (
     <>
@@ -421,10 +425,18 @@ function Vazba({
             <button type="submit">Změnit roli</button>
           </form>
 
-          <form action={odeberVazbuAkce} className="radkove">
+          {/* <b>Druhé klepnutí</b> (konzilium nad revizí webu, bod 6):
+              odebranou vazbu párování podle e-mailu nevrátí
+              (`KapitanstviEndpoints.OdeberVazbuAsync`), takže omyl na
+              téže obrazovce jedním klepnutím nespravíš. */}
+          <DruheKlepnuti
+            shrnuti="Odebrat…"
+            veta={`${vazba.kdo} přestane patřit k lodi a neuvidí ji v Mých lodích. Zpátky ho vrátí jen nový kód nebo nárok — e-mail už ne.`}
+            tlacitko={`Opravdu odebrat ${vazba.kdo} od lodi ${lod}`}
+            akce={odeberVazbuAkce}
+          >
             {skryte}
-            <button type="submit">Odebrat</button>
-          </form>
+          </DruheKlepnuti>
         </span>
       </li>
     </>

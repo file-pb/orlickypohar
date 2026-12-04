@@ -2043,6 +2043,10 @@ th.vlevo, td.vlevo { text-align: left; }
 .stavy details.s-duvodem.nebezpecne > summary { color: var(--stav-zruseny); border-color: currentColor; }
 .stitek.ucast-vyloucena { color: var(--stav-zruseny); border-color: currentColor; font-weight: 600; }
 td .stavy { margin-top: 0; justify-content: flex-end; }
+/* Úkon s větou následku v řádku tlačítek: věta nad tlačítkem, přes celou
+   šířku, ať se nečte jako popisek vedlejšího tlačítka. */
+.stavy form.s-vetou { flex-basis: 100%; display: grid; gap: 0.35rem; justify-items: start; margin-top: 0.4rem; }
+.stavy form.s-vetou .poznamka { margin: 0; }
 th.vlevo, td.vlevo { text-align: left; }
 
 /* Taby — třídy lodí. Odkazy, ne javascript: stránka se vykreslí na
@@ -3399,6 +3403,26 @@ details.stav-regaty > summary:hover { color: var(--voda); }
 }
 .stav-regaty button:hover { border-color: var(--voda); color: var(--voda); }
 .stav-regaty button.nebezpecne { color: var(--stav-zruseny); border-color: currentColor; }
+
+/* Druhé klepnutí (`app/sprava/druhe-klepnuti.tsx`, bod 6 téhož závěru).
+   Sbalené je to jeden řádek v barvě úkonu; uvnitř věta následku
+   a obrysové tlačítko s předmětem. `width: fit-content`, aby se záhlaví
+   v řádku tlačítek nechovalo jako blok přes celou šířku. */
+details.druhe-klepnuti { width: fit-content; max-width: 100%; }
+details.druhe-klepnuti > summary {
+  cursor: pointer; font-size: var(--pismo-drobne); color: var(--tlumeny); width: fit-content;
+}
+details.druhe-klepnuti > summary:hover { color: var(--voda); }
+details.druhe-klepnuti.nebezpecne > summary { color: var(--stav-zruseny); }
+details.druhe-klepnuti[open] { width: auto; }
+details.druhe-klepnuti form { display: grid; gap: 0.5rem; justify-items: start; margin: 0.25rem 0 0.75rem; }
+details.druhe-klepnuti .poznamka { margin: 0; max-width: 40rem; }
+details.druhe-klepnuti button {
+  font: inherit; font-size: var(--pismo-drobne); cursor: pointer; text-align: left;
+  padding: 0.4rem 0.9rem; border-radius: var(--r);
+  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+}
+details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-color: currentColor; }
 
 /* Stav článku jako štítek. Publikovaný nese barvu, protože jediný je
    venku; koncept a skryté jsou tlumené, smazané červené. */
@@ -6377,7 +6401,73 @@ body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod)
 
    Cíl 44 px patří sem, do komponenty — ne do jedné obrazovky, jinak má
    správa regaty cíl o 12 px menší než ročník. */
+/* <b>Obecné pravidlo 44 px</b> (konzilium nad revizí webu, 27. 11. 2026,
+   krok 4; Apple HIG 44 pt, WCAG 2.5.5). Do té doby tu stály opravy po
+   jednom — dlaždice, nabídka, šipka přesunu — a audit pak na dvaceti
+   obrazovkách správy napočítal přes 600 terčů pod mezí. Pravidlo po
+   jednom drží jen do dalšího přírůstku.
+
+   <b>Na dotyku, ne všude.</b> Myš míří na pixel a správa na monitoru
+   má zůstat hustá; telefon na břehu ne. Proto v tomhle bloku, jako
+   všechno ostatní, co se tu kvůli palci zvětšuje.
+
+   <b>`:where()` schválně</b>: nulová specifičnost, takže konkrétní pravidlo
+   smí terči dát vlastní výplň nebo ho zvětšit, ale minimum mu nesebere —
+   `min-height` jinde skoro nikdo nenastavuje. Kdo ho potřebuje menší,
+   napíše to výslovně a kontrola to uvidí.
+
+   <b>Odkaz ve větě se nezvětšuje</b> — výjimka WCAG, vyšší řádek by
+   roztrhal odstavec. Samostatný odkaz (dlaždice, položka nabídky,
+   drobeček, tab) terč dostává.
+
+   Hlídá to `tools/dotyk-webu/kontrola.mjs`: měří vykreslené stránky
+   v prohlížeči s dotykem, ne tohle CSS. */
 @media (pointer: coarse) {
+  :root { --dotyk: 44px; }
+  :where(button, select, textarea, [role="button"], .tlacitko,
+         input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])) {
+    min-height: var(--dotyk);
+  }
+  /* Rozbalovač: řádek textu a výplň, která ho dorovná na mez. Samotné
+     `min-height` by nechalo text nahoře a šipka by visela nad ním. */
+  :where(summary) {
+    min-height: var(--dotyk);
+    padding-block: max(0px, calc((var(--dotyk) - 1lh) / 2));
+  }
+
+  /* Hlavička: kruh s iniciálami i ikony zůstávají 2rem, terč kolem nich
+     má 44 px. Hlavička je 67 px vysoká, vejde se to. */
+  .profil > summary { display: grid; place-items: center; min-width: var(--dotyk); padding: 0; }
+  .menu > summary,
+  .rezim button { width: var(--dotyk); height: var(--dotyk); padding: 0; }
+
+  .taby a { min-height: var(--dotyk); }
+
+  /* Rozbalovače s vlastní výplní: obecné pravidlo jim dá výšku, ale text
+     by zůstal u horní hrany. Pilulka s důvodem je bez šipky, takže smí
+     být flex; ostatní si šipku nechávají a dorovnávají se výplní. */
+  .stavy details.s-duvodem > summary { display: flex; align-items: center; }
+  .cil details > summary,
+  .volby > summary { padding-block: calc((var(--dotyk) - 1lh) / 2); }
+
+  /* <b>Samostatný textový odkaz</b> — sám v odstavci, ne ve větě: „Zpátky
+     na regatu", zdroj dat v boku, nadpis článku v kartě. Terč 44 px dostane
+     výplní, kterou záporný okraj vrátí, takže se řádek nepohne. Jen u
+     odkazu, který je v odstavci sám: dva odkazy na sousedních řádcích by
+     se takhle zvětšenými terči překryly. */
+  .drobecky a,
+  p.poznamka > a:only-child,
+  .bok-dal > a,
+  .pata-okna > a,
+  .karta .nazev > a {
+    display: inline-block;
+    padding-block: calc((var(--dotyk) - 1lh) / 2);
+    margin-block: calc((1lh - var(--dotyk)) / 2);
+  }
+
+  /* Zaškrtávátko se trefuje přes svůj popisek — ten je terč. */
+  .startovne label,
+  label.zaskrtnuti { display: inline-flex; align-items: center; min-height: var(--dotyk); }
   /* <b>Položka nabídky je pod palcem cíl.</b> S výplní 0,45 rem vycházela
      na 37 px (změřeno na 375 px) — a v nabídce jsou položky nalepené na
      sebe, takže minutí znamená otevřít cizí stránku, ne klepnout vedle.
