@@ -29,8 +29,9 @@ položka ve skupině E je právě to ověření.
   v [`konzilium/uznani-vysledku/ZAVER.md`](konzilium/uznani-vysledku/ZAVER.md).
   Filip na otázky ze závěru odpověděl týž den (lhůta 60.3(b), zkrácení
   běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
-  děj „předběžné"); zapsané v závěru. **Před stavbou zbývá maketa** bloku
-  „Uznání" a stavového pruhu ve čtyřech stavech.
+  děj „předběžné"); zapsané v závěru. Maketa bloku „Uznání" ve čtyřech
+  stavech je v `konzilium/uznani-vysledku/navrh/Uznani.html` (4. 12.);
+  čeká na Filipův pohled, pak stavba.
 
 Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
