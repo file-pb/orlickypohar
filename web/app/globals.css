@@ -6608,3 +6608,7 @@ body:has(.vybrany-ukon[data-ukon="novinky"]) { --ukon-strany: var(--ukon-novinky
    jede, jen o patro výš než u jednotlivé regaty. */
 .dlazdice-sekci > li[data-polozka="pravidla"] { --ukon: var(--ukon-smernice); }
 body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smernice); }
+
+/* Přihlášky ročníku (`app/sprava/[serie]/prihlasky`): důvod vrácení
+   a odmítnutí se píše do pole za druhým klepnutím. */
+.prihlasky-rocniku textarea { width: min(40rem, 100%); }

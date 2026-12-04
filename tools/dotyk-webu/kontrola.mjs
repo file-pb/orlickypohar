@@ -57,6 +57,7 @@ const STRANKY = [
   `${R}/vysledky`,
   `${R}/lode`,
   `${R}/lode?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
+  `${R}/prihlasky`, // přihlášky ročníku: fronta, deaktivace, vyndání
   `${R}/clanky`,
   `${R}/opravneni`,
   `${R}/zavod/radavska-regata`,

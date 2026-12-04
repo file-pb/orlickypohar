@@ -2668,6 +2668,46 @@ _nasad_boje()
 _nasad_kody()
 OTEVRENY = ("Navrzeno", "KRevizi")
 
+# --- Přihlášky ročníku ------------------------------------------------------
+# Opsané z `Features/Serial/PrihlaskyRocniku.cs`. Mock je jinak celý
+# schválený; tři lodi od konce dostanou ostatní stavy, aby obrazovka
+# `/sprava/{ročník}/prihlasky` ukázala frontu i úkony za druhým klepnutím.
+MOZNE_Z = {
+    "Ceka": ["Schvalena", "KDoplneni", "Odmitnuta"],
+    "KDoplneni": ["Schvalena", "Odmitnuta"],
+    "Odmitnuta": ["Schvalena"],
+    "Schvalena": ["Deaktivovana"],
+    "Deaktivovana": ["Schvalena"],
+}
+PORADI_STAVU = ["Ceka", "KDoplneni", "Schvalena", "Deaktivovana", "Odmitnuta"]
+STAV_PRIHLASEK = {i: {"stav": "Schvalena", "duvod": None, "zmeneno": None, "rozhodci": False}
+                  for i in LOD_PODLE_ID}
+for _i, (_stav, _duvod) in zip(sorted(LOD_PODLE_ID)[-3:], [
+        ("Ceka", None), ("KDoplneni", "Chybí číslo plachty."), ("Deaktivovana", None)]):
+    STAV_PRIHLASEK[_i].update(stav=_stav, duvod=_duvod)
+# Čekající loď v mocku jela jako všechny ostatní; v API by přihláška
+# z webu výsledky neměla. Bez tohohle by se „Vyndat z poháru" nikde
+# neukázalo a kontrola dotyku by ho nezměřila.
+BEZ_VYSLEDKU = {sorted(LOD_PODLE_ID)[-3]}
+
+
+def ma_vysledky_v_rocniku(klic):
+    return any(v["lod"] == klic for z in D["zavody"] for r in z["rozjizdky"]
+               for v in r["vysledky"])
+
+
+def prihlaska_rocniku_dto(lod_id):
+    klic, st = LOD_PODLE_ID[lod_id], STAV_PRIHLASEK[lod_id]
+    vysledky = lod_id not in BEZ_VYSLEDKU and ma_vysledky_v_rocniku(klic)
+    return {
+        "id": lod_id, "lodId": lod_id, "lod": LODE[klic]["nazev"],
+        "cisloPlachty": LODE[klic].get("cisloPlachty"), "typ": LODE[klic].get("typ"),
+        "kategorie": KAT[klic], "majitel": LODE[klic].get("majitel") or "Majitel lodi",
+        "stav": st["stav"], "duvod": st["duvod"], "zmeneno": st["zmeneno"],
+        "rozhodlRozhodci": st["rozhodci"], "maVysledky": vysledky,
+        "moznosti": MOZNE_Z[st["stav"]], "smiVyndat": not vysledky,
+    }
+
 
 AKCE_BEZ_POHARU = "Komunitní akce nemá rozjížďky, výsledky ani přihlášky lodí."
 
@@ -4318,6 +4358,8 @@ class H(BaseHTTPRequestHandler):
                           r'/rozjizdky/(\d+)/vysledky$', cesta)):
             return self.uloz_zapis(m.group(1), int(m.group(2)))
 
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/prihlasky/(\d+)/stav$', cesta)):
+            return self.prepni_prihlasku_rocniku(int(m.group(1)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/kapitan$', cesta)):
             return self.urci_kapitana(int(m.group(1)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/vazby/(\d+)/role$', cesta)):
@@ -4527,6 +4569,27 @@ class H(BaseHTTPRequestHandler):
             stara["role"] = "Posadka"
             stara["roleUrcilId"], stara["roleUrcenaV"] = urcil, ted
 
+        return self._prazdna_odpoved()
+
+    def prepni_prihlasku_rocniku(self, prihlaska):
+        st = STAV_PRIHLASEK.get(prihlaska)
+        if not st:
+            return self.send_error(404)
+        vstup = self.telo_zadosti() or {}
+        na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip() or None
+        if na != st["stav"] and na not in MOZNE_Z[st["stav"]]:
+            return self.chyba(400, "Z tohohle stavu loď takhle přepnout nejde.")
+        if na in ("KDoplneni", "Odmitnuta") and not duvod:
+            return self.chyba(400, "Vrácení i odmítnutí potřebuje důvod.")
+        st.update(stav=na, duvod=duvod, zmeneno=ted_iso(), rozhodci=True)
+        return self._prazdna_odpoved()
+
+    def vyndej_prihlasku_rocniku(self, prihlaska):
+        if prihlaska not in STAV_PRIHLASEK:
+            return self.send_error(404)
+        if prihlaska not in BEZ_VYSLEDKU and ma_vysledky_v_rocniku(LOD_PODLE_ID[prihlaska]):
+            return self.chyba(400, "Loď má v ročníku výsledky. Vyndat ji nejde, jen deaktivovat.")
+        del STAV_PRIHLASEK[prihlaska]
         return self._prazdna_odpoved()
 
     def zmen_kategorii(self, lod_id):
@@ -6589,6 +6652,9 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.odeber_pripojeni(int(m.group(1)), int(m.group(2)))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/prihlasky/(\d+)$',
+                          urlparse(self.path).path)):
+            return self.vyndej_prihlasku_rocniku(int(m.group(1)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/vazby/(\d+)$',
                           urlparse(self.path).path)):
             return self.odeber_vazbu(int(m.group(1)), int(m.group(2)))
@@ -7026,6 +7092,15 @@ class H(BaseHTTPRequestHandler):
             # Správa vidí i stažené — musí být vidět, co se odvolalo a proč.
             telo = sorted(SMERNICE.get(m.group(1), []),
                           key=lambda x: x["verze"], reverse=True)
+        elif cesta == f'/sprava/serie/{D["slug"]}/prihlasky':
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            lode = sorted((prihlaska_rocniku_dto(i) for i in STAV_PRIHLASEK),
+                          key=lambda p: (PORADI_STAVU.index(p["stav"]), p["kategorie"], p["lod"]))
+            telo = {"role": "Rozhodci",
+                    "ceka": sum(p["stav"] == "Ceka" for p in lode),
+                    "kDoplneni": sum(p["stav"] == "KDoplneni" for p in lode),
+                    "lode": lode}
         elif cesta == f'/sprava/serie/{D["slug"]}/lode':
             # Lodě ročníku i s vazbami. Ty, které čekají na správce — bez
             # kapitána nebo s kapitánem od kódu — jsou první.

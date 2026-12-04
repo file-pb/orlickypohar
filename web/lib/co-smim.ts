@@ -290,6 +290,28 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
         pozadavek: { role: "Rozhodci", serie },
       },
     ],
+    // <b>Přihlášky ročníku</b>: kdo jede v poháru a kdo na to čeká
+    // (`VSTUP-LODI.md`). Server pouští rozhodčího a pořadatele celého
+    // ročníku (`PrihlaskyRocnikuEndpoints`); pověření k jedné regatě ne,
+    // proto tu není `kdyz: poradatelemVRocniku` — slib, který API odmítne.
+    [
+      {
+        nazev: "Přihlášky ročníku",
+        uzky: "Přihlášky",
+        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
+        kam: kam("/prihlasky"),
+        role: "Rozhodci",
+        pozadavek: { role: "Rozhodci", serie },
+      },
+      {
+        nazev: "Přihlášky ročníku",
+        uzky: "Přihlášky",
+        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
+        kam: kam("/prihlasky"),
+        role: "Organizator",
+        pozadavek: { role: "Organizator", serie },
+      },
+    ],
     [{
       nazev: "Lodě a kapitáni",
       popis: "Kdo patří ke které lodi, kapitánství od kódu.",

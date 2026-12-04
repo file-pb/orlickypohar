@@ -8,6 +8,7 @@ import { nactiSerie } from "@/lib/api";
 import { nactiSady } from "@/lib/oponentura";
 import { nactiZastavky, type ZastavkaVysledky } from "@/lib/vysledky";
 import { nactiPrihlasky, skupinaStavu } from "@/lib/prihlasky";
+import { nactiPrihlaskyRocniku } from "@/lib/prihlasky-rocniku";
 import {
   jenSveZastavky,
   NAZVY_ROLI,
@@ -108,6 +109,11 @@ export default async function RozcestnikRocniku({
   // Otázky k aplikaci jsou fronta, ne agenda — v pruhu nestojí a připomenou
   // se tady (konzilium, 12. 11. 2026). Výpadek téhle části nemá sebrat
   // obrazovku, takže se na ni jen nečeká.
+  // Fronta přihlášek ročníku stojí mezi frontami taky — kapitán po
+  // přihlášce z webu čeká na schválení a nic jiného ho nepřipomene.
+  const rocnik = await ukolPrihlaskyRocniku(udelena, serie);
+  if (rocnik) ukoly.push(rocnik);
+
   const otazky = await ukolOponentury(udelena, serie);
   if (otazky) ukoly.push(otazky);
 
@@ -345,6 +351,32 @@ async function ukolOponentury(udelena: Udelena[], serie: string): Promise<Polozk
     popis: prorozhodciho
       ? `${cekaOtazek} ${tvarOtazek(cekaOtazek)} čeká na tvou odpověď.`
       : `${cekaOtazek} ${tvarOtazek(cekaOtazek)} čeká na rozhodčího.`,
+  };
+}
+
+/**
+ * Lodě, které čekají na schválení do poháru (`VSTUP-LODI.md`).
+ *
+ * Čte se týmž voláním jako obrazovka přihlášek ročníku, takže počet tady
+ * a fronta tam se nerozejdou. Vrácené k doplnění čekají na kapitána, ne na
+ * správu — počítají se jen do popisu. Výpadek obrazovku nesebere.
+ */
+async function ukolPrihlaskyRocniku(udelena: Udelena[], serie: string): Promise<Polozka | null> {
+  const rozhodci = smi(udelena, { role: "Rozhodci", serie });
+  if (!rozhodci && !smi(udelena, { role: "Organizator", serie })) return null;
+
+  const { stav, data } = await nactiPrihlaskyRocniku(serie);
+  if (stav !== "ok" || !data || data.ceka === 0) return null;
+
+  const n = data.ceka;
+  return {
+    nazev: "Schválit lodě do poháru",
+    popis:
+      (n === 1 ? "Jedna loď čeká" : n < 5 ? `${n} lodě čekají` : `${n} lodí čeká`) +
+      " na schválení." +
+      (data.kDoplneni > 0 ? ` K doplnění u kapitánů: ${data.kDoplneni}.` : ""),
+    kam: `/sprava/${encodeURIComponent(serie)}/prihlasky`,
+    role: rozhodci ? "Rozhodci" : "Organizator",
   };
 }
 

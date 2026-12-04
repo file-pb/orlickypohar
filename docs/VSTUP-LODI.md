@@ -398,6 +398,19 @@ Potom účty a schvalování:
      i z veřejného seznamu lodí a na regatu ji přihlásit nejde.
    - Existující přihlášky zůstávají schválené (výchozí hodnota 0).
 3. Web: registrace s lodí, ověření e-mailu, seznam čekajících ve správě.
+   **Seznam ve správě hotový 4. 12. 2026**, registrace a e-mail čekají
+   na účty:
+   - `/sprava/{ročník}/prihlasky` (tab *Přihlášky ročníku*) dělí lodě
+     na čekající, vrácené k doplnění, v poháru, deaktivované
+     a odmítnuté. Úkony bere ze `moznosti` od serveru, takže pořadatel
+     nedostane krok proti rozhodčímu.
+   - Odmítnutí, deaktivace a vyndání jsou za druhým klepnutím
+     (`druhe-klepnuti.tsx`) s větou následku. Vrácení a odmítnutí
+     chtějí důvod.
+   - *Co teď* ukazuje úkol *Schválit lodě do poháru* s počtem.
+     Druhá fronta ze zadání, *potvrzení na nejbližší regatu*, tam už
+     stojí po regatách (*Vyřídit přihlášky — …*). Na nové obrazovce
+     je místo ní fronta *k doplnění*, protože ta čeká na kapitána.
 4. Web: vlastní přihlašovací stránka a zapomenuté heslo; přepnutí aplikace
    poháru v Zitadelu.
 5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).
