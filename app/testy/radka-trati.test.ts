@@ -57,12 +57,12 @@ zkus('chybějící konec je dřív než plán', () => {
   assert.equal(stavRadky({ ...nic, chybiDruhyKonec: true, zPlanu: true }), 'chybí druhý konec');
 });
 
-zkus('plán je dřív než chybějící fotka', () => {
-  assert.equal(stavRadky({ ...nic, zPlanu: true, bezFotky: true }), 'z plánu');
+zkus('z plánu řádka neříká (Filip, 4. 12. 2026)', () => {
+  assert.equal(stavRadky({ ...nic, zPlanu: true, bezFotky: true }), null);
 });
 
-zkus('chybějící fotka zůstane, když nic jiného nepřekáží', () => {
-  assert.equal(stavRadky({ ...nic, bezFotky: true }), 'chybí fotka');
+zkus('chybějící fotku řádka neříká — místo ní je náhled, když fotka je', () => {
+  assert.equal(stavRadky({ ...nic, bezFotky: true }), null);
 });
 
 const boje = (id: number, nazev: string): KonecProRadku => ({

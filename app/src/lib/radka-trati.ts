@@ -28,8 +28,6 @@ type S = components['schemas'];
 export type StavRadky =
   | 'čeká'
   | 'chybí druhý konec'
-  | 'z plánu'
-  | 'chybí fotka'
   | null;
 
 export type VstupRadky = {
@@ -54,8 +52,10 @@ export function stavRadky(v: VstupRadky): StavRadky {
   if (v.zamceno) return null;
   if (v.veFronte) return 'čeká';
   if (v.chybiDruhyKonec) return 'chybí druhý konec';
-  if (v.zPlanu) return 'z plánu';
-  if (v.bezFotky) return 'chybí fotka';
+  // „z plánu" a „chybí fotka" řádka neříká (Filip, 4. 12. 2026: *„když
+  // nemáme fotku, tak tam prostě nepiš nic … ani jestli jsme to pípli
+  // z vody, anebo z mapy"*). Místo nich je v řádce náhled fotky, když ji
+  // někdo pořídil. Vstupy zůstávají pro detail.
   return null;
 }
 
