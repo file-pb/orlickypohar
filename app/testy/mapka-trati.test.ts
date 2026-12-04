@@ -31,6 +31,18 @@ zkus('celá trať se vejde do výřezu', () => {
   assert.ok(r.dlazdice.length > 0);
 });
 
+zkus('trať sever–jih se na tabletu vejde i na výšku', () => {
+  const dlouha: PrvekNaMape[] = [
+    { klic: 1, typ: 'OtocnaBoje', poradi: 1, konce: [{ id: 1, nazev: 'jih', sirka: 49.5195, delka: 14.17 }] },
+    { klic: 2, typ: 'OtocnaBoje', poradi: 2, konce: [{ id: 2, nazev: 'sever', sirka: 49.5332, delka: 14.17 }] },
+  ];
+  for (const sirka of [358, 712, 992]) {
+    const r = rozlozMapku(dlouha, sirka)!;
+    for (const s of r.skupiny) for (const k of s.konce)
+      assert.ok(k.y > 10 && k.y < r.vyska - 10, `šířka ${sirka}: y=${k.y.toFixed(0)} mimo výšku ${r.vyska}`);
+  }
+});
+
 zkus('start a cíl na týchž bójích jsou jedna skupina se dvěma členy', () => {
   const r = rozlozMapku(trat, 360)!;
   const linie = r.skupiny.find((s) => s.konce.length === 2)!;

@@ -285,7 +285,7 @@ export function DetailZnacky({
             onPress={onZavri}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Zpátky na trať"
+            accessibilityLabel="Zpět na trať"
             style={({ pressed }) => [
               s.zpet,
               { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },

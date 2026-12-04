@@ -83,6 +83,8 @@ export function RadkaTrati({
     <Pressable
       onPress={onPress}
       disabled={posun !== undefined}
+      // Na iOS by přístupný rodič schoval vnořené šipky před VoiceOverem.
+      accessible={posun === undefined}
       accessibilityRole="button"
       accessibilityLabel={`${jmeno}${predpis ? `, ${predpis}` : ''}${stav ? `, ${stav}` : ''}`}
       style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>

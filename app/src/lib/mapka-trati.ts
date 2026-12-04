@@ -117,16 +117,26 @@ export function rozlozMapku(
   const stredDelka = cil ? cil.delka : (Math.min(...delky) + Math.max(...delky)) / 2;
   const kosinus = Math.cos((stredSirka * Math.PI) / 180);
 
-  const rozpetiM = cil
-    ? OKOLI_BOJE_M
-    : Math.max(
-        (Math.max(...sirky) - Math.min(...sirky)) * METRU_NA_STUPEN,
-        (Math.max(...delky) - Math.min(...delky)) * METRU_NA_STUPEN * kosinus,
-        NEJMENSI_ROZPETI_M,
-      ) * 1.4;
-
   const naPixelPriZ0 = 156_543.03 * kosinus;
-  const idealni = Math.log2((naPixelPriZ0 * sirka) / rozpetiM);
+  // <b>Vejít se musí na šířku i na výšku</b> (nezávislá kontrola,
+  // 4. 12. 2026). Web má výřez čtvercový, appka má šířku podle telefonu
+  // a strop výšky — na tabletu by trať protažená po údolí sever–jih
+  // přetekla nahoře i dole. Na výšku se počítá se stropem bez rezervy
+  // na popisky a měřítko.
+  const vodorovneM = Math.max(
+    (Math.max(...delky) - Math.min(...delky)) * METRU_NA_STUPEN * kosinus,
+    NEJMENSI_ROZPETI_M,
+  ) * 1.4;
+  const svisleM = Math.max(
+    (Math.max(...sirky) - Math.min(...sirky)) * METRU_NA_STUPEN,
+    NEJMENSI_ROZPETI_M,
+  ) * 1.4;
+  const idealni = cil
+    ? Math.log2((naPixelPriZ0 * sirka) / OKOLI_BOJE_M)
+    : Math.min(
+        Math.log2((naPixelPriZ0 * sirka) / vodorovneM),
+        Math.log2((naPixelPriZ0 * Math.max(nejvys - 100, 100)) / svisleM),
+      );
   const z = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, Math.floor(idealni)));
   const stred = doPixelu(stredSirka, stredDelka, z);
 

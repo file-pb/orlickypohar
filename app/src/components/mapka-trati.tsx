@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
 
@@ -16,13 +16,47 @@ const CARA = '#1a1a1a';
 const LEM = '#fff';
 const VYPLN = '#c1121f';
 
+/** Za jak dlouho se zkusí dlaždice, která nedorazila — jako `mapka-vyber.tsx`. */
+const PRODLEVY_MS = [2_000, 65_000];
+
+/**
+ * Dlaždice s opakováním. <b>Náhradní pixel 1 × 1 se ukládá v telefonu
+ * i v nginxu</b>, takže dlaždice, která jednou nedorazila, by pod stejnou
+ * adresou zůstala prázdná i po návratu signálu (nezávislá kontrola,
+ * 4. 12. 2026). Opakování jde adresou s jedinečným `znovu`.
+ */
+function Dlazdice({ d, relace }: { d: { z: number; tx: number; ty: number; x: number; y: number }; relace: string }) {
+  const [pokus, setPokus] = useState(0);
+  const casovac = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (casovac.current) clearTimeout(casovac.current);
+  }, []);
+  const zkusZnovu = () => {
+    if (pokus >= PRODLEVY_MS.length || casovac.current) return;
+    casovac.current = setTimeout(() => {
+      casovac.current = null;
+      setPokus((p) => p + 1);
+    }, PRODLEVY_MS[pokus]);
+  };
+  return (
+    <Image
+      source={{ uri: adresaDlazdice(WEB, d, false, pokus ? `${relace}-${pokus}` : undefined) }}
+      onLoad={(e) => {
+        if (e.nativeEvent.source.width <= 1) zkusZnovu();
+      }}
+      onError={zkusZnovu}
+      style={{ position: 'absolute', left: d.x, top: d.y, width: DLAZDICE, height: DLAZDICE }}
+    />
+  );
+}
+
 const STUPNE: Record<string, number> = { S: 0, SV: 45, V: 90, JV: 135, J: 180, JZ: 225, Z: 270, SZ: 315 };
 
 /** Text s bílým lemem — nad lesem i nad vodou čitelný. */
 function Popisek({ x, y, text, velikost = 13 }: { x: number; y: number; text: string; velikost?: number }) {
   return (
     <>
-      <SvgText x={x} y={y} textAnchor="middle" fontSize={velikost} fontWeight="600" stroke={LEM} strokeWidth={3.5} strokeLinejoin="round" fill={LEM}>
+      <SvgText x={x} y={y} textAnchor="middle" fontSize={velikost} fontWeight="600" stroke={LEM} strokeWidth={3} strokeLinejoin="round" strokeMiterlimit={1} fill={LEM}>
         {text}
       </SvgText>
       <SvgText x={x} y={y} textAnchor="middle" fontSize={velikost} fontWeight="600" fill={CARA}>
@@ -58,6 +92,7 @@ export function MapkaTrati({
 }) {
   const t = useTheme();
   const [sirka, setSirka] = useState(0);
+  const [relace] = useState(() => Date.now().toString(36));
   const onLayout = (e: LayoutChangeEvent) => setSirka(Math.round(e.nativeEvent.layout.width));
 
   const r = useMemo(
@@ -83,11 +118,7 @@ export function MapkaTrati({
           accessibilityLabel={`Mapka trati. ${popis}. Sever nahoře, měřítko ${r.meritko.metru} metrů.`}
           style={[s.plocha, { height: r.vyska, borderColor: t.linka }]}>
           {r.dlazdice.map((d) => (
-            <Image
-              key={d.klic}
-              source={{ uri: adresaDlazdice(WEB, d, false) }}
-              style={{ position: 'absolute', left: d.x, top: d.y, width: DLAZDICE, height: DLAZDICE }}
-            />
+            <Dlazdice key={d.klic} d={d} relace={relace} />
           ))}
           <Svg width={sirka} height={r.vyska} style={StyleSheet.absoluteFill}>
             {/* Spojnice po vodě: čárkovaná, je to pořadí a hrubá cesta. */}

@@ -303,11 +303,19 @@ export function bokKonceLinie(
   return soucin > 0 ? 'pravobok' : 'levobok';
 }
 
-/** Popisek do detailu: „pravobok startu", nebo nic. */
+/**
+ * Popisek do detailu: „pravobok startu", nebo nic. Start a cíl bývají
+ * tytéž dvě bóje a cílem se často jede opačně, takže tentýž konec je pro
+ * start pravobok a pro cíl levobok — pak se řeknou oba (nezávislá
+ * kontrola, 4. 12. 2026).
+ */
 export function popisekBoku(z: ZnackaNaOse): string | null {
+  const casti: string[] = [];
   for (const p of z.prvky) {
     const bok = bokKonceLinie(p, z.boje.id);
-    if (bok) return `${bok} ${p.typ === 'Start' ? 'startu' : 'cíle'}`;
+    if (!bok) continue;
+    const cast = `${bok} ${p.typ === 'Start' ? 'startu' : 'cíle'}`;
+    if (!casti.includes(cast)) casti.push(cast);
   }
-  return null;
+  return casti.length > 0 ? casti.join(' · ') : null;
 }

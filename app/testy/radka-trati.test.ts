@@ -224,4 +224,12 @@ zkus('popisek do detailu říká bok i čáru', () => {
   assert.equal(popisekBoku(z), 'pravobok cíle');
 });
 
+zkus('start a cíl na týchž bójích opačným směrem: řeknou se oba boky', () => {
+  const z = znackyZTrati([
+    { id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu, smer: 'S' as const },
+    { id: 2, poradi: 2, typ: 'Cil', a: plavidlo, b: bojeStartu, smer: 'J' as const },
+  ]).find((x) => x.boje.id === 1)!;
+  assert.equal(popisekBoku(z), 'pravobok startu · levobok cíle');
+});
+
 console.log(`\n  ${prosly} v pořádku`);

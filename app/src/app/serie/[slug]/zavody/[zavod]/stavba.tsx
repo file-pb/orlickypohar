@@ -32,7 +32,7 @@ import { pismoNaVyplni } from '@/lib/kontrast';
 import { vychoziStred, type Bod } from '@/lib/mapa';
 import { mojeOpravneni } from '@/lib/opravneni';
 import { lzePotvrdit, vyprselo } from '@/lib/stavba/potvrzeni';
-import { naMapuZeSpravy } from '@/lib/mapka-trati';
+import { naMapuZeSpravy, popisekPrvku } from '@/lib/mapka-trati';
 import { moznostiPosunu, prerovnani } from '@/lib/stavba/poradi';
 import { posliUkony, zaradPoradi } from '@/lib/stavba/ukony';
 import { cekajici as cekajiciUkony } from '@/lib/outbox';
@@ -42,6 +42,7 @@ import {
   stavRadky,
   znackyZTrati,
   type ZnackaNaOse,
+  predpisPrvku,
 } from '@/lib/radka-trati';
 import {
   NAZVY_SMERU,
@@ -245,7 +246,7 @@ export default function StavbaTrati() {
   // <b>Přerovnání v seznamu</b> (Filip, video 4. 12. 2026). Režim, ne
   // šipky na každé řádce natrvalo: v běžném stavu klepnutí na řádku
   // otevírá detail a šipky by z každé řádky udělaly tři terče.
-  const [prerovnava, setPrerovnava] = useState(false);
+  const [prerovnavaChci, setPrerovnava] = useState(false);
   const [chybaPoradi, setChybaPoradi] = useState<string | null>(null);
   const [posouva, setPosouva] = useState(false);
   const posunPrvek = useCallback(
@@ -254,14 +255,29 @@ export default function StavbaTrati() {
       setPosouva(true);
       setChybaPoradi(null);
       try {
-        for (const u of prerovnani(prvky, prvek, nahoru)) {
-          zaradPoradi({ serie: slug, zavod }, u.prvek, u.vstup);
-        }
+        const ukony = prerovnani(prvky, prvek, nahoru);
+        for (const u of ukony) zaradPoradi({ serie: slug, zavod }, u.prvek, u.vstup);
+        // <b>Pořadí se překreslí hned, i bez signálu</b> (nezávislá
+        // kontrola, 4. 12. 2026). Další klepnutí musí počítat z toho, co
+        // už leží ve frontě, ne ze stavu serveru — jinak dva posuny bez
+        // signálu skončí dvěma prvky na tomtéž místě.
+        setPrvky((stare) =>
+          stare?.map((p) => {
+            const u = ukony.find((x) => x.prvek === p.id);
+            return u ? { ...p, poradi: u.vstup.poradi } : p;
+          }) ?? stare,
+        );
         const v = await posliUkony();
         const odmitnuty = v.stoji.find((x) => x.odmitnuto);
-        if (odmitnuty) setChybaPoradi(odmitnuty.proc);
-        else if (v.stoji.length > 0) setChybaPoradi('Bez signálu — pořadí se pošle, až bude.');
-        await nactiPrvky();
+        if (odmitnuty) {
+          setChybaPoradi(odmitnuty.proc);
+          await nactiPrvky().catch(() => undefined);
+        } else if (v.stoji.length > 0) {
+          setChybaPoradi('Bez signálu — pořadí se pošle, až bude.');
+        } else {
+          // Ze serveru až po doručení; bez signálu by přepsal to, co je ve frontě.
+          await nactiPrvky().catch(() => undefined);
+        }
       } catch (e) {
         setChybaPoradi(e instanceof Error ? e.message : 'Přerovnat se nepovedlo.');
       } finally {
@@ -310,6 +326,12 @@ export default function StavbaTrati() {
   }, [slug, zavod]);
 
   const zamcena = zavodData?.stav === 'Prijato';
+  // Režim platí, jen dokud dává smysl: když trať zamkne rozhodčí nebo
+  // prvek zbude jeden, tlačítko „Hotovo" zmizí — a s ním i režim, jinak
+  // by zůstaly neklepatelné řádky (nezávislá kontrola, 4. 12. 2026).
+  const lzePrerovnat =
+    !zamcena && !jePouzePomocnik(ja ?? null, slug, zavod) && (prvky?.length ?? 0) > 1;
+  const prerovnava = prerovnavaChci && lzePrerovnat;
   // Bez přístupu k poloze fix nikdy nepřijde a „Čekám na polohu
   // z družic" by čekalo donekonečna (nezávislá kontrola, 28. 11. 2026).
   const posudek: Posudek =
@@ -739,9 +761,7 @@ export default function StavbaTrati() {
               <MapkaTrati prvky={naMape} />
             </View>
           ) : null}
-          {!zamcena &&
-          !jePouzePomocnik(ja ?? null, slug, zavod) &&
-          (prvky?.length ?? 0) > 1 ? (
+          {lzePrerovnat ? (
             <Pressable
               onPress={() => {
                 setPrerovnava((x) => !x);
@@ -762,42 +782,64 @@ export default function StavbaTrati() {
           ) : null}
           {/* <b>Osa ukazuje značky, ne průjezdy</b> (rozhodnutí 3): táž
               bóje je ve vodě jedna, i když se po ní jede dvakrát. */}
-          <OsaTrati>
-            {znackyZTrati(prvky ?? []).map((z) => (
-              <RadkaTrati
-                key={z.boje.id}
-                jmeno={z.boje.nazev}
-                predpis={predpisRadky(z.predpisy)}
-                barva={z.boje.barva ?? undefined}
-                tvar={z.boje.tvar ?? undefined}
-                znaceni={z.boje.znaceni ?? undefined}
-                stav={stavRadky({
-                  zamceno: zamcena,
-                  veFronte: false,
-                  chybiDruhyKonec: z.chybiDruhyKonec,
-                  zPlanu: z.boje.zdroj === 'Mapa',
-                  bezFotky: z.boje.fotek === 0,
+          {prerovnava ? (
+            // <b>V režimu pořadí jeden řádek na průjezd, ne na značku</b>
+            // (nezávislá kontrola, 4. 12. 2026). Osa značek řadí bóji podle
+            // prvního průjezdu, takže posun opakovaného průjezdu by se na ní
+            // neprojevil a stavitel by klepl znovu. Tady je řádek ten
+            // průjezd sám, číslovaný jako na mapce — dotaz „který průjezd"
+            // (rozhodnutí 6) tím vůbec nevzniká.
+            <View>
+              {naMape
+                .slice()
+                .sort((x, y) => x.poradi - y.poradi)
+                .map((p) => {
+                  const zdroj = (prvky ?? []).find((x) => x.id === p.klic);
+                  const m = zdroj ? moznostiPosunu([zdroj], prvky ?? [], false) : null;
+                  return (
+                    <RadkaTrati
+                      key={String(p.klic)}
+                      jmeno={`${p.poradi}. ${popisekPrvku(p)}`}
+                      predpis={zdroj ? predpisPrvku(zdroj.typ, zdroj.strana) : null}
+                      barva={p.konce[0].barva}
+                      tvar={p.konce[0].tvar}
+                      znaceni={p.konce[0].znaceni}
+                      stav={null}
+                      onPress={() => undefined}
+                      posun={
+                        m
+                          ? {
+                              vys: m.vys ? () => void posunPrvek(m.prvek, true) : undefined,
+                              niz: m.niz ? () => void posunPrvek(m.prvek, false) : undefined,
+                            }
+                          : null
+                      }
+                    />
+                  );
                 })}
-                onPress={() => setVybrana(z)}
-                posun={
-                  prerovnava && !zamcena
-                    ? (() => {
-                        const m = moznostiPosunu(
-                          z.prvky,
-                          prvky ?? [],
-                          jePouzePomocnik(ja ?? null, slug, zavod),
-                        );
-                        if (!m) return null;
-                        return {
-                          vys: m.vys ? () => void posunPrvek(m.prvek, true) : undefined,
-                          niz: m.niz ? () => void posunPrvek(m.prvek, false) : undefined,
-                        };
-                      })()
-                    : undefined
-                }
-              />
-            ))}
-          </OsaTrati>
+            </View>
+          ) : (
+            <OsaTrati>
+              {znackyZTrati(prvky ?? []).map((z) => (
+                <RadkaTrati
+                  key={z.boje.id}
+                  jmeno={z.boje.nazev}
+                  predpis={predpisRadky(z.predpisy)}
+                  barva={z.boje.barva ?? undefined}
+                  tvar={z.boje.tvar ?? undefined}
+                  znaceni={z.boje.znaceni ?? undefined}
+                  stav={stavRadky({
+                    zamceno: zamcena,
+                    veFronte: false,
+                    chybiDruhyKonec: z.chybiDruhyKonec,
+                    zPlanu: z.boje.zdroj === 'Mapa',
+                    bezFotky: z.boje.fotek === 0,
+                  })}
+                  onPress={() => setVybrana(z)}
+                />
+              ))}
+            </OsaTrati>
+          )}
           {fronta.map((f) => (
             <View
               key={f.id}
