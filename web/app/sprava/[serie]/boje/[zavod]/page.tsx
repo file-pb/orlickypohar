@@ -49,6 +49,8 @@ type Parametry = {
      * Odpověď na 409 je druhé odeslání téhož, takže se to nese adresou.
      */
     potvrdit?: string;
+    /** Po posunu z „Změnit pořadí" se rozbalovač otevře znovu. */
+    poradi?: string;
   }>;
 };
 
@@ -280,7 +282,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
           />
 
           {stavTrati.stav === "ok" && stavTrati.trat && (
-            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} />
+            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} prvky={prvky} />
           )}
 
           {/* Stavba prvku je první věc pod stavem trati: na vodě je to
@@ -362,6 +364,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
             otevrit={otevreny}
             rozjizdka={stavTrati.trat?.cisloRozjizdky ?? null}
             ukony={ukony}
+            otevritPoradi={zpravy.poradi === "1"}
           />
 
           <MapkaTrati prvky={prvky.map((p) => naMapu(p, trat))} />

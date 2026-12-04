@@ -14,9 +14,14 @@ import {
   type Prvek,
   type StranaPrvku,
 } from "@/lib/trat";
-import { IkonaPrvku } from "@/app/ikona-prvku";
-import { ZnakVRadku } from "@/app/znak-boje";
-import { StitekBoku } from "@/app/stitek-boku";
+import { ObsahRadky, type PrvekVRadce } from "@/app/radka-prvku";
+import {
+  dvoukonec,
+  jmenoPrvku,
+  predpisPrvku,
+  radkyPrvku,
+  type RadkaPrvku,
+} from "@/lib/radka-trati";
 import { ZavriMimo } from "@/app/zavri-mimo";
 import { ZnackaNaTrati } from "./znacka-na-trati";
 import {
@@ -67,10 +72,13 @@ export function PrvkyTrati({
   otevrit,
   rozjizdka,
   ukony,
+  otevritPoradi = false,
 }: {
   serie: string;
   zavod: string;
   prvky: Prvek[];
+  /** Po posunu z rozbalovače „Změnit pořadí" se rozbalí znovu. */
+  otevritPoradi?: boolean;
   boje: Boje[];
   zamceno: boolean;
   /** Trať, které prvky patří. Potřebné pro zkrácení. */
@@ -92,6 +100,14 @@ export function PrvkyTrati({
   // Vyhlašovat se smí za týchž podmínek jako zkracovat: rozhodčí a běžící
   // rozjížďka. Obrazovka to jen nenabízí; rozhoduje server.
   const smiVyhlasit = Boolean(smiZkratit && rozjizdka);
+  // <b>Řádka = věc ve vodě</b> (varianta A z appky, Filip, 4. 12. 2026).
+  // Start a cíl na týchž bójích a otočná objížděná dvakrát jsou jedna
+  // řádka; akce zůstávají na prvku, takže detail řádky ukáže každý její
+  // průjezd zvlášť, se všemi úkony, které měl.
+  const radky = radkyPrvku(prvky, (k) => k.id);
+  const otevrena = otevrit !== undefined
+    ? radky.find((r) => r.clenove.some((p) => p.id === otevrit))?.klic
+    : undefined;
   return (
     <section className="prvky-trati" aria-labelledby="prvky-nadpis">
       <h2 id="prvky-nadpis">Prvky trati</h2>
@@ -103,112 +119,131 @@ export function PrvkyTrati({
           nebo cíl. Postav ho průvodcem výš.
         </p>
       ) : (
-        <ul className="seznam-prvku">
-          {prvky.map((p, i) => (
-            <li key={p.id}>
-              {/* <b>Řádek sám je výběr na mapce</b> (Filip, 12. 10. 2026:
-                  *„Vybraný řádek Prvků trati se vyznačí na mapce — využije
-                  se funkce v mapce a není potřeba tam mít na to tlačítko"*).
-                  Je to odkaz na kotvu prvku: `:target` z ní v mapce udělá
-                  obroučku a prohlížeč k ní odroluje. Žádný javascript,
-                  a dá se poslat odkazem. Dřív tu vedle řádku visel ještě
-                  odkaz „v mapce" — tlačítko navíc za něco, co umí řádek. */}
-              {/* <b>Celý řádek je `summary`</b> (Filip, 15. 10. 2026:
-                  *„klepnutím na řádek… se detail zavře"* a *„doprava
-                  v řádku bude to tlačítko náhled fotky, když bude,
-                  a detail"*). Dřív byl řádek odkaz na mapku a rozklápěcí
-                  tlačítko viselo pod ním; odkaz na mapku se přestěhoval do
-                  detailu, protože dvě různé reakce na klepnutí do téhož
-                  řádku se neuhodnou.
-
-                  Akordeon dělá `name` na `details` sám, bez javascriptu.
-                  `ZavriMimo` k tomu přidává zavření klepnutím jinam
-                  a Escapem. */}
-              <details className="prvek" name="prvek-trati" open={otevrit === p.id}>
-                <ZavriMimo />
-                <summary className="shrnuti-prvku">
-                  <IkonaPrvku typ={p.typ} strana={p.strana} />
-                  {/* Značka vedle tvaru (Filip, 15. 10. 2026): tvar říká,
-                      co to je za prvek, značka jak to vypadá na vodě. */}
-                  <ZnackyPrvku prvek={p} boje={boje} />
-                  <span className="poradi-prvku">{p.poradi}</span>
-                  <b>{nazevTypu(p.typ)}</b>
-                  <span className="znacky">
-                    {p.a.nazev}
-                    {p.b && ` – ${p.b.nazev}`}
-                  </span>
-                  <StitekBoku typ={p.typ} strana={p.strana} />
-                  {p.poznamka && <span className="jak-to-jet">{p.poznamka}</span>}
-                  {zkraceniU === p.id && (
-                    <span className="stitek zkraceno">tady je cíl</span>
-                  )}
-                  <span className="vpravo">
-                    {/* <b>Posouvání patří do řádku, ne do detailu</b>
-                        (Filip, 15. 10. 2026: *„nevidím, jestli se dá
-                        posunovat prvky v trati nahoru a dolů"*). Tlačítka
-                        tu byla celou dobu, jenže schovaná uvnitř
-                        rozbaleného prvku — kdo je nerozbalil, nevěděl
-                        o nich. Pořadí prvků je přitom to, co se na trati
-                        mění nejčastěji. */}
-                    {!zamceno && (
-                      <PresunRadkem
-                        serie={serie}
-                        zavod={zavod}
-                        prvek={p.id}
-                        tratId={tratId}
-                        prvni={i === 0}
-                        posledni={i === prvky.length - 1}
-                      />
-                    )}
-                    <NahledFotky prvek={p} boje={boje} />
-                    <span className="rozbalit" aria-hidden="true">
-                      {zamceno ? "Detail" : "Upravit"}
+        <>
+          {/* <b>Pořadí se mění v režimu, ne v řádce</b> (appka, video Filipa
+              4. 12. 2026). Řádka je po bójích, takže šipka u „1. start ·
+              5. cíl" by nevěděla, který průjezd posunout; tady je řádek
+              průjezd sám, číslovaný jako na mapce. Bez javascriptu jako
+              rozbalovač; po posunu se otevře znovu (`poradi=1`). Tytéž
+              šipky jsou dál i v detailu prvku. */}
+          {!zamceno && prvky.length > 1 && (
+            <details className="zmenit-poradi" open={otevritPoradi}>
+              <summary>↑↓ Změnit pořadí</summary>
+              <ol className="poradi-prujezdu">
+                {prvky.map((p, i) => (
+                  <li key={p.id}>
+                    <span className="nadpis-radky">
+                      {p.poradi}. {jmenoPrvku(p)}
                     </span>
-                  </span>
-                </summary>
+                    <span className="podtitul-radky">{predpisPrvku(p.typ, p.strana)}</span>
+                    <PresunRadkem
+                      serie={serie}
+                      zavod={zavod}
+                      prvek={p.id}
+                      jmeno={`${p.poradi}. ${jmenoPrvku(p)}`}
+                      tratId={tratId}
+                      prvni={i === 0}
+                      posledni={i === prvky.length - 1}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
 
-                <DetailPrvku
-                  serie={serie}
-                  zavod={zavod}
-                  prvek={p}
-                  prvky={prvky}
-                  boje={boje}
-                  zamceno={zamceno}
-                  tratId={tratId}
-                  prvni={i === 0}
-                  posledni={i === prvky.length - 1}
-                />
+          <ul className="seznam-prvku radky-a">
+            {radky.map((r) => {
+              const chybiKonec = r.clenove.some((p) => dvoukonec(p.typ) && !p.b);
+              const zkraceno = r.clenove.find((p) => p.id === zkraceniU);
+              const poznamky = r.clenove.filter((p) => p.poznamka);
+              return (
+                <li key={r.klic}>
+                  {/* <b>Celý řádek je `summary`</b> (Filip, 15. 10. 2026)
+                      a akordeon dělá `name` na `details` sám, bez
+                      javascriptu. `ZavriMimo` přidává zavření klepnutím
+                      jinam a Escapem. Výběr na mapce je v detailu
+                      („Ukázat v mapce"), u každého průjezdu zvlášť. */}
+                  <details className="prvek" name="prvek-trati" open={otevrena === r.klic}>
+                    <ZavriMimo />
+                    <summary className="shrnuti-prvku">
+                      <ObsahRadky
+                        radka={radkaProObsah(r, boje)}
+                        stav={!zamceno && chybiKonec ? "chybí druhý konec" : null}
+                        doplnek={
+                          <>
+                            {poznamky.map((p) => (
+                              <span key={p.id} className="jak-to-jet">
+                                {r.clenove.length > 1 ? `${p.poradi}. ` : ""}
+                                {p.poznamka}
+                              </span>
+                            ))}
+                            {zkraceno && (
+                              <span className="stitek zkraceno">
+                                {r.clenove.length > 1 ? `${zkraceno.poradi}. ` : ""}tady je cíl
+                              </span>
+                            )}
+                          </>
+                        }
+                        vpravo={<NahledFotky prvek={r.clenove[0]} boje={boje} />}
+                      />
+                    </summary>
 
-                {/* Zkrácení je úkon rozhodčího za jízdy, ne úprava
-                    předpisu — proto je <b>mimo</b> panel úprav a nabízí
-                    se i na zamčené trati. Tlačítko na prvku, u kterého
-                    má být cíl; u posledního ne, tam cíl je. */}
-                {smiVyhlasit && (
-                  <UkonyPrvku
-                    serie={serie}
-                    zavod={zavod}
-                    rozjizdka={rozjizdka!}
-                    tratId={tratId}
-                    prvek={p.id}
-                    ukony={(ukony ?? []).filter((u) => u.prvekId === p.id)}
-                  />
-                )}
+                    {r.clenove.map((p) => {
+                      const i = prvky.indexOf(p);
+                      return (
+                        <div className="prujezd" key={p.id}>
+                          {r.clenove.length > 1 && (
+                            <h3 className="nadpis-prujezdu">
+                              {p.poradi}. {jmenoPrvku(p)}
+                            </h3>
+                          )}
+                          <DetailPrvku
+                            serie={serie}
+                            zavod={zavod}
+                            prvek={p}
+                            prvky={prvky}
+                            boje={boje}
+                            zamceno={zamceno}
+                            tratId={tratId}
+                            prvni={i === 0}
+                            posledni={i === prvky.length - 1}
+                          />
 
-                {smiZkratit && tratId && i < prvky.length - 1 && (
-                  <form action={zkratTratAkce} className="formular radkove zkratit">
-                    <input type="hidden" name="serie" value={serie} />
-                    <input type="hidden" name="zavod" value={zavod} />
-                    <input type="hidden" name="trat" value={tratId} />
-                    <input type="hidden" name="prvek" value={p.id} />
-                    <button type="submit">
-                      {zkraceniU === p.id ? "Zkráceno tady" : "Zkrátit sem"}
-                    </button>
-                  </form>
-                )}
-              </details>
-            </li>
-          ))}
-        </ul>
+                          {/* Zkrácení je úkon rozhodčího za jízdy, ne úprava
+                              předpisu — proto je <b>mimo</b> panel úprav a nabízí
+                              se i na zamčené trati. Tlačítko na prvku, u kterého
+                              má být cíl; u posledního ne, tam cíl je. */}
+                          {smiVyhlasit && (
+                            <UkonyPrvku
+                              serie={serie}
+                              zavod={zavod}
+                              rozjizdka={rozjizdka!}
+                              tratId={tratId}
+                              prvek={p.id}
+                              ukony={(ukony ?? []).filter((u) => u.prvekId === p.id)}
+                            />
+                          )}
+
+                          {smiZkratit && tratId && i < prvky.length - 1 && (
+                            <form action={zkratTratAkce} className="formular radkove zkratit">
+                              <input type="hidden" name="serie" value={serie} />
+                              <input type="hidden" name="zavod" value={zavod} />
+                              <input type="hidden" name="trat" value={tratId} />
+                              <input type="hidden" name="prvek" value={p.id} />
+                              <button type="submit">
+                                {zkraceniU === p.id ? "Zkráceno tady" : "Zkrátit sem"}
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
       <BojeMimoPrvky
@@ -252,10 +287,10 @@ export function PrvkyTrati({
  * jeho fyzika a stavěla se průvodcem.
  */
 /**
- * Šipky pro posun prvku, přímo v řádku. <b>Jsou uvnitř `summary`</b>,
- * a to je schválně: klepnutí na tlačítko uvnitř `summary` prohlížeč
- * nebere jako klepnutí na `summary`, takže se detail neotevře. Ověřeno
- * klikáním, ne přečtením specifikace.
+ * Šipky pro posun jednoho průjezdu v rozbalovači „Změnit pořadí" — tvar
+ * z režimu přerovnání v appce: <b>chybějící šipka chybí</b>, nezešedivuje
+ * (první nahoru nemůže); v řádce zůstane jen místo, aby šipky stály pod
+ * sebou. Každá nese ve jménu, co posouvá — v seznamu jsou jinak stejné.
  *
  * Tytéž akce zůstávají i v detailu — kdo tam je, nemusí řádek hledat.
  */
@@ -263,6 +298,7 @@ function PresunRadkem({
   serie,
   zavod,
   prvek,
+  jmeno,
   tratId,
   prvni,
   posledni,
@@ -270,6 +306,8 @@ function PresunRadkem({
   serie: string;
   zavod: string;
   prvek: number;
+  /** „3. brána" — do přístupného jména šipky. */
+  jmeno: string;
   tratId?: number;
   prvni: boolean;
   posledni: boolean;
@@ -286,20 +324,28 @@ function PresunRadkem({
 
   return (
     <span className="presun-radkem">
-      <form action={presunPrvekAkce}>
-        {skryte}
-        <input type="hidden" name="smer" value="nahoru" />
-        <button type="submit" disabled={prvni} title="Posunout výš" aria-label="Posunout výš">
-          ↑
-        </button>
-      </form>
-      <form action={presunPrvekAkce}>
-        {skryte}
-        <input type="hidden" name="smer" value="dolu" />
-        <button type="submit" disabled={posledni} title="Posunout níž" aria-label="Posunout níž">
-          ↓
-        </button>
-      </form>
+      {prvni ? (
+        <span className="misto-sipky" />
+      ) : (
+        <form action={presunPrvekAkce}>
+          {skryte}
+          <input type="hidden" name="smer" value="nahoru" />
+          <button type="submit" title="Posunout výš" aria-label={`${jmeno} výš`}>
+            ↑
+          </button>
+        </form>
+      )}
+      {posledni ? (
+        <span className="misto-sipky" />
+      ) : (
+        <form action={presunPrvekAkce}>
+          {skryte}
+          <input type="hidden" name="smer" value="dolu" />
+          <button type="submit" title="Posunout níž" aria-label={`${jmeno} níž`}>
+            ↓
+          </button>
+        </form>
+      )}
     </span>
   );
 }
@@ -697,31 +743,42 @@ function BojeMimoPrvky({
 }
 
 /**
- * Značky prvku v řádku — jak vypadají na vodě.
+ * Řádka pro společný obsah se značkami, jak vypadají na vodě.
  *
- * <b>Barvu a tvar nese bóje, ne konec prvku</b>, takže se dohledávají
- * v seznamu bójí podle id. Rozšiřovat kvůli tomu `KonecBojeDto` by
- * znamenalo vozit tytéž údaje dvakrát.
+ * <b>Barvu a tvar bere z bóje</b>, když ji stránka má — je to tentýž
+ * zdroj, ze kterého kreslí mapka; konec prvku je nese taky, takže je
+ * záloha pro bóji, která v seznamu chybí.
  */
-function ZnackyPrvku({ prvek, boje }: { prvek: Prvek; boje: Boje[] }) {
-  const konce = [prvek.a, ...(prvek.b ? [prvek.b] : [])]
-    .map((k) => boje.find((b) => b.id === k.id))
-    .filter((b): b is Boje => b !== undefined);
-  if (konce.length === 0) return null;
-
-  return (
-    <span className="znaky-prvku">
-      {konce.map((b) => (
-        <ZnakVRadku key={b.id} barva={b.barva} tvar={b.tvar} znaceni={b.znaceni} />
-      ))}
-    </span>
-  );
+function radkaProObsah(r: RadkaPrvku<Prvek>, boje: Boje[]): RadkaPrvku<PrvekVRadce> {
+  const konec = (k: Prvek["a"]) => {
+    const b = boje.find((x) => x.id === k.id);
+    return {
+      nazev: k.nazev,
+      barva: b?.barva ?? k.barva,
+      tvar: b?.tvar ?? k.tvar,
+      znaceni: b?.znaceni ?? k.znaceni,
+    };
+  };
+  return {
+    klic: r.klic,
+    clenove: r.clenove.map((p) => ({
+      poradi: p.poradi,
+      typ: p.typ,
+      strana: p.strana,
+      a: konec(p.a),
+      b: p.b ? konec(p.b) : null,
+    })),
+  };
 }
 
 /**
  * Náhled fotky vpravo v řádku, <b>když nějaká je</b> (Filip, 15. 10.
- * 2026). Bere první fotku kterékoli značky prvku: v řádku jde o to, že
- * fotka existuje, ne která to je — vybírat se dá v detailu.
+ * 2026; v appce totéž od 4. 12.). Bere první fotku kterékoli značky:
+ * v řádku jde o to, že fotka existuje — všechny jsou v detailu.
+ *
+ * <b>Je to odkaz na velkou fotku</b>, jako klepnutí na náhled v appce.
+ * Odkaz uvnitř `summary` prohlížeč nebere jako rozbalení, takže zbytek
+ * řádky dál otevírá detail.
  */
 function NahledFotky({ prvek, boje }: { prvek: Prvek; boje: Boje[] }) {
   const fotka = [prvek.a, ...(prvek.b ? [prvek.b] : [])]
@@ -730,14 +787,16 @@ function NahledFotky({ prvek, boje }: { prvek: Prvek; boje: Boje[] }) {
   if (!fotka) return null;
 
   return (
-    <img
+    <a
       className="nahled-fotky"
-      src={fotka.nahled}
-      alt=""
-      width={32}
-      height={24}
-      loading="lazy"
-    />
+      href={fotka.velky}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Fotka: ${prvek.a.nazev}${prvek.b ? ` – ${prvek.b.nazev}` : ""}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={fotka.nahled} alt="" width={44} height={44} loading="lazy" />
+    </a>
   );
 }
 

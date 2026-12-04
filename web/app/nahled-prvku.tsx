@@ -206,3 +206,46 @@ export function NahledPrvku({
     </figure>
   );
 }
+
+/**
+ * <b>Piktogram průjezdu</b> do řádky seznamu trati — týž obrázek jako
+ * v appce (`app/src/components/nahled-prvku.tsx`, varianta A seznamu,
+ * Filip, 4. 12. 2026). Malý čtvereček na ose: jen tvar pravidla, bez
+ * skutečných značek. Ty stojí v řádce vpravo zvlášť, malé, se svou barvou.
+ *
+ * Kreslí se z týchž míst a stop jako velký náhled, takže co ukazuje
+ * průvodce, to ukazuje i seznam.
+ */
+export function PiktogramPrvku({ typ, stopa }: { typ: TypStavby; stopa: Stopa | null }) {
+  const kde = mista(typ);
+  const kresba = stopa ? stopaPodle(stopa) : null;
+  return (
+    <svg className="piktogram-prvku" viewBox="0 0 340 200" aria-hidden="true" focusable="false">
+      <rect x="0" y="0" width="340" height="200" rx="18" className="hladina" />
+      {kde.length === 2 && (
+        <line x1={kde[0].x} y1={kde[0].y} x2={kde[1].x} y2={kde[1].y} className="linie" />
+      )}
+      {kresba && (
+        <g>
+          <path d={kresba.d} className="stopa" />
+          {kresba.hrot && (
+            <g transform={kresba.hrot}>
+              <path d="M 0 -18 L 13 10 L -13 10 Z" className="hrot" />
+            </g>
+          )}
+          {kresba.vetve?.map((d, i) => (
+            <path key={i} d={d} className="stopa vetev" />
+          ))}
+          {kresba.hroty?.map((h, i) => (
+            <g key={i} transform={h}>
+              <path d="M 0 -15 L 11 8 L -11 8 Z" className="hrot" />
+            </g>
+          ))}
+        </g>
+      )}
+      {kde.map((m, i) => (
+        <ZnakBoje key={i} x={m.x} y={m.y} r={m.r} vychoziVypln={MAPA_VYPLN} lem={MAPA_LEM} />
+      ))}
+    </svg>
+  );
+}

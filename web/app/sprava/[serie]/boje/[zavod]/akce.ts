@@ -253,7 +253,9 @@ export async function stavTratiAkce(formular: FormData) {
   // a obrazovka po přesměrování skočí jinam — rozhodčí pak přijme trať,
   // na kterou se nedíval (Filip, 15. 10. 2026).
   const trat = Number(formular.get("trat") ?? 0) || undefined;
-  const duvod = String(formular.get("duvod") ?? "").trim();
+  // Vlastní věta má přednost před čipem nejčastějšího důvodu, jako v appce.
+  const duvod =
+    String(formular.get("duvod") ?? "").trim() || String(formular.get("duvodCip") ?? "").trim();
   const { chyba, trat: vracena } = await posunTrat(serie, zavod, krok, duvod || undefined, trat);
 
   // <b>Přestavba je jediný krok, po kterém se zůstat nemá.</b> Odjetá trať
@@ -408,9 +410,13 @@ export async function presunPrvekAkce(formular: FormData) {
   // dalo posunout dvakrát za sebou; rozbalený prvek by pokaždé odstrčil
   // seznam a druhá šipka by byla jinde. Z detailu se naopak nechává
   // otevřený, aby se pokračovalo tam, kde se klikalo.
+  // Šipky v řádku žijí od 4. 12. 2026 v rozbalovači „Změnit pořadí"
+  // (seznam je po věcech ve vodě, jako v appce), a ten se po návratu
+  // znovu otevře — `poradi=1` — jinak by se pro druhý posun rozbaloval
+  // pokaždé znovu.
   const zRadku = String(formular.get("zRadku") ?? "") === "ano";
   const kamPo = (stav: string) =>
-    zRadku ? { ...naTrati, stav } : { ...naTrati, stav, otevrit: String(id) };
+    zRadku ? { ...naTrati, stav, poradi: "1" } : { ...naTrati, stav, otevrit: String(id) };
   const prvky = await nactiPrvky(serie, zavod, trat);
   const kde = prvky.findIndex((p) => p.id === id);
   if (kde < 0) redirect(kam({ chyba: "Ten prvek v trati není. Někdo ho mezitím smazal?" }));
