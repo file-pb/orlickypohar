@@ -27,9 +27,10 @@ položka ve skupině E je právě to ověření.
 - **Uznání výsledků za celou regatu** (Filip, 4. 12. 2026). **Konzilium
   je hotové** (sedm oborů, tři kola, hlasování 7 : 0), závěr je
   v [`konzilium/uznani-vysledku/ZAVER.md`](konzilium/uznani-vysledku/ZAVER.md).
-  Před stavbou: maketa bloku „Uznání" a stavového pruhu ve čtyřech stavech
-  a Filipovy odpovědi na čtyři otázky ze závěru (lhůta ve směrnicích,
-  vyhlášení před uplynutím lhůty, správce jako záloha, procesní děj).
+  Filip na otázky ze závěru odpověděl týž den (lhůta 60.3(b), zkrácení
+  běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
+  děj „předběžné"); zapsané v závěru. **Před stavbou zbývá maketa** bloku
+  „Uznání" a stavového pruhu ve čtyřech stavech.
 - **Cílovka po 409 přepíše cizí opravu** (`app/…/cil.tsx:313-321`,
   našlo konzilium 4. 12.). Na „revize nesedí" převezme revizi ze serveru
   a pošle svou sadu znovu, takže pozdní telefon pomocníka přepíše DSQ

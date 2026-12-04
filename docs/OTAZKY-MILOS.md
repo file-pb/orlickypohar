@@ -43,7 +43,11 @@ neptám:
   tabuli v klubovně. V appce rozhodčího polohu lodí stavět nebudeme —
   na vodě startuješ a cíl odklepáváš podle toho, co vidíš.
 - Výsledky se budou uznávat jedním úkonem za celou regatu, až je odjeto
-  a protesty v klubovně vyřízené — ne po každé rozjížďce.
+  a protesty v klubovně vyřízené — ne po každé rozjížďce. Uznáváš ty;
+  když nepřijedeš, smí to správce. Pořadatel jen u regaty, kde mu to
+  povolíš přepínačem. Protestní lhůta zůstává 2 hodiny od dojezdu
+  poslední lodi, ale v klubovně ji po výzvě zkrátíš, když se nikdo
+  nehlásí. Zápis z vody se zamkne, až klepneš „Jedeme do přístavu".
 - Stavitel trati nabízí nahoře start, cíl, průjezdní a otočnou bóji —
   podle Filipa je to většina rozjížděk na Orlíku. Brány, otočka pod dráty
   a odskok jsou dole. Kdyby se u vás stavělo jinak, pořadí se přehodí.

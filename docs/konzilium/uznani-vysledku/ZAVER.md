@@ -226,22 +226,24 @@ dvojice „průběžné / uznané" pod podmínkou výše.
    to po přestavbě obchází. Do té doby platí, že **každou opravu má
    dokončit jeden člověk s rolí rozhodčího**.
 
-## Co čeká na Filipa
+## Co rozhodl Filip (4. 12. 2026, po konziliu)
 
-1. **Protestní lhůta v plachetních směrnicích.** Platí výchozí 60.3(b),
-   nebo pohár vypisuje vlastní lhůtu? Konzilium doporučuje **dát do vzoru
-   směrnic poháru** lhůtu se stejným základem, jaký počítá server
-   (dojezd, nebo konec dne, co je později), a dovolit zkrácení po
-   ohlášení v klubovně. Jinak aplikace hlídá pravidlo, které nikde
-   nevisí. Pohár není pod svazem, takže odchylku smí přijmout vědomě
-   (5-jachting, podmínka).
-2. **Vyhlašuje se v klubovně dřív, než uplynou dvě hodiny?** Pak uznání
-   musí předcházet vyhlášení a zkrácení lhůty bude hlavní cesta. Konzilium
-   s tím počítá (bod 5).
-3. **Smí uznat i správce, když Miloš nepřijede?** Kód to dovolí
-   (`Prava.cs:82`). 3-ux doporučuje mít to jako vědomou zálohu, ne náhodu.
-4. **Procesní děj:** dostanou nepodepsaná čísla během regaty stejné
-   označení „předběžné"? 2-design umí veřejně jen dvě úrovně, ne tři.
+1. **Protestní lhůta je výchozí 60.3(b): 2 h od dojezdu poslední lodi.**
+   Pohár vlastní lhůtu nevypisuje. Základ lhůty regaty je proto
+   `MAX(DojezdV počítaných rozjížděk)` bez `KonecDneV`. Bod 5 v tom
+   smyslu platí, zbytek pravidla (paměť zkrácení, fixace po uznání)
+   zůstává. Zkrácení po ohlášení v klubovně Filip přijímá vědomě
+   (pohár není pod svazem). Patří do vzoru směrnic poháru jako věta.
+2. **V klubovně se vyhlašuje dřív, než lhůta uplyne:** *„když budou chtít
+   to vyhlásit, že už je to v pohodě, tak to prostě vyhlásí."* Uznání se
+   zkrácením je běžná cesta. Bod 5 s tím počítá.
+3. **Uznat smí i správce**, jako výchozí záloha. **Pořadatel jen tam, kde
+   se to u regaty povolí:** *„Miloš nad tím má rád přehled, takže ne
+   defaultně."* Je to přepínač u regaty s výchozím stavem vypnuto, stejně
+   jako zápis dojezdů pořadatelem (R38). U Izolepy se to podle Filipa
+   párkrát stalo.
+4. **Procesní děj nese totéž označení „předběžné"** jako hotové
+   rozjížďky. Veřejně platí dva stavy.
 
 ## Co se při stavbě zapomene první
 
