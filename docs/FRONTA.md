@@ -66,22 +66,22 @@ soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
 dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
 připisují tam.
 
-## C) Čeká na rozhodnutí Filipa
+## C) Čeká na rozhodnutí Filipa — nic
 
-- **Kdo appku nemá, se o přeloženém termínu nedozví** (zbytek K5). Zpráva
-  odchází odběrem ročníku, tedy jen do telefonů. Druhý kanál je rozhodnutí
-  (mail? SMS? vůbec?), ne práce.
-- **Licence** — **Play je zaplacená** (Filip, 22. 11.) a vydání do Play
-  jede: `app/eas.json` posílá na stopu `internal` a úloha `balicek-do-play`
-  je v CI zelená (Miloš appku má z interního testu). Zbývá **veřejný
-  záznam** — Play na `cz.klihovka.orlickypohar` vrací 404 (ověřeno 4. 12.)
-  — a **Apple** 99 USD ročně, bez kterého appka na iPhone mimo kabel
-  nedojde. Podklady pro záznam jsou hotové (`app/listing`).
-- **Publikovat zbylé zastávky 2027 a plachetní směrnici.** Ověřeno na produkci
-  22. 11.: ročník má devět zastávek a vypsaná je **jedna** — *Jarní vítr*,
-  která jako jediná nese i směrnici. Ostatních osm stojí ve stavu *Plánovaný*.
-  Jsou to termíny a texty, ne práce v repozitáři.
+Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 
+- **Přeložený termín pro lidi bez appky:** mail ano, ale *„není to zas tak
+  úplně must"*; SMS se řešit nebudou. Pořadí kanálů: appka, pak mail.
+  Stavba je ve skupině F.
+- **Licence:** do Play se vydává (interní test). Zbývá **veřejný záznam**,
+  a ten až **na jaro před sezónou**; o **Applu** (99 USD ročně) se rozhodne
+  podle toho, kolik závodníků má iPhone. Podklady pro záznam jsou hotové
+  (`app/listing`), Play na `cz.klihovka.orlickypohar` vrací 404.
+- **Zastávky 2027 a směrnice:** termínová listina se bude ještě ladit.
+  Před sezónou se pohár vyčistí — data, termíny, definitivní podoba;
+  Milošova listina se finále hodně podobá, ale *„pořád je to trénink
+  a stavba"*. Do té doby zůstává vypsaný jen *Jarní vítr* (ověřeno
+  4. 12.: osm zastávek *Plánovaný*).
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
@@ -145,6 +145,11 @@ připisují tam.
   rozhodnutí, ne práce — patří do skupiny C.
 
 ## F) Údržba a drobnosti
+
+- **Přeložený termín i mailem** (Filip, 4. 12. 2026: může být, ale není
+  to must). Dnes zpráva o přeložení odchází odběrem ročníku jen do
+  telefonů (zbytek K5); mail přihlášeným lodím by dorazil i těm bez appky.
+  SMS ne. Nízká priorita.
 
 - **Tři otevřené Dependabot PR, a všechny tři jsou tatáž věc**:
   `react-native-safe-area-context` (#534),
