@@ -183,8 +183,7 @@ export function RadkaTrati({
             onPress={naFotku}
             accessibilityRole="imagebutton"
             accessibilityLabel={`Fotka: ${jmeno}`}
-            hitSlop={6}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ minHeight: 48, minWidth: 48, opacity: pressed ? 0.6 : 1 })}>
             <Image source={{ uri: fotka }} style={s.fotka} />
           </Pressable>
         ) : stav ? (

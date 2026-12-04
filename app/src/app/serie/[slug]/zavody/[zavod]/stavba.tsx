@@ -1095,6 +1095,7 @@ const styly = (t: Barvy) =>
   StyleSheet.create({
     fotkaPodklad: {
       flex: 1,
+      minHeight: 44,
       backgroundColor: 'rgba(0,0,0,0.92)',
       alignItems: 'center',
       justifyContent: 'center',

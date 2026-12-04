@@ -239,6 +239,6 @@ const s = StyleSheet.create({
   tlacitkoText: { fontSize: 17, fontWeight: '700' },
   dvojice: { flexDirection: 'row', gap: 10 },
   cipy: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
-  cip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: 40, justifyContent: 'center' },
+  cip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   pole: { borderWidth: 1.5, borderRadius: 10, padding: 10, fontSize: 16, marginBottom: 8 },
 });
