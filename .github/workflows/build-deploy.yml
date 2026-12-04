@@ -395,6 +395,13 @@ jobs:
       - name: Sedí kopie sdílených pravidel?
         run: ./packages/stavba/rozkopiruj.sh --zkouska
 
+      # Rozhodnutí o vydání appky (`app/scripts/publikovat.sh`) na syntetické
+      # historii: vstupy bundlu, závislosti, hranice importů, ruční návrat.
+      # Bez sítě a bez závislostí, proto před instalací. Dřív žila zkouška
+      # jen v dočasném adresáři a 4. 12. 2026 ji smazal úklid /tmp.
+      - name: Rozhoduje vydání appky správně?
+        run: bash app/scripts/zkouska-rozhodnuti.sh
+
       - name: Závislosti appky
         run: npm ci
         working-directory: app
@@ -1181,7 +1188,7 @@ jobs:
         run: |
           if ! vystup=$(scripts/publikovat.sh "$COMMIT"); then
             printf '%s\n' "$vystup" >> "$GITHUB_OUTPUT"
-            echo "::error::Stav kanálů se nepodařilo zjistit, nepublikuje se nic. Příčina je výš v logu."
+            echo "::error::Rozhodnutí se zastavilo (fail-closed), nepublikuje se nic. Důvod je v souhrnu a výš v logu."
             exit 1
           fi
           printf '%s\n' "$vystup"
@@ -1527,14 +1534,16 @@ jobs:
               if ! npx -y eas-cli@27.11.0 update --channel "$kanal" --platform "$p" \
                 --input-dir dist --skip-bundler --non-interactive \
                 --environment preview --message "$zprava" --json > "$vystup"; then
-                echo "::error::Publikace do $kanal/$p selhala; příčina je výš v logu."
+                # Nejasný konec: server mohl skupinu přijmout a odpověď se
+                # ztratila. Dál se nepublikuje, ať API nepřijde o víc.
+                echo "::error::Publikace do $kanal/$p selhala; příčina je výš v logu. Další kombinace se nepublikují."
                 chyba=1
-                continue
+                break 2
               fi
               if ! id=$(precti_id "$vystup" "$p" "$otisk" "$COMMIT"); then
-                echo "::error::Publikace do $kanal/$p vrátila něco jiného, než se čekalo (výš v logu)."
+                echo "::error::Publikace do $kanal/$p vrátila něco jiného, než se čekalo (výš v logu). Další kombinace se nepublikují."
                 chyba=1
-                continue
+                break 2
               fi
               echo "$kanal/$p: publikována aktualizace $id pro otisk $otisk."
               publikovano="${publikovano:+$publikovano }$kanal:$p:$id"
@@ -1688,7 +1697,7 @@ jobs:
           elif pub == "ne":
               print("Nic k publikaci.")
           else:
-              print("**Stav kanálů se nepodařilo zjistit, nepublikovalo se nic** (fail-closed).")
+              print("**Rozhodnutí se zastavilo, nepublikovalo se nic** (fail-closed); důvod je v tabulce.")
           print()
           for k, p in vraceno:
               print(f"- **{k}/{p}: {r.get(f'duvod_{k}_{p}', '')}**")

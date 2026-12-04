@@ -8,7 +8,7 @@
 # jen potvrdí, co v API je, a čas prvního zápisu nechá.
 #
 # <b>Proč jeden skript pro oba kroky.</b> Dorovnání stojí na tom, že zapisuje
-# přesně tak jako krok po publikaci — stejné tělo, stejné opakování. Dvě
+# přesně tak jako publikace — stejné tělo, stejné opakování. Dvě
 # kopie by se rozešly a dorovnání by pak opravovalo jiný zápis, než jaký
 # selhal.
 #

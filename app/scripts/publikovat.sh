@@ -22,9 +22,12 @@
 # nebo skriptu by jinak vadnou verzi poslal zpátky. Rozhoduje historie, ne
 # datum: oprava napsaná před návratem a odeslaná po něm má datum commitu
 # starší než návrat, a přesto je to oprava. Když API nezná nic, rozhodnutí
-# se zastaví. Celé to stojí na tom, že API zná každou publikaci z CI: zapisuje
-# se hned po `eas update`, ještě před ověřením (build-deploy.yml, krok
-# *Publikovat aktualizaci appky*).
+# se zastaví. Celé to stojí na tom, že API zná publikace z CI: zapisuje se
+# hned po `eas update`, ještě před ověřením, a když zápis nebo `eas update`
+# selže, další kombinace se nepublikují (build-deploy.yml, krok *Publikovat
+# aktualizaci appky*). Známá mezera: selhaný zápis a ruční návrat dřív, než
+# publikaci zapíše dorovnání — pak ochrana o ní neví. Úloha je v tu chvíli
+# červená a souhrn to říká.
 #
 # <b>Ani návrat na starší aktualizaci</b> (27. 11. 2026, po nezávislé
 # kontrole). `eas update:rollback --group <vadná>`, `republish` i `delete`
@@ -59,7 +62,8 @@
 # pro dnešní otisk vydávají a co prošlo kontrolou proti `eas update:view`
 # (platforma, otisk, ID ve skupině). Úloha to každým během pošle do API
 # znovu (`zapis-publikace.sh`, idempotentně), takže zápis, který po
-# publikaci selhal, nezmizí: doplní ho další běh. Dřív zapisoval jen běh,
+# publikaci selhal, doplní další běh — dokud kanál tu publikaci vydává.
+# Dřív zapisoval jen běh,
 # který sám publikoval, a ten další už viděl „kanál vydává HEAD" a skončil
 # zeleně nad publikací, o které API neví.
 #
@@ -115,8 +119,8 @@ KOREN="$(git -C "$APP" rev-parse --show-toplevel)"
 # text pro Obchod Play, zkouška, záznam otisku. Zbytečná publikace je pro
 # telefon nová verze a nový banner; po ručním návratu je to horší —
 # „oprava vpřed" by kvůli změně skriptu poslala telefonům vadnou verzi
-# zpátky. Seznam platí pro všechna tři pravidla: změna od publikovaného
-# commitu, oprava vpřed i změna po návratu na vestavěný bundle.
+# zpátky. Seznam platí pro obě pravidla: změnu od publikovaného commitu
+# i opravu vpřed od toho, co sem CI naposledy publikovalo.
 #
 # Odvozeno exportem se source mapami (`npx expo export --platform android
 # --source-maps`, 27. 11. 2026): z appky samotné Metro zabalí jen `src/`
@@ -628,8 +632,14 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
         return 0
       fi
       # Commit, který v historii není, vznikl mimo main (ruční publikace
-      # z neodeslaného commitu). Pravdou je main, takže ho přebije.
+      # z neodeslaného commitu). Bez záznamu v API ho špice mainu přebije;
+      # když ale CI sem už publikovalo, je to ruční zásah (níž).
       if ! git -C "$KOREN" cat-file -e "${publikovany}^{commit}" 2>/dev/null; then
+        if [[ -n "$ZAPSANY" ]]; then
+          oprava_vpred "$commit" "$ZAPSANY" \
+            "Kanál vydává commit ${publikovany:0:8}, který v historii mainu není (ruční zásah; naposledy CI publikovalo ${ZAPSANY:0:8})"
+          return
+        fi
         vypis ano "Publikovaný commit ${publikovany:0:8} v historii mainu není (ruční publikace?), přebije ho špice mainu."
         return 0
       fi
@@ -643,21 +653,22 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
           return 1
         fi
       fi
-      # Kanál vydává předka toho, co sem CI naposledy publikovalo: člověk
-      # vrátil starší skupinu (rollback, republish, delete). Starší než
-      # zapsaný, ne novější — novější znamená jen zápis, který se ztratil
-      # a dorovnání ho doplní.
+      # Kanál vydává něco jiného než to, co sem CI naposledy publikovalo,
+      # nebo jeho potomka: člověk vrátil starší skupinu (rollback, republish,
+      # delete), a to i na publikaci z cizí větve, kterou `rollback` vybere
+      # sám (kontrola 28. 11. 2026). Jen potomek zapsaného znamená zápis,
+      # který se ztratil a dorovnání ho doplní.
       if [[ -n "$ZAPSANY" && "$ZAPSANY" != "$publikovany" ]]; then
-        if git -C "$KOREN" merge-base --is-ancestor "$publikovany" "$ZAPSANY"; then
+        kod=0
+        git -C "$KOREN" merge-base --is-ancestor "$ZAPSANY" "$publikovany" || kod=$?
+        if [[ "$kod" -gt 1 ]]; then
+          vypis nevim "git merge-base selhal (kód $kod)."
+          return 1
+        fi
+        if [[ "$kod" -eq 1 ]]; then
           oprava_vpred "$commit" "$ZAPSANY" \
             "Kanál je ručně vrácený na ${publikovany:0:8} (naposledy CI publikovalo ${ZAPSANY:0:8})"
           return
-        else
-          kod=$?
-          if [[ "$kod" -ne 1 ]]; then
-            vypis nevim "git merge-base selhal (kód $kod)."
-            return 1
-          fi
         fi
       fi
       kod=0
@@ -673,6 +684,11 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
       ;;
 
     bez-commitu)
+      if [[ -n "$ZAPSANY" ]]; then
+        oprava_vpred "$commit" "$ZAPSANY" \
+          "Kanál vydává aktualizaci bez commitu (ruční zásah; naposledy CI publikovalo ${ZAPSANY:0:8})"
+        return
+      fi
       vypis ano "Aktualizace v kanálu nemá zapsaný commit, přebije ji špice mainu."
       ;;
 
@@ -703,7 +719,7 @@ rozhodni_stav() { # commit stav [zapsano:<sha>,…]
       # třeba 340c10c1), ale dá základ, který na mainu nikdy nebyl, a vadná
       # verze by šla zpátky. Záznam chybí jen výjimečně (API přišlo o data,
       # publikace odjinud), a tak rozhodne člověk.
-      vypis nevim "Kanál vrací telefony na vestavěný bundle ($cas) a API nezná žádnou publikaci z CI pro tenhle kanál, platformu a otisk, od které by se oprava vpřed počítala. Naslepo se nerozhoduje: vrať kanál na konkrétní aktualizaci (eas update:republish) a další běh rozhodne podle ní."
+      vypis nevim "Kanál vrací telefony na vestavěný bundle ($cas) a API nezná žádnou publikaci z CI pro tenhle kanál, platformu a otisk, od které by se oprava vpřed počítala. Naslepo se nerozhoduje: rozhodne člověk — doplň do API poslední publikaci z CI (POST /appka/publikace), nebo vrať kanál na aktualizaci, o které víš, že je dobrá."
       return 1
       ;;
 

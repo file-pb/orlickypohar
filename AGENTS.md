@@ -674,13 +674,15 @@ Teď platí:
 4. **Zapisuje se hned, ověřuje se jako telefon.** Publikace se zapíše do
    API (`POST /appka/publikace`) s commitem a otiskem hned po `eas update`,
    ještě před ověřením: ochrana proti ručnímu návratu stojí na tom, že API
-   zná každou publikaci z CI (28. 11. 2026; dřív se zapisovalo až ověřené
-   a nepovedené ověření publikaci z API vynechalo). Když zápis selže, další
-   kombinace se nepublikují. Pak musí server aktualizací vrátit právě
+   zná publikace z CI (28. 11. 2026; dřív se zapisovalo až ověřené
+   a nepovedené ověření publikaci z API vynechalo). Když zápis nebo
+   `eas update` selže, další kombinace se nepublikují. Kanál vrácený
+   člověkem na cokoliv jiného než poslední zapsanou publikaci z CI (i na
+   publikaci z cizí větve nebo bez commitu) je ruční návrat. Pak musí server aktualizací vrátit právě
    publikované ID. A **každý běh pošle do
    API znovu všechno, co kanály pro dnešní otisk vydávají** (krok
    *Dorovnat zápis do API*, zápis je idempotentní): selže-li zápis po
-   publikaci, doplní ho další běh. Dřív zapisoval jen běh, který sám
+   publikaci, doplní ho další běh, pokud ji kanál pořád vydává. Dřív zapisoval jen běh, který sám
    publikoval, a ten další skončil zeleně nad publikací, o které API neví.
    Commit jde do API jen z historie rozhodovaného commitu; ruční publikace
    z cizí větve se zapíše bez něj, aby se po sloučení netvářila jako
