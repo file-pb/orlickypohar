@@ -16734,6 +16734,16 @@
                     "poradi": {
                         "type": "integer",
                         "format": "int32"
+                    },
+                    "uznani": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/UznaniVerejneDto"
+                            }
+                        ]
                     }
                 }
             },

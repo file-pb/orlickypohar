@@ -7,7 +7,13 @@ using OrlickyPohar.Api.Features.Zavody;
 namespace OrlickyPohar.Api.Features.Bodovani;
 
 /// <summary>Zastávka, ze které do pořadí přišly body. Slouží jako hlavička sloupce.</summary>
-public record ZastavkaDto(string Slug, string Nazev, DateOnly Datum, int Poradi);
+/// <param name="Uznani">
+/// Stav uznání regaty (konzilium 4. 12. 2026). V pořadí poháru jsou jen
+/// regaty s uznanými výsledky; u regaty, které se uznání vzalo zpět, říká
+/// řádek „opravuje se … v poháru zatím platí uznané z …". Aditivně.
+/// </param>
+public record ZastavkaDto(string Slug, string Nazev, DateOnly Datum, int Poradi,
+    UznaniVerejneDto? Uznani = null);
 
 /// <summary>
 /// Jedna loď v průběžném pořadí. <c>Zastavky</c> drží body po zastávkách ve
@@ -94,7 +100,8 @@ public static class PoradiEndpoints
             .Select(z => new
             {
                 z.Id, z.Slug, z.Nazev, z.Datum, z.Poradi, z.PocetSkrtu, z.KoeficientDoSerie, z.PosunDoSerie,
-                z.SnimekUznani,
+                z.SnimekUznani, z.VysledkyUznanoV, z.SnimekUznaniV,
+                Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
             .ToListAsync(ct))
             .Select(z => (Zavod: z, Snimek: Uznani.Nacti(z.SnimekUznani)!))
@@ -237,9 +244,15 @@ public static class PoradiEndpoints
             })
             .ToList();
 
+        var hlavicky = new List<ZastavkaDto>();
+        foreach (var (z, _) in zastavky)
+            hlavicky.Add(new ZastavkaDto(z.Slug, z.Nazev, z.Datum, z.Poradi,
+                await ZavodEndpoints.UznaniAsync(
+                    db, z.Id, z.VysledkyUznanoV, z.Uznal, z.SnimekUznaniV, z.SnimekUznani, ct)));
+
         return TypedResults.Ok(new PoradiSerieDto(
             serie.Slug, serie.Nazev, serie.Rok,
-            [.. zastavky.Select(z => new ZastavkaDto(z.Zavod.Slug, z.Zavod.Nazev, z.Zavod.Datum, z.Zavod.Poradi))],
+            hlavicky,
             poradi, serie.VerzePravidel));
     }
 }

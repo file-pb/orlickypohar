@@ -583,7 +583,8 @@ public static class ZavodEndpoints
     /// Stav uznání pro veřejnost. <c>null</c>, když regata uznaná nikdy
     /// nebyla — čísla jsou pak předběžná a říct to je věc klienta.
     /// </summary>
-    private static async Task<UznaniVerejneDto?> UznaniAsync(
+    /// <remarks>Volá ho i pořadí poháru — u regaty v opravě říká tentýž řádek.</remarks>
+    internal static async Task<UznaniVerejneDto?> UznaniAsync(
         AppDbContext db, int zavodId, DateTimeOffset? uznanoV, string? uznal,
         DateTimeOffset? snimekV, string? snimekJson, CancellationToken ct)
     {

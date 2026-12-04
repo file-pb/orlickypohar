@@ -10300,6 +10300,7 @@ export interface components {
             datum: string;
             /** Format: int32 */
             poradi: number;
+            uznani?: null | components["schemas"]["UznaniVerejneDto"];
         };
         ZastavkaPoradateleDto: {
             slug: string;

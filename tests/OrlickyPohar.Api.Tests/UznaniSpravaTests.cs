@@ -592,6 +592,10 @@ public class UznaniSpravaTests(PostgresFixture fixture)
 
         Assert.True(Uznani.StejneVysledky(aplikace, migrace));
         Assert.Equal(93_600, migrace!.Rozjizdky[0].Vysledky.Single(v => v.PoradiVCili == 1).CasSekundy);
-        Assert.Equivalent(pred, await PoradiAsync(serie));
+        // Čísla, ne hlavička: v ní je od 4. 12. 2026 i čas uznání, a ten
+        // migrace píše svůj.
+        var po = await PoradiAsync(serie);
+        Assert.Equivalent(pred.Kategorie, po.Kategorie);
+        Assert.Equal(pred.Zastavky.Select(z => z.Slug), po.Zastavky.Select(z => z.Slug));
     }
 }
