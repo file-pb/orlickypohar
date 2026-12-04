@@ -108,6 +108,14 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         await Nahraj(Rocnik(slug, druhaPublikovana: false,
             druhaStav: StavVysledku.Navrzeno, procesniDej: true));
 
+        // Procesní děj platí před uznáním; uznaná regata ukazuje uznanou
+        // podobu ze snímku (konzilium 4. 12. 2026). Import ji uznal sám.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await NeuznanaAsync(db, await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync());
+        }
+
         var zavod = await ZavodAsync(slug);
 
         Assert.True(zavod.ProcesniDej);
@@ -220,6 +228,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
             var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+            await NeuznanaAsync(db, zavodId);
             var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
 
             // Důvod je u zrušení povinný od 28. 10. 2026 (nálezy R13 a R17):
@@ -256,6 +265,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
         var puvodni = rozjizdka.Stav;
 
@@ -284,6 +294,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
 
         Assert.Null(await sprava.PrepniStavAsync(
@@ -325,6 +336,22 @@ public class VysledkySpravaTests(PostgresFixture fixture)
     // --- Zápis výsledků -----------------------------------------------------
 
     /// <summary>Rozjížďka ročníku ve stavu, do kterého se dá zapisovat.</summary>
+
+    /// <summary>
+    /// Regata, která uznaná ještě nebyla — bez uznání i bez snímku. Import
+    /// odjetou regatu rovnou uzná (konzilium 4. 12. 2026) a uznaná regata
+    /// je zmrazená; testy zápisu a workflow začínají před uznáním.
+    /// </summary>
+    internal static async Task NeuznanaAsync(AppDbContext db, int zavodId)
+    {
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId);
+        zavod.VysledkyUznanoV = null;
+        zavod.SnimekUznani = null;
+        zavod.SnimekUznaniV = null;
+        zavod.RozjizdkyPriUznani = null;
+        await db.SaveChangesAsync();
+    }
+
     private static async Task<(AppDbContext Db, ZapisSprava Zapis, Rozjizdka Rozjizdka, int[] Prihlasky)>
         OtevrenaAsync(AsyncServiceScope scope, string slug)
     {
@@ -333,6 +360,9 @@ public class VysledkySpravaTests(PostgresFixture fixture)
 
         var rozjizdka = await db.Rozjizdky.FirstAsync(r => r.Zavod!.Serie!.Slug == slug && r.Cislo == 2);
         rozjizdka.StavVysledku = StavVysledku.Navrzeno;
+
+        // Import odjetou regatu rovnou uzná; zápis se zkouší před uznáním.
+        await NeuznanaAsync(db, rozjizdka.ZavodId);
 
         // Přijatá trať. <b>Bez ní se od 15. 10. 2026 nestartuje</b>, takže
         // „stav, do kterého se dá zapisovat" ji musí mít — jinak by testy
@@ -696,6 +726,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var zapis = scope.ServiceProvider.GetRequiredService<ZapisSprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var (rozjizdka, chyba) = await zapis.PridejRozjizdkuAsync(zavodId, default);
 
         Assert.Null(chyba);

@@ -142,7 +142,31 @@ public record ZavodDetailDto(
     // platí — server ho sem dá jen tehdy, takže klient nic nepočítá.
     // Posádka podle něj místo „Čeká se“ ukáže konec dne, divák taky.
     // Aditivně, starší klient o poli neví.
-    KonecDneVerejnyDto? KonecDne = null);
+    KonecDneVerejnyDto? KonecDne = null,
+    // <b>Uznání výsledků</b> (konzilium 4. 12. 2026). Veřejně dva stavy:
+    // předběžné a uznané. `null` znamená, že regata uznaná nikdy nebyla —
+    // čísla jsou předběžná. Aditivně, na konci.
+    UznaniVerejneDto? Uznani = null);
+
+/// <summary>
+/// Stav uznání regaty pro veřejnou stránku a tabuli. Jeden zdroj pro
+/// stavový pruh (ZAVER, bod 7).
+/// </summary>
+/// <param name="Uznano">Výsledky jsou uznané a počítají se do poháru.</param>
+/// <param name="Uznal">Zobrazované jméno toho, kdo uznal.</param>
+/// <param name="VzatoZpetV">Uznání se vzalo zpět a opravuje se. Čísla na stránce jsou pak ze snímku.</param>
+/// <param name="Opravuje">Které rozjížďky se po vzetí zpět opravují.</param>
+/// <param name="PlatiUznaneZ">Kdy byla regata naposled uznaná — „v poháru zatím platí uznané z…".</param>
+/// <param name="ZeSnimku">Čísla rozjížděk na stránce jsou ze snímku uznání (uznaná, nebo naposled uznaná podoba), ne živá.</param>
+public record UznaniVerejneDto(
+    bool Uznano,
+    DateTimeOffset? UznanoV,
+    string? Uznal,
+    DateTimeOffset? VzatoZpetV,
+    string? DuvodVzetiZpet,
+    IReadOnlyList<int> Opravuje,
+    DateTimeOffset? PlatiUznaneZ,
+    bool ZeSnimku);
 
 /// <summary>
 /// Veřejné čtení jedné zastávky. Pravidla závodu (škrty, vyhodnocení,
@@ -302,10 +326,20 @@ public static class ZavodEndpoints
                 z.Serie.VerzePravidel,
                 z.DelkaProceduryMin,
                 z.KonecDneV, z.KonecDneDuvod, z.KonecDneRegataKonci,
+                z.VysledkyUznanoV, z.SnimekUznani, z.SnimekUznaniV,
+                Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct);
 
         if (zavod is null) return TypedResults.NotFound();
+
+        // <b>Uznaná regata ukazuje uznanou podobu, a po vzetí zpět tu
+        // naposled uznanou</b> (ZAVER, bod 4): pohár i veřejná stránka regaty
+        // počítají ze snímku, dokud se oprava znovu neuzná. Rozpracovaná
+        // čísla vidí jen správa. U uznané regaty se snímek s živými daty
+        // shoduje (je zmrazená) — čte se ze snímku i tak, ať jsou cesty
+        // k číslům jen dvě: předběžná živá a uznaná ze snímku.
+        var snimek = Uznani.Nacti(zavod.SnimekUznani);
 
         var konecDne = zavod.KonecDneV is null
             ? null
@@ -354,11 +388,16 @@ public static class ZavodEndpoints
         // <b>Eliminovaná ven nejde ani tak.</b> „Neplatí nikde" není
         // stupeň rozpracovanosti, u kterého by mělo smysl ukazovat čísla
         // a čekat, jak to dopadne.
+        //
+        // <b>Dojetá rozjížďka je venku sama, jako předběžná</b> (ZAVER,
+        // bod 6, 4. 12. 2026). Ruční publikace dál funguje — starší klienti
+        // a ruční puštění ven před dojetím. Rozepsané `Uznani.Venku`, aby se
+        // dotaz přeložil do SQL.
         var radky = await db.Vysledky
             .Where(v => v.Rozjizdka!.ZavodId == zavod.Id
                         && (v.Rozjizdka.Publikovano
-                            || (zavod.ProcesniDej
-                                && v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano))
+                            || (v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano
+                                && (v.Rozjizdka.Stav == StavRozjizdky.Dokoncena || zavod.ProcesniDej)))
                         // Deaktivovaná loď není vidět ani tady, jinak by
                         // výsledky regaty a pořadí ročníku dávaly jiné body.
                         && PrihlaskyRocniku.Pocitane.Contains(v.Ucast!.Prihlaska!.Stav))
@@ -400,6 +439,48 @@ public static class ZavodEndpoints
 
         var podleCisla = radky.GroupBy(r => r.Cislo).ToDictionary(g => g.Key, g => g.ToList());
         var stavVysledku = vsechny.ToDictionary(r => r.Cislo, r => r.StavVysledku);
+
+        if (snimek is not null)
+        {
+            // Řádky ze snímku s živou lodí a kategorií (deaktivace platí dál).
+            // Rozjížďka, která ve snímku není, je na stránce prázdná — dojela
+            // až po vzetí zpět a uznaná ještě nebyla.
+            var ucastiSnimku = snimek.Rozjizdky.SelectMany(r => r.Vysledky).Select(v => v.UcastId).Distinct().ToList();
+            var lodeSnimku = await db.Ucasti
+                .Where(u => ucastiSnimku.Contains(u.Id) && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
+                .Select(u => new
+                {
+                    u.Id,
+                    Lod = u.Prihlaska!.Lod!.Nazev,
+                    Kategorie = u.Prihlaska.Kategorie!.Nazev,
+                    Kormidelnik = u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
+                })
+                .ToDictionaryAsync(u => u.Id, ct);
+
+            var veSnimku = snimek.Rozjizdky.ToDictionary(r => r.Cislo);
+            podleCisla = vsechny.ToDictionary(r => r.Cislo, r => veSnimku.TryGetValue(r.Cislo, out var sr)
+                ? [
+                    .. sr.Vysledky
+                        .Where(v => lodeSnimku.ContainsKey(v.UcastId))
+                        .OrderBy(v => v.PoradiVCili ?? int.MaxValue)
+                        .Select(v => new
+                        {
+                            r.Cislo, sr.StartV, Stav = StavRozjizdky.Dokoncena, sr.DoSerie,
+                            lodeSnimku[v.UcastId].Lod, lodeSnimku[v.UcastId].Kategorie,
+                            lodeSnimku[v.UcastId].Kormidelnik,
+                            v.PoradiVCili,
+                            NamerenyCas = v.CasSekundy is { } c ? (TimeSpan?)TimeSpan.FromSeconds(c) : null,
+                            v.Kod,
+                        }),
+                ]
+                // Prázdný seznam téhož (anonymního) typu jako řádky z dotazu.
+                : podleCisla.GetValueOrDefault(r.Cislo, []).Take(0).ToList());
+            // Ve snímku platí, co platilo při uznání: rozjížďka, která tam
+            // je, se počítá, i kdyby ji oprava mezitím zrušila.
+            stavVysledku = vsechny.ToDictionary(
+                r => r.Cislo,
+                r => veSnimku.ContainsKey(r.Cislo) ? StavVysledku.Schvaleno : StavVysledku.Eliminovano);
+        }
 
         // <b>Stav se u zrušené dopočítá, nebere se uložený.</b> `Stav` jde
         // se zrušením od 17. 10. 2026, jenže rozjížďka eliminovaná dřív —
@@ -493,7 +574,34 @@ public static class ZavodEndpoints
             ProcesniDej: zavod.ProcesniDej,
             OknoDo: await OknoDoAsync(db, zavod.Id, ct),
             DelkaProceduryMin: zavod.DelkaProceduryMin,
-            KonecDne: konecDne));
+            KonecDne: konecDne,
+            Uznani: await UznaniAsync(db, zavod.Id, zavod.VysledkyUznanoV, zavod.Uznal,
+                zavod.SnimekUznaniV, zavod.SnimekUznani, ct)));
+    }
+
+    /// <summary>
+    /// Stav uznání pro veřejnost. <c>null</c>, když regata uznaná nikdy
+    /// nebyla — čísla jsou pak předběžná a říct to je věc klienta.
+    /// </summary>
+    private static async Task<UznaniVerejneDto?> UznaniAsync(
+        AppDbContext db, int zavodId, DateTimeOffset? uznanoV, string? uznal,
+        DateTimeOffset? snimekV, string? snimekJson, CancellationToken ct)
+    {
+        if (uznanoV is not null)
+            return new UznaniVerejneDto(true, uznanoV, uznal, null, null, [], snimekV, true);
+
+        if (Uznani.Nacti(snimekJson) is not { } snimek) return null;
+
+        var vzato = await db.HistorieUznani
+            .Where(h => h.ZavodId == zavodId && h.Udalost == UdalostUznani.VzatoZpet)
+            .OrderByDescending(h => h.Kdy).ThenByDescending(h => h.Id)
+            .Select(h => new { h.Kdy, h.Duvod })
+            .FirstOrDefaultAsync(ct);
+        var rozjizdky = await db.Rozjizdky.AsNoTracking().Where(r => r.ZavodId == zavodId).ToListAsync(ct);
+
+        return new UznaniVerejneDto(
+            false, null, null, vzato?.Kdy, vzato?.Duvod,
+            UznaniSprava.Opravuje(snimek, rozjizdky), snimekV, true);
     }
 
     /// <summary>

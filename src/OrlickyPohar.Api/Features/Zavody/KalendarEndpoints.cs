@@ -190,7 +190,8 @@ public static class KalendarEndpoints
         if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, zastavka.SerieId), ct))
             return Results.Forbid();
 
-        await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct);
+        if (await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
 
@@ -243,7 +244,9 @@ public static class KalendarEndpoints
                 z.UzavrenoAutomatemV,
                 z.Draha, z.PosledniStartV, z.MistoKonani,
                 napoveda.Misto, napoveda.Draha, napoveda.PosledniStart,
-                procNejdeZpet);
+                procNejdeZpet,
+                z.PoradatelUznava,
+                z.VysledkyUznanoV);
         }
     }
 

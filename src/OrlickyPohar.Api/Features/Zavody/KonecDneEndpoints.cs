@@ -56,7 +56,10 @@ public record KonecDneDto(
     IReadOnlyList<int> Zbylo,
     DateTimeOffset? OknoDo,
     StavZavodu Stav,
-    string Veta);
+    string Veta,
+    // Rozjížďky, které konec dne od rozhodčího zamkl (ZAVER, bod 2).
+    // Aditivně, na konci; pořadatelův konec dne nezamyká, tam je prázdné.
+    IReadOnlyList<int>? Zamcene = null);
 
 /// <summary>Odpověď na vrácení konce dne. <c>Vraceno: false</c> znamená, že nebylo co vracet.</summary>
 public record KonecDneVraceniDto(bool Vraceno, string Veta);
@@ -107,8 +110,13 @@ public static class KonecDneEndpoints
         if (!await SmiAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
+        // <b>Zamyká jen rozhodčí</b> (ZAVER, bod 2). Kdo je pořadatel
+        // i rozhodčí zároveň, jedná jako rozhodčí — zámek je jeho úkon.
+        // Appka posílá totéž co dřív; víc udělá server.
+        var rozhodci = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
+
         var (konec, chyba) = await sprava.UkonciAsync(
-            rozsah.ZavodId.Value, uzivatel, vstup ?? new KonecDneVstup(), ct);
+            rozsah.ZavodId.Value, uzivatel, vstup ?? new KonecDneVstup(), ct, rozhodci);
 
         // <b>Odmítnutí je 400, ne 409.</b> Fronta v appce (`outbox.ts`) bere
         // čtyřistovku jako větu pravidla, kterou opakování nespraví;

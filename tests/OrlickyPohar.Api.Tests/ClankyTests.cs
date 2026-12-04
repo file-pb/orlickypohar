@@ -178,7 +178,7 @@ public class ClankyTests(PostgresFixture fixture)
         await Nahraj(Rocnik("tajny", publikovano: false, clanky: [Novinka("uvnitr")]));
 
         // Ročník veřejný, ale zastávka ne — a s ní ani její pozvánka.
-        await Nahraj(Rocnik("skryta-zastavka", zavodPublikovan: false, clanky:
+        await Nahraj(Rocnik("skryta-zastavka-clanky", zavodPublikovan: false, clanky:
         [
             Novinka("pozvanka", zavod: "zahajeni"),
             Novinka("o-serii"),
@@ -198,10 +198,10 @@ public class ClankyTests(PostgresFixture fixture)
             (await klient.GetAsync("/serie/tajny/clanky/uvnitr")).StatusCode);
 
         var uSkryte = await klient.GetFromJsonAsync<List<ClanekShrnutiDto>>(
-            "/serie/skryta-zastavka/clanky", Json);
+            "/serie/skryta-zastavka-clanky/clanky", Json);
         Assert.Equal(["o-serii"], uSkryte!.Select(c => c.Slug));
         Assert.Equal(HttpStatusCode.NotFound,
-            (await klient.GetAsync("/serie/skryta-zastavka/clanky/pozvanka")).StatusCode);
+            (await klient.GetAsync("/serie/skryta-zastavka-clanky/clanky/pozvanka")).StatusCode);
     }
 
     [Fact]

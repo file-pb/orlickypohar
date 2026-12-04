@@ -218,9 +218,30 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// vidět i potom, co ho vrátil do návrhu.
     /// </para>
     /// </summary>
+    /// <param name="lhutaDrzi">
+    /// <c>false</c> jen u zámku koncem dne od rozhodčího (ZAVER, bod 2):
+    /// „Jedeme do přístavu" zamyká dojeté rozjížďky bez čekání na lhůtu —
+    /// lhůta patří regatě a hlídá ji uznání.
+    /// </param>
     public async Task<string?> PrepniStavAsync(
-        Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct)
+        Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct,
+        bool lhutaDrzi = true)
     {
+        // <b>Zámek regaty, potom rozjížďky</b> (ZamekRegaty). Dřív tu
+        // nezamykalo nic, takže vrácení k revizi mohlo projít mezi tím, co
+        // uznání porovnalo otisk, a tím, co sadu zamklo (9-rizika). Volá-li
+        // to konec dne zevnitř své transakce, zámky už drží on.
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        if (transakce is not null)
+        {
+            await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+            await db.Entry(rozjizdka).ReloadAsync(ct);
+        }
+
+        if (Uznani.ProcNejdePrechod(
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct), rozjizdka.StavVysledku, na) is { } uznana)
+            return uznana;
+
         if (Workflow.ProcNejde(rozjizdka.StavVysledku, na, spravce) is { } chyba) return chyba;
         if (Workflow.ProcNejdeBezDuvodu(na, duvod) is { } bezDuvodu) return bezDuvodu;
 
@@ -229,12 +250,17 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         // zrušení ani potvrzení už podepsaného pořadí by to nedávalo
         // smysl, a dotaz do databáze se tím platí jednou za rozjížďku,
         // ne při každém přepnutí stavu.
-        if (na == StavVysledku.Schvaleno
+        if (na == StavVysledku.Schvaleno && lhutaDrzi
             && Protesty.ProcNejdePodepsat(await PosledniDojezdAsync(rozjizdka.Id, ct),
                 cas.GetUtcNow(), rozjizdka.ProtestniLhutaDo) is { } lhuta)
             return lhuta;
 
-        if (na == StavVysledku.KRevizi) rozjizdka.DuvodRevize = duvod!.Trim();
+        if (na == StavVysledku.KRevizi)
+        {
+            rozjizdka.DuvodRevize = duvod!.Trim();
+            // Podle téhle revize uznání pozná, že opravu někdo uložil.
+            rozjizdka.RevizePriVraceni = rozjizdka.Revize;
+        }
         // Důvod zrušení se ukládá zvlášť od důvodu revize — obojí může
         // u rozjížďky platit najednou (nález R13, 28. 10. 2026).
         if (na == StavVysledku.Eliminovano) rozjizdka.DuvodZruseni = duvod!.Trim();
@@ -250,10 +276,14 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         if (na == StavVysledku.Eliminovano)
             rozjizdka.Stav = StavRozjizdky.Zrusena;
         else if (rozjizdka.StavVysledku == StavVysledku.Eliminovano)
+        {
             rozjizdka.Stav = await StavPodleZapisuAsync(rozjizdka, ct);
+            Uznani.Vyves(rozjizdka, cas.GetUtcNow());
+        }
 
         rozjizdka.StavVysledku = na;
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -280,6 +310,12 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         if (string.IsNullOrWhiteSpace(duvod))
             return "Zkrácení protestní lhůty má povinný důvod.";
 
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.ZkraceniLhuty,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
         var ted = cas.GetUtcNow();
         var kam = naKdy ?? ted;
 
@@ -291,6 +327,7 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         rozjizdka.LhutuZkratilId = kdo;
         rozjizdka.DuvodZkraceniLhuty = duvod.Trim();
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -340,10 +377,24 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// potvrzený výsledek smí zůstat neveřejný a publikovaný se smí vrátit
     /// k revizi, aniž by se publikace ztratila.
     /// </summary>
-    public async Task PublikujAsync(
+    /// <remarks>
+    /// Vrací větu odmítnutí, nebo <c>null</c>. Uznaná regata stažení odmítne
+    /// (ZAVER, bod 4); puštění ven projde — rozjížďky uznané regaty venku
+    /// už jsou, takže nic nezmění.
+    /// </remarks>
+    public async Task<string?> PublikujAsync(
         Rozjizdka rozjizdka, bool publikovano, CancellationToken ct,
         Upozorneni.UpozorneniSprava? upozorneni = null)
     {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        if (Uznani.ProcNejdeUkon(
+                publikovano ? UkonNadRegatou.Publikace : UkonNadRegatou.StazeniPublikace,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
         var pousti = publikovano && !rozjizdka.Publikovano;
         rozjizdka.Publikovano = publikovano;
 
@@ -385,6 +436,8 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         if (pousti) await UzavriKoncemRegatyAsync(rozjizdka, ct);
 
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
     }
 
     /// <summary>
@@ -416,9 +469,19 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// Zařadí rozjížďku do poháru, nebo ji z něj vyndá. Výsledku závodu se
     /// to netýká — ten se počítá ze všech odjetých rozjížděk.
     /// </summary>
-    public async Task DoSerieAsync(Rozjizdka rozjizdka, bool doSerie, CancellationToken ct)
+    public async Task<string?> DoSerieAsync(Rozjizdka rozjizdka, bool doSerie, CancellationToken ct)
     {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.DoSerie,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
         rozjizdka.DoSerie = doSerie;
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
     }
 }

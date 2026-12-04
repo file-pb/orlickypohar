@@ -623,7 +623,110 @@ public class Zavod
 
     public bool Publikovano { get; set; }
 
+    // --- Uznání výsledků za celou regatu (konzilium 4. 12. 2026) ----------
+    // Závazné je `docs/konzilium/uznani-vysledku/ZAVER.md`. Pravidla jsou
+    // v <see cref="Uznani"/>, databáze kolem nich v <see cref="UznaniSprava"/>.
+
+    /// <summary>
+    /// <b>Smí výsledky uznat i pořadatel regaty?</b> Výchozí ne (Filip,
+    /// 4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne defaultně."*).
+    /// Uznává rozhodčí ročníku a správce; pořadatel jen tam, kde se to
+    /// u regaty zapne — stejný tvar jako <see cref="PoradatelZapisujeVysledky"/>.
+    /// </summary>
+    public bool PoradatelUznava { get; set; }
+
+    /// <summary>
+    /// Kdy rozhodčí výsledky regaty uznal. <c>null</c>, dokud nikdo neuznal,
+    /// nebo když se uznání vzalo zpět. <b>Bez výchozí hodnoty</b>: migrace
+    /// ho doplnila přesně tam, kam do té doby sahalo pořadí poháru.
+    /// </summary>
+    public DateTimeOffset? VysledkyUznanoV { get; set; }
+
+    /// <summary>Kdo uznal. Uznání je doklad, o který se opírá protest.</summary>
+    public Guid? UznalId { get; set; }
+
+    /// <summary>
+    /// <b>Snímek výsledků v okamžiku posledního uznání</b> — jsonb, tvar
+    /// je <see cref="SnimekUznani"/>. Jen vstupní řádky (pořadí v cíli, kód,
+    /// dojezd, čas), ne body: body se počítají vždycky znovu stejnou funkcí.
+    /// <para>
+    /// <b>Pořadí poháru čte jen tohle</b> (ZAVER, bod 4). Vzetí uznání zpět
+    /// snímek nechává, takže pohár počítá z naposled uznané podoby, dokud
+    /// se oprava znovu neuzná. Přihláška, loď a kategorie se dojoinují
+    /// živě — deaktivace lodi tak funguje dál beze změny snímku.
+    /// </para>
+    /// </summary>
+    public string? SnimekUznani { get; set; }
+
+    /// <summary>Kdy se snímek pořídil — tedy kdy byla regata naposled uznaná.</summary>
+    public DateTimeOffset? SnimekUznaniV { get; set; }
+
+    /// <summary>
+    /// <b>Zkrácení protestní lhůty regaty</b> — na kdy. Prázdné, dokud nikdo
+    /// nezkrátil. Platí jen nad základem <see cref="LhutaRegatyZaklad"/>:
+    /// dojede-li mezitím loď později, zkrácení přestane platit (ZAVER, bod 5).
+    /// </summary>
+    public DateTimeOffset? LhutaRegatyZkracenaDo { get; set; }
+
+    /// <summary>Základ lhůty (dojezd poslední lodi), nad kterým bylo zkrácení vydané.</summary>
+    public DateTimeOffset? LhutaRegatyZaklad { get; set; }
+
+    /// <summary>Kdo lhůtu regaty zkrátil.</summary>
+    public Guid? LhutaRegatyZkratilId { get; set; }
+
+    /// <summary>Proč. Povinné — pokyn, který se nikam nezapíše, je k nerozeznání od chyby v hodinách.</summary>
+    public string? LhutaRegatyDuvod { get; set; }
+
+    /// <summary>
+    /// <b>Konec lhůty zafixovaný uznáním.</b> Oprava po vzetí uznání zpět
+    /// lhůtu znovu nespouští (5-jachting). Platí, dokud nedojede rozjížďka,
+    /// která při uznání neexistovala (<see cref="RozjizdkyPriUznani"/>).
+    /// <c>null</c> spolu s neprázdným <see cref="RozjizdkyPriUznani"/>
+    /// znamená, že při uznání lhůta nebyla (nikdo neměl čas dojezdu).
+    /// </summary>
+    public DateTimeOffset? LhutaRegatyFixovanaDo { get; set; }
+
+    /// <summary>Rozjížďky (podle id), které existovaly při posledním uznání. Vede fixaci lhůty.</summary>
+    public int[]? RozjizdkyPriUznani { get; set; }
+
     public List<Rozjizdka> Rozjizdky { get; set; } = [];
+}
+
+/// <summary>Co se s uznáním regaty stalo. Nové hodnoty jen na konec.</summary>
+public enum UdalostUznani
+{
+    Uznano = 0,
+    VzatoZpet = 1,
+
+    /// <summary>Deaktivace nebo aktivace lodi nad uznanou regatou — projde, jen se zapíše.</summary>
+    DeaktivaceLodi = 2,
+
+    /// <summary>Import ročníku uznal novou regatu, nebo přepsal uznanou v režimu opravy.</summary>
+    Import = 3,
+
+    /// <summary>Migrace při zavedení uznání: regata, která se do té doby počítala do poháru.</summary>
+    Zavedeni = 4,
+}
+
+/// <summary>
+/// Jeden řádek historie uznání regaty. Nemaže se ani nepřepisuje — je to
+/// doklad, kdo kdy uznal a proč se uznání vzalo zpět.
+/// </summary>
+public class ZaznamUznani
+{
+    public int Id { get; set; }
+
+    public int ZavodId { get; set; }
+    public Zavod? Zavod { get; set; }
+
+    public UdalostUznani Udalost { get; set; }
+
+    public DateTimeOffset Kdy { get; set; }
+
+    /// <summary>Prázdné u migrace a importu — tam nejednal přihlášený člověk.</summary>
+    public Guid? KdoId { get; set; }
+
+    public string? Duvod { get; set; }
 }
 
 /// <summary>
@@ -964,6 +1067,25 @@ public class Rozjizdka : Fotky.IMaFotku
     /// </para>
     /// </summary>
     public int Revize { get; set; }
+
+    /// <summary>
+    /// <b>Revize v okamžiku vrácení k revizi.</b> Podle ní uznání pozná, že
+    /// vrácený zápis od té doby někdo uložil (<see cref="Uznani"/>): bez
+    /// uložení by uznání zamklo starou sadu a revize by se ztratila.
+    /// <c>null</c> u rozjížděk vrácených před 4. 12. 2026 — tam se to poznat
+    /// nedá a uznání je nedrží.
+    /// </summary>
+    public int? RevizePriVraceni { get; set; }
+
+    /// <summary>
+    /// <b>Kdy šla čísla poprvé ven jako předběžná</b> — tedy kdy rozjížďka
+    /// dojela (ZAVER, bod 6). Od vyvěšení si směrnice obvykle počítají lhůtu
+    /// žádosti o nápravu. Push se kvůli tomu neposílá.
+    /// </summary>
+    public DateTimeOffset? PredbezneVyvesenoV { get; set; }
+
+    /// <summary>Revize sady při vyvěšení předběžných — z ní souhrn uznání pozná „změněno po vyvěšení".</summary>
+    public int? RevizePriVyveseni { get; set; }
 }
 
 /// <summary>

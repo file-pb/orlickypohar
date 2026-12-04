@@ -354,11 +354,39 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Zavody.AsNoTracking()
             .SingleAsync(z => z.Serie!.Slug == slug && z.Slug == "jarni"));
 
+    /// <summary>
+    /// Upraví regatu „jarni" přímo v databázi. Import ji uzná (konzilium
+    /// 4. 12. 2026) a uznaná regata stav nemění, takže testy pravidla
+    /// o návratu mezi vypsané berou uznání zpět — snímek pro pohár zůstává.
+    /// </summary>
+    private Task UpravJarniAsync(string slug, Action<Zavod, SnimekUznani?> uprava) =>
+        VeSluzbeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var zavod = await db.Zavody.SingleAsync(z => z.Serie!.Slug == slug && z.Slug == "jarni");
+            zavod.VysledkyUznanoV = null;
+            var snimek = Uznani.Nacti(zavod.SnimekUznani);
+            uprava(zavod, snimek);
+            return await db.SaveChangesAsync();
+        });
+
+    [Fact]
+    public async Task Uznana_regata_se_mezi_vypsane_nevrati_vubec()
+    {
+        const string slug = "kal-zpet-uznana";
+        await NahrajOdjetouAsync(slug);
+
+        Assert.Equal(Uznani.RegataJeUznana, await VratMeziVypsaneAsync(slug));
+        Assert.Equal(StavZavodu.Odjety, (await JarniAsync(slug)).Stav);
+    }
+
     [Fact]
     public async Task Odjeta_regata_s_vysledky_v_poharu_se_mezi_vypsane_nevrati()
     {
         const string slug = "kal-zpet-plna";
         await NahrajOdjetouAsync(slug);
+        // Uznání vzaté zpět: pohár počítá ze snímku dál, a ten regatu drží.
+        await UpravJarniAsync(slug, (_, _) => { });
 
         var chyba = await VratMeziVypsaneAsync(slug);
 
@@ -385,14 +413,13 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         // Dokud se rozjížďka počítá, dělí lodě: první má bod, druhá dva.
         Assert.Equal(2, (await BodyZJarniAsync(slug)).Distinct().Count());
 
-        // Vyndat z poháru jedinou rozjížďku, která se počítala.
-        await VeSluzbeAsync(async sp =>
-        {
-            var db = sp.GetRequiredService<AppDbContext>();
-            var prvni = await db.Rozjizdky.SingleAsync(r => r.ZavodId == zavodId && r.Cislo == 1);
-            prvni.DoSerie = false;
-            return await db.SaveChangesAsync();
-        });
+        // Vyndat z poháru jedinou rozjížďku, která se počítala. Pohár čte
+        // snímek uznání (konzilium 4. 12. 2026), tak se mění snímek.
+        await UpravJarniAsync(slug, (zavod, snimek) =>
+            zavod.SnimekUznani = Uznani.Uloz(snimek! with
+            {
+                Rozjizdky = [.. snimek.Rozjizdky.Select(r => r.Cislo == 1 ? r with { DoSerie = false } : r)],
+            }));
 
         Assert.Equal(0, await SpravaAsync(s => s.VPoharuAsync(zavodId, default)));
 
@@ -415,8 +442,8 @@ public class KalendarSpravaTests(PostgresFixture fixture)
     }
 
     [Theory]
-    [InlineData("nezverejnena")]
-    [InlineData("eliminovana")]
+    [InlineData("bez-snimku")]
+    [InlineData("snimek-bez-rozjizdky")]
     [InlineData("regata-skryta")]
     [InlineData("bez-vysledku")]
     public async Task Co_poradi_nepocita_to_pravidlo_nedrzi(string pripad)
@@ -428,24 +455,27 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         await NahrajOdjetouAsync(slug);
         var zavodId = (await JarniAsync(slug)).Id;
 
-        await VeSluzbeAsync(async sp =>
+        // Pohár čte snímek uznání (konzilium 4. 12. 2026): každá podmínka
+        // dotazu na pořadí zvlášť, jen nad snímkem místo živých rozjížděk.
+        await UpravJarniAsync(slug, (zavod, snimek) =>
         {
-            var db = sp.GetRequiredService<AppDbContext>();
-            var prvni = await db.Rozjizdky.SingleAsync(r => r.ZavodId == zavodId && r.Cislo == 1);
-
             switch (pripad)
             {
-                case "nezverejnena": prvni.Publikovano = false; break;
-                case "eliminovana": prvni.StavVysledku = StavVysledku.Eliminovano; break;
-                case "regata-skryta":
-                    (await db.Zavody.SingleAsync(z => z.Id == zavodId)).Publikovano = false;
+                case "bez-snimku": zavod.SnimekUznani = null; break;
+                case "snimek-bez-rozjizdky":
+                    zavod.SnimekUznani = Uznani.Uloz(snimek! with
+                    {
+                        Rozjizdky = [.. snimek.Rozjizdky.Where(r => r.Cislo != 1)],
+                    });
                     break;
+                case "regata-skryta": zavod.Publikovano = false; break;
                 case "bez-vysledku":
-                    db.Vysledky.RemoveRange(db.Vysledky.Where(v => v.RozjizdkaId == prvni.Id));
+                    zavod.SnimekUznani = Uznani.Uloz(snimek! with
+                    {
+                        Rozjizdky = [.. snimek.Rozjizdky.Select(r => r.Cislo == 1 ? r with { Vysledky = [] } : r)],
+                    });
                     break;
             }
-
-            return await db.SaveChangesAsync();
         });
 
         Assert.Equal(0, await SpravaAsync(s => s.VPoharuAsync(zavodId, default)));
@@ -460,18 +490,14 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         const string slug = "kal-zpet-prazdna";
         await NahrajOdjetouAsync(slug);
 
-        var zavodId = (await JarniAsync(slug)).Id;
-        await VeSluzbeAsync(async sp =>
+        await UpravJarniAsync(slug, (zavod, _) =>
         {
-            var db = sp.GetRequiredService<AppDbContext>();
-            var prvni = await db.Rozjizdky.SingleAsync(r => r.ZavodId == zavodId && r.Cislo == 1);
-            // Venku nic, takže se z ní nic nepočítá a vrátit jde. Do poháru
-            // ale patří a loď v cíli má — přesně takovou by robot zavřel.
-            prvni.Publikovano = false;
+            // Bez snímku se z ní nic nepočítá a vrátit jde. Do poháru ale
+            // patří a loď v cíli má — přesně takovou by robot zavřel.
+            zavod.SnimekUznani = null;
+            zavod.SnimekUznaniV = null;
             // Jako by ji předtím zavřel robot: štítek po něm nesmí přežít.
-            (await db.Zavody.SingleAsync(z => z.Id == zavodId)).UzavrenoAutomatemV =
-                new DateTimeOffset(2026, 4, 28, 3, 0, 0, TimeSpan.Zero);
-            return await db.SaveChangesAsync();
+            zavod.UzavrenoAutomatemV = new DateTimeOffset(2026, 4, 28, 3, 0, 0, TimeSpan.Zero);
         });
 
         var pred = DateTimeOffset.UtcNow;

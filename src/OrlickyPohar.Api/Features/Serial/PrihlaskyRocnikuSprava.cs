@@ -74,9 +74,42 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 return (null, chybaDuvodu);
 
             var puvodni = prihlaska.Stav;
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // <b>Deaktivace nad uznanou regatou projde</b> (ZAVER, bod 4):
+            // pořadí poháru čte snímek a loď dojoinuje živě, takže se změní
+            // samo — tady se jen zapíše do historie uznání, proč se uznaná
+            // regata pohnula. Regaty se zamykají podle `Id` (ZamekRegaty).
+            var meniPohar = PrihlaskyRocniku.Pocitane.Contains(puvodni)
+                            != PrihlaskyRocniku.Pocitane.Contains(vstup.Stav);
+            var uznane = meniPohar
+                ? await db.Ucasti
+                    .Where(u => u.PrihlaskaId == prihlaska.Id && u.Zavod!.VysledkyUznanoV != null)
+                    .Select(u => u.ZavodId)
+                    .Distinct()
+                    .ToListAsync(ct)
+                : [];
+            await ZamekRegaty.ZamkniAsync(db, uznane, ct);
+
             PrihlaskyRocniku.Zmen(prihlaska, vstup.Stav, cas.GetUtcNow(), uzivatel,
                 kdo == PrihlaskyRocniku.Kdo.Rozhodci, vstup.Duvod);
+
+            if (uznane.Count > 0)
+            {
+                var lod = await db.Lode.Where(l => l.Id == prihlaska.LodId).Select(l => l.Nazev).FirstAsync(ct);
+                var veta = (PrihlaskyRocniku.Pocitane.Contains(vstup.Stav) ? "Aktivována" : "Deaktivována")
+                           + $" loď {lod}" + (string.IsNullOrWhiteSpace(vstup.Duvod) ? "." : $": {vstup.Duvod.Trim()}");
+                foreach (var zavodId in uznane.Order())
+                    db.HistorieUznani.Add(new ZaznamUznani
+                    {
+                        ZavodId = zavodId, Udalost = UdalostUznani.DeaktivaceLodi, Kdy = cas.GetUtcNow(),
+                        KdoId = uzivatel,
+                        Duvod = veta.Length > Uznani.DuvodNejvic ? veta[..Uznani.DuvodNejvic] : veta,
+                    });
+            }
+
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
 
             // Deaktivace i aktivace přepočítají pořadí ostatním lodím
             // kategorie, a to i za odjeté zastávky. Do logu proto patří.

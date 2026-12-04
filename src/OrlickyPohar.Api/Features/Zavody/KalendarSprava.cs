@@ -70,7 +70,13 @@ public record ZastavkaRadek(
     // ten krok jinak směl. Krok, který zápis odmítne, se nenabízí
     // (`MozneStavy`), a tlačítko, které zmizelo beze slova, vypadá jako
     // chyba. Aditivně, na konci. Viz `Kalendar.ProcNejdeZpetZOdjete`.
-    string? ProcNejdeZpet = null);
+    string? ProcNejdeZpet = null,
+    // Smí výsledky uznat i pořadatel regaty (Filip, 4. 12. 2026). Aditivně,
+    // na konci. Viz `Zavod.PoradatelUznava`.
+    bool PoradatelUznava = false,
+    // Kdy byly výsledky uznané — uznaná regata nejde měnit v tom, co hýbe
+    // body (koeficient, posun, škrty, vyhodnocení, stav, publikace).
+    DateTimeOffset? VysledkyUznanoV = null);
 
 public record PrehledZastavekDto(
     string Serie,
@@ -151,6 +157,12 @@ public record ZastavkaVstup(
     /// klient to neposílá a úprava termínu by příznak jinak shodila.
     /// </summary>
     bool? PoradatelZapisujeVysledky = null,
+    /// <summary>
+    /// Smí výsledky uznat i pořadatel regaty? Nepovinné jako škrty — starý
+    /// klient to neposílá a úprava termínu by příznak jinak shodila.
+    /// Výchozí ne (Filip, 4. 12. 2026).
+    /// </summary>
+    bool? PoradatelUznava = null,
     // --- Vypsání závodu (Dodatek J1, nález R8 z 28. 10. 2026) -------------
     // Tři kolonky, které J1 žádá do vypsání a aplikace je neměla. Nepovinné
     // jako škrty a ze stejného důvodu: starý klient je neposílá a úprava
@@ -207,31 +219,32 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
     /// <summary>
     /// Rozjížďky, které se <b>právě teď</b> počítají do průběžného pořadí.
     /// <para>
-    /// Podmínka je opsaná z <c>PoradiEndpoints</c> (dotaz na <c>radky</c>)
-    /// až na stav regaty, na který se tu teprve ptáme: rozjížďka se počítá,
-    /// má-li výsledky, je venku, není eliminovaná a nikdo ji z poháru
-    /// nevyndal — a regata sama je venku a je kolem poháru. Že se oba opisy
-    /// nerozešly, hlídá <c>KalendarSpravaTests</c> proti skutečnému pořadí.
+    /// Podmínka je opsaná z <c>PoradiEndpoints</c>: regata je venku, odjetá,
+    /// kolo poháru a <b>má snímek uznání</b>; počítá se rozjížďka ze snímku,
+    /// která do poháru patří a má výsledky. Do 4. 12. 2026 tu chyběl stav
+    /// regaty a četlo se živé <c>Publikovano</c> — konzilium nad uznáním
+    /// to sjednotilo. Že se oba opisy nerozešly, hlídá
+    /// <c>KalendarSpravaTests</c> proti skutečnému pořadí.
     /// </para>
     /// </summary>
-    private IQueryable<Rozjizdka> VPoharu() =>
-        db.Rozjizdky.Where(r => r.DoSerie
-                                && r.Publikovano
-                                && r.StavVysledku != StavVysledku.Eliminovano
-                                && db.Vysledky.Any(v => v.RozjizdkaId == r.Id)
-                                && r.Zavod!.Publikovano
-                                && r.Zavod.Druh == DruhZastavky.Pohar);
+    private async Task<Dictionary<int, int>> VPoharuAsync(
+        IQueryable<Zavod> zavody, CancellationToken ct) =>
+        (await zavody
+            .Where(z => z.Publikovano && z.Stav == StavZavodu.Odjety && z.Druh == DruhZastavky.Pohar
+                        && z.SnimekUznani != null)
+            .Select(z => new { z.Id, z.SnimekUznani })
+            .ToListAsync(ct))
+        .ToDictionary(
+            z => z.Id,
+            z => Uznani.Nacti(z.SnimekUznani)!.Rozjizdky.Count(r => r.DoSerie && r.Vysledky.Count > 0));
 
     /// <summary>Kolik rozjížděk téhle regaty se počítá do poháru.</summary>
-    public Task<int> VPoharuAsync(int zavodId, CancellationToken ct) =>
-        VPoharu().CountAsync(r => r.ZavodId == zavodId, ct);
+    public async Task<int> VPoharuAsync(int zavodId, CancellationToken ct) =>
+        (await VPoharuAsync(db.Zavody.Where(z => z.Id == zavodId), ct)).GetValueOrDefault(zavodId);
 
     /// <summary>Totéž pro celý ročník jedním dotazem: regata → počet.</summary>
     private Task<Dictionary<int, int>> VPoharuRocnikuAsync(int serieId, CancellationToken ct) =>
-        VPoharu().Where(r => r.Zavod!.SerieId == serieId)
-            .GroupBy(r => r.ZavodId)
-            .Select(g => new { ZavodId = g.Key, Pocet = g.Count() })
-            .ToDictionaryAsync(x => x.ZavodId, x => x.Pocet, ct);
+        VPoharuAsync(db.Zavody.Where(z => z.SerieId == serieId), ct);
 
     /// <summary>Jedna zastávka jako záznam — pro řádek po zápisu.</summary>
     public async Task<Zaznam> ZaznamAsync(Zavod zastavka, CancellationToken ct) =>
@@ -332,6 +345,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
             PosunDoSerie = vstup.PosunDoSerie ?? 0,
             ProcesniDej = vstup.ProcesniDej ?? false,
             PoradatelZapisujeVysledky = vstup.PoradatelZapisujeVysledky ?? false,
+            PoradatelUznava = vstup.PoradatelUznava ?? false,
             UzaverkaPrihlasek = vstup.UzaverkaPrihlasek,
             Startovne = Prazdne(vstup.Startovne),
             MistoKonani = Prazdne(vstup.MistoKonani),
@@ -405,6 +419,20 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
 
         if (Procedura.ProcNejdeDelka(vstup.DelkaProceduryMin) is { } delka) return delka;
 
+        // <b>Uznaná regata nemění, co hýbe body</b> (ZAVER, bod 4): koeficient,
+        // posun, škrty, vyhodnocení. Termín, název ani vypsání body nemění
+        // a projdou. Zamyká se jako všechno, co sahá na sadu regaty.
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, zastavka.Id, ct);
+        await db.Entry(zastavka).ReloadAsync(ct);
+        var meniBody = (vstup.PocetSkrtu is { } sk && sk != zastavka.PocetSkrtu)
+                       || (vstup.KoeficientDoSerie is { } ko && ko != zastavka.KoeficientDoSerie)
+                       || (vstup.PosunDoSerie is { } po && po != zastavka.PosunDoSerie)
+                       || vstup.Vyhodnoceni != zastavka.Vyhodnoceni;
+        if (meniBody && Uznani.ProcNejdeUkon(UkonNadRegatou.ZmenaPravidel, zastavka.VysledkyUznanoV is not null)
+                is { } uznana)
+            return uznana;
+
         // <b>Přesun se musí dozvědět i ten, kdo zrovna nekouká do kalendáře</b>
         // (ZPJ 80, nález K5). Zpráva jde do téže transakce jako přesun sám —
         // buď se uloží nový termín i úkol dát o něm vědět, nebo nic; poslat
@@ -451,6 +479,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         zastavka.ProcesniDej = vstup.ProcesniDej ?? zastavka.ProcesniDej;
         zastavka.PoradatelZapisujeVysledky =
             vstup.PoradatelZapisujeVysledky ?? zastavka.PoradatelZapisujeVysledky;
+        zastavka.PoradatelUznava = vstup.PoradatelUznava ?? zastavka.PoradatelUznava;
         zastavka.UzaverkaPrihlasek = vstup.UzaverkaPrihlasek ?? zastavka.UzaverkaPrihlasek;
         zastavka.Startovne = Prazdne(vstup.Startovne) ?? zastavka.Startovne;
         zastavka.MistoKonani = Prazdne(vstup.MistoKonani) ?? zastavka.MistoKonani;
@@ -465,6 +494,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         await PoradateleSprava.PriradAsync(db, zastavka, vstup.Poradatel, ct);
 
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
         await PreradAsync(zastavka.SerieId, ct);
         return null;
     }
@@ -483,6 +513,16 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
     /// </summary>
     public async Task<string?> PrepniStavAsync(Zavod zastavka, StavZavodu na, CancellationToken ct)
     {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, zastavka.Id, ct);
+        await db.Entry(zastavka).ReloadAsync(ct);
+
+        // Uznaná regata stav nemění — ani zrušení, ani návrat mezi vypsané.
+        if (zastavka.Stav != na
+            && Uznani.ProcNejdeUkon(UkonNadRegatou.ZmenaStavuRegaty, zastavka.VysledkyUznanoV is not null)
+                is { } uznana)
+            return uznana;
+
         var ze = zastavka.Stav;
         var vPoharu = await VPoharuAsync(zastavka.Id, ct);
 
@@ -507,6 +547,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
 
         zastavka.Stav = na;
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -516,10 +557,18 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
     /// než se cokoliv vypíše, a odjetá se smí stáhnout, aniž by se
     /// odjetou přestala být.
     /// </summary>
-    public async Task PublikujAsync(Zavod zastavka, bool publikovano, CancellationToken ct)
+    public async Task<string?> PublikujAsync(Zavod zastavka, bool publikovano, CancellationToken ct)
     {
+        // Stažení uznané regaty by ji tiše vyndalo z pořadí poháru (ZAVER,
+        // bod 4, 9-rizika oddíl D). Zveřejnění projde.
+        if (!publikovano && zastavka.Publikovano
+            && Uznani.ProcNejdeUkon(UkonNadRegatou.StazeniRegaty, zastavka.VysledkyUznanoV is not null)
+                is { } uznana)
+            return uznana;
+
         zastavka.Publikovano = publikovano;
         await db.SaveChangesAsync(ct);
+        return null;
     }
 
     /// <summary>

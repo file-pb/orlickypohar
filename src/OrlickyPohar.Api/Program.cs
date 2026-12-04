@@ -71,6 +71,7 @@ try
     builder.Services.AddScoped<CilZTrasovaniSprava>();
     builder.Services.AddScoped<ZapisSprava>();
     builder.Services.AddScoped<KonecDneSprava>();
+    builder.Services.AddScoped<UznaniSprava>();
     builder.Services.AddScoped<VeleniSprava>();
     builder.Services.AddScoped<PomocniciSprava>();
     builder.Services.AddScoped<PrihlaskySprava>();

@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Velitel> Velitele => Set<Velitel>();
     public DbSet<Pomocnik> Pomocnici => Set<Pomocnik>();
     public DbSet<Rozjizdka> Rozjizdky => Set<Rozjizdka>();
+    public DbSet<ZaznamUznani> HistorieUznani => Set<ZaznamUznani>();
 
     /// <summary>
     /// Co komise vyhlásila za jízdy — změna úseku a chybějící značka
@@ -161,6 +162,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // zůstane jako text, jen bez medailonku.
         zavod.HasOne(x => x.PoradatelZaznam).WithMany().HasForeignKey(x => x.PoradatelId)
             .OnDelete(DeleteBehavior.SetNull);
+        // Snímek uznání (ZAVER, bod 4). Text v jsonb, ne vlastněná entita:
+        // migrace ho plní v SQL a tvar musí znát celý, včetně času, který
+        // u 24hodinovky přeteče den (interval by v JSON vyšel jako
+        // „1 day 02:00:00").
+        zavod.Property(x => x.SnimekUznani).HasColumnType("jsonb");
+        zavod.Property(x => x.LhutaRegatyDuvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
+
+        var zaznamUznani = b.Entity<ZaznamUznani>();
+        zaznamUznani.ToTable("HistorieUznani");
+        zaznamUznani.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
+            .OnDelete(DeleteBehavior.Cascade);
+        zaznamUznani.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.KdoId)
+            .OnDelete(DeleteBehavior.Restrict);
+        zaznamUznani.Property(x => x.Duvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
+        zaznamUznani.HasIndex(x => new { x.ZavodId, x.Kdy });
 
         var poradatel = b.Entity<Poradatel>();
         poradatel.Property(x => x.Slug).HasMaxLength(Medailonek.SlugNejvic).IsRequired();

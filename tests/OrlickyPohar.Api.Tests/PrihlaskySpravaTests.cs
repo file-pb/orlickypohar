@@ -374,6 +374,7 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
 
         Assert.Null((await k.Sprava.PrihlasAsync(k.ZavodId, new(PrihlaskaId: k.Bora, Potvrzeno: true), default)).Chyba);
 
+        await VysledkySpravaTests.NeuznanaAsync(k.Db, k.ZavodId);
         var rozjizdka = await k.Db.Rozjizdky.FirstAsync(r => r.ZavodId == k.ZavodId && r.Cislo == 1);
         Assert.Null((await zapis.UlozAsync(rozjizdka,
             [new(k.Anicka, PoradiVCili: 1), new(k.Bora, PoradiVCili: 2)], default, revize: rozjizdka.Revize)).Chyba);

@@ -257,6 +257,115 @@ public static class VysledkyEndpoints
                 "zůstat neveřejný a publikovaný se smí vrátit k revizi. " +
                 "Zveřejnění samotné regaty je jiná cesta a patří správci — " +
                 "u nezveřejněné regaty veřejnost neuvidí ani puštěné výsledky.");
+
+        // <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
+        // `docs/konzilium/uznani-vysledku/ZAVER.md`). Blok „Uznání" nad kartami
+        // rozjížděk: podmínky, lhůta, souhrn pro druhé klepnutí, historie.
+        g.MapGet("/{zavod}/uznani", UznaniAsync)
+            .Produces<UznaniRegatyDto>()
+            .WithSummary("Vypíše stav uznání regaty: podmínky, lhůtu, souhrn a historii")
+            .WithDescription(
+                "Kdo smí na výsledky ročníku. `podminky` jsou všechny najednou, splněné i nesplněné, "
+                + "každá případně s číslem rozjížďky. `otisk` se při uznání posílá zpátky beze změny.");
+
+        g.MapPost("/{zavod}/uznani", UznejAsync)
+            .Produces<UznaniRegatyDto>()
+            .WithSummary("Uzná výsledky regaty")
+            .WithDescription(
+                "Rozhodčí ročníku nebo správce; pořadatel regaty jen se zapnutým `poradatelUznava`. "
+                + "V jedné transakci zamkne rozjížďky (Schvaleno, i z revize), pustí je ven, uloží "
+                + "snímek pro pořadí poháru a historii a zařadí jeden push. `otisk` jsou revize "
+                + "ze souhrnu: když se kterákoliv rozjížďka mezitím změnila, vrací 409 s větou která. "
+                + "Nesplněné podmínky vrací 400 se seznamem `podminky`. `duvodZkraceni` zkrátí "
+                + "běžící protestní lhůtu na teď v témž požadavku.");
+
+        g.MapPost("/{zavod}/uznani/zpet", VezmiUznaniZpetAsync)
+            .Produces<UznaniRegatyDto>()
+            .WithSummary("Vezme uznání výsledků regaty zpět")
+            .WithDescription(
+                "Tatáž práva jako uznání, povinný `duvod`. Pořadí poháru dál počítá z naposled "
+                + "uznaného snímku; rozjížďky zůstávají zapsané a oprava jde přes vrácení k revizi.");
+    }
+
+    private static async Task<IResult> UznaniAsync(
+        string serie, string zavod, ClaimsPrincipal kdo, AppDbContext db,
+        Rozsahy rozsahy, UznaniSprava uznani, PomocniciSprava pomocnici, CancellationToken ct)
+    {
+        if (await RegataProUznaniAsync(serie, zavod, rozsahy, db, ct) is not { } rozsah)
+            return Results.NotFound();
+        if (await PohledAsync(kdo, rozsahy, pomocnici, rozsah.SerieId, ct) is null) return Results.Forbid();
+
+        return Results.Ok(await uznani.PrehledAsync(
+            rozsah.ZavodId!.Value, await SmiUznatAsync(kdo, rozsahy, db, rozsah, ct), ct));
+    }
+
+    private static async Task<IResult> UznejAsync(
+        string serie, string zavod, UznaniVstup vstup, ClaimsPrincipal kdo, AppDbContext db,
+        Rozsahy rozsahy, UznaniSprava uznani, Upozorneni.UpozorneniSprava upozorneni, CancellationToken ct)
+    {
+        if (await RegataProUznaniAsync(serie, zavod, rozsahy, db, ct) is not { } rozsah)
+            return Results.NotFound();
+        if (!await SmiUznatAsync(kdo, rozsahy, db, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
+
+        var vysledek = await uznani.UznejAsync(rozsah.ZavodId!.Value, ja, vstup, upozorneni, ct);
+
+        // Konflikt má vlastní kód, ne 400: souhrn, který rozhodčí viděl,
+        // neplatí a klient ho má načíst znovu — vydává se k tomu i nový.
+        if (vysledek.Konflikt)
+            return Results.Json(
+                new { error = vysledek.Chyba, uznani = await uznani.PrehledAsync(rozsah.ZavodId.Value, true, ct) },
+                statusCode: StatusCodes.Status409Conflict);
+
+        if (vysledek.Chyba is { } chyba)
+            return Results.BadRequest(new { error = chyba, podminky = vysledek.Podminky ?? [] });
+
+        return Results.Ok(await uznani.PrehledAsync(rozsah.ZavodId.Value, true, ct));
+    }
+
+    private static async Task<IResult> VezmiUznaniZpetAsync(
+        string serie, string zavod, VzetiUznaniVstup vstup, ClaimsPrincipal kdo, AppDbContext db,
+        Rozsahy rozsahy, UznaniSprava uznani, CancellationToken ct)
+    {
+        if (await RegataProUznaniAsync(serie, zavod, rozsahy, db, ct) is not { } rozsah)
+            return Results.NotFound();
+        if (!await SmiUznatAsync(kdo, rozsahy, db, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
+
+        if (await uznani.VezmiZpetAsync(rozsah.ZavodId!.Value, ja, vstup.Duvod, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
+
+        return Results.Ok(await uznani.PrehledAsync(rozsah.ZavodId.Value, true, ct));
+    }
+
+    /// <summary>Regata pro uznání: existuje a je to kolo poháru. Komunitní akce výsledky nemá.</summary>
+    private static async Task<Rozsahy.Rozsah?> RegataProUznaniAsync(
+        string serie, string zavod, Rozsahy rozsahy, AppDbContext db, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah) return null;
+        var druh = await db.Zavody.Where(z => z.Id == rozsah.ZavodId).Select(z => z.Druh).FirstAsync(ct);
+        return Kalendar.ProcNejdePoharove(druh) is null ? rozsah : null;
+    }
+
+    /// <summary>
+    /// <b>Kdo smí uznat a vzít zpět</b> — pravidlo v <see cref="Uznani.Smi"/>.
+    /// Přepínač regaty se čte jen tehdy, když o něj jde: rozhodčímu a správci
+    /// do databáze nechodíme.
+    /// </summary>
+    private static async Task<bool> SmiUznatAsync(
+        ClaimsPrincipal kdo, Rozsahy rozsahy, AppDbContext db, Rozsahy.Rozsah rozsah, CancellationToken ct)
+    {
+        var rozhodci = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
+        if (rozhodci) return true;
+
+        var poradatel = await rozsahy.SmiAsync(
+            kdo, new Pozadavek(Role.Organizator, rozsah.SerieId, rozsah.ZavodId), ct);
+        var pusti = poradatel && await db.Zavody
+            .Where(z => z.Id == rozsah.ZavodId)
+            .Select(z => z.PoradatelUznava)
+            .FirstOrDefaultAsync(ct);
+
+        return Uznani.Smi(rozhodci, poradatel, pusti);
     }
 
     private static async Task<IResult> ZastavkyAsync(
@@ -695,7 +804,8 @@ public static class VysledkyEndpoints
                       && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct));
         if (!smi) return Results.Forbid();
 
-        await sprava.DoSerieAsync(rozjizdka, vstup.DoSerie, ct);
+        if (await sprava.DoSerieAsync(rozjizdka, vstup.DoSerie, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
     }
 
@@ -717,7 +827,8 @@ public static class VysledkyEndpoints
                 kdo, new Pozadavek(Workflow.KdoSmiPublikovat, rozsah.SerieId), ct))
             return Results.Forbid();
 
-        await sprava.PublikujAsync(rozjizdka, vstup.Publikovano, ct, upozorneni);
+        if (await sprava.PublikujAsync(rozjizdka, vstup.Publikovano, ct, upozorneni) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
     }
 

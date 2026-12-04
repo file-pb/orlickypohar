@@ -18,8 +18,13 @@ namespace OrlickyPohar.Api.Features.Zavody;
 public class KonecDneSprava(
     AppDbContext db, TimeProvider cas, VysledkySprava vysledky, OkolnostiSprava okolnosti)
 {
+    /// <param name="rozhodci">
+    /// <b>Klepl ho rozhodčí?</b> Pak konec dne zamkne dojeté rozjížďky dne
+    /// (ZAVER, bod 2) — bez čekání na lhůtu a bez klepnutí navíc. Pořadatelův
+    /// konec dne nezamyká: přišel by o zápis, který vrátit neumí (3-ux).
+    /// </param>
     public async Task<(KonecDneDto? Konec, string? Chyba)> UkonciAsync(
-        int zavodId, Guid kdo, KonecDneVstup vstup, CancellationToken ct)
+        int zavodId, Guid kdo, KonecDneVstup vstup, CancellationToken ct, bool rozhodci = false)
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
         var zavod = await ZamkniAsync(zavodId, ct);
@@ -51,9 +56,13 @@ public class KonecDneSprava(
         // Jediné, co se smí stát, je povýšení dnešku na konec regaty.
         if (uzPlati && (zavod.KonecDneRegataKonci || !regataKonci))
         {
+            // Druhé klepnutí od rozhodčího po pořadatelově konci dne ale
+            // zamknout smí: zámek je jeho, ne konce dne.
+            var zamcenoZnovu = rozhodci ? await ZamkniDojeteAsync(zavodId, ct) : [];
+            if (zamcenoZnovu.Count > 0) await db.SaveChangesAsync(ct);
             await transakce.CommitAsync(ct);
             var (dojeta, _) = await DojeteAsync(zavodId, ct);
-            return (Dto(zavod, posledniRozprava, ted, [], [], [], okno?.Konec, dojeta), null);
+            return (Dto(zavod, posledniRozprava, ted, [], [], [], okno?.Konec, dojeta, zamcenoZnovu), null);
         }
 
         var rozjizdky = await db.Rozjizdky
@@ -114,6 +123,8 @@ public class KonecDneSprava(
             }
         }
 
+        var zamcene = rozhodci ? await ZamkniDojeteAsync(zavodId, ct) : [];
+
         if (!uzPlati)
         {
             zavod.KonecDneV = kdy;
@@ -154,7 +165,7 @@ public class KonecDneSprava(
         await transakce.CommitAsync(ct);
 
         return (Dto(zavod, posledniRozprava, ted, odlozene, [.. vyrazene.Select(r => r.Cislo)], zbylo,
-            okno?.Konec, maDojetou), null);
+            okno?.Konec, maDojetou, zamcene), null);
     }
 
     /// <summary>
@@ -253,8 +264,8 @@ public class KonecDneSprava(
     /// </summary>
     private async Task<Zavod> ZamkniAsync(int zavodId, CancellationToken ct)
     {
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM \"Zavody\" WHERE \"Id\" = {zavodId} FOR UPDATE", ct);
+        // Regata i rozjížďky, v pořadí, které drží všechny cesty (ZamekRegaty).
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
         var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId, ct);
         await db.Entry(zavod).ReloadAsync(ct);
         return zavod;
@@ -291,14 +302,43 @@ public class KonecDneSprava(
         return (dojete.Count > 0, dojete.Any(p => p));
     }
 
+    /// <summary>
+    /// <b>Zámek koncem dne</b> (ZAVER, bod 2): dojeté rozjížďky s otevřeným
+    /// návrhem přepne na <c>Schvaleno</c>, bez čekání na lhůtu. Vrácené
+    /// k revizi nechává — ty zamkne až uznání. Přes
+    /// <see cref="VysledkySprava.PrepniStavAsync"/>, ať nevznikne druhá cesta.
+    /// <para>
+    /// <b>Rozhodnuto při stavbě:</b> „dojeté rozjížďky dne" jsou všechny
+    /// dojeté s otevřeným návrhem, ne jen ty se startem dnes. Dojetá
+    /// rozjížďka z minulého dne, kterou nikdo nezamkl, je tatáž díra.
+    /// </para>
+    /// </summary>
+    private async Task<List<int>> ZamkniDojeteAsync(int zavodId, CancellationToken ct)
+    {
+        var dojete = await db.Rozjizdky
+            .Where(r => r.ZavodId == zavodId
+                        && r.Stav == StavRozjizdky.Dokoncena
+                        && r.StavVysledku == StavVysledku.Navrzeno)
+            .OrderBy(r => r.Cislo)
+            .ToListAsync(ct);
+
+        var zamcene = new List<int>();
+        foreach (var r in dojete)
+            if (await vysledky.PrepniStavAsync(
+                    r, StavVysledku.Schvaleno, null, spravce: false, ct, lhutaDrzi: false) is null)
+                zamcene.Add(r.Cislo);
+        return zamcene;
+    }
+
     private static KonecDneDto Dto(
         Zavod zavod, DateTimeOffset? posledniRozprava, DateTimeOffset ted,
         IReadOnlyList<int> odlozene, IReadOnlyList<int> vyrazene, IReadOnlyList<int> zbylo,
-        DateTimeOffset? oknoDo, bool maDojetou) =>
+        DateTimeOffset? oknoDo, bool maDojetou, IReadOnlyList<int>? zamcene = null) =>
         new(
             KonecDne.Verejne(zavod.KonecDneV, zavod.KonecDneDuvod, zavod.KonecDneRegataKonci, posledniRozprava, ted)!,
             odlozene, vyrazene, zbylo, oknoDo, zavod.Stav,
-            KonecDne.Veta(zavod.KonecDneRegataKonci, odlozene, vyrazene, zbylo, oknoDo, zavod.Stav, maDojetou));
+            KonecDne.Veta(zavod.KonecDneRegataKonci, odlozene, vyrazene, zbylo, oknoDo, zavod.Stav, maDojetou),
+            zamcene ?? []);
 
     private static string Poznamka(
         bool regataKonci, DuvodKonceDne? duvod, IReadOnlyList<int> odlozene, IReadOnlyList<int> vyrazene,

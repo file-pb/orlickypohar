@@ -145,7 +145,13 @@ public record ImportVysledek(
     ImportPocty Ucasti,
     ImportPocty Rozjizdky,
     ImportPocty Vysledky,
-    ImportPocty Clanky);
+    ImportPocty Clanky,
+    // Uznané regaty (slugy), kterým soubor změnil čísla nebo pravidla
+    // bodování. V režimu `bezpecny` je to kolize, v `oprava` se jim přepíše
+    // snímek a zapíše řádek do historie uznání. Aditivně, na konci.
+    IReadOnlyList<string>? PrepsaneUznane = null,
+    // Nové regaty, které import rovnou uznal (odjeté kolo poháru).
+    IReadOnlyList<string>? NoveUznane = null);
 
 public record ImportPocty(int Nove, int Aktualizovane, int Smazane = 0);
 

@@ -276,12 +276,19 @@ public class ZapisSprava(
 
         // Zámek řádku rozjížďky, ne jen porovnání čísla: dvě uložení ve
         // stejnou chvíli by si obě přečetla tutéž revizi, obě by prošla
-        // a druhé by přepsalo první, aniž by to kdo poznal.
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM \"Rozjizdky\" WHERE \"Id\" = {rozjizdka.Id} FOR UPDATE", ct);
+        // a druhé by přepsalo první, aniž by to kdo poznal. <b>Nejdřív
+        // regata, potom rozjížďky</b> (ZamekRegaty) — uznání zamyká v témž
+        // pořadí a obráceně by se ty dvě cesty zablokovaly.
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
         await db.Entry(rozjizdka).ReloadAsync(ct);
 
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        await db.Entry(zavod).ReloadAsync(ct);
+
+        // Uznaná regata je zmrazená (ZAVER, bod 4). Cílovka na 400 přestane
+        // posílat, takže pozdní telefon nepřepíše uznanou sadu.
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.ZapisSady, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return new VysledekUlozeni(uznana);
 
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno)
             return new VysledekUlozeni(zamceno);
@@ -383,6 +390,7 @@ public class ZapisSprava(
 
         // Nová podoba sady. Klient, který vyšel ze staré, už neprojde.
         rozjizdka.Revize++;
+        Uznani.Vyves(rozjizdka, cas.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
         await transakce.CommitAsync(ct);
@@ -635,7 +643,14 @@ public class ZapisSprava(
         /// </summary>
         Guid? kdo = null, Guid? velitel = null)
     {
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        await db.Entry(zavod).ReloadAsync(ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         // <b>Velitelský čas</b> (nález R19, rozhodnuto 28. 10. 2026): start,
@@ -703,6 +718,7 @@ public class ZapisSprava(
         foreach (var v in vysledky) v.NamerenyCas = Zapis.NamerenyCas(rozjizdka.StartV, v.DojezdV!.Value);
 
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -732,6 +748,8 @@ public class ZapisSprava(
         Rozjizdka rozjizdka, DruhProcedury druh, DateTimeOffset? zapsanoV, CancellationToken ct)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         if (Procedura.ProcNejde(druh, rozjizdka.Stav, rozjizdka.StartV, rozjizdka.OpakovacOd)
@@ -867,6 +885,8 @@ public class ZapisSprava(
         Rozjizdka rozjizdka, DateTimeOffset? kdy, CancellationToken ct)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         if (kdy is { } konec)
@@ -897,6 +917,7 @@ public class ZapisSprava(
             Zapis.Odstartovala(rozjizdka.StartV, cas.GetUtcNow()),
             ucasti.Select(u => (u.Stav, sVysledkem.Contains(u.Id))),
             rozjizdka.KonecV is not null);
+        Uznani.Vyves(rozjizdka, cas.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
         return null;
@@ -914,12 +935,16 @@ public class ZapisSprava(
     public async Task<(Rozjizdka? Rozjizdka, string? Chyba)> PridejRozjizdkuAsync(
         int zavodId, CancellationToken ct, bool doSerie = true)
     {
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
         var zavod = await db.Zavody
             .Where(z => z.Id == zavodId)
-            .Select(z => new { z.Stav, z.Druh })
+            .Select(z => new { z.Stav, z.Druh, Uznana = z.VysledkyUznanoV != null })
             .FirstAsync(ct);
 
-        if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Zapis.ProcNejdeNaZavod(zavod.Stav)) is { } chyba)
+        if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Zapis.ProcNejdeNaZavod(zavod.Stav)
+             ?? Uznani.ProcNejdeUkon(UkonNadRegatou.OhlaseniRozjizdky, zavod.Uznana)) is { } chyba)
             return (null, chyba);
 
         var cislo = (await db.Rozjizdky.Where(r => r.ZavodId == zavodId).MaxAsync(r => (int?)r.Cislo, ct) ?? 0) + 1;
@@ -937,6 +962,7 @@ public class ZapisSprava(
 
         db.Rozjizdky.Add(rozjizdka);
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return (rozjizdka, null);
     }
 }
