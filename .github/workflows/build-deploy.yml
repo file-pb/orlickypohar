@@ -722,7 +722,7 @@ jobs:
           IDENTITA_CLIENT_ID: dotyk-webu
           WEB_URL: http://localhost:3000
         run: |
-          DEN_REGATY=1 python3 tools/fake-api.py > /tmp/mock.log 2>&1 &
+          OP_LOG=1 DEN_REGATY=1 python3 tools/fake-api.py > /tmp/mock.log 2>&1 &
           (cd web && npx next start -p 3000 > /tmp/web.log 2>&1 &)
           for _ in $(seq 1 60); do
             curl -fs -o /dev/null http://localhost:8080/serie && \
@@ -730,7 +730,7 @@ jobs:
             sleep 1
           done
           echo "::error::Mock nebo web nenaběhl."
-          tail -20 /tmp/mock.log /tmp/web.log
+          tail -n 20 /tmp/mock.log /tmp/web.log
           exit 1
 
       - name: Kontrola klepacích míst webu
@@ -738,7 +738,7 @@ jobs:
 
       - name: Logy mocku a webu
         if: failure()
-        run: tail -50 /tmp/mock.log /tmp/web.log
+        run: tail -n 80 /tmp/mock.log /tmp/web.log
 
   # Nasazení. Vlastní úloha, ne poslední krok buildu, a to ze tří důvodů:
   #
