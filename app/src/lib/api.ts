@@ -520,6 +520,14 @@ export type PipnutiVstup = S['PipnutiVstup'];
 
 export type BojeSpravy = S['BojeDto'];
 
+/**
+ * <b>Bóje regaty i s fotkami</b> — pro detail značky, který ukazuje, jak
+ * bóje na vodě vypadá (Filip, video 4. 12. 2026). Prvky trati nesou jen
+ * počet fotek, adresy má teprve tenhle výpis.
+ */
+export const nactiBojeSpravy = (serie: string, zavod: string) =>
+  nactiZaSebe<BojeSpravy[]>(`/sprava/serie/${serie}/zastavky/${zavod}/boje`);
+
 export const pipni = (serie: string, zavod: string, vstup: PipnutiVstup) =>
   posliZaSebe<BojeSpravy>(`/sprava/serie/${serie}/zastavky/${zavod}/boje`, vstup);
 

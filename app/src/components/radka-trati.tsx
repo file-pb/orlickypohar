@@ -52,6 +52,7 @@ export function RadkaTrati({
   znaceni,
   stav,
   onPress,
+  posun,
 }: {
   jmeno: string;
   /**
@@ -66,6 +67,14 @@ export function RadkaTrati({
   /** Jedno slovo, nebo `null`. `odesláno` je mlčení. */
   stav: StavRadky;
   onPress: () => void;
+  /**
+   * <b>Režim přerovnání</b> (Filip, video 4. 12. 2026): šipky jsou
+   * v seznamu, kde je pořadí vidět, ne v detailu nad mazáním. V tom
+   * režimu řádka detail neotevírá — jedno klepnutí, jeden význam.
+   * Chybějící šipka chybí, nezešedivuje (první nahoru nemůže).
+   * `null` znamená, že tahle značka se přerovnat nedá (opakovaný průjezd).
+   */
+  posun?: { vys?: () => void; niz?: () => void } | null;
 }) {
   const t = useTheme();
   const s = styly(t);
@@ -73,6 +82,7 @@ export function RadkaTrati({
   return (
     <Pressable
       onPress={onPress}
+      disabled={posun !== undefined}
       accessibilityRole="button"
       accessibilityLabel={`${jmeno}${predpis ? `, ${predpis}` : ''}${stav ? `, ${stav}` : ''}`}
       style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>
@@ -104,7 +114,40 @@ export function RadkaTrati({
 
         {/* Prázdno je tu správná odpověď: řádka, u které je všechno
             v pořádku, neříká nic. */}
-        {stav ? <Text style={s.stav}>{stav}</Text> : null}
+        {posun !== undefined ? (
+          <View style={s.sipky}>
+            {posun === null ? (
+              <Text style={s.stav}>jede se víckrát</Text>
+            ) : (
+              <>
+                {posun.vys ? (
+                  <Pressable
+                    onPress={posun.vys}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${jmeno} výš`}
+                    style={({ pressed }) => [s.sipka, { opacity: pressed ? 0.6 : 1 }]}>
+                    <Text style={s.sipkaText}>↑</Text>
+                  </Pressable>
+                ) : (
+                  <View style={s.sipkaMisto} />
+                )}
+                {posun.niz ? (
+                  <Pressable
+                    onPress={posun.niz}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${jmeno} níž`}
+                    style={({ pressed }) => [s.sipka, { opacity: pressed ? 0.6 : 1 }]}>
+                    <Text style={s.sipkaText}>↓</Text>
+                  </Pressable>
+                ) : (
+                  <View style={s.sipkaMisto} />
+                )}
+              </>
+            )}
+          </View>
+        ) : stav ? (
+          <Text style={s.stav}>{stav}</Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -169,4 +212,16 @@ const styly = (t: Barvy) =>
     jmeno: { fontSize: 16, fontWeight: '600', color: t.text },
     predpis: { fontSize: 13, fontWeight: '400', color: t.tlumeny },
     stav: { fontSize: 13, fontWeight: '600', color: t.tlumeny, textAlign: 'right' },
+    sipky: { flexDirection: 'row', gap: 8 },
+    sipka: {
+      width: 48,
+      height: 48,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: t.linka,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sipkaMisto: { width: 48, height: 48 },
+    sipkaText: { fontSize: 22, fontWeight: '700', color: t.voda },
   });

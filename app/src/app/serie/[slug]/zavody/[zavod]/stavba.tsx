@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -13,6 +13,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DetailZnacky } from '@/components/detail-znacky';
+import { MapkaTrati } from '@/components/mapka-trati';
+import { NahledPrvku } from '@/components/nahled-prvku';
 import { MapkaVyber } from '@/components/mapka-vyber';
 import { OsaTrati, RadkaTrati } from '@/components/radka-trati';
 import { Chyba, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
@@ -30,7 +32,9 @@ import { pismoNaVyplni } from '@/lib/kontrast';
 import { vychoziStred, type Bod } from '@/lib/mapa';
 import { mojeOpravneni } from '@/lib/opravneni';
 import { lzePotvrdit, vyprselo } from '@/lib/stavba/potvrzeni';
-import { posliUkony } from '@/lib/stavba/ukony';
+import { naMapuZeSpravy } from '@/lib/mapka-trati';
+import { moznostiPosunu, prerovnani } from '@/lib/stavba/poradi';
+import { posliUkony, zaradPoradi } from '@/lib/stavba/ukony';
 import { cekajici as cekajiciUkony } from '@/lib/outbox';
 import { jePouzePomocnik } from '@/lib/role';
 import {
@@ -199,6 +203,7 @@ export default function StavbaTrati() {
   );
 
   const [prvky, setPrvky] = useState<PrvekSpravy[] | null>(null);
+  const naMape = useMemo(() => naMapuZeSpravy(prvky ?? []), [prvky]);
   const vybrana = otevrena
     ? (znackyZTrati(prvky ?? []).find((z) => z.boje.id === otevrena.boje.id) ?? otevrena)
     : null;
@@ -236,6 +241,36 @@ export default function StavbaTrati() {
   const nactiPrvky = useCallback(async () => {
     setPrvky(await nactiPrvkySpravy(slug, zavod));
   }, [slug, zavod]);
+
+  // <b>Přerovnání v seznamu</b> (Filip, video 4. 12. 2026). Režim, ne
+  // šipky na každé řádce natrvalo: v běžném stavu klepnutí na řádku
+  // otevírá detail a šipky by z každé řádky udělaly tři terče.
+  const [prerovnava, setPrerovnava] = useState(false);
+  const [chybaPoradi, setChybaPoradi] = useState<string | null>(null);
+  const [posouva, setPosouva] = useState(false);
+  const posunPrvek = useCallback(
+    async (prvek: number, nahoru: boolean) => {
+      if (posouva || !prvky) return;
+      setPosouva(true);
+      setChybaPoradi(null);
+      try {
+        for (const u of prerovnani(prvky, prvek, nahoru)) {
+          zaradPoradi({ serie: slug, zavod }, u.prvek, u.vstup);
+        }
+        const v = await posliUkony();
+        const odmitnuty = v.stoji.find((x) => x.odmitnuto);
+        if (odmitnuty) setChybaPoradi(odmitnuty.proc);
+        else if (v.stoji.length > 0) setChybaPoradi('Bez signálu — pořadí se pošle, až bude.');
+        await nactiPrvky();
+      } catch (e) {
+        setChybaPoradi(e instanceof Error ? e.message : 'Přerovnat se nepovedlo.');
+      } finally {
+        setCekaUkonu(cekajiciUkony().length);
+        setPosouva(false);
+      }
+    },
+    [posouva, prvky, slug, zavod, nactiPrvky],
+  );
 
   const obnovFrontu = useCallback(() => {
     setFronta(cekajici(slug, zavod));
@@ -587,7 +622,11 @@ export default function StavbaTrati() {
                     s.dlazdice,
                     { backgroundColor: t.papir, borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
                   ]}>
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{d.jmeno}</Text>
+                  {/* Ikonka: kudy kolem značek loď jede (Filip, 4. 12. 2026). */}
+                  <NahledPrvku typ={d.typ} stopa={d.volba.stopa} />
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600', marginTop: 6 }}>
+                    {d.jmeno}
+                  </Text>
                   <Text style={{ color: t.tlumeny, fontSize: 12, marginTop: 2 }}>{d.detail}</Text>
                 </Pressable>
               ))}
@@ -692,6 +731,35 @@ export default function StavbaTrati() {
         <Prazdno text="Na trati zatím nic nestojí. Začni prvním prvkem." />
       ) : (
         <>
+          {/* <b>Mapka s dráhou</b> (Filip, video 4. 12. 2026: *„kde už mi to
+              kreslí tu dráhu, tak jako to máme třeba u toho webu"*). Jen
+              z toho, co došlo na server — rozdělaný prvek je výš v průvodci. */}
+          {naMape.length > 0 ? (
+            <View style={{ marginBottom: 12 }}>
+              <MapkaTrati prvky={naMape} />
+            </View>
+          ) : null}
+          {!zamcena &&
+          !jePouzePomocnik(ja ?? null, slug, zavod) &&
+          (prvky?.length ?? 0) > 1 ? (
+            <Pressable
+              onPress={() => {
+                setPrerovnava((x) => !x);
+                setChybaPoradi(null);
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.prerovnat,
+                { borderColor: prerovnava ? t.voda : t.linka, opacity: pressed ? 0.6 : 1 },
+              ]}>
+              <Text style={{ color: t.voda, fontSize: 16, fontWeight: '700' }}>
+                {prerovnava ? 'Hotovo, pořadí sedí' : '↑↓ Změnit pořadí'}
+              </Text>
+            </Pressable>
+          ) : null}
+          {chybaPoradi ? (
+            <Text style={{ color: t.stavZruseny, marginBottom: 8 }}>{chybaPoradi}</Text>
+          ) : null}
           {/* <b>Osa ukazuje značky, ne průjezdy</b> (rozhodnutí 3): táž
               bóje je ve vodě jedna, i když se po ní jede dvakrát. */}
           <OsaTrati>
@@ -711,6 +779,22 @@ export default function StavbaTrati() {
                   bezFotky: z.boje.fotek === 0,
                 })}
                 onPress={() => setVybrana(z)}
+                posun={
+                  prerovnava && !zamcena
+                    ? (() => {
+                        const m = moznostiPosunu(
+                          z.prvky,
+                          prvky ?? [],
+                          jePouzePomocnik(ja ?? null, slug, zavod),
+                        );
+                        if (!m) return null;
+                        return {
+                          vys: m.vys ? () => void posunPrvek(m.prvek, true) : undefined,
+                          niz: m.niz ? () => void posunPrvek(m.prvek, false) : undefined,
+                        };
+                      })()
+                    : undefined
+                }
               />
             ))}
           </OsaTrati>
@@ -974,6 +1058,15 @@ const styly = (t: Barvy) =>
       alignItems: "center",
       paddingVertical: 12,
       paddingHorizontal: 14,
+    },
+    prerovnat: {
+      minHeight: 48,
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderRadius: 10,
+      marginBottom: 10,
     },
     radek: {
       borderWidth: 1,

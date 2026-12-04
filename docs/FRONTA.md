@@ -24,8 +24,21 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-**Skupina A je prázdná.** Všechny čtyři položky z Filipových odpovědí jsou
-postavené a nasazené (22. 11.):
+**Stavitel trati podle Filipova videu (4. 12. 2026).** Filip prošel
+stavbu na telefonu a řekl, co chce; tyhle položky jsou rozhodnuté, ne
+návrhy. Chyba „barva ani tvar nejdou změnit" je opravená (`7a97007a`).
+
+| Co | Co přesně |
+| --- | --- |
+| **Mapka a fotka v detailu bóje** | kde bóje stojí, na mapovém podkladu; fotka, pokud vznikla při pípnutí nebo na vodě. Souřadnice zůstávají, ale menší — poslouží ke sdílení, ke stavbě ne |
+| **Mapka ve stavbě trati** | nakreslená dráha jako na webu (`web/app/mapka-trati.tsx`) |
+| **Výš/níž do seznamu trati** | v detailu jsou na špatném místě a leží hned nad *Smazat prvek z trati* — Filip se jednou proklepl až k potvrzení smazání. Pořadí je vidět v seznamu, tak tam patří |
+| **Strana startu** | u *start u plavidla* a *start u bóje* není poznat, který konec čáry to je: popisek *pravobok startu* / *levobok startu* |
+| **Ikonky na dlaždicích průvodce** | dlaždice jsou jen text; ikonky je oživí. Zkontrolovat, jestli je mezi tvary obyčejný válec |
+| **Větší Zpět** | návrat z detailu na trať je moc malý terč |
+
+Předchozí čtyři položky z Filipových odpovědí jsou postavené a nasazené
+(22. 11.):
 
 | Co | Jak to dopadlo |
 | --- | --- |

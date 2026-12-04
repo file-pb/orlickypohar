@@ -26,8 +26,6 @@ export type AkceDetailu =
   | 'vybrat-z-galerie'
   | 'sebrat'
   | 'barva-a-tvar'
-  | 'vys'
-  | 'niz'
   | 'smazat';
 
 export type StavDetailu = {
@@ -66,14 +64,10 @@ export function akceDetailu(s: StavDetailu): AkceDetailu[] {
   // Barva a tvar se mění jednou za ráno, z jedné krabice bójí.
   akce.push('barva-a-tvar');
 
-  // Pořadí je rozhodnutí rozhodčího, takže oprava o jedno místo patří
-  // nízko — ne jako režim, jen jako oprava sledu.
-  //
-  // <b>U značky s opakováním ne</b>, a ze stejného důvodu jako mazání:
-  // řádka je jedna na značku, ale přerovnat se dá jen prvek, takže by
-  // se obrazovka musela zeptat „který průjezd". Tenhle dotaz zakázalo
-  // rozhodnutí 6 prvního běhu doslova.
-  if (!s.jePomocnik && !s.opakuje) akce.push('vys', 'niz');
+  // <b>Výš a níž tu nejsou</b> (Filip, video 4. 12. 2026). Pořadí je vidět
+  // v seznamu trati, takže se tam i mění (`lib/stavba/poradi.ts`) — a tady
+  // šipky ležely hned nad mazáním, kam se Filip jednou proklepl až
+  // k potvrzení.
 
   // <b>Mazání u značky s opakováním se nenabízí vůbec</b> (podmínka,
   // na které se shodli všichni tři). Dotaz „který průjezd" na

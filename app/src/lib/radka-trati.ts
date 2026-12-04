@@ -87,6 +87,8 @@ export type PrvekProRadku = {
   poradi: number;
   typ: string;
   strana?: string | null;
+  /** Jen u startu a cíle: světová strana, kterou se čarou projíždí. */
+  smer?: S['SvetovaStrana'];
   a: KonecProRadku;
   b?: KonecProRadku | null;
 };
@@ -250,4 +252,62 @@ export function predpisRadky(predpisy: string[], porad = false): string | null {
     .map((x, i) => `${RADY[i + 1] ?? 'pak'} ${x.slice(spolecnych).join(' ')}`);
 
   return [ruzne[0], ...dalsi].join(', ');
+}
+
+/** Jednotkový vektor světové strany: (k východu, k severu). */
+const SMERY: Record<NonNullable<S['SvetovaStrana']>, readonly [number, number]> = {
+  S: [0, 1],
+  SV: [Math.SQRT1_2, Math.SQRT1_2],
+  V: [1, 0],
+  JV: [Math.SQRT1_2, -Math.SQRT1_2],
+  J: [0, -1],
+  JZ: [-Math.SQRT1_2, -Math.SQRT1_2],
+  Z: [-1, 0],
+  SZ: [-Math.SQRT1_2, Math.SQRT1_2],
+};
+
+/**
+ * Na kterém boku lodi leží tenhle konec startu nebo cíle, když loď čarou
+ * projíždí ve směru prvku.
+ *
+ * <b>Proč počítané, a ne jméno</b> (Filip, video 4. 12. 2026: *„taky
+ * nevidím, jestli je to pravá nebo jaká strana toho startu"*). Jména konců
+ * zůstávají podle toho, co na nich stojí (*start u plavidla*): nález J4
+ * druhého konzilia — bok má loď, ne čára, a jméno odchází ve veřejných
+ * datech. Bok ze směru průjezdu je ale pravda o lodi, ne o čáře, takže
+ * popisek v detailu nic z toho neporušuje.
+ *
+ * `null`, když se to poznat nedá: chybí směr nebo druhý konec, nebo konec
+ * leží přesně na ose průjezdu.
+ */
+export function bokKonceLinie(
+  p: PrvekProRadku,
+  bojeId: number,
+): 'pravobok' | 'levobok' | null {
+  if (p.typ !== 'Start' && p.typ !== 'Cil') return null;
+  if (!p.b || !p.smer) return null;
+  const ja = p.a.id === bojeId ? p.a : p.b.id === bojeId ? p.b : null;
+  if (!ja) return null;
+
+  const sirka = (p.a.sirka + p.b.sirka) / 2;
+  const delka = (p.a.delka + p.b.delka) / 2;
+  // Délka se zkracuje kosinem šířky, jinak by se úhly na Orlíku křivily.
+  const k = Math.cos((sirka * Math.PI) / 180);
+  const vx = (ja.delka - delka) * k;
+  const vy = ja.sirka - sirka;
+
+  const [dx, dy] = SMERY[p.smer];
+  // Pravá ruka lodi s kurzem (dx, dy) je ten vektor otočený o 90° po směru.
+  const soucin = vx * dy + vy * -dx;
+  if (Math.abs(soucin) < 1e-12) return null;
+  return soucin > 0 ? 'pravobok' : 'levobok';
+}
+
+/** Popisek do detailu: „pravobok startu", nebo nic. */
+export function popisekBoku(z: ZnackaNaOse): string | null {
+  for (const p of z.prvky) {
+    const bok = bokKonceLinie(p, z.boje.id);
+    if (bok) return `${bok} ${p.typ === 'Start' ? 'startu' : 'cíle'}`;
+  }
+  return null;
 }

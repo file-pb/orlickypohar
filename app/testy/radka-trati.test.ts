@@ -8,7 +8,9 @@
 import assert from 'node:assert/strict';
 
 import {
+  bokKonceLinie,
   dvoukonec,
+  popisekBoku,
   predpisPrvku,
   predpisRadky,
   stavRadky,
@@ -190,6 +192,36 @@ zkus('ořezává se po celých slovech, ne uprostřed', () => {
     predpisRadky(['minout po levoboku', 'projet bránou']),
     'minout po levoboku, podruhé projet bránou',
   );
+});
+
+// Start na Orlíku, čára východ–západ, plavidlo na východě, bóje na západě.
+const konec = (id: number, sirka: number, delka: number): KonecProRadku =>
+  ({ id, nazev: `k${id}`, sirka, delka, zdroj: 'Telefon', fotek: 0 });
+const plavidlo = konec(1, 49.52, 14.172);
+const bojeStartu = konec(2, 49.52, 14.168);
+
+zkus('start na sever: plavidlo na východě je pravobok, bóje levobok', () => {
+  const p = { id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu, smer: 'S' as const };
+  assert.equal(bokKonceLinie(p, 1), 'pravobok');
+  assert.equal(bokKonceLinie(p, 2), 'levobok');
+});
+
+zkus('obrácený směr průjezdu obrátí i boky', () => {
+  const p = { id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu, smer: 'J' as const };
+  assert.equal(bokKonceLinie(p, 1), 'levobok');
+});
+
+zkus('bez směru, bez druhého konce nebo u bóje trati bok neříká nic', () => {
+  assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu }, 1), null);
+  assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'Start', a: plavidlo, smer: 'S' }, 1), null);
+  assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'OtocnaBoje', a: plavidlo, smer: 'S' }, 1), null);
+});
+
+zkus('popisek do detailu říká bok i čáru', () => {
+  const [z] = znackyZTrati([
+    { id: 1, poradi: 1, typ: 'Cil', a: plavidlo, b: bojeStartu, smer: 'S' as const },
+  ]);
+  assert.equal(popisekBoku(z), 'pravobok cíle');
 });
 
 console.log(`\n  ${prosly} v pořádku`);

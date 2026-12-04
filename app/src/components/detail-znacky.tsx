@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Image,
   AccessibilityInfo,
   Modal,
   Pressable,
@@ -12,10 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Barvy } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { type PrvekSpravy } from '@/lib/api';
+import { nactiBojeSpravy, type PrvekSpravy } from '@/lib/api';
+import { naMapuZeSpravy } from '@/lib/mapka-trati';
+import { MapkaTrati } from '@/components/mapka-trati';
 import {
   posliUkony,
-  zaradPoradi,
   zaradPresun,
   zaradSebrani,
   zaradSmazani,
@@ -23,6 +25,7 @@ import {
 } from '@/lib/stavba/ukony';
 import { akceDetailu } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
+import { popisekBoku } from '@/lib/radka-trati';
 import type { ZnackaNaOse } from '@/lib/radka-trati';
 import { MapkaVyber } from '@/components/mapka-vyber';
 import { BARVY, NAZVY_BAREV, NAZVY_TVARU, SiluetaZnacky } from '@/components/znak-boje';
@@ -99,6 +102,29 @@ export function DetailZnacky({
   // Modal si bezpečnou zónu nebere sám — bez tohohle leží odkaz zpátky
   // pod hodinami ve stavovém řádku (viděno v simulátoru 21. 11. 2026).
   const okraje = useSafeAreaInsets();
+
+  // <b>Kde bóje stojí a jak vypadá</b> (Filip, video 4. 12. 2026: *„číslo
+  // mi jako člověku nic moc neřekne… kdybych to tady viděl v náhledu
+  // v mapě, případně fotky"*). Mapka je z prvků, které detail už má;
+  // fotky má teprve výpis bójí, takže se načtou zvlášť a bez signálu
+  // prostě chybí.
+  const naMape = useMemo(() => naMapuZeSpravy(prvky), [prvky]);
+  const [fotky, setFotky] = useState<{ nahled: string; velky: string; popis?: string | null }[]>([]);
+  useEffect(() => {
+    if (znacka.boje.fotek === 0) {
+      setFotky([]);
+      return;
+    }
+    let plati = true;
+    nactiBojeSpravy(serie, zavod)
+      .then((boje) => {
+        if (plati) setFotky(boje?.find((b) => b.id === znacka.boje.id)?.fotky ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      plati = false;
+    };
+  }, [serie, zavod, znacka.boje.id, znacka.boje.fotek]);
 
   const [pracuje, setPracuje] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
@@ -239,33 +265,6 @@ export function DetailZnacky({
     });
   };
 
-  const prerovnej = (nahoru: boolean) =>
-    udelej(() => {
-      if (!prvek?.id) throw new Error('Tenhle prvek ještě nedošel na server.');
-      const serazene = [...prvky].sort((x, y) => x.poradi - y.poradi);
-      const kde = serazene.findIndex((p) => p.id === prvek.id);
-      const kam = nahoru ? kde - 1 : kde + 1;
-      if (kde < 0 || kam < 0 || kam >= serazene.length) return;
-
-      [serazene[kde], serazene[kam]] = [serazene[kam], serazene[kde]];
-      // Posílá se celý tvar prvku, protože server sadu přepisuje celou;
-      // mění se jen ty dva, kterým pořadí nesedí. Oba jdou do fronty
-      // jako dva úkony téhož druhu, takže dojdou v pořadí.
-      for (const [i, p] of serazene.entries()) {
-        if (p.poradi === i + 1) continue;
-        zaradPoradi({ serie, zavod }, p.id, {
-          typ: p.typ,
-          poradi: i + 1,
-          bojeAId: p.a.id,
-          bojeBId: p.b?.id ?? null,
-          strana: p.strana ?? null,
-          poznamka: p.poznamka ?? null,
-          smer: p.smer ?? null,
-          druhStartu: p.druhStartu ?? null,
-        });
-      }
-    });
-
   return (
     <Modal
       visible
@@ -279,18 +278,30 @@ export function DetailZnacky({
           importantForAccessibility={zMapy ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={zMapy}
           contentContainerStyle={[s.obsah, { paddingTop: okraje.top + 10 }]}>
+          {/* <b>Velký terč</b> (Filip, video 4. 12. 2026: *„škoda, že to je
+              takovýhle malinký tlačítko ten návrat"*). Na šířku i na výšku
+              víc než 44, s orámováním, ať je vidět, kam klepnout. */}
           <Pressable
             onPress={onZavri}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Zpátky na trať"
-            style={({ pressed }) => [s.zpet, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[s.zpetText, { color: t.voda }]}>‹ Trať</Text>
+            style={({ pressed }) => [
+              s.zpet,
+              { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+            ]}>
+            <Text style={[s.zpetText, { color: t.voda }]}>‹ Zpět na trať</Text>
           </Pressable>
 
           {/* <b>Bez `2×` u jména</b> (Filip, 26. 11. 2026). Kolikrát se
               po té značce jede, je vidět ze seznamu průjezdů hned pod
               tím — a ten to navíc říká i s tím, čím se který liší. */}
           <Text style={[s.jmeno, { color: t.text }]}>{znacka.boje.nazev}</Text>
+          {/* Který konec čáry to je, z pohledu lodi, která jí projíždí
+              (Filip, video 4. 12. 2026). Jméno konce se nemění — J4. */}
+          {popisekBoku(znacka) ? (
+            <Text style={[s.bok, { color: t.voda }]}>{popisekBoku(znacka)}</Text>
+          ) : null}
 
           {/* Průjezdy po jednom a celé: tahle řádka se porovnává
               s textem plachetní směrnice. */}
@@ -301,7 +312,26 @@ export function DetailZnacky({
             </Text>
           ))}
 
-          <Text style={[s.fakt, { color: t.text }]}>
+          <View style={s.mapka}>
+            <MapkaTrati prvky={naMape} soustredit={znacka.boje.id} nejniz={210} />
+          </View>
+
+          {fotky.length > 0 ? (
+            <ScrollView horizontal style={s.fotky} contentContainerStyle={{ gap: 8 }}>
+              {fotky.map((f) => (
+                <Image
+                  key={f.nahled}
+                  source={{ uri: f.nahled }}
+                  accessibilityLabel={f.popis ?? `Fotka bóje ${znacka.boje.nazev}`}
+                  style={[s.fotka, { borderColor: t.linka }]}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+
+          {/* Souřadnice zůstávají, ale malé: ke stavbě je mapka, čísla
+              poslouží, až se bude poloha někomu posílat. */}
+          <Text style={[s.radek, { color: t.tlumeny }]} selectable>
             {znacka.boje.sirka.toFixed(5)}, {znacka.boje.delka.toFixed(5)}
           </Text>
           <Text style={[s.radek, { color: t.tlumeny }]}>
@@ -466,29 +496,6 @@ export function DetailZnacky({
             )
           ) : null}
 
-          {akce.includes('vys') && prvek ? (
-            <View style={s.poradi}>
-              <Pressable
-                disabled={pracuje}
-                onPress={() => prerovnej(true)}
-                style={({ pressed }) => [
-                  s.sipka,
-                  { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                ]}>
-                <Text style={[s.obrysovyText, { color: t.text }]}>↑ výš</Text>
-              </Pressable>
-              <Pressable
-                disabled={pracuje}
-                onPress={() => prerovnej(false)}
-                style={({ pressed }) => [
-                  s.sipka,
-                  { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                ]}>
-                <Text style={[s.obrysovyText, { color: t.text }]}>↓ níž</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
           {/* <b>Nejnevratnější věc na obrazovce, tedy dole a nejslabším
               tvarem.</b> Dvě fáze, a věta musí říct, že měření zůstává:
               bez toho si člověk myslí, že maže polohu, a sáhne místo toho
@@ -646,9 +653,22 @@ const styly = (t: Barvy) =>
   StyleSheet.create({
     obal: { flex: 1 },
     obsah: { padding: 22, paddingBottom: 30 },
-    zpet: { minHeight: 44, justifyContent: 'center' },
-    zpetText: { fontSize: 16, fontWeight: '600' },
+    zpet: {
+      minHeight: 52,
+      minWidth: 150,
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderRadius: 10,
+      marginBottom: 8,
+    },
+    zpetText: { fontSize: 18, fontWeight: '700' },
     jmeno: { fontSize: 20, fontWeight: '700', marginTop: 4 },
+    bok: { fontSize: 16, fontWeight: '600', marginTop: 2 },
+    mapka: { marginTop: 12 },
+    fotky: { marginTop: 10 },
+    fotka: { width: 160, height: 120, borderRadius: 8, borderWidth: 1 },
     radek: { fontSize: 13, marginTop: 6 },
     fakt: { fontSize: 16, fontWeight: '600', marginTop: 12 },
     chyba: { fontSize: 13, marginTop: 14 },

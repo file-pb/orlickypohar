@@ -57,20 +57,19 @@ zkus('pomocník smí přesunout, ale ne sebrat', () => {
   assert.ok(!a.includes('sebrat'));
 });
 
-zkus('pomocník nemaže ani nepřerovnává', () => {
+zkus('pomocník nemaže', () => {
   const a = akceDetailu({ ...zaklad, jePomocnik: true });
   assert.ok(!a.includes('smazat'));
-  assert.ok(!a.includes('vys'));
-  assert.ok(!a.includes('niz'));
 });
 
-zkus('u značky se dvěma průjezdy se nenabízí mazání ani přerovnání', () => {
+zkus('detail pořadí nemění — výš a níž jsou v seznamu trati', () => {
+  const a = akceDetailu(zaklad) as string[];
+  assert.ok(!a.includes('vys') && !a.includes('niz'));
+});
+
+zkus('u značky se dvěma průjezdy se nenabízí mazání', () => {
   const dvakrat = akceDetailu({ ...zaklad, opakuje: true });
   assert.ok(!dvakrat.includes('smazat'));
-  // Přerovnat se dá prvek, ne značka — a která z těch dvou by to byla,
-  // se obrazovka ptát nesmí.
-  assert.ok(!dvakrat.includes('vys'));
-  assert.ok(!dvakrat.includes('niz'));
   // Přesun a sebrání zůstávají: ty míří na bóji, a ta je jedna.
   assert.ok(dvakrat.includes('presunout'));
   assert.ok(dvakrat.includes('sebrat'));
