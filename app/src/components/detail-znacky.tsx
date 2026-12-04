@@ -83,8 +83,18 @@ export function DetailZnacky({
   jePomocnik,
   onZavri,
   onZmena,
+  konce = [],
+  onPrepni,
 }: {
   znacka: ZnackaNaOse;
+  /**
+   * Oba konce dvojice zleva doprava, když je bóje koncem startu, cíle
+   * nebo brány. Seznam má na dvojici jednu řádku, takže druhý konec je
+   * dosažitelný jen odsud (Filip, video 4. 12. 2026: *„nemám možnost
+   * ovlivnit vůbec ten levej prvek"*).
+   */
+  konce?: ZnackaNaOse[];
+  onPrepni?: (z: ZnackaNaOse) => void;
   /** Celá trať: přerovnání potřebuje souseda, ne jen tenhle prvek. */
   prvky: PrvekSpravy[];
   serie: string;
@@ -301,6 +311,39 @@ export function DetailZnacky({
               (Filip, video 4. 12. 2026). Jméno konce se nemění — J4. */}
           {popisekBoku(znacka) ? (
             <Text style={[s.bok, { color: t.voda }]}>{popisekBoku(znacka)}</Text>
+          ) : null}
+
+          {konce.length === 2 && onPrepni ? (
+            <View style={s.konce} accessibilityRole="tablist">
+              {konce.map((k) => {
+                const tento = k.boje.id === znacka.boje.id;
+                return (
+                  <Pressable
+                    key={k.boje.id}
+                    onPress={() => !tento && onPrepni(k)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: tento }}
+                    accessibilityLabel={`${popisekBoku(k) ?? 'konec'}: ${k.boje.nazev}`}
+                    style={({ pressed }) => [
+                      s.konec,
+                      {
+                        borderColor: tento ? t.voda : t.linka,
+                        backgroundColor: tento ? t.papir : 'transparent',
+                        opacity: pressed ? 0.6 : 1,
+                      },
+                    ]}>
+                    {/* Jen bok prvního prvku: start a cíl na týchž bójích
+                        by jinak popisek uřízly. Celý stojí nad přepínačem. */}
+                    <Text style={[s.konecBok, { color: tento ? t.voda : t.tlumeny }]} numberOfLines={1}>
+                      {popisekBoku(k)?.split(' · ')[0] ?? 'konec'}
+                    </Text>
+                    <Text style={[s.konecJmeno, { color: t.text }]} numberOfLines={1}>
+                      {k.boje.nazev}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           ) : null}
 
           {/* Průjezdy po jednom a celé: tahle řádka se porovnává
@@ -666,6 +709,19 @@ const styly = (t: Barvy) =>
     zpetText: { fontSize: 18, fontWeight: '700' },
     jmeno: { fontSize: 20, fontWeight: '700', marginTop: 4 },
     bok: { fontSize: 16, fontWeight: '600', marginTop: 2 },
+    // Dva konce vedle sebe, levý vlevo: jak je loď vidí z čáry.
+    konce: { flexDirection: 'row', gap: 10, marginTop: 12 },
+    konec: {
+      flex: 1,
+      minHeight: 56,
+      borderWidth: 1.5,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      justifyContent: 'center',
+    },
+    konecBok: { fontSize: 13, fontWeight: '600' },
+    konecJmeno: { fontSize: 16, fontWeight: '600' },
     mapka: { marginTop: 12 },
     fotky: { marginTop: 10 },
     fotka: { width: 160, height: 120, borderRadius: 8, borderWidth: 1 },

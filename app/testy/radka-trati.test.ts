@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 
 import {
   bokKonceLinie,
+  konceZleva,
   dvoukonec,
   popisekBoku,
   predpisPrvku,
@@ -216,6 +217,19 @@ zkus('bez směru, bez druhého konce nebo u bóje trati bok neříká nic', () =
   assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu }, 1), null);
   assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'Start', a: plavidlo, smer: 'S' }, 1), null);
   assert.equal(bokKonceLinie({ id: 1, poradi: 1, typ: 'OtocnaBoje', a: plavidlo, smer: 'S' }, 1), null);
+});
+
+zkus('konce startu jdou zleva: levobok první, i když se pípal druhý', () => {
+  const p = { id: 1, poradi: 1, typ: 'Start', a: plavidlo, b: bojeStartu, smer: 'S' as const };
+  assert.deepEqual(konceZleva(p).map((k) => k.id), [2, 1]);
+  assert.deepEqual(radkyPrvku([p])[0].konce.map((k) => k.id), [2, 1]);
+  const opacne = { ...p, smer: 'J' as const };
+  assert.deepEqual(konceZleva(opacne).map((k) => k.id), [1, 2]);
+});
+
+zkus('bez směru zůstává pořadí uložení', () => {
+  const p = { id: 1, poradi: 1, typ: 'Brana', a: plavidlo, b: bojeStartu };
+  assert.deepEqual(konceZleva(p).map((k) => k.id), [1, 2]);
 });
 
 zkus('popisek do detailu říká bok i čáru', () => {

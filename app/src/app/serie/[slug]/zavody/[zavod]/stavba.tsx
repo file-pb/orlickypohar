@@ -897,6 +897,14 @@ export default function StavbaTrati() {
           zamcena={zamcena}
           jePomocnik={jePouzePomocnik(ja ?? null, slug, zavod)}
           onZavri={() => setVybrana(null)}
+          konce={(() => {
+            const znacky = new Map(znackyZTrati(prvky ?? []).map((z) => [z.boje.id, z]));
+            const r = radkyPrvku(prvky ?? []).find(
+              (x) => x.konce.length === 2 && x.konce.some((k) => k.id === vybrana.boje.id),
+            );
+            return r ? r.konce.flatMap((k) => znacky.get(k.id) ?? []) : [];
+          })()}
+          onPrepni={setVybrana}
           onZmena={async () => {
             await nactiPrvky();
             setCekaUkonu(cekajiciUkony().length);

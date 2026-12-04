@@ -384,11 +384,25 @@ export type RadkaPrvku = {
   konce: KonecProRadku[];
 };
 
+/**
+ * Konce prvku zleva doprava, jak je vidí loď, která čarou projíždí.
+ *
+ * <b>Proč ne v pořadí pípnutí</b> (Filip, video 4. 12. 2026: *„ty bóje
+ * jsou taky obrácený, vpravo by měla být naše bóje"*). Start se pípá od
+ * plavidla, takže pořadí uložení říká, kde stavitel začal, ne kde konec
+ * leží. U startu a cíle se bok dá spočítat ze směru průjezdu; jinde
+ * (brána bez směru) zůstává pořadí uložení.
+ */
+export function konceZleva(p: PrvekProRadku): KonecProRadku[] {
+  if (!p.b) return [p.a];
+  return bokKonceLinie(p, p.a.id) === 'pravobok' ? [p.b, p.a] : [p.a, p.b];
+}
+
 export function radkyPrvku(prvky: PrvekProRadku[]): RadkaPrvku[] {
   const poradi: string[] = [];
   const podleKlice = new Map<string, RadkaPrvku>();
   for (const p of [...prvky].sort((x, y) => x.poradi - y.poradi)) {
-    const konce = p.b ? [p.a, p.b] : [p.a];
+    const konce = konceZleva(p);
     const klic = konce.map((k) => k.id).sort((x, y) => x - y).join('-');
     let r = podleKlice.get(klic);
     if (!r) {
