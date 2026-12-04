@@ -124,6 +124,8 @@ for (const cesta of STRANKY) {
     nenabehlo.push(cesta);
     continue;
   }
+  // Strážcem přihlášení je hlavně regata (`zavod/radavska-regata`): bez
+  // načteného uživatele přesměruje na přihlášení a spadne na kontrole výš.
   // Bez přihlášeného se správa vykreslí ořezaná — bez nabídky a úkonů —
   // a kontrola by změřila jinou stránku, než jakou vidí správce. Stalo se
   // 4. 12. 2026: web v CI neměl proměnné OIDC, `prihlasovaniJde` byl false

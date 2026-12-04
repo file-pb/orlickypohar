@@ -716,9 +716,14 @@ jobs:
       # (`prihlasovaniJde` v lib/oidc.ts), web cookie nečte a správa se
       # vykreslí bez přihlášeného — kontrola by měřila jiné stránky.
       # Hodnoty jsou atrapa: při vykreslení se na autoritu nevolá.
+      # API_URL se musí přebít: na úrovni workflow míří na produkci (kvůli
+      # ověření po nasazení) a web by se jinak ptal produkčního API
+      # s atrapou tokenu — 4. 12. 2026 se to stalo. 127.0.0.1, ne
+      # localhost: mock poslouchá jen na IPv4.
       - name: Mock API a web
         env:
-          IDENTITA_AUTHORITY: http://localhost:8080
+          API_URL: http://127.0.0.1:8080
+          IDENTITA_AUTHORITY: http://127.0.0.1:8080
           IDENTITA_CLIENT_ID: dotyk-webu
           WEB_URL: http://localhost:3000
         run: |
