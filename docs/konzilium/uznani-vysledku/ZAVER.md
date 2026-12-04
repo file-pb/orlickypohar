@@ -242,10 +242,10 @@ dvojice „průběžné / uznané" pod podmínkou výše.
    defaultně."* Je to přepínač u regaty s výchozím stavem vypnuto, stejně
    jako zápis dojezdů pořadatelem (R38). U Izolepy se to podle Filipa
    párkrát stalo.
-5. **Uznat půjde z webu i z appky.** Maketa
-   (`navrh/Uznani.html`) je webová správa, appka dostane stejný blok.
 4. **Procesní děj nese totéž označení „předběžné"** jako hotové
    rozjížďky. Veřejně platí dva stavy.
+5. **Uznat půjde z webu i z appky.** Maketa
+   (`navrh/Uznani.html`) je webová správa, appka dostane stejný blok.
 
 ## Co se při stavbě zapomene první
 
