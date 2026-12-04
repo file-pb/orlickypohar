@@ -661,9 +661,10 @@ public static class VysledkyEndpoints
         var pozadavek = new Pozadavek(
             Workflow.KdoSmi(rozjizdka.StavVysledku, vstup.Stav), rozsah.SerieId, rozsah.ZavodId);
 
-        // Rozepsanou rozjížďku zruší i rozhodčí ročníku (Workflow.ZrusitSmiIRozhodci).
+        // Rozepsanou rozjížďku zruší a opravený zápis z revize vrátí i rozhodčí
+        // ročníku (Workflow.RozhodciSmiNavic).
         var smi = await rozsahy.SmiAsync(kdo, pozadavek, ct)
-                  || (Workflow.ZrusitSmiIRozhodci(rozjizdka.StavVysledku, vstup.Stav)
+                  || (Workflow.RozhodciSmiNavic(rozjizdka.StavVysledku, vstup.Stav)
                       && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct));
         if (!smi) return Results.Forbid();
 
@@ -855,7 +856,7 @@ public static class VysledkyEndpoints
                 .Where(na => Workflow.KdoSmi(r.StavVysledku, na) switch
                 {
                     Role.Organizator => organizator
-                                        || (Rozhodci && Workflow.ZrusitSmiIRozhodci(r.StavVysledku, na)),
+                                        || (Rozhodci && Workflow.RozhodciSmiNavic(r.StavVysledku, na)),
                     Role.Rozhodci => Rozhodci,
                     _ => Spravce,
                 })

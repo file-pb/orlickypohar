@@ -31,11 +31,6 @@ položka ve skupině E je právě to ověření.
   běžná cesta, správce smí, pořadatel jen s přepínačem u regaty, procesní
   děj „předběžné"); zapsané v závěru. **Před stavbou zbývá maketa** bloku
   „Uznání" a stavového pruhu ve čtyřech stavech.
-- **Rozhodčí bez role pořadatele nedokončí opravu po revizi** (konzilium
-  4. 12., ověřeno čtyřmi obory): `KRevizi → Navrzeno` smí jen pořadatel
-  (`Workflow.cs:111-113`, `:193-197`). U regaty, kde Miloš nemá obě role,
-  oprava uvízne. Uznání to obchází (`KRevizi → Schvaleno` uznáním);
-  do té doby má opravu dokončit jeden člověk s rolí rozhodčího.
 
 Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
@@ -198,6 +193,12 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **4. 12. 2026 — rozhodčí dokončí opravu po revizi sám.** Krok
+  `KRevizi → Navrzeno` smí vedle pořadatele i rozhodčí ročníku
+  (`Workflow.OtevritSmiIRozhodci`), na serveru i v nabídce stavů pro web.
+  Do té doby oprava po protestu uvízla u regaty, kde Miloš nemá i roli
+  pořadatele. Našlo konzilium nad uznáním výsledků.
 
 - **4. 12. 2026 — cílovka v appce už nepřepíše cizí opravu.** Po 409
   posílá sadu znovu jen u rozjížďky, která se jede; po dojetí, zastavené

@@ -613,6 +613,59 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         Assert.True(prehled.GetProperty("smiPridatRozjizdku").GetBoolean());
     }
 
+    [Fact]
+    public async Task Rozhodci_rocniku_bez_role_poradatele_vrati_opraveny_zapis_z_revize()
+    {
+        // Konzilium nad uznáním výsledků, 4. 12. 2026: rozhodčí rozjížďku
+        // k revizi vrátí a zápis opraví, jenže krok KRevizi → Navrzeno
+        // patřil jen pořadateli — oprava po protestu uvízla v revizi.
+        var znacka = Guid.NewGuid().ToString("N")[..8];
+        var subjekt = $"revize-{znacka}";
+        var email = $"{subjekt}@priklad.cz";
+        string serie, slug;
+        int zavodId;
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var sp = scope.ServiceProvider;
+            var db = sp.GetRequiredService<AppDbContext>();
+            var dnes = Praha.Den(DateTimeOffset.UtcNow);
+            var (zavod, _, _) = await RegataAsync(db, datum: dnes);
+            await sp.GetRequiredService<Uzivatele>().NajdiNeboZalozAsync(
+                TestoveTokeny.Vydavatel, subjekt, $"Účet {subjekt}", email, TimeProvider.System, default);
+            await sp.GetRequiredService<OpravneniSprava>()
+                .UdelAsync(zavod.SerieId, null, email, Role.Rozhodci, default);
+            serie = await db.Serie.Where(x => x.Id == zavod.SerieId).Select(x => x.Slug).SingleAsync();
+            slug = zavod.Slug;
+            zavodId = zavod.Id;
+        }
+
+        var klient = fixture.KlientJako(subjekt, email: email);
+        var ohlaseni = await klient.PostAsJsonAsync(
+            $"/sprava/serie/{serie}/vysledky/{slug}/rozjizdky", new { doSerie = true });
+        Assert.Equal(HttpStatusCode.Created, ohlaseni.StatusCode);
+        var cislo = (await ohlaseni.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("cislo").GetInt32();
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var r = await db.Rozjizdky.SingleAsync(x => x.ZavodId == zavodId && x.Cislo == cislo);
+            r.StavVysledku = StavVysledku.KRevizi;
+            r.DuvodRevize = "Rozhodnutí protestu";
+            await db.SaveChangesAsync();
+        }
+
+        // Přehled to musí nabídnout, jinak web tlačítko schová.
+        var prehled = await klient.GetFromJsonAsync<JsonElement>($"/sprava/serie/{serie}/vysledky/{slug}");
+        var radek = prehled.GetProperty("rozjizdky").EnumerateArray()
+            .Single(x => x.GetProperty("cislo").GetInt32() == cislo);
+        Assert.Contains(radek.GetProperty("mozneStavy").EnumerateArray(), x => x.GetString() == "Navrzeno");
+
+        var navrat = await klient.PostAsJsonAsync(
+            $"/sprava/serie/{serie}/vysledky/{slug}/rozjizdky/{cislo}/stav", new { stav = "Navrzeno" });
+        Assert.Equal(HttpStatusCode.OK, navrat.StatusCode);
+    }
+
     [Theory]
     [InlineData("rozhodci", HttpStatusCode.OK)]
     [InlineData("poradatel", HttpStatusCode.OK)]

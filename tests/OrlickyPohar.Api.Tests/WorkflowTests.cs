@@ -212,6 +212,15 @@ public class WorkflowTests
         Assert.False(Workflow.ZrusitSmiIRozhodci(StavVysledku.KRevizi, StavVysledku.Navrzeno));
         Assert.False(Workflow.ZrusitSmiIRozhodci(StavVysledku.Eliminovano, StavVysledku.Navrzeno));
 
+        // Opravený zápis vrátí z revize do návrhu i rozhodčí (konzilium
+        // 4. 12. 2026) — jinak oprava po protestu čekala na pořadatele.
+        // Jen tenhle krok: ze zrušené zpátky nevrací touhle cestou.
+        Assert.False(Prava.Smi(rozhodci, new Pozadavek(
+            Workflow.KdoSmi(StavVysledku.KRevizi, StavVysledku.Navrzeno), 1, 10)));
+        Assert.True(Workflow.RozhodciSmiNavic(StavVysledku.KRevizi, StavVysledku.Navrzeno));
+        Assert.False(Workflow.RozhodciSmiNavic(StavVysledku.Eliminovano, StavVysledku.Navrzeno));
+        Assert.False(Workflow.RozhodciSmiNavic(StavVysledku.Schvaleno, StavVysledku.Navrzeno));
+
         // Pohár u rozepsané přepne i rozhodčí — kdo zakládá, opravuje;
         // u podepsané rozhoduje rolí (KdoSmiDoSerie) jako dřív.
         Assert.True(Workflow.DoSerieSmiIRozhodci(StavVysledku.Navrzeno));

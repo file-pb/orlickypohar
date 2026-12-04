@@ -133,6 +133,28 @@ public static class Workflow
         na == StavVysledku.Eliminovano && Zapis.Otevreny(ze);
 
     /// <summary>
+    /// <b>Opravený zápis vrátí z revize do návrhu i rozhodčí ročníku</b>,
+    /// vedle pořadatele z <see cref="KdoSmi"/> (konzilium nad uznáním
+    /// výsledků, 4. 12. 2026, ověřeno čtyřmi obory).
+    /// <para>
+    /// Rozhodčí rozjížďku k revizi vrátí a opravený zápis uložit smí
+    /// (<c>Pomocnik.SmiZapsatVysledky</c>), jenže krok <c>KRevizi →
+    /// Navrzeno</c> patřil jen pořadateli. U regaty, kde Miloš nemá i roli
+    /// pořadatele, tak oprava po protestu uvízla v revizi a dokončit ji
+    /// musel druhý člověk, který mezitím odjel. Každou opravu má dokončit
+    /// jeden člověk s rolí rozhodčího. Druhá cesta vedle role, ne jiná role
+    /// v <see cref="KdoSmi"/>, ze stejného důvodu jako
+    /// <see cref="ZrusitSmiIRozhodci"/>: pořadatel nepřichází o nic.
+    /// </para>
+    /// </summary>
+    public static bool OtevritSmiIRozhodci(StavVysledku ze, StavVysledku na) =>
+        ze == StavVysledku.KRevizi && na == StavVysledku.Navrzeno;
+
+    /// <summary>Přechody, které rozhodčí ročníku smí navíc ke své roli.</summary>
+    public static bool RozhodciSmiNavic(StavVysledku ze, StavVysledku na) =>
+        ZrusitSmiIRozhodci(ze, na) || OtevritSmiIRozhodci(ze, na);
+
+    /// <summary>
     /// <b>Rozjížďku ohlásí pořadatel regaty, nebo rozhodčí ročníku</b>
     /// (Filip, 3. 12. 2026, z téhož důvodu jako <see cref="ZrusitSmiIRozhodci"/>):
     /// kdo startuje pohár, zakládá i rozjížďky. Do té doby to smel jen
