@@ -24,8 +24,19 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je
-postavený a nasazený, viz *Co z fronty vypadlo*. Starší čtyři položky
+- **Uznání výsledků za celou regatu** (Filip, 4. 12. 2026): *„až když se
+  odjedou všechny rozjížďky a nejsou tam žádný protesty, tak se teprve
+  uznají výsledky."* Odjedou se dvě tři rozjížďky, lodě jdou do přístavu,
+  protesty se řeší v klubovně, pak uzavření výsledků a oficiální vyhlášení.
+  Dnes rozhodčí podepisuje každou rozjížďku zvlášť (`Workflow.cs`,
+  Navrženo → Schváleno) a protestní lhůta běží po rozjížďkách
+  (`Protesty.cs`). Přestavba: přehled celé regaty a jeden úkon uznání;
+  co zůstane z podpisu rozjížďky, je otevřené — Filip zvažuje „uzavření
+  rozjížďky", neví, co by měnilo. Před stavbou návrh a konzilium (sahá do
+  workflow, protestů, publikace i bodování seriálu).
+
+Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
+*Co z fronty vypadlo*. Starší čtyři položky
 z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 
 | Co | Jak to dopadlo |
@@ -47,14 +58,17 @@ z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 
 Text k odeslání stojí v [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md).
 
-Z osmi otázek zbyly **tři**: pět jich 21. 11. odpadlo, protože dvě věci
+Z osmi otázek zbyla **jedna** (vyloučení): pět jich 21. 11. odpadlo, protože dvě věci
 aplikace už umí (revize trati v editoru bójí, vyloučení obojím způsobem)
 a tři rozhodl Filip (uzavření dne, protestní lhůta, vypsání po regatách).
+Šestou rozhodl Filip 4. 12.: **přehled o lodích za jízdy patří na web
+a tabuli**, informativně a bez nároku na přesnost. Rozhodčí na vodě
+startuje a cíl odklepává podle toho, co vidí; poloha lodí v appce je
+jen *nice to have* a mapa pro telefon se nestaví. Sedmou taky: **uznání
+výsledků je jeden úkon za celou regatu** — stavba je ve skupině A.
 
 | Otázka | Co na ní visí |
 | --- | --- |
-| **Kde chceš mít přehled o lodích za jízdy** — telefon na lodi, web u stolu, tabule? Nic se neubírá, jde o místo | mapa pro telefon je jiná stavba než mapa pro monitor; dnes je jen na webu |
-| **Je uznání výsledků jeden úkon za celou regatu, nebo dál po rozjížďkách?** Filip popsal konec dne; aplikace podepisuje každou rozjížďku zvlášť | celkový přehled regaty před podpisem dnes není |
 | **Zůstávají vyloučené lodi odjeté rozjížďky v bodování?** Dnes zůstávají a loď se dál počítá mezi přihlášené | K4, a mez z pravidla 76.1(a), kterou aplikace nehlídá |
 
 ## C) Čeká na rozhodnutí Filipa
