@@ -413,4 +413,22 @@ Potom účty a schvalování:
      je místo ní fronta *k doplnění*, protože ta čeká na kapitána.
 4. Web: vlastní přihlašovací stránka a zapomenuté heslo; přepnutí aplikace
    poháru v Zitadelu.
+   **Přihlašovací stránka hotová 4. 12. 2026, zatím nezapojená:**
+   - `/prihlaseni/login?authRequest=V2_…` (`web/lib/prihlaseni-heslem.ts`):
+     jméno nebo e-mail a heslo přes rozhraní sezení, pak `CreateCallback`.
+     Neznámé jméno i špatné heslo hlásí stejně.
+   - Druhý faktor se tu nedělá: kdo ho má, nebo kdo ho instance vyžaduje,
+     dokončí totéž přihlášení na `ucty.klihovka.cz`. Heslo odchází až po
+     téhle kontrole. Tam vede i odkaz na zapomenuté heslo a přístupový klíč.
+   - Servisní účet `pohar-prihlaseni` (role `IAM_LOGIN_CLIENT`, token do
+     4. 12. 2027) je založený; token čte web ze souboru
+     `/run/secrets/Identita__LoginToken`. Bez něj stránka posílá na
+     `ucty.klihovka.cz`.
+   - Ověřeno lokálně proti produkčnímu Zitadelu: nápověda jména z žádosti,
+     odmítnutí neznámého účtu. Celé přihlášení skutečným účtem čeká na
+     zapojení.
+   - **Zbývá zapojit:** token na server do `secrets/`, secret ve
+     `deploy/docker-compose.yml` u `web`, a v Zitadelu u webové aplikace
+     vlastní přihlašovací adresa `https://orlickypohar.klihovka.cz/prihlaseni`.
+     Vlastní zapomenuté heslo přijde potom.
 5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).
