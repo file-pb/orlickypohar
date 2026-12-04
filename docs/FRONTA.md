@@ -33,7 +33,8 @@ položka ve skupině E je právě to ověření.
   (`Protesty.cs`). Přestavba: přehled celé regaty a jeden úkon uznání;
   co zůstane z podpisu rozjížďky, je otevřené — Filip zvažuje „uzavření
   rozjížďky", neví, co by měnilo. Před stavbou návrh a konzilium (sahá do
-  workflow, protestů, publikace i bodování seriálu).
+  workflow, protestů, publikace i bodování seriálu). **Filip 4. 12.: ano,
+  návrh a konzilium.**
 
 Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
@@ -67,9 +68,6 @@ připisují tam.
 
 ## C) Čeká na rozhodnutí Filipa
 
-- **Kolik z osmi kombinací stavitele se za sezónu reálně postaví?** Pátá
-  otázka konzilia, jediná otevřená. Pořadí voleb má být podle četnosti a
-  pevně zadrátované — bez čísel ho seřadí odhadem, a odhad se na vodě pozná.
 - **Kdo appku nemá, se o přeloženém termínu nedozví** (zbytek K5). Zpráva
   odchází odběrem ročníku, tedy jen do telefonů. Druhý kanál je rozhodnutí
   (mail? SMS? vůbec?), ne práce.
@@ -194,6 +192,12 @@ připisují tam.
 ---
 
 ## Co z fronty vypadlo
+
+- **4. 12. 2026 — pořadí dlaždic stavitele podle četnosti.** Filip:
+  *„většina rozjížděk je start, cíl, dvě bójky plavební dráhy, otočná
+  bóje"*, brány a otočka pod dráty jsou jednotky případů. Nahoře start,
+  cíl, průjezdní a otočná (levobok vedle pravoboku), dole zóna, brány
+  a odskok; v appce i na webu, test hlídá prvních šest a poslední dva.
 
 **4. 12. 2026** vypadlo všech šest položek stavitele z Filipova videa,
 nasazené a vydané do telefonů (`7a97007a`, `0e2f857d`, `00685eba`): změna

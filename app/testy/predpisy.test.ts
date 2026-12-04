@@ -121,4 +121,12 @@ zkus('jména v nabídce se neopakují', () => {
   assert.equal(new Set(jmena).size, jmena.length, 'dvě dlaždice se jmenují stejně');
 });
 
+zkus('nejčastější prvky jsou nahoře, odskok dole (Filip, 4. 12. 2026)', () => {
+  // Většina rozjížděk na Orlíku: start, cíl, dvě průjezdní plavební dráhy
+  // a otočná. Ty patří pod palec; brány, zóna a odskok jsou výjimky.
+  const typy = NABIDKA.map((x) => dlazdiceNabidky().find((d) => d.jmeno === x.jmeno)!.volba.typ);
+  assert.deepEqual(typy.slice(0, 6), ['Start', 'Cil', 'PrujezdniBoje', 'PrujezdniBoje', 'OtocnaBoje', 'OtocnaBoje']);
+  assert.deepEqual(typy.slice(-2), ['Odskok', 'Odskok']);
+});
+
 console.log(`\n  ${prosly} v pořádku`);

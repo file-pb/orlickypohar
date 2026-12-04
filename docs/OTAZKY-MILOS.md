@@ -44,6 +44,9 @@ neptám:
   na vodě startuješ a cíl odklepáváš podle toho, co vidíš.
 - Výsledky se budou uznávat jedním úkonem za celou regatu, až je odjeto
   a protesty v klubovně vyřízené — ne po každé rozjížďce.
+- Stavitel trati nabízí nahoře start, cíl, průjezdní a otočnou bóji —
+  podle Filipa je to většina rozjížděk na Orlíku. Brány, otočka pod dráty
+  a odskok jsou dole. Kdyby se u vás stavělo jinak, pořadí se přehodí.
 - Loď vyloučená uprostřed regaty si odjeté rozjížďky v bodování nechá
   a dál se počítá mezi přihlášené.
 ```
