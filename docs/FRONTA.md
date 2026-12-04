@@ -24,17 +24,22 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-- **Uznání výsledků za celou regatu** (Filip, 4. 12. 2026): *„až když se
-  odjedou všechny rozjížďky a nejsou tam žádný protesty, tak se teprve
-  uznají výsledky."* Odjedou se dvě tři rozjížďky, lodě jdou do přístavu,
-  protesty se řeší v klubovně, pak uzavření výsledků a oficiální vyhlášení.
-  Dnes rozhodčí podepisuje každou rozjížďku zvlášť (`Workflow.cs`,
-  Navrženo → Schváleno) a protestní lhůta běží po rozjížďkách
-  (`Protesty.cs`). Přestavba: přehled celé regaty a jeden úkon uznání;
-  co zůstane z podpisu rozjížďky, je otevřené — Filip zvažuje „uzavření
-  rozjížďky", neví, co by měnilo. Před stavbou návrh a konzilium (sahá do
-  workflow, protestů, publikace i bodování seriálu). **Filip 4. 12.: ano,
-  návrh a konzilium.**
+- **Uznání výsledků za celou regatu** (Filip, 4. 12. 2026). **Konzilium
+  je hotové** (sedm oborů, tři kola, hlasování 7 : 0), závěr je
+  v [`konzilium/uznani-vysledku/ZAVER.md`](konzilium/uznani-vysledku/ZAVER.md).
+  Před stavbou: maketa bloku „Uznání" a stavového pruhu ve čtyřech stavech
+  a Filipovy odpovědi na čtyři otázky ze závěru (lhůta ve směrnicích,
+  vyhlášení před uplynutím lhůty, správce jako záloha, procesní děj).
+- **Cílovka po 409 přepíše cizí opravu** (`app/…/cil.tsx:313-321`,
+  našlo konzilium 4. 12.). Na „revize nesedí" převezme revizi ze serveru
+  a pošle svou sadu znovu, takže pozdní telefon pomocníka přepíše DSQ
+  zapsané v klubovně. U rozjížďky `Dokoncena` má ukázat konflikt.
+  Předpoklad stavby uznání.
+- **Rozhodčí bez role pořadatele nedokončí opravu po revizi** (konzilium
+  4. 12., ověřeno čtyřmi obory): `KRevizi → Navrzeno` smí jen pořadatel
+  (`Workflow.cs:111-113`, `:193-197`). U regaty, kde Miloš nemá obě role,
+  oprava uvízne. Uznání to obchází (`KRevizi → Schvaleno` uznáním);
+  do té doby má opravu dokončit jeden člověk s rolí rozhodčího.
 
 Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
