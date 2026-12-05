@@ -6389,7 +6389,9 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-vysledky-trida ol { margin: 0; padding: 0; list-style: none; min-height: 0; }
 .tabule .tabule-vysledky-trida li {
   display: flex; align-items: baseline; gap: calc(0.5 * var(--tv));
-  padding: calc(0.18 * var(--tv)) 0;
+  /* 0,12 místo 0,18: větší první řádek (S7) by jinak odsunul „a další"
+     pod pásy série — sloupec má pevných deset lodí a nic se nesemkne. */
+  padding: calc(0.12 * var(--tv)) 0;
   font-size: calc(1.4 * var(--tv)); line-height: 1.25;
 }
 .tabule .tabule-vysledky-trida li b { min-width: calc(1.6 * var(--tv)); color: var(--tlumeny); }
@@ -6456,7 +6458,50 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    0,83 × --tv, takže zrovna jména lodí padla pod podlahu. */
 .tabule .nacrt-poradi li button,
 .tabule .nacrt-cislo { font-size: max(var(--pismo), calc(1 * var(--tv))); }
-.tabule .nacrt-stitek-cil { border-width: var(--linka-tv); }
+
+/* Připíchnutá vedoucí trojice (konzilium Režie tabule, S7): odsazení
+   shora dopočítává `mapa-trackeru.tsx`. Neprůhledná, jinak by pod ní
+   prosvítaly řádky, které odrolovaly. */
+.tabule .nacrt-poradi li.nacrt-pripichnuta {
+  position: sticky; z-index: 1;
+  background: var(--pozadi);
+}
+.tabule .nacrt-poradi li.nacrt-pripichnuta:nth-child(3) {
+  border-bottom: var(--linka-tv) solid var(--linka);
+}
+
+/* Výsledky: první řádek váží víc (S7, bod 3). V celém oddílu nebyl
+   jediný selektor na první místo a číslo pozice bylo nejtlumenější
+   prvek řádku. Žádná nová barva. */
+.tabule .tabule-vysledky-trida li:first-child .lod {
+  font-weight: 700; font-size: calc(1.7 * var(--tv));
+}
+.tabule .tabule-vysledky-trida li:first-child > b { color: var(--text); }
+/* Pečeť: tvar a číslice, nic ke čtení. Ve všech třídách stejná, první
+   plná, druhá a třetí obtažené. */
+.tabule .tabule-vysledky-trida li > b.pecet {
+  flex: none; display: grid; place-items: center; align-self: center;
+  min-width: 0; width: calc(1.6 * var(--tv)); height: calc(1.6 * var(--tv));
+  border-radius: 50%; border: var(--linka-tv) solid var(--text);
+  font-size: calc(1 * var(--tv)); font-weight: 700; line-height: 1;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.tabule .tabule-vysledky-trida li:first-child > b.pecet {
+  background: var(--text); color: var(--pozadi);
+}
+.tabule .tabule-vysledky-trida .pecet-slovo {
+  flex: none; font-size: calc(1 * var(--tv)); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--tlumeny);
+}
+.tabule .tabule-vysledky-trida h2 .hlavicka-body {
+  margin-left: auto; font-size: calc(1 * var(--tv)); letter-spacing: 0.02em;
+  text-transform: none; font-weight: 400; white-space: nowrap;
+}
+/* Štítek nesmí řádek nafouknout: s písmem 1 × --tv a obvyklou výškou
+   řádku byl řádek „v cíli" o 7,6 px vyšší než ostatní (5. 12. 2026). */
+.tabule .nacrt-stitek-cil {
+  border-width: var(--linka-tv); line-height: 1; padding-block: 0.1em;
+}
 /* Ukázka v žebříčku je táž věta jako značka dema: šrafa, ne červeň —
    červená na tabuli patří výstraze. */
 .tabule .nacrt-ukazka {

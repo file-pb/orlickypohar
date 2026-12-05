@@ -129,13 +129,6 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   a **Scalar** šel rovnou na 3.1.1 (`12f22c9f`), protože nabízená 3.0.0 byla
   o tři vydání pozadu a poznámky k vydání k ní nejsou nikde — major se tedy
   ověřil během, ne čtením. Živé hlášení už žádné není.
-- **Zbytek dávky 2 konzilia *Režie tabule*** — title-safe, `--linka-tv`,
-  šrafa u dema a podlaha písma jsou hotové (5. 12., viz *Co z fronty
-  vypadlo*). Podle závěru v dávce 2 stojí ještě: vedoucí trojice
-  připíchnutá, váha prvního řádku, nadpis nad body, `signál` místo `před`
-  v žebříčku a pečeti. Závěr: `docs/konzilium/rezie-tabule/ZAVER.md` na
-  větvi `konzilium/rezie-tabule` (`f81dc6a3`).
-
 - **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
   že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
   nebyla. Ověření běží na `always()` a po zrušení se produkce **jednou**
@@ -152,6 +145,32 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **5. 12. 2026 — dávka 2 *Režie tabule* dokončená**: vedoucí trojice
+  připíchnutá, váha prvního řádku, nadpis nad body, `signál` a pečeti.
+  - **Trojice** v žebříčku na mapě je `sticky` a při točení zůstává
+    nahoře; ověřeno v nízkém okně (přetečení 71 px): v obou polohách jsou
+    vidět první tři a žádná loď nezůstane schovaná nikdy. Platí, dokud se
+    pole nevejde ani na dvě otočky (víc než dvojnásobek okna bez tří).
+  - **Pečeti** jen ve výsledcích, ne v žebříčku na mapě: ten je
+    „pomyslné pořadí podle vody" přes všechny třídy a pečeť by z něj
+    udělala pořadí závodu napříč třídami, přesně proti čemu S7 varuje.
+    Totožné ve všech třídách (1 plná, 2 a 3 obtažené, jen číslice);
+    „Celkem" vedle tříd je nedostane, sám ano. Slovo `vede`, po dojetí
+    a uznání `vítěz` (uznání v mocku není, ověřeno jen čtením kódu).
+  - **První řádek** výsledků: jméno 700 a o 0,3 × `--tv` větší, číslo
+    v `--text`. Řádky se zúžily (padding 0,18 → 0,12 × `--tv`), jinak by
+    „a další" ve sloupci Celkem zajelo pod pásy (717 px proti 716).
+  - **Nadpis** `body — nejmíň vyhrává` v řádku nadpisu třídy, body
+    s příponou `b` jako v pásu.
+  - **`signál 12 s` / `nehlásí`** jen na tabuli; slovo je nástřel
+    konzilia a otevřená otázka zůstává, viz níž.
+  Ověřeno na 1600×900 i 1920×1080 ve čtyřech podobách.
+  **Na ráno pro Filipa:** stáří polohy se počítá proti nejčerstvějšímu
+  bodu pole, ne proti hodinám (nález 14 v `TABULE-DIVAK.md`), takže
+  „signál 12 s" pořád neříká přesně, co divák čte — konzilium to nechalo
+  otevřené. A jestli pečeť nepatří i do žebříčku na mapě, když se jede
+  jedna třída.
 
 - **5. 12. 2026 v noci — zátěžový test tempem 40 proběhl**
   (`platform/scripts/zatez.sh`, 16 × 2,5/s, cíl cache). **S11 drží na
@@ -177,12 +196,13 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   řádky žebříčku a ve výsledcích přes desátý řádek „Celkem" — teď stojí
   vedle kolečka na mapě, ve výsledcích nahoře vpravo; přehrávka psala
   „před 46.1666666 s". **Co se po zvětšení nevejde** (1600×900, proti
-  předchozímu stavu): žebříček v mapě unese 15 řádků místo 19 (řádek
-  33 px místo 27), takže pole o 18 lodích se už točí a Nad7m s 25 loděmi
-  ukáže naráz 15, zbytek až v otočce; pás Nad7m ukáže naráz 11 lodí
-  místo 13 a jeho otočka je o 18 % delší; pásy jsou o 19 px vyšší a o tolik
-  přišla mapa. Ořezané jméno nikde. Tohle je místo, kde se podlaha vrátí,
-  až se něco nevejde.
+  předchozímu stavu): pás Nad7m ukáže naráz 11 lodí místo 13 a jeho
+  otočka je o 18 % delší; pásy jsou o 19 px vyšší a o tolik přišla mapa.
+  Řádek žebříčku se štítkem „v cíli" narostl z 27 na 35 px — opraveno
+  týž den na 29 px (štítek s `line-height: 1`), pole o 18 lodích se
+  vejde celé. (Původně tu stálo „15 řádků místo 19": měřeno proti horní
+  hraně pásů, jenže sloupec žebříčku jde vedle nich až dolů.) Ořezané
+  jméno nikde. Tohle je místo, kde se podlaha vrátí, až se něco nevejde.
 
 - **5. 12. 2026 — push „déšť do hodiny" z radaru ČHMÚ** (Filip: zdroj
   radar, práh 24 dBZ). `Features/Pocasi`: čtení kompozitů a nowcastu

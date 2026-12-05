@@ -51,6 +51,17 @@ export function Vysledky({
    */
   const prazdno = snimek.tabule.every((t) => t.lode.length === 0);
 
+  /**
+   * <b>Pečeti u prvních tří</b> (konzilium Režie tabule, S7): totožné ve
+   * všech třídách, aby „tři vítězové" řekly odznaky dřív než nadpis.
+   * Sloupec „Celkem" vedle tříd je dostane jen tehdy, když je sám —
+   * jinak by si z pečetí divák udělal žebříček napříč závody. Slovo
+   * stojí vedle pečeti, ne na ní: `vítěz` až po uznání, do té doby `vede`.
+   */
+  const jenCelkem = snimek.tabule.every((t) => t.kategorie === "Celkem");
+  const slovoVedouciho =
+    konec && snimek.uznani?.uznano ? "vítěz" : "vede";
+
   return (
     <section className="tabule-vysledky">
       {/* <b>Stejný vršek jako na startovní listině</b>: vývěska vlevo,
@@ -112,15 +123,30 @@ export function Vysledky({
               <h2>
                 <ZnakTridy nazev={t.kategorie} />
                 {t.kategorie === "Celkem" ? "Celkem" : t.kategorie}
+                {/* Na řádku stojí „1." a „8" a laikovi si odporují: ve
+                    fotbale i hokeji vyhrává vyšší číslo (S7, bod 4). */}
+                <span className="hlavicka-body">body — nejmíň vyhrává</span>
               </h2>
               <ol>
-                {t.lode.map((l) => (
-                  <li key={l.lod}>
-                    <b>{l.misto}.</b>
-                    <span className="lod">{l.lod}</span>
-                    <span className="body">{body(l.body)}</span>
-                  </li>
-                ))}
+                {t.lode.map((l, i) => {
+                  const pecet = (jenCelkem || t.kategorie !== "Celkem") && l.misto <= 3;
+                  return (
+                    <li key={l.lod}>
+                      {pecet ? (
+                        <b className="pecet" aria-label={`${l.misto}.`}>
+                          {l.misto}
+                        </b>
+                      ) : (
+                        <b>{l.misto}.</b>
+                      )}
+                      <span className="lod">{l.lod}</span>
+                      {pecet && i === 0 && l.misto === 1 && (
+                        <span className="pecet-slovo">{slovoVedouciho}</span>
+                      )}
+                      <span className="body">{body(l.body)} b</span>
+                    </li>
+                  );
+                })}
                 {/* Zbytek pole patří pod poslední loď, ne na konec
                     sloupce — jako `<p>` za seznamem ho `1fr` odsunulo
                     dolů a text visel sám uprostřed prázdna. */}
