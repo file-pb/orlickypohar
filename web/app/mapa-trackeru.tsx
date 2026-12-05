@@ -822,7 +822,9 @@ export function MapaTrackeru({
       // Server zná jen to, co došlo: min(čas, hranice doručení).
       const videnoDo = Math.min(konecIndex, lod.dosloDo - 1);
       const posledni = videnoDo >= 0 ? lod.body[videnoDo] : null;
-      const stariS = posledni ? cas - posledni.cas : null;
+      // Celé vteřiny: přehrávka jede zrychleně a `cas` je zlomkový, takže
+      // v žebříčku stálo „před 46.1666666 s" a jména se zmáčkla do pár znaků.
+      const stariS = posledni ? Math.round(cas - posledni.cas) : null;
 
       const stopa = videnoDo >= 0 ? lod.body.slice(0, videnoDo + 1) : [];
       const vPixelech = stopa.map((b) => naPlatno(b.sirka, b.delka));

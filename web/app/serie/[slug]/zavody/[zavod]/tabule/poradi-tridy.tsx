@@ -90,19 +90,15 @@ function Lode({ lode, kopie }: { lode: Radek[]; kopie?: boolean }) {
       <span className="bok-lod">{l.nazev}</span>
       {/* Tytéž údaje jako v pořadí vpravo (Filip, 24. 10. 2026) — pás,
           který by jen jmenoval, by nutil dívat se jinam. */}
+      {/* Stáří polohy v pásu není (konzilium Režie tabule): s písmem
+          na 1 × --tv se tři údaje na loď nevejdou, a menší nečitelné
+          číslo je pořád číslo, na které divák zaostřuje. Zůstává
+          v pořadí vpravo. */}
       {l.popisek != null ? (
         <span className="pas-stari">{l.popisek}</span>
       ) : l.dojela ? (
         <span className="pas-stitek">v cíli</span>
-      ) : (
-        <span className="pas-stari">
-          {l.stariS === null
-            ? "nehlásí"
-            : l.stariS < 60
-              ? `${l.stariS} s`
-              : `${Math.round(l.stariS / 60)} min`}
-        </span>
-      )}
+      ) : null}
     </li>
   ));
 }

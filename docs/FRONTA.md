@@ -134,11 +134,12 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   a **Scalar** šel rovnou na 3.1.1 (`12f22c9f`), protože nabízená 3.0.0 byla
   o tři vydání pozadu a poznámky k vydání k ní nejsou nikde — major se tedy
   ověřil během, ne čtením. Živé hlášení už žádné není.
-- **Zbytek dávky 2 konzilia *Režie tabule*** — title-safe okraj je hotový
-  (5. 12., viz *Co z fronty vypadlo*), zbývá `--linka-tv` a šrafa u dema
-  (musí jít v jednom commitu, jinak se demo odbarví) a podlaha písma
-  1 × `--tv`. Závěr: `docs/konzilium/rezie-tabule/ZAVER.md` na větvi
-  `konzilium/rezie-tabule` (`f81dc6a3`).
+- **Zbytek dávky 2 konzilia *Režie tabule*** — title-safe, `--linka-tv`,
+  šrafa u dema a podlaha písma jsou hotové (5. 12., viz *Co z fronty
+  vypadlo*). Podle závěru v dávce 2 stojí ještě: vedoucí trojice
+  připíchnutá, váha prvního řádku, nadpis nad body, `signál` místo `před`
+  v žebříčku a pečeti. Závěr: `docs/konzilium/rezie-tabule/ZAVER.md` na
+  větvi `konzilium/rezie-tabule` (`f81dc6a3`).
 
 - **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
   že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
@@ -157,6 +158,25 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 
 ## Co z fronty vypadlo
 
+- **5. 12. 2026 — podlaha písma, `--linka-tv` a šrafa u dema na tabuli**
+  (konzilium *Režie tabule*, dávka 2). Všechno, co nese slovo nebo číslo,
+  má aspoň 1 × `--tv`; předtím 27 tříd pod ní, nejmenší `pas-stitek`
+  0,65. Ověřeno měřením vykreslených velikostí ve všech čtyřech podobách
+  při 1600×900 i 1920×1080 — tam padala pod podlahu i jména v žebříčku,
+  protože stála na `1rem`. Stáří polohy z pásu tříd zmizelo, zůstává
+  v žebříčku. Linky s významem (štítky, obrysy stavů, baterie) mají
+  `max(2px, 0,1 × --tv)`; značka dema a „ukázka" v žebříčku jsou místo
+  červené šrafované. Cestou: značka s kebabem ležely v mapové podobě přes
+  řádky žebříčku a ve výsledcích přes desátý řádek „Celkem" — teď stojí
+  vedle kolečka na mapě, ve výsledcích nahoře vpravo; přehrávka psala
+  „před 46.1666666 s". **Co se po zvětšení nevejde** (1600×900, proti
+  předchozímu stavu): žebříček v mapě unese 15 řádků místo 19 (řádek
+  33 px místo 27), takže pole o 18 lodích se už točí a Nad7m s 25 loděmi
+  ukáže naráz 15, zbytek až v otočce; pás Nad7m ukáže naráz 11 lodí
+  místo 13 a jeho otočka je o 18 % delší; pásy jsou o 19 px vyšší a o tolik
+  přišla mapa. Ořezané jméno nikde. Tohle je místo, kde se podlaha vrátí,
+  až se něco nevejde.
+
 - **5. 12. 2026 — push „déšť do hodiny" z radaru ČHMÚ** (Filip: zdroj
   radar, práh 24 dBZ). `Features/Pocasi`: čtení kompozitů a nowcastu
   převzaté z `web/lib/radar.ts`, úloha po pěti minutách jen v den regaty
@@ -171,8 +191,7 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   panýlky, kolečko stáří). Podklady jdou dál ke kraji, odsazený je obsah.
   Místo dala mapa, ne sloupec pořadí (`--pravy-blok`). Změřeno v mapové
   podobě i ve výsledcích při 1600×900 a 1920×1080: statický text drží
-  aspoň 5 % od boků a 3 % shora, mapa a panel se nepřekrývají. Zbytek
-  dávky 2 (`--linka-tv`, šrafa u dema, podlaha 1 × `--tv`) neudělaný.
+  aspoň 5 % od boků a 3 % shora, mapa a panel se nepřekrývají.
 
 - **5. 12. 2026 — dvě položky stavitele byly zastaralé.** *Co z konzilia
   nestojí*: karta zádrhelu, úkony detailu (přesun, sebrání, barva, tvar,

@@ -4031,6 +4031,14 @@ body:has(.tabule) {
   --safe-x: calc(5 * var(--tv));
   --safe-y: calc(3 * var(--tv));
   --pravy-blok: calc(var(--sloupec-poradi) + var(--safe-x));
+  /* <b>Linka, která něco znamená</b> (rámeček štítku, obrys stavu,
+     kostička baterie): 1 px je na 55" 0,63 mm a z pěti metrů pod
+     rozlišovací hranicí oka. Dělicí čáry mezi řádky zůstávají na 1 px —
+     ty nic neříkají, jen oddělují. Konzilium Režie tabule, 22. 11. 2026. */
+  --linka-tv: max(2px, calc(0.1 * var(--tv)));
+  /* <b>Podlaha písma je 1 × --tv</b> pro všechno, co nese slovo nebo
+     číslo; menší smějí být jen tvary bez textu. Dřív měl nejmenší text
+     0,65 × --tv a 27 deklarací z 61 bylo pod jednou. */
   /* Místo na pás partnerů si odečítá `body` (`padding-bottom:
      var(--paticka)`), takže tady se přidávat nesmí — po dvojí rezervaci
      zůstalo nad logy sto osm pixelů prázdna (17. 10. 2026). */
@@ -5782,7 +5790,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   padding: calc(0.12 * var(--tv)) calc(0.5 * var(--tv));
   border: 0; border-radius: 0;
   background: none;
-  font-size: calc(0.85 * var(--tv));
+  font-size: calc(1 * var(--tv));
 }
 
 .tabule-tridy .karusel-vodorovny li { padding-right: 0; }
@@ -5792,18 +5800,18 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 
 .tabule-tridy .poradi-radek-trida {
   display: flex; align-items: center; gap: calc(0.3 * var(--tv));
-  font-size: calc(0.8 * var(--tv)); font-weight: 700;
+  font-size: calc(1 * var(--tv)); font-weight: 700;
 }
 
 .tabule-tridy .poradi-radek-trida .znak-tridy { height: calc(1.1 * var(--tv)) !important; width: auto; }
 .tabule-tridy .karusel-pas { display: flex; gap: calc(1.3 * var(--tv)); }
 .tabule-tridy .karusel-pas li { display: flex; gap: calc(0.3 * var(--tv)); align-items: baseline; white-space: nowrap; }
-.tabule-tridy .poradi-cislo { color: var(--tlumeny); font-size: calc(0.75 * var(--tv)); }
-.tabule-tridy .bok-lod { font-size: calc(0.9 * var(--tv)); font-weight: 600; }
-.tabule-tridy .pas-stari { font-size: calc(0.7 * var(--tv)); color: var(--stav-vypsany); }
+.tabule-tridy .poradi-cislo { color: var(--tlumeny); font-size: calc(1 * var(--tv)); }
+.tabule-tridy .bok-lod { font-size: calc(1 * var(--tv)); font-weight: 600; }
+.tabule-tridy .pas-stari { font-size: calc(1 * var(--tv)); color: var(--stav-vypsany); }
 .tabule-tridy .pas-stitek {
-  font-size: calc(0.65 * var(--tv)); text-transform: uppercase; letter-spacing: 0.05em;
-  color: var(--voda); border: 1px solid currentColor; border-radius: var(--r-stitek);
+  font-size: calc(1 * var(--tv)); text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--voda); border: var(--linka-tv) solid currentColor; border-radius: var(--r-stitek);
   padding: 0 calc(0.3 * var(--tv));
 }
 
@@ -5872,7 +5880,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   /* `--papir`, ne tmavá natvrdo: tabule drží vzhled webu a ve světlém
      měla tmavá na `--voda` jen 3,33 : 1. */
   background: var(--voda); color: var(--papir);
-  font-size: calc(0.8 * var(--tv)); font-weight: 700;
+  font-size: calc(1 * var(--tv)); font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
   border-radius: 6px 0 0 6px;
   box-shadow: -2px 2px 10px rgb(0 0 0 / 0.45);
@@ -5901,10 +5909,10 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   min-width: calc(2.6 * var(--znacka)); height: calc(2.6 * var(--znacka));
   padding: 0 calc(0.5 * var(--znacka));
   border-radius: var(--r-stitek);
-  font-size: calc(0.75 * var(--znacka)); font-variant-numeric: tabular-nums;
+  font-size: calc(1 * var(--tv)); font-variant-numeric: tabular-nums;
   color: var(--tlumeny);
   background: color-mix(in srgb, var(--pozadi) 70%, transparent);
-  border: 1px solid var(--linka);
+  border: var(--linka-tv) solid var(--linka);
   opacity: 0.75;
 }
 .tabule .tabule-stari-kolecko.zastarale {
@@ -5924,7 +5932,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   display: flex; align-items: center; justify-content: center; gap: calc(0.5 * var(--znacka));
   border-radius: var(--r); font-style: normal;
   background: var(--pozadi); color: var(--text);
-  border: 2px solid transparent;
+  border: var(--linka-tv) solid transparent;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
 /* Ta s pozorností je širší a řekne co se děje — velikostí, ne blikáním. */
@@ -5933,7 +5941,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 }
 .tabule .rozjizdka-panylek b { font-weight: 700; font-size: calc(1.05 * var(--znacka)); line-height: 1; }
 .tabule .rozjizdka-panylek span {
-  font-size: calc(0.78 * var(--znacka)); letter-spacing: 0.06em;
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.06em;
   text-transform: uppercase; font-variant-numeric: tabular-nums;
 }
 /* Stavy se neliší jen odstínem, ale tím, co je vyplněné a co jen
@@ -5963,14 +5971,14 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   height: calc(2.4 * var(--znacka));
   display: flex; align-items: center; padding: 0 calc(0.9 * var(--znacka));
   border-radius: var(--r); font-style: normal;
-  font-size: calc(0.78 * var(--znacka)); letter-spacing: 0.06em;
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.06em;
   text-transform: uppercase; font-variant-numeric: tabular-nums;
   /* Odpočet je výzva, ne výtka (Filip, 25. 10. 2026: „aby to nevypadalo
      jako restrikce, nebo fail, nebo invalid"). Červená na tabuli znamená
      zrušeno a nesmí se plést; procedura proto svítí světlou výplní jako
      časomíra na stadionu — všimneš si jí první a nic tím neobviňuje. */
   background: var(--text); color: var(--pozadi);
-  border: 2px solid var(--text);
+  border: var(--linka-tv) solid var(--text);
   font-weight: 700;
   box-shadow: 0 1px 10px color-mix(in srgb, var(--text) 30%, transparent);
 }
@@ -6068,7 +6076,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-teaser h1 .tabule-nazev text { font-size: calc(2.7 * var(--tv)); }
 .tabule .tabule-teaser-stav {
   margin: 0; color: var(--tlumeny); text-align: left;
-  font-size: calc(0.95 * var(--tv)); letter-spacing: 0.04em;
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.04em;
 }
 .tabule .tabule-teaser-pocet {
   margin: 0; color: var(--text); font-weight: 700;
@@ -6136,14 +6144,14 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    veze, ne přetahovat se o pozornost s lodě­mi pod ním. */
 .tabule .tabule-tridy-nadpis {
   margin: 0 0 calc(0.1 * var(--tv));
-  font-size: calc(0.78 * var(--tv)); letter-spacing: 0.1em;
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--tlumeny);
 }
 /* Loď bez telefonu je výstraha, ne ozdoba: z ní nepřijde nic. Dvojka
    a víc je naopak dobrá zpráva (záloha na palubě), tak je jen tlumená. */
 .tabule .tabule-teaser-trida li .bez-telefonu {
-  font-size: calc(0.78 * var(--tv)); color: var(--stav-zruseny);
-  border: 1px solid currentColor; border-radius: var(--r-stitek);
+  font-size: calc(1 * var(--tv)); color: var(--stav-zruseny);
+  border: var(--linka-tv) solid currentColor; border-radius: var(--r-stitek);
   padding: 0 calc(0.45 * var(--tv)); white-space: nowrap;
 }
 /* Telefony jako kostičky: jedna na každý, výplň odspodu podle baterie.
@@ -6159,7 +6167,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   --baterie: 100%;
   display: block;
   width: calc(0.52 * var(--tv)); height: calc(0.92 * var(--tv));
-  border: 1px solid currentColor; border-radius: calc(0.14 * var(--tv));
+  border: var(--linka-tv) solid currentColor; border-radius: calc(0.14 * var(--tv));
   background: linear-gradient(
     to top,
     currentColor 0 var(--baterie),
@@ -6180,7 +6188,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    --------------------------------------------------------------------- */
 .tabule .tabule-info { display: grid; gap: calc(0.4 * var(--tv)); }
 .tabule .tabule-info h2 {
-  margin: 0; font-size: calc(0.78 * var(--tv)); letter-spacing: 0.1em;
+  margin: 0; font-size: calc(1 * var(--tv)); letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--tlumeny);
 }
 .tabule .tabule-info ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(0.3 * var(--tv)); }
@@ -6194,7 +6202,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 }
 .tabule .tabule-info .zprava-text { flex: 1; min-width: 0; }
 .tabule .tabule-info .zprava-kdy {
-  flex: none; color: var(--tlumeny); font-size: calc(0.85 * var(--tv));
+  flex: none; color: var(--tlumeny); font-size: calc(1 * var(--tv));
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 /* Barva podle druhu — výstraha červeně, změna programu oranžově,
@@ -6257,10 +6265,11 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   position: absolute; z-index: 6;
   right: calc(var(--safe-x) + 6.4 * var(--znacka));
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka) + 0.6 * var(--znacka));
-  font-size: calc(0.7 * var(--tv)); letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--stav-zruseny); border: 1px solid currentColor;
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text); border: var(--linka-tv) solid var(--tlumeny);
   border-radius: var(--r-stitek); padding: calc(0.2 * var(--tv)) calc(0.6 * var(--tv));
-  background: color-mix(in srgb, var(--pozadi) 80%, transparent);
+  background: var(--pozadi) repeating-linear-gradient(135deg,
+    transparent 0 calc(0.35 * var(--tv)), var(--srafa) calc(0.35 * var(--tv)) calc(0.7 * var(--tv)));
 }
 
 
@@ -6271,6 +6280,26 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   position: absolute; z-index: 5;
   right: calc(var(--safe-x) + 3.4 * var(--znacka));
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka));
+}
+/* S mapou stojí vpravo žebříček a kebab se značkou ležely přes jeho
+   řádky (5. 12. 2026: kebab na 1424–1466 px, sloupec od 1136). Patří
+   vedle kolečka se stářím dat, na mapu. */
+.tabule:has(.tabule-mapa) .tabule-demo {
+  right: calc(var(--pravy-blok) + 1.8vw + 3.4 * var(--znacka));
+}
+.tabule:has(.tabule-mapa) .tabule-demo-znacka {
+  right: calc(var(--pravy-blok) + 1.8vw + 6.4 * var(--znacka));
+}
+/* Ve výsledcích je dole vpravo sloupec „Celkem" s pevnými deseti řádky
+   a rezerva by je tiše usekla; značka ležela přes desátý řádek, kebab
+   přes „a další". Nahoře vpravo nic není. */
+.tabule:has(.tabule-vysledky) .tabule-demo {
+  top: var(--safe-y); bottom: auto; right: var(--safe-x);
+}
+.tabule:has(.tabule-vysledky) .tabule-demo > ul { bottom: auto; top: calc(3 * var(--znacka)); }
+.tabule:has(.tabule-vysledky) .tabule-demo-znacka {
+  top: calc(var(--safe-y) + 0.3 * var(--znacka)); bottom: auto;
+  right: calc(var(--safe-x) + 3.4 * var(--znacka));
 }
 .tabule .tabule-demo > summary {
   list-style: none; cursor: pointer;
@@ -6341,8 +6370,8 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* Nehotové pořadí to musí říct nahlas — jinak vypadá jako výsledek. */
 .tabule .tabule-vysledky-varovani {
   margin: 0; align-self: start;
-  font-size: calc(0.85 * var(--tv)); color: #e8900c;
-  border: 1px solid currentColor; border-radius: var(--r-stitek);
+  font-size: calc(1 * var(--tv)); color: #e8900c;
+  border: var(--linka-tv) solid currentColor; border-radius: var(--r-stitek);
   padding: calc(0.15 * var(--tv)) calc(0.7 * var(--tv));
 }
 .tabule .tabule-vysledky-tridy {
@@ -6410,10 +6439,31 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* „Záznam, zrychleně" musí být vidět pořád: bez toho vypadá přehrávka
    jako živý přenos a divák by čekal, že vidí, kdo zrovna vede. */
 .tabule .tabule-prehravka-popis span {
-  font-size: calc(0.85 * var(--tv)); color: #e8900c;
-  border: 1px solid currentColor; border-radius: var(--r-stitek);
+  font-size: calc(1 * var(--tv)); color: #e8900c;
+  border: var(--linka-tv) solid currentColor; border-radius: var(--r-stitek);
   padding: calc(0.1 * var(--tv)) calc(0.6 * var(--tv));
   letter-spacing: 0.04em; text-transform: uppercase;
+}
+
+/* Podlaha písma a linky pro třídy, které tabule sdílí s náčrtem a webem
+   (viz `--linka-tv` u `.tabule`). Mimo tabuli zůstávají, jak jsou. */
+.tabule .nacrt-poradi h2,
+.tabule .nacrt-vysvetlivka,
+.tabule .nacrt-stav,
+.tabule .nacrt-stitek-cil,
+.tabule .nacrt-znacka { font-size: calc(1 * var(--tv)); }
+/* Řádky žebříčku stojí na `--pismo` (1rem): na 1920 × 1080 to je
+   0,83 × --tv, takže zrovna jména lodí padla pod podlahu. */
+.tabule .nacrt-poradi li button,
+.tabule .nacrt-cislo { font-size: max(var(--pismo), calc(1 * var(--tv))); }
+.tabule .nacrt-stitek-cil { border-width: var(--linka-tv); }
+/* Ukázka v žebříčku je táž věta jako značka dema: šrafa, ne červeň —
+   červená na tabuli patří výstraze. */
+.tabule .nacrt-ukazka {
+  font-size: calc(1 * var(--tv)); color: var(--text);
+  border: var(--linka-tv) solid var(--tlumeny);
+  background: repeating-linear-gradient(135deg,
+    transparent 0 calc(0.35 * var(--tv)), var(--srafa) calc(0.35 * var(--tv)) calc(0.7 * var(--tv)));
 }
 
 /* ---------------------------------------------------------------------
@@ -6900,7 +6950,8 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 
 /* Tabule: pruh je v hlavičce a čte se z dálky — stejný tvar, větší písmo. */
 .tabule .pruh-uznani { margin: 0.3rem 0; font-size: calc(1 * var(--tv)); }
-.tabule .pruh-uznani .radek { font-size: calc(0.8 * var(--tv)); }
+.tabule .pruh-uznani .radek { font-size: calc(1 * var(--tv)); }
+.tabule .pruh-uznani.predbezne, .tabule .pruh-uznani.uznane { border-width: var(--linka-tv); }
 .souhrn-uznani textarea, .blok-uznani textarea { width: 100%; font: inherit; }
 .souhrn-uznani .volby-zkraceni > label:not(.volba) { display: block; }
 /* Odkaz na blok a na kartu rozjížďky nesmí skončit pod pevnou hlavičkou. */
