@@ -390,8 +390,8 @@ Potom účty a schvalování:
 1. Ověřit dva technické předpoklady výš (přepnutí přihlášení pro jednu
    aplikaci, servisní účet).
 2. API: stav celoroční přihlášky, schvalování, přihláška schváleného
-   kapitána na regatu. **Hotovo 3. 12. 2026, kromě přihlášky
-   schváleného kapitána na regatu z jeho účtu** (ta čeká na účty):
+   kapitána na regatu. **Hotovo 3. 12. 2026; přihláška schváleného
+   kapitána na regatu z jeho účtu přibyla 5. 12. 2026** (viz krok 4):
    - `Prihlaska.Stav`, tedy schválená, čeká, k doplnění, odmítnutá nebo
      deaktivovaná, s historií `ZmenyPrihlasek`. Pravidla jsou
      v `Features/Serial/PrihlaskyRocniku.cs`.
@@ -482,6 +482,13 @@ Potom účty a schvalování:
        na osobu žadatele a dá mu vazbu Majitel. Loď, jejíž majitel už účet
        má, se takhle nepřebírá — připojí žadatele sám. Kapitánova fronta
        nároků převzetí nevidí.
+     - **přihláška schváleného kapitána na regatu** (`PrihlaskaKapitana.cs`):
+       na stránce přihlášky na regatu vidí přihlášený své lodě (majitel nebo
+       kapitán). Schválenou loď přihlásí posádkou, poznámkou a souhlasem;
+       u ostatních stojí důvod (čeká na schválení, už přihlášená, po
+       rozpravě). Vzniká týž požadavek jako z veřejného formuláře, se zapsaným
+       účtem v historii; správa regaty ho označí *z účtu kapitána, stačí
+       zapsat*. Čekající požadavek se druhým odesláním nepřepisuje.
    - Pozor: opakovaný import ročníku přepíše majitele lodi podle souboru
      (`ImportHandler`, `l.Majitel = majitel`), tedy i po převzetí
      a registraci.

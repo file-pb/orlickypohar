@@ -4522,6 +4522,24 @@ class H(BaseHTTPRequestHandler):
         return self.odpoved({"prihlaska": 9998, "lod": nazev,
                              "kategorie": vstup.get("kategorie") or "", "stav": "Ceka"}, kod=201)
 
+    def lode_kapitana(self):
+        # Lodě přihlášeného vůči regatě (`PrihlaskaKapitana.cs`): z jeho
+        # vazeb majitel/kapitán. První jde přihlásit, ostatní čekají na
+        # schválení do poháru — ať jsou na stránce vidět obě podoby.
+        moje = [l for l in moje_lode_dto(self.prihlaseny()["id"]) if l["role"] in ("Majitel", "Kapitan")]
+        return self.odpoved([
+            {"lodId": l["lodId"], "lod": l["nazev"], "cisloPlachty": l.get("cisloPlachty"),
+             "rocnik": "Schvalena" if i == 0 else "Ceka", "regata": None,
+             "procNe": None if i == 0 else
+             "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady."}
+            for i, l in enumerate(moje)])
+
+    def prihlas_z_uctu(self):
+        vstup = self.telo_zadosti() or {}
+        if not vstup.get("souhlas"):
+            return self.chyba(400, "Bez souhlasu s pravidly se přihlásit nejde.")
+        return self.odpoved({"zavod": "Regata", "lod": "loď", "stav": "Pozadavek"}, kod=201)
+
     def moje_naroky(self):
         kdo = self.prihlaseny()
         moje = [n for n in NAROKY if n["uzivatelId"] == kdo["id"]]
@@ -5847,6 +5865,8 @@ class H(BaseHTTPRequestHandler):
 
         if (m := re.match(r'^/ja/serie/([^/]+)/prihlaska$', cesta)):
             return self.zaregistruj_lod(m.group(1))
+        if re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
+            return self.prihlas_z_uctu()
         if (m := re.match(r'^/ja/serie/([^/]+)/prevzeti$', cesta)):
             return self.pozadej_o_prevzeti(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/prihlasky/(\d+)/prevzeti$', cesta)):
@@ -7342,6 +7362,10 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.moje_lode()
+        elif re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            return self.lode_kapitana()
         elif cesta == "/ja/naroky":
             if not self.headers.get("authorization"):
                 return self.send_error(401)

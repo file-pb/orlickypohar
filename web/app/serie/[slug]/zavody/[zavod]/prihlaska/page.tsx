@@ -6,7 +6,8 @@ import { podobneLode } from "@/lib/podobne-lode";
 import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
-import { prihlasAkce } from "./akce";
+import { prihlasAkce, prihlasZUctuAkce } from "./akce";
+import { lodeKapitana } from "@/lib/prihlaska-kapitana";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,11 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
       </>
     );
 
+  // <b>Schválený kapitán vybírá svou loď</b> (VSTUP-LODI.md, *Každá další
+  // regata*): nic nevyplňuje znovu, pořadatel přihlášku jen potvrdí.
+  // Nepřihlášený dostane prázdný seznam a vidí jen veřejný formulář.
+  const mojeLode = await lodeKapitana(slug, zavodSlug);
+
   const [vsechny, nalezena, rocnik] = await Promise.all([
     napoveda(slug, { vse: true }),
     hledana ? najdiLod(slug, hledana) : Promise.resolve(null),
@@ -123,6 +129,43 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
         <p className="hlaska chyba" role="alert">
           {chyba}
         </p>
+      )}
+
+      {mojeLode.length > 0 && (
+        <>
+          <h2>Tvoje lodě</h2>
+          {mojeLode.map((l) =>
+            l.procNe ? (
+              <p key={l.lodId}>
+                <b>{l.lod}</b>
+                {l.cisloPlachty && ` · ${l.cisloPlachty}`} — {l.procNe}
+              </p>
+            ) : (
+              <form key={l.lodId} action={prihlasZUctuAkce} className="formular">
+                <input type="hidden" name="serie" value={slug} />
+                <input type="hidden" name="zavod" value={zavodSlug} />
+                <input type="hidden" name="lodId" value={l.lodId} />
+                <input type="hidden" name="lod" value={l.lod} />
+                <p style={{ margin: 0 }}>
+                  <b>{l.lod}</b>
+                  {l.cisloPlachty && ` · ${l.cisloPlachty}`} — v poháru, stačí přihlásit. Pořadatel
+                  přihlášku potvrdí.
+                </p>
+                <label>
+                  Posádka
+                  <input name="posadka" maxLength={400} placeholder="Kdo pojede s tebou" />
+                </label>
+                <label>
+                  Poznámka pro pořadatele
+                  <textarea name="poznamka" rows={2} maxLength={1000} />
+                </label>
+                <SouhlasPravidel serie={slug} zavod={zavodSlug} />
+                <button type="submit">Přihlásit {l.lod}</button>
+              </form>
+            ),
+          )}
+          <h2>Jiná loď</h2>
+        </>
       )}
 
       <form method="get" className="formular">
@@ -327,6 +370,24 @@ function Formular({
           nebezpečí ani slovo, zatímco kód o sobě tvrdil, že souhlas
           s pravidly sbírá. Znění drží `Features/Zavody/Souhlas.cs` a
           k přihlášce se ukládá i s číslem verze. */}
+      <SouhlasPravidel serie={serie} zavod={zavod} />
+
+      <button type="submit">Odeslat přihlášku</button>
+      <p className="poznamka">
+        Přihlášku uvidí pořadatel regaty. Ve startovní listině bude loď, až ji
+        zapíše — <Link href="/napoveda#prihlasit-lod">co se s přihláškou děje</Link>.
+      </p>
+    </form>
+  );
+}
+
+/**
+ * Zaškrtávátko souhlasu. Stojí ve vlastní funkci, protože ho mají dva
+ * formuláře — veřejný i přihláška z účtu kapitána — a znění musí být
+ * jedno (hlídá ho `tools/kontrola-souhlasu.py` v tomhle souboru).
+ */
+function SouhlasPravidel({ serie, zavod }: { serie: string; zavod: string }) {
+  return (
       <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
         <input name="souhlas" type="checkbox" required style={{ width: "auto", marginTop: "0.2rem" }} />
         <span>
@@ -364,12 +425,5 @@ function Formular({
           · <Link href="/osobni-udaje">co se s údaji děje</Link>.
         </span>
       </label>
-
-      <button type="submit">Odeslat přihlášku</button>
-      <p className="poznamka">
-        Přihlášku uvidí pořadatel regaty. Ve startovní listině bude loď, až ji
-        zapíše — <Link href="/napoveda#prihlasit-lod">co se s přihláškou děje</Link>.
-      </p>
-    </form>
   );
 }

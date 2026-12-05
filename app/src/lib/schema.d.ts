@@ -971,6 +971,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/serie/{serie}/zavody/{zavod}/prihlaska": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše lodi přihlášeného a jestli je jde přihlásit na regatu
+         * @description Lodě, kde je přihlášený majitel nebo kapitán, se stavem v ročníku a na regatě. U lodi, kterou přihlásit nejde, je důvod.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LodKapitanaNaRegatuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Přihlásí loď schváleného kapitána na regatu
+         * @description Majitel nebo kapitán lodi schválené do poháru. Vzniká požadavek, který pořadatel nebo rozhodčí jen potvrdí. Vyžaduje souhlas.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrihlaskaKapitanaVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrijataPrihlaskaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/zpravy": {
         parameters: {
             query?: never;
@@ -8914,6 +8986,15 @@ export interface components {
             zmeny: components["schemas"]["ZmenaRoleDto"][];
             kategorie: components["schemas"]["KategorieSpravaDto"][];
         };
+        LodKapitanaNaRegatuDto: {
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            cisloPlachty: null | string;
+            rocnik: null | components["schemas"]["StavPrihlasky"];
+            regata: null | components["schemas"]["StavUcasti"];
+            procNe: null | string;
+        };
         LodNaZastavceDto: {
             /** Format: int32 */
             prihlaskaId: number;
@@ -8948,6 +9029,8 @@ export interface components {
             souhlasV?: null | string;
             /** @default false */
             rozhodlRozhodci: boolean;
+            /** @default false */
+            zUctuKapitana: boolean;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -9529,6 +9612,14 @@ export interface components {
             typLodi: null | string;
             majitel: string;
             kategorie: string;
+        };
+        PrihlaskaKapitanaVstup: {
+            /** Format: int32 */
+            lodId: number;
+            posadka?: null | string;
+            poznamka?: null | string;
+            /** @default false */
+            souhlas: boolean;
         };
         PrihlaskaRocnikuDto: {
             /** Format: int32 */

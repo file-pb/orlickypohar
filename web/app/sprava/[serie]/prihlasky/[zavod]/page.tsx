@@ -656,6 +656,11 @@ function Tabulka({
                     {/* Co rozhodl rozhodčí, pořadatel nepřepíše (`Prihlasky.RozhodlRozhodci`).
                         Štítek to řekne u lodi dřív, než by to řekla chyba po klepnutí. */}
                     {l.rozhodlRozhodci && <span className="stitek">rozhodl rozhodčí</span>}
+                    {/* Požadavek od schváleného kapitána z jeho účtu (PrihlaskaKapitana.cs):
+                        loď je prověřená, stačí potvrdit, že na regatě je. */}
+                    {l.zUctuKapitana && l.stav === "Pozadavek" && (
+                      <span className="stitek">z účtu kapitána, stačí zapsat</span>
+                    )}
                     {l.duvod && <div className="poznamka" style={{ margin: "0.25rem 0 0" }}>{l.duvod}</div>}
                   </td>
                   <td>
@@ -822,7 +827,9 @@ function Podrobnosti({ serie, zavod, lod }: { serie: string; zavod: string; lod:
         {lod.podanoV && (
           <>
             <dt>Přihláška</dt>
-            <dd>z webu {cas(lod.podanoV)}</dd>
+            <dd>
+              {lod.zUctuKapitana ? "z účtu kapitána" : "z webu"} {cas(lod.podanoV)}
+            </dd>
           </>
         )}
         {/* <b>Píše se i to, že souhlas není</b> (nález R9, 28. 10. 2026).

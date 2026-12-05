@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prihlas } from "@/lib/verejna-prihlaska";
+import { prihlasZUctu } from "@/lib/prihlaska-kapitana";
 
 /**
  * Odeslání veřejné přihlášky. Serverová akce, „POST, pak přesměruj":
@@ -42,4 +43,20 @@ export async function prihlasAkce(formular: FormData) {
   // Při chybě zpátky na vyplněný formulář — přepisovat všechno znovu
   // kvůli jednomu překlepu je nejrychlejší cesta, jak člověka odradit.
   redirect(chyba ? kam(serie, zavod, { chyba, lod }) : kam(serie, zavod, { stav: "prijato", lod }));
+}
+
+/** Přihláška schváleného kapitána z účtu: vybraná loď, posádka, souhlas. */
+export async function prihlasZUctuAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const lod = String(formular.get("lod") ?? "");
+
+  const chyba = await prihlasZUctu(serie, zavod, {
+    lodId: Number(formular.get("lodId") ?? 0),
+    posadka: text(formular, "posadka") ?? null,
+    poznamka: text(formular, "poznamka") ?? null,
+    souhlas: formular.get("souhlas") === "on",
+  });
+
+  redirect(chyba ? kam(serie, zavod, { chyba }) : kam(serie, zavod, { stav: "prijato", lod }));
 }

@@ -1,0 +1,106 @@
+using Microsoft.EntityFrameworkCore;
+using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Lode;
+using OrlickyPohar.Api.Features.Serial;
+using OrlickyPohar.Api.Features.Sprava;
+using System.Security.Claims;
+
+namespace OrlickyPohar.Api.Features.Zavody;
+
+/// <summary>Kapitán přihlašuje svou loď na regatu z účtu.</summary>
+public record PrihlaskaKapitanaVstup(int LodId, string? Posadka = null, string? Poznamka = null, bool Souhlas = false);
+
+/// <summary>
+/// Loď přihlášeného (majitel nebo kapitán), jak stojí vůči jedné regatě.
+/// <c>ProcNe</c> prázdné znamená, že ji jde přihlásit.
+/// </summary>
+public record LodKapitanaNaRegatuDto(
+    int LodId, string Lod, string? CisloPlachty, StavPrihlasky? Rocnik, StavUcasti? Regata, string? ProcNe);
+
+/// <summary>
+/// <b>Přihláška schváleného kapitána na regatu</b> (`VSTUP-LODI.md`,
+/// *Každá další regata — výběr lodi a potvrzení*). Kapitán vybere svou
+/// loď, pořadatel nebo rozhodčí ji v seznamu přihlášek jen potvrdí — loď
+/// už znají, nic se o ní nevyplňuje znovu.
+/// <para>
+/// Vzniká týž <see cref="StavUcasti.Pozadavek"/> jako z veřejného
+/// formuláře, jen se zapsaným účtem v historii změn. Podle toho ho správa
+/// pozná (<see cref="LodNaZastavceDto.ZUctuKapitana"/>).
+/// </para>
+/// <para>
+/// <b>Smí majitel nebo kapitán lodi</b>, a jen loď <b>schválenou do
+/// poháru</b>: dokud rozhodčí kapitána neschválil, nesmí nic jiného než
+/// vidět, jak jeho přihláška stojí.
+/// </para>
+/// </summary>
+public static class PrihlaskaKapitana
+{
+    public const string Ceka = "Přihláška na regatu už čeká, až ji pořadatel potvrdí.";
+    public const string BezPrava = "K téhle lodi nemáš právo kapitána. Přihlásí ji její majitel nebo kapitán.";
+
+    public static void MapPrihlaskaKapitana(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/ja/serie/{serie}/zavody/{zavod}/prihlaska", LodeAsync)
+            .RequireAuthorization()
+            .Produces<List<LodKapitanaNaRegatuDto>>()
+            .WithTags("Přihlášky")
+            .WithSummary("Vypíše lodi přihlášeného a jestli je jde přihlásit na regatu")
+            .WithDescription(
+                "Lodě, kde je přihlášený majitel nebo kapitán, se stavem v ročníku a na regatě. " +
+                "U lodi, kterou přihlásit nejde, je důvod.");
+
+        app.MapPost("/ja/serie/{serie}/zavody/{zavod}/prihlaska", PrihlasAsync)
+            .RequireAuthorization()
+            .Produces<PrijataPrihlaskaDto>(StatusCodes.Status201Created)
+            .WithTags("Přihlášky")
+            .WithSummary("Přihlásí loď schváleného kapitána na regatu")
+            .WithDescription(
+                "Majitel nebo kapitán lodi schválené do poháru. Vzniká požadavek, který pořadatel " +
+                "nebo rozhodčí jen potvrdí. Vyžaduje souhlas.");
+    }
+
+    private static async Task<IResult> LodeAsync(
+        string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, AppDbContext db,
+        PrihlaskySprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatelId) return Results.Unauthorized();
+        if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
+        return Results.Ok(await sprava.LodeKapitanaAsync(z.Id, uzivatelId, ct));
+    }
+
+    private static async Task<IResult> PrihlasAsync(
+        string serie, string zavod, PrihlaskaKapitanaVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        AppDbContext db, PrihlaskySprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatelId) return Results.Unauthorized();
+        if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
+
+        var (ucastId, chyba) = await sprava.ZUctuKapitanaAsync(z.Id, uzivatelId, vstup, ct);
+        if (chyba is not null) return Results.BadRequest(new { error = chyba });
+
+        var lod = await db.Ucasti.Where(u => u.Id == ucastId)
+            .Select(u => u.Prihlaska!.Lod!.Nazev).FirstAsync(ct);
+        return Results.Created(
+            $"/serie/{serie}/zavody/{zavod}", new PrijataPrihlaskaDto(z.Nazev, lod, StavUcasti.Pozadavek));
+    }
+
+    private record Nalez(int Id, string Nazev);
+
+    // Stejně jako veřejný formulář: nepublikovaný ročník ani zastávka neexistují.
+    private static Task<Nalez?> NajdiAsync(AppDbContext db, string serie, string zavod, CancellationToken ct) =>
+        db.Zavody
+            .Where(z => z.Slug == zavod && z.Publikovano && z.Serie!.Slug == serie && z.Serie.Publikovano)
+            .Select(z => new Nalez(z.Id, z.Nazev))
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>Proč loď v tomhle stavu ročníku na regatu přihlásit nejde.</summary>
+    public static string? ProcNeRocnik(StavPrihlasky? stav) => stav switch
+    {
+        null => "Loď v tomhle ročníku není. Zaregistruj ji do ročníku.",
+        StavPrihlasky.Schvalena => null,
+        StavPrihlasky.Ceka => "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady.",
+        StavPrihlasky.KDoplneni => "Přihláška do poháru je vrácená k doplnění. Ozvi se rozhodčímu.",
+        StavPrihlasky.Odmitnuta => PrihlaskyRocniku.Odmitnuta,
+        _ => "Loď teď v poháru startovat nemůže. Ozvi se rozhodčímu.",
+    };
+}

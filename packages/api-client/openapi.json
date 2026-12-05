@@ -780,6 +780,95 @@
                 }
             }
         },
+        "/ja/serie/{serie}/zavody/{zavod}/prihlaska": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Vyp\u00ed\u0161e lodi p\u0159ihl\u00e1\u0161en\u00e9ho a jestli je jde p\u0159ihl\u00e1sit na regatu",
+                "description": "Lod\u011b, kde je p\u0159ihl\u00e1\u0161en\u00fd majitel nebo kapit\u00e1n, se stavem v ro\u010dn\u00edku a na regat\u011b. U lodi, kterou p\u0159ihl\u00e1sit nejde, je d\u016fvod.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LodKapitanaNaRegatuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "P\u0159ihl\u00e1s\u00ed lo\u010f schv\u00e1len\u00e9ho kapit\u00e1na na regatu",
+                "description": "Majitel nebo kapit\u00e1n lodi schv\u00e1len\u00e9 do poh\u00e1ru. Vznik\u00e1 po\u017eadavek, kter\u00fd po\u0159adatel nebo rozhod\u010d\u00ed jen potvrd\u00ed. Vy\u017eaduje souhlas.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrihlaskaKapitanaVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrijataPrihlaskaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/serie/{serie}/zavody/{zavod}/zpravy": {
             "get": {
                 "tags": [
@@ -10591,6 +10680,58 @@
                     }
                 }
             },
+            "LodKapitanaNaRegatuDto": {
+                "required": [
+                    "lodId",
+                    "lod",
+                    "cisloPlachty",
+                    "rocnik",
+                    "regata",
+                    "procNe"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "rocnik": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavPrihlasky"
+                            }
+                        ]
+                    },
+                    "regata": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavUcasti"
+                            }
+                        ]
+                    },
+                    "procNe": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "LodNaZastavceDto": {
                 "required": [
                     "prihlaskaId",
@@ -10728,6 +10869,10 @@
                         "format": "date-time"
                     },
                     "rozhodlRozhodci": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "zUctuKapitana": {
                         "type": "boolean",
                         "default": false
                     }
@@ -13074,6 +13219,34 @@
                     },
                     "kategorie": {
                         "type": "string"
+                    }
+                }
+            },
+            "PrihlaskaKapitanaVstup": {
+                "required": [
+                    "lodId"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "posadka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "souhlas": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
