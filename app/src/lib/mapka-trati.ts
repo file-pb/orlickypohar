@@ -13,7 +13,7 @@
  * vodě (`voda.ts`), start a cíl se stejným uzlem jako jedna skupina.
  * Projekce Web Mercator, stejná jako dlaždice.
  */
-import { DLAZDICE, doPixelu, Z_NEJMENE, Z_NEJVIC } from './mapa';
+import { DLAZDICE, doPixelu, zPixelu, Z_NEJMENE, Z_NEJVIC } from './mapa';
 import type { components } from './schema';
 import { spojniceTrati, type UzelTrati } from './voda';
 
@@ -90,7 +90,25 @@ export type RozlozeniMapky = {
   meritko: { metru: number; pixelu: number };
   /** Zvýrazněná bóje na plátně, když ji detail soustředí. */
   zvyraznena: BodNaPlatne | null;
+  /** Střed výřezu ve stupních — z něj se počítá posun tahem prstu. */
+  stred: { sirka: number; delka: number };
+  /** O kolik se dá ještě přiblížit, než narazí na strop dlaždic. */
+  lzePriblizit: boolean;
 };
+
+/**
+ * Nový střed po posunu prstem o `dx`, `dy` pixelů při přiblížení `z`.
+ * Tah doprava posouvá mapu doprava, takže střed jde doleva.
+ */
+export function posunutyStred(
+  stred: { sirka: number; delka: number },
+  z: number,
+  dx: number,
+  dy: number,
+): { sirka: number; delka: number } {
+  const p = doPixelu(stred.sirka, stred.delka, z);
+  return zPixelu(p.x - dx, p.y - dy, z);
+}
 
 /**
  * Spočítá mapku do šířky `sirka`. Bez `soustredit` ukáže celou trať
@@ -100,7 +118,19 @@ export type RozlozeniMapky = {
 export function rozlozMapku(
   prvky: readonly PrvekNaMape[],
   sirka: number,
-  volby: { soustredit?: number; nejniz?: number; nejvys?: number } = {},
+  volby: {
+    soustredit?: number;
+    nejniz?: number;
+    nejvys?: number;
+    /**
+     * <b>Přiblížení navíc</b> (Filip, 5. 12. 2026: *„kdybychom mohli
+     * zoomovat v té mapě trošku"*). Celé stupně dlaždic nad tím, co se
+     * vejde, ať jsou dlaždice ostré a ne roztažené. Výška se nemění.
+     */
+    pribliz?: number;
+    /** Střed po posunu prstem; bez něj střed trati nebo bóje. */
+    stred?: { sirka: number; delka: number };
+  } = {},
 ): RozlozeniMapky | null {
   const nejniz = volby.nejniz ?? 220;
   const nejvys = volby.nejvys ?? 420;
@@ -113,8 +143,9 @@ export function rozlozMapku(
 
   const sirky = vsechny.map((b) => b.sirka);
   const delky = vsechny.map((b) => b.delka);
-  const stredSirka = cil ? cil.sirka : (Math.min(...sirky) + Math.max(...sirky)) / 2;
-  const stredDelka = cil ? cil.delka : (Math.min(...delky) + Math.max(...delky)) / 2;
+  const vychoziSirka = cil ? cil.sirka : (Math.min(...sirky) + Math.max(...sirky)) / 2;
+  const vychoziDelka = cil ? cil.delka : (Math.min(...delky) + Math.max(...delky)) / 2;
+  const stredSirka = vychoziSirka;
   const kosinus = Math.cos((stredSirka * Math.PI) / 180);
 
   const naPixelPriZ0 = 156_543.03 * kosinus;
@@ -137,10 +168,20 @@ export function rozlozMapku(
         Math.log2((naPixelPriZ0 * sirka) / vodorovneM),
         Math.log2((naPixelPriZ0 * Math.max(nejvys - 100, 100)) / svisleM),
       );
-  const z = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, Math.floor(idealni)));
-  const stred = doPixelu(stredSirka, stredDelka, z);
+  const z0 = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, Math.floor(idealni)));
 
-  // Nejdřív bez výšky (y kolem nuly), výška se dopočítá podle tvaru trati.
+  // <b>Výška se počítá bez přiblížení</b>, jinak by mapka při každém
+  // klepnutí na + poskočila a odstrčila, co je pod ní.
+  const stred0 = doPixelu(vychoziSirka, vychoziDelka, z0);
+  const vyskaZ0 = Math.max(
+    ...prvky.flatMap((p) => p.konce.map((k) => Math.abs(doPixelu(k.sirka, k.delka, z0).y - stred0.y))),
+  );
+  const vyska = cil ? nejniz : Math.round(Math.min(nejvys, Math.max(nejniz, vyskaZ0 * 2 + 100)));
+
+  const z = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, z0 + Math.max(0, Math.round(volby.pribliz ?? 0))));
+  const stredMapy = volby.stred ?? { sirka: vychoziSirka, delka: vychoziDelka };
+  const stred = doPixelu(stredMapy.sirka, stredMapy.delka, z);
+
   const naPlatno0 = (s: number, d: number) => {
     const p = doPixelu(s, d, z);
     return { x: p.x - stred.x + sirka / 2, y: p.y - stred.y };
@@ -153,15 +194,6 @@ export function rozlozMapku(
     };
     return { prvek, konce: k, uzel };
   });
-
-  const vyska = cil
-    ? nejniz
-    : Math.round(
-        Math.min(
-          nejvys,
-          Math.max(nejniz, Math.max(...body0.flatMap((b) => b.konce.map((k) => Math.abs(k.y)))) * 2 + 100),
-        ),
-      );
   const posun = (b: BodNaPlatne) => ({ x: b.x, y: b.y + vyska / 2 });
   const body = body0.map((b) => ({
     prvek: b.prvek,
@@ -212,7 +244,17 @@ export function rozlozMapku(
   const metru = kulateMetry((sirka / 4) * metruNaPixel);
   const zvyraznena = cil ? posun(naPlatno0(cil.sirka, cil.delka)) : null;
 
-  return { z, vyska, dlazdice, skupiny, tahy, meritko: { metru, pixelu: metru / metruNaPixel }, zvyraznena };
+  return {
+    z,
+    vyska,
+    dlazdice,
+    skupiny,
+    tahy,
+    meritko: { metru, pixelu: metru / metruNaPixel },
+    zvyraznena,
+    stred: stredMapy,
+    lzePriblizit: z < Z_NEJVIC,
+  };
 }
 
 /** Konec prvku, jak ho vydává správa (`PrvekDto.a` a `.b`). */

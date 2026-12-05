@@ -65,6 +65,12 @@ const NEJVIC_BUNEK = 400_000;
  *  uhnout do kopce. S odstupem je kam. Kde se kvůli odstupu cesta nenajde
  *  (úzká zátoka), hledá se znovu bez něj. */
 const ODSTUP_OD_BREHU_M = 30;
+/** <b>Pod tohle se dráha nedostane</b>, ani když s plným odstupem cesta
+ *  není (Filip, 5. 12. 2026: *„abys byl aspoň třeba 10 metrů od břehu
+ *  s tou dráhou"*). Mřížka má krok 25 m a voda je buňka, jejíž střed leží
+ *  v obrysu, takže odstup se dá držet jen po celých buňkách: jedna buňka
+ *  eroze je ten nejmenší, který z obrysu vůbec jde. */
+const NEJMENSI_ODSTUP_M = 10;
 
 /** Jak daleko od bóje se smí hledat voda, když bóje na obrysu neleží.
  *  Obrys je z plného nadržení a zjednodušený na 20 m, takže bóje u břehu
@@ -82,6 +88,9 @@ export type Mrizka = {
   voda: Uint8Array;
   /** Voda zmenšená o odstup od břehu — po téhle se hledá cesta. */
   plavna: Uint8Array;
+  /** Voda zmenšená o nejmenší odstup — druhý pokus a kontrola všeho, co
+   *  se z hledané cesty dopočítává (zaoblení, rozestup, obloučky). */
+  bezpecna: Uint8Array;
   /** Hrana buňky v metrech. Potřeba, když se maska zmenšuje o metry. */
   krokM: number;
   /** Metry na stupeň délky na téhle šířce — pro počty vzdáleností. */
@@ -160,7 +169,11 @@ export function mrizkaVody(body: Poloha[]): Mrizka {
     sloupcu,
     radku,
     voda,
-    plavna: zmensi(voda, sloupcu, radku, Math.round(ODSTUP_OD_BREHU_M / krokM)),
+    // Zaokrouhleno nahoru: dřív `round` dalo při kroku 25 m jedinou
+    // buňku, tedy stejný odstup jako nejmenší — a druhý pokus by nic
+    // neznamenal.
+    plavna: zmensi(voda, sloupcu, radku, Math.max(2, Math.ceil(ODSTUP_OD_BREHU_M / krokM))),
+    bezpecna: zmensi(voda, sloupcu, radku, Math.max(1, Math.ceil(NEJMENSI_ODSTUP_M / krokM))),
     krokM,
     mx,
     my,
@@ -304,8 +317,12 @@ const SOUSEDI = [
  * prošla ostrohem v jednom bodě.
  */
 export function cestaPoVode(m: Mrizka, od: Poloha, kam: Poloha): Poloha[] | null {
-  // Nejdřív s odstupem od břehu, a teprve když to nejde, i těsně kolem.
-  return hledej(m, m.plavna, od, kam) ?? hledej(m, m.voda, od, kam);
+  // Nejdřív s plným odstupem, pak s nejmenším. Voda těsně u břehu je
+  // až poslední záchrana pro úžinu užší než dvě buňky — dřív se na ni
+  // spadlo hned po prvním neúspěchu a dráha pak lezla po břehu.
+  return (
+    hledej(m, m.plavna, od, kam) ?? hledej(m, m.bezpecna, od, kam) ?? hledej(m, m.voda, od, kam)
+  );
 }
 
 /**
@@ -405,7 +422,7 @@ function hledej(m: Mrizka, maska: Uint8Array, od: Poloha, kam: Poloha): Poloha[]
   // Konce vrátit na skutečnou polohu bóje, ne na střed buňky.
   hruba[0] = od;
   hruba[hruba.length - 1] = kam;
-  return zaobli(m, napni(m, maska, hruba));
+  return zaobli(m, napni(m, maska, hruba), maska);
 }
 
 /** Vidí jeden bod na druhý po vodě? Vzorkuje se po půlce kroku. */
@@ -453,7 +470,7 @@ function napni(m: Mrizka, maska: Uint8Array, cesta: Poloha[]): Poloha[] {
  * hledá s odstupem — a každý vzniklý bod se stejně ověří, protože odstup
  * je jen pravděpodobnost, ne záruka.
  */
-function zaobli(m: Mrizka, cesta: Poloha[]): Poloha[] {
+function zaobli(m: Mrizka, cesta: Poloha[], maska: Uint8Array): Poloha[] {
   if (cesta.length <= 2) return cesta;
   const r = ODSTUP_OD_BREHU_M;
   const vysledek: Poloha[] = [cesta[0]];
@@ -487,7 +504,9 @@ function zaobli(m: Mrizka, cesta: Poloha[]): Poloha[] {
       });
     }
     // Když se oblouk nevejde na vodu, roh zůstane rohem.
-    if (oblouk.every((p) => lezNaVode(m, p))) vysledek.push(...oblouk);
+    // Proti téže masce, po které se hledalo: proti holé vodě by oblouk
+    // smazal odstup, který si cesta vydobyla.
+    if (oblouk.every((p) => lezNaVode(m, p, maska))) vysledek.push(...oblouk);
     else vysledek.push(b);
   }
   vysledek.push(cesta[cesta.length - 1]);
@@ -731,7 +750,7 @@ function rozestupNoh(m: Mrizka, nohy: (Poloha[] | null)[], rozestup: number): vo
           delka: m.delkaOd + (vz.bod.x + hladke[i].x * f) / m.mx,
           sirka: m.sirkaOd + (vz.bod.y + hladke[i].y * f) / m.my,
         };
-        if (f === 0 || lezNaVode(m, p)) return p;
+        if (f === 0 || lezNaVode(m, p, m.bezpecna)) return p;
       }
       // Nedosažitelné: podíl 0 vrací bod bez posunu.
       return { delka: m.delkaOd + vz.bod.x / m.mx, sirka: m.sirkaOd + vz.bod.y / m.my };
@@ -793,6 +812,9 @@ export function spojniceTrati(uzly: UzelTrati[], metruNaPixel: number): Poloha[]
       const odchod = smer(m, uzel, po[b]);
       if (!prichod || !odchod) continue;
       const o = oblouček(m, uzel, prichod, odchod, bok, uzly[i].otaci ?? false, polomer);
+      // Proti holé vodě, ne proti odstupu: obeplutí se odehrává u bóje,
+      // a když bóje stojí u břehu, oblouk kolem ní 10 m nedodrží nikdy.
+      // Odstup platí pro dráhu mezi bójemi; tady by jen smazal detail.
       if (![o.vstup, ...o.body, o.vystup].every((p) => lezNaVode(m, p))) continue;
       hotovo = { a, b, o };
       break;

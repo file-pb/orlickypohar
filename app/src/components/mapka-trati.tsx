@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { ZnakBoje } from '@/components/znak-boje';
 import { useTheme } from '@/hooks/use-theme';
 import { adresaDlazdice, DLAZDICE } from '@/lib/mapa';
-import { popisekPrvku, rozlozMapku, type PrvekNaMape } from '@/lib/mapka-trati';
+import { popisekPrvku, posunutyStred, rozlozMapku, type PrvekNaMape } from '@/lib/mapka-trati';
 
 /** Odkud jdou dlaždice: náš server, ne rovnou OSM (jako `mapka-vyber.tsx`). */
 const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
@@ -95,9 +95,41 @@ export function MapkaTrati({
   const [relace] = useState(() => Date.now().toString(36));
   const onLayout = (e: LayoutChangeEvent) => setSirka(Math.round(e.nativeEvent.layout.width));
 
+  // <b>Přiblížení a posun</b> (Filip, 5. 12. 2026: *„kdybychom mohli
+  // zoomovat v té mapě trošku"*). Tlačítka, ne štípnutí: na vodě v
+  // rukavicích se dvěma prsty netrefuje, a tlačítko je vidět. Přibližuje
+  // se po celých stupních dlaždic, takže mapa zůstane ostrá. Tahem se
+  // posouvá jen přiblížená mapa — jinak by se obrazovka nedala rolovat.
+  const [pribliz, setPribliz] = useState(0);
+  const [stred, setStred] = useState<{ sirka: number; delka: number } | undefined>(undefined);
+  const [tah, setTah] = useState({ dx: 0, dy: 0 });
+  useEffect(() => {
+    setPribliz(0);
+    setStred(undefined);
+  }, [soustredit]);
+
   const r = useMemo(
-    () => (sirka > 0 ? rozlozMapku(prvky, sirka, { soustredit, nejniz, nejvys }) : null),
-    [prvky, sirka, soustredit, nejniz, nejvys],
+    () => (sirka > 0 ? rozlozMapku(prvky, sirka, { soustredit, nejniz, nejvys, pribliz, stred }) : null),
+    [prvky, sirka, soustredit, nejniz, nejvys, pribliz, stred],
+  );
+
+  // Ref, protože PanResponder vzniká jednou a jinak by držel první výřez.
+  const aktualni = useRef({ r, pribliz });
+  aktualni.current = { r, pribliz };
+  const posun = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, g) => aktualni.current.pribliz > 0 && Math.hypot(g.dx, g.dy) > 6,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_, g) => setTah({ dx: g.dx, dy: g.dy }),
+        onPanResponderRelease: (_, g) => {
+          const rr = aktualni.current.r;
+          if (rr) setStred(posunutyStred(rr.stred, rr.z, g.dx, g.dy));
+          setTah({ dx: 0, dy: 0 });
+        },
+        onPanResponderTerminate: () => setTah({ dx: 0, dy: 0 }),
+      }),
+    [],
   );
 
   const popis = useMemo(
@@ -112,11 +144,14 @@ export function MapkaTrati({
   return (
     <View onLayout={onLayout} style={s.obal}>
       {r ? (
+        <View style={s.ram}>
         <View
+          {...posun.panHandlers}
           accessible
           accessibilityRole="image"
           accessibilityLabel={`Mapka trati. ${popis}. Sever nahoře, měřítko ${r.meritko.metru} metrů.`}
           style={[s.plocha, { height: r.vyska, borderColor: t.linka }]}>
+          <View style={[StyleSheet.absoluteFill, { transform: [{ translateX: tah.dx }, { translateY: tah.dy }] }]}>
           {r.dlazdice.map((d) => (
             <Dlazdice key={d.klic} d={d} relace={relace} />
           ))}
@@ -190,7 +225,11 @@ export function MapkaTrati({
               </G>
             ))}
 
-            {/* Měřítko. Bez něj je mapka bez rozměru jen obrázek. */}
+          </Svg>
+          </View>
+          <Svg width={sirka} height={r.vyska} style={StyleSheet.absoluteFill} pointerEvents="none">
+            {/* Měřítko. Bez něj je mapka bez rozměru jen obrázek. Stojí
+                mimo posouvanou vrstvu, ať při tahu zůstane v rohu. */}
             <G stroke={CARA} strokeWidth={2}>
               <Line x1={12} y1={r.vyska - 12} x2={12 + r.meritko.pixelu} y2={r.vyska - 12} />
               <Line x1={12} y1={r.vyska - 17} x2={12} y2={r.vyska - 7} />
@@ -204,6 +243,31 @@ export function MapkaTrati({
             <Popisek x={12 + r.meritko.pixelu / 2} y={r.vyska - 19} text={`${r.meritko.metru} m`} velikost={12} />
           </Svg>
         </View>
+          <View style={s.tlacitka}>
+            <Pressable
+              onPress={() => setPribliz((p) => p + 1)}
+              disabled={!r.lzePriblizit}
+              accessibilityRole="button"
+              accessibilityLabel="Přiblížit mapu"
+              style={({ pressed }) => [s.tlacitko, { opacity: !r.lzePriblizit ? 0.35 : pressed ? 0.6 : 1 }]}>
+              <Text style={s.tlacitkoText}>+</Text>
+            </Pressable>
+            {pribliz > 0 ? (
+              <Pressable
+                onPress={() => {
+                  // Úplně oddálená mapa se vrací i na střed trati: celá
+                  // trať posunutá stranou by mátla.
+                  if (pribliz <= 1) setStred(undefined);
+                  setPribliz(Math.max(0, pribliz - 1));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Oddálit mapu"
+                style={({ pressed }) => [s.tlacitko, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={s.tlacitkoText}>−</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
       ) : null}
       {/* Uvedení zdroje chtějí pravidla OSM. */}
       {r ? <Text style={[s.zdroj, { color: t.tlumeny }]}>Sever nahoře · © přispěvatelé OpenStreetMap</Text> : null}
@@ -215,4 +279,17 @@ const s = StyleSheet.create({
   obal: { width: '100%' },
   plocha: { width: '100%', overflow: 'hidden', borderRadius: 10, borderWidth: 1, backgroundColor: '#aad3df' },
   zdroj: { fontSize: 11, marginTop: 4 },
+  ram: { position: 'relative' },
+  tlacitka: { position: 'absolute', top: 8, right: 8, gap: 8 },
+  tlacitko: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tlacitkoText: { fontSize: 26, fontWeight: '600', color: CARA, lineHeight: 30 },
 });
