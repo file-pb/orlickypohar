@@ -52,7 +52,7 @@ projde na serveru (`jdeUznat`, `smiUznat`, `smiPrijmout`), ne podle role:
 - *Rozhodnutí protestu čeká na dopsání* tomu, kdo vrátil (protest →
   rozhodčí, chyba v zápisu → pořadatel) — server rozliší důvod;
 - *Otevřít závodní den* v den regaty i rozhodčímu bez role pořadatele;
-- *Trať {regata} stojí — přijmout*; *Kupec žádá o loď {X}*;
+- *Trať {regata} stojí — přijmout*; *{Jméno} koupil {loď} a žádá o ni*;
 - *K doplnění* se nepočítá do *Vyřídit přihlášky* (čeká na kapitána);
 - chyba API = řádek „nenačetlo se — zkus znovu“, ne „nic nečeká“;
 - kdo je pořadatel i rozhodčí, dostane popisy rozhodčího (`co-smim.ts:182`).
