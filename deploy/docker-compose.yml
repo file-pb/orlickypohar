@@ -65,6 +65,9 @@ services:
       # Sběr vodočtu Orlíku z Povodí Vltavy každých deset minut. Jen tady —
       # testy a vývoj na cizí server nesahají.
       Vodocet__Sber: "true"
+      # Push „déšť do hodiny" z radaru ČHMÚ v den regaty. Jen tady, ze
+      # stejného důvodu jako vodočet.
+      Pocasi__HlidatDest: "true"
       # Přebírání novinek z cizích kanálů (dnes svaz), nejnovější od každého
       # zdroje. Jen tady, ze stejného důvodu jako vodočet — na cizí server
       # sahá jen nasazení.

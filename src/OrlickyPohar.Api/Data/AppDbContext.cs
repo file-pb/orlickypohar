@@ -54,6 +54,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.Boje.Trat> Trate => Set<Features.Boje.Trat>();
     public DbSet<Features.Boje.PrvekTrati> PrvkyTrati => Set<Features.Boje.PrvekTrati>();
     public DbSet<MereniNadrze> MereniNadrze => Set<MereniNadrze>();
+    public DbSet<Features.Pocasi.HlidaniDeste> HlidaniDeste => Set<Features.Pocasi.HlidaniDeste>();
     public DbSet<PrevzatyClanek> PrevzateClanky => Set<PrevzatyClanek>();
     public DbSet<TeplotaHladiny> TeplotyHladiny => Set<TeplotaHladiny>();
     public DbSet<Features.Appka.VydaniAppky> VydaniAppky => Set<Features.Appka.VydaniAppky>();
@@ -335,6 +336,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         nadrz.Property(x => x.Objem).HasPrecision(9, 3);
         nadrz.Property(x => x.Pritok).HasPrecision(9, 2);
         nadrz.Property(x => x.Odtok).HasPrecision(9, 2);
+
+        // Jeden řádek na regatu: jestli už se ohlásil déšť a od kdy je sucho.
+        // Mazání regaty smaže i stav — bez ní nemá co hlídat.
+        var dest = b.Entity<Features.Pocasi.HlidaniDeste>();
+        dest.ToTable("HlidaniDeste");
+        dest.HasKey(x => x.ZavodId);
+        dest.HasOne<Zavod>().WithMany().HasForeignKey(x => x.ZavodId).OnDelete(DeleteBehavior.Cascade);
 
         var satelit = b.Entity<TeplotaHladiny>();
         satelit.ToTable("TeplotyHladiny");

@@ -1236,6 +1236,22 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("VyplneniSad", (string)null);
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Pocasi.HlidaniDeste", b =>
+                {
+                    b.Property<int>("ZavodId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SuchoOdV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpozornenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ZavodId");
+
+                    b.ToTable("HlidaniDeste", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Poradatele.Poradatel", b =>
                 {
                     b.Property<int>("Id")
@@ -3127,6 +3143,15 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Kdo");
 
                     b.Navigation("Sada");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Pocasi.HlidaniDeste", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", null)
+                        .WithMany()
+                        .HasForeignKey("ZavodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Poradatele.Poradatel", b =>

@@ -24,19 +24,7 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-- **Push „déšť do hodiny" z radaru ČHMÚ** (rozhodl Filip 5. 12. 2026:
-  zdroj radar, práh 24 dBZ). Zdroj už v projektu je, jen na webu:
-  `web/lib/radar.ts` čte kompozity ČHMÚ po 5 minutách i nowcast na
-  +10 až +60 minut a `nejvicVOkruhu` vrací nejsilnější srážku v okruhu
-  8 km kolem Radavy a Velkého víru. Práh `DEST_DBZ = 24` (~1 mm/h).
-  Zbývá: výpočet na server (API nebo plánovaná úloha jako vodočet), push
-  odběratelům regaty, **jen v den regaty**, poprvé když nowcast v okruhu
-  přeleze 24 dBZ, a pak ne znovu, dokud déšť neodezní. Mez zdroje: nowcast
-  jen posouvá, co už na radaru je — bouřku, která teprve vznikne,
-  nepředpoví. Windy API ne (990 € ročně, `PLAN.md` 18. 9. 2026);
-  Open-Meteo jako záloha, ne jako první volba.
-
-Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
+**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
 z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 
@@ -167,6 +155,14 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **5. 12. 2026 — push „déšť do hodiny" z radaru ČHMÚ** (Filip: zdroj
+  radar, práh 24 dBZ). `Features/Pocasi`: čtení kompozitů a nowcastu
+  převzaté z `web/lib/radar.ts`, úloha po pěti minutách jen v den regaty
+  mezi 6. a 21. hodinou, push na odběr ročníku jednou za déšť; další až po
+  hodině sucha. Stav v tabulce `HlidaniDeste`, push přes outbox v téže
+  transakci. Zapnuté `Pocasi__HlidatDest`. Na skutečných souborech ČHMÚ
+  se ukáže až v první den regaty — testy si PNG a TAR skládají samy.
 
 - **5. 12. 2026 — title-safe okraj tabule** podle konzilia *Režie tabule*
   (dávka 2): `--safe-x` 5 × `--tv` a `--safe-y` 3 × `--tv` na `.tabule`,

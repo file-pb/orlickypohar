@@ -90,6 +90,15 @@ try
         .ConfigurePrimaryHttpMessageHandler(Pvl.Handler);
     if (builder.Configuration.GetValue<bool>("Vodocet:Sber"))
         builder.Services.AddHostedService<SberVodocetu>();
+    // Push „déšť do hodiny" z radaru ČHMÚ v den regaty, jen tam, kde je
+    // hlídání zapnuté (Filip, 5. 12. 2026).
+    builder.Services.AddHttpClient(OrlickyPohar.Api.Features.Pocasi.HlidaniDesteUloha.Klient, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(15);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("OrlickyPohar/1.0 (+https://orlickypohar.klihovka.cz)");
+    });
+    if (builder.Configuration.GetValue<bool>("Pocasi:HlidatDest"))
+        builder.Services.AddHostedService<OrlickyPohar.Api.Features.Pocasi.HlidaniDesteUloha>();
     // Přejaté novinky: RSS zdrojů ze `Zdroje.Vsechny`, jen tam, kde je sběr
     // zapnutý. Povolení přebírat je u každého zdroje zapsané v jeho záznamu
     // a podmínkou je uvedení zdroje s odkazem — proto se drží jen perex

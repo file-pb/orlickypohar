@@ -106,6 +106,9 @@ src/OrlickyPohar.Api/
                               jede na čem (správa → Flotila)
   Features/Vodocet/           sběr stavu Orlíku z Povodí Vltavy po 10 min,
                               přítok a odtok za 24 h
+  Features/Pocasi/            push „déšť do hodiny" v den regaty: radar
+                              ČHMÚ po 5 min (kopie web/lib/radar.ts),
+                              práh 24 dBZ, jednou za déšť
   Features/Identita/          uživatel, vazby (issuer, subject), role, Prava
   Features/Smernice/          plachetní směrnice u regaty: vyvěšení PDF,
                               verze se nepřepisují (appka je vývěska); stažení
