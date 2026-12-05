@@ -378,12 +378,21 @@ A pohyb je přesně tam, kde se neukazuje:
 |---|---|---|---|
 | Race | 6 | **žádná** | — |
 | Pod7m | 6 | **žádná** | — |
-| Nad7m | 25 | 19 z 25 | FAMILY LADY **16. → 2.** |
+| Nad7m | 25 | 23 z 25 | FAMILY LADY **16. → 2.** |
 
 Tři řádky na kategorii tedy ukazují celé dvě třídy, ve kterých se nestalo nic,
 a z té jediné, kde se stalo všechno, schovají dvaadvacet lodí. M@rtina šla
-z devatenáctého na osmé, ROSE z třiadvacátého na dvanácté — a ani jedna z nich
+z devatenáctého na osmé, ROSE z čtyřiadvacátého na dvanácté — a ani jedna z nich
 se na obrazovku nedostane.
+
+**Opraveno 5. 12. 2026:** původně tu stálo 19 změn z 25 a ROSE z třiadvacátého.
+Obojí bylo špatně a chyba byla v mém přepočtu, ne v kódu: po dvou zastávkách má
+**třináct lodí shodných osm bodů** a o jejich pořadí tedy nerozhoduje nic
+z bodování, nýbrž poslední záchrana `Jmena.Cesky` (`Serie.cs:180`). Můj přepočet
+porovnával jména ordinálně, takže mi ROSE vyšla před Rio — a to je přesně ta
+past, kterou si tenhle projekt zapsal u Alpine bez ICU. Celá spodní polovina
+pořadí v Nad7m tedy visí na českém porovnávači; `SerieBodovani` to ví a dělá to
+správně, podruhé to po něm nikdo ručně počítat nemá.
 
 **Rozhodnutí.** Panel ukáže **celou kategorii, když se vejde**, a jde pořadím
 po stránkách, když ne. Karusel není ozdoba, je to odpověď na „nevejde se";
