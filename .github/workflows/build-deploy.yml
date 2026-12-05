@@ -160,6 +160,17 @@ jobs:
       - name: Kontrola velikosti klepacích míst
         run: python3 tools/kontrola-dotyku.py
 
+      # Brána, kterou krok „Nastartuje se API image doopravdy?" níž čeká na
+      # databázi. Čeká na tři úspěšná `pg_isready` po sobě, protože jedno
+      # nestačí: entrypoint Postgresu ohlásí připravenost už za dočasný
+      # inicializační server, který se pak vypne (okno ~230 ms, změřeno
+      # 5. 12. 2026). Jedno spuštění takovou podmínku neověří — uspěje i
+      # rozbitá brána, když databáze naběhne hezky — proto se posuzuje na
+      # podstrčených sledech odpovědí. Stejný důvod pro krok místo úlohy jako
+      # u dvou kontrol výš; běží bez Dockeru a bez sítě za zlomek sekundy.
+      - name: Kontrola brány pro databázi zkoušky
+        run: python3 tools/kontrola-brany-databaze.py
+
       # Znění souhlasu závodníka drží C# i JSX — právní text ve dvou
       # kopiích. Stejný důvod pro krok místo úlohy jako u dvou kontrol výš.
       # Přibylo 18. 11. 2026 s verzí 3 (podmínky účasti): tehdy se ukázalo,
@@ -318,11 +329,40 @@ jobs:
             -e POSTGRES_USER=smoke -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=pohar \
             "$POSTGRES" >/dev/null
 
-          for _ in $(seq 1 30); do
-            docker exec smoke-db pg_isready -U smoke -d pohar >/dev/null 2>&1 && break
+          # Jedno `pg_isready` nestačí a vypadá to jako vrtkavé CI, přitom je
+          # to závod v obrazu: entrypoint Postgresu nejdřív nastartuje dočasný
+          # server pro inicializaci databáze, ten ohlásí „ready to accept
+          # connections", vypne se a teprve pak jde nahoru ten pravý. V tom
+          # okně odpovídá `rejecting connections`. Změřeno 5. 12. 2026 na
+          # postgres:17-alpine, třikrát ze tří: okno je ~230 ms z ~2,5 s
+          # startu, a běh 47500043475 do něj spadl právě tím, že smyčka
+          # skončila na prvním úspěchu (tedy na tom dočasném serveru)
+          # a holý dotaz hned za ní už narazil na vypnutý.
+          #
+          # Proto se čeká na tři úspěchy po sobě, vteřinu od sebe: do okna
+          # širokého 230 ms se tři takové dotazy nevejdou. Na log kontejneru
+          # se neptáme, ta hláška je anglická věta z obrazu, ne kontrakt.
+          po_sobe=0
+          hotovo=ne
+          for _ in $(seq 1 40); do
+            if docker exec smoke-db pg_isready -U smoke -d pohar >/dev/null 2>&1; then
+              po_sobe=$((po_sobe + 1))
+            else
+              po_sobe=0
+            fi
+            if [ "$po_sobe" -ge 3 ]; then
+              hotovo=ano
+              break
+            fi
             sleep 1
           done
-          docker exec smoke-db pg_isready -U smoke -d pohar
+
+          if [ "$hotovo" != ano ]; then
+            echo "::error::Databáze pro zkoušku nenaběhla: pg_isready neodpovědělo třikrát po sobě."
+            echo "=== log databáze ==="
+            docker logs smoke-db 2>&1 | tail -30
+            exit 1
+          fi
 
           # Tajemství souborem, ne proměnnou prostředí — tak to čte
           # `AddKeyPerFile("/run/secrets")` i na produkci.
