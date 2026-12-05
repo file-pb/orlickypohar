@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { COOKIE_TOK, prihlasovaniJde, zacniPrihlaseni } from "@/lib/oidc";
+import { COOKIE_TOK, naWebu, prihlasovaniJde, zacniPrihlaseni } from "@/lib/oidc";
+import { naVlastniStranku } from "@/lib/prihlaseni-heslem";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,9 @@ export async function GET(request: Request) {
 
   const { kam: adresa, tok } = await zacniPrihlaseni(bezpecneKam);
 
-  const odpoved = NextResponse.redirect(adresa);
+  // Na vlastní přihlašovací stránku, když to jde; jinak k poskytovateli.
+  const vlastni = await naVlastniStranku(adresa);
+  const odpoved = NextResponse.redirect(vlastni ? naWebu(vlastni) : adresa);
   odpoved.cookies.set(COOKIE_TOK, tok, {
     httpOnly: true,
     secure: true,

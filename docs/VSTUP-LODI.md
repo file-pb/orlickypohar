@@ -147,6 +147,14 @@ Ověřeno 2. 12. 2026 ve zdrojích Zitadelu v4.16.0 (značka `v4.16.0`):
    Ostatní projekty platformy se tím nezmění. **Appka je samostatná OIDC
    aplikace** a přepíná se zvlášť. Dokud se nepřepne, přihlašuje se dál
    u Zitadelu.
+   **Oprava 5. 12. 2026: u naší instance to neplatí.** S povinným Login V2
+   Zitadel adresu aplikace přepíše adresou instance
+   (`internal/query/oidc_client.go:88–91`, v4.16.0 i v4.21.0) — uložená
+   adresa se neprojevila. Na vlastní stránku proto posílá web sám:
+   `/prihlaseni` si autorizační adresu otevře na serveru, vezme z odpovědi
+   identifikátor žádosti a pošle člověka na `/prihlaseni/login`
+   (`naVlastniStranku` ve `web/lib/prihlaseni-heslem.ts`). Instance ani
+   ostatní aplikace se nemění; appka si to udělá stejně, až na ni dojde.
 2. **Servisní účet potřebuje roli `IAM_LOGIN_CLIENT`, užší nestačí.**
    Dokončit přihlášení (`CreateCallback`) chce právo `session.link`
    (`internal/command/auth_request.go:99`) a z výchozích rolí ho má jen
@@ -427,8 +435,11 @@ Potom účty a schvalování:
    - Ověřeno lokálně proti produkčnímu Zitadelu: nápověda jména z žádosti,
      odmítnutí neznámého účtu. Celé přihlášení skutečným účtem čeká na
      zapojení.
-   - **Zbývá zapojit:** token na server do `secrets/`, secret ve
-     `deploy/docker-compose.yml` u `web`, a v Zitadelu u webové aplikace
-     vlastní přihlašovací adresa `https://orlickypohar.klihovka.cz/prihlaseni`.
-     Vlastní zapomenuté heslo přijde potom.
+   - Zapojeno 5. 12. 2026: token na serveru (vlastník UID 1001, uživatel
+     `web`), secret u obou replik webu, a `/prihlaseni` posílá na vlastní
+     stránku. Vlastní adresa u aplikace v Zitadelu je uložená, ale nic
+     nedělá (viz oprava v bodě 1). Vlastní zapomenuté heslo přijde potom.
+   - Co se tím ztrácí: kdo je přihlášený na `ucty.klihovka.cz` (třeba
+     v konzoli), musí na webu zadat heslo znovu — vlastní stránka cookie
+     poskytovatele nevidí.
 5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).

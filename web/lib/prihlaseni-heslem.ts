@@ -5,11 +5,18 @@ import { readFile } from "node:fs/promises";
  * poskytovatele (`VSTUP-LODI.md`, *Přihlašování — na našem webu*).
  *
  * <b>Tok tokenů se nemění.</b> Web dál začíná přihlášení na `/prihlaseni`
- * a končí na `/prihlaseni/zpet` s kódem. Mezi tím poskytovatel místo své
- * obrazovky pošle člověka sem — u aplikace je nastavená vlastní přihlašovací
- * adresa — s identifikátorem rozdělaného přihlášení (`authRequest`). Tahle
- * stránka ověří jméno a heslo přes rozhraní poskytovatele a dá mu vědět,
- * komu přihlášení patří. Poskytovatel pak sám pošle prohlížeč s kódem zpátky.
+ * a končí na `/prihlaseni/zpet` s kódem. Mezi tím člověk místo obrazovky
+ * poskytovatele přijde sem, s identifikátorem rozdělaného přihlášení
+ * (`authRequest`). Tahle stránka ověří jméno a heslo přes rozhraní
+ * poskytovatele a dá mu vědět, komu přihlášení patří. Poskytovatel pak sám
+ * pošle prohlížeč s kódem zpátky.
+ *
+ * <b>Sem ho posílá web, ne poskytovatel</b> (`naVlastniStranku`). Vlastní
+ * přihlašovací adresa u aplikace v Zitadelu nestačí: instance má Login V2
+ * povinný a v tom případě Zitadel adresu aplikace přepíše adresou celé
+ * instance (`internal/query/oidc_client.go:88–91`, v4.16.0 i v4.21.0;
+ * ověřeno 5. 12. 2026 — uložená adresa se neprojevila). Vypnout povinnost
+ * by změnilo přihlášení všem aplikacím instance.
  *
  * <b>Hesla dál drží poskytovatel.</b> Web heslo jen přepošle, neukládá ho
  * ani nezapisuje do logu; ochranu proti hádání (zablokování účtu) dělá
@@ -47,6 +54,34 @@ export const prihlaseniJinde = (zadost: string, jmeno?: string) => {
   if (jmeno) q.set("loginHint", jmeno);
   return `${AUTORITA}/ui/v2/login/login?${q}`;
 };
+
+/**
+ * Adresa vlastní přihlašovací stránky pro přihlášení, které by jinak
+ * skončilo u poskytovatele, nebo `null`, když to nejde.
+ *
+ * Web si autorizační adresu otevře sám a nenechá se přesměrovat:
+ * poskytovatel na ní založí rozdělané přihlášení a v `Location` řekne,
+ * na kterou obrazovku s ním poslat člověka. Identifikátor z ní stačí —
+ * přihlášení ve verzi 2 není vázané na cookie prohlížeče, dokončuje se
+ * přes rozhraní a návrat s kódem jde přes adresu, kterou vrátí.
+ *
+ * Kdykoliv něco nesedí (bez tokenu, jiná odpověď, jiný tvar adresy),
+ * vrací `null` a přihlášení jde postaru přes poskytovatele.
+ */
+export async function naVlastniStranku(adresa: string): Promise<string | null> {
+  if (!(await token())) return null;
+  try {
+    const odpoved = await fetch(adresa, { redirect: "manual", cache: "no-store" });
+    const kam = odpoved.headers.get("location");
+    if (odpoved.status < 300 || odpoved.status >= 400 || !kam) return null;
+    const zadost = new URL(kam, AUTORITA).searchParams.get("authRequest") ?? undefined;
+    return platnaZadost(zadost)
+      ? `/prihlaseni/login?${new URLSearchParams({ authRequest: zadost })}`
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Identifikátor rozdělaného přihlášení, jak ho poskytovatel posílá. */
 export const platnaZadost = (zadost: string | undefined): zadost is string =>
