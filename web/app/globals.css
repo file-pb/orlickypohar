@@ -1635,8 +1635,14 @@ header.hlavicka .jen-uzke { display: none; }
 .tlacitko-hlavni:hover { text-decoration: none; opacity: 0.9; }
 .tlacitko-hlavni.prijmout,
 .tlacitko-hlavni.ke-startu { background: var(--stav-vypsany); }
-.prijeti-trati .dvojice { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-start; }
-.prijeti-trati .dvojice > * { flex: 1 1 12rem; }
+.veta-znameni {
+  margin: 0; padding: 0.7rem 0.8rem; border-radius: var(--r);
+  border: 1.5px solid var(--vystraha); font-weight: 700;
+}
+.dalsi-rozjizdka { display: grid; gap: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--linka); }
+.dalsi-rozjizdka h3 {
+  margin: 0; font-size: var(--pismo-popisek); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tlumeny);
+}
 .vratit-trat > summary {
   display: flex; align-items: center; justify-content: center; min-height: 52px;
   border: 1.5px solid var(--text); border-radius: var(--r); font-weight: 700; cursor: pointer; list-style: none;

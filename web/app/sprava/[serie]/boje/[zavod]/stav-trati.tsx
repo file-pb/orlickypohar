@@ -2,7 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { DUVODY_VRACENI, fazePrijeti, podminkyPrijeti } from "@/lib/prijeti-trati";
 import { DUVOD_NEJVIC, type Prvek, type Trat } from "@/lib/trat";
-import { stavTratiAkce } from "./akce";
+import { klonujTratAkce, stavTratiAkce } from "./akce";
 
 /**
  * Blok „Přijetí trati" nad bójemi — <b>týž tvar jako ve staviteli
@@ -26,12 +26,22 @@ export function StavTrati({
   zavod,
   trat,
   prvky,
+  znameni = null,
+  dalsi = null,
 }: {
   serie: string;
   zavod: string;
   trat: Trat;
   /** Prvky téže trati — z nich se počítají podmínky přijetí. */
   prvky: Prvek[];
+  /**
+   * Čas vyzývacího znamení rozjížďky, kterou trať nese. Po něm se trať pro
+   * ni měnit nesmí (závěr konzilia rozhodčího 2, E1), takže místo tlačítek
+   * stojí věta. Zatím jen náhled — server přijetí po znamení neodmítá.
+   */
+  znameni?: string | null;
+  /** Číslo další rozjížďky: po přijetí se rozhoduje, jestli pojede stejně. */
+  dalsi?: number | null;
 }) {
   const faze = fazePrijeti(trat);
   const stav = POPIS[trat.stav];
@@ -116,41 +126,47 @@ export function StavTrati({
         </p>
       )}
 
-      {(trat.smiPrijmout || trat.stav === "Hotovo") && (
-        <div className="dvojice">
-          {/* Vrácení má vlastní formulář kvůli důvodu. Bez něj je vrácení
-              jen „ne" a stavitelé nevědí, co dodělat. Čipy nejčastějších
-              důvodů jako v appce; vlastní věta má přednost. */}
-          {trat.stav === "Hotovo" && (
-            <details className="vratit-trat">
-              <summary>Vrátit…</summary>
-              <form action={stavTratiAkce} className="formular-vraceni">
-                <input type="hidden" name="serie" value={serie} />
-                <input type="hidden" name="zavod" value={zavod} />
-                <input type="hidden" name="krok" value="vraceni" />
-                <input type="hidden" name="trat" value={trat.id} />
-                <fieldset className="cipy-duvodu">
-                  <legend>Co má stavitel dodělat?</legend>
-                  {DUVODY_VRACENI.map((d, i) => (
-                    <label key={d} className="cip">
-                      <input type="radio" name="duvodCip" value={d} defaultChecked={i === 0} />
-                      <span>{d}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                <label>
-                  Nebo vlastními slovy
-                  <input name="duvod" maxLength={DUVOD_NEJVIC} placeholder="chybí cílová bóje" />
-                  <span className="poznamka">Vidí to ten, kdo trať staví.</span>
+      {znameni && (trat.smiPrijmout || trat.stav === "Hotovo") && (
+        <p className="veta-znameni" role="status">
+          Po vyzývacím znamení ({znameni}) se trať
+          {trat.cisloRozjizdky ? ` pro ${trat.cisloRozjizdky}. rozjížďku` : ""} měnit nesmí.
+        </p>
+      )}
+
+      {/* Přijmout je hlavní úkon, takže jde první a přes celou šířku;
+          Vrátit… je vedlejší a stojí pod ním (závěr konzilia rozhodčího 2). */}
+      {!znameni && trat.smiPrijmout && (
+        <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" popis="Přijmout trať" hlavni="prijmout" />
+      )}
+
+      {/* Vrácení má vlastní formulář kvůli důvodu. Bez něj je vrácení
+          jen „ne" a stavitelé nevědí, co dodělat. Čipy nejčastějších
+          důvodů jako v appce; vlastní věta má přednost. */}
+      {!znameni && trat.stav === "Hotovo" && (
+        <details className="vratit-trat">
+          <summary>Vrátit…</summary>
+          <form action={stavTratiAkce} className="formular-vraceni">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="krok" value="vraceni" />
+            <input type="hidden" name="trat" value={trat.id} />
+            <fieldset className="cipy-duvodu">
+              <legend>Co má stavitel dodělat?</legend>
+              {DUVODY_VRACENI.map((d, i) => (
+                <label key={d} className="cip">
+                  <input type="radio" name="duvodCip" value={d} defaultChecked={i === 0} />
+                  <span>{d}</span>
                 </label>
-                <button type="submit" className="obrys-zruseny">Vrátit staviteli</button>
-              </form>
-            </details>
-          )}
-          {trat.smiPrijmout && (
-            <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" popis="Přijmout trať" hlavni="prijmout" />
-          )}
-        </div>
+              ))}
+            </fieldset>
+            <label>
+              Nebo vlastními slovy
+              <input name="duvod" maxLength={DUVOD_NEJVIC} placeholder="chybí cílová bóje" />
+              <span className="poznamka">Vidí to ten, kdo trať staví.</span>
+            </label>
+            <button type="submit" className="obrys-zruseny">Vrátit staviteli</button>
+          </form>
+        </details>
       )}
 
       {faze === "prijato" && (
@@ -166,7 +182,36 @@ export function StavTrati({
         </Link>
       )}
 
-      {trat.smiPrestavet && (
+      {faze === "prijato" && dalsi && (
+        <section className="dalsi-rozjizdka" aria-labelledby="dalsi-rozjizdka-nadpis">
+          <h3 id="dalsi-rozjizdka-nadpis">{dalsi}. rozjížďka</h3>
+          {/* Stejná trať je kopie rovnou přijatá — bóje stojí, nic se nepípá.
+              Rozjížďka {dalsi} před startem ještě neexistuje, takže kopie jde
+              „na stůl" bez čísla; přiřadit ji při startu musí server (mezera). */}
+          <form action={klonujTratAkce} className="krok-trati">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="trat" value={trat.id} />
+            <input type="hidden" name="stav" value="Prijato" />
+            <button type="submit" className="tlacitko-hlavni prijmout">
+              Jet stejně i ve {dalsi}. rozjížďce
+            </button>
+          </form>
+          <DruheKlepnuti
+            shrnuti={`Přestavět pro ${dalsi}. rozjížďku…`}
+            veta={`Vznikne nová trať pro ${dalsi}. rozjížďku a stavitelé ji postaví. Tahle zůstane přijatá — podle ní se jede ${trat.cisloRozjizdky ?? "teď"}${trat.cisloRozjizdky ? ". rozjížďka" : ""}.`}
+            tlacitko={`Ano, přestavět pro ${dalsi}. rozjížďku`}
+            akce={klonujTratAkce}
+          >
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="trat" value={trat.id} />
+            <input type="hidden" name="stav" value="Rozestaveno" />
+          </DruheKlepnuti>
+        </section>
+      )}
+
+      {trat.smiPrestavet && !(faze === "prijato" && dalsi) && (
         <DruheKlepnuti
           shrnuti="Odemknout na přestavbu…"
           veta={

@@ -51,6 +51,12 @@ type Parametry = {
     potvrdit?: string;
     /** Po posunu z „Změnit pořadí" se rozbalovač otevře znovu. */
     poradi?: string;
+    /**
+     * Náhled závěru konzilia rozhodčího 2 (větev `navrh/rozhodci-trat-cil`):
+     * `znameni` ukáže stav po vyzývacím znamení, `dalsi` rozhodnutí
+     * o další rozjížďce. Do produkce nepatří.
+     */
+    nahled?: string;
   }>;
 };
 
@@ -73,6 +79,7 @@ type Parametry = {
 export default async function BojeZastavky({ params, searchParams }: Parametry) {
   const { serie, zavod } = await params;
   const zpravy = await searchParams;
+  const nahled = new Set((zpravy.nahled ?? "").split(","));
 
   // Která trať se ukazuje. Nula znamená „nevybráno" — API pak vydá tu
   // nejnovější, jako dřív.
@@ -282,7 +289,14 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
           />
 
           {stavTrati.stav === "ok" && stavTrati.trat && (
-            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} prvky={prvky} />
+            <StavTrati
+              serie={serie}
+              zavod={zavod}
+              trat={stavTrati.trat}
+              prvky={prvky}
+              znameni={nahled.has("znameni") ? "12:25" : null}
+              dalsi={nahled.has("dalsi") ? (stavTrati.trat.cisloRozjizdky ?? 1) + 1 : null}
+            />
           )}
 
           {/* Stavba prvku je první věc pod stavem trati: na vodě je to
