@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>R37 · A Starý velitel po návratu signálu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1f6f8b}
+</style>
+</helmet>
+<div data-koren style="width: 390px; height: 980px; box-sizing: border-box; background:#fbfaf8;color:#1a1d21; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding-top:20px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Start · Jarní vítr</b><span style="border:1px solid #5d666f;background:#ffffff;color:#1a1d21;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap">velí Tomáš Dvořák</span></div><div style="background:#ffffff;border:1px solid #e2e0dc;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;font-size:15px"><span style="color:#1c7d4d;font-weight:700">● signál zpět 10:58:12</span><b>fronta odeslána</b></div></div><div style="background:#ffffff;border:2px solid #8a5000;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><span style="font-size:13px;font-weight:700;letter-spacing:1px;color:#8a5000">↯ TELEFON ZAVIBROVAL · 10:58:12</span><b style="font-size:19px">Tvůj odklad neplatí</b><span style="font-size:15px;line-height:1.5;color:#1a1d21">Tomáš Dvořák převzal velení v <b>10:52:10</b>. Tvůj odklad je klepnutý v <b>10:53:40</b>, už bez velení, a server ho odmítl.</span><span style="font-size:15px;line-height:1.5;color:#1a1d21">V appce platí start Tomáše Dvořáka: vyzývací znamení 10:56:00, start <b>11:01:00</b>. Má-li platit odklad, domluv se s ním vysílačkou. Odložit teď může jen on.</span><a href="#" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:0 14px;border-radius:12px;background:#1a1d21;color:#ffffff;font-weight:700;font-size:17px;text-decoration:none;box-sizing:border-box">Rozumím, velí Tomáš Dvořák</a></div><div style="font-size:48px;font-weight:800;text-align:center;font-family:ui-monospace,Menlo,monospace;letter-spacing:2px;color:#5d666f;line-height:1.1">2:48</div><div style="text-align:center"><span style="font-size:15px;line-height:1.5;color:#5d666f">Odpočet podle Tomáše Dvořáka · start 11:01:00</span></div><span style="font-size:13px;letter-spacing:2px;font-weight:700;color:#5d666f;margin-top:4px">FRONTA TOHOTO TELEFONU</span><div style="background:#ffffff;border:1px solid #e2e0dc;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:0px"><div style="display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid #e2e0dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:15px"><span style="font-family:ui-monospace,Menlo,monospace">10:51:30</span> · Otevření dne</span><span style="background:#f3f0ea;color:#1c7d4d;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap">přijato</span></div></div><div style="display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid #e2e0dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:15px"><span style="font-family:ui-monospace,Menlo,monospace">10:53:40</span> · Odklad · AP</span><span style="background:#f3f0ea;color:#8a5000;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap">odmítnuto</span></div><span style="font-size:14px;color:#5d666f;line-height:1.45">Velel Tomáš Dvořák od 10:52:10. Zůstává v záznamu regaty.</span></div></div><details style="font-size:15px"><summary style="min-height:48px;display:flex;align-items:center;cursor:pointer;color:#1a1d21">Převzít velení zpět ▸</summary><span style="font-size:15px;line-height:1.5;color:#5d666f">Jen po domluvě vysílačkou.</span></details><div style="margin-top:auto;border:1px dashed #5d666f;border-radius:10px;padding:10px;font-size:13px;line-height:1.5;color:#5d666f">Dnes: převzetí jde přímo bez fronty, odklad frontou a telefon, který velení ztratil, se to dozví, až se zeptá serveru (<i>index.tsx:1415</i>); odmítnutý úkon se zahodí potichu (<i>index.tsx:304-312</i>). Server úkony podle času klepnutí neřadí. Cíl: ZÁVĚR bod 1, P2 / scénář R37.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

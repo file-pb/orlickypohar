@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>R42 · T Odhlásit všechny telefony, druhé klepnutí</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}
+</style>
+</helmet>
+<div data-koren style="width: 390px; height: 1280px; box-sizing: border-box; background:#14171a;color:#edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin:0;font-size:14px;color:#9aa3ac">Můj účet · Miloš K. · přihlášen v cizím telefonu</p><h1 style="margin:0;font-size:24px;line-height:1.25">Telefony a velení</h1><div style="background:#1b1f23;border:1px solid #6bb3cc;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><b style="font-size:17px">Ztratil jsi telefon?</b><span style="font-size:15px;line-height:1.5;color:#edeae5">Napřed předej velení, ať regata má velitele. Pak odhlas telefony.</span><a href="R42-T-CiziTelefon.dc.html" data-klepnuti="zpet" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid #7d8790;color:#edeae5;font-size:16px;text-decoration:none;box-sizing:border-box">Zpět, nechat telefony napojené</a></div><div style="background:#1b1f23;border:1px solid #2c3238;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;letter-spacing:2px;font-weight:700;color:#9aa3ac">VELENÍ · JARNÍ VÍTR</span><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">Tomáš Dvořák · cílový člun</b><span style="background:#232830;color:#e0b04f;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap">předává se — čeká na potvrzení</span></div><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Jeho telefon na cílovém člunu se ozval ve 12:41. Převzetí potvrdí server, až telefon dostane zprávu.</span><a href="#" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #7d8790;color:#edeae5;font-size:16px;text-decoration:none;box-sizing:border-box">Zavolat Tomášovi · 608 444 555</a></div><div style="background:#231c1c;border:2px solid #e2726a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;letter-spacing:2px;font-weight:700;color:#e2726a">DRUHÉ KLEPNUTÍ</span><b style="font-size:17px">Odhlásit oba telefony Miloše K.?</b><span style="font-size:15px;line-height:1.5;color:#edeae5">iPhone 13 a iPad přestanou zapisovat hned, jak se příště ozvou. Kdo telefon najde, nic nezapíše.</span><span style="font-size:15px;line-height:1.5;color:#edeae5">Úkon, který v iPhonu čeká neodeslaný (ve 12:38 hlásil 1), server odmítne, i když jsi ho klepl ty. Řekni Tomášovi, co to bylo.</span><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Znovu napojit telefon jde kódem z Můj účet.</span><a href="#" data-klepnuti="potvrzeni" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:0 16px;border-radius:10px;background:#e2726a;color:#1b1f23;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box">Ano, odhlásit 2 telefony</a></div><div style="background:#1b1f23;border:1px solid #2c3238;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;letter-spacing:2px;font-weight:700;color:#9aa3ac">NAPOJENÉ TELEFONY · 2</span><div style="display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid #2c3238"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">iPhone 13</b></div><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Napojen 2. 5. · naposledy se ozval dnes 12:38 · ve frontě hlásil 1 úkon</span></div><div style="display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid #2c3238"><b style="font-size:16px">iPad</b><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Napojen 14. 3. · naposledy se ozval 9. 5.</span></div></div><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Jsi v telefonu Evy Malé. Až skončíš, odhlas se i tady.</span><div style="margin-top:auto;border:1px dashed #7d8790;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:#9aa3ac">Dnes: napojené telefony jde odebírat jen po jednom, <i>Odebrat</i> bez druhého klepnutí (<i>muj-ucet/page.tsx:111-114</i>); odhlásit všechny naráz ani předat velení jinému z webu server neumí a počet čekajících úkonů telefon nehlásí. Cíl: předat velení, pak odhlásit, potvrzení mimo plochu prvního klepnutí. Scénář R42.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1280}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

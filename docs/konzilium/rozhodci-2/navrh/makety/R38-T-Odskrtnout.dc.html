@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>R38 · T Odškrtnout pomocníka, druhé klepnutí</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}
+</style>
+</helmet>
+<div data-koren style="width: 390px; height: 1000px; box-sizing: border-box; background:#14171a;color:#edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin:0;font-size:14px;color:#9aa3ac">Správa » Jarní vítr · sobota 15. 5.</p><h1 style="margin:0;font-size:24px;line-height:1.25">Pomocníci u startu a cíle</h1><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Smějí jen zapisovat dojezdy a kódy v cíli.</span><div style="background:#1b1f23;border:1px solid #6bb3cc;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Jan Novák</b><span style="background:#232830;color:#6bb3cc;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap">pomáhá v cíli</span></div><span style="font-size:14px;line-height:1.5;color:#edeae5">Telefon se naposledy ozval ve <b>13:47</b>. Tehdy v něm čekaly <b>3 dojezdy</b> neodeslané, klepnuté 13:41–13:47.</span><a href="#" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #7d8790;color:#edeae5;font-size:16px;text-decoration:none;box-sizing:border-box">Zavolat Janu Novákovi · 777 123 456</a><a href="R38-T-Pomocnici.dc.html" data-klepnuti="zpet" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #7d8790;color:#edeae5;font-size:16px;text-decoration:none;box-sizing:border-box">Zpět, nechat Jana pomáhat</a><div style="border-top:1px solid #2c3238;padding-top:12px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;letter-spacing:2px;font-weight:700;color:#9aa3ac">DRUHÉ KLEPNUTÍ</span><b style="font-size:17px">Odškrtnout Jana Nováka?</b><span style="font-size:15px;line-height:1.5;color:#edeae5">Dojezdy, které Jan klepl <b>před</b> odškrtnutím, server přijme podle času klepnutí, až jeho telefon chytí signál. Co klepne <b>potom</b>, server odmítne a Jan to uvidí s větou proč.</span><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Zaškrtnout ho jde znovu.</span><a href="R38-A-Pomocnik.dc.html" data-klepnuti="potvrzeni" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:0 16px;border-radius:10px;background:#6bb3cc;color:#1b1f23;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box">Ano, odškrtnout Jana</a></div></div><div style="background:#1b1f23;border:1px solid #2c3238;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Eva Malá</b><span style="background:#232830;color:#6bb3cc;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap">pomáhá v cíli</span></div><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Telefon se ozval ve 13:51 · fronta prázdná</span></div><div style="background:#1b1f23;border:1px solid #2c3238;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Petr Svoboda</b><span style="background:#232830;color:#9aa3ac;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap">nepomáhá</span></div><span style="font-size:14px;line-height:1.5;color:#9aa3ac">Pořadatel Letního okruhu</span></div><div style="margin-top:auto;border:1px dashed #7d8790;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:#9aa3ac">Dnes: zaškrtnout i odškrtnout pomocníka smí jen rozhodčí (<i>PomocniciEndpoints.cs:80</i>), pořadatel ne; telefon serveru frontu nehlásí, takže počet čekajících dojezdů server nezná; právo pomocníka se ověří až při doručení. <b>Návrh k posouzení konzilia:</b> odškrtnout smí i pořadatel regaty. Cíl: P1 (<i>DoV</i> podle času klepnutí). Scénář R38.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
