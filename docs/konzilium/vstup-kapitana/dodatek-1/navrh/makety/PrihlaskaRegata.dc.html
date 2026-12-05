@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Přihláška na regatu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}a:hover{color:#8cc6da}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1000px; box-sizing: border-box; background: #14171a; color: #edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 14px; color: #9aa3ac"><a href="MojeLodeVPoharu.dc.html" style="color: #9aa3ac">Moje lodě</a> » Jarní vítr</p>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2">Přihlásit Modrou Lagunu na Jarní vítr</h1>
+<p style="margin: 0; font-size: 15px; color: #9aa3ac">15. května 2027 · Marina Orlík · dálková plavba</p>
+<form style="margin: 0; background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Kormidelník<input value="Jan Novák" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"><span style="font-size: 13px; color: #9aa3ac">Kormiduje někdo jiný? Přepiš jméno.</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Posádka<input value="Petr Novák" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Poznámka pro pořadatele (nepovinná)<textarea rows="2" style="border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 10px 12px; font-size: 16px; font-family: inherit"></textarea></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5"><input type="checkbox" checked style="width: 24px; height: 24px; margin: 0; flex: none"><span>Souhlasím s pravidly, účastním se na vlastní nebezpečí a beru na vědomí záznam polohy. <a href="#">Celé znění</a></span></label>
+<a href="MojeLodeVPoharu.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #6bb3cc; color: #1b1f23; font-weight: 700; font-size: 16px; text-decoration: none">Přihlásit Modrou Lagunu</a>
+</form>
+<div style="background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; letter-spacing: 2px; font-weight: 700; color: #9aa3ac">PO ODESLÁNÍ NA KARTĚ LODI</span>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span>Jarní vítr</span><span style="background: #232830; color: #6bb3cc; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 999px">čeká na zapsání</span></div>
+<p style="margin: 0; font-size: 14px; color: #9aa3ac">Až pořadatel přihlášku zapíše, uvidíš loď ve startovní listině. Pak štítek „ve startovní listině“.</p>
+</div>
+<div style="border: 1px dashed #2c3238; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #9aa3ac">Celé znění souhlasu zůstává (právní text, verze 3) — tady zkrácené jen v maketě. Kormidelník je předvyplněný: v obvyklém případě 0 polí navíc.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

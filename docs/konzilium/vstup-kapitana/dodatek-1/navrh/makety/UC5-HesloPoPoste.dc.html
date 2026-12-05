@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Zapomenuté heslo — po spuštění pošty</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}a:hover{color:#8cc6da}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14171a; color: #edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 14px; color: #9aa3ac"><a href="UC5-Prihlaseni.dc.html" style="color: #9aa3ac">Přihlášení</a> » Zapomenuté heslo</p>
+<h1 style="margin: 0; font-size: 28px">Zapomněl jsi heslo?</h1>
+<form style="margin: 0; background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">E-mail, se kterým ses přihlašoval<input value="jana.mala@example.cz" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<a href="#" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #6bb3cc; color: #1b1f23; font-weight: 700; font-size: 16px; text-decoration: none">Poslat odkaz</a>
+</form>
+<div style="background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; letter-spacing: 2px; font-weight: 700; color: #9aa3ac">PO ODESLÁNÍ</span>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Poslali jsme odkaz na jana.mala@example.cz. Klepni na něj a nastav nové heslo.</p>
+<p style="margin: 0; font-size: 14px; color: #9aa3ac">Nepřišel do 10 minut? <a href="#">Poslat znovu</a> · Nemáš už přístup k e-mailu? <a href="UC5-HesloDoPosty.dc.html">Napiš rozhodčímu</a></p>
+</div>
+<div style="margin-top: auto; border: 1px dashed #2c3238; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #9aa3ac">Celé na webu poháru, ne na stránce účtů. Mail z vlastní adresy poháru (Filip). Cesta přes rozhodčího zůstává jako záloha.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

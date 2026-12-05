@@ -78,3 +78,41 @@ Pořadí:
      jedna sada vzorů místo řešení obrazovku po obrazovce.
 3. Pak další role stejným postupem: rozhodčí, pořadatel, posádka,
    fanoušek, správce.
+
+## 5. Poznávací znak lodi místo jen čísla plachty — Filip 5. 12. 2026
+
+K maketě přihlášky do poháru: *„Tady bych uvedl buď nový poznávací prvek,
+nebo číslo plachty, nebo výrazný znak lodi.“*
+
+V maketě: blok **„Jak loď poznáme na vodě“ — stačí jedno z toho**: *Číslo
+plachty* · *Výrazný znak lodi* (např. tmavě modrý trup, žlutý spinakr).
+Číslo plachty zůstává samostatné pole, protože podle něj formulář pozná
+loď, která už v poháru jela. Volný popis k tomu nejde použít.
+Dopad: nové pole u lodi (malá změna modelu). Využití i mimo kapitána:
+startovní listina a appka rozhodčího u cíle. **Pro role rozhodčí
+a pořadatel:** kde loď na vodě poznávají a co jim pomůže.
+- Doplněno (Filip): *„Teoreticky by se tam mohla vložit i fotka toho
+  prvku.“* V maketě nepovinná **Fotka lodi** (vyfotit/vybrat), „ať tě
+  rozhodčí na vodě pozná“. Nahrávání fotek už web má (fotky značek trati),
+  bez JS funguje jako `input type=file` ve formuláři. Pro rozhodčího:
+  fotka u lodi ve startovní listině a v appce u cíle. Rizika k posouzení:
+  moderace (veřejná fotka?), velikost, kdo ji vidí.
+- **Rozhodnuto (Filip):** fotka slouží **jen k identifikaci lodi v závodě**
+  a k odlišení od ostatních. Vidí ji **rozhodčí, pořadatel, pomocník v cíli
+  a správce**; veřejně ne.
+- **Rozhodnuto (Filip):** rozhodčí může fotku **doplnit, změnit nebo
+  odstranit** („když tam lidi dají nějakou pitomost“). Tím je vyřešená
+  moderace; kapitán ji nahrává jako návrh, poslední slovo má rozhodčí.
+
+## 6. Heslo v mezikroku „Je to tvoje loď?“ — Filip 5. 12. 2026
+**Rozhodnuto:** heslo se v mezikroku napíše znovu; server ho mezitím
+nedrží. Ostatní údaje nese httpOnly cookie.
+
+## 7. Klubovna: fofr u stolu — Filip 5. 12. 2026
+*„U stolu v klubovně to musí totálně rychle odsýpat, bude tam fronta lidí
+a musí se odbavovat fofrem.“*
+Hlavní měřítko pro Cestu B (UC7 a role rozhodčí/pořadatel): čas u stolu na
+jednoho kapitána. Co jde, přesunout na kapitánův telefon ve frontě
+(samoobsluha z QR v klubovně) a mimo stůl (appka, čekání na polohu); u stolu
+jen to, co bez pořadatele nejde. Plán „Nová loď u stolu“ (pořadatel zapisuje
+vše) je psaný bez fronty a musí se proti tomu přeposoudit.

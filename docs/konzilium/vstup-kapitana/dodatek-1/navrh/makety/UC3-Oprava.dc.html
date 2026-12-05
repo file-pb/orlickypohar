@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Doplnit přihlášku</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}a:hover{color:#8cc6da}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1300px; box-sizing: border-box; background: #14171a; color: #edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 14px; color: #9aa3ac"><a href="UC3-MojeLodeVraceno.dc.html" style="color: #9aa3ac">Moje lodě</a> » Doplnit</p>
+<h1 style="margin: 0; font-size: 26px">Doplnit přihlášku LUNY</h1>
+<p style="margin: 0; padding: 12px; border-radius: 10px; background: #232830; font-size: 15px; line-height: 1.5"><span style="color: #c9922f; font-weight: 700">Rozhodčí píše:</span> „Napiš typ lodi, podle něj určím kategorii.“</p>
+<form style="margin: 0; background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Název lodi<input value="LUNA" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Typ lodi<input value="Pirát" style="min-height: 44px; border-radius: 8px; border: 2px solid #6bb3cc; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<fieldset style="margin: 0; border: 1px solid #2c3238; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<legend style="padding: 0 6px; font-size: 15px">Jak loď poznáme na vodě</legend>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Číslo plachty<input style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Výrazný znak lodi<input value="červený trup" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+</fieldset>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Kategorie<select style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"><option>Pod 7 m</option></select><span style="font-size: 13px; color: #9aa3ac">Rozhodčí ji potvrdí, nebo změní.</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Telefon<input value="777 222 333" style="min-height: 44px; border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 0 12px; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px">Vzkaz rozhodčímu (nepovinný)<textarea rows="2" style="border-radius: 8px; border: 1px solid #2c3238; background: #14171a; color: #edeae5; padding: 10px 12px; font-size: 16px; font-family: inherit">Je to Pirát po dědovi, délka 5 m.</textarea></label>
+<a href="UC3-MojeLodeZnovu.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #6bb3cc; color: #1b1f23; font-weight: 700; font-size: 16px; text-decoration: none">Poslat znovu rozhodčímu</a>
+</form>
+<div style="border: 1px dashed #2c3238; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #9aa3ac">LUNA ještě nejela, takže jde opravit všechno. U lodi s výsledky (převzetí, obnova) jsou název a plachta zamčené s větou „Změnu jména napiš rozhodčímu do vzkazu.“</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

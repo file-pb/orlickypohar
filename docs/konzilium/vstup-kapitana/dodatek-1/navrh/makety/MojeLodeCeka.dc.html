@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Moje lodě — čeká</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6bb3cc}a:hover{color:#8cc6da}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #14171a; color: #edeae5; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 14px; color: #9aa3ac">Domů » Moje lodě</p>
+<h1 style="margin: 0; font-size: 28px">Modrá Laguna</h1>
+<div style="background: #1b1f23; border: 1px solid #2c3238; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<span style="font-size: 14px; color: #9aa3ac">Pohár 2027 · Nad 7 m</span>
+<span style="background: #232830; color: #6bb3cc; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 999px">čeká na rozhodčího</span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">Od 12. 1. · Nic nemusíš. Po schválení spáruješ telefony a přihlásíš se na regatu.</p>
+<p style="margin: 0; font-size: 14px; color: #9aa3ac">Rozhoduje Miloš N. · <a href="#">tel. [KONTAKT]</a></p>
+</div>
+<h2 style="margin: 6px 0 0; font-size: 18px">Kdo se mnou jezdí</h2>
+<div style="border-top: 1px solid #2c3238; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Jan Novák (ty)</b><span style="font-size: 13px; color: #9aa3ac">majitel · appka zatím ne</span></div>
+</div>
+<div style="border-top: 1px solid #2c3238; padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+<b style="font-size: 16px">Přidat do posádky</b>
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; padding: 10px 14px; border-radius: 10px; border: 1px solid #6bb3cc; color: #6bb3cc; text-decoration: none"><b style="font-size: 15px">Bude loď vidět u sebe v appce</b><span style="font-size: 13px; color: #9aa3ac">Dostane kód, platí čtvrt hodiny.</span></a>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; border: 1px dashed #2c3238; color: #9aa3ac"><b style="font-size: 15px">Jen poveze telefon, který posílá polohu</b><span style="font-size: 13px">Půjde po schválení lodi.</span></div>
+</div>
+<a href="MojeLodeVPoharu.dc.html" style="margin-top: auto; font-size: 13px; color: #9aa3ac">▸ Simulace: rozhodčí loď schválil</a>
+<div style="border: 1px dashed #2c3238; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #9aa3ac">Dnes: jen „LUNA CZE 430 · kapitán · posádka a kód →“, stav v poháru nikde, nahoře vodočet. Tady: s jednou lodí rovnou detail, stav s datem a kontaktem.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
