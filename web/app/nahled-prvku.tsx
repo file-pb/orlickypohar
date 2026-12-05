@@ -1,4 +1,4 @@
-import { ZnakBoje } from "@/app/znak-boje";
+import { MAPA_LEM, MAPA_VYPLN, ZnakBoje } from "@/app/znak-boje";
 import type { BarvaBoje, DruhZnaceni, TvarBoje } from "@/lib/boje";
 import { NAZVY_SMERU, type SvetovaStrana } from "@/lib/trat";
 import type { Stopa, TypStavby } from "@/lib/stavba-prvku";
@@ -25,13 +25,22 @@ const STUPNE: Record<NonNullable<SvetovaStrana>, number> = {
 };
 
 /** Kde v náhledu značky stojí. Schematicky, ne podle souřadnic. */
-function mista(typ: TypStavby): { x: number; y: number; r: number }[] {
+function mista(typ: TypStavby, stopa: Stopa | null = null): { x: number; y: number; r: number }[] {
   if (typ.body.length === 1) return [{ x: 170, y: 100, r: 13 }];
+  // <b>Odskoková leží na straně, kam se z otočné odskakuje</b> (Filip,
+  // video 4. 12. 2026: *„odskok po levoboku… ta větší bojka by měla být
+  // vpravo, a odskok je doleva"*). Po pravoboku vpravo, po levoboku
+  // zrcadlově vlevo — dřív stála vpravo u obou.
   if (typ.id === "Odskok")
-    return [
-      { x: 150, y: 96, r: 12 },
-      { x: 196, y: 118, r: 9 },
-    ];
+    return stopa === "otocLevobok"
+      ? [
+          { x: 190, y: 96, r: 12 },
+          { x: 144, y: 118, r: 7 },
+        ]
+      : [
+          { x: 150, y: 96, r: 12 },
+          { x: 196, y: 118, r: 7 },
+        ];
   return [
     { x: 96, y: 100, r: 12 },
     { x: 244, y: 100, r: 12 },
@@ -53,23 +62,23 @@ function stopaPodle(stopa: Stopa): {
     // — směr příjezdu určuje předchozí prvek, ne tenhle.
     case "otocLevobok":
       return {
-        d: "M 300 176 Q 228 146 222 100 Q 216 56 150 56",
-        hrot: "translate(150,56) rotate(-90)",
+        d: "M 222 190 L 222 100 Q 222 42 170 42 Q 118 42 118 100 L 118 150",
+        hrot: "translate(118,158) rotate(180)",
       };
     case "otocPravobok":
       return {
-        d: "M 40 176 Q 112 146 118 100 Q 124 56 190 56",
-        hrot: "translate(190,56) rotate(90)",
+        d: "M 118 190 L 118 100 Q 118 42 170 42 Q 222 42 222 100 L 222 150",
+        hrot: "translate(222,158) rotate(180)",
       };
     case "mineLevobok":
       return {
-        d: "M 300 176 Q 222 140 222 100 Q 222 62 300 26",
-        hrot: "translate(300,26) rotate(40)",
+        d: "M 228 188 Q 250 40 90 55",
+        hrot: "translate(90,55) rotate(-95)",
       };
     case "minePravobok":
       return {
-        d: "M 40 176 Q 118 140 118 100 Q 118 62 40 26",
-        hrot: "translate(40,26) rotate(-40)",
+        d: "M 112 188 Q 90 40 250 55",
+        hrot: "translate(250,55) rotate(95)",
       };
     case "mezi":
       return { d: "M 170 180 L 170 32", hrot: "translate(170,32) rotate(0)" };
@@ -77,11 +86,8 @@ function stopaPodle(stopa: Stopa): {
       return {
         d: "M 170 180 L 170 118",
         hrot: "",
-        vetve: [
-          "M 170 118 Q 162 94 134 90 Q 100 86 96 48",
-          "M 170 118 Q 178 94 206 90 Q 240 86 244 48",
-        ],
-        hroty: ["translate(96,48) rotate(0)", "translate(244,48) rotate(0)"],
+        vetve: ["M 170 118 Q 150 48 96 46 Q 46 46 48 108", "M 170 118 Q 190 48 244 46 Q 294 46 292 108"],
+        hroty: ["translate(48,116) rotate(180)", "translate(292,116) rotate(180)"],
       };
     case "dotek":
       return {
@@ -136,7 +142,7 @@ export function NahledPrvku({
   smer: SvetovaStrana;
   popisek: string;
 }) {
-  const kde = mista(typ);
+  const kde = mista(typ, stopa);
   const dvoubodovy = kde.length === 2;
   const kresba = stopa ? stopaPodle(stopa) : null;
   const otoceni =
@@ -193,6 +199,8 @@ export function NahledPrvku({
               tvar={z.tvar}
               znaceni={z.znaceni}
               plasticita="odlesk"
+              vychoziVypln={MAPA_VYPLN}
+              lem={MAPA_LEM}
             />
             </g>
           );
@@ -205,5 +213,48 @@ export function NahledPrvku({
         )}
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * <b>Piktogram průjezdu</b> do řádky seznamu trati — týž obrázek jako
+ * v appce (`app/src/components/nahled-prvku.tsx`, varianta A seznamu,
+ * Filip, 4. 12. 2026). Malý čtvereček na ose: jen tvar pravidla, bez
+ * skutečných značek. Ty stojí v řádce vpravo zvlášť, malé, se svou barvou.
+ *
+ * Kreslí se z týchž míst a stop jako velký náhled, takže co ukazuje
+ * průvodce, to ukazuje i seznam.
+ */
+export function PiktogramPrvku({ typ, stopa }: { typ: TypStavby; stopa: Stopa | null }) {
+  const kde = mista(typ, stopa);
+  const kresba = stopa ? stopaPodle(stopa) : null;
+  return (
+    <svg className="piktogram-prvku" viewBox="0 0 340 200" aria-hidden="true" focusable="false">
+      <rect x="0" y="0" width="340" height="200" rx="18" className="hladina" />
+      {kde.length === 2 && (
+        <line x1={kde[0].x} y1={kde[0].y} x2={kde[1].x} y2={kde[1].y} className="linie" />
+      )}
+      {kresba && (
+        <g>
+          <path d={kresba.d} className="stopa" />
+          {kresba.hrot && (
+            <g transform={kresba.hrot}>
+              <path d="M 0 -18 L 13 10 L -13 10 Z" className="hrot" />
+            </g>
+          )}
+          {kresba.vetve?.map((d, i) => (
+            <path key={i} d={d} className="stopa vetev" />
+          ))}
+          {kresba.hroty?.map((h, i) => (
+            <g key={i} transform={h}>
+              <path d="M 0 -15 L 11 8 L -11 8 Z" className="hrot" />
+            </g>
+          ))}
+        </g>
+      )}
+      {kde.map((m, i) => (
+        <ZnakBoje key={i} x={m.x} y={m.y} r={m.r} vychoziVypln={MAPA_VYPLN} lem={MAPA_LEM} />
+      ))}
+    </svg>
   );
 }

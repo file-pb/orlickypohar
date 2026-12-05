@@ -189,10 +189,12 @@ export const NAZVY_TYPU: Record<TypPrvku, string> = {
  * Co o typu potřebuje vědět formulář. <b>Dva body, nebo jedna bóje</b> —
  * Filip, 10. 10. 2026: *„Tady bude vždy potřeba definovat dva body, na
  * rozdíl od ostatních typů."*
+ *
+ * <b>Bydlí to ve sdíleném modulu</b> (`packages/stavba/stavba-prvku.ts`),
+ * protože totéž pravidlo potřebuje appka. Tady se jen vyváží dál, aby
+ * obrazovky, které ho čekají v `lib/trat`, nemusely měnit import.
  */
-export function dvaBody(typ: TypPrvku): boolean {
-  return typ !== "OtocnaBoje" && typ !== "PrujezdniBoje";
-}
+export { dvaBody } from "./stavba-prvku";
 
 /** Uvádí se u typu strana? U brány si ji volí loď, u čar rozhoduje směr. */
 export function stranaPatri(typ: TypPrvku): boolean {
@@ -202,19 +204,12 @@ export function stranaPatri(typ: TypPrvku): boolean {
 export type SvetovaStrana = components["schemas"]["SvetovaStrana"];
 export type DruhStartu = components["schemas"]["DruhStartu"];
 
-/** Osm směrů, ne stupně: na vodě se člověk řídí rozhledem. */
-export const SMERY: NonNullable<SvetovaStrana>[] = ["S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"];
-
-export const NAZVY_SMERU: Record<NonNullable<SvetovaStrana>, string> = {
-  S: "na sever",
-  SV: "na severovýchod",
-  V: "na východ",
-  JV: "na jihovýchod",
-  J: "na jih",
-  JZ: "na jihozápad",
-  Z: "na západ",
-  SZ: "na severozápad",
-};
+/**
+ * Osm směrů a jejich jména. <b>Bydlí ve sdíleném modulu</b>
+ * (`packages/stavba/stavba-prvku.ts`), protože růžici ukazuje web
+ * i appka. Tady se jen vyváží dál, ať obrazovky nemění import.
+ */
+export { SMERY, NAZVY_SMERU } from "./stavba-prvku";
 
 export const NAZVY_DRUHU_STARTU: Record<NonNullable<DruhStartu>, string> = {
   PevnaLinie: "pevná linie",

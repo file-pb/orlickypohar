@@ -1,0 +1,339 @@
+# Fronta: co se má vzít (22. 11. 2026)
+
+Jeden řádek na každou věc, která doopravdy zbývá — ze **všech** řezů, ne jen
+z jednoho. U každé je to jediné, co o ní potřebuješ vědět dřív, než ji vezmeš:
+**kdo nebo co ji drží**, a kde se dnes dá vidět, že hotová není.
+
+**Odkud se to sbíralo.** `OPONENTURA-ROZHODCI.md` (49 nálezů, R1–R41 a K1–K8),
+`konzilium/stavitel-trati/ZAVER.md` (jedenáct rozhodnutí a čtyři vady),
+`PLAN.md` oddíl *Fronta k 20. 10.*, `SCENARE-OVLADANI.md` a otevřená hlášení
+na GitHubu. Tyhle dokumenty zůstávají **zdrojem** — zdůvodnění nálezu, stav
+Milošova požadavku (`STAV-RESENI.md`) ani pořadí kroků u startu
+(`SOUPIS-A-PLAN-START.md`) se sem nepřepisují.
+
+**Proč to drží všechno pohromadě.** Fronty byly čtyři a každá v jiném
+dokumentu, s jiným datem a jiným dělením. Z žádné z nich nešlo přečíst větu
+*„vezmi si tohle"*, protože ani jedna neviděla ostatní tři.
+
+**Mez poctivosti.** Řádek odsud odejde jedině tak, že je věc **doložená
+v kódu nebo nasazená**. Cesty a čísla řádků níž jsou ověřené proti `main` na
+commitu `0b00bb36` dnes; co ověřené není, je **u toho napsané** — a jedna
+položka ve skupině E je právě to ověření.
+
+---
+
+## A) Nic to nedrží — dá se vzít hned
+
+**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
+*Co z fronty vypadlo*. Starší čtyři položky
+z Filipových odpovědí jsou postavené a nasazené (22. 11.):
+
+| Co | Jak to dopadlo |
+| --- | --- |
+| **Zámek startovní listiny** | Visí na tom dřívějším ze dvou: vyhlášená rozprava (otevřené okno dne), nebo zapsaný čas startu. Dvacetiminutová mezera mezi klubovnou a zápisem času zmizela |
+| **Protestní lhůta drží podpis** | `Protesty.ProcNejdePodepsat` se zbývajícími minutami a koncem v čase Orlíku; web tlačítko během lhůty nenabízí. Rozjížďka bez dojezdu nečeká. **Zkrátit** ji jde na výslovný pokyn s povinným důvodem (rozbalovač u rozjížďky, `Protesty.ProcNejdeZkratit`); prodloužit ne, pod dojezd poslední lodi ne, uplynulou ne, a zkrácení zůstane napsané i po podpisu |
+| **Uzavření regaty** | Úkon existoval (Vypsaný → Odjetý); přibyl automat po dvou dnech od konce posledního závodního dne. Zavírá, nepodepisuje, a regatu, ve které se nic nejelo, nechá stát |
+| **Dráha a hodina posledního startu** | Dvě kolonky u regaty, s nápovědou z ročníku — medián hodiny, poslední použitá dráha. K tomu **místo konání**, které vypsání do 22. 11. mělo zadrátované jako „neuvedené" |
+
+> **Formulář je hotový** (22. 11., `62eb314b`): vypsání má vlastní sekci
+> u regaty (`/sprava/<ročník>/vypsani/<regata>`) se všemi sedmi kolonkami
+> a nápovědou z ročníku, karta kalendáře nese štítek *uzavřeno samo*.
+> Vzhled na produkci ověřený není — správa chce přihlášení. A má co dělat:
+> u *Jarního větru* jsou dnes J1.1(5), J1.1(6) i J1.3(4) prázdné a místo
+> konání se ve vypsání pořád tiskne jako *neuvedené* (ověřeno na produkci
+> 22. 11.). Vyplnění těch sedmi kolonek ty tři body zaplní.
+
+## B) Čeká na Miloše — nic
+
+Všech osm otázek oponentury rozhodčího je zodpovězených (poslední tři
+Filip 4. 12. 2026): přehled o lodích za jízdy patří na web a tabuli,
+uznání výsledků je jeden úkon za celou regatu (stavba ve skupině A)
+a vyloučená loď si odjeté rozjížďky v bodování nechá — tak, jak to
+aplikace dělá. V [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md) zůstala jen
+soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
+dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
+připisují tam.
+
+## C) Čeká na rozhodnutí Filipa — nic
+
+Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
+
+- **Přeložený termín pro lidi bez appky:** mail ano, ale *„není to zas tak
+  úplně must"*; SMS se řešit nebudou. Pořadí kanálů: appka, pak mail.
+  Stavba je ve skupině F.
+- **Licence:** do Play se vydává (interní test). Zbývá **veřejný záznam**,
+  a ten až **na jaro před sezónou**; o **Applu** (99 USD ročně) se rozhodne
+  podle toho, kolik závodníků má iPhone. Podklady pro záznam jsou hotové
+  (`app/listing`), Play na `cz.klihovka.orlickypohar` vrací 404.
+- **Zastávky 2027 a směrnice:** termínová listina se bude ještě ladit.
+  Před sezónou se pohár vyčistí — data, termíny, definitivní podoba;
+  Milošova listina se finále hodně podobá, ale *„pořád je to trénink
+  a stavba"*. Do té doby zůstává vypsaný jen *Jarní vítr* (ověřeno
+  4. 12.: osm zastávek *Plánovaný*).
+
+## D) Postavené, ale neověřené — čeká na telefon a na vodu
+
+- **Zkouška stavitele trati**: `ZKOUSKA-STAVITELE.md`, **23 bodů**,
+  srovnaných 21. 11. s přestavěnou obrazovkou (seznam je nově řádka na
+  značku, s osou a stavem jedním slovem; detail ukazuje jen fakta). Od commitu `ea0e6682` (meze polohy rozvolněné z Orlíku na Česko) se
+  celý průvodce projde **na suchu**; na vodě zbývá jen to, co vodu doopravdy
+  potřebuje. Tohle je dnes nejvýš položená věc ve frontě: tři týdny stavby
+  nikdo nedržel v ruce.
+- **R18 — že push dojde na telefon posádky do minuty.** Takt kódu je minuta,
+  doručení neměřil nikdo.
+- **Tracking z telefonu.** Nasazený 24. 10., z telefonu neověřený.
+- **Sezení se skutečným pořadatelem.** Ze 37 scénářů (`SCENARE-OVLADANI.md`)
+  jsou skupiny E a F odjeté **reprodukcí** (9. 10.) a část C a D při
+  reprodukci 8. 10.; u skutečného pořadatele neodjel zatím nikdo.
+- **Nerušit si dirigent na iPhonu nevyžádá** (na Androidu ano). Není to vada,
+  je to mez systému — patří sem proto, aby se u vody nečekalo, že to zabere.
+
+## E) Velké věci s vlastním rozhodnutím
+
+- **Protesty (K2).** Celek se nestaví a je to tak rozhodnuté: pohár není pod
+  svazem, odvolání k ČSJ odpadá a protestní komise by byla poslední instancí.
+  Postavené je jen to, na co aplikace data má — protestní limit podle ZPJ
+  60.3(b). Visí na tom **zbytek R13**: protest vytlačené lodi, náprava podle
+  61.4(c) a zproštění viny podle 43.1(a). Cesta komise (zrušení s důvodem,
+  odložení, důkaz z trasy podle 61.4(d)) běží.
+- **Vypsání jako plný dokument J1** (R1, R8). Osnova stojí, dva body si
+  aplikace dosadí sama (skupina A), dva vydává Miloš a místo konání nevede
+  nikdo (skupina B). Teprve pak je to dokument, o kterém R8 mluví.
+- ~~**Obecná offline fronta v appce.**~~ **Postaveno 22. 11. 2026**
+  (`d0fa64b9`, `a641a5d1`) session stavitele: `app/src/lib/outbox.ts` stojí
+  **po druzích, ne globálně** — u prvků trati určuje pořadí server podle
+  doručení, takže odmítnutý prvek musí zastavit i ty za ním, kdežto sebrání
+  jedné bóje nemá co blokovat přebarvení druhé. Prvním uživatelem jsou
+  akce detailu značky, které do té doby bez signálu padaly. Dávka bodů
+  trasy se do něj nestěhuje (tisíce řádků, byl by to druhý tracker) a
+  fronta prvků trati až po vodě.
+## F) Údržba a drobnosti
+
+- **Přeložený termín i mailem** (Filip, 4. 12. 2026: může být, ale není
+  to must). Dnes zpráva o přeložení odchází odběrem ročníku jen do
+  telefonů (zbytek K5); mail přihlášeným lodím by dorazil i těm bez appky.
+  SMS ne. Nízká priorita.
+
+- **Tři otevřené Dependabot PR, a všechny tři jsou tatáž věc**:
+  `react-native-safe-area-context` (#534),
+  `@react-native-community/datetimepicker` (#553) a `expo-sharing` (#546) —
+  **nativní moduly appky**. Mění **otisk**, takže telefony s dnes
+  nainstalovanou appkou po jejich sloučení přestanou dostávat aktualizace
+  po síti, dokud si někdo nenainstaluje nové APK. Patří do jedné dávky
+  a hned s vydáním buildu, ne po jednom.
+  **Drží je zkouška stavitele ze skupiny D**: sloučit je dřív, než si Filip
+  projde těch 23 bodů na telefonu, by znamenalo, že mu appka v ruce tiše
+  zůstane na starém JavaScriptu — přesně ta past, co 17. 11. stála půl
+  hodiny (`AGENTS.md`, oddíl o pastech). Až po zkoušce.
+  Zbylých devět se zavřelo: osm mimo appku sloučil `5298ff4e` (#560)
+  a **Scalar** šel rovnou na 3.1.1 (`12f22c9f`), protože nabízená 3.0.0 byla
+  o tři vydání pozadu a poznámky k vydání k ní nejsou nikde — major se tedy
+  ověřil během, ne čtením. Živé hlášení už žádné není.
+- **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
+  že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
+  nebyla. Ověření běží na `always()` a po zrušení se produkce **jednou**
+  zeptá — bez čekací smyčky, takže zrušení nic nedrží — a napíše do souhrnu,
+  co na obou službách doopravdy běží. Verdikt si ta větev nepřisvojuje
+  (`exit 0`): úloha je červená tak jako tak, mizí jen hádání. Ověřeno
+  proti běžící produkci, než se to poslalo.
+  **Co to neřeší:** *proč* se krok zruší, se z běhu 45070281902 nedoloží —
+  log toho jobu GitHub nemá (`BlobNotFound`), takže se opravil následek,
+  ne příčina. (Věta, že po zrušeném nasazení se přeskočí i vydání appky,
+  je od 27. 11. pryč: `aktualizace-appky` běží na `always()`, ověřeno
+  5. 12. 2026 v `build-deploy.yml`.)
+
+---
+
+## Co z fronty vypadlo
+
+- **5. 12. 2026 — dávka 2 *Režie tabule* dokončená**: vedoucí trojice
+  připíchnutá, váha prvního řádku, nadpis nad body, `signál` a pečeti.
+  - **Trojice** v žebříčku na mapě je `sticky` a při točení zůstává
+    nahoře; ověřeno v nízkém okně (přetečení 71 px): v obou polohách jsou
+    vidět první tři a žádná loď nezůstane schovaná nikdy. Platí, dokud se
+    pole nevejde ani na dvě otočky (víc než dvojnásobek okna bez tří).
+  - **Pečeti** jen ve výsledcích, ne v žebříčku na mapě: ten je
+    „pomyslné pořadí podle vody" přes všechny třídy a pečeť by z něj
+    udělala pořadí závodu napříč třídami, přesně proti čemu S7 varuje.
+    Totožné ve všech třídách (1 plná, 2 a 3 obtažené, jen číslice);
+    „Celkem" vedle tříd je nedostane, sám ano. Slovo `vede`, po dojetí
+    a uznání `vítěz` (uznání v mocku není, ověřeno jen čtením kódu).
+  - **První řádek** výsledků: jméno 700 a o 0,3 × `--tv` větší, číslo
+    v `--text`. Řádky se zúžily (padding 0,18 → 0,12 × `--tv`), jinak by
+    „a další" ve sloupci Celkem zajelo pod pásy (717 px proti 716).
+  - **Nadpis** `body — nejmíň vyhrává` v řádku nadpisu třídy, body
+    s příponou `b` jako v pásu.
+  - **`signál 12 s` / `nehlásí`** jen na tabuli; slovo je nástřel
+    konzilia a otevřená otázka zůstává, viz níž.
+  Ověřeno na 1600×900 i 1920×1080 ve čtyřech podobách.
+  **Na ráno pro Filipa:** stáří polohy se počítá proti nejčerstvějšímu
+  bodu pole, ne proti hodinám (nález 14 v `TABULE-DIVAK.md`), takže
+  „signál 12 s" pořád neříká přesně, co divák čte — konzilium to nechalo
+  otevřené. A jestli pečeť nepatří i do žebříčku na mapě, když se jede
+  jedna třída.
+
+- **5. 12. 2026 v noci — zátěžový test tempem 40 proběhl**
+  (`platform/scripts/zatez.sh`, 16 × 2,5/s, cíl cache). **S11 drží na
+  všech šesti cestách:** přihlášený samé 200 a medián pod sekundu —
+  divák 0,18 s, sezení 0,44, parametr 0,41, rsc 0,51, správa 0,51,
+  správa se sezením 0,69. Útočník dostává 429 (limit), žádné 5xx.
+  **Co hlídat:** nejhorší odpověď u zátěže `parametr` 6,5 s u diváka
+  i přihlášeného, anonymní replika přitom na 75 % jádra; jinde nejhůř
+  ~2 s. **Past:** první běh zkazilo nasazení uprostřed testu — skript si
+  jméno kontejneru zjistí jednou na začátku a po výměně kontejnerů bušil
+  do neexistujícího (`NEPLATNÉ MĚŘENÍ` ho správně chytil). Nepouštět,
+  když běží CI na `main`.
+
+- **5. 12. 2026 — podlaha písma, `--linka-tv` a šrafa u dema na tabuli**
+  (konzilium *Režie tabule*, dávka 2). Všechno, co nese slovo nebo číslo,
+  má aspoň 1 × `--tv`; předtím 27 tříd pod ní, nejmenší `pas-stitek`
+  0,65. Ověřeno měřením vykreslených velikostí ve všech čtyřech podobách
+  při 1600×900 i 1920×1080 — tam padala pod podlahu i jména v žebříčku,
+  protože stála na `1rem`. Stáří polohy z pásu tříd zmizelo, zůstává
+  v žebříčku. Linky s významem (štítky, obrysy stavů, baterie) mají
+  `max(2px, 0,1 × --tv)`; značka dema a „ukázka" v žebříčku jsou místo
+  červené šrafované. Cestou: značka s kebabem ležely v mapové podobě přes
+  řádky žebříčku a ve výsledcích přes desátý řádek „Celkem" — teď stojí
+  vedle kolečka na mapě, ve výsledcích nahoře vpravo; přehrávka psala
+  „před 46.1666666 s". **Co se po zvětšení nevejde** (1600×900, proti
+  předchozímu stavu): pás Nad7m ukáže naráz 11 lodí místo 13 a jeho
+  otočka je o 18 % delší; pásy jsou o 19 px vyšší a o tolik přišla mapa.
+  Řádek žebříčku se štítkem „v cíli" narostl z 27 na 35 px — opraveno
+  týž den na 29 px (štítek s `line-height: 1`), pole o 18 lodích se
+  vejde celé. (Původně tu stálo „15 řádků místo 19": měřeno proti horní
+  hraně pásů, jenže sloupec žebříčku jde vedle nich až dolů.) Ořezané
+  jméno nikde. Tohle je místo, kde se podlaha vrátí, až se něco nevejde.
+
+- **5. 12. 2026 — push „déšť do hodiny" z radaru ČHMÚ** (Filip: zdroj
+  radar, práh 24 dBZ). `Features/Pocasi`: čtení kompozitů a nowcastu
+  převzaté z `web/lib/radar.ts`, úloha po pěti minutách jen v den regaty
+  mezi 6. a 21. hodinou, push na odběr ročníku jednou za déšť; další až po
+  hodině sucha. Stav v tabulce `HlidaniDeste`, push přes outbox v téže
+  transakci. Zapnuté `Pocasi__HlidatDest`. Na skutečných souborech ČHMÚ
+  se ukáže až v první den regaty — testy si PNG a TAR skládají samy.
+
+- **5. 12. 2026 — title-safe okraj tabule** podle konzilia *Režie tabule*
+  (dávka 2): `--safe-x` 5 × `--tv` a `--safe-y` 3 × `--tv` na `.tabule`,
+  i na prvcích, které padding nechytá (pásy tříd, panel pořadí, logo,
+  panýlky, kolečko stáří). Podklady jdou dál ke kraji, odsazený je obsah.
+  Místo dala mapa, ne sloupec pořadí (`--pravy-blok`). Změřeno v mapové
+  podobě i ve výsledcích při 1600×900 a 1920×1080: statický text drží
+  aspoň 5 % od boků a 3 % shora, mapa a panel se nepřekrývají.
+
+- **5. 12. 2026 — dvě položky stavitele byly zastaralé.** *Co z konzilia
+  nestojí*: karta zádrhelu, úkony detailu (přesun, sebrání, barva, tvar,
+  mazání) i dolní pruh pípání stojí v kódu (`stavba.tsx`,
+  `detail-znacky.tsx`). *Barvy bójí*: appka je maluje z kopie webové
+  tabulky (`app/src/components/znak-boje.tsx`, originál
+  `web/app/znak-boje.tsx`), třetí zdroj nevznikl.
+
+- **4. 12. 2026 — uznání výsledků za celou regatu** podle závěru
+  konzilia (`konzilium/uznani-vysledku/ZAVER.md`): blok Uznání ve správě
+  regaty, lhůta a její zkrácení v jednom toku, zámek koncem dne
+  rozhodčího, „Zapsat rozhodnutí protestu", uznaná regata zmrazená
+  a pohár ze snímku, veřejný pruh předběžné/uznané, přepínač „Výsledky
+  smí uznat i pořadatel". Importované odjeté regaty se uznají samy.
+  Spolu s tím trať na webu sladěná s appkou (seznam varianta A, blok
+  Přijetí trati).
+
+- **4. 12. 2026 — přijetí trati ve staviteli v appce** (Filip: rozhodčí
+  na břehu otevře stavitele ve svém mobilu, přijme trať a jde rovnou ke
+  startu). Blok „Přijetí trati" nahoře: stavitel hlásí hotovo a vidí
+  vrácení s důvodem, rozhodčí přijme nebo vrátí (čipy důvodů) a po
+  přijetí „Ke startu N. rozjížďky"; při kontrole se mu schová průvodce.
+  K tomu podle Filipa: průjezdní se kreslí jako zatáčka, otočná a otočná
+  brána jako obrat o 180°, dlaždice „Otočná — levobokem/pravobokem",
+  brána je v seznamu jeden řádek se dvěma siluetami, řádka ukazuje náhled
+  fotky (klepnutím velká) a u zamčené trati nepíše nic. Odskok značit
+  jinak — domluvit s Milošem.
+
+- **4. 12. 2026 — rozhodčí dokončí opravu po revizi sám.** Krok
+  `KRevizi → Navrzeno` smí vedle pořadatele i rozhodčí ročníku
+  (`Workflow.OtevritSmiIRozhodci`), na serveru i v nabídce stavů pro web.
+  Do té doby oprava po protestu uvízla u regaty, kde Miloš nemá i roli
+  pořadatele. Našlo konzilium nad uznáním výsledků.
+
+- **4. 12. 2026 — cílovka v appce už nepřepíše cizí opravu.** Po 409
+  posílá sadu znovu jen u rozjížďky, která se jede; po dojetí, zastavené
+  časomíře nebo vrácení k revizi se zastaví a sadu si nechá
+  (`lib/cil.ts`, `revizePoKonfliktu`). Rozepsaný zápis si pamatuje revizi,
+  ze které vyšel, takže po znovuotevření appky už nejde na server s novou.
+  Našlo konzilium nad uznáním výsledků, předpoklad jeho stavby.
+
+- **4. 12. 2026 — pořadí dlaždic stavitele podle četnosti.** Filip:
+  *„většina rozjížděk je start, cíl, dvě bójky plavební dráhy, otočná
+  bóje"*, brány a otočka pod dráty jsou jednotky případů. Nahoře start,
+  cíl, průjezdní a otočná (levobok vedle pravoboku), dole zóna, brány
+  a odskok; v appce i na webu, test hlídá prvních šest a poslední dva.
+
+**4. 12. 2026** vypadlo všech šest položek stavitele z Filipova videa,
+nasazené a vydané do telefonů (`7a97007a`, `0e2f857d`, `00685eba`): změna
+barvy a tvaru dojde na server (odpověď 204 se brala jako výpadek signálu),
+mapka s dráhou ve stavbě a mapka s fotkou v detailu bóje, pořadí jízdy
+v seznamu místo šipek v detailu, bok konce startu a cíle, ikonky na
+dlaždicích průvodce, větší Zpět. Obyčejný válec v nabídce tvarů byl
+(„válcová"); nešel vybrat kvůli té chybě fronty. Na telefonu a na vodě
+ověřené není — patří to ke zkoušce stavitele ve skupině D.
+
+**22. 11. večer** vypadly obě *Drobnosti* z plánu, které byly prací.
+**Kategorie lodi** (`ea19dc98`): správce loď přeřadí u ní na obrazovce
+lodí. Návrh to ale říkal zavádějivě — body se nepřenesou, *přepočítají*
+se, protože vznikají uvnitř kategorie, takže přeřazení změní pořadí obou
+a body i lodím, které nic neudělaly; proto je úkon za zaškrtnutím.
+**Testy správy přes HTTP** (`582265e7`): fixtura umí podepsat testovací
+token, takže správa jde zkoušet přes HTTP, a čtyři testy hlídají, že se
+tím ověřování podpisu nezměkčilo. Zbylá *Drobnost* — odsazení tabule —
+zůstává, protože ji drží dávka 2 toho závěru; viz skupinu F.
+
+**Z oponentury rozhodčího** se zavřelo K1, K3, K5, K6, K7 (v appce), K8, R3,
+R4, R6, R9, R10, R12, R13 (cesta komise), R17, R19, R33, R34, R35, R36, R37,
+R38 (polovina) a R39, a s nimi celá startovní procedura podle ZPJ 26 včetně
+dirigenta. Z devatenácti nálezů, které 28. 10. čekaly na rozhodnutí, nečeká
+**ani jeden**.
+
+**Z fronty v plánu** vypadl **úvodník jako příznak článku** — plán z 20. 10.
+tvrdí, že to pole neexistuje nikde, a dnes je v `Clanek.cs:132` i ve správě
+článků a na stránce regaty. A zbytek, který měl 28. 10. *pípání a focení bójí
+z appky*, postavily `a4710ffa`, `34605f3d` a `4b9c256d`.
+
+**18. 11. odpoledne** vypadly tři položky skupiny A: shoda v cíli na webu
+(`8dee3387`, 15 testů), verze 3 souhlasu s podmínkami účasti (`8a254875`,
+6 testů a nová kontrola rozchodu znění v CI) a verze buildu na `/appka`
+(`0b00bb36`). Čtvrtá se rozpadla při čtení kódu — barvy bójí (od 5. 12. vyřízené, viz výš).
+
+**22. 11. odpoledne** vypadlo **„integrační testy nejdou na tomhle
+stroji"**, a to beze zbytku. Dvakrát se k té položce napsala špatná
+příčina — nejdřív nedostupný Docker Hub, pak že kontejnerový runtime na
+stroji není vůbec. Filip řekl *„docker tu asi mám"* a měl pravdu: Docker
+Desktop je nainstalovaný, jen přesunutý do `/Applications/Vývoj`, zatímco
+symlinky v `/usr/local/bin` míří na starou cestu a visí naprázdno. Proto
+`which docker` nic nenašel. Stačilo appku spustit: **1186 testů zelených
+za 19 s**, integrační včetně, a Testcontainers si socket najde samo bez
+jediné proměnné. Oprava je v `AGENTS.md`; za tou noční dvojicí červených
+main tedy nestál stroj, ale dvakrát nedoložené tvrzení o něm.
+
+**21. 11.** vypadly z A další dvě položky, a ani jedna nebyla práce.
+**Graf tlaku na stránce regaty už tam je** — `BokVitr` ho nese spolu
+s 24hodinovým průběhem a na regatě se vykresluje (ověřeno na produkci:
+*„Tlak · Kocelovice 1006 hPa ↗ +1,6 za 3 h"*); zápis v plánu je z 20. 10.
+a od té doby zestárl. A **dva prázdné body vypsání**, o kterých jsem psal,
+že si je aplikace dosadí sama, si dosadit neumí: R21 říká, že *Dráhu* vydává
+Miloš jako text ve směrnici a zbylé dva pohár nevyhlašuje vůbec. Jedno patří
+do B, druhé do C.
+
+Téhož dne odešel i **`VeleniDto`**: příčina nebyla v appce, ale v API —
+oba endpointy velitele vracely `IResult`, takže se tvar odpovědi do
+kontraktu nedostal. Po `Produces<VeleniDto>()` a přegenerování kontraktu
+z produkce je ruční typ v `api.ts` pryč. **Skupina A je tím prázdná** až
+na rozšíření `kontrast.test.ts`, a to má smysl až se stavitelem, protože
+barvy, které by hlídalo, zatím nikdo nemaluje.
+
+## Jak se tahle fronta udržuje
+
+1. Nový nález jde do svého zdroje — oponentura, závěr konzilia, plán —, ne sem.
+2. Stav Milošova požadavku jde do `STAV-RESENI.md`, ne sem.
+3. Sem se píše **jen to, co se má vzít**, a řádek se maže teprve tehdy, když
+   je věc v kódu nebo nasazená. Hotovo se nepíše do sloupce, hotovo řádek
+   odebere — doklad zůstane v commitu.
+4. Co se tvrdí, má mít u sebe cestu a číslo řádku. Kde je místo toho napsané
+   *nekontroloval jsem*, je to taky tvrzení — jen opačné.

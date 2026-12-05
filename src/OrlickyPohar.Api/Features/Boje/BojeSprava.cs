@@ -140,7 +140,8 @@ public class BojeSprava(
         // mezi „bóje stojí mimo trať“, protože ji žádný prvek nepoužívá.
         // A starý záznam nejde uklidit, protože na něj prvek ukazuje.
         // </para>
-        var byloVPrvku = stara is not null && await PrepojPrvkyAsync(stara.Id, nova.Id, ct);
+        var byloVPrvku = stara is not null
+            && await PrepojPrvkyAsync(zavodId, stara.Id, nova.Id, ct);
 
         // <b>Záznam, který byl součástí trati, se drží.</b> `ZahodAsync`
         // existuje kvůli překlepům — pípnuto a hned přenastaveno, nic na
@@ -172,17 +173,45 @@ public class BojeSprava(
     /// </para>
     ///
     /// <para>
-    /// <b>Nekontroluje se, že prvek patří téhle regatě</b>, a nemusí:
-    /// obě bóje jsou z ní, protože `stara` se hledala podle `zavodId`
-    /// a `nova` se právě založila. Prvek ukazující na bóji cizí regaty
-    /// by byl porušený zápis, ne případ, co má řešit tohle.
+    /// <b>Zamčená trať se nepřepojuje</b> (nález A druhého konzilia,
+    /// 21. 11. 2026). Regata má tratí víc — jednu na rozjížďku — a klon
+    /// kopíruje prvky <b>na tytéž záznamy bójí</b>
+    /// (<c>TratSprava.KlonujAsync</c>: <i>„kopíruje se rozhodnutí, ne
+    /// měření"</i>). Bez filtru tu proto přesun bóje při stavbě druhé
+    /// rozjížďky přepsal i prvky té první, odjeté a veřejné. U okruhového
+    /// závodu, kde se jede <i>co kolo, to rozjížďka</i>, se klonuje
+    /// několikrát za den, takže to nebyla vzácná shoda okolností.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Hranici dělá stav trati, ne čas.</b> Přepojí se jen tratě, na
+    /// kterých se smí stavět — rozestavěná, hotová, přestavovaná.
+    /// <see cref="StavTrati.Prijato"/> je přesně to, co
+    /// <see cref="TratSprava.ProcNejdeStavetAsync"/> zamyká, jenže ten
+    /// zámek platí na <b>vybranou</b> trať; tady jde o všechny ostatní.
+    /// Zamčené trati tím prvek zůstane na starém záznamu, a to je
+    /// správně: tam ta bóje při té rozjížďce doopravdy stála.
+    /// </para>
+    ///
+    /// <para>
+    /// Starý záznam se tím nestane zbytečným: <see cref="ZbytecnyAsync"/>
+    /// se ptá na <b>jakýkoliv</b> prvek, takže ho prvek zamčené trati
+    /// udrží i bez návratové hodnoty odsud.
+    /// </para>
+    ///
+    /// <para>
+    /// Filtr na regatu je navíc, ne proto, že by prvek cizí regaty mohl
+    /// vzniknout — nemohl —, ale protože se trať stejně připojuje.
     /// </para>
     /// </summary>
-    /// <returns>Jestli ta bóje v nějakém prvku byla.</returns>
-    private async Task<bool> PrepojPrvkyAsync(int staraId, int novaId, CancellationToken ct)
+    /// <returns>Jestli se nějaký prvek přepojil.</returns>
+    private async Task<bool> PrepojPrvkyAsync(
+        int zavodId, int staraId, int novaId, CancellationToken ct)
     {
         var prvky = await db.PrvkyTrati
-            .Where(p => p.BojeAId == staraId || p.BojeBId == staraId)
+            .Where(p => (p.BojeAId == staraId || p.BojeBId == staraId)
+                        && p.Trat!.ZavodId == zavodId
+                        && p.Trat.Stav != StavTrati.Prijato)
             .ToListAsync(ct);
 
         if (prvky.Count == 0) return false;
@@ -200,6 +229,56 @@ public class BojeSprava(
             staraId, novaId, prvky.Count);
 
         return true;
+    }
+
+    /// <summary>
+    /// Přepíše <b>značení</b> bóje — barvu, tvar, druh a poznámku. Vrací
+    /// chybu, nebo <c>null</c>.
+    ///
+    /// <para>
+    /// <b>Měření se tím nedotkne.</b> Poloha, přesnost, zdroj ani čas se
+    /// nemění; mění se to, čím ta značka je. Pípnutí si barvu a tvar po
+    /// staré bóji schválně přebírá, takže je to vlastnost toho kusu
+    /// plastu, ne záznamu o jeho poloze.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Zámek platí stejně jako u pípnutí.</b> Do přijaté trati se
+    /// nesahá — veřejně vydaná trať nese i barvu a tiše ji přebarvit by
+    /// znamenalo změnit, co už někdo viděl.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Nahrazený záznam se nepřebarvuje</b>, protože platí jen pro
+    /// dobu, kdy platil, a čím ta bóje je, říká dnes její nástupce.
+    /// <b>Sebraná ano</b>: sebrání je razítko o tom, že bóje už ve vodě
+    /// není, ne o tom, že se na ni zapomnělo — a špatně zapsanou barvu
+    /// musí jít opravit i večer na břehu.
+    /// </para>
+    /// </summary>
+    public async Task<string?> ZnaceniAsync(
+        int zavodId, int bojeId, ZnaceniBojeVstup vstup, CancellationToken ct)
+    {
+        if (await trate.ProcNejdeStavetAsync(zavodId, ct) is { } zamceno) return zamceno;
+
+        var boje = await db.Boje.FirstOrDefaultAsync(
+            b => b.Id == bojeId && b.ZavodId == zavodId, ct);
+        if (boje is null) return "Taková bóje u téhle regaty není.";
+        if (boje.NahrazenaV is not null)
+            return "Tenhle záznam je přenastavený. Čím ta značka je, řekni u té, "
+                   + "která stojí teď.";
+
+        boje.Barva = vstup.Barva;
+        boje.Tvar = vstup.Tvar;
+        boje.Znaceni = vstup.Znaceni;
+        boje.Popis = (vstup.Popis ?? "").Trim() is { Length: > 0 } popis ? popis : null;
+        await db.SaveChangesAsync(ct);
+
+        log.LogInformation(
+            "Značení bóje {Boje} u regaty {Zavod} přepsáno na {Barva}/{Tvar}/{Znaceni}",
+            bojeId, zavodId, boje.Barva, boje.Tvar, boje.Znaceni);
+
+        return null;
     }
 
     /// <summary>Označí bóji za sebranou. Ze zápisu nemizí.</summary>

@@ -9,15 +9,16 @@ namespace OrlickyPohar.Api.Features.Zavody;
 /// <para>
 /// <b>Přihlašuje pořadatel zastávky</b>, ne loď sama. Filip, 14. 9. 2026:
 /// veřejný formulář by znamenal sbírat kontakty a řešit spam dřív, než je
-/// o co stát. Rozhodčí přihlášky vidí, ale do rozpravy je nemění — vyjma
-/// vyloučení, které je jeho vždycky.
+/// o co stát. Veřejný formulář od 17. 9. 2026 přesto je — přihláška z něj
+/// vzniká jako požadavek, který pořadatel zapíše.
 /// </para>
 /// <para>
-/// <b>Po rozpravě se listina obrací</b> (nálezy R38 a R39, rozhodnuto
-/// 7. 11. 2026): od chvíle, kdy je nastavený čas startu první rozjížďky,
-/// mění seznam jen rozhodčí a pořadatel nesmí nic. Pravidlo samo žije ve
-/// <see cref="Prihlasky.ProcNejdeDoListiny"/>; tady se jen zjistí, v jaké
-/// roli člověk přišel.
+/// <b>Rozhodčí smí vždycky, pořadatel do rozpravy</b> (2. 12. 2026; do té
+/// doby od 7. 11. výměna: před rozpravou jen pořadatel, po ní jen
+/// rozhodčí). Co rozhodl rozhodčí, pořadatel nepřepíše. Pravidla žijí ve
+/// <see cref="Prihlasky.ProcNejdeDoListiny"/> a
+/// <see cref="Prihlasky.RozhodlRozhodci"/>; tady se jen zjistí, v jaké roli
+/// člověk přišel.
 /// </para>
 /// </summary>
 public static class PrihlaskyEndpoints
@@ -36,7 +37,7 @@ public static class PrihlaskyEndpoints
             .Produces<LodNaZastavceDto>()
             .WithSummary("Přihlásí loď na regatu — z ročníku, nebo novou")
             .WithDescription(
-                "Pořadatel regaty, od vypsání závodu; po rozpravě místo něj rozhodčí. " +
+                "Rozhodčí kdykoliv od vypsání závodu, pořadatel regaty do rozpravy. " +
                 "Nová loď se stává účastníkem ročníku v zadané kategorii. " +
                 "Druhé přihlášení téže lodi vrací 200.");
 
@@ -49,14 +50,16 @@ public static class PrihlaskyEndpoints
             .WithSummary("Smaže nesmyslnou přihlášku z webu")
             .WithDescription(
                 "Jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. Uklidí i loď a osoby, " +
-                "které vznikly jen kvůli ní. Pořadatel, po rozpravě rozhodčí.");
+                "které vznikly jen kvůli ní. Rozhodčí kdykoliv, pořadatel do rozpravy " +
+                "a jen přihlášku, o které naposledy nerozhodl rozhodčí.");
 
         g.MapPost("/{prihlaska:int}/stav", StavAsync)
             .Produces<LodNaZastavceDto>()
             .WithSummary("Přepne stav přihlášky lodi")
             .WithDescription(
-                "Pořadatel zapisuje, potvrzuje, vrací k doplnění, odmítá, odhlašuje a značí nedostavení; " +
-                "rozhodčí vylučuje, a po rozpravě přebírá i všechno ostatní. " +
+                "Zapsat, potvrdit, vrátit k doplnění, odmítnout, odhlásit a označit nedostavení smí " +
+                "rozhodčí kdykoliv a pořadatel do rozpravy; vylučuje jen rozhodčí. " +
+                "Co naposledy rozhodl rozhodčí, pořadatel nezmění. " +
                 "Vrácení, odmítnutí a vyloučení chtějí důvod. " +
                 "Loď s výsledky odhlásit ani odmítnout nejde.");
     }
@@ -142,12 +145,9 @@ public static class PrihlaskyEndpoints
         var rozhodci = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
         if (!poradatel && !rozhodci) return Results.Forbid();
 
-        var role = rozhodci && (!poradatel
-                       || await sprava.PoRozpraveAsync(rozsah.ZavodId.Value, ct)
-                       || vstup.Stav == StavUcasti.Vyloucena
-                       || await sprava.JeVyloucenaAsync(rozsah.ZavodId.Value, prihlaska, ct))
-            ? Prihlasky.Kdo.Rozhodci
-            : Prihlasky.Kdo.Poradatel;
+        // Rozhodčí jedná jako rozhodčí vždycky — i ten, kdo je zároveň
+        // pořadatel (2. 12. 2026, „rozhodčí má vyšší moc").
+        var role = rozhodci ? Prihlasky.Kdo.Rozhodci : Prihlasky.Kdo.Poradatel;
 
         var (lod, chyba) = await sprava.PrepniAsync(
             rozsah.ZavodId.Value, prihlaska, vstup.Stav, ct, vstup.Duvod, role, await rozsahy.UzivatelIdAsync(kdo, ct));
@@ -158,9 +158,9 @@ public static class PrihlaskyEndpoints
 
     /// <summary>
     /// V jaké roli člověk do listiny sahá, nebo <c>null</c>, když nesmí
-    /// vůbec. <b>Rozhoduje rozprava</b>: do ní pořadatel, po ní rozhodčí.
-    /// Kdo je obojí, vystupuje jako ten, komu seznam zrovna patří — proto
-    /// se to počítá tady a ne u každé trasy zvlášť.
+    /// vůbec. <b>Kdo je rozhodčí, jedná jako rozhodčí</b>, i když je zároveň
+    /// pořadatel — silnější role vyhrává (2. 12. 2026). Počítá se to tady,
+    /// ne u každé trasy zvlášť.
     /// </summary>
     private static async Task<Prihlasky.Kdo?> RoleAsync(
         ClaimsPrincipal kdo, Rozsahy rozsahy, PrihlaskySprava sprava, Rozsahy.Rozsah rozsah,
@@ -170,9 +170,7 @@ public static class PrihlaskyEndpoints
         var rozhodci = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
         if (!poradatel && !rozhodci) return null;
 
-        return rozhodci && (!poradatel || await sprava.PoRozpraveAsync(rozsah.ZavodId!.Value, ct))
-            ? Prihlasky.Kdo.Rozhodci
-            : Prihlasky.Kdo.Poradatel;
+        return rozhodci ? Prihlasky.Kdo.Rozhodci : Prihlasky.Kdo.Poradatel;
     }
 
     /// <summary>Přihlášky spravuje pořadatel zastávky; správce ho pokrývá.</summary>

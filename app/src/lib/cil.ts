@@ -467,6 +467,47 @@ export function prepisCas(
   return mista.map((m) => (m.prihlaskaId === prihlaskaId ? { ...m, dojezdV } : m));
 }
 
+/* ---------- konflikt při ukládání ---------- */
+
+/**
+ * Kolikrát po sobě se smí sada uložit přes konflikt.
+ *
+ * Konflikt znamená, že zápis mezitím změnil někdo jiný. Jednou dvakrát
+ * je to souběh a vyhraje ten, kdo je u vody; když se to opakuje, zapisují
+ * dva najednou a přepisovat by znamenalo mazat cizí opravy donekonečna.
+ */
+export const KONFLIKTU_NEJVIC = 3;
+
+/** Co z odpovědi 409 rozhodnutí potřebuje (současný zápis ze serveru). */
+export type ZapisPriKonfliktu = {
+  revize?: number;
+  stav?: string;
+  konecV?: string | null;
+  stavVysledku?: string;
+} | null | undefined;
+
+/**
+ * Smí cílovka po konfliktu převzít revizi ze serveru a poslat svou sadu
+ * znovu? Vrací tu revizi, nebo `null` = zastavit a ukázat konflikt.
+ *
+ * <b>Znovu jen u rozjížďky, která se pořád jede</b> (konzilium nad
+ * uznáním výsledků, 4. 12. 2026, `docs/konzilium/uznani-vysledku/ZAVER.md`).
+ * Dokud se jede, je konflikt souběh dvou telefonů u cíle a vyhraje ten,
+ * kdo právě viděl, kdo projel. Po dojetí, po zastavené časomíře nebo
+ * u zápisu vráceného k revizi ale cizí změnu dělá někdo, kdo opravuje:
+ * pomocník dopisuje papír, rozhodčí v klubovně zapisuje DSQ po protestu.
+ * Telefon, který chytí signál pozdě, by mu ji tiše přepsal — a nikdo by
+ * to nepoznal. Takový telefon se zastaví a svou sadu si nechá.
+ */
+export function revizePoKonfliktu(zapis: ZapisPriKonfliktu, uzKonfliktu: number): number | null {
+  if (uzKonfliktu >= KONFLIKTU_NEJVIC) return null;
+  if (typeof zapis?.revize !== 'number') return null;
+  if (zapis.stav === 'Dokoncena' || zapis.stav === 'Zrusena') return null;
+  if (zapis.konecV) return null;
+  if (zapis.stavVysledku && zapis.stavVysledku !== 'Navrzeno') return null;
+  return zapis.revize;
+}
+
 /* ---------- rozepsaný zápis: přežije i konec appky ---------- */
 
 /**
@@ -482,6 +523,13 @@ export type RozepsanyCil = {
   zavod: string;
   cislo: number;
   mista: Misto[];
+  /**
+   * Revize zápisu, ze které ta klepnutí vyšla (4. 12. 2026). Bez ní by
+   * se rozepsaná klepnutí po znovuotevření poslala s **novou** revizí ze
+   * serveru a tiše by přepsala, co mezitím uložil někdo jiný — třeba
+   * rozhodnutí protestu z klubovny. Starší soubor ji nemá.
+   */
+  revize?: number;
 };
 
 const PAMET = 'rozepsany-cil.json';

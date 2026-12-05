@@ -97,7 +97,8 @@ public static class SerieEndpoints
     private static Task<List<LodVRocnikuDto>> LodeAsync(
         string slug, AppDbContext db, CancellationToken ct) =>
         db.Prihlasky
-            .Where(p => p.Serie!.Slug == slug && p.Serie.Publikovano)
+            .Where(p => p.Serie!.Slug == slug && p.Serie.Publikovano
+                        && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => p.Lod!.Nazev)
             .Select(p => new LodVRocnikuDto(
                 p.LodId, p.Lod!.Nazev, p.Lod.CisloPlachty, p.Kategorie!.Nazev))
@@ -150,7 +151,7 @@ public static class SerieEndpoints
 
         // Ve výsledcích se vedle lodi uvádí jméno majitele — proto se tahá i on.
         var prihlasky = await db.Prihlasky
-            .Where(p => p.SerieId == serie.Id)
+            .Where(p => p.SerieId == serie.Id && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => p.Lod!.Nazev)
             .Select(p => new PrihlaskaDto(
                 p.Lod!.Nazev, p.Lod.CisloPlachty, p.Lod.Typ,

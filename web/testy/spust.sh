@@ -4,12 +4,27 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 export NODE_NO_WARNINGS=1
+echo "== Uznání výsledků: stavový pruh =="
+node --experimental-strip-types ./uznani.test.ts
+
+echo
+echo "== Slovník zastaralých slov =="
+node --experimental-strip-types ./slovnik.test.ts
+
+echo
 echo "== Pořadí na vodě =="
 node --experimental-strip-types ./poradi.test.ts
 
 echo
 echo "== Panýlky rozjížděk =="
 node --experimental-strip-types ./rozjizdky.test.ts
+
+# Konec závodního dne (Jedeme do přístavu). Hlídá, že „pro dnešek"
+# o půlnoci zhasne i na tabuli, která běží od rána, a že pruh, tabule
+# i appka mluví týmiž slovy.
+echo
+echo "== Konec závodního dne =="
+node --experimental-strip-types ./konec-dne.test.ts
 
 echo
 echo "== Režie tabule =="
@@ -34,3 +49,54 @@ node --experimental-strip-types ./souradnice.test.ts
 echo
 echo "== Hranice rozbalování zkratek =="
 node --experimental-strip-types ./zkratky.test.ts
+
+echo
+echo "== Přesun lodi v zápisu =="
+node --experimental-strip-types ./presun.test.ts
+
+# Shoda v cíli v klepacím listu (K7, ZPJ A7). Dvě stejná čísla v něm dřív
+# vzniknout nemohla — čísloval se index klepnutí.
+echo
+echo "== Shoda v cíli =="
+node --experimental-strip-types ./shoda.test.ts
+
+# Místní čas Orlíku proti okamžiku. Dvě pasti: server jede v UTC a posun
+# se musí počítat k tomu dni, ne k dnešku.
+echo
+echo "== Čas Orlíku =="
+node --experimental-strip-types ./cas-praha.test.ts
+
+# Fronta mapových dlaždic. „Mapa se občas nevykreslí celá" (pozorování 11):
+# počítadlo padalo do záporu a druhá vlna požadavků šla na zdroj celá naráz.
+echo
+echo "== Fronta mapových dlaždic =="
+node --experimental-strip-types ./dlazdice.test.ts
+
+# Který krok posouvá zápis dál. Rozhoduje, co na kartě rozjížďky dostane
+# váhu — splést couvnutí s krokem vpřed je drahé oběma směry.
+echo
+echo "== Krok vpřed ve workflow =="
+node --experimental-strip-types ./workflow.test.ts
+
+# Čtení papírového zápisu, jak ho nasype člověk s modelem. Hlídá hlavně,
+# že se nepřečtený řádek neztratí — jinak by tabulka vypadala úplná.
+echo
+echo "== Čtení papírového zápisu =="
+node --experimental-strip-types ./papir.test.ts
+
+# Kód k napojení appky, jak ho stránka Můj účet ukáže k opsání. Hlídá
+# nezlomitelnou mezeru: s obyčejnou se kód na mobilu zlomí na dva řádky.
+echo
+echo "== Kód k opsání =="
+node --experimental-strip-types ./kod-k-opsani.test.ts
+
+# Kroky mezi stavy regaty. Dělení na „vpřed" a „zpět" rozhoduje, kde se
+# úkon nabídne: vpřed na kartě v kalendáři, zbytek v oddílu „Stav regaty".
+echo
+echo "== Kroky regaty =="
+node --experimental-strip-types ./kroky-regaty.test.ts
+
+# Podobná loď, než vznikne druhá: server páruje jen přesné jméno.
+echo
+echo "== Podobné lodě =="
+node --experimental-strip-types ./podobne-lode.test.ts

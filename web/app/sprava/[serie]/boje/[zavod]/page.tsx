@@ -2,6 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { Vypadek } from "@/app/vypadek";
 import { okamzik } from "@/app/datum";
 import {
@@ -34,6 +35,8 @@ export const metadata = { title: "Závodní trať — správa" };
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
   searchParams: Promise<{
+    /** Co se povedlo v oddílu „Stav regaty" v patě okna. */
+    regata?: string;
     chyba?: string;
     stav?: string;
     prenastav?: string;
@@ -46,6 +49,8 @@ type Parametry = {
      * Odpověď na 409 je druhé odeslání téhož, takže se to nese adresou.
      */
     potvrdit?: string;
+    /** Po posunu z „Změnit pořadí" se rozbalovač otevře znovu. */
+    poradi?: string;
   }>;
 };
 
@@ -277,7 +282,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
           />
 
           {stavTrati.stav === "ok" && stavTrati.trat && (
-            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} />
+            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} prvky={prvky} />
           )}
 
           {/* Stavba prvku je první věc pod stavem trati: na vodě je to
@@ -359,6 +364,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
             otevrit={otevreny}
             rozjizdka={stavTrati.trat?.cisloRozjizdky ?? null}
             ukony={ukony}
+            otevritPoradi={zpravy.poradi === "1"}
           />
 
           <MapkaTrati prvky={prvky.map((p) => naMapu(p, trat))} />
@@ -457,6 +463,8 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
           </p>
         </>
       )}
+
+      <PataRegaty serie={serie} zavod={zavod} usek="boje" hlaseni={zpravy.regata} />
     </>
   );
 }

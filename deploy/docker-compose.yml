@@ -65,6 +65,9 @@ services:
       # Sběr vodočtu Orlíku z Povodí Vltavy každých deset minut. Jen tady —
       # testy a vývoj na cizí server nesahají.
       Vodocet__Sber: "true"
+      # Push „déšť do hodiny" z radaru ČHMÚ v den regaty. Jen tady, ze
+      # stejného důvodu jako vodočet.
+      Pocasi__HlidatDest: "true"
       # Přebírání novinek z cizích kanálů (dnes svaz), nejnovější od každého
       # zdroje. Jen tady, ze stejného důvodu jako vodočet — na cizí server
       # sahá jen nasazení.
@@ -76,6 +79,10 @@ services:
       Prevzate__Fotky: "true"
       # Kontakty kapitánů se jednou denně mažou po konci následující sezóny.
       Kontakty__Uklid: "true"
+      # Regata, u které se zapomnělo na konec dne, se po dvou dnech zavře
+      # sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje, a regatu, ve které
+      # se nic nejelo, nechá stát.
+      Zavody__Uzavirani: "true"
       # Odesílání upozornění z outboxu přes Expo. Zapnuté schválně hned,
       # i když zatím žádný telefon registrovaný není: úkol pro odběr, který
       # nikdo nemá, se odbaví jako hotový, takže fronta nenaroste do zásoby
@@ -106,6 +113,7 @@ services:
       - ConnectionStrings__Postgres
       - Import__Token
       - Landsat__Token
+      - Appka__Token
       - Fotky__KlicId
       - Fotky__Klic
     labels:
@@ -179,9 +187,28 @@ services:
       # Ročníky s vymyšlenými výsledky. Web u nich ukáže pruh, že data nejsou
       # skutečná. Až se ukazovat přestanou, stačí smazat tenhle řádek.
       UKAZKOVE_SERIE: "2026-nanecisto"
+      # Odkaz do Google Play pro interní testery. Dokud je prázdný, stránka
+      # `/appka` rozdává soubor jako dřív; jak se vyplní, stane se Play
+      # hlavní cestou a soubor zůstane jako náhradní.
+      #
+      # Vzniká v konzoli Play a vkládá se sem rukou — poslední ruční krok
+      # v celé cestě appky do telefonu. Objeví se, **jakmile je testovací
+      # kanál aktivní**, ne až po dokončení nastavení aplikace: nápověda
+      # k tomu říká jen „až aplikaci publikujete", ale ve skutečnosti
+      # stačí nahraný balíček (ověřeno 25. 11. 2026). Testeři do té doby
+      # uvidí při stahování dočasný název `cz.klihovka.orlickypohar
+      # (unreviewed)` místo *Orlické série*.
+      PLAY_URL: "https://play.google.com/apps/internaltest/4700993618944197578"
       # Poslední build appky. Každý build má jinou adresu, takže se to mění
       # tady, ne v kódu — `npm run apk` v app/ vypíše novou.
-      APK_URL: "https://expo.dev/artifacts/eas/8YcMeZUaKB_P_NPdjaz7SR8rGayJBMZSVRuOUb1bT-E.apk"
+      APK_URL: "https://expo.dev/artifacts/eas/ciYV4qOX9Wpv6MKV7lPPhsFmwfOYv2nEllVo3v4MFfI.apk"
+      # Co ta adresa rozdává. Stránka `/appka` to napíše, aby se dalo
+      # poznat, že je ke stažení novější build než ten v telefonu — do
+      # 18. 11. 2026 mlčela a druhé stahování vypadalo jako první.
+      # Oboje se mění spolu s `APK_URL` a rozchod s `app/vydane-apk.json`
+      # hlásí úloha *Žádá appka ruční instalaci?*.
+      APK_VERZE: "14"
+      APK_VYDANO: "2026-11-24"
       # Přihlašování. Tytéž dvě hodnoty jako u API a k tomu veřejná adresa
       # webu, ze které se skládá návratová cesta — ta musí přesně souhlasit
       # s tím, co je zapsané u aplikace v Zitadelu, jinak poskytovatel kód
@@ -197,7 +224,18 @@ services:
       # na stránce /osobni-udaje. Prázdná znamená, že stránka o adrese mlčí
       # a pošle čtenáře za pořadatelem regaty — mlčet je lepší než napsat
       # adresu, která nikomu nechodí.
-      KONTAKT_UDAJE: ""
+      #
+      # <b>Od 22. 11. 2026 vyplněná, protože ji žádá Google Play.</b>
+      # Deklarace Zabezpečení údajů chce adresu, kde se dá požádat o smazání
+      # účtu, a ta stránka (/osobni-udaje/smazani-uctu) musí popsat postup —
+      # „napiš pořadateli" postupem není. Plus-adresa schválně: pošta chodí
+      # do běžné schránky a jde filtrovat, až ji vyberou roboti z webu.
+      KONTAKT_UDAJE: "filipburda75+orlickypohar@gmail.com"
+    # Token servisního účtu pro vlastní přihlašovací stránku
+    # (`web/lib/prihlaseni-heslem.ts`). Jen souborem a jen na serveru: role
+    # přihlašovací obrazovky platí pro celou instanci Zitadelu.
+    secrets:
+      - Identita__LoginToken
     labels:
       # Výměna bez výpadku: nový kontejner nabíhá vedle starého a starý se
       # zastaví teprve, až je nový zdravý (platform/deploy-hook/README.md).
@@ -318,7 +356,20 @@ secrets:
   # zapsat teploty, ne přepsat ročník. Sdílí ho API a úloha `landsat`.
   Landsat__Token:
     file: ./secrets/Landsat__Token
+  # Zápis vydaného balíčku appky z CI (`POST /appka/vydani`). Zvlášť od
+  # obou předchozích: CI ho drží jako `APPKA_TOKEN` a kdo by ho ukradl,
+  # nemá dostat právo přepsat ročník ani teploty — jen poslat appky lidí
+  # do obchodu pro novou verzi. Soubor musí na serveru existovat dřív,
+  # než se tenhle compose nasadí, jinak kontejner API nenaběhne.
+  Appka__Token:
+    file: ./secrets/Appka__Token
   Fotky__KlicId:
     file: ./secrets/Fotky__KlicId
   Fotky__Klic:
     file: ./secrets/Fotky__Klic
+  # Servisní účet `pohar-prihlaseni` v Zitadelu, role IAM_LOGIN_CLIENT,
+  # token platí do 4. 12. 2027. Soubor patří UID 1001 (uživatel `web`
+  # v kontejneru), ne 1654 jako ostatní — jinak ho web nepřečte a stránka
+  # potichu posílá na ucty.klihovka.cz. Musí existovat před nasazením.
+  Identita__LoginToken:
+    file: ./secrets/Identita__LoginToken

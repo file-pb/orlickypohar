@@ -18,10 +18,132 @@ namespace OrlickyPohar.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Appka.NavratAppky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Kanal")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("NavratV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Platforma")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("VidenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ZapsanoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Platforma", "Kanal", "Otisk", "NavratV")
+                        .IsUnique();
+
+                    b.ToTable("NavratyAppky", (string)null);
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Appka.PublikaceAppky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("Aktualizace")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Commit")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Kanal")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Platforma")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("PublikovanoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("VidenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublikovanoV");
+
+                    b.HasIndex("Platforma", "Kanal", "Otisk", "Aktualizace")
+                        .IsUnique();
+
+                    b.ToTable("PublikaceAppky", (string)null);
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Appka.VydaniAppky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CisloBalicku")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Commit")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Platforma")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("VydanoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Platforma", "CisloBalicku")
+                        .IsUnique();
+
+                    b.ToTable("VydaniAppky", (string)null);
+                });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Boje.Boje", b =>
                 {
@@ -477,6 +599,34 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<bool>("Sleduje")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("VerzeAktualizace")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VerzeCeka")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VerzeHlasenaV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeKanal")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("VerzeOdV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeOtisk")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("VerzePlatforma")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("VerzeSpusteni")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<Guid?>("VydalId")
                         .HasColumnType("uuid");
 
@@ -496,6 +646,108 @@ namespace OrlickyPohar.Api.Migrations
                     b.HasIndex("VydalId");
 
                     b.ToTable("Klice");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.KlicUctu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("OdebranV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("OzvalSeV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VerzeAktualizace")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VerzeCeka")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VerzeHlasenaV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeKanal")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("VerzeOdV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeOtisk")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("VerzePlatforma")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("VerzeSpusteni")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("VydanV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Zarizeni")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Otisk")
+                        .IsUnique();
+
+                    b.HasIndex("UzivatelId");
+
+                    b.ToTable("KliceUctu");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.NapojeniUctu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("PlatiDo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UplatnenV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("VydanV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Otisk")
+                        .IsUnique();
+
+                    b.HasIndex("UzivatelId", "PlatiDo");
+
+                    b.ToTable("NapojeniUctu");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.PozvankaKlice", b =>
@@ -1024,6 +1276,22 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("VyplneniSad", (string)null);
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Pocasi.HlidaniDeste", b =>
+                {
+                    b.Property<int>("ZavodId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SuchoOdV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpozornenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ZavodId");
+
+                    b.ToTable("HlidaniDeste", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Poradatele.Poradatel", b =>
                 {
                     b.Property<int>("Id")
@@ -1192,6 +1460,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("SerieId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Stav")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("KategorieId");
@@ -1247,6 +1518,45 @@ namespace OrlickyPohar.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Serie");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.ZmenaPrihlasky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Duvod")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("Kdy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Na")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PrihlaskaId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Rozhodci")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Ze")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrihlaskaId");
+
+                    b.HasIndex("UzivatelId");
+
+                    b.ToTable("ZmenyPrihlasek", (string)null);
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Smernice.PlachetniSmernice", b =>
@@ -1640,6 +1950,34 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("VerzeAktualizace")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VerzeCeka")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VerzeHlasenaV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeKanal")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("VerzeOdV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerzeOtisk")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("VerzePlatforma")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("VerzeSpusteni")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<DateTimeOffset>("ZapsanoV")
                         .HasColumnType("timestamp with time zone");
 
@@ -1766,6 +2104,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
 
+                    b.Property<string>("DuvodZkraceniLhuty")
+                        .HasColumnType("text");
+
                     b.Property<string>("DuvodZruseni")
                         .HasColumnType("text");
 
@@ -1775,16 +2116,31 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateTimeOffset?>("KonecV")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("LhutuZkratilId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("OpakovacOd")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("OpakovanychStartu")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PredbezneVyvesenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ProtestniLhutaDo")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Publikovano")
                         .HasColumnType("boolean");
 
                     b.Property<int>("Revize")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RevizePriVraceni")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RevizePriVyveseni")
                         .HasColumnType("integer");
 
                     b.Property<bool>("StartOdVelitele")
@@ -2053,11 +2409,18 @@ namespace OrlickyPohar.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.PrimitiveCollection<List<string>>("Neprecteno")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<int>("RozjizdkaId")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("UzivatelId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("ZPapiru")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("ZapsanoV")
                         .HasColumnType("timestamp with time zone");
@@ -2066,7 +2429,7 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.HasIndex("UzivatelId");
 
-                    b.HasIndex("RozjizdkaId", "UzivatelId")
+                    b.HasIndex("RozjizdkaId", "UzivatelId", "ZPapiru")
                         .IsUnique();
 
                     b.ToTable("ZapisyNavrhu", (string)null);
@@ -2089,12 +2452,55 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("DelkaProceduryMin")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Draha")
+                        .HasColumnType("text");
+
                     b.Property<int>("Druh")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("KoeficientDoSerie")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<int?>("KonecDneDuvod")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("KonecDneKdoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("KonecDneOknoId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("KonecDnePuvodniKonecOkna")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("KonecDneRegataKonci")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("KonecDneV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<int[]>("KonecDneVyrazene")
+                        .HasColumnType("integer[]");
+
+                    b.Property<string>("LhutaRegatyDuvod")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTimeOffset?>("LhutaRegatyFixovanaDo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LhutaRegatyZaklad")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LhutaRegatyZkracenaDo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LhutaRegatyZkratilId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MistoKonani")
+                        .HasColumnType("text");
 
                     b.Property<string>("Nazev")
                         .IsRequired()
@@ -2111,8 +2517,17 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int?>("PoradatelId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("PoradatelUznava")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("PoradatelZapisujeVysledky")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Poradi")
                         .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("PosledniStartV")
+                        .HasColumnType("time without time zone");
 
                     b.Property<int>("PosunDoSerie")
                         .HasColumnType("integer");
@@ -2129,6 +2544,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateOnly?>("PuvodniDatum")
                         .HasColumnType("date");
 
+                    b.PrimitiveCollection<int[]>("RozjizdkyPriUznani")
+                        .HasColumnType("integer[]");
+
                     b.Property<int>("SerieId")
                         .HasColumnType("integer");
 
@@ -2136,6 +2554,12 @@ namespace OrlickyPohar.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SnimekUznani")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("SnimekUznaniV")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Startovne")
                         .HasColumnType("text");
@@ -2150,8 +2574,23 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateOnly?>("UzaverkaPrihlasek")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("UzavrenoAutomatemV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UzavrenoKoncemDneV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UznalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VracenoMeziVypsaneV")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Vyhodnoceni")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("VysledkyUznanoV")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -2161,6 +2600,39 @@ namespace OrlickyPohar.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Zavody");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ZaznamUznani", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Duvod")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<Guid?>("KdoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Kdy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Udalost")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ZavodId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KdoId");
+
+                    b.HasIndex("ZavodId", "Kdy");
+
+                    b.ToTable("HistorieUznani", (string)null);
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ZmenaUcasti", b =>
@@ -2180,6 +2652,9 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.Property<int>("Na")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("Rozhodci")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("UcastId")
                         .HasColumnType("integer");
@@ -2427,6 +2902,28 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Lod");
 
                     b.Navigation("Vydal");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.KlicUctu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", "Uzivatel")
+                        .WithMany()
+                        .HasForeignKey("UzivatelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Uzivatel");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.NapojeniUctu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", "Uzivatel")
+                        .WithMany()
+                        .HasForeignKey("UzivatelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Uzivatel");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.PozvankaKlice", b =>
@@ -2688,6 +3185,15 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Sada");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Pocasi.HlidaniDeste", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", null)
+                        .WithMany()
+                        .HasForeignKey("ZavodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Poradatele.Poradatel", b =>
                 {
                     b.HasOne("OrlickyPohar.Api.Features.Fotky.Fotka", "Fotka")
@@ -2734,6 +3240,22 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Lod");
 
                     b.Navigation("Serie");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.ZmenaPrihlasky", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Serial.Prihlaska", "Prihlaska")
+                        .WithMany("Zmeny")
+                        .HasForeignKey("PrihlaskaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
+                        .WithMany()
+                        .HasForeignKey("UzivatelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Prihlaska");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Smernice.PlachetniSmernice", b =>
@@ -3062,6 +3584,22 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Serie");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ZaznamUznani", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
+                        .WithMany()
+                        .HasForeignKey("KdoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", "Zavod")
+                        .WithMany()
+                        .HasForeignKey("ZavodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Zavod");
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ZmenaUcasti", b =>
                 {
                     b.HasOne("OrlickyPohar.Api.Features.Zavody.Ucast", "Ucast")
@@ -3102,6 +3640,11 @@ namespace OrlickyPohar.Api.Migrations
             modelBuilder.Entity("OrlickyPohar.Api.Features.Oponentura.SadaOtazek", b =>
                 {
                     b.Navigation("Otazky");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.Prihlaska", b =>
+                {
+                    b.Navigation("Zmeny");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Serial.Serie", b =>

@@ -19,6 +19,7 @@ type S = components["schemas"];
 export type PrehledZastavek = S["PrehledZastavekDto"];
 export type ZastavkaRadek = S["ZastavkaRadek"];
 export type ZastavkaVstup = S["ZastavkaVstup"];
+export type VypsaniKolonkyVstup = S["VypsaniKolonkyVstup"];
 export type StavZavodu = S["StavZavodu"];
 export type DruhZastavky = S["DruhZastavky"];
 export type Vyhodnoceni = NonNullable<S["Vyhodnoceni"]>;
@@ -42,64 +43,18 @@ export const VYHODNOCENI: Record<Vyhodnoceni, { stitek: string; popis: string }>
   },
 };
 
-/**
- * Co tlačítko udělá a co to znamená.
- *
- * <b>Nápisy jsou slovesa, ne názvy stavů.</b> Na štítku stojí „vypsáno",
- * protože popisuje, jak to je; na tlačítku „Vypsat závod", protože se
- * klikáním něco dělá. Tentýž text na obojím by znamenal, že se nedá poznat,
- * jestli je regata vypsaná, nebo se vypsat teprve má.
- *
- * <c>Record</c> je tu naschvál: nový stav v modelu tak shodí překlad webu,
- * ne až prázdné tlačítko na stránce — přesně to se stalo se stavem
- * <c>Potvrzeny</c>.
- */
-export const PRECHODY: Record<StavZavodu, { tlacitko: string; popis: string }> = {
-  Planovany: { tlacitko: "Vrátit do plánu", popis: "Zpátky mezi nejisté termíny." },
-  Potvrzeny: { tlacitko: "Potvrdit termín", popis: "Termín platí. Závod ještě není vypsaný." },
-  Vypsany: { tlacitko: "Vypsat závod", popis: "Vypsání a plachetní směrnice jsou venku." },
-  Odjety: { tlacitko: "Odjeto", popis: "Závod proběhl. Teprve teď dávají výsledky smysl." },
-  Zruseny: { tlacitko: "Zrušit", popis: "Nekonal se. Do poháru se nepočítá vůbec." },
-};
-
-/**
- * Nápisy u komunitní akce. Stavy jsou tytéž, ale „Vypsat závod" a „Odjeto"
- * by u setkání lhaly — a „Do poháru se nepočítá" u zrušené akce by
- * naznačovalo, že se jinak počítala.
- */
-const PRECHODY_AKCE: Partial<Record<StavZavodu, { tlacitko: string; popis: string }>> = {
-  Potvrzeny: { tlacitko: "Potvrdit termín", popis: "Termín platí. Akce ještě není oznámená." },
-  Vypsany: { tlacitko: "Oznámit akci", popis: "Akce je oznámená, přijít se dá." },
-  Odjety: { tlacitko: "Proběhla", popis: "Akce proběhla." },
-  Zruseny: { tlacitko: "Zrušit", popis: "Akce se nekoná." },
-};
-
-/** Co přechod udělá — u akce jejími slovy, jinak slovy poháru. */
-export const prechod = (na: StavZavodu, druh?: DruhZastavky | null) =>
-  (druh === "Akce" && PRECHODY_AKCE[na]) || PRECHODY[na];
-
-/** Stavy v pořadí, jak jdou v čase. Totéž co `Kalendar.Rada` v API. */
-const RADA: StavZavodu[] = ["Planovany", "Potvrzeny", "Vypsany", "Odjety"];
-
-/**
- * Nápis na tlačítku podle toho, kam se jde.
- *
- * <b>Krok zpátky se musí jmenovat jinak než krok dopředu.</b> „Vypsat
- * závod" u odjeté regaty by znamenalo, že se vypisuje znovu — přitom se
- * jen opravuje překlep. Že je to návrat, ví jen ten, kdo zná dosavadní
- * stav, takže se to musí rozhodnout tady, ne v tabulce výše.
- */
-export function nazevPrechodu(ze: StavZavodu, na: StavZavodu, druh?: DruhZastavky | null) {
-  const zpatky = RADA.includes(na) && RADA.includes(ze) && RADA.indexOf(ze) > RADA.indexOf(na);
-  if (!zpatky) return prechod(na, druh).tlacitko;
-
-  // Do plánovaného se vrací i ze zrušeného, takže „Vrátit do plánu" stojí
-  // rovnou v tabulce výš; sem patří jen ty dva stavy, jejichž nápis se
-  // podle směru mění.
-  return na === "Potvrzeny" ? "Vrátit na potvrzený termín"
-    : na === "Vypsany" ? (druh === "Akce" ? "Vrátit mezi oznámené" : "Vrátit mezi vypsané")
-    : prechod(na, druh).tlacitko;
-}
+// Jména kroků, věty následků a dělení na kroky vpřed a zpět jsou čisté
+// funkce a žijí vedle, ať se dají zkoušet bez Nextu. Odsud se jen vyvážejí
+// dál, aby obrazovky měly kalendář pořád na jedné adrese.
+export {
+  PRECHODY,
+  prechod,
+  nazevPrechodu,
+  jeKrokVpred,
+  nasledekKroku,
+  nasledekSkryti,
+  nazevKrokuSeJmenem,
+} from "./kroky-regaty";
 
 const token = () => tokenZeSezeni();
 
@@ -175,6 +130,27 @@ export async function uloz(
   vstup: ZastavkaVstup,
 ): Promise<string | null> {
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}`), "PUT", vstup);
+}
+
+/**
+ * Jedna zastávka i s kolonkami vypsání a nápovědami. Bere se z přehledu
+ * ročníku, protože nápověda se počítá z celého ročníku a jednu zastávku
+ * zvlášť API nevydává.
+ */
+export async function zastavka(serie: string, zavod: string): Promise<ZastavkaRadek | null> {
+  const { stav, prehled } = await nactiKalendar(serie);
+  if (stav !== "ok" || !prehled) return null;
+
+  return prehled.zastavky.find((z) => z.slug === zavod) ?? null;
+}
+
+/** Uloží kolonky vypsání. Prázdné je prázdné — maže se tím, ne „neměnit". */
+export async function ulozVypsani(
+  serie: string,
+  zavod: string,
+  vstup: VypsaniKolonkyVstup,
+): Promise<string | null> {
+  return zapis(kam(serie, `/${encodeURIComponent(zavod)}/vypsani`), "PUT", vstup);
 }
 
 export async function prepniStav(

@@ -217,7 +217,7 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
       },
       {
         nazev: "Co teď",
-        popis: "Co čeká na tvůj podpis a co je hotové a není venku.",
+        popis: "Které regaty čekají na uznání a co je zapsané a není venku.",
         kam: kam(""),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
@@ -284,10 +284,32 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
         // Pustit ven od 27. 10. 2026 rozhodčí smí (`Workflow.KdoSmiPublikovat`);
         // *Potvrzeno* zůstalo správci (`Workflow.KdoSmi`), a to se sem nepíše —
         // je to archivní zámek, ne krok, kvůli kterému se na obrazovku chodí.
-        popis: "Ověřit rozjížďky, vrátit k revizi a pustit ven.",
+        popis: "Uznat výsledky regat, zapsat rozhodnutí protestu, opravit zápis.",
         kam: kam("/vysledky"),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
+      },
+    ],
+    // <b>Přihlášky ročníku</b>: kdo jede v poháru a kdo na to čeká
+    // (`VSTUP-LODI.md`). Server pouští rozhodčího a pořadatele celého
+    // ročníku (`PrihlaskyRocnikuEndpoints`); pověření k jedné regatě ne,
+    // proto tu není `kdyz: poradatelemVRocniku` — slib, který API odmítne.
+    [
+      {
+        nazev: "Přihlášky ročníku",
+        uzky: "Přihlášky",
+        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
+        kam: kam("/prihlasky"),
+        role: "Rozhodci",
+        pozadavek: { role: "Rozhodci", serie },
+      },
+      {
+        nazev: "Přihlášky ročníku",
+        uzky: "Přihlášky",
+        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
+        kam: kam("/prihlasky"),
+        role: "Organizator",
+        pozadavek: { role: "Organizator", serie },
       },
     ],
     [{
@@ -438,7 +460,7 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
         // Pustit ven od 27. 10. 2026 rozhodčí smí (`Workflow.KdoSmiPublikovat`);
         // *Potvrzeno* zůstalo správci (`Workflow.KdoSmi`), a to se sem nepíše —
         // je to archivní zámek, ne krok, kvůli kterému se na obrazovku chodí.
-        popis: "Ověřit rozjížďky, vrátit k revizi a pustit ven.",
+        popis: "Uznat výsledky regat, zapsat rozhodnutí protestu, opravit zápis.",
         kam: kam("/vysledky"),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
@@ -458,6 +480,34 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
         kratky: "přihlášky",
         popis: "Kdo přijel a koho vyloučit ze závodu.",
         kam: kam("/prihlasky"),
+        role: "Rozhodci",
+        pozadavek: { role: "Rozhodci", serie },
+      },
+    ],
+    // <b>Vypsání závodu</b> (nálezy R1, R8 a R21). V Milošově seznamu sekcí
+    // ze 27. 10. 2026 stojí **první** — „vypsani zavodu - plachetni
+    // smernice - zavodni trat - prihlasky - startovni listina" — a byla to
+    // jediná z nich, která v aplikaci neexistovala: dokument se vydával
+    // z dat, ale ta data neměl kudy nikdo vyplnit.
+    //
+    // Táž dvě práva jako u směrnice, a ze stejného důvodu: vypsání vydává
+    // pořadatel a uznává rozhodčí, takže na něj musí oba.
+    [
+      {
+        nazev: "Vypsání závodu",
+        uzky: "Vypsání",
+        kratky: "vypsání",
+        popis: "Místo konání, dráha, uzávěrka, startovné, časy.",
+        kam: kam("/vypsani"),
+        role: "Organizator",
+        pozadavek: { role: "Organizator", serie, zavod },
+      },
+      {
+        nazev: "Vypsání závodu",
+        uzky: "Vypsání",
+        kratky: "vypsání",
+        popis: "Místo konání, dráha, uzávěrka, startovné, časy.",
+        kam: kam("/vypsani"),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
       },
@@ -574,6 +624,13 @@ export function polozkyWebu(udelena: Udelena[]): Polozka[] {
       nazev: "Co web stojí",
       popis: "Stroj, předplatné, přirážka.",
       kam: "/sprava/naklady",
+      role: "Spravce",
+      pozadavek: { role: "Spravce", serie: null },
+    },
+    {
+      nazev: "Flotila",
+      popis: "Na čem jede který telefon a jestli se aktualizuje.",
+      kam: "/sprava/flotila",
       role: "Spravce",
       pozadavek: { role: "Spravce", serie: null },
     },

@@ -1,3 +1,5 @@
+using OrlickyPohar.Api.Features.Appka;
+
 namespace OrlickyPohar.Api.Features.Upozorneni;
 
 /// <summary>Platforma zařízení. Rozhoduje jen o transportu uvnitř Expa.</summary>
@@ -19,12 +21,12 @@ public enum PlatformaZarizeni
 /// </para>
 /// <para>
 /// <b>Token je identita zařízení a mění se.</b> Expo ho vydává znovu po
-/// přeinstalaci i po obnově ze zálohy, takže se registrace dělá při každém
-/// spuštění appky a token je unikátní klíč: tentýž telefon se nesmí
-/// zapsat dvakrát a dostat všechno dvakrát.
+/// přeinstalaci i po obnově ze zálohy, takže se registrace posílá při jeho
+/// změně a token je unikátní klíč: tentýž telefon se nesmí zapsat dvakrát
+/// a dostat všechno dvakrát.
 /// </para>
 /// </summary>
-public class Zarizeni
+public class Zarizeni : IHlasiVerzi
 {
     public int Id { get; set; }
 
@@ -49,6 +51,34 @@ public class Zarizeni
 
     /// <summary>Naposledy se ozvalo. Podle toho se uklízejí mrtvá zařízení.</summary>
     public DateTimeOffset NaposledyV { get; set; }
+
+    // --- Na čem telefon jede (X-Appka-Verze) -------------------------------
+    // Popis polí je u rozhraní. Zapisuje se při registraci: při změně tokenu
+    // či odběrů a jednou po každé nové verzi appky (obnovRegistraci).
+
+    /// <inheritdoc/>
+    public string? VerzePlatforma { get; set; }
+
+    /// <inheritdoc/>
+    public string? VerzeOtisk { get; set; }
+
+    /// <inheritdoc/>
+    public Guid? VerzeAktualizace { get; set; }
+
+    /// <inheritdoc/>
+    public string? VerzeKanal { get; set; }
+
+    /// <inheritdoc/>
+    public SpusteniAppky? VerzeSpusteni { get; set; }
+
+    /// <inheritdoc/>
+    public Guid? VerzeCeka { get; set; }
+
+    /// <inheritdoc/>
+    public DateTimeOffset? VerzeOdV { get; set; }
+
+    /// <inheritdoc/>
+    public DateTimeOffset? VerzeHlasenaV { get; set; }
 }
 
 /// <summary>

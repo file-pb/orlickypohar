@@ -18,7 +18,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { DLAZDICE, Z_NEJMENE, Z_NEJVIC, doPixelu, zPixelu } from "@/lib/mapa";
-import { NAZVY_BAREV, NAZVY_TVARU, ZnakBoje } from "@/app/znak-boje";
+import { MAPA_LEM, MAPA_VYPLN, NAZVY_BAREV, NAZVY_TVARU, ZnakBoje } from "@/app/znak-boje";
 import { NAZVY_STRAN, nazevTypu, type TypPrvku } from "@/lib/trat";
 import { CELKEM, ZnakTridy } from "@/app/tridy";
 import type { Poloha } from "@/lib/voda";
@@ -51,6 +51,8 @@ const LODICKA = "M 0,-1 L 0.62,0.62 L 0,0.28 L -0.62,0.62 Z";
  * místnost, ne tak dlouho, aby se na zadní lodě nedostalo.
  */
 const TOCENI_MS = 18_000;
+/** Kolik vedoucích lodí se na tabuli neodroluje. */
+const PRIPICHNUTO = 3;
 
 const STARNE_PO_S = 60;
 /** A kdy propadne nakonec. */
@@ -822,7 +824,9 @@ export function MapaTrackeru({
       // Server zná jen to, co došlo: min(čas, hranice doručení).
       const videnoDo = Math.min(konecIndex, lod.dosloDo - 1);
       const posledni = videnoDo >= 0 ? lod.body[videnoDo] : null;
-      const stariS = posledni ? cas - posledni.cas : null;
+      // Celé vteřiny: přehrávka jede zrychleně a `cas` je zlomkový, takže
+      // v žebříčku stálo „před 46.1666666 s" a jména se zmáčkla do pár znaků.
+      const stariS = posledni ? Math.round(cas - posledni.cas) : null;
 
       const stopa = videnoDo >= 0 ? lod.body.slice(0, videnoDo + 1) : [];
       const vPixelech = stopa.map((b) => naPlatno(b.sirka, b.delka));
@@ -1255,6 +1259,28 @@ export function MapaTrackeru({
    * se vrátí přesně na vrch — a nepere se s posunem na dvojici, která se
    * zrovna prohazuje, protože je to tentýž mechanismus.
    */
+  /**
+   * <b>Vedoucí trojice je připíchnutá</b> (konzilium Režie tabule, S7):
+   * žebříček se točí po `TOCENI_MS` a první místa pravidelně odrolovala
+   * z obrazovky. Řádky jsou `sticky` a odsazení shora jim dává výška
+   * těch nad nimi — ta se mění se štítkem „v cíli", proto se měří.
+   * U ostatních řádků se odsazení maže: kdo z trojice vypadne, jinak by
+   * si ho odnesl.
+   */
+  useLayoutEffect(() => {
+    const ol = seznam.current;
+    if (!tabule || !ol) return;
+    let y = 0;
+    ol.querySelectorAll<HTMLElement>(":scope > li").forEach((li, k) => {
+      if (k < PRIPICHNUTO) {
+        li.style.top = `${y}px`;
+        y += li.getBoundingClientRect().height;
+      } else if (li.style.top) {
+        li.style.top = "";
+      }
+    });
+  });
+
   useEffect(() => {
     if (!tabule) return;
     const ol = seznam.current;
@@ -1590,6 +1616,8 @@ export function MapaTrackeru({
                       barva={k.barva}
                       tvar={k.tvar}
                       znaceni={k.znaceni}
+                      vychoziVypln={MAPA_VYPLN}
+                      lem={MAPA_LEM}
                     />
                   ))}
                   <text x={uzel.x + 12} y={uzel.y + 4} className="nacrt-znacka">
@@ -1844,7 +1872,13 @@ export function MapaTrackeru({
               key={v.lod.id}
               data-lod={v.lod.id}
               className={
-                jdeNahoru ? "nacrt-radek-nahoru" : jdeDolu ? "nacrt-radek-dolu" : undefined
+                [
+                  jdeNahoru ? "nacrt-radek-nahoru" : jdeDolu ? "nacrt-radek-dolu" : "",
+                  // Vedoucí trojice se neodroluje (konzilium Režie tabule, S7).
+                  tabule && i < PRIPICHNUTO ? "nacrt-pripichnuta" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
               }
             >
               {!tabule && (
@@ -1925,10 +1959,16 @@ export function MapaTrackeru({
                   {v.stariS === null
                     ? zPoloh.length === 0
                       ? ""
-                      : "nehlásí se"
-                    : v.stav === "cerstva"
-                      ? `před ${v.stariS} s`
-                      : `před ${Math.round(v.stariS / 60)} min`}
+                      : tabule
+                        ? "nehlásí"
+                        : "nehlásí se"
+                    : // Na tabuli slovo o signálu: „před 12 s" vedle pořadí
+                      // se čte jako ztráta na vedoucího (konzilium Režie tabule).
+                      `${tabule ? "signál" : "před"} ${
+                        v.stav === "cerstva"
+                          ? `${v.stariS} s`
+                          : `${Math.round(v.stariS / 60)} min`
+                      }`}
                 </span>
               </button>
             </li>

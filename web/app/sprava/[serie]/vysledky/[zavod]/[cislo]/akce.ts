@@ -2,7 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { NEJVIC_MB } from "@/lib/fotky";
-import { nahrajPapir, odeberPapir, ulozZapis, type KodVysledku, type ZapisRadek } from "@/lib/vysledky";
+import { prectiPapir } from "@/lib/papir";
+import { prohodVRade } from "@/lib/presun";
+import {
+  nactiZapis,
+  nahrajPapir,
+  odeberPapir,
+  ulozZapis,
+  ulozZPapiru,
+  type KodVysledku,
+  type ZapisRadek,
+} from "@/lib/vysledky";
 
 /**
  * Uložení zápisu rozjížďky. Serverová akce, ne javascript v prohlížeči —
@@ -37,17 +47,18 @@ const zakoduj = (radky: ZapisRadek[]) =>
     .map((r) => `${r.prihlaskaId}~${r.poradiVCili ?? ""}~${r.kod ?? ""}`)
     .join(".");
 
-export async function zapisAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const cislo = Number(formular.get("cislo") ?? 0);
-
+/**
+ * Řádky z formuláře. Sdílí je uložení i přesun, protože obojí posílá
+ * celou tabulku — tlačítko přesunu je `submit` téhož formuláře, jen
+ * s vlastní akcí.
+ */
+function radkyZFormulare(formular: FormData): ZapisRadek[] {
   const ids = String(formular.get("lode") ?? "")
     .split(",")
     .filter(Boolean)
     .map(Number);
 
-  const radky: ZapisRadek[] = ids.map((id) => {
+  return ids.map((id) => {
     const poradi = String(formular.get(`poradi-${id}`) ?? "").trim();
     const kod = String(formular.get(`kod-${id}`) ?? "");
 
@@ -57,6 +68,53 @@ export async function zapisAkce(formular: FormData) {
       kod: kod ? (kod as KodVysledku) : null,
     };
   });
+}
+
+/**
+ * Posun lodi o místo nahoru nebo dolů.
+ *
+ * <b>Neukládá nic</b> — jen prohodí dvě čísla a vrátí celou tabulku zpátky
+ * do formuláře adresou, stejně jako to po chybě dělá `zapisAkce`. Jinak by
+ * každé klepnutí na šipku bylo zápisem do databáze a rozjížďka by se
+ * ukládala patnáctkrát, než pořadí sedne.
+ *
+ * Samotné prohození je čistá funkce `prohodVRade` i s testy — tady
+ * zbývá jen formulář, adresa a přesměrování.
+ *
+ * <b>Směr a loď chodí svázané, ne z tlačítka.</b> `name`/`value` na
+ * `submit` s `formAction` míří na serverovou akci, a tam se submitter do
+ * `FormData` nedostane — změřeno 16. 11. 2026: v akci dorazilo
+ * `presun = null`, zatímco ostatní pole formuláře přišla celá. Tam, kde
+ * `action` formuláře je ta samá akce, to funguje a projekt toho jinde
+ * využívá (zakládání rozjížďky v kalendáři tak volí mezi cílovou
+ * obrazovkou a formulářem).
+ */
+export async function presunAkce(smer: "nahoru" | "dolu", id: number, formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+
+  const radky = radkyZFormulare(formular);
+  const posun = prohodVRade(radky, id, smer);
+
+  // Mimo řadu, na kraji, nebo nesmyslný vstup: vrátí se, co přišlo.
+  // Chybová hláška by tu byla k ničemu — obrazovka tu šipku nenabídla.
+  if (!posun) redirect(kam(serie, zavod, cislo, { navrh: zakoduj(radky) }));
+
+  redirect(
+    kam(serie, zavod, cislo, {
+      navrh: zakoduj(posun.radky),
+      prohozeno: posun.prohozeno.join("-"),
+    }),
+  );
+}
+
+export async function zapisAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+
+  const radky = radkyZFormulare(formular);
 
   // Prohlížeč číslo v poli hlídá sám, ale formulář jde odeslat i jinak —
   // a NaN by API dostalo jako null, tedy tiše jako „bez výsledku".
@@ -76,6 +134,56 @@ export async function zapisAkce(formular: FormData) {
 
   redirect(
     kam(serie, zavod, cislo, chyba ? { chyba, navrh: zakoduj(radky) } : { stav: "ulozeno" }),
+  );
+}
+
+/**
+ * Přijme zápis přečtený z fotky papíru a uloží ho jako snímek.
+ *
+ * <b>Rozpoznává člověk s modelem, ne server</b> (oponentura rozhodčího;
+ * Filip 27. 10. 2026: *„prostě to někdo načmárá na papír, a vyfotí na
+ * mobil. Pak ti to nasype až se probereš."*). Sem tedy přijde text, ne
+ * fotka — a aplikace ho jen přečte proti lodím téhle rozjížďky.
+ *
+ * <b>Lodě se berou ze zápisu, ne z formuláře.</b> Poslat jejich jména
+ * skrytým polem by znamenalo věřit tomu, co se vrátilo z prohlížeče,
+ * u věci, která rozhoduje o párování řádků.
+ *
+ * <b>Výsledky to nemění.</b> Po uložení se jde na porovnání, kde se
+ * řádky potvrzují jednotlivě proti fotce — rozpoznaný zápis odklepnutý
+ * najednou by z chyby stroje udělal výsledek.
+ */
+export async function zPapiruAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+  const text = String(formular.get("text") ?? "").trim();
+
+  if (text === "")
+    redirect(kam(serie, zavod, cislo, { chyba: "Vlož přečtený zápis, pole je prázdné." }));
+
+  const { data: zapisData } = await nactiZapis(serie, zavod, cislo);
+  if (!zapisData)
+    redirect(kam(serie, zavod, cislo, { chyba: "Zápis se teď nedaří načíst, zkus to znovu." }));
+
+  const { radky, neprecteno } = prectiPapir(text, zapisData.lode);
+
+  if (radky.length === 0)
+    redirect(
+      kam(serie, zavod, cislo, {
+        chyba:
+          "Z vloženého textu se nepodařilo přečíst jedinou loď. Čeká se řádek " +
+          "„jméno lodi a za ním pořadí nebo kód“, třeba „LUNA 1“.",
+      }),
+    );
+
+  const chyba = await ulozZPapiru(serie, zavod, cislo, radky, neprecteno);
+  if (chyba) redirect(kam(serie, zavod, cislo, { chyba }));
+
+  redirect(
+    `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${cislo}` +
+      `/porovnani?zpapiru=${radky.length}` +
+      (neprecteno.length > 0 ? `&nepreceteno=${neprecteno.length}` : ""),
   );
 }
 

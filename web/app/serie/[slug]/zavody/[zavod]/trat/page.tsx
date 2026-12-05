@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { nactiVerejnouTrat, type VerejnaTrat } from "@/lib/api";
 import { NAZVY_SMERU, nazevStrany, nazevTypu, type TypPrvku } from "@/lib/trat";
 import { MapkaTrati, naMapu } from "@/app/mapka-trati";
-import { IkonaPrvku } from "@/app/ikona-prvku";
-import { NAZVY_ZNACENI, ZnakVRadku, znakPodleVyhlasky } from "@/app/znak-boje";
-import { StitekBoku } from "@/app/stitek-boku";
+import { NAZVY_ZNACENI, znakPodleVyhlasky } from "@/app/znak-boje";
 import { NahledPrvku } from "@/app/nahled-prvku";
+import { ObsahRadky } from "@/app/radka-prvku";
+import { radkyPrvku } from "@/lib/radka-trati";
 import { stopaProPrvek, typStavbyProPrvek } from "@/lib/stavba-prvku";
 import { Boky } from "@/app/boky";
 import { Vypadek } from "@/app/vypadek";
@@ -241,61 +241,79 @@ function PoradiPrvku({
           prvky za ním se už nejedou.
         </p>
       )}
-      <ol className="seznam-prvku">
-        {prvky.map((p, i) => {
+      {/* <b>Řádka = věc ve vodě</b>, tatáž jako ve staviteli v appce
+          i ve správě (varianta A, Filip, 4. 12. 2026): start a cíl na
+          týchž bójích jsou jedna řádka „1. start · 5. cíl", otočná
+          objížděná dvakrát „2. · 4. bóje 1" — jako popisek na mapce.
+          Veřejně se id bójí nevydávají, takže se konce párují jménem. */}
+      <ol className="seznam-prvku radky-a">
+        {radkyPrvku(prvky, (k) => k.nazev).map((r) => {
           const kde = zkracenoU === null ? -1 : prvky.findIndex((x) => x.id === zkracenoU);
-          const tadyCil = zkracenoU !== null && p.id === zkracenoU;
-          const uz = kde >= 0 && i > kde;
+          const tadyCil = r.clenove.find((p) => p.id === zkracenoU);
+          const nejede = r.clenove.filter((p) => kde >= 0 && prvky.indexOf(p) > kde);
+          const vsechnyNejedou = nejede.length === r.clenove.length;
+          const pro = `okno-prvku-${r.clenove[0].id}`;
+          const fotka = [r.clenove[0].a, ...(r.clenove[0].b ? [r.clenove[0].b] : [])]
+            .flatMap((k) => k.fotky ?? [])
+            .at(0);
+          const smery = r.clenove.filter((p) => p.smer);
           return (
-          <li key={i} className={uz ? "mimo-zkraceni" : undefined}>
-            {/* Shrnutí je tentýž řádek jako ve správě — jedna věta: tvar,
-                číslo, co to je a kterou značkou. Výšku i odsazení nese
-                tenhle obal, ne `li`: kolečko pořadí je `position: absolute`
-                vysoké 2 rem, takže bez něj přetéká do dalšího řádku a řádky
-                se překrývají (Filip, 15. 10. 2026). */}
-            {/* <b>Modal bez javascriptu</b> (Filip, 16. 10. 2026: *„nepoužívej
-                detail, ale dej ikonky do řádky a pak modal nebo offcanvas"*).
-                Přepínač je tohle zaškrtávátko: ikonky v řádku jsou jeho
-                `label`, pozadí okna taky — takže kliknutí mimo i druhé
-                kliknutí na ikonku zavírá, a stránka si vystačí s CSS.
-                Zůstává zaostřitelné, aby šlo okno otevřít i klávesnicí. */}
-            {/* <b>Vlastní předpona, ne „prvek-"</b>: mapka nad seznamem
-                kreslí značky s `id="prvek-0"` kvůli `:target`, takže
-                `label for="prvek-2"` by mířil na kolečko v SVG a okno by
-                se neotevřelo. Dvě stejná `id` v dokumentu si prohlížeč
-                nestěžuje — jen tiše vybere to první (16. 10. 2026). */}
-            <input type="checkbox" id={`okno-prvku-${p.id}`} className="prepinac-prvku" />
+            <li key={r.klic} className={vsechnyNejedou ? "mimo-zkraceni" : undefined}>
+              {/* <b>Modal bez javascriptu</b> (Filip, 16. 10. 2026): přepínač
+                  je tohle zaškrtávátko, celá řádka i pozadí okna jsou jeho
+                  `label`. <b>Vlastní předpona, ne „prvek-"</b>: mapka nad
+                  seznamem kreslí značky s `id="prvek-0"` kvůli `:target`. */}
+              <input type="checkbox" id={pro} className="prepinac-prvku" />
 
-            <div className="shrnuti-prvku">
-              <IkonaPrvku typ={p.typ} strana={p.strana} />
-              {/* Tytéž značky jako ve správě: tvar říká, co je to za prvek,
-                  značka jak to vypadá na vodě. Závodník u vody hledá bóji
-                  podle vzhledu, ne podle jména. */}
-              <ZnackyPrvku prvek={p} boje={boje} />
-              <span className="poradi-prvku">{p.poradi}.</span>
-              <b>{nazevTypu(p.typ)}</b>
-              <span className="znacky">
-                {p.a.nazev}
-                {p.b && ` – ${p.b.nazev}`}
-              </span>
-              <StitekBoku typ={p.typ} strana={p.strana} />
-              {p.smer && <span className="stitek">{NAZVY_SMERU[p.smer]}</span>}
-              {tadyCil && <span className="stitek zkraceno">tady je cíl</span>}
-              {uz && <span className="stitek">nejede se</span>}
-              {/* Náhled fotky vpravo v řádku (Filip, 15. 10. 2026:
-                  *„náhledy bójí a fotky v trati na regatě"*). Jeden
-                  obrázek na konec, ne galerie — řádek má zůstat řádkem.
-                  Celé fotky jsou v detailu. */}
-              <IkonyDetailu prvek={p} pro={`okno-prvku-${p.id}`} />
-            </div>
+              <label className="shrnuti-prvku" htmlFor={pro}>
+                <ObsahRadky
+                  radka={r}
+                  doplnek={
+                    <>
+                      {/* Směr startu a cíle: podtitulek u dvojice říká,
+                          z čeho je, ne kudy se jede. */}
+                      {smery.length > 0 && (
+                        <span className="smery-radky">
+                          {smery.map((p) => (
+                            <span key={p.id} className="stitek">
+                              {r.clenove.length > 1 ? `${p.poradi}. ` : ""}
+                              {NAZVY_SMERU[p.smer!]}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      {tadyCil && (
+                        <span className="stitek zkraceno">
+                          {r.clenove.length > 1 ? `${tadyCil.poradi}. ` : ""}tady je cíl
+                        </span>
+                      )}
+                      {nejede.length > 0 && (
+                        <span className="stitek">
+                          {vsechnyNejedou
+                            ? "nejede se"
+                            : `${nejede.map((p) => `${p.poradi}.`).join(" · ")} se nejede`}
+                        </span>
+                      )}
+                    </>
+                  }
+                  vpravo={
+                    /* Náhled fotky vpravo v řádku (Filip, 15. 10. 2026).
+                       Jeden obrázek, ne galerie — celé fotky jsou v okně. */
+                    fotka && (
+                      <span className="nahled-fotky">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={fotka.nahled} alt="" width={44} height={44} loading="lazy" />
+                      </span>
+                    )
+                  }
+                />
+              </label>
 
-            {/* <b>Detail je pro závodníka, ne pro pořadatele</b> (Filip,
-                15. 10. 2026: *„cílem bude co nejlépe a nejjednodušeji
-                informovat závodníky, co je to zač a jak to vypadá"*).
-                Nejsou tu tedy žádné úpravy — jen obrázek, krátký popis
-                a věta o průjezdu. */}
-            <OknoPrvku prvek={p} pro={`okno-prvku-${p.id}`} />
-          </li>
+              {/* <b>Detail je pro závodníka, ne pro pořadatele</b> (Filip,
+                  15. 10. 2026): obrázek, krátký popis a věta o průjezdu,
+                  u řádky se dvěma průjezdy pro každý zvlášť. */}
+              <OknoPrvku prvky={r.clenove} pro={pro} />
+            </li>
           );
         })}
       </ol>
@@ -400,7 +418,14 @@ function jakSeJede(prvek: VerejnaTrat["prvky"][number]): string {
  * `VerejnaBojeDto` ani `VerejnyKonecDto` je nenesou. Až je ponese, patří
  * sem pod náhled.
  */
-function DetailPrvku({ prvek }: { prvek: VerejnaTrat["prvky"][number] }) {
+function DetailPrvku({
+  prvek,
+  sPoradim = false,
+}: {
+  prvek: VerejnaTrat["prvky"][number];
+  /** V okně řádky se dvěma průjezdy nadpis nese číslo („5. cíl"). */
+  sPoradim?: boolean;
+}) {
   const typ = typStavbyProPrvek(prvek.typ);
   const konce = [prvek.a, ...(prvek.b ? [prvek.b] : [])];
 
@@ -421,7 +446,7 @@ function DetailPrvku({ prvek }: { prvek: VerejnaTrat["prvky"][number] }) {
         .map(
           (k) =>
             (k.znaceni ? NAZVY_ZNACENI[k.znaceni] : "") ||
-            znakPodleVyhlasky(k.barva ?? undefined, k.tvar ?? undefined),
+            znakPodleVyhlasky(k.barva ?? undefined, k.tvar ?? undefined, k.znaceni ?? undefined),
         )
         .filter((v): v is string => !!v),
     ),
@@ -430,6 +455,7 @@ function DetailPrvku({ prvek }: { prvek: VerejnaTrat["prvky"][number] }) {
   return (
     <div className="detail-prvku-verejny">
       <h3>
+        {sPoradim && `${prvek.poradi}. `}
         {nazevTypu(prvek.typ)} <span className="znacky">{konce.map((k) => k.nazev).join(" – ")}</span>
       </h3>
 
@@ -510,103 +536,35 @@ function DetailPrvku({ prvek }: { prvek: VerejnaTrat["prvky"][number] }) {
 }
 
 /**
- * Značky prvku v řádku. <b>Páruje se podle jména</b>, protože ven se id
- * bójí nevydávají — tentýž kompromis jako v „bóje mimo trať" níž. Jmenná
- * kolize by značku nenakreslila, a to je neškodnější chyba než nakreslit
- * cizí.
- */
-function ZnackyPrvku({
-  prvek,
-  boje,
-}: {
-  prvek: VerejnaTrat["prvky"][number];
-  boje: VerejnaTrat["boje"];
-}) {
-  const konce = [prvek.a, ...(prvek.b ? [prvek.b] : [])]
-    .map((k) => boje.find((b) => b.nazev === k.nazev))
-    .filter((b): b is VerejnaTrat["boje"][number] => b !== undefined);
-  if (konce.length === 0) return null;
-
-  return (
-    <span className="znaky-prvku">
-      {konce.map((b) => (
-        <ZnakVRadku
-          key={b.nazev}
-          barva={b.barva ?? undefined}
-          tvar={b.tvar ?? undefined}
-          znaceni={b.znaceni ?? undefined}
-        />
-      ))}
-    </span>
-  );
-}
-
-/**
- * Ikonky na konci řádku: nákres průjezdu a fotka značky. <b>Obojí otevírá
- * totéž okno</b> (Filip, 16. 10. 2026) — nejsou to dvě různá tlačítka, ale
- * dva náhledy toho, co je uvnitř: jak se tudy pluje a jak to vypadá.
- *
- * <b>Jedna fotka, ne galerie.</b> Když má prvek dva konce a oba fotku,
- * vezme se první: na řádku jde o to, že fotka je, ne kolik jich je. Celé
- * jsou v okně.
- */
-function IkonyDetailu({
-  prvek,
-  pro,
-}: {
-  prvek: VerejnaTrat["prvky"][number];
-  /** Id zaškrtávátka, které okno otevírá. */
-  pro: string;
-}) {
-  const fotka = [prvek.a, ...(prvek.b ? [prvek.b] : [])].flatMap((k) => k.fotky ?? []).at(0);
-
-  return (
-    <span className="vpravo">
-      <label className="ikona-detailu nakres" htmlFor={pro}>
-        <NahledPrvku
-          typ={typStavbyProPrvek(prvek.typ)}
-          stopa={stopaProPrvek(prvek.typ, prvek.strana)}
-          znacky={[prvek.a, ...(prvek.b ? [prvek.b] : [])].map((k) => ({
-            barva: k.barva ?? undefined,
-            tvar: k.tvar ?? undefined,
-            znaceni: k.znaceni ?? undefined,
-            jmeno: k.nazev,
-          }))}
-          smer={prvek.smer ?? null}
-          popisek={`Jak se pluje ${nazevTypu(prvek.typ).toLowerCase()}`}
-        />
-      </label>
-      {fotka && (
-        <label className="ikona-detailu foto" htmlFor={pro}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fotka.nahled} alt="" width={fotka.sirka} height={fotka.vyska} loading="lazy" />
-        </label>
-      )}
-    </span>
-  );
-}
-
-/**
  * Okno s detailem prvku. <b>Pozadí je taky `label`</b>, takže kliknutí
  * mimo zavírá — a protože pozadí překryje celý řádek, zavírá i druhé
- * kliknutí na ikonku. Žádný javascript: na trati u vody je stránka
+ * kliknutí na řádku. Žádný javascript: na trati u vody je stránka
  * nejspíš poslední věc, která se stihla načíst.
+ *
+ * Řádka je po věcech ve vodě, takže okno ukáže <b>každý její průjezd</b>
+ * („1. start" i „5. cíl") — nákres i fotky má každý svoje.
  */
 function OknoPrvku({
-  prvek,
+  prvky,
   pro,
 }: {
-  prvek: VerejnaTrat["prvky"][number];
+  prvky: VerejnaTrat["prvky"];
   pro: string;
 }) {
   return (
     <div className="modal-prvku">
       <label className="pozadi-modalu" htmlFor={pro} aria-label="Zavřít detail" />
-      <div className="okno-modalu" role="dialog" aria-label={nazevTypu(prvek.typ)}>
+      <div
+        className="okno-modalu"
+        role="dialog"
+        aria-label={prvky.map((p) => `${p.poradi}. ${nazevTypu(p.typ)}`).join(" · ")}
+      >
         <label className="zavrit-modal" htmlFor={pro} aria-label="Zavřít detail">
           ×
         </label>
-        <DetailPrvku prvek={prvek} />
+        {prvky.map((p) => (
+          <DetailPrvku key={p.id} prvek={p} sPoradim={prvky.length > 1} />
+        ))}
       </div>
     </div>
   );

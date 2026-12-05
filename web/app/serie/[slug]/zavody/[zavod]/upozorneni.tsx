@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { VerejnaTrat, ZavodDetail } from "@/lib/api";
 import { STRANKA_BLESKU, type Blesky } from "@/lib/blesky";
+import { jedeDoopravdy, platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
 
 /**
  * Pruh upozornění nad celou stránkou regaty (Filip, 11. 10. 2026: *„Nad tím
@@ -12,8 +13,8 @@ import { STRANKA_BLESKU, type Blesky } from "@/lib/blesky";
  *
  * <b>Nic se tu nevymýšlí.</b> Každé upozornění stojí na poli, které API
  * vydává: stav rozjížďky, čas startu, přestavba trati, stav regaty, datum
- * vyvěšení směrnice. Rozprava mezi nimi chybí, protože ji model nemá —
- * až bude, přibude sem řádek.
+ * vyvěšení směrnice, konec závodního dne. Kdy bude rozprava, mezi nimi
+ * chybí, protože to model neví — až bude, přibude sem řádek.
  *
  * Jediná výjimka z toho pravidla jsou <b>blesky</b>: ty nejsou z našeho API,
  * ale z družice přes EUMETSAT (`lib/blesky.ts`). Patří sem, protože jsou
@@ -115,9 +116,26 @@ export function upozorneniZastavky(
     });
   }
 
+  // Jedeme do přístavu — konec závodního dne z vody (AP nad A). Stojí hned
+  // za bouřkou, protože mění všechno pod sebou: po něm se nestartuje, takže
+  // věty o tom, co se jede, kdy je start a že se dá hlásit, by lhaly.
+  // Server konec vydá jen platný; o půlnoci po „pro dnešek" ho web zahodí
+  // i sám, kdyby stránka visela v mikrocache (`lib/konec-dne.ts`).
+  const konec = platnyKonecDne(zavod.konecDne, Date.now());
+  if (konec)
+    u.push({
+      klic: "konec-dne",
+      nalehave: true,
+      text: <b>{vetaKonceDne(konec)}</b>,
+    });
+
   // Co se právě jede, je nejdůležitější věta na stránce. Tabule to ukazuje
-  // v plné velikosti, tady stačí odkaz.
-  const probiha = zavod.rozjizdky.find((r) => r.stav === "Probiha");
+  // v plné velikosti, tady stačí odkaz. Po konci dne jen jízda mladší
+  // třiceti hodin — starší je zapomenutá a vyhrává konec dne, stejně jako
+  // v appce a na tabuli (`jedeDoopravdy`).
+  const probiha = zavod.rozjizdky.find(
+    (r) => r.stav === "Probiha" && (!konec || jedeDoopravdy(r, Date.now())),
+  );
   if (probiha)
     u.push({
       klic: "probiha",
@@ -131,8 +149,10 @@ export function upozorneniZastavky(
     });
 
   // Nejbližší start, který teprve bude. Rozjížďky chodí v pořadí, takže
-  // stačí první plánovaná s časem.
-  const pristi = zavod.rozjizdky.find((r) => r.stav === "Planovana" && r.startV);
+  // stačí první plánovaná s časem. Po konci dne žádný nebude.
+  const pristi = konec
+    ? undefined
+    : zavod.rozjizdky.find((r) => r.stav === "Planovana" && r.startV);
   if (pristi?.startV)
     u.push({
       klic: "start",
@@ -143,7 +163,9 @@ export function upozorneniZastavky(
       ),
     });
 
-  if (trat?.prestavba)
+  // Přestavba je přestávka v závodění. Po konci dne se na nic nečeká —
+  // příznak, který zůstal viset, by tvrdil, že se ještě pojede.
+  if (trat?.prestavba && !konec)
     u.push({
       klic: "prestavba",
       nalehave: true,
@@ -156,9 +178,10 @@ export function upozorneniZastavky(
 
   // Nově vyvěšená směrnice je důvod, proč se na stránku chodí znovu. Starší
   // verze zůstávají ve vývěsce, ale upozorňovat na ně nemá smysl — a u
-  // dojeté regaty nemá smysl ani ta nová: podle ní se už jelo.
+  // dojeté regaty nemá smysl ani ta nová: podle ní se už jelo. Regata, která
+  // skončila koncem dne, je dojetá, i když ji výsledky ještě neuzavřely.
   const smernice = zavod.smernice?.[0];
-  const pojede = zavod.stav !== "Odjety" && zavod.stav !== "Zruseny";
+  const pojede = zavod.stav !== "Odjety" && zavod.stav !== "Zruseny" && !konec?.regataKonci;
   if (pojede && smernice && dnuOd(smernice.vyveseneV) <= CERSTVA_SMERNICE_DNU)
     u.push({
       klic: "smernice",
@@ -172,8 +195,9 @@ export function upozorneniZastavky(
 
   // Vypsáno znamená přesně tohle: pořadatel vydal vypsání a směrnice, takže
   // se dá hlásit (plán, oddíl *Stav přihlášek se nemodeluje*). Jakmile se
-  // jede, je to věta pro někoho jiného — a sekce Lodě ji říká dál.
-  if (zavod.stav === "Vypsany" && !probiha)
+  // jede, je to věta pro někoho jiného — a sekce Lodě ji říká dál. Po konci
+  // dne taky: hlásit se na regatu, ze které se jede do přístavu, nikdo nebude.
+  if (zavod.stav === "Vypsany" && !probiha && !konec)
     u.push({
       klic: "prihlasky",
       text: (

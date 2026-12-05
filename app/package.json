@@ -5,14 +5,21 @@
   "dependencies": {
     "@react-native-community/datetimepicker": "9.1.0",
     "expo": "~57.0.31",
+    "expo-application": "~57.0.3",
     "expo-audio": "~57.0.5",
     "expo-auth-session": "~57.0.16",
     "expo-battery": "~57.0.3",
     "expo-build-properties": "~57.0.22",
+    "expo-camera": "~57.0.6",
+    "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.22",
     "expo-crypto": "~57.0.4",
+    "expo-device": "~57.0.2",
     "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.3",
+    "expo-haptics": "~57.0.3",
+    "expo-image-manipulator": "~57.0.23",
+    "expo-image-picker": "~57.0.22",
     "expo-keep-awake": "~57.0.2",
     "expo-linking": "~57.0.13",
     "expo-location": "~57.0.22",
@@ -40,7 +47,7 @@
   "devDependencies": {
     "@types/react": "~19.2.2",
     "eslint": "^10.13.0",
-    "eslint-config-expo": "~57.0.2",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~7.0.2"
   },
   "scripts": {
@@ -51,7 +58,8 @@
     "lint": "expo lint",
     "telefon": "bash scripts/telefon.sh",
     "apk": "bash scripts/apk.sh",
-    "testy": "bash testy/spust.sh"
+    "testy": "bash testy/spust.sh",
+    "aab": "bash scripts/aab.sh"
   },
   "private": true,
   "overrides": {

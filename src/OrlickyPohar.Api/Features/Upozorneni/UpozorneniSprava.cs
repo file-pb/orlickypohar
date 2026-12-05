@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Appka;
 
 namespace OrlickyPohar.Api.Features.Upozorneni;
 
@@ -43,13 +44,24 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// Zapíše zařízení, nebo obnoví to, které už token má. Vrací text chyby.
     ///
     /// <para>
-    /// <b>Registrace je idempotentní.</b> Appka ji dělá při každém spuštění,
-    /// protože Expo token po přeinstalaci mění — druhý zápis téhož tokenu
-    /// proto jen přepíše odběry a čas, ne aby založil druhé zařízení.
+    /// <b>Registrace je idempotentní.</b> Appka ji posílá, když se změní token
+    /// (po přeinstalaci) nebo odběry — druhý zápis téhož tokenu proto jen
+    /// přepíše odběry a čas, ne aby založil druhé zařízení.
+    /// </para>
+    /// <para>
+    /// <b>Verze appky jde s ní</b> (<paramref name="verze"/>). Appka od
+    /// 27. 11. 2026 registraci jednou zopakuje po každé nové verzi
+    /// (<c>obnovRegistraci</c> v app/src/lib/upozorneni.ts) — do té doby
+    /// chodila jen při změně odběru a verze u zařízení zamrzala. Zařízení je
+    /// jediná identita, kterou má i telefon bez účtu a bez klíče, ale je
+    /// <b>neověřená</b>: PUT /zarizeni je bez přihlášení, takže verze u ní je
+    /// orientační. Až za kontrolou tvaru tokenu — odmítnutá registrace
+    /// nezapíše nic, ani verzi.
     /// </para>
     /// </summary>
     public async Task<string?> ZapisZarizeniAsync(
-        string? token, PlatformaZarizeni platforma, IReadOnlyList<string> odbery, CancellationToken ct)
+        string? token, PlatformaZarizeni platforma, IReadOnlyList<string> odbery, CancellationToken ct,
+        VerzeAppky? verze = null)
     {
         if (Odbery.ProcNejdeZapsat(token, odbery) is { } chyba) return chyba;
 
@@ -57,14 +69,15 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
         var zarizeni = await db.Zarizeni.FirstOrDefaultAsync(z => z.Token == token, ct);
         if (zarizeni is null)
         {
-            db.Zarizeni.Add(new Zarizeni
+            zarizeni = new Zarizeni
             {
                 Token = token!,
                 Platforma = platforma,
                 Odbery = Features.Upozorneni.Odbery.DoSloupce(odbery),
                 ZapsanoV = ted,
                 NaposledyV = ted,
-            });
+            };
+            db.Zarizeni.Add(zarizeni);
         }
         else
         {
@@ -72,6 +85,8 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             zarizeni.Odbery = Features.Upozorneni.Odbery.DoSloupce(odbery);
             zarizeni.NaposledyV = ted;
         }
+
+        if (verze is not null) VerzeAppky.Zapis(zarizeni, verze, ted);
 
         await db.SaveChangesAsync(ct);
         return null;

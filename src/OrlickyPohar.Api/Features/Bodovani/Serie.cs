@@ -158,6 +158,38 @@ public static class SerieBodovani
             .ToList();
     }
 
+    /// <summary>
+    /// <b>Pořadí po škrtu, jaké bylo před poslední zastávkou</b> — z něj se
+    /// čte posun v poháru (tabule F2 a F6, web; dohodnuto 5. 12. 2026).
+    /// <para>
+    /// Žádné nové pravidlo: řady se zkrátí o poslední zastávku a spočítají
+    /// znovu přes <see cref="Poradi"/>. Strop na škrty se tím bere z kratší
+    /// řady každé lodi zvlášť, takže posun na zastávce, kde naskočí další
+    /// škrt, obsahuje i ten škrt — je to <b>posun v pořadí</b>, ne „posun za
+    /// dnešní jízdu". Druhý vzorec na škrty by se při první opravě rozešel.
+    /// </para>
+    /// <para>
+    /// <paramref name="rady"/> jsou body po zastávkách v pořadí zastávek,
+    /// prázdné místo tam, kde loď nemá z čeho počítat. Loď, která před
+    /// poslední zastávkou nic neměla, ve výsledku chybí; u první zastávky
+    /// chybí všechny.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyDictionary<string, int> PoradiPredPosledni(
+        IEnumerable<(string Lod, IReadOnlyList<BodyZeZastavky?> Rada)> rady, int pocetSkrtu)
+    {
+        var seznam = rady.ToList();
+        var zastavek = seznam.Count == 0 ? 0 : seznam.Max(r => r.Rada.Count);
+        if (zastavek < 2) return new Dictionary<string, int>();
+
+        var pred = seznam
+            .Select(r => new LodVSerii(r.Lod,
+                [.. r.Rada.Take(zastavek - 1).Where(b => b is not null).Select(b => b!)]))
+            .Where(l => l.Zastavky.Count > 0);
+
+        return Poradi(pred, pocetSkrtu).ToDictionary(p => p.Lod, p => p.PoradiPoSkrtu);
+    }
+
     private sealed record Radek(LodVSerii Lod, IReadOnlyList<int> Skrtnute)
     {
         public int Body(bool skrty) =>

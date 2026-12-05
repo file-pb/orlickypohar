@@ -1,3 +1,4 @@
+using OrlickyPohar.Api.Features.Serial;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
@@ -121,7 +122,7 @@ public record ZavodDetailDto(
     // (Filip, 9. 10. 2026, „procesní děj"). Čtenář to musí vědět, jinak
     // by předběžné pořadí vypadalo jako hotové. Aditivně, výchozí false.
     bool ProcesniDej = false,
-    // Tvrdý konec okna závodního dne, pokud nějaké běželo. Vydává se kvůli
+    // Konec okna závodního dne (skutečný, ne jen tvrdý), pokud nějaké běželo. Vydává se kvůli
     // tabuli: <b>rozjížďka, která „běží" po konci okna, je zapomenutá</b>,
     // a tenhle čas je jediná mez, která to pozná u dvacetičtyřhodinovky
     // stejně dobře jako u odpolední regaty (Filip, 24. 10. 2026: *„24 se
@@ -136,7 +137,36 @@ public record ZavodDetailDto(
     // Bez tohohle pole by appka i tabule počítaly pětku i u regaty, která
     // startuje jinak, a lhaly by tím hlasitěji, čím blíž je start.
     // Aditivně, výchozí je ta pětka — starší klient o poli neví.
-    int DelkaProceduryMin = Procedura.DelkaVychozi);
+    int DelkaProceduryMin = Procedura.DelkaVychozi,
+    // <b>Jedeme do přístavu</b> (28. 11. 2026): konec závodního dne, pokud
+    // platí — server ho sem dá jen tehdy, takže klient nic nepočítá.
+    // Posádka podle něj místo „Čeká se“ ukáže konec dne, divák taky.
+    // Aditivně, starší klient o poli neví.
+    KonecDneVerejnyDto? KonecDne = null,
+    // <b>Uznání výsledků</b> (konzilium 4. 12. 2026). Veřejně dva stavy:
+    // předběžné a uznané. `null` znamená, že regata uznaná nikdy nebyla —
+    // čísla jsou předběžná. Aditivně, na konci.
+    UznaniVerejneDto? Uznani = null);
+
+/// <summary>
+/// Stav uznání regaty pro veřejnou stránku a tabuli. Jeden zdroj pro
+/// stavový pruh (ZAVER, bod 7).
+/// </summary>
+/// <param name="Uznano">Výsledky jsou uznané a počítají se do poháru.</param>
+/// <param name="Uznal">Zobrazované jméno toho, kdo uznal.</param>
+/// <param name="VzatoZpetV">Uznání se vzalo zpět a opravuje se. Čísla na stránce jsou pak ze snímku.</param>
+/// <param name="Opravuje">Které rozjížďky se po vzetí zpět opravují.</param>
+/// <param name="PlatiUznaneZ">Kdy byla regata naposled uznaná — „v poháru zatím platí uznané z…".</param>
+/// <param name="ZeSnimku">Čísla rozjížděk na stránce jsou ze snímku uznání (uznaná, nebo naposled uznaná podoba), ne živá.</param>
+public record UznaniVerejneDto(
+    bool Uznano,
+    DateTimeOffset? UznanoV,
+    string? Uznal,
+    DateTimeOffset? VzatoZpetV,
+    string? DuvodVzetiZpet,
+    IReadOnlyList<int> Opravuje,
+    DateTimeOffset? PlatiUznaneZ,
+    bool ZeSnimku);
 
 /// <summary>
 /// Veřejné čtení jedné zastávky. Pravidla závodu (škrty, vyhodnocení,
@@ -187,7 +217,8 @@ public static class ZavodEndpoints
         db.Ucasti
             .Where(u => u.ZavodId == zavodId
                         && (u.Stav == StavUcasti.Prihlasena || u.Stav == StavUcasti.Potvrzena
-                            || u.Stav == StavUcasti.Vyloucena))
+                            || u.Stav == StavUcasti.Vyloucena)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .OrderBy(u => u.Prihlaska!.Kategorie!.Poradi).ThenBy(u => u.Prihlaska!.Lod!.Nazev)
             .Select(u => new UcastDto(
                 u.Prihlaska!.Lod!.Nazev,
@@ -248,6 +279,8 @@ public static class ZavodEndpoints
                 z.PocetSkrtu, z.KoeficientDoSerie, z.PosunDoSerie, z.Vyhodnoceni,
                 SerieNazev = z.Serie!.Nazev, z.Serie.Rok,
                 SkrtySerie = z.Serie.PocetSkrtu, z.Serie.VerzePravidel,
+                // Dva body, které vydává pořadatel sám (R21).
+                z.Draha, z.PosledniStartV, z.MistoKonani,
             })
             .FirstOrDefaultAsync(ct);
 
@@ -272,11 +305,13 @@ public static class ZavodEndpoints
             zavod.PocetSkrtu, zavod.KoeficientDoSerie, zavod.PosunDoSerie, zavod.Vyhodnoceni,
             zavod.SkrtySerie,
             PravidlaBodovani.Podle(zavod.VerzePravidel),
-            maSmernice)));
+            maSmernice,
+            zavod.Draha, zavod.PosledniStartV, zavod.MistoKonani)));
     }
 
     private static async Task<Results<Ok<ZavodDetailDto>, NotFound>> DetailAsync(
-        string serieSlug, string slug, AppDbContext db, IUloziste uloziste, CancellationToken ct)
+        string serieSlug, string slug, AppDbContext db, IUloziste uloziste, TimeProvider cas,
+        CancellationToken ct)
     {
         var zavod = await db.Zavody
             .Where(z => z.Slug == slug && z.Publikovano
@@ -290,10 +325,27 @@ public static class ZavodEndpoints
                 VysledkyVerejne = z.Serie!.VysledkyZavoduVerejne,
                 z.Serie.VerzePravidel,
                 z.DelkaProceduryMin,
+                z.KonecDneV, z.KonecDneDuvod, z.KonecDneRegataKonci,
+                z.VysledkyUznanoV, z.SnimekUznani, z.SnimekUznaniV,
+                Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct);
 
         if (zavod is null) return TypedResults.NotFound();
+
+        // <b>Uznaná regata ukazuje uznanou podobu, a po vzetí zpět tu
+        // naposled uznanou</b> (ZAVER, bod 4): pohár i veřejná stránka regaty
+        // počítají ze snímku, dokud se oprava znovu neuzná. Rozpracovaná
+        // čísla vidí jen správa. U uznané regaty se snímek s živými daty
+        // shoduje (je zmrazená) — čte se ze snímku i tak, ať jsou cesty
+        // k číslům jen dvě: předběžná živá a uznaná ze snímku.
+        var snimek = Uznani.Nacti(zavod.SnimekUznani);
+
+        var konecDne = zavod.KonecDneV is null
+            ? null
+            : KonecDne.Verejne(
+                zavod.KonecDneV, zavod.KonecDneDuvod, zavod.KonecDneRegataKonci,
+                await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), cas.GetUtcNow());
 
         // Ročník, který výsledky regat veřejně nevydává: stránka zastávky
         // zůstane — termín, pořadatel, kdo přijel — ale rozjížďky a pořadí
@@ -315,7 +367,8 @@ public static class ZavodEndpoints
                 Smernice: smerniceSkryte,
                 VerzePravidel: zavod.VerzePravidel,
                 OknoDo: await OknoDoAsync(db, zavod.Id, ct),
-                DelkaProceduryMin: zavod.DelkaProceduryMin));
+                DelkaProceduryMin: zavod.DelkaProceduryMin,
+                KonecDne: konecDne));
         }
 
         // Jeden dotaz na všechny výsledky závodu, ne dotaz na rozjížďku.
@@ -335,11 +388,19 @@ public static class ZavodEndpoints
         // <b>Eliminovaná ven nejde ani tak.</b> „Neplatí nikde" není
         // stupeň rozpracovanosti, u kterého by mělo smysl ukazovat čísla
         // a čekat, jak to dopadne.
+        //
+        // <b>Dojetá rozjížďka je venku sama, jako předběžná</b> (ZAVER,
+        // bod 6, 4. 12. 2026). Ruční publikace dál funguje — starší klienti
+        // a ruční puštění ven před dojetím. Rozepsané `Uznani.Venku`, aby se
+        // dotaz přeložil do SQL.
         var radky = await db.Vysledky
             .Where(v => v.Rozjizdka!.ZavodId == zavod.Id
                         && (v.Rozjizdka.Publikovano
-                            || (zavod.ProcesniDej
-                                && v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano)))
+                            || (v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano
+                                && (v.Rozjizdka.Stav == StavRozjizdky.Dokoncena || zavod.ProcesniDej)))
+                        // Deaktivovaná loď není vidět ani tady, jinak by
+                        // výsledky regaty a pořadí ročníku dávaly jiné body.
+                        && PrihlaskyRocniku.Pocitane.Contains(v.Ucast!.Prihlaska!.Stav))
             .OrderBy(v => v.Rozjizdka!.Cislo)
             .ThenBy(v => v.PoradiVCili ?? int.MaxValue)
             .Select(v => new
@@ -379,6 +440,48 @@ public static class ZavodEndpoints
         var podleCisla = radky.GroupBy(r => r.Cislo).ToDictionary(g => g.Key, g => g.ToList());
         var stavVysledku = vsechny.ToDictionary(r => r.Cislo, r => r.StavVysledku);
 
+        if (snimek is not null)
+        {
+            // Řádky ze snímku s živou lodí a kategorií (deaktivace platí dál).
+            // Rozjížďka, která ve snímku není, je na stránce prázdná — dojela
+            // až po vzetí zpět a uznaná ještě nebyla.
+            var ucastiSnimku = snimek.Rozjizdky.SelectMany(r => r.Vysledky).Select(v => v.UcastId).Distinct().ToList();
+            var lodeSnimku = await db.Ucasti
+                .Where(u => ucastiSnimku.Contains(u.Id) && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
+                .Select(u => new
+                {
+                    u.Id,
+                    Lod = u.Prihlaska!.Lod!.Nazev,
+                    Kategorie = u.Prihlaska.Kategorie!.Nazev,
+                    Kormidelnik = u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
+                })
+                .ToDictionaryAsync(u => u.Id, ct);
+
+            var veSnimku = snimek.Rozjizdky.ToDictionary(r => r.Cislo);
+            podleCisla = vsechny.ToDictionary(r => r.Cislo, r => veSnimku.TryGetValue(r.Cislo, out var sr)
+                ? [
+                    .. sr.Vysledky
+                        .Where(v => lodeSnimku.ContainsKey(v.UcastId))
+                        .OrderBy(v => v.PoradiVCili ?? int.MaxValue)
+                        .Select(v => new
+                        {
+                            r.Cislo, sr.StartV, Stav = StavRozjizdky.Dokoncena, sr.DoSerie,
+                            lodeSnimku[v.UcastId].Lod, lodeSnimku[v.UcastId].Kategorie,
+                            lodeSnimku[v.UcastId].Kormidelnik,
+                            v.PoradiVCili,
+                            NamerenyCas = v.CasSekundy is { } c ? (TimeSpan?)TimeSpan.FromSeconds(c) : null,
+                            v.Kod,
+                        }),
+                ]
+                // Prázdný seznam téhož (anonymního) typu jako řádky z dotazu.
+                : podleCisla.GetValueOrDefault(r.Cislo, []).Take(0).ToList());
+            // Ve snímku platí, co platilo při uznání: rozjížďka, která tam
+            // je, se počítá, i kdyby ji oprava mezitím zrušila.
+            stavVysledku = vsechny.ToDictionary(
+                r => r.Cislo,
+                r => veSnimku.ContainsKey(r.Cislo) ? StavVysledku.Schvaleno : StavVysledku.Eliminovano);
+        }
+
         // <b>Stav se u zrušené dopočítá, nebere se uložený.</b> `Stav` jde
         // se zrušením od 17. 10. 2026, jenže rozjížďka eliminovaná dřív —
         // nebo přinesená importem ročníku — ho má pořád starý. Na stránce
@@ -400,7 +503,8 @@ public static class ZavodEndpoints
         // Kódy mají přihlášených do závodu + 1 (A5.2), takže je potřeba
         // vědět, kolik lodí přihlášených je — i těch, co nepřijely.
         var prihlaseno = await db.Ucasti
-            .Where(u => u.ZavodId == zavod.Id && Vypocet.PrihlasenaDoZavodu.Contains(u.Stav))
+            .Where(u => u.ZavodId == zavod.Id && Vypocet.PrihlasenaDoZavodu.Contains(u.Stav)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .GroupBy(u => u.Prihlaska!.Kategorie!.Nazev)
             .Select(g => new { Kategorie = g.Key, Pocet = g.Count() })
             .ToDictionaryAsync(x => x.Kategorie, x => x.Pocet, ct);
@@ -469,12 +573,43 @@ public static class ZavodEndpoints
             VerzePravidel: zavod.VerzePravidel,
             ProcesniDej: zavod.ProcesniDej,
             OknoDo: await OknoDoAsync(db, zavod.Id, ct),
-            DelkaProceduryMin: zavod.DelkaProceduryMin));
+            DelkaProceduryMin: zavod.DelkaProceduryMin,
+            KonecDne: konecDne,
+            Uznani: await UznaniAsync(db, zavod.Id, zavod.VysledkyUznanoV, zavod.Uznal,
+                zavod.SnimekUznaniV, zavod.SnimekUznani, ct)));
     }
 
     /// <summary>
-    /// Tvrdý konec posledního okna závodního dne, nebo <c>null</c>, když
-    /// regata žádné nemá.
+    /// Stav uznání pro veřejnost. <c>null</c>, když regata uznaná nikdy
+    /// nebyla — čísla jsou pak předběžná a říct to je věc klienta.
+    /// </summary>
+    /// <remarks>Volá ho i pořadí poháru — u regaty v opravě říká tentýž řádek.</remarks>
+    internal static async Task<UznaniVerejneDto?> UznaniAsync(
+        AppDbContext db, int zavodId, DateTimeOffset? uznanoV, string? uznal,
+        DateTimeOffset? snimekV, string? snimekJson, CancellationToken ct)
+    {
+        if (uznanoV is not null)
+            return new UznaniVerejneDto(true, uznanoV, uznal, null, null, [], snimekV, true);
+
+        if (Uznani.Nacti(snimekJson) is not { } snimek) return null;
+
+        var vzato = await db.HistorieUznani
+            .Where(h => h.ZavodId == zavodId && h.Udalost == UdalostUznani.VzatoZpet)
+            .OrderByDescending(h => h.Kdy).ThenByDescending(h => h.Id)
+            .Select(h => new { h.Kdy, h.Duvod })
+            .FirstOrDefaultAsync(ct);
+        var rozjizdky = await db.Rozjizdky.AsNoTracking().Where(r => r.ZavodId == zavodId).ToListAsync(ct);
+
+        return new UznaniVerejneDto(
+            false, null, null, vzato?.Kdy, vzato?.Duvod,
+            UznaniSprava.Opravuje(snimek, rozjizdky), snimekV, true);
+    }
+
+    /// <summary>
+    /// Konec posledního okna závodního dne, nebo <c>null</c>, když regata
+    /// žádné nemá. <b>Skutečný konec, ne jen tvrdý</b>: uzavřel-li den
+    /// člověk dřív, platí jeho čas — tabule jinak o dřív uzavřeném dni
+    /// nevěděla a rozjížďku po něm měla za jedoucí.
     /// <para>
     /// <b>Bere se poslední otevřené, ne to běžící.</b> Tabule s ním pozná
     /// rozjížďku, kterou nikdo neuzavřel — a ta se pozná právě tím, že
@@ -486,6 +621,8 @@ public static class ZavodEndpoints
         await db.Okna
             .Where(o => o.ZavodId == zavodId)
             .OrderByDescending(o => o.OtevrenoV)
-            .Select(o => (DateTimeOffset?)o.TvrdyKonec)
+            .Select(o => (DateTimeOffset?)(o.ZavrenoV != null && o.ZavrenoV < o.TvrdyKonec
+                ? o.ZavrenoV
+                : o.TvrdyKonec))
             .FirstOrDefaultAsync(ct);
 }

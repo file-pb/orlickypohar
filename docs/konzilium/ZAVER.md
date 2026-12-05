@@ -290,6 +290,20 @@ sloupci, `Clanky` má *Nový článek* pod `<details>` — dva tvary téhož vzo
 Scénář E5 je práce v pravé tabulce, formulář při ní zabírá půlku šířky.
 Srovnat podle článků; rozbalené jen tehdy, když v ročníku žádná regata není.
 
+> **Hotovo 16. 11. 2026, ale vzor byl jiný.** `Clanky` žádné `<details>`
+> nemá — *Nový článek* je tam `h2` úplně stejně jako v kalendáři, takže to
+> nebyly dva tvary téhož vzorce, ale jeden tvar na dvou místech. Srovnávat
+> se podle čeho nedalo.
+>
+> Vzorem je proto přihlašování lodí (`details.uprava-samostatna`), kde
+> sbalený formulář pro výjimečný případ už existuje i s CSS. Závěr platí
+> beze změny, jen se odvozuje odjinud.
+>
+> Co závěr neřešil: formulář se musí po chybě otevřít zpátky. Značka
+> `chyba` na to nestačí, tu samou nese i úprava termínu jiné regaty —
+> proto `kde=zalozeni`. Články zůstávají rozbalené; srovnat i je je další
+> rozhodnutí, ne důsledek tohohle.
+
 ### 15. Dvě role, jedno tlačítko *Odebrat*
 
 1-ergonomie: v `OpravneniWebu` má Miloš na řádku dvě role, jedno tlačítko
@@ -297,6 +311,20 @@ Srovnat podle článků; rozbalené jen tehdy, když v ročníku žádná regata
 protichůdné nabídky nad **nevratným** úkonem, kterým si navíc jde zavřít dveře.
 Ovládacím prvkem je **štítek role** (každý s vlastním ×), tlačítko v řádku
 zmizí. Znění (4-jazyk): *„Klepnutím na roli ji odebereš."*
+
+> **Hotovo 16. 11. 2026; popsaná vada ale neexistovala.** V `OpravneniWebu`
+> byl řádek na **jedno oprávnění**, ne na člověka: kdo měl dvě role, stál
+> v tabulce dvakrát a každý řádek měl vlastní tlačítko *Odebrat*, které
+> sundalo právě tu svoji. Věta „odebírá se ta, na kterou klepneš" v kódu
+> nikdy nebyla — v historii webu se nevyskytuje. Dvě protichůdné nabídky
+> tedy nad sebou nestály.
+>
+> „Zavřít si dveře" hlídá API od dřív: `StavOdebrani.PosledniSpravce`
+> odmítne odebrat posledního správce webu i ročníku.
+>
+> Skutečná vada byla jiná a závěr ji opravuje taky: tentýž člověk dvakrát
+> pod sebou, bez čehokoli, co by řeklo, že je to jeden účet. Teď je řádek
+> na člověka a role jsou štítky s ×, dotykový cíl 35 px na telefonu.
 
 ## Co se nemění
 
@@ -318,16 +346,31 @@ Všech pět oborů to potvrdilo, nebo proti tomu nic nenamítlo:
 
 ## Co čeká na Filipa
 
+**Všechny tři zodpovězené 18. 11. 2026.**
+
 1. **Pořadatel jediné zastávky: okno ročníku, nebo rovnou okno jeho regaty?**
-   3-ux chce přesměrování (jeho regata je stejně jediný řádek), 1-ergonomie
-   okno drží a má k tomu čísla: vypsat svou regatu jde **jen z Kalendáře
+   3-ux chtěla přesměrování (jeho regata je stejně jediný řádek), 1-ergonomie
+   okno držela a měla k tomu čísla: vypsat svou regatu jde **jen z Kalendáře
    ročníku**, takže přesměrování ušetří klepnutí v den regaty a přidá ho po
-   celou předsezónu. Padá to, až okno regaty ponese i vypsání (R1, R8).
+   celou předsezónu. — **Odpovězeno: přesměrovat do regaty.**
+
+   > **Co z toho plyne, a je to podmínka, ne poznámka.** Závěr k tomu psal
+   > *„padá to, až okno regaty ponese i vypsání (R1, R8)"* — jenže rozhodnutí
+   > padlo dřív. Pořadatel, kterého obrazovka pošle rovnou do jeho regaty,
+   > **se ke Kalendáři ročníku nedostane**, a odtamtud se regata vypisuje.
+   > Přesměrování se proto nesmí postavit samo: buď s vypsáním v okně regaty,
+   > nebo s cestou zpátky do ročníku, která je vidět. Jinak si pořadatel
+   > v předsezóně nevypíše vlastní regatu.
+
 2. **Zůstává tab *Co teď* v pruhu i tomu, komu nikdy nic nevydá?** Konzilium
-   doporučuje ne, ale je to tvoje pravidlo 2 („pruh = co můžu spravovat").
-3. **Veřejné menu *Závodím / Fandím / Legislativa*.** 4-jazyk: *Legislativa* je
-   nejúřednější slovo v návrhu a stojí vedle dvou sloves v první osobě —
-   navrhuje **Pravidla**. Rozhoduje se to podle plánu najednou s bodem 2 fáze 8.
+   doporučovalo ne, ale bylo to proti pravidlu 2 („pruh = co můžu spravovat").
+   — **Odpovězeno: schovat, když nic nevydá.** Pravidlo 2 tím dostává výjimku,
+   a je to vědomé: tab, který vždycky řekne „nic tu není", učí nedívat se tam.
+
+3. **Veřejné menu *Závodím / Fandím / Legislativa*.** 4-jazyk navrhoval
+   **Pravidla**, protože *Legislativa* je nejúřednější slovo v návrhu a stojí
+   vedle dvou sloves v první osobě. — **Odpovězeno: zůstává *Legislativa*.**
+   Nesouhlas 4-jazyka tím zůstává zapsaný, rozhodnutí je moderátorské.
 
 ## Co čeká na Miloše
 

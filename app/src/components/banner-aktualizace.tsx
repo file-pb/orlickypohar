@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
 import { jePrvniNabeh, kdy, puvod, videnaVerze, zapamatuj } from '@/lib/verze';
@@ -29,6 +30,7 @@ const ZHASNUTI_MS = 600;
  */
 export function BannerAktualizace() {
   const t = useTheme();
+  const okraje = useSafeAreaInsets();
   const [kdyVydano, setKdyVydano] = useState<Date | null | undefined>(undefined);
   const pruhlednost = useRef(new Animated.Value(0)).current;
 
@@ -71,9 +73,11 @@ export function BannerAktualizace() {
         left: 16,
         right: 16,
         // Dole kvůli hlavičce navigace a proto, že vršek obrazovky patří
-        // tomu, co člověk právě dělá. Na iOSu je pod tím ještě ovládací
-        // čárka, proto víc místa.
-        bottom: Platform.OS === 'ios' ? 44 : 28,
+        // tomu, co člověk právě dělá. <b>Nad systémovou lištou, ne pevně</b>
+        // (Filip, 5. 12. 2026: *„z poloviny schovaná dole pod obrazovkou"*):
+        // appka kreslí až ke spodní hraně a pevných 28 bodů na Androidu
+        // s tlačítkovou lištou nestačilo, druhý řádek ležel pod ní.
+        bottom: okraje.bottom + 16,
       }}>
       <Animated.View style={{ opacity: pruhlednost }}>
         <Pressable

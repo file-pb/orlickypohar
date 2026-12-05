@@ -23,6 +23,8 @@ import {
   prehod,
   radky,
   radkyPriUkonceni,
+  revizePoKonfliktu,
+  KONFLIKTU_NEJVIC,
   rozdel,
   skupiny,
   vratPosledni,
@@ -427,6 +429,26 @@ zkus('rozdělit rozpojí celou shodu, i trojici', () => {
 
   // Na řádce o jedné lodi není co dělit.
   assert.deepEqual(rozdel(po, 12), po);
+});
+
+zkus('konflikt: dokud se jede, sada se pošle znovu s revizí ze serveru', () => {
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Probiha', konecV: null, stavVysledku: 'Navrzeno' }, 1), 7);
+  // Starší server, který stav nevydá, se chová jako dřív.
+  assert.equal(revizePoKonfliktu({ revize: 7 }, 1), 7);
+});
+
+zkus('konflikt: po dojetí cílovka cizí opravu nepřepíše (konzilium 4. 12.)', () => {
+  // Pozdní telefon pomocníka nad opravou z klubovny: zastavit, nechat si sadu.
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Dokoncena', stavVysledku: 'Navrzeno' }, 1), null);
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Probiha', konecV: '2026-06-14T15:00:00Z' }, 1), null);
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Probiha', stavVysledku: 'KRevizi' }, 1), null);
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Zrusena' }, 1), null);
+});
+
+zkus('konflikt: bez revize nebo po opakovaných konfliktech stop', () => {
+  assert.equal(revizePoKonfliktu({ stav: 'Probiha' }, 1), null);
+  assert.equal(revizePoKonfliktu(null, 1), null);
+  assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Probiha' }, KONFLIKTU_NEJVIC), null);
 });
 
 console.log(`  ${prosly} prošlo`);

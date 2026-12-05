@@ -21,6 +21,7 @@ import {
   vypniUkazku,
   zapniUkazku,
 } from '../src/lib/ukazka.ts';
+import { denVPraze } from '../src/lib/konec-dne.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void | Promise<void>) {
@@ -203,7 +204,9 @@ testyAsync.push(['regata je v kalendáři vidět jako dnešní, ne jako odjetá'
   // takže by u téhle v kalendáři stál štítek „odjeto" a datum ze září —
   // a nikdo by dovnitř nešel hledat odpočet.
   zapniUkazku();
-  const dnes = new Date().toISOString().slice(0, 10);
+  // Pražský den, jako ukázka sama. Den v UTC se od něj liší každou noc
+  // mezi půlnocí a jednou (v létě dvěma) — 5. 12. 2026 tím spadlo CI.
+  const dnes = denVPraze(Date.now());
   const z = (await odpoved('/serie/2026-nanecisto/zavody/izolepa')).telo;
   assert.equal(z.stav, 'Vypsany');
   assert.equal(z.datum, dnes);
@@ -411,6 +414,64 @@ zkus('ukázka vede na závod, kde je přihlášený jako organizátor', () => {
   assert.ok(kam.serie.length > 0 && kam.zavod.length > 0);
   vypniUkazku();
 });
+
+testyAsync.push(['Jedeme do přístavu v ukázce ukončí den a vrátit ho jde', async () => {
+  // <b>Proč to má test.</b> Neznámá cesta vrací v ukázce 200 {} a nic
+  // nezmění — appka by hlásila úspěch a karta by se po odeslání vrátila
+  // do „Pojede se další?“. Tatáž past jako dřív u zrušení.
+  zapniUkazku();
+  const kde = kamVUkazce();
+  assert.ok(kde, 'ukázka nemá závod');
+  const cesta = `/serie/${kde.serie}/zavody/${kde.zavod}`;
+  const sprava = `/sprava${cesta.replace('/zavody/', '/vysledky/')}`;
+
+  const pred = (await odpoved(cesta)).telo;
+  const cekajici = pred.rozjizdky.find((r: any) => r.stav === 'Planovana')?.cislo;
+  assert.ok(cekajici, 'ukázka nemá rozjížďku, která čeká');
+
+  const konec = await odpoved(`${sprava}/konec-dne`, {
+    method: 'POST',
+    body: JSON.stringify({ duvod: 'NedostatekVetru', regataKonci: false }),
+  });
+  assert.equal(konec.stav, 200);
+  // Ukázka je jednodenní: konec dne v ní končí regatu.
+  assert.equal(konec.telo.konec.regataKonci, true);
+  assert.deepEqual(konec.telo.vyrazene, [cekajici]);
+
+  const po = (await odpoved(cesta)).telo;
+  assert.equal(po.konecDne?.duvod, 'NedostatekVetru');
+  assert.equal(po.rozjizdky.find((r: any) => r.cislo === cekajici).stav, 'Zrusena');
+  assert.equal((await odpoved('/lod/dnes')).telo.konecDne?.regataKonci, true, 'posádka konec dne nevidí');
+
+  const vraceni = await odpoved(`${sprava}/konec-dne`, { method: 'DELETE' });
+  assert.equal(vraceni.telo.vraceno, true);
+  const zpet = (await odpoved(cesta)).telo;
+  assert.equal(zpet.konecDne ?? null, null);
+  assert.equal(zpet.rozjizdky.find((r: any) => r.cislo === cekajici).stav, 'Planovana');
+  assert.equal((await odpoved('/lod/dnes')).telo.konecDne ?? null, null);
+  vypniUkazku();
+}]);
+
+testyAsync.push(['Jedeme do přístavu v ukázce nepřejede běžící proceduru', async () => {
+  zapniUkazku();
+  const kde = kamVUkazce();
+  assert.ok(kde);
+  const cesta = `/serie/${kde.serie}/zavody/${kde.zavod}`;
+  const sprava = `/sprava${cesta.replace('/zavody/', '/vysledky/')}`;
+  const cislo = (await odpoved(cesta)).telo.rozjizdky.find((r: any) => r.stav === 'Planovana')?.cislo;
+  assert.ok(cislo);
+
+  await odpoved(`${sprava}/rozjizdky/${cislo}/procedura`, {
+    method: 'POST',
+    body: JSON.stringify({ druh: 'Spustit', zapsanoV: new Date().toISOString() }),
+  });
+  const konec = await odpoved(`${sprava}/konec-dne`, { method: 'POST', body: JSON.stringify({}) });
+
+  assert.equal(konec.stav, 400);
+  assert.match(konec.telo.error, /procedura/);
+  assert.equal((await odpoved(cesta)).telo.konecDne ?? null, null, 'konec dne se zapsal napůl');
+  vypniUkazku();
+}]);
 
 void (async () => {
   for (const [nazev, f] of testyAsync) {

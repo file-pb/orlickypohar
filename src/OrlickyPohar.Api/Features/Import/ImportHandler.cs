@@ -48,6 +48,13 @@ internal static class ImportHandler
         OveřVstup(vstup);
 
         var serie = await NajdiNeboZalozSerii(db, vstup, ct);
+
+        // Import mění víc regat naráz, takže zamyká všechny regaty ročníku
+        // a jejich rozjížďky podle `Id` — v pořadí, které drží každá cesta
+        // na sadu regaty (ZamekRegaty), jinak by se s uznáním zablokovaly.
+        await ZamekRegaty.ZamkniAsync(
+            db, await db.Zavody.Where(z => z.SerieId == serie.Id).Select(z => z.Id).ToListAsync(ct), ct);
+
         var kategorie = await SlaďKategorie(db, serie, vstup.Kategorie, ct);
 
         var osoby = await SlaďOsoby(db, vstup.Osoby, ct);
@@ -64,7 +71,8 @@ internal static class ImportHandler
         return new ImportVysledek(
             serie.Slug,
             osoby.Pocty, lode.Pocty, prihlasky.Pocty with { Smazane = odesle },
-            zavody.Zavody, zavody.Ucasti, zavody.Rozjizdky, zavody.Vysledky, clanky);
+            zavody.Zavody, zavody.Ucasti, zavody.Rozjizdky, zavody.Vysledky, clanky,
+            zavody.PrepsaneUznane, zavody.NoveUznane);
     }
 
     /// <summary>
@@ -178,7 +186,14 @@ internal static class ImportHandler
     {
         var prijmeni = vstup.Select(o => o.Prijmeni).Distinct().ToList();
         var existujici = await db.Osoby.Where(o => prijmeni.Contains(o.Prijmeni)).ToListAsync(ct);
-        var podleJmena = existujici.ToDictionary(o => (o.Jmeno, o.Prijmeni));
+        // <b>Dvě osoby se stejným jménem import nesmí shodit.</b> Registrace
+        // z webu je zakládá schválně (`RegistraceLodi`: osoba účtu se nehledá
+        // podle jména), takže vedle Jana Nováka z importu může stát Jan Novák
+        // s účtem. Import páruje na tu bez účtu, a když je jich víc, na
+        // nejstarší — účet si cizí výsledky z importu přivlastnit nemá.
+        var podleJmena = existujici
+            .GroupBy(o => (o.Jmeno, o.Prijmeni))
+            .ToDictionary(g => g.Key, g => g.OrderBy(o => o.UserId is not null).ThenBy(o => o.Id).First());
 
         var mapa = new Dictionary<string, Osoba>();
         int nove = 0, nalezene = 0;
@@ -306,7 +321,8 @@ internal static class ImportHandler
     }
 
     private static async Task<(ImportPocty Zavody, ImportPocty Ucasti,
-        ImportPocty Rozjizdky, ImportPocty Vysledky)> SlaďZavody(
+        ImportPocty Rozjizdky, ImportPocty Vysledky,
+        List<string> PrepsaneUznane, List<string> NoveUznane)> SlaďZavody(
         AppDbContext db, Serie serie, SerieVstup vstup,
         Dictionary<string, Prihlaska> prihlasky, Dictionary<string, Osoba> osoby, CancellationToken ct)
     {
@@ -318,6 +334,9 @@ internal static class ImportHandler
 
         int noveZ = 0, upraveneZ = 0, noveU = 0, upraveneU = 0, smazaneU = 0;
         int noveR = 0, upraveneR = 0, smazaneR = 0, noveV = 0, upraveneV = 0, smazaneV = 0;
+        var prepsaneUznane = new List<string>();
+        var noveUznane = new List<string>();
+        var ted = DateTimeOffset.UtcNow;
 
         foreach (var v in vstup.Zavody)
         {
@@ -357,6 +376,7 @@ internal static class ImportHandler
                 }
             }
 
+            var novy = zavod is null;
             if (zavod is null)
             {
                 zavod = new Zavod { SerieId = serie.Id, Slug = v.Slug, Nazev = v.Nazev };
@@ -365,6 +385,10 @@ internal static class ImportHandler
                 noveZ++;
             }
             else upraveneZ++;
+
+            // Co z uznané regaty hýbe body — porovná se po zápisu.
+            var predtim = (zavod.PocetSkrtu, zavod.KoeficientDoSerie, zavod.PosunDoSerie,
+                zavod.Vyhodnoceni, zavod.Stav, zavod.Druh, zavod.Publikovano);
 
             zavod.Nazev = v.Nazev;
             // Jméno z importu přiřadí záznam pořadatele jako v kalendáři.
@@ -394,10 +418,70 @@ internal static class ImportHandler
             var (nr, ur, sr, nv, uv, sv) = await SlaďRozjizdky(db, zavod, v, ucasti.Mapa, ct);
             noveR += nr; upraveneR += ur; smazaneR += sr;
             noveV += nv; upraveneV += uv; smazaneV += sv;
+
+            await UznaniZImportuAsync(db, zavod, novy, predtim, ted, prepsaneUznane, noveUznane, ct);
         }
 
         return (new(noveZ, upraveneZ), new(noveU, upraveneU, smazaneU),
-                new(noveR, upraveneR, smazaneR), new(noveV, upraveneV, smazaneV));
+                new(noveR, upraveneR, smazaneR), new(noveV, upraveneV, smazaneV),
+                prepsaneUznane, noveUznane);
+    }
+
+    /// <summary>
+    /// <b>Uznání a import</b> (konzilium 4. 12. 2026, ZAVER bod 8).
+    /// <list type="bullet">
+    /// <item><b>Nová regata</b>, která je odjeté kolo poháru, se rovnou
+    /// uzná se snímkem — sešit rozhodčího je doklad uzavřeného ročníku.
+    /// Snímek bere publikované platné rozjížďky, tedy přesně to, co do té
+    /// doby počítalo pořadí; pořadí ročníku se tím nezmění.</item>
+    /// <item><b>Existující regata si stav uznání zachová.</b> Uznané, které
+    /// soubor změnil čísla nebo pravidla, se přepíše snímek a zapíše řádek
+    /// historie; režim <c>bezpecny</c> to v endpointu odmítne jako kolizi
+    /// (<see cref="ImportVysledek.PrepsaneUznane"/>).</item>
+    /// </list>
+    /// </summary>
+    private static async Task UznaniZImportuAsync(
+        AppDbContext db, Zavod zavod, bool novy,
+        (int, decimal, int, Vyhodnoceni, StavZavodu, DruhZastavky, bool) predtim, DateTimeOffset ted,
+        List<string> prepsaneUznane, List<string> noveUznane, CancellationToken ct)
+    {
+        var uznat = novy && zavod is { Stav: StavZavodu.Odjety, Druh: DruhZastavky.Pohar };
+        if (!uznat && zavod.VysledkyUznanoV is null) return;
+
+        var rozjizdky = await db.Rozjizdky
+            .Where(r => r.ZavodId == zavod.Id && r.Publikovano)
+            .ToListAsync(ct);
+        var snimek = await UznaniSprava.SnimekAsync(db, rozjizdky, ct);
+
+        if (uznat)
+        {
+            zavod.VysledkyUznanoV = ted;
+            zavod.SnimekUznani = Uznani.Uloz(snimek);
+            zavod.SnimekUznaniV = ted;
+            zavod.RozjizdkyPriUznani = [.. rozjizdky.Select(r => r.Id)];
+            db.HistorieUznani.Add(new ZaznamUznani
+            {
+                ZavodId = zavod.Id, Udalost = UdalostUznani.Import, Kdy = ted,
+                Duvod = "Uznáno importem ročníku.",
+            });
+            noveUznane.Add(zavod.Slug);
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var potom = (zavod.PocetSkrtu, zavod.KoeficientDoSerie, zavod.PosunDoSerie,
+            zavod.Vyhodnoceni, zavod.Stav, zavod.Druh, zavod.Publikovano);
+        if (predtim == potom && Uznani.StejneVysledky(Uznani.Nacti(zavod.SnimekUznani), snimek)) return;
+
+        zavod.SnimekUznani = Uznani.Uloz(snimek);
+        zavod.SnimekUznaniV = ted;
+        db.HistorieUznani.Add(new ZaznamUznani
+        {
+            ZavodId = zavod.Id, Udalost = UdalostUznani.Import, Kdy = ted,
+            Duvod = "Import ročníku v režimu opravy přepsal uznanou regatu.",
+        });
+        prepsaneUznane.Add(zavod.Slug);
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task<(Dictionary<string, Ucast> Mapa, ImportPocty Pocty, int SmazaneVysledky)> SlaďUcasti(

@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
@@ -16,7 +17,13 @@ import {
   type ZmenaRole,
 } from "@/lib/lode-sprava";
 import { nactiPrehled, type Ucet } from "@/lib/sprava";
-import { odeberVazbuAkce, potvrdRoliAkce, urciKapitanaAkce, zmenRoliAkce } from "./akce";
+import {
+  odeberVazbuAkce,
+  potvrdRoliAkce,
+  urciKapitanaAkce,
+  zmenKategoriiAkce,
+  zmenRoliAkce,
+} from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -36,6 +43,7 @@ const HOTOVO: Record<string, string> = {
   potvrzeno: "Role je potvrzená. Párování podle e-mailu do ní už nesáhne.",
   role: "Role je změněná.",
   odebrano: "Vazba je odebraná. Párování podle e-mailu ji nevrátí.",
+  kategorie: "Loď je přeřazená. Pořadí obou kategorií je přepočítané.",
 };
 
 /**
@@ -235,6 +243,10 @@ function Detail({
   const uLodi = new Set(detail.lod.vazby.map((v) => v.uzivatelId));
   const ostatni = ucty.filter((u) => !uLodi.has(u.id));
 
+  // Kategorie, ve které loď jede. Seznam lodí nese jméno, nabídka potřebuje
+  // číslo — spojí se jménem, protože v ročníku je jméno kategorie unikátní.
+  const aktualni = detail.kategorie.find((k) => k.nazev === lod.kategorie);
+
   return (
     <>
       <h2>{lod.nazev}: kdo k lodi patří</h2>
@@ -251,7 +263,7 @@ function Detail({
       ) : (
         <ul className="seznam">
           {detail.lod.vazby.map((v) => (
-            <Vazba key={v.id} vazba={v} serie={serie} lodId={lod.lodId} />
+            <Vazba key={v.id} vazba={v} serie={serie} lodId={lod.lodId} lod={lod.nazev} />
           ))}
         </ul>
       )}
@@ -286,6 +298,41 @@ function Detail({
         </form>
       )}
 
+      <h2>Kategorie</h2>
+      {detail.kategorie.length < 2 ? (
+        <p className="prazdno">
+          Ročník má jedinou kategorii ({lod.kategorie}), takže přeřazovat není
+          kam. Kategorie se zakládají nahráním ročníku.
+        </p>
+      ) : (
+        <form action={zmenKategoriiAkce} className="formular">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="lod" value={lod.lodId} />
+          <label>
+            Kategorie, ve které loď jede
+            <select name="kategorie" defaultValue={String(aktualni?.id ?? "")}>
+              {detail.kategorie.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.nazev}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="volba">
+            <input type="checkbox" name="vim" value="ano" />
+            Vím, že se tím přepočítají body i ostatním lodím
+          </label>
+          <button type="submit">Přeřadit</button>
+          <p className="poznamka">
+            Loď jede celý rok v jedné kategorii. Přeřazení je na nové plachty
+            nebo přeměření — <b>body se nepřenesou, přepočítají se</b>: počítají
+            se uvnitř kategorie, takže se změní pořadí té staré i té nové, a to
+            i lodím, které s touhle lodí celý rok soupeřily. Historie přeřazení
+            se nevede.
+          </p>
+        </form>
+      )}
+
       {detail.zmeny.length > 0 && (
         <>
           <h2>Historie rolí</h2>
@@ -307,10 +354,13 @@ function Vazba({
   vazba,
   serie,
   lodId,
+  lod,
 }: {
   vazba: VazbaSpravy;
   serie: string;
   lodId: number;
+  /** Jméno lodi pro tlačítko druhého klepnutí. */
+  lod: string;
 }) {
   const skryte = (
     <>
@@ -375,10 +425,18 @@ function Vazba({
             <button type="submit">Změnit roli</button>
           </form>
 
-          <form action={odeberVazbuAkce} className="radkove">
+          {/* <b>Druhé klepnutí</b> (konzilium nad revizí webu, bod 6):
+              odebranou vazbu párování podle e-mailu nevrátí
+              (`KapitanstviEndpoints.OdeberVazbuAsync`), takže omyl na
+              téže obrazovce jedním klepnutím nespravíš. */}
+          <DruheKlepnuti
+            shrnuti="Odebrat…"
+            veta={`${vazba.kdo} přestane patřit k lodi a neuvidí ji v Mých lodích. Zpátky ho vrátí jen nový kód nebo nárok — e-mail už ne.`}
+            tlacitko={`Opravdu odebrat ${vazba.kdo} od lodi ${lod}`}
+            akce={odeberVazbuAkce}
+          >
             {skryte}
-            <button type="submit">Odebrat</button>
-          </form>
+          </DruheKlepnuti>
         </span>
       </li>
     </>

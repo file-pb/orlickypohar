@@ -1,0 +1,176 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-16T23:45:00Z"
+  },
+  "title": "Stavitel trati — návrh přepracování",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Vyber.dc.html": {
+      "x": -470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "0 · Kde stavíš trať — vchod z nabídky"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Stavba — TA obrazovka"
+    },
+    "Popis.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Pípnuto: co to bylo?"
+    },
+    "Dvoubod.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Druhý konec"
+    },
+    "Fronta.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Bez signálu a zádrhel"
+    },
+    "Zamek.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Trať je přijatá"
+    },
+    "Fotka.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Doklad fotkou (nález 7)"
+    },
+    "Mapa.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Schéma a bod z mapy (nálezy 9 a 10)"
+    },
+    "Varianta.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2b · Doptání na variantu (rozhodnutí 2 a 3)"
+    },
+    "Znaky.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "8 · Jak značka vypadá (nález 8)"
+    },
+    "Hotovo.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1b · Stavba ve stavu „všechno odešlo“"
+    },
+    "Barva.dc.html": {
+      "x": 4700,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "10 · Barva a tvar bójky (nález 12)"
+    },
+    "Poradi.dc.html": {
+      "x": 5170,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1c · Stavba v režimu přerovnání"
+    },
+    "Plan.dc.html": {
+      "x": 5640,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1a · Stavba ve stavu „jedeš podle plánu“"
+    },
+    "Smazani.dc.html": {
+      "x": 6110,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "13 · Smazat prvek ve dvou fázích"
+    }
+  },
+  "order": [
+    "Vyber.dc.html",
+    "Main.dc.html",
+    "Popis.dc.html",
+    "Varianta.dc.html",
+    "Dvoubod.dc.html",
+    "Fronta.dc.html",
+    "Hotovo.dc.html",
+    "Zamek.dc.html",
+    "Fotka.dc.html",
+    "Mapa.dc.html",
+    "Znaky.dc.html",
+    "Barva.dc.html",
+    "Poradi.dc.html",
+    "Plan.dc.html",
+    "Smazani.dc.html"
+  ],
+  "notes": {
+    "nadpis": {
+      "x": 0,
+      "y": -300,
+      "text": "Stavitel trati — návrh, překresleno 20. 11. 2026",
+      "kind": "title1",
+      "maxW": 2270
+    },
+    "teze": {
+      "x": 0,
+      "y": -170,
+      "text": "Hlavní změna: pípnout jde kdykoliv a je to první akce na obrazovce. Odklad popisu konzilium zrušilo 3 : 1 — popis je jedno klepnutí a to klepnutí má čas, protože poloha je už uložená. Makety jsou od 20. 11. 2026 srovnané se závěrem: osm řádků v seznamu, slovo místo čísla u polohy, karta zádrhelu bez nevratné akce v popředí.",
+      "w": 1100,
+      "size": "l"
+    },
+    "barvy": {
+      "x": 1170,
+      "y": -170,
+      "text": "Barvy a rozměry jsou skutečné tokeny appky (app/src/constants/theme.ts, světlé téma) — ne vymyšlená paleta. Co je v maketách nepřesné, je nedbalost makety, ne návrh. Obrazovka 0 odpovídá tomu, co už v appce běží; zbytek jsou návrhy, postavené z nich není nic.",
+      "w": 1100,
+      "size": "l",
+      "fill": "gray"
+    },
+    "nove": {
+      "x": 2350,
+      "y": -170,
+      "w": 860,
+      "size": "l",
+      "fill": "gray",
+      "text": "Obrazovky, které konzilium nevidělo — nálezy 7, 8, 9 a 10, nakreslené 20. 11. 2026, aby šly posoudit dřív, než se postaví. Fotka potřebuje nativní modul, a tím posunutý otisk; bod z mapy ne, ale stojí na tom, že si appka uloží, co už na trati stojí. Slovník znaků se použije všude, kde se dnes kreslí kolečko."
+    },
+    "jedna": {
+      "x": 0,
+      "y": -430,
+      "w": 1100,
+      "size": "l",
+      "text": "Revize 20. 11. 2026: Stavba, Plán, Hotovo a Pořadí ukazují tentýž seznam — jsou to stavy a režim jedné obrazovky, ne čtyři obrazovky. Nakreslené jsou zvlášť jen proto, že každá ukazuje jinou situaci. Hlavní akcí zůstává pípnutí ve všech; hlásit hotovo a přerovnat jsou podřízené."
+    }
+  },
+  "designSystems": []
+}

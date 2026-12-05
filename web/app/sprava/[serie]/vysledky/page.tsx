@@ -63,8 +63,8 @@ export default async function SpravaVysledku({
       <>
         {hlava}
         <p className="prazdno">
-          V tomhle ročníku k výsledkům nemáš přístup. Zapisuje je pořadatel
-          závodu, ověřuje a schvaluje rozhodčí — o roli požádej správce ročníku.
+          V tomhle ročníku k výsledkům nemáš přístup. Zapisuje je rozhodčí
+          a pomocníci u cíle, uznává rozhodčí ročníku — o roli požádej správce ročníku.
           Kdo smí který krok, je v{" "}
           <Link href="/napoveda#vysledky">nápovědě</Link>.
         </p>

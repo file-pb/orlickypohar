@@ -108,6 +108,14 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         await Nahraj(Rocnik(slug, druhaPublikovana: false,
             druhaStav: StavVysledku.Navrzeno, procesniDej: true));
 
+        // Procesní děj platí před uznáním; uznaná regata ukazuje uznanou
+        // podobu ze snímku (konzilium 4. 12. 2026). Import ji uznal sám.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await NeuznanaAsync(db, await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync());
+        }
+
         var zavod = await ZavodAsync(slug);
 
         Assert.True(zavod.ProcesniDej);
@@ -220,6 +228,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
             var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+            await NeuznanaAsync(db, zavodId);
             var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
 
             // Důvod je u zrušení povinný od 28. 10. 2026 (nálezy R13 a R17):
@@ -256,6 +265,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
         var puvodni = rozjizdka.Stav;
 
@@ -284,6 +294,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var sprava = scope.ServiceProvider.GetRequiredService<VysledkySprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var rozjizdka = (await sprava.NajdiAsync(zavodId, 1, default))!;
 
         Assert.Null(await sprava.PrepniStavAsync(
@@ -325,6 +336,22 @@ public class VysledkySpravaTests(PostgresFixture fixture)
     // --- Zápis výsledků -----------------------------------------------------
 
     /// <summary>Rozjížďka ročníku ve stavu, do kterého se dá zapisovat.</summary>
+
+    /// <summary>
+    /// Regata, která uznaná ještě nebyla — bez uznání i bez snímku. Import
+    /// odjetou regatu rovnou uzná (konzilium 4. 12. 2026) a uznaná regata
+    /// je zmrazená; testy zápisu a workflow začínají před uznáním.
+    /// </summary>
+    internal static async Task NeuznanaAsync(AppDbContext db, int zavodId)
+    {
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId);
+        zavod.VysledkyUznanoV = null;
+        zavod.SnimekUznani = null;
+        zavod.SnimekUznaniV = null;
+        zavod.RozjizdkyPriUznani = null;
+        await db.SaveChangesAsync();
+    }
+
     private static async Task<(AppDbContext Db, ZapisSprava Zapis, Rozjizdka Rozjizdka, int[] Prihlasky)>
         OtevrenaAsync(AsyncServiceScope scope, string slug)
     {
@@ -333,6 +360,9 @@ public class VysledkySpravaTests(PostgresFixture fixture)
 
         var rozjizdka = await db.Rozjizdky.FirstAsync(r => r.Zavod!.Serie!.Slug == slug && r.Cislo == 2);
         rozjizdka.StavVysledku = StavVysledku.Navrzeno;
+
+        // Import odjetou regatu rovnou uzná; zápis se zkouší před uznáním.
+        await NeuznanaAsync(db, rozjizdka.ZavodId);
 
         // Přijatá trať. <b>Bez ní se od 15. 10. 2026 nestartuje</b>, takže
         // „stav, do kterého se dá zapisovat" ji musí mít — jinak by testy
@@ -696,6 +726,7 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         var zapis = scope.ServiceProvider.GetRequiredService<ZapisSprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+        await NeuznanaAsync(db, zavodId);
         var (rozjizdka, chyba) = await zapis.PridejRozjizdkuAsync(zavodId, default);
 
         Assert.Null(chyba);
@@ -833,6 +864,83 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         navrhy = await zapis.NavrhyAsync(rozjizdka, anna.Id, default);
         Assert.Equal(2, navrhy.Navrhy.Count);
         Assert.All(navrhy.Navrhy, n => Assert.Equal(prihlasky[0], n.Radky[0].PrihlaskaId));
+    }
+
+    [Fact]
+    public async Task Snimek_z_papiru_stoji_vedle_rucniho_a_vysledky_nemeni()
+    {
+        var slug = "zapis-papir";
+        await Nahraj(Rocnik(slug));
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var (db, zapis, rozjizdka, prihlasky) = await OtevrenaAsync(scope, slug);
+
+        var anna = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Anna Zapisovatelka" };
+        db.Uzivatele.Add(anna);
+        await db.SaveChangesAsync();
+
+        // Anna zapsala z telefonu pořadí 1–2.
+        Assert.Null((await zapis.UlozAsync(rozjizdka,
+            [new(prihlasky[0], PoradiVCili: 1), new(prihlasky[1], PoradiVCili: 2)],
+            default, anna.Id, rozjizdka.Revize)).Chyba);
+
+        // Z fotky papíru vyšlo pořadí obrácené. Vkládá to Anna, protože
+        // snímek je vždycky čísi — ale její ruční tím přepsat nesmí.
+        Assert.Null(await zapis.ZPapiruAsync(rozjizdka, anna.Id,
+            [new(prihlasky[0], PoradiVCili: 2), new(prihlasky[1], PoradiVCili: 1)],
+            ["3. ?????? — nečitelné"], default));
+
+        var navrhy = await zapis.NavrhyAsync(rozjizdka, anna.Id, default);
+        Assert.Equal(2, navrhy.Navrhy.Count);
+
+        var zPapiru = navrhy.Navrhy.Single(n => n.ZPapiru);
+        var rucni = navrhy.Navrhy.Single(n => !n.ZPapiru);
+
+        // Oba jsou Anniny, ale „můj" je jen ten, který zapsala sama.
+        Assert.Equal(anna.Id, zPapiru.UzivatelId);
+        Assert.False(zPapiru.Muj);
+        Assert.True(rucni.Muj);
+
+        Assert.Equal(prihlasky[1], zPapiru.Radky[0].PrihlaskaId);
+        Assert.Equal(prihlasky[0], rucni.Radky[0].PrihlaskaId);
+
+        // Co stroj nepřečetl, se u snímku drží — mlčet o tom by znamenalo
+        // tvrdit, že se přečetlo všechno.
+        Assert.Equal(["3. ?????? — nečitelné"], zPapiru.Neprecteno);
+
+        // <b>Výsledky zůstaly Anniny.</b> Snímek je doklad, ne zápis.
+        var nacteny = await zapis.NactiAsync(rozjizdka, poradatel: true, default);
+        Assert.Equal(prihlasky[0], nacteny.Lode.Single(l => l.PoradiVCili == 1).PrihlaskaId);
+
+        // Druhé vložení téhož snímek přepíše, nepřidá třetí.
+        Assert.Null(await zapis.ZPapiruAsync(rozjizdka, anna.Id,
+            [new(prihlasky[0], PoradiVCili: 1)], [], default));
+
+        navrhy = await zapis.NavrhyAsync(rozjizdka, anna.Id, default);
+        Assert.Equal(2, navrhy.Navrhy.Count);
+        Assert.Empty(navrhy.Navrhy.Single(n => n.ZPapiru).Neprecteno!);
+    }
+
+    [Fact]
+    public async Task Snimek_z_papiru_odmitne_cizi_lod()
+    {
+        var slug = "zapis-papir-cizi";
+        await Nahraj(Rocnik(slug));
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var (db, zapis, rozjizdka, _) = await OtevrenaAsync(scope, slug);
+
+        var anna = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Anna Zapisovatelka" };
+        db.Uzivatele.Add(anna);
+        await db.SaveChangesAsync();
+
+        // Přihláška, která v tomhle ročníku není. V porovnání by se
+        // objevila jako loď, co na regatě nestartovala.
+        var chyba = await zapis.ZPapiruAsync(
+            rozjizdka, anna.Id, [new(999_999, PoradiVCili: 1)], [], default);
+
+        Assert.NotNull(chyba);
+        Assert.Empty((await zapis.NavrhyAsync(rozjizdka, anna.Id, default)).Navrhy);
     }
 
     [Fact]

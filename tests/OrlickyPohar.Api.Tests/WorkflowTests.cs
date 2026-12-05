@@ -199,10 +199,34 @@ public class WorkflowTests
         Assert.False(Prava.Smi(organizator, zNavrhu(StavVysledku.Potvrzeno)));
         Assert.False(Prava.Smi(rozhodci, zNavrhu(StavVysledku.Potvrzeno)));
 
-        // Zrušit rozepsanou rozjížďku ale pořadatel smí a rozhodčí ne —
-        // dokud nikdo čísla nepodepsal, je to rozhodnutí na vodě.
+        // Zrušit rozepsanou rozjížďku smí pořadatel podle role — a od
+        // 3. 12. 2026 i rozhodčí, druhou cestou vedle role: Miloš startuje
+        // skoro celý pohár a role pořadatele u každé regaty nemá.
         Assert.True(Prava.Smi(organizator, zNavrhu(StavVysledku.Eliminovano)));
         Assert.False(Prava.Smi(rozhodci, zNavrhu(StavVysledku.Eliminovano)));
+        Assert.True(Workflow.ZrusitSmiIRozhodci(StavVysledku.Navrzeno, StavVysledku.Eliminovano));
+        Assert.True(Workflow.ZrusitSmiIRozhodci(StavVysledku.KRevizi, StavVysledku.Eliminovano));
+        // Jen zrušení rozepsané, nic jiného: podepsanou ruší rozhodčí rolí
+        // a zápis mu dál nepatří.
+        Assert.False(Workflow.ZrusitSmiIRozhodci(StavVysledku.Potvrzeno, StavVysledku.Eliminovano));
+        Assert.False(Workflow.ZrusitSmiIRozhodci(StavVysledku.KRevizi, StavVysledku.Navrzeno));
+        Assert.False(Workflow.ZrusitSmiIRozhodci(StavVysledku.Eliminovano, StavVysledku.Navrzeno));
+
+        // Opravený zápis vrátí z revize do návrhu i rozhodčí (konzilium
+        // 4. 12. 2026) — jinak oprava po protestu čekala na pořadatele.
+        // Jen tenhle krok: ze zrušené zpátky nevrací touhle cestou.
+        Assert.False(Prava.Smi(rozhodci, new Pozadavek(
+            Workflow.KdoSmi(StavVysledku.KRevizi, StavVysledku.Navrzeno), 1, 10)));
+        Assert.True(Workflow.RozhodciSmiNavic(StavVysledku.KRevizi, StavVysledku.Navrzeno));
+        Assert.False(Workflow.RozhodciSmiNavic(StavVysledku.Eliminovano, StavVysledku.Navrzeno));
+        Assert.False(Workflow.RozhodciSmiNavic(StavVysledku.Schvaleno, StavVysledku.Navrzeno));
+
+        // Pohár u rozepsané přepne i rozhodčí — kdo zakládá, opravuje;
+        // u podepsané rozhoduje rolí (KdoSmiDoSerie) jako dřív.
+        Assert.True(Workflow.DoSerieSmiIRozhodci(StavVysledku.Navrzeno));
+        Assert.False(Workflow.DoSerieSmiIRozhodci(StavVysledku.Schvaleno));
+        Assert.True(Workflow.SmiOhlasitRozjizdku(poradatelZastavky: false, rozhodciRocniku: true));
+        Assert.False(Workflow.SmiOhlasitRozjizdku(poradatelZastavky: false, rozhodciRocniku: false));
 
         // U podepsaných naopak.
         var zPotvrzeneho = new Pozadavek(

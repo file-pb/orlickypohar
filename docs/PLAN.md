@@ -3179,6 +3179,62 @@ nese `zbylo`: čísla běžících rozjížděk a počet nedokončených tras.
 **Co zbývá:** obrazovka pro okna ve správě. Dnes se rozprava i uzavření dne
 dají zavolat jen přes API, takže kontrola nemá kde promluvit k pořadateli.
 
+### Jedeme do přístavu: konec dne z vody (Filip, 28. 11. 2026)
+
+*„Nedává mi rozhraní rozhodčího jinou šanci při zrušení rozjížďky, než
+ohlásit další rozjížďku. Ale co když třeba počasí nedovoluje ohlásit další
+rozjížďku a zkrátka regata se končí."* Název a místo padly 29. 10.
+(`APPKA-PORADI-PRACI.md`), postavené to nebylo a z jednotné fronty to
+vypadlo. Návrh prošel oponenturou ze čtyř oborů, která ho v šesti bodech
+změnila; pravidla jsou v `Features/Zavody/KonecDne.cs`.
+
+**Pravidlově je to AP nad A**: rozjížďky, které neodstartovaly, se
+odkládají a ten den se už nezávodí. **Odkládají, neruší** — odložená
+rozjížďka se další závodní den vrátí pod svým číslem (u vícedenní regaty
+by jinak druhý den začal o číslo výš, než komise vyhlásí na vodě).
+**Vyřadí se jen s koncem regaty** — poslední vypsaný den samo, u vícedenní
+regaty na výslovné „Regata tím končí — zítra se nejede“ — a to jako
+„Nejela“, ne jako zrušení podle 32.1.
+
+| Otázka | Rozhodnutí | Proč |
+|---|---|---|
+| Kde | na kartě *Pojede se další?* vedle *Ohlásit rozjížďku*, a u odložené rozjížďky bez času | tam se mezi těmi dvěma rozhoduje; odklad „čekáme na vítr" jinak neměl konec |
+| Co s rozjížďkou, která jede nebo startuje | konec dne ji **nepřejede** — odmítne se větou, co udělat | konec rozjížďky je rozhodnutí rozhodčího (cíl, nebo 32.1) |
+| Co s nedořešenou (zapomenutá jízda, nepotvrzený start, přepis papíru) | nesahá se, jen se vypíše | panel ji nenajde, takže by blokovat znamenalo slepou uličku |
+| Okno dne | **zkrátí se** na teď + 90 min, nezavře | lodě teprve jedou do přístavu; v počasí, kvůli kterému se končí, je poslední poloha nejcennější. Dřív okno uzavře web, až jsou všichni zpátky |
+| Jak dlouho platí | „pro dnešek" do pražské půlnoci, konec regaty napořád; obojí přebije nová rozprava | den se počítá z rozprav, ne z kalendáře |
+| Uzavření regaty | s jejími **prvními zveřejněnými výsledky**, ne hned | odjetá regata bez veřejných výsledků by v pořadí ukázala všem DNC; nepřijdou-li, platí dvoudenní automat |
+| Regata, kde nikdo nedojel do cíle | zůstane vypsaná, rozhodne člověk na webu: zrušit, nebo náhradní termín | automat ji úmyslně nechává člověku; den bez větru (všichni DNF) není platná rozjížďka |
+| Vrácení | samostatný úkon, **jen 15 minut** | AP nad A vzít zpět nejde — start po něm dá odjetým lodím DNC; ohlášení konec dne nevrací, jinak by večerní přepis papíru na webu znovu pustil záznam |
+| Start po konci dne | server odmítne spuštění procedury i padlý start | starší appka nebo zastaralá obrazovka o konci neví |
+| Kdo | pořadatel zastávky, nebo rozhodčí ročníku | totéž síto jako okno dne; vyřazení neodstartované rozjížďky je pojmenovaná výjimka z `Workflow.KdoSmi` |
+| Zvuk | ping a věta, ne klakson; v téže obnově netroubí zrušení vyřazených rozjížděk | směrnice konec dne nevyhlašuje; dva dlouhé znamenají zrušení |
+| Bez signálu | appka ho drží ve frontě (`outbox.ts`) a karta naskočí hned s „Zatím neodesláno" | zapomenutý konec dne je přesně to, čemu se plán brání |
+
+**Veřejně** jde jen kód důvodu a platnost počítá server: detail regaty
+i `/lod/dnes` mají `konecDne`, jen když platí. Posádka místo *Čeká se*
+uvidí *Do přístavu*, web a tabule *Pro dnešek konec* / *Regata skončila*.
+Obrazovka regaty se veliteli tiše obnovuje (30 s a při návratu), posádce
+po minutě — dřív se po cizí akci neobnovila nikdy. Cílovka po *Ukončit
+rozjížďku* řekne, že je kompletní, a vrátí na panel, kde volba je.
+
+**Pokračovat týž den po čtvrthodině** jde jen novou rozpravou. Ta nové
+okno založí, až to zkrácené doběhne, nebo po *Uzavřít den* na webu.
+
+**Vědomě se nedělá:** *zrušit a dnes konec* (N nad A) jedním klepnutím
+v plachtě zrušení — dva kroky stačí; AP nad H a N nad H (na břeh,
+pokračuje se); push posádkám; vypnutí hlášení v telefonech posádek;
+protestní lhůta od konce dne; nabídka podle času posledního startu
+(`PosledniStartV`).
+
+**Ohlásit i zrušit rozepsanou rozjížďku smí od 3. 12. 2026 i rozhodčí
+ročníku** (Filip: *„V praxi Miloš většinou řídí celý pohár. Až na Izolepu
+a možná Vánoční … to všechno startuje rozhodčí"*; *„takhle by to musel mít
+v rolích rozhodčí i pořadatel u většiny regat"*). Do té doby dostal bez
+role pořadatele u první rozjížďky 403. Pořadatel nepřichází o nic;
+pomocník u cíle rozjížďky dál nezakládá. Pravidla jsou
+`Workflow.SmiOhlasitRozjizdku` a `Workflow.ZrusitSmiIRozhodci`.
+
 ### Co z toho čeká na přihlášení
 
 Všechna tři pravidla výš (loď v regatě, telefon u posádky, okno regaty)
@@ -3983,7 +4039,7 @@ pravidel a role, takže se dá zkoušet lokálně i ve zkoušce s pořadatelem.
 | sebrání je razítko, ne smazání | bez bóje se trasa z té doby nedá přečíst |
 | přesnost z telefonu se ukládá | iPhone s vypnutou přesnou polohou hlásí i 65 m a bez čísla by to vypadalo stejně jako 5 m |
 | nad 100 m se pípnutí odmítne | to už není poloha z družic, ale ze sítě |
-| poloha mimo Orlík se odmítne | prohozená šířka a délka je nejčastější překlep a postavila by bóji v Africe |
+| poloha mimo Česko se odmítne | prohozená šířka a délka je nejčastější překlep a postavila by bóji v Africe (do 16. 11. 2026 to byl Orlík — viz níž) |
 | u polohy **z mapy** nesmí přijít přesnost | mapa nic neměří; číslo u ní by bylo vymyšlené |
 
 #### Když pípnout nejde (Filip, 9. 10. 2026)
@@ -4009,7 +4065,7 @@ pravdivé bez dopisování.
 
 | Vstup | Kde je poloha |
 |---|---|
-| `49.4957253N, 14.1841419E` i holá dvojice | šířka na Orlíku je 49,2–49,8 a délka 14,0–14,5, takže se nedají prohodit |
+| `49.4957253N, 14.1841419E` i holá dvojice | šířka v Česku je 48,5–51,1 a délka 12,0–18,9; intervaly se nepřekrývají, takže se nedají prohodit |
 | `mapy.com/…?source=coor&id=14.1841,49.4957` | `id` je ten bod a má **délku první**; `x`/`y` je jen střed mapy |
 | `mapy.com/s/lasupogahe` (i z QR) | zkratka, rozbalí se až na serveru |
 | `maps.app.goo.gl/nUMo8…` | rozbalí se na `google.com/maps/search/49.495688,+14.183463` — **šířku první** |
@@ -4164,14 +4220,19 @@ takže držet jedno měření by druhou bóji položilo tam, kde stála první.
 (`web/lib/stavba-prvku.ts`), protože **tentýž průvodce má jít do appky**
 (Filip tamtéž). Appka je React Native, takže z webové obrazovky se tam
 nepřenese nic — ale kolik bodů který typ potřebuje, jak se pojmenují
-a jaké atributy dávají smysl, ano. Až appka začne zapisovat, přestěhuje
+a jaké atributy dávají smysl, ano. ~~Až appka začne zapisovat, přestěhuje
 se ten soubor do balíčku sdíleného oběma klienty, jako dnes
-`schema.d.ts`; do té doby se do něj nesmí dostat nic webového, jinak ta
-cesta zmizí.
+`schema.d.ts`.~~
 
-**Pozor na to „jako dnes `schema.d.ts`":** ten sdílený balíček **není**,
-je to generovaná kopie do obou stromů — a je to tak schválně. Jak se to
-tedy stěhuje doopravdy, řeší *Stavitel trati v appce* níž.
+**Přestěhované 16. 11. 2026**, a to dřív, než appka začala zapisovat:
+zdrojem je `packages/stavba/`, v obou klientech leží kopie a drží je
+kontrola v CI. **Balíček to ale není** — `schema.d.ts` taky žádný není,
+je to generovaná kopie do obou stromů, a je to tak schválně. Podrobně
+v *Stavitel trati v appce* níž, oddíl 1.
+
+Co platí dál: **do sdíleného modulu se nesmí dostat nic, co zná jen
+jeden klient.** Dřív to byla kázeň, dnes to pozná překlad druhého
+klienta — ale až u něj, takže na kázni pořád záleží.
 
 **Pípnutí jedné bóje zůstává**, ale jako cesta pro zvláštní případ —
 přenastavení, bóje mimo prvek, zápis za někoho od počítače.
@@ -5063,6 +5124,31 @@ pravidlo.
 a otisk nativní části appky se nehne, takže `runtimeVersion` zůstává
 a vydané APK se dál aktualizuje samo.
 
+**Postavené 16. 11. 2026.** Zdroj je `packages/stavba/`
+(`stavba-prvku.ts` a `geo.ts`), rozkopírovává `rozkopiruj.sh` do
+`web/lib/` a `app/src/lib/`, kontrolu dělá krok *Sedí kopie sdílených
+pravidel?* v úloze `appka`. Čtyři věci, které u toho padly jinak, než
+jak to stálo výš:
+
+- **`geo.ts` se kopíruje taky, místo aby se vzdálenost vtáhla dovnitř.**
+  Důvod je `web/lib/rezie-tabule.ts`, který ji importuje jako `./geo.ts`
+  a běží v holém Node (`web/testy/rezie.test.ts`). Kdyby `vzdalenostM`
+  seděla ve `stavba-prvku.ts`, přitáhl by si ten test celý modul —
+  přesně to, před čím varuje komentář v `geo.ts` od začátku.
+- **Hlavičku „needituj" přidává až skript**, ne zdroj. Ve zdroji by to
+  byla věta, která posílá sama k sobě.
+- **Seznam souborů se bere z adresáře.** Vypsaný v ruce by znamenal, že
+  nové pravidlo ve zdroji se tiše nerozkopíruje; takhle o něm kontrola ví.
+  Co to naopak nepozná, je **smazání** ze zdroje — kopie po něm v obou
+  klientech zůstanou viset. Je to napsané ve skriptu, ne spolehnuto.
+- **`dvaBody` vyváží `lib/trat` dál.** Pět webových obrazovek ho tam
+  čeká a měnit jim import kvůli stěhování by byla změna za změnu.
+
+**Kontrola je vyzkoušená porouchaná, ne jen zelená.** Tři sabotáže, každá
+zvlášť: ruční zásah do kopie v appce, změna jen ve zdroji (kopie zastará)
+a nový soubor ve zdroji, který se nerozkopíroval. Všechny tři skončily
+návratovým kódem 1 a pojmenovaly soubor.
+
 ##### 2. Co musí být na telefonu jinak
 
 **Poloha se bere při každém doteku, a to je past, ne odrážka.**
@@ -5178,7 +5264,7 @@ a stane se **jedním požadavkem, který jde podržet**.
 `KlicPrvku`. Čtyři věci, které u toho padly:
 
 - **Pravidla se nečtou dvakrát.** Každý bod projde `Pipnuti.ProcNejde`
-  jako obyčejné pípnutí — přesnost nad sto metrů, poloha mimo Orlík,
+  jako obyčejné pípnutí — přesnost nad sto metrů, poloha mimo meze,
   barva u plavidla. Prvek sám projde `Prvky.ProcNejdePostavit`, a to je
   tatáž `ProcNejde` se zástupným id druhého konce: ta funkce se u něj ptá
   jen na to, **jestli** nějaký bude, ne které bóji patří.
@@ -5237,22 +5323,121 @@ odpočtu (`zavody/[zavod]/index.tsx:507` a `:512`) a ten se ukazuje, jen
 když se startuje nebo jede. **Trať se staví předtím**, takže vchod musí být
 na stránce regaty samotné, ne v panelu.
 
+##### Obrazovka v appce je postavená (16. 11. 2026)
+
+`app/src/app/serie/[slug]/zavody/[zavod]/stavba.tsx`, fronta
+`lib/stavba/fronta.ts`, odesílání `lib/stavba/odesilani.ts`, pravidla
+polohy `lib/stavba/poloha.ts`, odběr `hooks/use-poloha.ts`. Vchod je
+dlaždice na stránce regaty, viditelná tomu, kdo velí.
+
+**Stavěla se dřív, než doporučoval oddíl 5** — ten říká „až po
+upozorněních a až změření ukáže, jestli je v místě stavby signál". Filip
+řekl stavět, tak se staví; měření tím ale nezmizelo z fronty, jen už
+nerozhoduje o tom, **jestli** obrazovka bude, ale o tom, jak moc na ní
+bude záležet.
+
+**Vchod nemůže být v panelu odpočtu.** Cíl i trať za jízdy tam visí,
+protože se dělají za jízdy; panel se ukazuje, jen když se startuje nebo
+jede. Značky se staví ráno, kdy panel nekreslí nic — dlaždice proto
+stojí na stránce regaty samotné.
+
+**Pět věcí, které se rozhodly až u psaní:**
+
+- **Zámek se ukazuje nahoře, ne až jako chyba od serveru.** Do přijaté
+  trati se stavět nesmí a appka to ví z `GET …/trat`. Dozvědět se to
+  z odmítnutého prvku by znamenalo, že ten prvek do té doby sedí ve
+  frontě a **drží ji celou**.
+- **Meze polohy jsou opsané ze serveru** (`Pipnuti.NejhorsiPresnostM`,
+  hranice území). Je to kopie, a vědomá: prvek, který by server odmítl,
+  by frontu zastavil, takže je lepší ho neuložit. Když se čísla rozejdou,
+  rozhoduje server. Hranice samy se 16. 11. 2026 přestěhovaly do
+  sdíleného modulu a rozvolnily na Česko — oddíl *Hranice hlídají
+  překlep, ne území* níž.
+- **Stáří fixu se posuzuje dřív než poloha.** Jinak by stará poloha
+  z ciziny hlásila „nejsi v Česku" — pravda o špatné věci, po které
+  stavitel čeká na signál družic, co má.
+- **Jméno značky se počítá i z fronty**, ne jen z prvků na serveru. Bez
+  toho by dvě značky postavené bez signálu dostaly totéž jméno.
+- **Druh startu přestal být porovnáním jmen.** Web si ho odvozoval jako
+  `volba.jmeno === "Otevírající se brána"`; se dvěma klienty by
+  přejmenování volby ten výběr tiše obrátilo na pevnou linii a nic by
+  nespadlo. Je to teď pole `druhStartu` na `Volba` ve sdíleném modulu
+  a web čte totéž. Tamtéž se přestěhovaly `SMERY` a `NAZVY_SMERU` —
+  osm řetězců opsaných na dvou místech je kopie, která se rozejde.
+
+**Co obrazovka vědomě neumí**, a proč, stojí v oddílech 2 a 5: fotku
+u značky (nativní závislost → posunutý otisk → ruční přeinstalace APK),
+výběr bodu z mapy (vznikl pro člověka u počítače) a přenastavení či
+sebrání značky (cesta pro zvláštní případ, zůstává na webu). Značení se
+vybírá jedním dotykem z předvoleb, ale **barva a tvar se u „naší bóje"
+nedají přebrat** jako na webu — předvolba dá žlutou se sférickým vrškem
+a kdo chce růžového plameňáka, přepíše to od stolu.
+
+**Čím je to ověřené.** Dvacet dva kontrol navíc v `app/testy/`
+(`poloha.test.ts`, `fronta.test.ts`) a obě měří to, co se dá splést tak,
+že se to pozná až na vodě: že se za zaseknutým prvkem nepokračuje, že
+nedoručení není odmítnutí, a že uložená poloha neprojde, i když vypadá
+platně. Odesílací smyčka bere posílání jako parametr právě proto, aby
+šla zkusit bez sítě. **Otisk nativní části se nehnul**
+(`0759d5bd…`, změřeno 16. 11.), takže obrazovka dojede do telefonů
+aktualizací po síti a nikdo nic neinstaluje.
+
+**Co tím pořád není hotové:** obrazovka neběžela na skutečném telefonu
+u vody. Zkoušelo se to na Node a překladem, ne na motoráku — a `tracker`
+má přejímací podmínky napsané právě proto, že tyhle dvě věci nejsou
+totéž. Co na telefonu projít stojí v [docs/ZKOUSKA-STAVITELE.md](ZKOUSKA-STAVITELE.md).
+
+##### Hranice hlídají překlep, ne území (16. 11. 2026)
+
+Psaní toho checklistu narazilo na pravidlo, které **nikdo nezadal, ale
+chovalo se jako zákaz**: pípnutí se odmítalo mimo obdélník 49,2–49,8 /
+14,0–14,5, tedy Orlík s rezervou. Stavitele trati tím nebylo kde
+vyzkoušet — průvodce došel ke kroku *Pípni* a odmítl polohu, protože
+telefon byl v Praze. Zkouška na suchu je přitom jediné, co jde udělat
+dřív, než se vypluje.
+
+**Odkud se to vzalo.** Commit `474c78a` (5. 10. 2026, pípnutí bóje) ho
+zavedl s jediným cílem: chytit prohozenou šířku a délku. Mapy.com dávají
+v `id` délku první, Google šířku — a bóje z prohozené dvojice leží
+v Africe, kde si jí nikdo nevšimne, protože na mapě trati prostě není.
+V tabulce pravidel výš to tak stálo od začátku; obdélník kolem přehrady
+byl jen mnohem přísnější, než ten úkol potřebuje.
+
+**Rozvolněno na Česko** (48,5–51,1 / 12,0–18,9), a to kontrolu
+nezeslabuje: **ty dva intervaly se nepřekrývají**, takže žádné číslo
+nemůže být zároveň platnou šířkou i platnou délkou a prohozená dvojice
+se pozná stejně jednoznačně jako dřív. Na téhle vlastnosti stojí čtení
+dvojice bez udaného pořadí (`podleCeska` ve webu), takže ji hlídá vlastní
+test na obou stranách — `Rozsah_sirky_a_delky_se_neprekryva` a tentýž
+v `web/testy/souradnice.test.ts`. **Kdyby se hranice rozšiřovaly dál,
+tohle je to, co se zlomí jako první** — a ne hlučně, ale tak, že se bod
+tiše přečte naruby.
+
+**Čtvrtá kopie se přitom zrušila.** Tatáž čtyři čísla ležela v API, ve
+webu, v appce a v mocku. Web s appkou je teď berou z
+`packages/stavba/hranice.ts`, který se rozkopírovává jako zbytek
+sdíleného modulu; server a mock zůstávají vlastní (jiné jazyky) a server
+je autorita. Klientská kopie tu je proto, aby prvek, který by server
+odmítl, v appce vůbec nevznikl — ve frontě by **zastavil celou stavbu**,
+dokud by ho někdo ručně nezahodil.
+
 ##### 5. Co do 15. 5. 2027
 
 **Pořadí, ve kterém to dává smysl dělat, a proč.**
 
-1. **Sdílený modul a kontrola kopií v CI.** Hodiny práce. Udělat **i
-   kdyby obrazovka nakonec nebyla**: `stavba-prvku.ts` na webu dál roste
-   a čím déle je sám, tím spíš do něj něco webového proteče — a přesně
-   proti tomu ho jeho vlastní doc komentář chrání. Kontrola v CI je ta
-   část, která to udrží; bez ní se dvě kopie rozejdou do měsíce.
+1. ~~**Sdílený modul a kontrola kopií v CI.**~~ **Hotové 16. 11. 2026**
+   (viz výš). Mělo se to udělat **i kdyby obrazovka nakonec nebyla**:
+   `stavba-prvku.ts` na webu dál rostl a čím déle byl sám, tím spíš do
+   něj něco webového proteče — a přesně proti tomu ho jeho vlastní doc
+   komentář chrání. Kontrola v CI je ta část, která to udrží.
 2. ~~**Atomický `prvky/postav` s klíčem od klienta.**~~ **Hotové
    13. 11. 2026** (viz výš). Dá se nasadit samostatně a **prospěje i
    webu**: tři volání se můžou změnit v jedno a polovičatý prvek přestane
    být možný i tam. **Web se na něj ale zatím nepřepojuje** — jeho
    průvodce funguje a přepsat ho bez důvodu by byla změna za změnu;
    přijde to, až se bude ta obrazovka stejně otevírat.
-3. **Obrazovka průvodce v appce** s frontou, bez fotek a bez mapy.
+3. ~~**Obrazovka průvodce v appce** s frontou, bez fotek a bez mapy.~~
+   **Hotová 16. 11. 2026** (viz výš) — dřív, než tenhle oddíl radil.
 
 **Doporučení: 1 a 2 do května ano, 3 jen tehdy, když budou hotová
 upozornění a zbude týden.** Důvod není opatrnost, ale pořadí, které Filip
@@ -8912,6 +9097,92 @@ upozornění — a druhý zdroj výš ho obchází úplně.
 SDK 58.** Co dnes zůstává, je jediná odložená věc: `decode-uri-component`
 mimo tuhle šestici, kde override 0.5.1 drží místo přechodu na `expo-router` 58.
 
+## Lint appky je mrtvý a nikdo si toho nevšiml (16. 11. 2026)
+
+`npm run lint` v appce **nezkontroluje ani jeden soubor** — spadne dřív, než
+k tomu dojde. Vyšlo to z otázky, co s PR #532 (`eslint-config-expo` 57 → 58),
+a je to větší nález než ta otázka: ten PR nemá co rozbít ani co spravit,
+protože lint neběží tak ani tak.
+
+### Změřeno čtyřmi kombinacemi proti sobě
+
+Vždycky `npm install --no-save` v `app/` a čistý `npm ci` zpátky:
+
+| typescript | eslint | eslint-config-expo | `npm run lint` |
+|---|---|---|---|
+| 6.0.3 | 9.39.5 | 57.0.2 | **projde** — 340 nálezů |
+| 6.0.3 | 10.13.0 | 58.0.4 | padá: `contextOrFilename.getFilename is not a function` |
+| 7.0.2 | 9.39.5 | 57.0.2 | padá: `Cannot read properties of undefined (reading 'Intrinsic')` |
+| 7.0.2 | 10.13.0 | 57.0.2 i 58.0.4 | padá: totéž |
+
+První řádek je kontrola, že lint sám dávno funkční byl. Druhý a třetí dělí
+**dva nezávislé blokátory** — každý z jednoho majoru, který do
+`app/package.json` dojel:
+
+1. **ESLint 10** (PR #518, `9.39.5` → `10.13.0`). ESLint 10 zrušil starou
+   podobu `context` a `eslint-plugin-react`, který si `eslint-config-expo`
+   přibaluje do vlastního `node_modules`, s ní pořád pracuje. Z appky se to
+   přebít nedá: tu verzi drží konfigurace, ne náš zámek.
+2. **TypeScript 7** (`~6.0.3` → `~7.0.2`). `ts-api-utils` 2.5.0 čte z `ts.*`
+   věc, kterou TypeScript 7 nemá; TS 7 umí teprve `3.0.0-rc.1`, tedy
+   prerelease. Tohle platí **bez ohledu na ESLint** — třetí řádek tabulky je
+   právě to oddělení.
+
+Z těch 340 nálezů na prvním řádku je 250 `import/no-unresolved`
+a `import/namespace`, tedy nefunkční resolver, ne nálezy o kódu. Zbytek
+(`react-hooks/refs`, `react-hooks/purity`, `react-hooks/set-state-in-effect`,
+`@typescript-eslint/no-unused-vars`) vypadá na skutečné věci. **Lint tady
+tedy nikdy nebyl zelený** — i před oběma majory byl hlučný a nikdo ho nečetl.
+
+### Proč to prošlo bez povšimnutí
+
+**`eslint` neběžel v CI vůbec** — před tímhle commitem nevracel
+`grep -rn lint .github/workflows/` ani jeden výskyt. Web se tím netrefí: ten
+`eslint` nemá vůbec (žádný skript, žádná závislost, žádná konfigurace), takže
+tam není co pouštět ani co pokazit — jediná stopa je vzor `eslint-config-next`
+ve skupině `next` v `dependabot.yml`, který nematchuje nic. V appce ale skript
+je, pouštěl se ručně nebo vůbec, a Dependabot mu mezitím zvedal závislosti
+dál. Je to týž
+vzorec jako u oddílu *Appka se rozešla s modelem, protože není v CI* výš:
+nástroj bez kontroly v CI se rozbije potichu a pozná se to náhodou.
+
+### Co s tím teď
+
+**Past v jobu `appka`**, krok *Jde už lint appky?* — pustí lint a hlídá, až
+ten pád přestane. Tři větve, každá ověřená sabotáží (16. 11. 2026, skript
+vytažený přímo z workflow, ne jeho kopie):
+
+| stav | co krok udělá |
+|---|---|
+| padá na `Intrinsic` nebo `getFilename` | `notice` s příčinou, nic víc |
+| lint se rozběhne | `warning` + souhrn: zapnout naostro, zahodit past |
+| padá něčím jiným | `warning` + souhrn: **tenhle oddíl je zastaralý** |
+
+Třetí větev je ta podstatná. Bez ní by past potvrzovala záznam, který už
+neplatí — a to je přesně ta chyba, kterou oddíl *Tlumené majory v appce*
+popisuje na připomínce, co zmizela, zrovna když přestala být pravdivá.
+`continue-on-error`, stejně jako krok o ruční instalaci pod ním: mrtvý lint
+nemá co brzdit nasazení.
+
+**Ignore pravidlo na `eslint-config-expo` se nepřidalo.** Nabízelo se,
+protože se jmenuje jako řada vedle — ale důvod, který tlumí `expo*`, tady
+neplatí: `npm view` ukazuje, že na `expo` nemá peer závislost žádnou
+(`peerDependencies = { eslint: '>=8.10' }` u 57.0.2 i 58.0.4) a mezi
+57.0.2 a 58.0.4 se v závislostech mění jediná věc, `eslint-plugin-expo`
+`^1.1.0` → `^1.2.1`. Je to devDependency, do APK nejde a za běhu neexistuje.
+Pravidlo napsané na jméno, a ne na to, co verzi doopravdy drží, je zrovna ta
+vada, která tenhle týden stála dva PR (#544 → #549).
+
+### Spoušť
+
+1. **`ts-api-utils` 3.0.0 vyjde stabilně.** Pak padá jen blokátor ESLintu.
+2. **`eslint-config-expo` přibalí `eslint-plugin-react`, který umí ESLint 10.**
+3. **Past hlásí `warning`.** Obě předchozí spouště hlídá ta past sama, takže
+   ruční kontrola verzí není potřeba; tenhle bod je ten skutečný signál.
+
+Až lint obživne, zbude rozhodnutí, co s těmi ~90 nálezy o kódu a s rozbitým
+resolverem — teprve pak má smysl ho zapínat naostro.
+
 ## PR od Dependabota nemůžou být zelené (14. 10. 2026)
 
 Všech osm otevřených PR (#247–#254) mělo `build` i `integrace` červené —
@@ -9440,9 +9711,21 @@ tři zodpovězené a otevřený zůstává jen čtvrtý.
    nevidí — je pro roboty a monitoring, a ty na výpadek upozorní z
    `/health` samy. Zůstává tedy 200 a správná stránka; přehodnotit se to
    má, až bude web mít middleware z jiného důvodu.
-4. **Co když loď kategorii přece jen změní** (nové plachty, přeměření).
-   Návrh: správce ji smí přepsat a pořadí se přepočítá. Historie se nevede,
-   dokud se neukáže, že je potřeba.
+4. ~~**Co když loď kategorii přece jen změní**~~ — **hotovo 22. 11. 2026.**
+   Správce ročníku loď přeřadí u ní na obrazovce lodí
+   (`PUT …/lode/{lod}/kategorie`, `Features/Lode/KategorieLodi.cs`);
+   historie se nevede, jak návrh chtěl, a zůstává tedy i v *Co z toho
+   vědomě nedělat*.
+
+   **Jedna věc vyšla jinak, než jak to tam bylo napsané.** „Pořadí se
+   přepočítá" zní jako že si loď odnese body a jen se zařadí jinam —
+   jenže body v rozjížďce vznikají **uvnitř kategorie** a vítěz má 1
+   (`Bodovani.BodyRozjizdky`, seskupení podle kategorie je
+   `Bodovani.cs:209`). Přeřazení proto přepočítá **obě** kategorie: změní
+   body i lodím, které s přeřazenou lodí celý rok soupeřily a na vodě se
+   ničeho nedopustily. Ověřeno na mocku: přesun SOCKY z Race do Pod7m
+   posunul MODRÉ CAFE z 10 na 9 bodů a JOY z 12 na 15. Proto je úkon na
+   webu za zaškrtnutím, ne za holým tlačítkem.
 
 ## Konec rozjížďky je rozhodnutí (Filip, 20. 10. 2026)
 
@@ -10503,7 +10786,88 @@ nejsou cesty skrz zámek na serveru — jsou to data, bez kterých by zámek
 nemohl rozhodnout. Rozdíl je v tom, jestli ochranu obcházíš, nebo ji
 zpravuješ.
 
+## Den rozhodčího dostal čtyři zámky a vypsání obrazovku (22. 11. 2026)
+
+Filip prošel 21. 11. osm otázek, které měly jít Milošovi, a pět z nich
+zodpověděl sám — buď proto, že to aplikace už umí, nebo proto, že je to
+jeho rozhodnutí. Z odpovědí vzniklo tohle; Milošovi zbyly tři otázky.
+
+**Zámek startovní listiny visel na špatném hřebíku.** Rozprava je
+vyhlášený okamžik (*„řeknu to, je to podle situace v klubovně"*), ale
+listina zaklapla až zapsaným časem startu. Mezi klubovnou a zápisem času
+— klidně dvacet minut — směl pořadatel do listiny dál sahat, přestože po
+rozpravě ji podle R38 a R39 mění jen rozhodčí. Nově platí **to dřívější
+z obou**: otevřené okno závodního dne, nebo zapsaný čas. Vyhlášení není
+nový úkon, který by šel zapomenout — je to totéž tlačítko, bez kterého se
+nerozjede trasování.
+
+**Protestní lhůta drží podpis** (*„dvě hodiny jsou v poho, klidně"*). Do
+té doby se jen psala u rozjížďky a vedle stálo, že podepsat jde i tak.
+Hláška nese zbývající minuty a konec v čase Orlíku, web tlačítko během
+lhůty nenabízí, server to odmítne i tak. Rozjížďka, ze které nikdo
+nedokončil, nečeká — není od čeho měřit. Co se tím nemění: aplikace pořád
+neví, jestli nějaký protest visí; hlídá uplynutí lhůty na podání, ne
+čistotu pořadí. Rozhodčí tím nedostane jistotu, dostane čas.
+
+**Uzavření regaty má automat** (*„úkon, který na konci dne uděláme; pokud
+na to zapomeneme, udělej ho za dva dny sám"*). Úkon existoval jako posun
+Vypsaný → Odjetý; přibyla úloha na pozadí, pátá v řadě po vodočtu,
+přejatých, kontaktech a upozorněních. **Zavírá, nepodepisuje** —
+podmínku „protesty jsou vyřízené" aplikace ověřit neumí. A regatu, ve
+které se nic nejelo, nechá stát: „odjetý" znamená, že se jelo, a robot by
+jinak u závodu, který se nekonal a nikdo ho nezrušil, tvrdil něco, co se
+nestalo. Lhůta se měří od konce posledního závodního dne, ne od data —
+u 24hodinovky by se to rozešlo o celý den.
+
+**Odjetá regata se mezi vypsané nevrací, dokud se z ní něco počítá do
+poháru** (27. 11. 2026, bod 3 konzilia nad revizí webu, 3 : 2 proti výjimce
+pro rozhodčího). Krok zpět by ji z průběžného pořadí vyndal i s body
+a smí ho i pořadatel jediné regaty; co má z poháru ven, jde po
+rozjížďkách. „Počítá se" je tatáž podmínka jako v dotazu na pořadí —
+rozjížďka s výsledky, venku, neeliminovaná, nevyndaná, u zveřejněné
+regaty — a test je drží u sebe. Prázdná odjetá regata se vrátit dá:
+v pořadí stojí jen jako sloupec stejných bodů za neúčast, takže je to
+oprava chybného „odjeto". **Automat s tím počítá**: po vrácení si lhůtu
+měří znovu od vrácení (`VracenoMeziVypsaneV`), jinak by regatu do dne
+zavřel zpátky a po lidském rozhodnutí by zbyl jen štítek „uzavřeno samo".
+Ne „už nikdy sama" — vrácená a zapomenutá regata by zůstala vypsaná a do
+poháru by se tiše nepočítala.
+
+**Zápis dojezdů pořadatelem je přepínač u regaty**, výchozí ne. Spor dvou
+zadání (Milošovo *„pouze rozhodčí"* proti Filipovu ze 16. 10. *„pořadatel,
+dokud je zápis otevřený"*) se tím nezavírá rozhodnutím za někoho, ale
+volbou u každé regaty. Jedna brána pro web i appku, takže se to nedá
+obejít druhým klientem; správce, rozhodčí ani pomocník u vody na přepínači
+nevisí.
+
+**A vypsání dostalo obrazovku, která mu chyběla od začátku.** Dokument se
+generoval z dat od 28. 10., jenže ta data neměl kudy nikdo vyplnit:
+čtyři body z jedenácti proto zůstávaly prázdné a místo konání bylo v kódu
+napevno „neuvedené". V Milošově seznamu sekcí přitom stojí *vypsání
+závodu* **první** a byla to jediná z nich, kterou aplikace neměla. Nová
+sekce u regaty vyplňuje místo konání, dráhu, hodinu posledního startu,
+uzávěrku, startovné, čas vyzývacího znamení a délku procedury.
+
+Dvě pravidla, která u ní stojí za zapamatování. **Prázdné pole maže** —
+jinde ve správě znamená prázdno „neměnit", protože ty formuláře slouží
+k něčemu jinému; tenhle je jediné místo, kde se vypsání vyplňuje, a bez
+mazání by se překlep nedal vzít zpět. A **nenapovídá se předvyplněním**:
+medián hodiny a poslední použitá dráha stojí v nápovědě pod polem, ne
+v poli. Předvyplněná hodnota se uloží i tomu, kdo si jí nevšiml, a
+dokument by pak tvrdil něco, co nikdo nenapsal.
+
+Z původní čtveřice prázdných bodů zbývají dva — lhůta pro změny bodování
+a odepření práva na odvolání —, a ty podle R21 pohár **nevyhlašuje**:
+nejsou ve vzoru vypsání ani ve směrnici. Jestli to má dokument říct
+slovy, je otevřená otázka na Filipa.
+
 ## Fronta k 20. 10. 2026
+
+> **Překonané 18. 11. 2026.** Co z tohohle oddílu zbývá, stojí ve `FRONTA.md`
+> spolu s frontami z oponentury rozhodčího a ze závěru konzilia — jedna fronta
+> místo čtyř. Dva body odsud se mezitím zavřely: *úvodník jako příznak článku*
+> je v kódu (`Clanek.cs:132`) a Zitadel byl hotový už 21. 10. Oddíl zůstává
+> jako doklad, co a kdy bylo řečeno.
 
 <b>Proč je tenhle oddíl v plánu, a ne v hlavě.</b> Filip, 19. 10. 2026:
 *„dvakrát jsem říkal u té editace trati a jednou jsem posílal i obrázek,
@@ -10565,13 +10929,16 @@ i v Dependabot secrets, ověřeno tím, že jeho PR poprvé prošly buildem.
 3. <b>Sezení se skutečným pořadatelem.</b> Ze 37 scénářů
    (`docs/SCENARE-OVLADANI.md`) jsou skupiny E a F odjeté reprodukcí,
    zbytek ne; scénář A7 (minulá sezóna) neodjetý v mocku.
-4. <b>Testy správy přes HTTP.</b>
+4. ~~<b>Testy správy přes HTTP.</b>~~ — <b>hotovo 22. 11. 2026</b>
+   (`582265e7`): `TestoveTokeny` podepisují testovací tokeny a
+   `PostgresFixture.KlientJako` z nich udělá klienta, takže správa jde
+   zkoušet přes HTTP. Čtyři testy hlídají, že se tím podpis nezměkčil.
 
 ### Drobnosti
 
 1. Odsazení tabule na demo ročnících.
-2. Kategorie lodi, když ji loď přece jen změní (viz *Zbývá doladit*,
-   bod 4).
+2. ~~Kategorie lodi, když ji loď přece jen změní~~ — **hotovo
+   22. 11. 2026** (`ea19dc98`), viz *Zbývá doladit*, bod 4.
 
 ### Co se nasadilo 20. 10. 2026
 
@@ -10665,13 +11032,16 @@ závodu, a pozná se to až tím, že se appka otevře po delší době.
 3. <b>Sezení se skutečným pořadatelem.</b> Ze 37 scénářů
    (`docs/SCENARE-OVLADANI.md`) jsou skupiny E a F odjeté reprodukcí,
    zbytek ne; scénář A7 (minulá sezóna) neodjetý v mocku.
-4. <b>Testy správy přes HTTP.</b>
+4. ~~<b>Testy správy přes HTTP.</b>~~ — <b>hotovo 22. 11. 2026</b>
+   (`582265e7`): `TestoveTokeny` podepisují testovací tokeny a
+   `PostgresFixture.KlientJako` z nich udělá klienta, takže správa jde
+   zkoušet přes HTTP. Čtyři testy hlídají, že se tím podpis nezměkčil.
 
 ### Drobnosti
 
 1. Odsazení tabule na demo ročnících.
-2. Kategorie lodi, když ji loď přece jen změní (viz *Zbývá doladit*,
-   bod 4).
+2. ~~Kategorie lodi, když ji loď přece jen změní~~ — **hotovo
+   22. 11. 2026** (`ea19dc98`), viz *Zbývá doladit*, bod 4.
 
 ---
 

@@ -1399,6 +1399,15 @@ na rozcestníku není, takže se pořád měří, jestli ho člověk najde.
 *Zadání:* Přesuň termín téhle regaty.
 *Pro moderátora:* regata je odjetá, **nejde.** Totéž: důvod a další krok.
 
+**D6 — Ukončit regatu kvůli počasí** (přidáno 28. 11. 2026).
+*Zadání:* Fouká tak, že se už nepojede. Zruš rozjížďku, která čeká, a
+ukonči regatu.
+*Pro moderátora:* v appce: zrušení na dlaždici, pak na kartě *Pojede se
+další?* **Jedeme do přístavu** a důvod. Měř, jestli druhé tlačítko najde
+bez nápovědy a jestli si přečte, co se stane (věta nahoře v plachtě).
+U vícedenní regaty, kde není poslední den, měř i přepínač *Regata tím
+končí*. Omyl jde vrátit jen čtvrt hodiny — zkus i to.
+
 ## E. Správce
 
 **E1 — Určit kapitána lodi.**

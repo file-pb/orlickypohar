@@ -4,11 +4,11 @@ Seriál závodů plachetnic na Orlíku — web, veřejné výsledky, administrac
 a mobilní přístup. .NET 10, Minimal API, PostgreSQL, vertikální řezy.
 
 **Přicházíš sem poprvé nebo z jiného stroje?** Začni oddílem
-[Rozjezd na jiném stroji](CLAUDE.md#rozjezd-na-jiném-stroji) — je tam,
+[Rozjezd na jiném stroji](AGENTS.md#rozjezd-na-jiném-stroji) — je tam,
 co doklonovat, co musí být nainstalované a jak ověřit, že to drží.
 
 Doménový model, stav a co dál jsou v [docs/PLAN.md](docs/PLAN.md), konvence
-kódu v [CLAUDE.md](CLAUDE.md). Co dělat, když o závodním víkendu něco leží,
+kódu v [AGENTS.md](AGENTS.md). Co dělat, když o závodním víkendu něco leží,
 je v [docs/DEN-ZAVODU.md](docs/DEN-ZAVODU.md). Provoz, server a poučení
 z chyb žijí v repozitáři
 [file-pb/platform](https://github.com/file-pb/platform).
@@ -297,6 +297,35 @@ protože jinak by nešly stránky s body vidět; pravda o pravidlech leží v C#
 a hlídají ji testy. Existuje proto, že **lokálně se
 databáze rozjet nedá** — Docker Hub je z pracovního stroje nedostupný — a bez
 něj by se stránky nedaly vidět jinak než nasazením.
+
+Mock je **po sezóně**: sedm regat odjetých, jedna zrušená, všechno
+potvrzené. Den regaty v něm proto není vidět — nepotvrzená loď u prezence,
+upravitelný zápis, nepodepsané výsledky ani běžící rozjížďka.
+`DEN_REGATY=1 python3 tools/fake-api.py` přidá devátou, *Zkušební regatu*
+(`zkusebni-regata`) s dnešním datem: tři lodě čekají na prezenci, první
+rozjížďka je podepsaná a venku, druhá dojetá a nepodepsaná, třetí se jede
+a čtvrtá je naplánovaná. Časy se počítají od spuštění. Je to přepínač, ne
+výchozí stav, protože „po sezóně" je druhý stav, který se má dát vidět.
+`KONEC_DNE=1` k tomu dá *Jedeme do přístavu* pro dnešek (zkušební regata
+dostane i zítřek, čtvrtá rozjížďka se odloží), `KONEC_DNE=regata` konec
+regaty (čtvrtá se vyřadí, regata se uzavře jako odjetá); oba zapínají
+`DEN_REGATY` samy.
+
+**Uznání výsledků** (blok „Uznání" ve správě regaty, pruh předběžné /
+uznané na webu a tabuli) má v mocku všech pět stavů:
+
+| Stav | Kde ho vidět |
+|---|---|
+| uznáno | každá odjetá regata, třeba `jarni-vitr` — jako po migraci |
+| v opravě | `izolepa`: uznání vzaté zpět, 2. rozjížďka otevřená rozhodnutím protestu |
+| nejde uznat | `DEN_REGATY=1`, *Zkušební regata* — třetí rozjížďka se jede |
+| jde uznat, lhůta běží | `UZNANI_LHUTA=1`, *Zkušební regata* dojetá před dvaceti minutami |
+| druhé klepnutí | z „jde uznat" tlačítkem *Uznat výsledky regaty* (`?uznat=souhrn`) |
+
+Uznání, vzetí zpět a *Zapsat rozhodnutí protestu* jdou v mocku proklikat
+a stav drží, dokud mock běží. Přihlášený web proti `UZNANI_LHUTA` pouští
+dvojice `fake-api-uznani` + `web-prihlaseny` z `.claude/launch.json`
+(cookie `op_token=filip`).
 
 Požadavky mlčí, dokud se o ně neřekne: `OP_LOG=1 python3 tools/fake-api.py`
 vypisuje každý na stderr jako `REQ "GET /ja/lode/3/naroky HTTP/1.1" 200`.

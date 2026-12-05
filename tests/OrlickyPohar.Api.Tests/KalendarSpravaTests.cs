@@ -198,4 +198,323 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         var upravene = await VypisAsync(serieId);
         Assert.Equal(Vyhodnoceni.Oboje, upravene.Single(z => z.Slug == "jarni-vitr").Vyhodnoceni);
     }
+
+    /// <summary>
+    /// <b>Kolonky vypsání se ukládají a prázdné maže</b> (R21, obrazovka
+    /// z 22. 11. 2026). Je to rozdíl proti <c>UpravAsync</c>, kde prázdno
+    /// znamená „neměnit": tamten formulář posouvá termín a nesmí cestou
+    /// shodit, co přišlo importem, kdežto tenhle je jediné místo, kde se
+    /// vypsání vyplňuje — a bez mazání by se překlep nedal vzít zpět.
+    /// <para>
+    /// <b>Načíst a uložit se musí v jednom scope</b>, jinak entita není
+    /// sledovaná a uložení tiše neudělá nic. Je to napsané v hlavičce
+    /// <see cref="KalendarSprava"/> a stálo to jeden běh CI u článků —
+    /// a 22. 11. 2026 podruhé jeden tady.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Vypsani_se_ulozi_a_prazdne_pole_maze()
+    {
+        var serieId = await RocnikAsync("kalendar-vypsani");
+        var (zalozena, _) = await SpravaAsync(s =>
+            s.ZalozAsync(serieId, Vstup("Jarní vítr", 5, 15), default));
+        Assert.NotNull(zalozena);
+
+        var chyba = await VeSluzbeAsync(async sp =>
+        {
+            var sprava = sp.GetRequiredService<KalendarSprava>();
+            var zastavka = await sprava.NajdiAsync(serieId, zalozena!.Slug, default);
+            return await sprava.VypsaniAsync(zastavka!, new VypsaniKolonkyVstup(
+                MistoKonani: "  Marina Orlík  ",
+                Draha: "start u mola, točná levobokem",
+                PosledniStartV: new TimeOnly(16, 0),
+                Startovne: "450 Kč",
+                DelkaProceduryMin: 5), default);
+        });
+
+        Assert.Null(chyba);
+
+        var ulozena = await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>()
+            .Zavody.AsNoTracking().SingleAsync(z => z.Id == zalozena!.Id));
+
+        // Okraje se ořezávají: „ Marina Orlík " a „Marina Orlík" je totéž
+        // místo, ale v dokumentu by se lišilo.
+        Assert.Equal("Marina Orlík", ulozena.MistoKonani);
+        Assert.Equal("start u mola, točná levobokem", ulozena.Draha);
+        Assert.Equal(new TimeOnly(16, 0), ulozena.PosledniStartV);
+
+        // A teď to podstatné: prázdný formulář vymaže, nenechá staré.
+        Assert.Null(await VeSluzbeAsync(async sp =>
+        {
+            var sprava = sp.GetRequiredService<KalendarSprava>();
+            var zastavka = await sprava.NajdiAsync(serieId, zalozena!.Slug, default);
+            return await sprava.VypsaniAsync(zastavka!, new VypsaniKolonkyVstup(), default);
+        }));
+
+        var prazdna = await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>()
+            .Zavody.AsNoTracking().SingleAsync(z => z.Id == zalozena!.Id));
+
+        Assert.Null(prazdna.MistoKonani);
+        Assert.Null(prazdna.Draha);
+        Assert.Null(prazdna.PosledniStartV);
+        Assert.Null(prazdna.Startovne);
+        // Délka procedury prázdná být nemůže — bez ní by se nedal spustit
+        // odpočet. Vrací se na výchozích pět minut podle ZPJ 26.
+        Assert.Equal(Procedura.DelkaVychozi, prazdna.DelkaProceduryMin);
+    }
+
+    /// <summary>Délka procedury má mez; nesmyslnou vrátí jako chybu, ne jako uloženou.</summary>
+    [Fact]
+    public async Task Nesmyslna_delka_procedury_se_neulozi()
+    {
+        var serieId = await RocnikAsync("kalendar-vypsani-delka");
+        var (zalozena, _) = await SpravaAsync(s =>
+            s.ZalozAsync(serieId, Vstup("Izolepa", 6, 20), default));
+        Assert.NotNull(zalozena);
+
+        var chyba = await VeSluzbeAsync(async sp =>
+        {
+            var sprava = sp.GetRequiredService<KalendarSprava>();
+            var zastavka = await sprava.NajdiAsync(serieId, zalozena!.Slug, default);
+            return await sprava.VypsaniAsync(
+                zastavka!, new VypsaniKolonkyVstup(DelkaProceduryMin: 0), default);
+        });
+
+        Assert.NotNull(chyba);
+    }
+
+    // --- Odjetá regata a pohár (konzilium 27. 11. 2026, bod 3) -------------
+
+    private static readonly System.Text.Json.JsonSerializerOptions Json =
+        new(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        };
+
+    /// <summary>
+    /// Ročník s jednou odjetou regatou o dvou rozjížďkách: první se počítá
+    /// do poháru, druhá je zábavná, mimo něj.
+    /// </summary>
+    private async Task NahrajOdjetouAsync(string slug)
+    {
+        static Api.Features.Import.VysledekVstup Dojel(string lod, int poradi) =>
+            new(lod, PoradiVCili: poradi);
+
+        var vstup = new Api.Features.Import.SerieVstup(
+            Slug: slug,
+            Nazev: $"Pohár {slug}",
+            Rok: 2026,
+            Kategorie: [new("Race", 1)],
+            Osoby: [new("novak", "Jan", "Novák")],
+            Lode: [new("a", $"Alfa {slug}", null, null, "novak"), new("b", $"Beta {slug}", null, null, "novak")],
+            Prihlasky: [new("a", "Race"), new("b", "Race")],
+            Zavody:
+            [
+                new(
+                    Slug: "jarni",
+                    Nazev: "Jarní vítr",
+                    Datum: new DateOnly(2026, 4, 25),
+                    Poradi: 1,
+                    Ucasti: [new("a", null, null), new("b", null, null)],
+                    Rozjizdky:
+                    [
+                        new(1, null, StavRozjizdky.Dokoncena, [Dojel("a", 1), Dojel("b", 2)]),
+                        new(2, null, StavRozjizdky.Dokoncena, [Dojel("b", 1), Dojel("a", 2)], DoSerie: false),
+                    ]),
+            ]);
+
+        var klient = fixture.CreateClient();
+        klient.DefaultRequestHeaders.Add("X-Import-Token", PostgresFixture.Token);
+        var odpoved = await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(
+            klient, "/import/serie", vstup, Json);
+        Assert.Equal(System.Net.HttpStatusCode.OK, odpoved.StatusCode);
+    }
+
+    /// <summary>Slugy regat, které průběžné pořadí právě počítá.</summary>
+    private async Task<List<string>> VPoradiAsync(string slug)
+    {
+        var poradi = await System.Net.Http.Json.HttpClientJsonExtensions
+            .GetFromJsonAsync<Api.Features.Bodovani.PoradiSerieDto>(
+                fixture.CreateClient(), $"/serie/{slug}/poradi", Json);
+        return [.. poradi!.Zastavky.Select(z => z.Slug)];
+    }
+
+    private Task<string?> VratMeziVypsaneAsync(string slug) =>
+        VeSluzbeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var sprava = sp.GetRequiredService<KalendarSprava>();
+            var serieId = await db.Serie.Where(x => x.Slug == slug).Select(x => x.Id).SingleAsync();
+            var zastavka = await sprava.NajdiAsync(serieId, "jarni", default);
+
+            return await sprava.PrepniStavAsync(zastavka!, StavZavodu.Vypsany, default);
+        });
+
+    private Task<Zavod> JarniAsync(string slug) =>
+        VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Zavody.AsNoTracking()
+            .SingleAsync(z => z.Serie!.Slug == slug && z.Slug == "jarni"));
+
+    /// <summary>
+    /// Upraví regatu „jarni" přímo v databázi. Import ji uzná (konzilium
+    /// 4. 12. 2026) a uznaná regata stav nemění, takže testy pravidla
+    /// o návratu mezi vypsané berou uznání zpět — snímek pro pohár zůstává.
+    /// </summary>
+    private Task UpravJarniAsync(string slug, Action<Zavod, SnimekUznani?> uprava) =>
+        VeSluzbeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var zavod = await db.Zavody.SingleAsync(z => z.Serie!.Slug == slug && z.Slug == "jarni");
+            zavod.VysledkyUznanoV = null;
+            var snimek = Uznani.Nacti(zavod.SnimekUznani);
+            uprava(zavod, snimek);
+            return await db.SaveChangesAsync();
+        });
+
+    [Fact]
+    public async Task Uznana_regata_se_mezi_vypsane_nevrati_vubec()
+    {
+        const string slug = "kal-zpet-uznana";
+        await NahrajOdjetouAsync(slug);
+
+        Assert.Equal(Uznani.RegataJeUznana, await VratMeziVypsaneAsync(slug));
+        Assert.Equal(StavZavodu.Odjety, (await JarniAsync(slug)).Stav);
+    }
+
+    [Fact]
+    public async Task Odjeta_regata_s_vysledky_v_poharu_se_mezi_vypsane_nevrati()
+    {
+        const string slug = "kal-zpet-plna";
+        await NahrajOdjetouAsync(slug);
+        // Uznání vzaté zpět: pohár počítá ze snímku dál, a ten regatu drží.
+        await UpravJarniAsync(slug, (_, _) => { });
+
+        var chyba = await VratMeziVypsaneAsync(slug);
+
+        // Počítá se jen první rozjížďka — druhá je mimo pohár.
+        Assert.NotNull(chyba);
+        Assert.Contains("1 rozjížďka", chyba);
+        Assert.Equal(StavZavodu.Odjety, (await JarniAsync(slug)).Stav);
+        // A pohár ji počítá dál: kvůli tomu to pravidlo je.
+        Assert.Contains("jarni", await VPoradiAsync(slug));
+    }
+
+    [Fact]
+    public async Task Regata_kterou_pravidlo_drzi_je_v_poradi_a_ta_kterou_pusti_tam_neni_co_brat()
+    {
+        // Podmínka „počítá se do poháru" je opsaná z dotazu na pořadí.
+        // Tenhle test oba opisy drží u sebe: co pravidlo považuje za
+        // prázdné, z toho pořadí opravdu žádné body nebere.
+        const string slug = "kal-zpet-opis";
+        await NahrajOdjetouAsync(slug);
+
+        var zavodId = (await JarniAsync(slug)).Id;
+        var vPoharu = await SpravaAsync(s => s.VPoharuAsync(zavodId, default));
+        Assert.Equal(1, vPoharu);
+        // Dokud se rozjížďka počítá, dělí lodě: první má bod, druhá dva.
+        Assert.Equal(2, (await BodyZJarniAsync(slug)).Distinct().Count());
+
+        // Vyndat z poháru jedinou rozjížďku, která se počítala. Pohár čte
+        // snímek uznání (konzilium 4. 12. 2026), tak se mění snímek.
+        await UpravJarniAsync(slug, (zavod, snimek) =>
+            zavod.SnimekUznani = Uznani.Uloz(snimek! with
+            {
+                Rozjizdky = [.. snimek.Rozjizdky.Select(r => r.Cislo == 1 ? r with { DoSerie = false } : r)],
+            }));
+
+        Assert.Equal(0, await SpravaAsync(s => s.VPoharuAsync(zavodId, default)));
+
+        // Regata v pořadí zůstává jako sloupec — je pořád odjetá — ale
+        // žádný výsledek z ní pořadí nebere: všechny lodě mají stejné body
+        // za neúčast. Vrátit ji mezi vypsané proto pořadí lodí nerozhází.
+        Assert.Single((await BodyZJarniAsync(slug)).Distinct());
+    }
+
+    /// <summary>
+    /// Body, které má každá loď v průběžném pořadí z jediné regaty ročníku.
+    /// Prázdný seznam, když pořadí regatu nevede vůbec.
+    /// </summary>
+    private async Task<List<int?>> BodyZJarniAsync(string slug)
+    {
+        var poradi = await System.Net.Http.Json.HttpClientJsonExtensions
+            .GetFromJsonAsync<Api.Features.Bodovani.PoradiSerieDto>(
+                fixture.CreateClient(), $"/serie/{slug}/poradi", Json);
+        return [.. poradi!.Kategorie.SelectMany(k => k.Lode).SelectMany(l => l.Zastavky)];
+    }
+
+    [Theory]
+    [InlineData("bez-snimku")]
+    [InlineData("snimek-bez-rozjizdky")]
+    [InlineData("regata-skryta")]
+    [InlineData("bez-vysledku")]
+    public async Task Co_poradi_nepocita_to_pravidlo_nedrzi(string pripad)
+    {
+        // Každá podmínka z dotazu na pořadí zvlášť. Kdyby pravidlo některou
+        // nemělo, drželo by regatu kvůli rozjížďce, kterou pohár nevidí —
+        // a člověk by neměl jak ji vrátit.
+        var slug = $"kal-zpet-{pripad}";
+        await NahrajOdjetouAsync(slug);
+        var zavodId = (await JarniAsync(slug)).Id;
+
+        // Pohár čte snímek uznání (konzilium 4. 12. 2026): každá podmínka
+        // dotazu na pořadí zvlášť, jen nad snímkem místo živých rozjížděk.
+        await UpravJarniAsync(slug, (zavod, snimek) =>
+        {
+            switch (pripad)
+            {
+                case "bez-snimku": zavod.SnimekUznani = null; break;
+                case "snimek-bez-rozjizdky":
+                    zavod.SnimekUznani = Uznani.Uloz(snimek! with
+                    {
+                        Rozjizdky = [.. snimek.Rozjizdky.Where(r => r.Cislo != 1)],
+                    });
+                    break;
+                case "regata-skryta": zavod.Publikovano = false; break;
+                case "bez-vysledku":
+                    zavod.SnimekUznani = Uznani.Uloz(snimek! with
+                    {
+                        Rozjizdky = [.. snimek.Rozjizdky.Select(r => r.Cislo == 1 ? r with { Vysledky = [] } : r)],
+                    });
+                    break;
+            }
+        });
+
+        Assert.Equal(0, await SpravaAsync(s => s.VPoharuAsync(zavodId, default)));
+        // Pořadí z ní výsledek nebere: buď ji nevede, nebo mají všichni stejně.
+        Assert.True((await BodyZJarniAsync(slug)).Distinct().Count() <= 1);
+        Assert.Null(await VratMeziVypsaneAsync(slug));
+    }
+
+    [Fact]
+    public async Task Prazdnou_odjetou_regatu_jde_vratit_a_automat_ji_hned_nezavre()
+    {
+        const string slug = "kal-zpet-prazdna";
+        await NahrajOdjetouAsync(slug);
+
+        await UpravJarniAsync(slug, (zavod, _) =>
+        {
+            // Bez snímku se z ní nic nepočítá a vrátit jde. Do poháru ale
+            // patří a loď v cíli má — přesně takovou by robot zavřel.
+            zavod.SnimekUznani = null;
+            zavod.SnimekUznaniV = null;
+            // Jako by ji předtím zavřel robot: štítek po něm nesmí přežít.
+            zavod.UzavrenoAutomatemV = new DateTimeOffset(2026, 4, 28, 3, 0, 0, TimeSpan.Zero);
+        });
+
+        var pred = DateTimeOffset.UtcNow;
+        Assert.Null(await VratMeziVypsaneAsync(slug));
+
+        var vracena = await JarniAsync(slug);
+        Assert.Equal(StavZavodu.Vypsany, vracena.Stav);
+        Assert.Null(vracena.UzavrenoAutomatemV);
+        Assert.NotNull(vracena.VracenoMeziVypsaneV);
+        Assert.InRange(vracena.VracenoMeziVypsaneV.Value, pred.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1));
+
+        // Dubnová regata s dojetou rozjížďkou: přesně tu robot zavírá. Teď
+        // ji ale vrátil člověk a lhůta jde znovu od vrácení.
+        var zavrene = await VeSluzbeAsync(sp => UzavreniRegat.UzavriAsync(
+            sp.GetRequiredService<AppDbContext>(), DateTimeOffset.UtcNow, default));
+
+        Assert.DoesNotContain("jarni", zavrene);
+        Assert.Equal(StavZavodu.Vypsany, (await JarniAsync(slug)).Stav);
+    }
 }

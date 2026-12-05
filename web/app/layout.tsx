@@ -5,7 +5,6 @@ import { nactiSerie } from "@/lib/api";
 import { maSezeni, nactiJa } from "@/lib/ja";
 import { prava } from "@/lib/co-smim";
 import { OdkazJinam } from "@/app/odkaz-jinam";
-import { Domu } from "@/app/domu";
 import { Menu } from "@/app/menu";
 import { Logo, ZnakPozadi } from "@/app/logo";
 import { PruhUkazky } from "@/app/ukazka";
@@ -87,20 +86,24 @@ export default async function Layout({ children }: { children: React.ReactNode }
             </Link>
             {/* Podtitulek tu byl nadbytečný — totéž stojí hned pod fotkou. */}
             <nav>
-              {/* Značka vede domů taky, ale to není vidět — na telefonu je
-                  z ní jen logo. Vypsaný odkaz stojí jedno slovo. Na samotné
-                  domovské stránce mizí: odkaz sám na sebe je jen šum. */}
-              <Domu />
-              {/* Ročník a pořadí jsou nejčastější cesta dál (Filip, 15. 9. 2026).
-                  Na úzkém displeji se nevejdou a jdou do kebabu, kde jsou
-                  i Historie, Pravidla a Appka. */}
+              {/* <b>Domů se přestěhovalo do nabídky</b> (Filip, postřeh 2:
+                  *„horní menu se zkrátí na Ročník a Domů se nakonec
+                  schová"*). Cestu domů nese značka vlevo, na kterou se
+                  kliká odjakživa; vypsaný odkaz vedle ní byl druhá cesta
+                  k témuž.
+
+                  <b>Zbyl Ročník</b>, jak postřeh 2 chtěl. Průběžné pořadí
+                  z hlavičky odešlo, protože je <b>tabem okna ročníku</b>
+                  (`pruh-serie.tsx`, `klic: "poradi"`) — a dva odkazy na
+                  totéž o patro od sebe se čtou jako dvě různá místa.
+
+                  Nejčastější cesta se tím neprodlužuje: tab je vidět hned
+                  po otevření ročníku, a kdo chce pořadí rovnou, má ho
+                  v nabídce pod *Fandím*. */}
               {rocnik && (
                 <>
                   <OdkazJinam className="jen-siroke" href={`/serie/${rocnik.slug}`}>
                     Ročník {rocnik.rok}
-                  </OdkazJinam>
-                  <OdkazJinam className="jen-siroke" href={`/serie/${rocnik.slug}/poradi`}>
-                    Průběžné pořadí
                   </OdkazJinam>
                 </>
               )}

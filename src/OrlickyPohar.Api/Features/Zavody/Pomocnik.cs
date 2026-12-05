@@ -108,7 +108,8 @@ public static class Pomocnici
     /// věty *„mnohdy např. u cíle a startu nestojí pouze rozhodčí"*, tedy
     /// z toho, že tam <b>stojí</b>; a přitom rozhodčí, který není zároveň
     /// pořadatel, nemohl u cíle klepnout jedinou loď. Hlavní rozhodčí
-    /// přitom smí zápis vrátit k revizi, rozjížďku zrušit i publikovat —
+    /// přitom smí zápis vrátit k revizi, rozjížďku zrušit (od 3. 12. 2026
+    /// i rozepsanou, Workflow.ZrusitSmiIRozhodci) i publikovat —
     /// nepustit ho k zápisu dojezdů bylo jediné místo, kde se mu nevěřilo.
     /// <c>Rozhodci</c> totiž <b>nepokrývá</b> <c>Organizator</c>
     /// (<c>Prava.Pokryva</c>: *„rozhodčí není stupeň"*), takže se k té
@@ -131,6 +132,60 @@ public static class Pomocnici
     /// </para>
     /// </summary>
     public static bool SmiUVody(bool poradatel, bool pomocnik, bool rozhodci = false) =>
+        poradatel || pomocnik || rozhodci;
+
+    /// <summary>
+    /// <b>Smí tenhle člověk zapsat dojezdy?</b> Jako <see cref="SmiUVody"/>,
+    /// jenže pořadatel projde jen tehdy, když mu to regata dovolí.
+    ///
+    /// <para>
+    /// <b>Přepínač místo rozhodnutí za druhé</b> (Filip, 21. 11. 2026).
+    /// Milošova věta *„úpravu výsledků smí provést pouze rozhodčí"* stála
+    /// proti Filipovu rozhodnutí ze 16. 10. *„pořadatel, dokud je zápis
+    /// otevřený"*, a platilo to druhé, protože spor nikdo nezavřel.
+    /// Zavírá ho <see cref="Zavod.PoradatelZapisujeVysledky"/>: výchozí je
+    /// Milošova věta, kdo to potřebuje jinak, zapne si to u své regaty.
+    /// </para>
+    /// <para>
+    /// <b>Správce přepínač neomezuje.</b> Je to vlastník ročníku a
+    /// <c>Prava.Pokryva</c> jím pokrývá pořadatele všude jinde; kdyby ho
+    /// tenhle jediný přepínač zamykal, nemohl by opravit ani vlastní
+    /// zkušební data. <b>Pomocník taky ne</b> — toho zaškrtl rozhodčí
+    /// jmenovitě na tuhle regatu (K8), což je silnější souhlas než
+    /// pořadatelství ročníku.
+    /// </para>
+    /// </summary>
+    public static bool SmiZapsatVysledky(
+        bool poradatel, bool pomocnik, bool rozhodci, bool spravce, bool regataPustiPoradatele) =>
+        spravce || rozhodci || pomocnik || (poradatel && regataPustiPoradatele);
+
+    /// <summary>
+    /// <b>Smí tenhle člověk stavět trať</b> — pípnout značku a přečíst, co
+    /// už stojí?
+    ///
+    /// <para>
+    /// Filip, 17. 11. 2026: *„stavba trati by měla jít i mimo stránku
+    /// rozhodčího, stavitel trati může být i pomocník."* Neudělala se z toho
+    /// nová role: <see cref="Role"/> zůstává pětičlenný a příznak jen
+    /// přenáší na jednu zastávku to, co někdo v ročníku už má — totéž, co
+    /// dělá <see cref="SmiUVody"/> u startu a cíle.
+    /// </para>
+    /// <para>
+    /// <b>Vlastní funkce, i když je výraz zatím stejný</b> jako u vody.
+    /// Jsou to dvě různé otázky: u vody se zapisuje, co se stalo, tady se
+    /// rozhoduje, jak bude trať vypadat. Kdyby to byla jedna funkce, první
+    /// rozhodnutí, které je rozejde, by tiše změnilo i tu druhou.
+    /// </para>
+    /// <para>
+    /// <b>Za tímhle sítem není nic dalšího</b> (podmínka konzilia,
+    /// 17. 11. 2026): pouští jen <c>POST …/trat/prvky/postav</c> a čtení
+    /// trati. Mazání prvků, zahození trati, přestavba, přijetí i vrácení
+    /// zůstávají organizátorovi a rozhodčímu. Hlášení hotovo taky —
+    /// pomocník, který trať postavil, ji zatím nahlásit nemůže, a jestli
+    /// má, je rozhodnutí, které nikdo neudělal.
+    /// </para>
+    /// </summary>
+    public static bool SmiStavet(bool poradatel, bool pomocnik, bool rozhodci) =>
         poradatel || pomocnik || rozhodci;
 
     /// <summary>

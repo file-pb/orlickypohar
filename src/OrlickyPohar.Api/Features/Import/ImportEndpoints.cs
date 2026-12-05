@@ -101,6 +101,24 @@ public static class ImportEndpoints
             // obrázek nahraný k nám, cizí se zahodí.
             var vysledek = await ImportHandler.ZpracujAsync(db, vstup, ct, uloziste.VerejnaAdresa);
 
+            // <b>Uznaná regata, které soubor změnil čísla</b> (ZAVER, bod 8).
+            // Pozná se až průchodem — rozdíl se neodhaduje, počítá se — takže
+            // kolize přibude po zpracování: bezpečný režim celou dávku vrátí,
+            // náhled ji ukáže, oprava ji uloží i s řádkem v historii uznání.
+            var uznaneKolize = (vysledek.PrepsaneUznane ?? [])
+                .Select(slug => new Kolize(slug, null,
+                    "přepsalo by uznanou regatu — nejdřív vezmi uznání zpět, nebo pusť opravu"))
+                .ToList();
+            kolize = [.. kolize, .. uznaneKolize];
+
+            if (rezimImportu == RezimImportu.Bezpecny && uznaneKolize.Count > 0)
+            {
+                await tx.RollbackAsync(ct);
+                return Results.Json(
+                    new { error = Prepis.PotrebaOprava, otisk = otiskPred, kolize },
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
             // Náhled projde týmž kódem a pak se vrátí zpátky. Rozdíl se tím
             // nepočítá podruhé a nemá jak se s importem rozejít.
             if (rezimImportu == RezimImportu.Nahled)

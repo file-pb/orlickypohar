@@ -32,11 +32,52 @@ public class PrihlaskyTests
     }
 
     [Fact]
-    public void Do_rozpravy_vede_listinu_poradatel()
+    public void Do_rozpravy_smi_do_listiny_poradatel_i_rozhodci()
     {
-        // Beze změny proti dřívějšku: rozhodčí jen vylučuje.
+        // Filip, 2. 12. 2026: *„svolávat smí rozhodčí i pořadatel … ale
+        // rozhodčí má vyšší moc."* Prezence v klubovně je před rozpravou,
+        // a rozhodčí do listiny dřív nesměl vůbec.
         Assert.Null(Prihlasky.ProcNejdeDoListiny(poRozprave: false, Prihlasky.Kdo.Poradatel));
-        Assert.NotNull(Prihlasky.ProcNejdeDoListiny(poRozprave: false, Prihlasky.Kdo.Rozhodci));
+        Assert.Null(Prihlasky.ProcNejdeDoListiny(poRozprave: false, Prihlasky.Kdo.Rozhodci));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Poradatel_neprepise_co_rozhodl_rozhodci(bool poRozprave)
+    {
+        // Jde se oběma směry: kdyby test zkoušel jen pořadatele, prošel by
+        // i pravidlu, které zamkne loď všem, rozhodčímu taky.
+        Assert.Equal(Prihlasky.RozhodlRozhodci, Prihlasky.ProcNejdePrepnout(
+            StavUcasti.Potvrzena, StavUcasti.Zrusena, maVysledky: false,
+            Prihlasky.Kdo.Poradatel, poRozprave: false, rozhodlRozhodci: true));
+        Assert.Null(Prihlasky.ProcNejdePrepnout(
+            StavUcasti.Potvrzena, StavUcasti.Zrusena, maVysledky: false,
+            Prihlasky.Kdo.Rozhodci, poRozprave, rozhodlRozhodci: true));
+    }
+
+    [Fact]
+    public void Co_rozhodl_poradatel_rozhodci_prepsat_smi()
+    {
+        Assert.Null(Prihlasky.ProcNejdePrepnout(
+            StavUcasti.Potvrzena, StavUcasti.Zrusena, maVysledky: false,
+            Prihlasky.Kdo.Poradatel, poRozprave: false, rozhodlRozhodci: false));
+        Assert.Null(Prihlasky.ProcNejdePrepnout(
+            StavUcasti.Potvrzena, StavUcasti.Zrusena, maVysledky: false,
+            Prihlasky.Kdo.Rozhodci, poRozprave: false, rozhodlRozhodci: false));
+    }
+
+    [Fact]
+    public void Lod_rozhodnutou_rozhodcim_poradateli_nabidka_nenabizi()
+    {
+        // Obrazovka se ptá `MozneZ`, zápis `ProcNejdePrepnout` — musí si
+        // odpovídat, jinak dostane pořadatel tlačítka, která odmítne server.
+        Assert.Empty(Prihlasky.MozneZ(
+            StavUcasti.Potvrzena, maVysledky: false, Prihlasky.Kdo.Poradatel,
+            poRozprave: false, rozhodlRozhodci: true));
+        Assert.NotEmpty(Prihlasky.MozneZ(
+            StavUcasti.Potvrzena, maVysledky: false, Prihlasky.Kdo.Rozhodci,
+            poRozprave: false, rozhodlRozhodci: true));
     }
 
     [Fact]

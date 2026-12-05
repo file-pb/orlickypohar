@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blok Uznání — maketa</title>
+<!--
+  Maketa bloku „Uznání" ve správě výsledků regaty (web, 390 pt).
+  Podle závěru konzilia docs/konzilium/uznani-vysledku/ZAVER.md.
+  Statické HTML, data vymyšlená (Jarní vítr, časy). Barvy jsou tokeny
+  z web/app/globals.css, opsané sem, ať se maketa otevře sama.
+-->
+<style>
+:root {
+  --pozadi: #fbfaf8; --papir: #ffffff; --text: #1a1d21; --tlumeny: #5d666f;
+  --linka: #e2e0dc; --voda: #1f6f8b; --zvyrazneni: #f3f0ea;
+  --stav-vypsany: #1c7d4d; --stav-zruseny: #a8433a; --vystraha: #8a5000;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pozadi: #14171a; --papir: #1b1f23; --text: #edeae5; --tlumeny: #9aa3ac;
+    --linka: #2c3238; --voda: #6bb3cc; --zvyrazneni: #22272c;
+    --stav-vypsany: #58c98c; --stav-zruseny: #e2726a; --vystraha: #c9922f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--pozadi); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.uvod { max-width: 760px; margin: 0 auto; padding: 24px 16px 8px; }
+.uvod h1 { font-size: 1.4rem; margin: 0 0 .4rem; }
+.uvod p { margin: .3rem 0; color: var(--tlumeny); }
+.stavy { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; padding: 16px 16px 48px; }
+.stav { width: 390px; max-width: 100%; }
+.stav > h2 { font-size: .95rem; margin: 0 0 .25rem; }
+.stav > .popis { font-size: .85rem; color: var(--tlumeny); margin: 0 0 .6rem; min-height: 3.6em; }
+.telefon { background: var(--pozadi); border: 1px solid var(--linka); border-radius: 22px;
+  padding: 14px 16px 18px; min-height: 700px; }
+.drobecky { font-size: .8rem; color: var(--tlumeny); }
+.telefon h1 { font-size: 1.3rem; margin: .2rem 0 .7rem; }
+
+/* Stavový pruh — stejný tvar veřejně i ve správě. */
+.pruh { border-radius: 10px; padding: .55rem .75rem; margin-bottom: .8rem; font-size: .9rem; }
+.pruh b { display: block; }
+.pruh .radek { color: var(--tlumeny); font-size: .82rem; margin-top: .15rem; }
+.pruh.predbezne { border: 2px dashed var(--tlumeny); }
+.pruh.uznane { border: 2px solid var(--voda); background: color-mix(in srgb, var(--voda) 8%, var(--papir)); }
+.pruh.uznane b { color: var(--voda); }
+
+/* Blok Uznání. */
+.blok { background: var(--papir); border: 1px solid var(--linka); border-radius: 12px; padding: .8rem; }
+.blok h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.podminky { list-style: none; margin: 0 0 .7rem; padding: 0; }
+.podminky li { display: grid; grid-template-columns: 1.4rem 1fr; gap: .2rem; padding: .35rem 0;
+  border-top: 1px solid var(--linka); font-size: .9rem; }
+.podminky li:first-child { border-top: 0; }
+.ok { color: var(--stav-vypsany); font-weight: 700; }
+.ne { color: var(--stav-zruseny); font-weight: 700; }
+.ceka { color: var(--vystraha); font-weight: 700; }
+.podminky small { display: block; color: var(--tlumeny); font-size: .8rem; }
+.podminky a { color: var(--voda); }
+.veta { font-size: .9rem; color: var(--tlumeny); margin: .2rem 0 0; }
+.tlacitko { display: block; width: 100%; min-height: 48px; border-radius: 10px; border: 0;
+  background: var(--voda); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; padding: .6rem; }
+.tlacitko.obrys { background: none; border: 1.5px solid var(--stav-zruseny); color: var(--stav-zruseny); font-weight: 600; }
+.tlacitko.tiche { background: none; color: var(--voda); border: 1.5px solid var(--linka); font-weight: 600; }
+.mezera { height: .5rem; }
+
+/* Druhé klepnutí: souhrn k přečtení nahlas. */
+.souhrn { border: 2px solid var(--voda); border-radius: 12px; padding: .8rem; background: var(--papir); }
+.souhrn h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.souhrn dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; margin: 0 0 .7rem; font-size: .9rem; }
+.souhrn dt { color: var(--tlumeny); }
+.souhrn dd { margin: 0; }
+.volba { display: flex; gap: .55rem; align-items: flex-start; border: 1.5px solid var(--linka);
+  border-radius: 10px; padding: .55rem .6rem; margin-bottom: .4rem; font-size: .88rem; }
+.volba.vybrana { border-color: var(--voda); background: color-mix(in srgb, var(--voda) 6%, var(--papir)); }
+.volba .kolecko { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--tlumeny); margin-top: 2px; }
+.volba.vybrana .kolecko { border-color: var(--voda); box-shadow: inset 0 0 0 4px var(--papir); background: var(--voda); }
+.prohlaseni { font-size: .82rem; color: var(--tlumeny); margin: .5rem 0 .7rem; }
+
+/* Rozbalovač zpětvzetí — obrysový, nikdy plný. */
+details.zpet { margin-top: .7rem; }
+details.zpet summary { cursor: pointer; color: var(--stav-zruseny); font-weight: 600; font-size: .9rem;
+  min-height: 44px; display: flex; align-items: center; }
+
+/* Karty rozjížděk pod blokem. */
+.karty { margin-top: .9rem; display: grid; gap: .5rem; }
+.karta { background: var(--papir); border: 1px solid var(--linka); border-radius: 10px; padding: .6rem .75rem; font-size: .9rem; }
+.karta .hlava { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.stitek { font-size: .75rem; border: 1px solid var(--linka); border-radius: 999px; padding: .05rem .5rem; color: var(--tlumeny); white-space: nowrap; }
+.stitek.otevreny { color: var(--vystraha); border-color: color-mix(in srgb, var(--vystraha) 45%, var(--linka)); }
+.stitek.uznany { color: var(--voda); border-color: color-mix(in srgb, var(--voda) 45%, var(--linka)); }
+.karta .pozn { color: var(--tlumeny); font-size: .82rem; margin-top: .25rem; }
+.karta .pozn a { color: var(--voda); }
+.karta .ukon { margin-top: .45rem; font-size: .88rem; color: var(--voda); font-weight: 600; }
+.karta.sbalena { padding: .45rem .75rem; }
+</style>
+</head>
+<body>
+
+<div class="uvod">
+  <h1>Blok Uznání — maketa</h1>
+  <p>Správa výsledků regaty na webu, šířka telefonu 390 pt. Blok stojí nahoře,
+  pod nadpisem a nad kartami rozjížděk. Je to jediné místo, odkud rozhodčí
+  uzná celou regatu.</p>
+  <p>Pět obrazovek: nejde uznat → jde uznat → druhé klepnutí → uznáno → v opravě.
+  Data jsou vymyšlená.</p>
+</div>
+
+<div class="stavy">
+
+  <!-- 1. Nejde uznat -->
+  <section class="stav">
+    <h2>1 · Ještě nejde uznat</h2>
+    <p class="popis">Místo šedého tlačítka seznam všech podmínek najednou.
+    Co chybí, vede rovnou na kartu rozjížďky.</p>
+    <div class="telefon">
+      <div class="drobecky">Správa › 2027 › Výsledky</div>
+      <h1>Jarní vítr</h1>
+      <div class="pruh predbezne"><b>Předběžné výsledky</b>
+        <span class="radek">Po protestech se ještě mohou změnit.</span></div>
+
+      <div class="blok">
+        <h2>Uznání výsledků</h2>
+        <ul class="podminky">
+          <li><span class="ne">✗</span><span>Regata ještě neskončila
+            <small>Ukončí ji „Jedeme do přístavu" s volbou „regata končí".</small></span></li>
+          <li><span class="ne">✗</span><span><a href="#">3. rozjížďka</a> se ještě jede
+            <small>Start 15:20, dojelo 6 z 11.</small></span></li>
+          <li><span class="ok">✓</span><span>1. a 2. rozjížďka dojeté, zápis zamčený</span></li>
+          <li><span class="ceka">◷</span><span>Protestní lhůta se počítá od dojezdu poslední lodi
+            <small>Začne běžet, až 3. rozjížďka dojede.</small></span></li>
+        </ul>
+        <p class="veta">Uznat půjde, až regata skončí a všechno bude dojeté.</p>
+      </div>
+
+      <div class="karty">
+        <div class="karta"><div class="hlava"><b>1. rozjížďka</b><span class="stitek">zamčeno · předběžně venku</span></div></div>
+        <div class="karta"><div class="hlava"><b>2. rozjížďka</b><span class="stitek">zamčeno · předběžně venku</span></div></div>
+        <div class="karta"><div class="hlava"><b>3. rozjížďka</b><span class="stitek otevreny">jede se</span></div>
+          <div class="pozn">Dojelo 6 z 11.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Jde uznat -->
+  <section class="stav">
+    <h2>2 · Jde uznat, lhůta ještě běží</h2>
+    <p class="popis">Klubovna, protesty projednané. Jediné plné tlačítko
+    na stránce. Že lhůta běží, nevadí: zkrácení je ve stejném kroku.</p>
+    <div class="telefon">
+      <div class="drobecky">Správa › 2027 › Výsledky</div>
+      <h1>Jarní vítr</h1>
+      <div class="pruh predbezne"><b>Předběžné výsledky</b>
+        <span class="radek">Po protestech se ještě mohou změnit.</span></div>
+
+      <div class="blok">
+        <h2>Uznání výsledků</h2>
+        <ul class="podminky">
+          <li><span class="ok">✓</span><span>Regata skončila <small>Jedeme do přístavu v 16:12 (rozhodčí)</small></span></li>
+          <li><span class="ok">✓</span><span>Tři rozjížďky dojeté a zamčené</span></li>
+          <li><span class="ceka">◷</span><span>Protestní lhůta běží do 18:04
+            <small>zbývá 1 h 22 min · zkrátit jde v dalším kroku</small></span></li>
+        </ul>
+        <button class="tlacitko">Uznat výsledky regaty</button>
+      </div>
+
+      <div class="karty">
+        <div class="karta"><div class="hlava"><b>1. rozjížďka</b><span class="stitek">zamčeno · předběžně venku</span></div></div>
+        <div class="karta"><div class="hlava"><b>2. rozjížďka</b><span class="stitek">zamčeno · předběžně venku</span></div>
+          <div class="ukon">Zapsat rozhodnutí protestu</div></div>
+        <div class="karta"><div class="hlava"><b>3. rozjížďka</b><span class="stitek">zamčeno · předběžně venku</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2b. Druhé klepnutí -->
+  <section class="stav">
+    <h2>2b · Druhé klepnutí: souhrn</h2>
+    <p class="popis">Po klepnutí na „Uznat". Souhrn jde přečíst nahlas
+    po řádcích. Důvod zkrácení je předvyplněný, nic se nepíše.</p>
+    <div class="telefon">
+      <div class="drobecky">Správa › 2027 › Výsledky</div>
+      <h1>Jarní vítr</h1>
+
+      <div class="souhrn">
+        <h3>Uznat výsledky regaty Jarní vítr?</h3>
+        <dl>
+          <dt>Rozjížďky</dt><dd>3 počítané, 1 zrušená (nefoukalo)</dd>
+          <dt>Lodí</dt><dd>11 ve třech třídách</dd>
+          <dt>Lhůta</dt><dd>běží do 18:04 — <b>zkrátí se na teď</b></dd>
+          <dt>Změněno po vyvěšení</dt><dd>2. rozjížďka, 16:31: Kotva DSQ po protestu</dd>
+        </dl>
+
+        <div class="volba vybrana"><span class="kolecko"></span>
+          <span>Protesty projednané. V 16:40 po výzvě v klubovně se nikdo další nepřihlásil.</span></div>
+        <div class="volba"><span class="kolecko"></span><span>Jiný důvod…</span></div>
+
+        <p class="prohlaseni">Výsledky půjdou do pořadí poháru a závodníkům přijde
+        upozornění. Uznal: ty, teď.</p>
+        <button class="tlacitko">Uznat a zkrátit lhůtu</button>
+        <div class="mezera"></div>
+        <button class="tlacitko tiche">Zpět</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Uznáno -->
+  <section class="stav">
+    <h2>3 · Uznáno</h2>
+    <p class="popis">Hotová věc nevybízí k úkonu: žádné plné tlačítko.
+    Karty se sbalí. Zpětvzetí je schované v obrysovém rozbalovači.</p>
+    <div class="telefon">
+      <div class="drobecky">Správa › 2027 › Výsledky</div>
+      <h1>Jarní vítr</h1>
+      <div class="pruh uznane"><b>Uznané výsledky</b>
+        <span class="radek">Uznal Miloš, so 14. 6. v 16:41 · lhůta zkrácena po výzvě v klubovně</span></div>
+
+      <div class="blok">
+        <h2>Uznání výsledků</h2>
+        <p class="veta">Regata je v pořadí poháru. Uznaná regata se nemění —
+        kdo chce cokoliv opravit, vezme nejdřív uznání zpět.</p>
+        <details class="zpet">
+          <summary>Vzít uznání zpět…</summary>
+          <p class="veta">Výsledky regaty Jarní vítr budou zase předběžné.
+          V poháru do nového uznání platí tyhle uznané. Důvod se uloží.</p>
+          <div class="volba"><span>Důvod (povinný)…</span></div>
+          <button class="tlacitko obrys">Vzít zpět uznání regaty Jarní vítr</button>
+        </details>
+      </div>
+
+      <div class="karty">
+        <div class="karta sbalena"><div class="hlava"><b>1. rozjížďka</b><span class="stitek uznany">uznáno</span></div></div>
+        <div class="karta sbalena"><div class="hlava"><b>2. rozjížďka</b><span class="stitek uznany">uznáno</span></div></div>
+        <div class="karta sbalena"><div class="hlava"><b>3. rozjížďka</b><span class="stitek uznany">uznáno</span></div>
+          <div class="pozn">Regata je uznaná. Opravit jde až po <a href="#">vzetí uznání zpět ↑</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. V opravě -->
+  <section class="stav">
+    <h2>4 · V opravě</h2>
+    <p class="popis">Pozdní protest den poté. Uznání vzaté zpět, pohár
+    zatím drží původní body. Nová lhůta se nespouští, uznat jde hned po opravě.</p>
+    <div class="telefon">
+      <div class="drobecky">Správa › 2027 › Výsledky</div>
+      <h1>Jarní vítr</h1>
+      <div class="pruh predbezne"><b>Předběžné výsledky</b>
+        <span class="radek">Uznání vzato zpět ne 15. 6. · opravuje se 2. rozjížďka ·
+        v poháru zatím platí uznané ze so 14. 6.</span></div>
+
+      <div class="blok">
+        <h2>Uznání výsledků</h2>
+        <ul class="podminky">
+          <li><span class="ok">✓</span><span>Regata skončila</span></li>
+          <li><span class="ok">✓</span><span><a href="#">2. rozjížďka</a> opravená v 10:14
+            <small>Zápis je otevřený, zamkne se uznáním.</small></span></li>
+          <li><span class="ok">✓</span><span>Protestní lhůta uplynula <small>zkrácena so 14. 6. v 16:40</small></span></li>
+        </ul>
+        <button class="tlacitko">Uznat výsledky regaty</button>
+      </div>
+
+      <div class="karty">
+        <div class="karta"><div class="hlava"><b>1. rozjížďka</b><span class="stitek">zamčeno</span></div></div>
+        <div class="karta"><div class="hlava"><b>2. rozjížďka</b><span class="stitek otevreny">opravuje se</span></div>
+          <div class="pozn">Vzato zpět kvůli: protest Rybák proti Kotvě, rozhodnuto ne 15. 6.</div>
+          <div class="ukon">Zapsat rozhodnutí protestu</div></div>
+        <div class="karta"><div class="hlava"><b>3. rozjížďka</b><span class="stitek">zamčeno</span></div></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

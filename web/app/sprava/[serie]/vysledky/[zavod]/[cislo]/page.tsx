@@ -1,3 +1,5 @@
+import { jeProtest } from "@/lib/protest";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
@@ -10,7 +12,7 @@ import {
   type KodVysledku,
   type ZapisLod,
 } from "@/lib/vysledky";
-import { odeberPapirAkce, papirAkce, zapisAkce } from "./akce";
+import { odeberPapirAkce, papirAkce, presunAkce, zapisAkce, zPapiruAkce } from "./akce";
 import { KonceptVZapisu } from "./koncept-v-zapisu";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -20,12 +22,18 @@ export const metadata = { title: "Zápis rozjížďky — správa" };
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string; cislo: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string; navrh?: string }>;
+  searchParams: Promise<{
+    chyba?: string;
+    stav?: string;
+    navrh?: string;
+    /** `id-id` dvojice, kterou právě prohodila šipka. */
+    prohozeno?: string;
+  }>;
 };
 
 /**
- * Zápis výsledků jedné rozjížďky: všechny lodě ročníku, pořadí v cíli
- * a kód.
+ * Zápis výsledků jedné rozjížďky: lodě z listiny regaty, pořadí v cíli
+ * a kód. Zbytek ročníku čeká sbalený pod listinou.
  *
  * <b>Celé serverové a bez javascriptu</b>, stejně jako zbytek administrace.
  * Zapisuje se na břehu z telefonu a jeden formulář s tabulkou nepotřebuje
@@ -96,14 +104,142 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <>
         {hlava}
         <p className="prazdno">
-          K výsledkům téhle regaty nemáš přístup. Zapisuje je její pořadatel,
-          ověřuje a schvaluje rozhodčí ročníku.
+          K výsledkům téhle regaty nemáš přístup. Zapisuje je rozhodčí
+          a pomocníci u cíle, uznává rozhodčí ročníku.
         </p>
       </>
     );
 
   const navrh = rozkoduj(zpravy.navrh);
-  const kategorie = poKategoriich(zapis.lode);
+  /** Pořadí, které má řádek teď — z rozepsaného zápisu, jinak z uloženého. */
+  const ted = (l: ZapisLod) => (navrh ? navrh.get(l.prihlaskaId) : l)?.poradiVCili ?? null;
+
+  // <b>Řada je napříč kategoriemi</b>, i když tabulka je po nich: pořadí
+  // v cíli je pořadí dojezdu a s kategorií nemá nic společného. Slouží
+  // jen k tomu, aby šipka na kraji řady neukazovala nikam.
+  const vRade = zapis.lode
+    .map((l) => ({ id: l.prihlaskaId, poradi: ted(l) }))
+    .filter((r): r is { id: number; poradi: number } => r.poradi !== null)
+    .sort((a, b) => a.poradi - b.poradi);
+  const kraje = new Map(
+    vRade.map((r, i) => [r.id, { prvni: i === 0, posledni: i === vRade.length - 1 }]),
+  );
+
+  // <b>Co se prohodilo, se musí dát přečíst.</b> Soused v řadě bývá
+  // v jiné kategorii, tedy o kus výš nebo níž v tabulce — bez téhle věty
+  // by klepnutí na šipku změnilo číslo někde mimo obrazovku.
+  const prohozeno = (() => {
+    if (!zpravy.prohozeno) return null;
+    const [a, b] = zpravy.prohozeno.split("-").map(Number);
+    const lod = (id: number) => zapis.lode.find((l) => l.prihlaskaId === id);
+    const [prvni, druha] = [lod(a), lod(b)];
+    if (!prvni || !druha) return null;
+    return `Prohozeno: ${prvni.lod} je ${navrh?.get(a)?.poradiVCili}., ${druha.lod} ${navrh?.get(b)?.poradiVCili}. Uloží se to až tlačítkem.`;
+  })();
+
+  // <b>Listina nahoře, zbytek ročníku pod rozbalovačem</b> (bod 5).
+  // Nemá-li listinu nikdo — regata bez přihlášek, starý ročník
+  // z importu —, zůstává v tabulce celý ročník jako dřív, stejně jako
+  // na cílové obrazovce.
+  const nekdoNaRegate = zapis.lode.some((l) => l.naRegate);
+  const listina = zapis.lode.filter((l) => !nekdoNaRegate || l.naRegate);
+  const mimo = zapis.lode.filter((l) => nekdoNaRegate && !l.naRegate);
+  const maHodnotu = (l: ZapisLod) => {
+    const h = navrh ? navrh.get(l.prihlaskaId) : l;
+    return h?.poradiVCili != null || h?.kod != null;
+  };
+
+  const tabulka = (lode: ZapisLod[]) => (
+    <div className="tabulka-obal zapis">
+      <table>
+        <thead>
+          <tr>
+            <th className="lod">Loď</th>
+            <th>Pořadí v cíli</th>
+            <th>Kód</th>
+            <th>Čas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {poKategoriich(lode).map(([nazev, vKategorii]) => [
+            <tr key={`k-${nazev}`} className="kategorie">
+              <td colSpan={4}>{nazev}</td>
+            </tr>,
+            ...vKategorii.map((l) => {
+              const hodnota = navrh ? navrh.get(l.prihlaskaId) : l;
+              return (
+          <tr key={l.prihlaskaId}>
+            <td className="lod">
+              {l.lod}
+              {l.cisloPlachty && <div className="majitel">{l.cisloPlachty}</div>}
+            </td>
+            <td>
+              <div className="poradi-s-presunem">
+                <input
+                  type="number"
+                  name={`poradi-${l.prihlaskaId}`}
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label={`Pořadí v cíli — ${l.lod}`}
+                  defaultValue={hodnota?.poradiVCili ?? ""}
+                  disabled={!zapis.smiZapisovat}
+                />
+                {/* <b>Přesun řádkem</b> (Filip, postřeh 13):
+                    posunout loď o místo výš znamenalo přepsat
+                    čísla všem mezi — u čtyřiceti lodí ručně.
+                    `formAction` pošle celou tabulku akci, která
+                    nic neukládá, jen prohodí dvě čísla a vrátí
+                    formulář rozepsaný. Lodě bez pořadí šipky
+                    nemají: nejsou v řadě, kterou by posouvaly. */}
+                {zapis.smiZapisovat && kraje.has(l.prihlaskaId) && (
+                  <span className="presun">
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "nahoru", l.prihlaskaId)}
+                      disabled={kraje.get(l.prihlaskaId)!.prvni}
+                      title="O místo nahoru"
+                      aria-label={`O místo nahoru — ${l.lod}`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "dolu", l.prihlaskaId)}
+                      disabled={kraje.get(l.prihlaskaId)!.posledni}
+                      title="O místo níž"
+                      aria-label={`O místo níž — ${l.lod}`}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                )}
+              </div>
+            </td>
+            <td>
+              <select
+                name={`kod-${l.prihlaskaId}`}
+                aria-label={`Kód — ${l.lod}`}
+                defaultValue={hodnota?.kod ?? ""}
+                disabled={!zapis.smiZapisovat}
+              >
+                <option value="">—</option>
+                {(Object.keys(KODY) as KodVysledku[]).map((k) => (
+                  <option key={k} value={k} title={KODY[k]}>
+                    {k.toUpperCase()} · {KODY[k]}
+                  </option>
+                ))}
+              </select>
+            </td>
+            <td className="kod">{cas(l.casSekundy)}</td>
+          </tr>
+              );
+            }),
+          ])}
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <>
@@ -118,12 +254,22 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <p className="podtitulek">
         {zapis.zavodNazev}
         <span className={`stitek vysledek-${zapis.stavVysledku.toLowerCase()}`}>
-          {nazevStavu(zapis.stavVysledku)}
+          {zapis.stavVysledku === "KRevizi" && jeProtest(zapis.duvodRevize)
+            ? "opravuje se"
+            : nazevStavu(zapis.stavVysledku)}
         </span>
       </p>
 
       {/* Důvod vrácení stojí nahoře: kdo zápis opravuje, čte ho první. */}
-      {zapis.duvodRevize && (
+      {/* Rozhodnutí protestu není chyba zápisu (ZAVER, bod 3): bez slova
+          „revize", bez červené. Zamkne ho uznání regaty. */}
+      {zapis.duvodRevize && jeProtest(zapis.duvodRevize) ? (
+        zapis.stavVysledku === "KRevizi" && (
+          <p className="hlaska" role="status">
+            <b>Rozhodnutí protestu.</b> Oprav loď a kód a ulož. Zápis zamkne uznání regaty.
+          </p>
+        )
+      ) : zapis.duvodRevize && (
         <p className="hlaska chyba" role="status">
           <b>Vráceno k revizi:</b> {zapis.duvodRevize}
         </p>
@@ -134,9 +280,14 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           {zpravy.chyba}
         </p>
       )}
-      {zpravy.stav && !zpravy.chyba && (
+      {zpravy.stav && zpravy.stav !== "protest" && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
           {hotovo(zpravy.stav, zapis.stavVysledku === "KRevizi")}
+        </p>
+      )}
+      {prohozeno && (
+        <p className="hlaska" role="status">
+          {prohozeno}
         </p>
       )}
 
@@ -152,7 +303,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           poradi: l.poradiVCili ?? null,
           kod: l.kod ?? null,
         }))}
-        ulozeno={Boolean(zpravy.stav && !zpravy.chyba)}
+        ulozeno={Boolean(zpravy.stav && zpravy.stav !== "protest" && !zpravy.chyba)}
       />
 
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
@@ -184,64 +335,27 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
               někdo jiný, API uložení odmítne a rozepsaný zápis zůstane. */}
           <input type="hidden" name="revize" value={zapis.revize} />
 
-          <div className="tabulka-obal zapis">
-            <table>
-              <thead>
-                <tr>
-                  <th className="lod">Loď</th>
-                  <th>Pořadí v cíli</th>
-                  <th>Kód</th>
-                  <th>Čas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {kategorie.map(([nazev, lode]) => [
-                  <tr key={`k-${nazev}`} className="kategorie">
-                    <td colSpan={4}>{nazev}</td>
-                  </tr>,
-                  ...lode.map((l) => {
-                    const hodnota = navrh ? navrh.get(l.prihlaskaId) : l;
-                    return (
-                      <tr key={l.prihlaskaId}>
-                        <td className="lod">
-                          {l.lod}
-                          {l.cisloPlachty && <div className="majitel">{l.cisloPlachty}</div>}
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            name={`poradi-${l.prihlaskaId}`}
-                            min={1}
-                            step={1}
-                            inputMode="numeric"
-                            aria-label={`Pořadí v cíli — ${l.lod}`}
-                            defaultValue={hodnota?.poradiVCili ?? ""}
-                            disabled={!zapis.smiZapisovat}
-                          />
-                        </td>
-                        <td>
-                          <select
-                            name={`kod-${l.prihlaskaId}`}
-                            aria-label={`Kód — ${l.lod}`}
-                            defaultValue={hodnota?.kod ?? ""}
-                            disabled={!zapis.smiZapisovat}
-                          >
-                            <option value="">—</option>
-                            {(Object.keys(KODY) as KodVysledku[]).map((k) => (
-                              <option key={k} value={k} title={KODY[k]}>
-                                {k.toUpperCase()} · {KODY[k]}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="kod">{cas(l.casSekundy)}</td>
-                      </tr>
-                    );
-                  }),
-                ])}
-              </tbody>
-            </table>
-          </div>
+          {tabulka(listina)}
+
+          {/* <b>Lodě mimo listinu</b> (konzilium nad revizí webu, 27. 11.
+              2026, bod 5). Zápis nabízel celý ročník, protože účast kdysi
+              přinášel jen import (`ZapisSprava.cs`, hlavička) — dnes je
+              listina známá a ostatní lodě jen prodlužují tabulku. Stojí
+              v témže formuláři: zavřený rozbalovač pole odešle taky, takže
+              uložení zápisu na nic nezapomene. Otevřený je, když v něm
+              už něco je, ať se zapsaná hodnota neschová. */}
+          {mimo.length > 0 && (
+            <details className="mimo-listinu" open={mimo.some(maHodnotu)}>
+              <summary>Lodě mimo listinu ({mimo.length})</summary>
+              <p className="poznamka">
+                Nejsou na listině regaty. Výsledek zapsaný některé
+                z nich ji na regatu přihlásí a potvrdí její účast. Smazáním
+                výsledku se to nevrátí: loď na listině zůstane a každý kód
+                v její kategorii bude o bod vyšší.
+              </p>
+              {tabulka(mimo)}
+            </details>
+          )}
 
           {zapis.smiZapisovat && (
             <div className="zapis-akce">
@@ -285,40 +399,70 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           </p>
         )}
 
-        {zapis.smiPapir && (
+        {/* <b>Fotka je doklad, ale dá se z ní i číst</b> (oponentura
+            rozhodčího). Papír z cíle se stejně fotí a dosud s ním aplikace
+            nedělala nic. Rozpoznává člověk s modelem, ne server — u věci,
+            která se použije několikrát za sezónu, je to levnější a
+            u ručního zápisu na mokrém papíru i spolehlivější. Sem tedy
+            přijde text, ne fotka.
+
+            Výsledky to nemění: vznikne snímek jako od druhého zapisovatele
+            a řádky se potvrzují jednotlivě proti fotce. */}
+        {zapis.smiZapisovat && (
+          <form action={zPapiruAkce} className="formular">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="cislo" value={zapis.cislo} />
+            <label>
+              Přečtený zápis z papíru
+              <textarea
+                name="text"
+                rows={6}
+                placeholder={"LUNA 1\nSENDY 2\nJOY DNF"}
+              />
+              <span className="poznamka">
+                Řádek na loď: jméno nebo číslo plachty a za ním pořadí v cíli,
+                nebo kód. Co se nepodaří přiřadit, se nezahodí — ukáže se to
+                u porovnání. Výsledky rozjížďky se tím nemění.
+              </span>
+            </label>
+            <button type="submit">Založit snímek z papíru</button>
+          </form>
+        )}
+
+        {/* <b>Nahradit a odebrat fotku papíru chtějí druhé klepnutí</b>
+            (konzilium nad revizí webu, 27. 11. 2026, bod 6). Obojí smaže
+            dosavadní fotku i z úložiště (`FotkySprava.NastavAsync`
+            a `OdeberAsync`) a fotka papíru je jediný doklad, podle kterého
+            se pře o pořadí v cíli. Nahrát první fotku jde na jedno klepnutí
+            — tam se nic neztratí. */}
+        {zapis.smiPapir && !zapis.papir && (
+          <form action={papirAkce} className="formular">
+            <PapirPole serie={serie} zavod={zavod} cislo={zapis.cislo} />
+            <button type="submit">Nahrát fotku</button>
+          </form>
+        )}
+
+        {zapis.smiPapir && zapis.papir && (
           <>
-            <form action={papirAkce} className="formular">
+            <DruheKlepnuti
+              shrnuti="Nahradit jinou fotkou…"
+              veta="Dosavadní fotka se smaže i z úložiště a místo ní zůstane nová. Vrátit ji nejde."
+              tlacitko={`Opravdu nahradit fotku papíru z ${zapis.cislo}. rozjížďky`}
+              akce={papirAkce}
+            >
+              <PapirPole serie={serie} zavod={zavod} cislo={zapis.cislo} nahrazuje />
+            </DruheKlepnuti>
+            <DruheKlepnuti
+              shrnuti="Odebrat fotku…"
+              veta="Fotka se smaže i z úložiště. Vrátit ji nejde — zůstanou jen čísla, která už jsou zapsaná."
+              tlacitko={`Opravdu odebrat fotku papíru z ${zapis.cislo}. rozjížďky`}
+              akce={odeberPapirAkce}
+            >
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
               <input type="hidden" name="cislo" value={zapis.cislo} />
-              <label>
-                {zapis.papir ? "Nahradit jinou fotkou" : "Fotka papíru"}
-                <input
-                  name="soubor"
-                  type="file"
-                  required
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                />
-                <span className="poznamka">
-                  JPEG, PNG nebo WebP do {NEJVIC_MB} MB. Autor se doplní z tvého účtu, souhlas se
-                  neptá — fotka se nikde nezveřejňuje.
-                </span>
-              </label>
-              <button type="submit">{zapis.papir ? "Nahradit fotku" : "Nahrát fotku"}</button>
-            </form>
-
-            {zapis.papir && (
-              <form action={odeberPapirAkce} className="formular">
-                <input type="hidden" name="serie" value={serie} />
-                <input type="hidden" name="zavod" value={zavod} />
-                <input type="hidden" name="cislo" value={zapis.cislo} />
-                <p className="poznamka" style={{ margin: 0 }}>
-                  Odebraná fotka se smaže i z úložiště.
-                </p>
-                <button type="submit">Odebrat fotku</button>
-              </form>
-            )}
+            </DruheKlepnuti>
           </>
         )}
       </section>
@@ -370,15 +514,53 @@ function hotovo(stav: string, kRevizi: boolean) {
       // Uložení samo zápis z revize nevrací — to je vědomý krok ve workflow,
       // a bez téhle věty by oprava zůstala ležet a rozhodčí by o ní nevěděl.
       return kRevizi
-        ? "Zápis uložen. Až bude opravený celý, vrať ho na stránce regaty do návrhu, ať ho rozhodčí ověří znovu."
+        ? "Zápis uložen. Opravený zápis zamkne uznání regaty."
         : "Zápis uložen.";
     case "papir":
       return "Fotka papírového zápisu nahraná. Veřejně nikde není.";
     case "papir-odebran":
       return "Fotka papírového zápisu odebraná a smazaná z úložiště.";
     case "nova":
-      return "Rozjížďka přidaná. Je v návrhu a na webu ji nikdo neuvidí, dokud ji správce nepustí ven.";
+      return "Rozjížďka přidaná. Až dojede, půjdou její čísla ven jako předběžná.";
     default:
       return "Hotovo.";
   }
+}
+
+/**
+ * Pole fotky papíru — při prvním nahrání i při náhradě. Jedno místo, ať se
+ * dvě podoby téhož formuláře nerozejdou v tom, co přijímají.
+ */
+function PapirPole({
+  serie,
+  zavod,
+  cislo,
+  nahrazuje,
+}: {
+  serie: string;
+  zavod: string;
+  cislo: number;
+  nahrazuje?: boolean;
+}) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="cislo" value={cislo} />
+      <label>
+        {nahrazuje ? "Nová fotka" : "Fotka papíru"}
+        <input
+          name="soubor"
+          type="file"
+          required
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+        />
+        <span className="poznamka">
+          JPEG, PNG nebo WebP do {NEJVIC_MB} MB. Autor se doplní z tvého účtu, souhlas se
+          neptá — fotka se nikde nezveřejňuje.
+        </span>
+      </label>
+    </>
+  );
 }

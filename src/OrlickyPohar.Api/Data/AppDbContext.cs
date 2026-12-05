@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Velitel> Velitele => Set<Velitel>();
     public DbSet<Pomocnik> Pomocnici => Set<Pomocnik>();
     public DbSet<Rozjizdka> Rozjizdky => Set<Rozjizdka>();
+    public DbSet<ZaznamUznani> HistorieUznani => Set<ZaznamUznani>();
 
     /// <summary>
     /// Co komise vyhlásila za jízdy — změna úseku a chybějící značka
@@ -53,8 +54,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.Boje.Trat> Trate => Set<Features.Boje.Trat>();
     public DbSet<Features.Boje.PrvekTrati> PrvkyTrati => Set<Features.Boje.PrvekTrati>();
     public DbSet<MereniNadrze> MereniNadrze => Set<MereniNadrze>();
+    public DbSet<Features.Pocasi.HlidaniDeste> HlidaniDeste => Set<Features.Pocasi.HlidaniDeste>();
     public DbSet<PrevzatyClanek> PrevzateClanky => Set<PrevzatyClanek>();
     public DbSet<TeplotaHladiny> TeplotyHladiny => Set<TeplotaHladiny>();
+    public DbSet<Features.Appka.VydaniAppky> VydaniAppky => Set<Features.Appka.VydaniAppky>();
+    public DbSet<Features.Appka.PublikaceAppky> PublikaceAppky => Set<Features.Appka.PublikaceAppky>();
+    public DbSet<Features.Appka.NavratAppky> NavratyAppky => Set<Features.Appka.NavratAppky>();
     public DbSet<Uzivatel> Uzivatele => Set<Uzivatel>();
     public DbSet<UcetVazba> Vazby => Set<UcetVazba>();
     public DbSet<Opravneni> Opravneni => Set<Opravneni>();
@@ -72,6 +77,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.Tracker.ZmenaNastaveniTrackeru> ZmenyNastaveniTrackeru =>
         Set<Features.Tracker.ZmenaNastaveniTrackeru>();
     public DbSet<Features.Klice.PozvankaKlice> Pozvanky => Set<Features.Klice.PozvankaKlice>();
+
+    /// <summary>Telefony napojené na účet — klíč místo přihlášení v appce.</summary>
+    public DbSet<Features.Klice.KlicUctu> KliceUctu => Set<Features.Klice.KlicUctu>();
+
+    /// <summary>Jednorázové kódy, kterými se telefon na účet napojí.</summary>
+    public DbSet<Features.Klice.NapojeniUctu> NapojeniUctu => Set<Features.Klice.NapojeniUctu>();
 
     /// <summary>Sady otázek pro oponenturu s rozhodčím a odpovědi na ně.</summary>
     public DbSet<Features.Spolecne.OkolnostRozhodnuti> OkolnostiRozhodnuti =>
@@ -131,6 +142,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Loď jede celý rok v jedné kategorii, takže do ročníku patří jednou.
         prihlaska.HasIndex(x => new { x.SerieId, x.LodId }).IsUnique();
 
+        var zmenaPrihlasky = b.Entity<ZmenaPrihlasky>();
+        zmenaPrihlasky.ToTable("ZmenyPrihlasek");
+        zmenaPrihlasky.HasOne(x => x.Prihlaska).WithMany(x => x.Zmeny).HasForeignKey(x => x.PrihlaskaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        zmenaPrihlasky.Property(x => x.Duvod).HasMaxLength(Features.Zavody.Prihlasky.DuvodNejvic);
+        // Účty se nemažou; kdyby začaly, historie nesmí zmizet s nimi.
+        zmenaPrihlasky.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.UzivatelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         var zavod = b.Entity<Zavod>();
         zavod.Property(x => x.Nazev).HasMaxLength(120).IsRequired();
         zavod.Property(x => x.Slug).HasMaxLength(80).IsRequired();
@@ -144,6 +164,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // zůstane jako text, jen bez medailonku.
         zavod.HasOne(x => x.PoradatelZaznam).WithMany().HasForeignKey(x => x.PoradatelId)
             .OnDelete(DeleteBehavior.SetNull);
+        // Snímek uznání (ZAVER, bod 4). Text v jsonb, ne vlastněná entita:
+        // migrace ho plní v SQL a tvar musí znát celý, včetně času, který
+        // u 24hodinovky přeteče den (interval by v JSON vyšel jako
+        // „1 day 02:00:00").
+        zavod.Property(x => x.SnimekUznani).HasColumnType("jsonb");
+        zavod.Property(x => x.LhutaRegatyDuvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
+
+        var zaznamUznani = b.Entity<ZaznamUznani>();
+        zaznamUznani.ToTable("HistorieUznani");
+        zaznamUznani.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
+            .OnDelete(DeleteBehavior.Cascade);
+        zaznamUznani.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.KdoId)
+            .OnDelete(DeleteBehavior.Restrict);
+        zaznamUznani.Property(x => x.Duvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
+        zaznamUznani.HasIndex(x => new { x.ZavodId, x.Kdy });
 
         var poradatel = b.Entity<Poradatel>();
         poradatel.Property(x => x.Slug).HasMaxLength(Medailonek.SlugNejvic).IsRequired();
@@ -303,6 +338,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         nadrz.Property(x => x.Pritok).HasPrecision(9, 2);
         nadrz.Property(x => x.Odtok).HasPrecision(9, 2);
 
+        // Jeden řádek na regatu: jestli už se ohlásil déšť a od kdy je sucho.
+        // Mazání regaty smaže i stav — bez ní nemá co hlídat.
+        var dest = b.Entity<Features.Pocasi.HlidaniDeste>();
+        dest.ToTable("HlidaniDeste");
+        dest.HasKey(x => x.ZavodId);
+        dest.HasOne<Zavod>().WithMany().HasForeignKey(x => x.ZavodId).OnDelete(DeleteBehavior.Cascade);
+
         var satelit = b.Entity<TeplotaHladiny>();
         satelit.ToTable("TeplotyHladiny");
         satelit.Property(x => x.Snimek).HasMaxLength(TeplotaHladiny.SnimekNejvic);
@@ -312,6 +354,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         satelit.HasIndex(x => new { x.Snimek, x.Misto }).IsUnique();
         // Widget čte okno od nejnovějšího snímku.
         satelit.HasIndex(x => x.Cas);
+
+        var vydani = b.Entity<Features.Appka.VydaniAppky>();
+        vydani.ToTable("VydaniAppky");
+        vydani.Property(x => x.Platforma).HasMaxLength(Features.Appka.VydaniAppky.PlatformaNejvic);
+        vydani.Property(x => x.Otisk).HasMaxLength(Features.Appka.VydaniAppky.OtiskNejvic);
+        vydani.Property(x => x.Commit).HasMaxLength(Features.Appka.VydaniAppky.CommitNejvic);
+        // Přirozený klíč: ruční „nahrát znovu" pošle totéž číslo podruhé.
+        // Index zároveň slouží čtení od nejvyššího čísla v rámci platformy.
+        vydani.HasIndex(x => new { x.Platforma, x.CisloBalicku }).IsUnique();
+
+        var publikace = b.Entity<Features.Appka.PublikaceAppky>();
+        publikace.ToTable("PublikaceAppky");
+        publikace.Property(x => x.Platforma).HasMaxLength(Features.Appka.VydaniAppky.PlatformaNejvic);
+        publikace.Property(x => x.Kanal).HasMaxLength(Features.Appka.VerzeAppky.KanalNejvic);
+        publikace.Property(x => x.Otisk).HasMaxLength(Features.Appka.VydaniAppky.OtiskNejvic);
+        publikace.Property(x => x.Commit).HasMaxLength(Features.Appka.VydaniAppky.CommitNejvic);
+        // Přirozený klíč: CI může tutéž publikaci poslat znovu a nic se
+        // nesmí zdvojit. Předpona (platforma, kanál, otisk) zároveň slouží
+        // otázce „co je pro tenhle telefon nejnovější".
+        publikace.HasIndex(x => new { x.Platforma, x.Kanal, x.Otisk, x.Aktualizace }).IsUnique();
+        // Výpis pro správu jde od nejnovější.
+        publikace.HasIndex(x => x.PublikovanoV);
+        // VidenoV je nullable schválně (rozšiř a stáhni): bez NOT NULL starý
+        // kontejner při výměně dál zapisuje; u starších řádků platí PublikovanoV.
+
+        var navrat = b.Entity<Features.Appka.NavratAppky>();
+        navrat.ToTable("NavratyAppky");
+        navrat.Property(x => x.Platforma).HasMaxLength(Features.Appka.VydaniAppky.PlatformaNejvic);
+        navrat.Property(x => x.Kanal).HasMaxLength(Features.Appka.VerzeAppky.KanalNejvic);
+        navrat.Property(x => x.Otisk).HasMaxLength(Features.Appka.VydaniAppky.OtiskNejvic);
+        // Přirozený klíč: dorovnání posílá tutéž direktivu každým během.
+        navrat.HasIndex(x => new { x.Platforma, x.Kanal, x.Otisk, x.NavratV }).IsUnique();
 
         var fotka = b.Entity<Fotka>();
         fotka.Property(x => x.Id).ValueGeneratedNever();
@@ -355,8 +429,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         navrh.HasOne(x => x.Uzivatel).WithMany().HasForeignKey(x => x.UzivatelId)
             .OnDelete(DeleteBehavior.Cascade);
         // Jeden zapisovatel má u rozjížďky jeden snímek — ten poslední.
-        navrh.HasIndex(x => new { x.RozjizdkaId, x.UzivatelId }).IsUnique();
+        // <b>`ZPapiru` je v klíči schválně</b>: snímek z fotky patří tomu,
+        // kdo ho vložil, a ten u téže rozjížďky obvykle má i svůj ruční.
+        // Bez téhle třetí složky by druhý z nich první přepsal — a to je
+        // přesně ten doklad, kvůli kterému snímky vznikly.
+        navrh.HasIndex(x => new { x.RozjizdkaId, x.UzivatelId, x.ZPapiru }).IsUnique();
         navrh.OwnsMany(x => x.Radky, r => r.ToJson());
+        // Co stroj z papíru nepřečetl. Pár řetězců, ke kterým se nikdo
+        // nedotazuje — stejný důvod pro JSON jako u řádků.
+        navrh.PrimitiveCollection(x => x.Neprecteno);
 
         // Smazaná fotka papíru nesmí odnést rozjížďku i s výsledky.
         b.Entity<Rozjizdka>().HasOne(x => x.Fotka).WithMany().HasForeignKey(x => x.FotkaId)
@@ -494,6 +575,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // zaregistroval.
         zarizeni.HasIndex(x => x.Token).IsUnique();
         zarizeni.Property(x => x.Odbery).HasMaxLength(2000).IsRequired();
+        VerzeAppky(zarizeni);
 
         var odeslani = b.Entity<Features.Upozorneni.Odeslani>();
         odeslani.Property(x => x.Odber).HasMaxLength(120).IsRequired();
@@ -532,6 +614,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // pohodlí. Unikátní proto, že tentýž otisk znamená totéž tajemství.
         klic.HasIndex(x => x.Otisk).IsUnique();
         klic.HasIndex(x => x.LodId);
+        VerzeAppky(klic);
 
         var okno = b.Entity<Features.Okna.OknoRegaty>();
         okno.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
@@ -577,6 +660,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         pozvanka.Property(x => x.Otisk).HasMaxLength(64).IsRequired();
         pozvanka.Property(x => x.Jmeno).HasMaxLength(120);
         pozvanka.HasIndex(x => x.Otisk).IsUnique();
+
+        var klicUctu = b.Entity<Features.Klice.KlicUctu>();
+        klicUctu.Property(x => x.Otisk).HasMaxLength(64).IsRequired();
+        klicUctu.Property(x => x.Zarizeni).HasMaxLength(120);
+        klicUctu.HasOne(x => x.Uzivatel).WithMany().HasForeignKey(x => x.UzivatelId)
+            .OnDelete(DeleteBehavior.Cascade);
+        // Otisk se hledá u každého požadavku z appky, takže index není
+        // pohodlí. Unikátní proto, že tentýž otisk znamená totéž tajemství.
+        klicUctu.HasIndex(x => x.Otisk).IsUnique();
+        klicUctu.HasIndex(x => x.UzivatelId);
+        VerzeAppky(klicUctu);
+
+        var napojeni = b.Entity<Features.Klice.NapojeniUctu>();
+        napojeni.Property(x => x.Otisk).HasMaxLength(64).IsRequired();
+        napojeni.HasOne(x => x.Uzivatel).WithMany().HasForeignKey(x => x.UzivatelId)
+            .OnDelete(DeleteBehavior.Cascade);
+        napojeni.HasIndex(x => x.Otisk).IsUnique();
+        // Vystavení nového kódu ruší staré nevyužité — hledají se podle
+        // účtu a platnosti.
+        napojeni.HasIndex(x => new { x.UzivatelId, x.PlatiDo });
 
         var sada = b.Entity<Features.Oponentura.SadaOtazek>();
         sada.Property(x => x.Slug).HasMaxLength(Features.Oponentura.Dotazovani.SlugNejvic)
@@ -634,5 +737,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Cascade);
         // „Mám to“ jednoho nesmí uzavřít sadu druhému.
         vyplneni.HasIndex(x => new { x.SadaId, x.KdoId }).IsUnique();
+    }
+
+    /// <summary>
+    /// Sloupce hlášení verze appky (<see cref="Features.Appka.IHlasiVerzi"/>),
+    /// stejné u klíče k účtu, klíče k lodi i zařízení. Délky jsou tytéž jako
+    /// u vydání, protože se s ním otisk a platforma porovnávají.
+    /// <para>
+    /// <b>Jména, ne výrazy</b>: vlastnost přes rozhraní by si EF musel
+    /// dohledat na typu entity, a jméno je jednoznačné vždycky.
+    /// </para>
+    /// <para>
+    /// <b>Spuštění jako text, ne číslo.</b> Je to telemetrie, do které se
+    /// kouká hlavně ručně a při nehodě — <c>'Nouzova'</c> se v SQL čte bez
+    /// převodní tabulky v hlavě, kdežto u čísla by stačilo přidat hodnotu
+    /// doprostřed výčtu a stará hlášení by tiše změnila význam. Místo navíc
+    /// je u flotily v řádu stovek telefonů zanedbatelné.
+    /// </para>
+    /// </summary>
+    private static void VerzeAppky<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e)
+        where T : class, Features.Appka.IHlasiVerzi
+    {
+        e.Property<string?>(nameof(Features.Appka.IHlasiVerzi.VerzePlatforma))
+            .HasMaxLength(Features.Appka.VydaniAppky.PlatformaNejvic);
+        e.Property<string?>(nameof(Features.Appka.IHlasiVerzi.VerzeOtisk))
+            .HasMaxLength(Features.Appka.VydaniAppky.OtiskNejvic);
+        e.Property<string?>(nameof(Features.Appka.IHlasiVerzi.VerzeKanal))
+            .HasMaxLength(Features.Appka.VerzeAppky.KanalNejvic);
+        e.Property<Features.Appka.SpusteniAppky?>(nameof(Features.Appka.IHlasiVerzi.VerzeSpusteni))
+            .HasConversion<string>()
+            .HasMaxLength(16);
     }
 }

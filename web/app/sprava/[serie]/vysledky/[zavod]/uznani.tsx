@@ -1,0 +1,277 @@
+import Link from "@/app/sprava/odkaz";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
+import { PruhUznani } from "@/app/pruh-uznani";
+import type { PodminkaUznani, UznaniRegaty } from "@/lib/uznani";
+import { rozjizdkyVetou } from "@/lib/uznani-pruh";
+import { uznejAkce, vezmiZpetAkce } from "../akce";
+
+/**
+ * <b>Blok „Uznání"</b> nad kartami rozjížděk (konzilium 4. 12. 2026,
+ * ZAVER bod 1 a 4; maketa `docs/konzilium/uznani-vysledku/navrh/Uznani.html`).
+ *
+ * Pět podob, všechny bez javascriptu:
+ * 1. <b>nejde uznat</b> — seznam všech podmínek najednou, každá s odkazem
+ *    na kartu rozjížďky, které se týká; žádné šedé tlačítko;
+ * 2. <b>jde uznat</b> — jediné plné tlačítko stránky „Uznat výsledky regaty";
+ * 3. <b>druhé klepnutí</b> (`?uznat=souhrn`) — souhrn k přečtení nahlas
+ *    a „Uznat a zkrátit lhůtu", když lhůta běží;
+ * 4. <b>uznáno</b> — žádné plné tlačítko, obrysový rozbalovač „Vzít uznání zpět…";
+ * 5. <b>v opravě</b> — podmínky znovu, se řádkem o opravě v pruhu.
+ *
+ * Podmínky, lhůtu, souhrn i otisk počítá server. Tady se nic nepočítá,
+ * jen ukazuje — druhý výpočet v prohlížeči by se s pravidlem rozešel.
+ */
+export function BlokUznani({
+  serie,
+  zavod,
+  uznani,
+  souhrn,
+  jinyDuvod,
+  otevriZpet,
+}: {
+  serie: string;
+  zavod: string;
+  uznani: UznaniRegaty;
+  /** Druhé klepnutí: ukázat souhrn místo tlačítka. */
+  souhrn: boolean;
+  /** Po odmítnutí prázdného vlastního důvodu otevřít rovnou „Jiný důvod…". */
+  jinyDuvod: boolean;
+  /** Po odmítnutí rozbalit „Vzít uznání zpět…", ať text nezmizí z očí. */
+  otevriZpet: boolean;
+}) {
+  const verejne = {
+    uznano: uznani.uznano,
+    uznanoV: uznani.uznanoV,
+    uznal: uznani.uznal,
+    vzatoZpetV: uznani.vzatoZpetV,
+    duvodVzetiZpet: uznani.duvodVzetiZpet,
+    opravuje: uznani.opravuje,
+    platiUznaneZ: uznani.snimekV,
+    zeSnimku: uznani.snimekV !== null,
+  };
+  const jde = uznani.smiUznat && (uznani.jdeUznat || uznani.jdeUznatSeZkracenim);
+
+  return (
+    <section className="uznani" id="uznani" aria-labelledby="uznani-nadpis">
+      <PruhUznani uznani={verejne} kde="sprava" />
+
+      <div className="blok-uznani">
+        <h2 id="uznani-nadpis">Uznání výsledků</h2>
+
+        {uznani.uznano ? (
+          <>
+            <p className="poznamka">
+              Regata je v pořadí poháru. Uznaná regata se nemění — kdo chce cokoliv
+              opravit, vezme nejdřív uznání zpět.
+              {uznani.lhuta.duvodZkraceni && (
+                <> Lhůta zkrácena: {uznani.lhuta.duvodZkraceni}</>
+              )}
+            </p>
+            {uznani.smiUznat && (
+              <DruheKlepnuti
+                otevreno={otevriZpet}
+                shrnuti="Vzít uznání zpět…"
+                veta={
+                  <>
+                    Výsledky regaty {uznani.zavodNazev} budou zase předběžné. V poháru do
+                    nového uznání platí tyhle uznané. Důvod se uloží.
+                  </>
+                }
+                tlacitko={`Vzít zpět uznání regaty ${uznani.zavodNazev}`}
+                akce={vezmiZpetAkce}
+              >
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="zavod" value={zavod} />
+                <label>
+                  Důvod (povinný)
+                  <textarea
+                    name="duvod"
+                    required
+                    rows={2}
+                    maxLength={400}
+                    placeholder="Protest Rybák proti Kotvě, rozhodnuto v neděli."
+                  />
+                </label>
+              </DruheKlepnuti>
+            )}
+          </>
+        ) : souhrn && jde ? (
+          <Souhrn serie={serie} zavod={zavod} uznani={uznani} jinyDuvod={jinyDuvod} />
+        ) : (
+          <>
+            <ul className="podminky">
+              {uznani.podminky.map((p, i) => (
+                <Podminka key={`${p.kod}-${p.rozjizdka ?? i}`} p={p} />
+              ))}
+            </ul>
+
+            {jde ? (
+              // Jediné plné tlačítko stránky. Odkaz, ne formulář: nic se
+              // nezapisuje, jen se ukáže souhrn ke druhému klepnutí.
+              <Link
+                className="tlacitko uznat"
+                href={`/sprava/${serie}/vysledky/${zavod}?uznat=souhrn#uznani`}
+              >
+                Uznat výsledky regaty
+              </Link>
+            ) : (
+              <p className="poznamka">
+                {!uznani.smiUznat
+                  ? "Výsledky uznává rozhodčí ročníku; pořadatel jen tam, kde to regata povolí."
+                  : "Uznat půjde, až budou splněné všechny podmínky výše."}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Jedna podmínka: ✓ splněná, ✗ nesplněná, ◷ čeká na lhůtu (zkrátit jde). */
+function Podminka({ p }: { p: PodminkaUznani }) {
+  const znak = p.splnena ? "✓" : p.zkratitJde ? "◷" : "✗";
+  const trida = p.splnena ? "ok" : p.zkratitJde ? "ceka" : "ne";
+  const popis = p.splnena ? "splněno" : p.zkratitJde ? "čeká" : "nesplněno";
+  return (
+    <li>
+      <span className={trida} aria-label={popis}>
+        {znak}
+      </span>
+      <span>
+        {p.rozjizdka ? <a href={`#rozjizdka-${p.rozjizdka}`}>{p.veta}</a> : p.veta}
+        {p.detail && <small>{p.detail}</small>}
+      </span>
+    </li>
+  );
+}
+
+/**
+ * <b>Druhé klepnutí se souhrnem</b>, který jde přečíst nahlas po řádcích
+ * (ZAVER, bod 1). Když lhůta běží, je to jeden tok s předvyplněným
+ * důvodem zkrácení — nejvýš tři klepnutí bez psaní (bod 5).
+ */
+function Souhrn({
+  serie,
+  zavod,
+  uznani,
+  jinyDuvod,
+}: {
+  serie: string;
+  zavod: string;
+  uznani: UznaniRegaty;
+  jinyDuvod: boolean;
+}) {
+  const s = uznani.souhrn;
+  const zkratit = !uznani.jdeUznat && uznani.jdeUznatSeZkracenim;
+  const zrusene = s.rozjizdky.filter((r) => r.zrusena);
+  const zmenene = s.rozjizdky.filter((r) => r.zmenenoPoVyveseni);
+  const cas = (iso: string) =>
+    new Date(iso).toLocaleTimeString("cs-CZ", {
+      timeZone: "Europe/Prague",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  return (
+    <form action={uznejAkce} className="souhrn-uznani">
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      {/* Otisk jde zpátky beze změny — je to to, co je v souhrnu vidět. */}
+      <input type="hidden" name="otisk" value={JSON.stringify(uznani.otisk)} />
+      <input type="hidden" name="zkratit" value={zkratit ? "ano" : "ne"} />
+
+      <h3>Uznat výsledky regaty {uznani.zavodNazev}?</h3>
+      <dl>
+        <dt>Rozjížďky</dt>
+        <dd>
+          {pocet(s.pocitanych, "počítaná", "počítané", "počítaných")}
+          {zrusene.length > 0 && (
+            <>
+              , {pocet(zrusene.length, "zrušená", "zrušené", "zrušených")}
+              {zrusene.some((r) => r.duvodZruseni) &&
+                ` (${zrusene.map((r) => r.duvodZruseni).filter(Boolean).join("; ")})`}
+            </>
+          )}
+        </dd>
+        <dt>Lodí</dt>
+        <dd>
+          {s.lodi} {tridach(s.kategorii)}
+        </dd>
+        <dt>Lhůta</dt>
+        <dd>
+          {uznani.lhuta.do === null
+            ? "nepočítá se — žádná loď nemá čas dojezdu"
+            : zkratit
+              ? `běží do ${cas(uznani.lhuta.do)} — zkrátí se na teď`
+              : uznani.lhuta.zkracena
+                ? `zkrácená, skončila v ${cas(uznani.lhuta.do)}`
+                : `uplynula v ${cas(uznani.lhuta.do)}`}
+        </dd>
+        <dt>Změněno po vyvěšení</dt>
+        <dd>
+          {zmenene.length === 0
+            ? "nic"
+            : zmenene.map((r) => (
+                <span key={r.cislo} className="radek-souhrnu">
+                  {r.cislo}. rozjížďka{r.duvodRevize ? `: ${r.duvodRevize}` : ""}
+                </span>
+              ))}
+        </dd>
+        {s.konecDneDal && (
+          <>
+            <dt>Regatu ukončil</dt>
+            <dd>{s.konecDneDal}</dd>
+          </>
+        )}
+        {uznani.opravuje.length > 0 && (
+          <>
+            <dt>Opravuje se</dt>
+            <dd>{rozjizdkyVetou(uznani.opravuje)}</dd>
+          </>
+        )}
+      </dl>
+
+      {zkratit && (
+        <fieldset className="volby-zkraceni">
+          <legend>Proč se lhůta zkracuje</legend>
+          <input type="hidden" name="predvyplneny" value={uznani.predvyplnenyDuvod} />
+          <label className="volba">
+            <input type="radio" name="volba" value="predvyplneny" defaultChecked={!jinyDuvod} />
+            <span>{uznani.predvyplnenyDuvod}</span>
+          </label>
+          <label className="volba">
+            <input type="radio" name="volba" value="jiny" defaultChecked={jinyDuvod} />
+            <span>Jiný důvod…</span>
+          </label>
+          <label>
+            <span className="skryte">Jiný důvod</span>
+            <textarea name="jinyDuvod" rows={2} maxLength={400} placeholder="Napiš vlastní důvod." />
+          </label>
+        </fieldset>
+      )}
+
+      <p className="poznamka">
+        Výsledky půjdou do pořadí poháru a závodníkům přijde upozornění. Uznal: ty, teď.
+      </p>
+      <button type="submit" className="uznat">
+        {zkratit ? "Uznat a zkrátit lhůtu" : `Uznat výsledky regaty ${uznani.zavodNazev}`}
+      </button>
+      <Link className="zpet-souhrn" href={`/sprava/${serie}/vysledky/${zavod}#uznani`}>
+        Zpět
+      </Link>
+    </form>
+  );
+}
+
+/** „v jedné třídě", „ve dvou třídách", „v pěti třídách". */
+function tridach(n: number) {
+  const slovy = ["", "jedné", "dvou", "třech", "čtyřech"];
+  if (n === 1) return "v jedné třídě";
+  if (n >= 2 && n <= 4) return `ve ${slovy[n]} třídách`;
+  return `v ${n} třídách`;
+}
+
+function pocet(n: number, jedna: string, dve: string, pet: string) {
+  return `${n} ${n === 1 ? jedna : n >= 2 && n <= 4 ? dve : pet}`;
+}

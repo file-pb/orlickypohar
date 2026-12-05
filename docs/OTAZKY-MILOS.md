@@ -1,0 +1,56 @@
+# Zpráva pro Miloše: bez otázek, jen co se rozhodlo (22. 11. 2026, upraveno 4. 12.)
+
+Z osmi otázek oponentury rozhodčího nezbyla žádná. Pět odpadlo: dvě věci
+aplikace už umí (revize trati v editoru bójí, vyloučení obojím způsobem)
+a tři rozhodl Filip (uzavření dne, protestní lhůta, vypsání po regatách).
+Šestou, **kde má být přehled o lodích za jízdy**, rozhodl Filip 4. 12.:
+rozhodčí na vodě polohu lodí nepotřebuje — odstartuje, přepne se do cíle
+a loď do cíle vidí očima. Přehled patří na web u stolu a na tabuli, je
+informativní a nemusí být přesný; poloha v appce rozhodčího je jen
+*nice to have*.
+Sedmou, **uznání výsledků**, rozhodl Filip týž den: jedním úkonem za celou
+regatu, až je odjeto a protesty vyřízené. Praxe: odjedou se dvě tři
+rozjížďky, lodě jdou do přístavu, protesty se řeší v klubovně, a pak
+přijde uzavření výsledků a oficiální vyhlášení. Uznávat mezi rozjížďkami
+nedává smysl.
+Osmou, **vyloučení uprostřed regaty**, potvrdil Filip týž den (a byla už
+jednou zodpovězená): odjeté rozjížďky zůstávají v bodování, body se
+neodebírají a loď se dál počítá mezi přihlášené. Aplikace to tak dělá.
+
+Otázka tedy nezbyla žádná. **Soupis níž se uchovává a Miloš ho dostane
+dodatečně k posouzení** (Filip, 4. 12. 2026) — rozhodlo se to bez něj,
+takže jeho slovo k tomu ještě přijde. Odesílá Filip; nová rozhodnutí
+za Miloše se připisují sem, ať soupis zůstane úplný.
+
+```text
+Miloši, pár věcí, které se u nás rozhodly — jen pro informaci, nic se
+neptám:
+
+- Čísla průkazu VMP a technického průkazu se do přihlášky sbírat nebudou.
+  Závodník při přihlášení potvrzuje, že je má a že je to jeho odpovědnost;
+  u registrace si je od něj můžeš vyžádat, jak to stojí ve vypsání.
+- Podpis výsledků ti aplikace nepustí dřív, než uplynou dvě hodiny od
+  dojezdu poslední lodi (protestní lhůta). U rozjížďky, ze které nikdo
+  nedojel, se nečeká. Lhůtu jde u rozjížďky zkrátit, ale jen s napsaným
+  důvodem; ten u ní zůstane i po podpisu.
+- Uzavření regaty je úkon na konci dne. Když se na něj zapomene, aplikace
+  ji dva dny po posledním závodním dni zavře sama — zavře, nepodepisuje,
+  a regatu, ve které se nic nejelo, nechá stát.
+- Zápis dojezdů zůstává u rozhodčích a pomocníků u vody, jak jsi chtěl.
+  U každé regaty je k tomu přepínač, kterým se dá zápis pustit i
+  pořadateli; výchozí stav je vypnuto.
+- Přehled o lodích za jízdy (mapa, pořadí na trati) bude na webu a na
+  tabuli v klubovně. V appce rozhodčího polohu lodí stavět nebudeme —
+  na vodě startuješ a cíl odklepáváš podle toho, co vidíš.
+- Výsledky se budou uznávat jedním úkonem za celou regatu, až je odjeto
+  a protesty v klubovně vyřízené — ne po každé rozjížďce. Uznáváš ty;
+  když nepřijedeš, smí to správce. Pořadatel jen u regaty, kde mu to
+  povolíš přepínačem. Protestní lhůta zůstává 2 hodiny od dojezdu
+  poslední lodi, ale v klubovně ji po výzvě zkrátíš, když se nikdo
+  nehlásí. Zápis z vody se zamkne, až klepneš „Jedeme do přístavu".
+- Stavitel trati nabízí nahoře start, cíl, průjezdní a otočnou bóji —
+  podle Filipa je to většina rozjížděk na Orlíku. Brány, otočka pod dráty
+  a odskok jsou dole. Kdyby se u vás stavělo jinak, pořadí se přehodí.
+- Loď vyloučená uprostřed regaty si odjeté rozjížďky v bodování nechá
+  a dál se počítá mezi přihlášené.
+```

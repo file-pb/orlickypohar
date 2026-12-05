@@ -224,4 +224,68 @@ public class SerieTests
             Assert.Equal(spocteno.Min(p => p.BodyPoSkrtu), prvni.BodyPoSkrtu);
         }
     }
+
+    /// <summary>Řady sešitu zkrácené na prvních <paramref name="zastavek"/> zastávek.</summary>
+    private static IEnumerable<(string Lod, IReadOnlyList<BodyZeZastavky?> Rada)> Prvnich(
+        IEnumerable<Radek> radky, int zastavek) =>
+        radky.Select(r => (r.Lod, (IReadOnlyList<BodyZeZastavky?>)[.. r.Zastavky.Take(zastavek)]));
+
+    [Fact]
+    public void Pred_prvni_zastavkou_poradi_neni()
+    {
+        var (skrty, kategorie) = Sesit();
+
+        foreach (var (_, radky) in kategorie)
+            Assert.Empty(SerieBodovani.PoradiPredPosledni(Prvnich(radky, 1), skrty));
+    }
+
+    /// <summary>
+    /// Pořadí před Izolepou (3. zastávka) je pořadí po dvou zastávkách — se
+    /// stropem na škrty z kratší řady, tedy jedním škrtem, ne dvěma. Je to
+    /// zastávka, kde naskakuje druhý škrt (tabule, F6).
+    /// </summary>
+    [Fact]
+    public void Pred_Izolepou_je_poradi_po_dvou_zastavkach()
+    {
+        var (skrty, kategorie) = Sesit();
+
+        foreach (var (_, radky) in kategorie)
+        {
+            var pred = SerieBodovani.PoradiPredPosledni(Prvnich(radky, 3), skrty);
+            var poDvou = SerieBodovani.Poradi(
+                radky.Select(r => new LodVSerii(r.Lod, [.. r.Zastavky.Take(2)])), skrty);
+
+            Assert.Equal(poDvou.Count, pred.Count);
+            foreach (var p in poDvou) Assert.Equal(p.PoradiPoSkrtu, pred[p.Lod]);
+            Assert.All(poDvou, p => Assert.True(p.Skrtnute.Count <= 1));
+        }
+    }
+
+    /// <summary>
+    /// Čísla, na kterých tabule F6 stojí: po Izolepě se v Race ani v Pod7m
+    /// pořadí nehnulo, v Nad7m se pohnulo skoro všechno a FAMILY LADY šla
+    /// ze 16. na 2. místo. Tabule ze sešitu napočítala 19 změn z 25 (a ROSE
+    /// z 23.), když to počítala nastranu; API jich počítá 23 (ROSE z 24.).
+    /// Odkud rozdíl je, ověřené není; test drží, co počítá API.
+    /// </summary>
+    [Fact]
+    public void Po_Izolepe_se_hybe_jen_Nad7m()
+    {
+        var (skrty, kategorie) = Sesit();
+
+        int Zmen(string kat, out Dictionary<string, (int Pred, int Ted)> lode)
+        {
+            var radky = kategorie[kat];
+            var pred = SerieBodovani.PoradiPredPosledni(Prvnich(radky, 3), skrty);
+            lode = SerieBodovani.Poradi(radky.Select(r => new LodVSerii(r.Lod, [.. r.Zastavky.Take(3)])), skrty)
+                .ToDictionary(p => p.Lod, p => (pred[p.Lod], p.PoradiPoSkrtu));
+            return lode.Values.Count(x => x.Pred != x.Ted);
+        }
+
+        Assert.Equal(0, Zmen("Race", out _));
+        Assert.Equal(0, Zmen("Pod7m", out _));
+        Assert.Equal(23, Zmen("Nad7m", out var nad7m));
+        Assert.Equal((16, 2), nad7m["FAMILY LADY"]);
+        Assert.Equal((19, 8), nad7m["M@rtina"]);
+    }
 }

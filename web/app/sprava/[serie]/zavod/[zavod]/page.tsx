@@ -8,6 +8,7 @@ import { nactiKalendar } from "@/lib/kalendar";
 import { kamNaRegate, polozkyZastavky, prava } from "@/lib/co-smim";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -34,10 +35,14 @@ export const metadata = { title: "Regata — správa" };
  */
 export default async function RegataVeSprave({
   params,
+  searchParams,
 }: {
   params: Promise<{ serie: string; zavod: string }>;
+  /** Výsledek zápisu z oddílu „Stav regaty" (`stav-regaty-akce.ts`). */
+  searchParams: Promise<{ chyba?: string; regata?: string }>;
 }) {
   const { serie, zavod } = await params;
+  const zpravy = await searchParams;
   const { ja } = await nactiJa();
   if (!ja) redirect("/prihlaseni");
 
@@ -73,7 +78,18 @@ export default async function RegataVeSprave({
         (r) => r.stav === "Probiha" || r.stav === "Dokoncena",
       );
     });
-    if (kam) redirect(kam);
+    // <b>Zpráva o zápisu jde s sebou.</b> Zrušená regata se z téhle
+    // stránky vrací do plánu a hned nato odsud odchází na agendu —
+    // bez tohohle by věta „co se stalo" zůstala na stránce, kterou nikdo
+    // neuvidí.
+    if (kam) {
+      const dotaz = new URLSearchParams();
+      if (zpravy.chyba) dotaz.set("chyba", zpravy.chyba);
+      if (zpravy.regata) dotaz.set("regata", zpravy.regata);
+      redirect(
+        `${kam}${dotaz.size ? `?${dotaz}` : ""}${zpravy.regata && !zpravy.chyba ? "#stav-regaty" : ""}`,
+      );
+    }
   }
 
   return (
@@ -85,6 +101,12 @@ export default async function RegataVeSprave({
           a API je odmítne — dlaždice na ně by byly slib naprázdno. */}
       {radek.stav === "Zruseny" ? null : ukony.length === 0 ? null : (
         <PruhUkonuRegaty serie={serie} zavod={zavod} />
+      )}
+
+      {zpravy.chyba && (
+        <p className="hlaska chyba" role="alert">
+          {zpravy.chyba}
+        </p>
       )}
 
       <div className="radek-nadpisu">
@@ -106,6 +128,10 @@ export default async function RegataVeSprave({
       ) : (
         ukony.length === 0 && <p className="prazdno">U téhle regaty nemáš žádný úkon.</p>
       )}
+
+      {/* Zrušená regata nemá agendy, ale stav má — a tady je jediné místo,
+          odkud se dá vrátit do plánu. */}
+      <PataRegaty serie={serie} zavod={zavod} usek="zavod" hlaseni={zpravy.regata} />
     </>
   );
 }

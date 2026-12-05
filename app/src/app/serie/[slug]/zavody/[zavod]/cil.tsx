@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import type { Barvy } from '@/constants/theme';
-import { Chyba, Nacitani, Nadpis, Prazdno } from '@/components/ui';
+import { Akce, Chyba, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -37,6 +37,7 @@ import {
   presnejsiCas,
   radky,
   radkyPriUkonceni,
+  revizePoKonfliktu,
   rozdel,
   skupiny,
   ulozRozepsany,
@@ -49,6 +50,7 @@ import {
 } from '@/lib/cil';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { odStartu, stavStartu, trvani, PROCEDURA_S } from '@/lib/start';
+import { useZamekRestartu } from '@/lib/restart';
 
 /**
  * Cílová obrazovka: klepání na lodě, jak projíždějí cílem.
@@ -87,20 +89,15 @@ const NAVRHY_MS = 10_000;
 /** Jak často se překresluje stáří návrhů. */
 const STARI_MS = 5000;
 
-/**
- * Kolikrát po sobě se smí sada uložit přes konflikt.
- *
- * Konflikt znamená, že zápis mezitím změnil někdo jiný. Jednou dvakrát
- * je to souběh a vyhraje ten, kdo je u vody; když se to opakuje, zapisují
- * dva najednou a přepisovat by znamenalo mazat cizí opravy donekonečna.
- */
-const KONFLIKTU_NEJVIC = 3;
-
 type Ukladani = 'ulozeno' | 'ukladam' | 'ceka' | 'konflikt';
 
 export default function CilovaObrazovka() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
   const t = useTheme();
+  const router = useRouter();
+  // Která rozjížďka se tu právě ukončila — prázdná cílovka po ní má říct,
+  // že je hotovo a kam dál, ne „žádná rozjížďka není".
+  const [dojela, setDojela] = useState<number | null>(null);
 
   // <b>Displej nezhasne, dokud je cílovka otevřená.</b> Mezi dojezdy bývá
   // minuty klidu a telefon by se mezitím uspal; probudit ho a odemknout
@@ -121,12 +118,35 @@ export default function CilovaObrazovka() {
       {!nacita && !chyba && !zapis ? (
         <>
           <Nadpis>Cíl</Nadpis>
-          <Prazdno text={
-            'Na vodě teď žádná rozjížďka není. Cíl se otevře, jakmile některá odstartuje.'} />
+          {/* <b>Po ukončení rozjížďky cesta zpátky</b> (oponentura konce
+              dne, 28. 11. 2026). Šipka byla v hlavičce zápisu, která
+              s rozjížďkou zmizí — a rozhodčí stál na prázdné obrazovce,
+              zatímco rozhodnutí „další rozjížďka, nebo do přístavu“ je
+              na panelu. Nejčastější konec dne je právě tenhle. */}
+          <Prazdno
+            text={
+              dojela !== null
+                ? `Rozjížďka ${dojela} je kompletní. Na panelu se rozhodne, jestli se pojede další, nebo do přístavu.`
+                : 'Na vodě teď žádná rozjížďka není. Cíl se otevře, jakmile některá odstartuje.'
+            }
+          />
+          <Akce
+            text="‹ Zpět na panel"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
+            }
+          />
         </>
       ) : null}
       {zapis ? (
-        <Zapisovani zapis={zapis} serie={slug} zavod={zavod} t={t} obnov={obnov} />
+        <Zapisovani
+          zapis={zapis}
+          serie={slug}
+          zavod={zavod}
+          t={t}
+          obnov={obnov}
+          naDokonceni={setDojela}
+        />
       ) : null}
     </ScrollView>
   );
@@ -159,6 +179,7 @@ function Zapisovani({
   zavod,
   t,
   obnov,
+  naDokonceni,
 }: {
   zapis: ZapisRozjizdky;
   serie: string;
@@ -166,8 +187,13 @@ function Zapisovani({
   t: Barvy;
   /** Načtení zápisu znovu — po ukončení už rozjížďka není na vodě. */
   obnov: () => void;
+  /** Rozjížďka se ukončila; prázdná cílovka to pak řekne. */
+  naDokonceni?: (cislo: number) => void;
 }) {
   const router = useRouter();
+  // Lodě, které projedou během cesty zpátky na cílovku, by neměly čas —
+  // a ten se dodatečně zjistit nedá. Po celou dobu zápisu se nerestartuje.
+  useZamekRestartu('cil', true);
 
   // <b>Tlačítka mají lodě na regatě</b> — přihlášené a potvrzené. Když
   // přihlášky nikdo nevede, má je celý ročník, jinak by u cíle nebylo na
@@ -179,10 +205,12 @@ function Zapisovani({
 
   // Rozepsaný zápis z téhle rozjížďky přebíjí to, co má server: jsou to
   // klepnutí, která se ještě nestihla odeslat.
-  const [mista, setMista] = useState<Misto[]>(
-    () => nactiRozepsany(serie, zavod, zapis.cislo)?.mista ?? zeZapisu(lode),
-  );
-  const [revize, setRevize] = useState(zapis.revize);
+  // Rozepsaná klepnutí jdou na server s revizí, ze které vyšla, ne
+  // s dnešní: jinak by tiše přepsala, co mezitím uložil někdo jiný.
+  // Nesedí-li, server vrátí konflikt a rozhodne `revizePoKonfliktu`.
+  const [rozepsany] = useState(() => nactiRozepsany(serie, zavod, zapis.cislo));
+  const [mista, setMista] = useState<Misto[]>(() => rozepsany?.mista ?? zeZapisu(lode));
+  const [revize, setRevize] = useState(rozepsany?.revize ?? zapis.revize);
   const [stav, setStav] = useState<Ukladani>('ulozeno');
   const [vybrane, setVybrane] = useState<Misto | null>(null);
   const [ukoncuje, setUkoncuje] = useState(false);
@@ -198,6 +226,12 @@ function Zapisovani({
   // <b>Co u cíle vidí trasování</b> (nález R33). Je to návrh: když se
   // dotaz nepovede, obrazovka o nic nepřijde — zapisuje se dál klepáním.
   const [navrhy, setNavrhy] = useState<PrujezdZTrasovani[]>([]);
+
+  // <b>Proč trasování nic nenavrhuje.</b> Věta od serveru (`procNe`), ne
+  // chyba: trať bez cíle ani rozjížďka bez startu nejsou porucha. Dokud
+  // se zahazovala, obrazovka mlčela i tam, kde návrhy nikdy nepřijdou —
+  // a rozhodčí čekal na pomůcku, která pro tuhle rozjížďku neexistuje.
+  const [procNe, setProcNe] = useState<string | null>(null);
   const [tedProNavrhy, setTedProNavrhy] = useState(() => Date.now());
 
   // <b>Návrhy, které rozhodčí odmítl.</b> Drží se klíčem loď + okamžik,
@@ -211,7 +245,10 @@ function Zapisovani({
     const nacti = async () => {
       try {
         const v = await nactiCilZTrasovani(serie, zavod, zapis.cislo);
-        if (zivy && v) setNavrhy((v.prujezdy ?? []) as PrujezdZTrasovani[]);
+        if (zivy && v) {
+          setNavrhy((v.prujezdy ?? []) as PrujezdZTrasovani[]);
+          setProcNe(v.procNe ?? null);
+        }
       } catch {
         // Trasování je pomůcka, ne podmínka. Mlčky dál.
       }
@@ -229,9 +266,9 @@ function Zapisovani({
   const zmen = useCallback(
     (dalsi: Misto[]) => {
       setMista(dalsi);
-      ulozRozepsany({ serie, zavod, cislo: zapis.cislo, mista: dalsi });
+      ulozRozepsany({ serie, zavod, cislo: zapis.cislo, mista: dalsi, revize });
     },
-    [serie, zavod, zapis.cislo],
+    [serie, zavod, zapis.cislo, revize],
   );
 
   // Ukládání: po klepnutí se chvíli počká, ať se série klepnutí pošle
@@ -263,19 +300,20 @@ function Zapisovani({
       } catch (e) {
         if (!zivy) return;
         // <b>Konflikt: zapisoval ještě někdo jiný.</b> Server k němu
-        // přiloží současný zápis, takže se z něj vezme nová revize a
-        // sada se pošle znovu — u vody stojí rozhodčí, který právě
-        // viděl, kdo projel. Když se to opakuje, zapisují dva najednou
-        // a přepisovat dál by mazalo cizí opravy.
+        // přiloží současný zápis. Dokud se jede, vezme se z něj nová
+        // revize a sada se pošle znovu — u vody stojí rozhodčí, který
+        // právě viděl, kdo projel. Po dojetí se cílovka zastaví: cizí
+        // změnu tehdy dělá ten, kdo opravuje (`revizePoKonfliktu`).
         if (e instanceof OdmitnutoServerem && e.stav === 409) {
-          const telo = e.telo as { zapis?: { revize?: number } } | null;
+          const telo = e.telo as { zapis?: Parameters<typeof revizePoKonfliktu>[0] } | null;
           konfliktu.current += 1;
-          if (konfliktu.current >= KONFLIKTU_NEJVIC || typeof telo?.zapis?.revize !== 'number') {
+          const dalsi = revizePoKonfliktu(telo?.zapis, konfliktu.current);
+          if (dalsi === null) {
             stoji.current = true;
             setStav('konflikt');
             return;
           }
-          setRevize(telo.zapis.revize);
+          setRevize(dalsi);
           return;
         }
         // Sada, kterou server odmítl kvůli datům, se opakováním
@@ -532,6 +570,17 @@ function Zapisovani({
             </View>
           ))}
         </View>
+      ) : procNe ? (
+        /* <b>Prázdno se vysvětlí jen tady</b> — když není zapsané nic
+           a nenavrhuje se nic. Když už řádky jsou, věta by byla šum na
+           obrazovce, kterou Filip výslovně chtěl menší (8. 11. 2026),
+           a nejčastější stav („nikdo zrovna nevysílá polohu") by dostal
+           nejvíc inkoustu.
+
+           Text píše server, obrazovka na něj nevětví: u dálkové plavby
+           řekne, že dojezdy vyhlašuje rozhodčí z vody, a není to závada
+           — konec rozjížďky je rozhodnutí (plán, 20. 10. 2026). */
+        <Prazdno text={procNe} />
       ) : null}
 
       <Pressable
@@ -576,6 +625,7 @@ function Zapisovani({
           await ukonciRozjizdku(serie, zavod, zapis.cislo);
           ulozRozepsany(null);
           setUkoncuje(false);
+          naDokonceni?.(zapis.cislo);
           obnov();
         }}
       />
@@ -604,7 +654,7 @@ function StavUkladani({ stav, t }: { stav: Ukladani; t: Barvy }) {
     return <Text style={[s.stav, { color: t.tlumeny }]}>ukládám…</Text>;
   if (stav === 'ceka')
     return <Text style={[s.stav, { color: t.vystraha }]}>zatím neodesláno</Text>;
-  return <Text style={[s.stav, { color: t.stavZruseny }]}>zapisuje ještě někdo — otevři web</Text>;
+  return <Text style={[s.stav, { color: t.stavZruseny }]}>zapsal i někdo jiný · tvůj je v telefonu</Text>;
 }
 
 /** Oprava jednoho místa: smazat, nebo prohodit s tím před ním. */
@@ -712,11 +762,12 @@ function Ukonceni({
         <View style={[s.dialog, { backgroundColor: t.papir }]}>
           <Text style={[s.dialogNadpis, { color: t.text }]}>Ukončit rozjížďku</Text>
           <Text style={[s.dialogVeta, { color: t.tlumeny }]}>
+            {/* Stávalo tu, že se zbylým lodím zapíše DNF — nepravda: server
+                zastaví časomíru a zápis nechá otevřený (konzilium nad
+                uznáním výsledků, 4. 12. 2026, 4-jazyk). */}
             {zbyva === 0
-              ? 'Všechny lodě mají dojezd. Rozjížďka se uzavře a časomíra se zastaví.'
-              : zbyva === 1
-                ? 'Zbylé lodi se zapíše DNF — nedokončila. Časomíra se zastaví.'
-                : `Zbylým ${zbyva} lodím se zapíše DNF — nedokončily. Časomíra se zastaví.`}
+              ? 'Všechny lodě mají dojezd. Časomíra se zastaví.'
+              : 'Časomíra se zastaví. Dojezdy a kódy jde dál dopisovat.'}
           </Text>
           {chyba ? <Text style={[s.dialogVeta, { color: t.stavZruseny }]}>{chyba}</Text> : null}
 
@@ -876,7 +927,11 @@ const s = StyleSheet.create({
     borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 14, gap: 12,
   },
   poslednText: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  vratit: { borderWidth: 1, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14 },
+  // Tatáž podlaha jako u `volba` níž a ze stejného důvodu.
+  vratit: {
+    borderWidth: 1, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14,
+    minHeight: 44, justifyContent: 'center',
+  },
   vratitText: { fontSize: 15, fontWeight: '700' },
 
   // Dlaždice jsou velké schválně: klepe se za jízdy, jednou rukou a bez
@@ -949,6 +1004,11 @@ const s = StyleSheet.create({
   volba: {
     borderWidth: 1, borderRadius: 10,
     paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center',
+    // Podlaha 44 pt: samotná výplň dává s patnáctibodovým písmem 42 a
+    // `kontrola-dotyku.py` to od 18. 11. 2026 vidí — dřív každému řádku
+    // připisovala paušálních 20 pt, takže terč vyšel přesně na mez.
+    minHeight: 44,
+    justifyContent: 'center',
   },
   volbaVedle: { flex: 1 },
   volbaText: { fontWeight: '700', fontSize: 15 },

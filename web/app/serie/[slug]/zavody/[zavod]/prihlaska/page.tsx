@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { nactiSerii, nactiZavod, ApiNedostupne } from "@/lib/api";
 import { najdiLod, napoveda } from "@/lib/verejna-prihlaska";
+import { podobneLode } from "@/lib/podobne-lode";
 import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
@@ -81,6 +82,21 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           Ve startovní listině se loď objeví, až ji pořadatel zapíše.{" "}
           <Link href={`/serie/${slug}/zavody/${zavodSlug}`}>Zpátky na regatu →</Link>
         </p>
+        {/* <b>Konec přihlášky vede do appky</b> (zadání `VSTUP-LODI.md`,
+            2. 12. 2026). Stránka `/appka` i párování QR existovaly, jen na
+            ně odsud nic nevedlo — kapitán odešel s tím, že čeká, a appku
+            si stahoval až na břehu, kde nejsou data. Slib je jen ten, který
+            dnešní stav splní: s lodí ho spáruje pořadatel kódem z přihlášek,
+            až loď zapíše. */}
+        <h2>Mezitím si stáhni appku</h2>
+        <p>
+          Appka Orlického poháru ukazuje trať, pořadí a za jízdy posílá polohu
+          lodi. <Link href="/appka">Stáhnout appku</Link>
+        </p>
+        <p className="poznamka">
+          S lodí tě v ní spáruje pořadatel QR kódem, až přihlášku zapíše.
+          V klubovně to zabere chvilku, když budeš mít appku už v telefonu.
+        </p>
       </>
     );
 
@@ -93,6 +109,11 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
   ]);
 
   const kategorie = rocnik?.kategorie.map((k) => k.nazev) ?? null;
+
+  // <b>Nemyslíš tuhle?</b> Loď, kterou našeptávač nenašel přesně, může být
+  // jen napsaná jinak — „Far Star 3" místo „FAR STAR III". Bez otázky by
+  // vznikla druhá loď a body by se rozpadly mezi obě (`podobne-lode.ts`).
+  const podobne = hledana && !nalezena ? podobneLode(hledana, null, vsechny) : [];
 
   return (
     <>
@@ -146,6 +167,27 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                 : `Loď jsme našli v poháru${nalezena.posledniRok ? ` (naposledy ${nalezena.posledniRok})` : ""}. Zkontroluj údaje a doplň kontakt.`
               : "Tuhle loď zatím neznáme. Vyplň, co o ní má pořadatel vědět."}
           </p>
+
+          {podobne.length > 0 && (
+            <div className="hlaska" role="status">
+              <p style={{ margin: 0 }}>
+                <b>Nemyslíš loď, která už v poháru jela?</b>
+              </p>
+              <ul style={{ margin: "0.4rem 0 0" }}>
+                {podobne.map((l) => (
+                  <li key={l.lod}>
+                    <Link href={`?lod=${encodeURIComponent(l.lod)}`}>
+                      {l.lod}
+                      {l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="poznamka" style={{ margin: "0.4rem 0 0" }}>
+                Jestli je to jiná loď, vyplň formulář níž.
+              </p>
+            </div>
+          )}
 
           <Formular
             serie={slug}
@@ -303,6 +345,19 @@ function Formular({
           zaznamenává</b>, že ji vidí pořadatel a rozhodčí, a že podle
           nastavení regaty může být vidět i ostatním lodím, na webu a na
           tabuli.{" "}
+          {/* <b>Podmínky účasti přibyly 18. 11. 2026</b> jako verze 3
+              (kolize 2 oponentury, rozhodl Filip 29. 10.: *„Zatím nic
+              takového nesbíráme, a závodník by měl v podmínkách, na které
+              dává souhlas, mít, že toto splňuje a že je to jeho
+              odpovědnost."*). Miloš zadal sbírat čísla VMP a technického
+              průkazu; sbírat se nebudou, a proto to musí říct tenhle text —
+              vypsání ty doklady žádá. Znění drží `Souhlas.ZneniV3` a
+              rozchod s ním hlídá `tools/kontrola-souhlasu.py` v CI. */}
+          Potvrzuji, že alespoň jeden člen posádky je držitelem platného
+          Průkazu způsobilosti vůdce malého plavidla, že loď má{" "}
+          <b>platný technický průkaz a platné pojištění</b>, a že za splnění
+          těchto podmínek odpovídám já; pořadatel mě o jejich předložení může
+          u registrace požádat.{" "}
           <Link href={`/serie/${serie}/zavody/${zavod}/vypsani`}>
             Vypsání závodu
           </Link>{" "}

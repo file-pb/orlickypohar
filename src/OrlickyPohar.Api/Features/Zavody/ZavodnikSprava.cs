@@ -87,7 +87,13 @@ public record ZavodnikDto(
     /// </summary>
     DateTimeOffset? NahravatOd,
     StavLodiDto? StavLodi,
-    IReadOnlyList<PokynDto> Pokyny);
+    IReadOnlyList<PokynDto> Pokyny,
+    /// <summary>
+    /// <b>Jedeme do přístavu</b>, pokud platí. Obrazovka posádky podle něj
+    /// místo „Čeká se“ ukáže konec dne — odložená rozjížďka tu totiž dál
+    /// visí jako plánovaná, protože se pojede další den. Aditivně.
+    /// </summary>
+    KonecDneVerejnyDto? KonecDne = null);
 
 public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
 {
@@ -123,7 +129,12 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             rozjizdka?.StartV,
             Klice.Hlaseni.NahravatOd(rozjizdka?.StartV),
             rozjizdka is null ? null : await StavLodiAsync(rozjizdka.Id, ucast.Id, ct),
-            rozjizdka is null ? [] : await PokynyAsync(rozjizdka.Id, ct));
+            rozjizdka is null ? [] : await PokynyAsync(rozjizdka.Id, ct),
+            zavod.KonecDneV is null
+                ? null
+                : KonecDne.Verejne(
+                    zavod.KonecDneV, zavod.KonecDneDuvod, zavod.KonecDneRegataKonci,
+                    await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), cas.GetUtcNow()));
     }
 
     /// <summary>

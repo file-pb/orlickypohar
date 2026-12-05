@@ -146,14 +146,14 @@ function prubeh(z: ZastavkaVysledky, udelena: Udelena[], serie: string): React.R
     return (
       <span className="ceka">
         {z.kPodpisu.length} {tvarRozjizdek(z.kPodpisu.length)}{" "}
-        {jsemRozhodci ? "čeká na tvůj podpis" : "čeká na podpis rozhodčího"}
+        {jsemRozhodci ? "s otevřeným zápisem · zamkne ho tvé uznání" : "s otevřeným zápisem · zamkne ho uznání rozhodčího"}
       </span>
     );
 
   if (z.kPublikaci.length > 0)
     return (
       <span className="ceka">
-        {z.kPublikaci.length} podepsaných a ještě ne venku ·{" "}
+        {z.kPublikaci.length} zapsaných a ještě ne venku ·{" "}
         {jsemRozhodci ? "pustíš ven ty" : "pustí ven rozhodčí"}
       </span>
     );

@@ -1,3 +1,4 @@
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
@@ -5,7 +6,9 @@ import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { StavVRamu, tridaRamu } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
+import { StavRegaty } from "@/app/sprava/stav-regaty";
 import {
+  jeKrokVpred,
   nactiKalendar,
   nazevPrechodu,
   prechod,
@@ -33,6 +36,7 @@ type Parametry = {
     co?: string;
     nastav?: StavZavodu;
     druh?: string;
+    kde?: string;
   }>;
 };
 
@@ -167,21 +171,49 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
               <Link href="/napoveda#proc-neni-venku">Proč web nic neukazuje</Link>{" "}
             </>
           )}
-          {rocnik.smiPublikovat && (
+          {/* <b>Skrýt ročník chce druhé klepnutí, pustit ven ne</b>
+              (konzilium nad revizí webu, bod 6 a slovník z bodu 8). Skrytý
+              ročník schová i zveřejněné regaty a výsledky — omyl ubere
+              veřejnosti celý web a tady na obrazovce není vidět vůbec. */}
+          {rocnik.smiPublikovat && !rocnik.publikovano && (
             <form action={publikaceRocnikuAkce} className="radkove">
               <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="publikovano" value={rocnik.publikovano ? "ne" : "ano"} />
-              <button type="submit" className="maly">
-                {rocnik.publikovano ? "Schovat ročník před veřejností" : "Pustit ročník ven"}
-              </button>
+              <input type="hidden" name="publikovano" value="ano" />
+              <button type="submit" className="maly">Pustit ročník ven</button>
             </form>
+          )}
+          {rocnik.smiPublikovat && rocnik.publikovano && (
+            <DruheKlepnuti
+              shrnuti="Skrýt ročník…"
+              veta="Veřejné stránky přestanou ukazovat celý ročník — kalendář, výsledky i průběžné pořadí, i regaty, které jsou samy zveřejněné. Zpátky ho pustíš tímtéž místem."
+              tlacitko={`Opravdu skrýt ročník ${prehled.serieNazev}`}
+              akce={publikaceRocnikuAkce}
+            >
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="publikovano" value="ne" />
+            </DruheKlepnuti>
           )}
         </div>
       )}
 
       {prehled.smiZalozit && (
-        <>
-          <h2>{naAkcich ? "Nová akce" : "Nová regata"}</h2>
+        /* <b>Zakládání se sbaluje</b> (konzilium, bod 14). Scénář E5 je
+           práce v seznamu regat pod tím a trvale rozbalený formulář při ní
+           zabíral půlku šířky. Rozbalené zůstává, dokud ročník nemá jedinou
+           regatu — tehdy je zakládání to jediné, proč sem člověk přišel.
+
+           Závěr konzilia říkal „srovnat podle článků". To neplatí: `Nový
+           článek` je pořád `h2` úplně stejně jako tady (ověřeno 16. 11.
+           2026). Vzorem je proto přihlašování lodí, kde
+           `details.uprava-samostatna` dělá totéž a má hotové CSS.
+
+           <b>Po chybě se otevírá zpátky</b> — podle `kde=zalozeni` v adrese.
+           Samotná `chyba` se na to použít nedá: tu samou nese i úprava
+           termínu jiné regaty, která se zakládání netýká. Bez toho by se
+           formulář po odmítnutí sbalil i s chybou, kterou má člověk
+           opravit. */
+        <details className="uprava-samostatna" open={zastavky.length === 0 || zpravy.kde === "zalozeni"}>
+          <summary>{naAkcich ? "Nová akce" : "Nová regata"}</summary>
           {/* Jen název a termín jsou povinné. Nová regata je vždycky
               plánovaná a nezveřejněná — potvrdit termín i pustit ji ven
               jsou dvě další rozhodnutí. */}
@@ -199,7 +231,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
               <Link href="/napoveda#vypsat-regatu">Co přijde potom</Link>
             </p>
           </form>
-        </>
+        </details>
       )}
 
       <h2>{naAkcich ? "Akce" : "Regaty"}</h2>
@@ -335,18 +367,62 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
               úpravě termínu by bylo horší než konzervativní výchozí
               hodnota. */}
           <label>
-            Kdy ukazovat průběžné výsledky
+            Kdy ukazovat předběžné výsledky
             <select
               name="procesniDej"
               defaultValue={(zastavka ? zastavka.procesniDej : true) ? "ano" : "ne"}
             >
-              <option value="ne">Až po podpisu rozhodčího</option>
-              <option value="ano">Hned, i nepodepsané</option>
+              <option value="ne">Až rozjížďka dojede</option>
+              <option value="ano">Hned, i během rozjížďky</option>
             </select>
             <span className="poznamka">
-              Na tabuli a na stránce regaty se objeví i čísla, která ještě
-              neprošla rozhodčím, každé se svým stavem. Bez toho jsou venku
-              až po publikaci — někdy i o půl hodiny později.
+              Dojetá rozjížďka jde ven sama jako předběžná. Se zapnutým
+              přepínačem jsou na tabuli a na stránce regaty vidět i dojezdy
+              rozjížďky, která se ještě jede — taky jako předběžné. Do poháru
+              jdou výsledky až uznané.
+            </span>
+          </label>
+
+          {/* <b>Spor dvou zadání, uzavřený přepínačem</b> (Filip,
+              21. 11. 2026). Miloš: *„úpravu výsledků smí provést pouze
+              rozhodčí"*; Filip 16. 10.: *„pořadatel, dokud je zápis
+              otevřený"*. Výchozí je Milošova věta — u nové i u existující
+              regaty, protože sloupec vznikl s `false`. Platí to na zápis
+              dojezdů odevšad, z webu i z appky; úkony u vody (velení,
+              procedura, start, konec) pořadateli zůstávají. */}
+          <label>
+            Dojezdy smí zapisovat
+            <select
+              name="poradatelZapisujeVysledky"
+              defaultValue={zastavka?.poradatelZapisujeVysledky ? "ano" : "ne"}
+            >
+              <option value="ne">Jen rozhodčí a pomocníci u vody</option>
+              <option value="ano">I pořadatel regaty</option>
+            </select>
+            <span className="poznamka">
+              Týká se zápisu dojezdů z cíle, z webu i z appky. Velení,
+              startovní proceduru a konec rozjížďky pořadatel smí tak jako
+              tak; správce ročníku a pomocník zaškrtnutý rozhodčím taky.
+            </span>
+          </label>
+
+          {/* <b>Uznat smí i pořadatel, jen kde se to povolí</b> (Filip,
+              4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne
+              defaultně"*). Výběr, ne zaškrtávátko — ze stejného důvodu jako
+              procesní děj výš. */}
+          <label>
+            Výsledky smí uznat
+            <select
+              name="poradatelUznava"
+              defaultValue={zastavka?.poradatelUznava ? "ano" : "ne"}
+            >
+              <option value="ne">Jen rozhodčí ročníku a správce</option>
+              <option value="ano">Výsledky smí uznat i pořadatel</option>
+            </select>
+            <span className="poznamka">
+              Uznáním jdou výsledky regaty do pořadí poháru a závodníkům
+              přijde upozornění. Hodí se u regat, které startuje pořadatel
+              bez rozhodčího.
             </span>
           </label>
         </>
@@ -377,10 +453,18 @@ function Zastavka({
   const zrusena = zastavka.stav === "Zruseny";
   const akce = zastavka.druh === "Akce";
   const zpet = akce ? "akce" : "";
-  // Komunitní akce výsledky ani přihlášky nemá a zrušená regata je má, ale
-  // API je odmítne — odkaz na ně by byl slib naprázdno (totéž pravidlo
-  // jako na rozcestníku ročníku).
-  const prace = akce || zrusena ? [] : polozkyZastavky(udelena, serie, zastavka.slug);
+  // <b>Karta nese stav, krok vpřed a jeden odkaz</b> (konzilium nad revizí
+  // webu, 27. 11. 2026, bod 1). Sedm odkazů na agendy, které tu stály,
+  // zdvojovalo pruh dlaždic v okně regaty; kroky zpět se odstěhovaly tamtéž
+  // do oddílu „Stav regaty" (bod 2), kde se nedají splést s vedlejší kartou.
+  //
+  // Odkaz dostane jen ten, kdo v okně regaty něco najde — kalendář vidí
+  // i pořadatel jediné zastávky a u cizích regat by vedl naprázdno.
+  // Komunitní akce okno nemá: výsledky ani přihlášky se u ní nevedou
+  // a API je odmítne.
+  const maOkno = !akce && polozkyZastavky(udelena, serie, zastavka.slug).length > 0;
+  const vpred = zastavka.mozneStavy.filter((na) => jeKrokVpred(zastavka.stav, na));
+  const zverejnit = zastavka.smiPublikovat && !zastavka.publikovano;
 
   return (
     <div
@@ -401,13 +485,23 @@ function Zastavka({
             pohled: v kalendáři na webu prostě není. Štítek zůstává
             i u šrafy — šrafa říká „něčím se to liší", slovo říká čím. */}
         {!zastavka.publikovano && <span className="stitek neverejne">nezveřejněno</span>}
+        {/* <b>Zavřel to automat, ne člověk</b> (Filip, 21. 11. 2026:
+            *„pokud na to zapomeneme, udělej ho za dva dny sám"*). Bez
+            tohohle štítku vypadá odjetá regata, jako by konec dne někdo
+            odklepl — a kdo pak hledá kdo, nenajde nikoho. */}
+        {zastavka.uzavrenoAutomatemV && (
+          <span className="stitek" title="Na konec dne se zapomnělo, server regatu zavřel po dvou dnech.">
+            uzavřeno samo
+          </span>
+        )}
       </div>
 
       <div className="detail">
         {datum(zastavka.datum, zastavka.datumKonce)}
         {zastavka.poradatel && ` · ${zastavka.poradatel}`}
         {/* Medailonek je u klubu, ne u regaty, ale kalendář je jediné
-            místo, odkud se k pořadateli dá dojít. */}
+            místo, odkud se k pořadateli dá dojít — proto zůstal, když
+            odkazy na agendy odešly. */}
         {zastavka.poradatelSlug && zastavka.smiMedailonek && (
           <>
             {" · "}
@@ -417,60 +511,62 @@ function Zastavka({
         {zastavka.puvodniDatum && (
           <span className="presun"> · přesunuto z {datum(zastavka.puvodniDatum)}</span>
         )}
-        {/* Odsud se chodí na práci u té regaty. Seznam je tentýž jako na
-            rozcestníku ročníku (`polozkyZastavky`), a je to schválně: dvě
-            ruční kopie se rozešly hned při prvním přírůstku — bóje se
-            přidaly na rozcestník a v kalendáři na ně odkaz nebyl
-            (Filip, 9. 10. 2026: „do editace bójí nejde vlézt z kalendáře"). */}
-        {prace.map((p) => (
-          <span key={p.kam}>
-            {" · "}
-            <Link href={p.kam}>{p.kratky ?? p.nazev} →</Link>
-          </span>
-        ))}
       </div>
 
-      {/* Posun stavu rovnou ze seznamu: nejčastější úkon je „potvrdit
+      {/* Krok vpřed rovnou ze seznamu: nejčastější úkon je „potvrdit
           termín" nebo „odjeto", a ten nemá stát otevírání regaty. */}
-      <div className="stavy">
-        {zastavka.mozneStavy.map((na) => (
-          <form key={na} action={stavAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zastavka.slug} />
-            <input type="hidden" name="nazev" value={zastavka.nazev} />
-            <input type="hidden" name="stav" value={na} />
-            <input type="hidden" name="zpet" value={zpet} />
-            {/* Viditelný text napřed — viz obrazovka přihlášek. */}
-            <button
-              type="submit"
-              title={prechod(na, zastavka.druh).popis}
-              aria-label={`${nazevPrechodu(zastavka.stav, na, zastavka.druh)} — ${prechod(na, zastavka.druh).popis}`}
-            >
-              {nazevPrechodu(zastavka.stav, na, zastavka.druh)}
-            </button>
-          </form>
-        ))}
+      {(vpred.length > 0 || zverejnit) && (
+        <div className="stavy">
+          {vpred.map((na) => (
+            <form key={na} action={stavAkce}>
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zastavka.slug} />
+              <input type="hidden" name="nazev" value={zastavka.nazev} />
+              <input type="hidden" name="stav" value={na} />
+              <input type="hidden" name="zpet" value={zpet} />
+              {/* Viditelný text napřed — viz obrazovka přihlášek. */}
+              <button
+                type="submit"
+                title={prechod(na, zastavka.druh).popis}
+                aria-label={`${nazevPrechodu(zastavka.stav, na, zastavka.druh)} — ${prechod(na, zastavka.druh).popis}`}
+              >
+                {nazevPrechodu(zastavka.stav, na, zastavka.druh)}
+              </button>
+            </form>
+          ))}
 
-        {zastavka.smiPublikovat && (
-          <form action={publikaceAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zastavka.slug} />
-            <input type="hidden" name="nazev" value={zastavka.nazev} />
-            <input type="hidden" name="publikovano" value={zastavka.publikovano ? "ne" : "ano"} />
-            <input type="hidden" name="zpet" value={zpet} />
-            <button
-              type="submit"
-              title={
-                zastavka.publikovano
-                  ? "Zmizí z webu. Stav regaty se tím nemění."
-                  : "Objeví se v kalendáři na webu i s tím, v jakém je stavu."
-              }
-            >
-              {zastavka.publikovano ? "Stáhnout z webu" : "Zveřejnit"}
-            </button>
-          </form>
-        )}
-      </div>
+          {zverejnit && (
+            <form action={publikaceAkce}>
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zastavka.slug} />
+              <input type="hidden" name="nazev" value={zastavka.nazev} />
+              <input type="hidden" name="publikovano" value="ano" />
+              <input type="hidden" name="zpet" value={zpet} />
+              <button type="submit" title="Objeví se v kalendáři na webu i s tím, v jakém je stavu.">
+                Zveřejnit
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {maOkno && (
+        <Link className="otevrit" href={`/sprava/${serie}/zavod/${zastavka.slug}`}>
+          Otevřít regatu →
+        </Link>
+      )}
+
+      {/* Akce okno nemá, takže její kroky zpět zůstávají na kartě — týmž
+          oddílem jako v okně regaty, ať se dvě podoby téhož nerozejdou. */}
+      {akce && (
+        <StavRegaty
+          serie={serie}
+          zastavka={zastavka}
+          skryta={{ zpet }}
+          stavAkce={stavAkce}
+          publikaceAkce={publikaceAkce}
+        />
+      )}
 
       {zastavka.smiUpravit && (
         <details className="uprava">

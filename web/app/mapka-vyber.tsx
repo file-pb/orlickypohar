@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DLAZDICE, Z_NEJMENE, Z_NEJVIC, doPixelu, metruNaPixel, zPixelu } from "@/lib/mapa";
-import { naOrliku } from "@/lib/souradnice";
+import { vCesku } from "@/lib/souradnice";
 
 /**
  * Výběr bodu z mapy.
@@ -128,11 +128,11 @@ export function MapkaVyber({
   const naMetr = metruNaPixel(kde.sirka, z);
 
   /**
-   * <b>Mimo Orlík řekne tlačítko, ne až API.</b> Mez hlídá i server, ale
+   * <b>Mimo meze řekne tlačítko, ne až API.</b> Mez hlídá i server, ale
    * jeho věta mluví o prohozené šířce a délce — u křížku na mapě je to
    * nesmysl, protože prohodit se tam nedá nic.
    */
-  const jeNaOrliku = naOrliku(kde.sirka, kde.delka);
+  const jeVCesku = vCesku(kde.sirka, kde.delka);
 
   return (
     <div className="vyber-mapy">
@@ -205,34 +205,39 @@ export function MapkaVyber({
         type="button"
         className="velke"
         onClick={() => vyber(kde)}
-        disabled={cekam || !jeNaOrliku}
+        disabled={cekam || !jeVCesku}
       >
-        {cekam ? "Zapisuji…" : jeNaOrliku ? "Vzít tenhle bod" : "Mimo Orlík — posuň mapu"}
+        {cekam ? "Zapisuji…" : jeVCesku ? "Vzít tenhle bod" : "Mimo Česko — posuň mapu"}
       </button>
       <button type="button" className="zrusit" onClick={zrus} disabled={cekam}>
         Zpět
       </button>
 
+      {/* Atribuce podle podmínek zdroje. Esri chce „Powered by Esri"
+          a jména zdrojů vrstvy; ta se mění (28. 11. 2026 už Vantor místo
+          Maxaru), takže se ověřují v `copyrightText` služby:
+          server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer?f=json */}
       <p className="poznamka">
-        Podklad{" "}
         {satelit ? (
-          <a
-            href="https://www.esri.com/en-us/legal/terms/full-master-agreement"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            © Esri World Imagery
-          </a>
+          <>
+            <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">
+              Powered by Esri
+            </a>
+            {" · Zdroj: Esri, Vantor, Earthstar Geographics a GIS User Community."}
+          </>
         ) : (
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            © přispěvatelé OpenStreetMap
-          </a>
+          <>
+            Podklad{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              © přispěvatelé OpenStreetMap
+            </a>
+            .
+          </>
         )}
-        .
       </p>
     </div>
   );

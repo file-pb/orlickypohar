@@ -29,30 +29,9 @@ export type NavrhRadek = S["NavrhRadekDto"];
 // Jako klíč slovníku a hodnota v nabídce ale prázdný být nesmí.
 export type KodVysledku = NonNullable<S["KodVysledku"]>;
 
-/**
- * Kódy závodních pravidel tak, jak je čte pořadatel. Zkratka se nepřekládá
- * — stojí tak na papíře z cíle — ale co znamená, se hodí mít vedle.
- *
- * Pořadí je podle toho, jak často se na vodě stávají, ne podle závažnosti:
- * v rozbalovátku se hledá `DNF`, ne `RDG`.
- */
-export const KODY: Record<KodVysledku, string> = {
-  Dnf: "nedokončila",
-  Dns: "nestartovala",
-  Ret: "odstoupila",
-  Ocs: "předčasný start",
-  Dsq: "diskvalifikace",
-  Dnc: "nezúčastnila se",
-  Rdg: "náprava",
-  // Čtyři kódy z 28. 10. 2026 (nálezy K1 a R14). Popisek říká, co kód
-  // znamená pro loď — ne číslo pravidla: ten, kdo zapisuje, hledá „co se
-  // té lodi stalo", a ZPJ si přečte ve vypsání. Pozor: startovní tresty
-  // jsou na poháru dohoda z rozpravy, ne ZPJ 30 (nález R16).
-  Zfp: "bodový trest 20 %",
-  Ufd: "diskvalifikace od startu",
-  Bfd: "diskvalifikace černou vlajkou",
-  Dne: "diskvalifikace, nelze vyškrtnout",
-};
+/** Kódy závodních pravidel — žijí v `kody.ts`, viz důvod tam. */
+export { KODY } from "./kody";
+
 
 /**
  * Stav zápisu: co znamená a co udělá tlačítko, které do něj vede.
@@ -84,10 +63,14 @@ export const STAVY: Record<StavVysledku, { stitek: string; tlacitko: string; pop
   // zůstávají venku přiznaně, jako celek s vlastním rozhodnutím.
   // Tentýž text je u `StavVysledku.Schvaleno` v `Zavod.cs` — ať se
   // nerozejdou.
+  // <b>Podpis po rozjížďkách zmizel</b> (konzilium nad uznáním výsledků,
+  // 4. 12. 2026). Do `Schvaleno` vede zámek koncem dne od rozhodčího
+  // a uznání regaty; tlačítko na kartě se nenabízí. Štítek „zamčeno" říká,
+  // co to pro zápis znamená — „uznáno" nese až regata (blok „Uznání").
   Schvaleno: {
-    stitek: "zapsáno",
-    tlacitko: "Podepsat",
-    popis: "Pořadí v cíli sedí, rozhodčí ho podepsal.",
+    stitek: "zamčeno",
+    tlacitko: "Zamknout zápis",
+    popis: "Zápis je zamčený. Opravit ho jde vrácením k revizi.",
   },
   Potvrzeno: {
     stitek: "potvrzeno",
@@ -134,7 +117,7 @@ export function krokZe(
   if (na === "Navrzeno" && ze === "KRevizi")
     return {
       tlacitko: "Otevřít k opravě",
-      popis: "Zápis se odemkne. Po opravě projde ověřením a schválením znovu.",
+      popis: "Zápis se odemkne. Opravený zamkne uznání regaty.",
     };
 
   if (na === "Navrzeno" && ze === "Eliminovano")
@@ -208,6 +191,33 @@ export async function prepniStav(
   });
 }
 
+/**
+ * Zkrátí protestní lhůtu rozjížďky a zapíše, kdo a proč.
+ *
+ * <b>Jen na výslovný pokyn</b> (Filip, 22. 11. 2026: *„tu bych umožnil
+ * zkrátit, ale jen na výslovný pokyn"*). Prodloužit nejde, zkrátit pod
+ * dojezd poslední lodi taky ne a uplynulou lhůtu už se zkracovat nemá co —
+ * hlídá to server (`Protesty.ProcNejdeZkratit`), tady se jen posílá.
+ *
+ * <b>`doKdy` je okamžik, ne místní zápis z formuláře.</b> Přes drát jde
+ * ISO v UTC; překlad z `datetime-local` dělá `okamzikZMistniho`, protože
+ * co znamená „18:30", rozhoduje čas Orlíku. Prázdné `null` znamená
+ * „končí hned".
+ */
+export async function zkratLhutu(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  doKdy: string | null,
+  duvod: string,
+): Promise<string | null> {
+  return zapis(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/protestni-lhuta`),
+    { do: doKdy, duvod },
+    "POST",
+  );
+}
+
 export const nactiZapis = (serie: string, zavod: string, cislo: number) =>
   cti<ZapisRozjizdky>(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}`));
 
@@ -230,6 +240,25 @@ export async function ulozZapis(
     kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/vysledky`),
     { radky, revize },
     "PUT",
+  );
+}
+
+/**
+ * Uloží snímek přečtený z fotky papíru. <b>Výsledky rozjížďky nemění</b> —
+ * je to třetí zapisovatel vedle dvou lidských, nezávazný a k porovnání.
+ * Rozpoznává člověk s modelem, ne server.
+ */
+export async function ulozZPapiru(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  radky: ZapisRadek[],
+  neprecteno: string[],
+): Promise<string | null> {
+  return zapis(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/navrhy/papir`),
+    { radky, neprecteno },
+    "POST",
   );
 }
 

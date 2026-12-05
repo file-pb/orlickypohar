@@ -7,6 +7,8 @@ import { nactiJa } from "@/lib/ja";
 import { nactiSerie } from "@/lib/api";
 import { nactiSady } from "@/lib/oponentura";
 import { nactiZastavky, type ZastavkaVysledky } from "@/lib/vysledky";
+import { nactiPrihlasky, skupinaStavu } from "@/lib/prihlasky";
+import { nactiPrihlaskyRocniku } from "@/lib/prihlasky-rocniku";
 import {
   jenSveZastavky,
   NAZVY_ROLI,
@@ -95,7 +97,8 @@ export default async function RozcestnikRocniku({
     ? zastavky.filter((z) => jenSve.includes(z.zavod))
     : zastavky;
 
-  const ukoly = coTeď(udelena, serie, mojeZastavky);
+  const cekaji = await cekajiciPrihlasky(udelena, serie, mojeZastavky);
+  const ukoly = coTeď(udelena, serie, mojeZastavky, cekaji);
 
   // <b>Závodní práce rozhoduje, jestli je prázdno</b>, ne celý seznam.
   // Otázky k aplikaci visí týdny a jsou úkol jiného druhu: kdyby se
@@ -106,6 +109,11 @@ export default async function RozcestnikRocniku({
   // Otázky k aplikaci jsou fronta, ne agenda — v pruhu nestojí a připomenou
   // se tady (konzilium, 12. 11. 2026). Výpadek téhle části nemá sebrat
   // obrazovku, takže se na ni jen nečeká.
+  // Fronta přihlášek ročníku stojí mezi frontami taky — kapitán po
+  // přihlášce z webu čeká na schválení a nic jiného ho nepřipomene.
+  const rocnik = await ukolPrihlaskyRocniku(udelena, serie);
+  if (rocnik) ukoly.push(rocnik);
+
   const otazky = await ukolOponentury(udelena, serie);
   if (otazky) ukoly.push(otazky);
 
@@ -153,7 +161,51 @@ export default async function RozcestnikRocniku({
  * Co čeká zrovna teď, od nejpozdnějšího. Tři věci, kvůli kterých se do správy
  * chodí: výsledky se vrátily k revizi, jede se, a co je hotové ještě není ven.
  */
-function coTeď(udelena: Udelena[], serie: string, zastavky: ZastavkaVysledky[]): Polozka[] {
+/**
+ * Kolik přihlášek čeká na vyřízení u regat, které se teprve pojedou.
+ *
+ * <b>Veřejná přihláška slibovala „pořadatel ji uvidí"</b>, a nic mu ji
+ * neukázalo — kdo nešel sám do přihlášek té regaty, nedozvěděl se o ní
+ * (revize webu, `ZAVER.md`, *Sliby*; zadání `VSTUP-LODI.md`, cesta C).
+ * Čte se týmž voláním jako obrazovka přihlášek a týmž dělením stavů
+ * (`skupinaStavu`), takže počet na úvodní stránce a seznam „Čekají na
+ * vyřízení" se nemůžou rozejít.
+ *
+ * Jen vypsané regaty od dneška dál a jen ty, kde se ten člověk smí
+ * přihláškám věnovat — obvykle jedna dvě, takže pár volání navíc.
+ * Výpadek jedné regaty úvodní stránku neshodí, jen se u ní nic neukáže.
+ */
+async function cekajiciPrihlasky(
+  udelena: Udelena[],
+  serie: string,
+  zastavky: ZastavkaVysledky[],
+): Promise<Map<string, number>> {
+  const dnes = new Date().toISOString().slice(0, 10);
+  const kandidati = zastavky.filter(
+    (z) =>
+      z.stav === "Vypsany" &&
+      z.datum >= dnes &&
+      (smi(udelena, { role: "Organizator", serie, zavod: z.zavod }) ||
+        smi(udelena, { role: "Rozhodci", serie })),
+  );
+
+  const pocty = await Promise.all(
+    kandidati.map(async (z) => {
+      const { data } = await nactiPrihlasky(serie, z.zavod).catch(() => ({ data: undefined }));
+      const n = data?.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "ceka").length ?? 0;
+      return [z.zavod, n] as const;
+    }),
+  );
+
+  return new Map(pocty.filter(([, n]) => n > 0));
+}
+
+function coTeď(
+  udelena: Udelena[],
+  serie: string,
+  zastavky: ZastavkaVysledky[],
+  cekaji: Map<string, number>,
+): Polozka[] {
   const kam = (zavod: string, cesta = "/vysledky") =>
     `/sprava/${encodeURIComponent(serie)}${cesta}/${encodeURIComponent(zavod)}`;
 
@@ -188,6 +240,23 @@ function coTeď(udelena: Udelena[], serie: string, zastavky: ZastavkaVysledky[])
     });
   }
 
+  // 1b. Nové přihlášky. Kapitán čeká na odpověď a z formuláře odešel
+  //     se slibem, že ji pořadatel uvidí — tady ji uvidí.
+  for (const z of zastavky.filter((z) => cekaji.has(z.zavod))) {
+    const n = cekaji.get(z.zavod)!;
+    ukoly.push({
+      nazev: `Vyřídit přihlášky — ${z.nazev}`,
+      popis:
+        n === 1
+          ? "Jedna přihláška čeká na vyřízení."
+          : n < 5
+            ? `${n} přihlášky čekají na vyřízení.`
+            : `${n} přihlášek čeká na vyřízení.`,
+      kam: kam(z.zavod, "/prihlasky"),
+      role: smi(udelena, { role: "Organizator", serie, zavod: z.zavod }) ? "Organizator" : "Rozhodci",
+    });
+  }
+
   // 2. Regata, která se jede nebo se pojede nejblíž. Zápis z cíle je jediná
   //    práce, kde zdržení znamená ztracený výsledek, takže stojí nejvýš.
   const dnes = new Date().toISOString().slice(0, 10);
@@ -214,18 +283,20 @@ function coTeď(udelena: Udelena[], serie: string, zastavky: ZastavkaVysledky[])
     });
   }
 
-  // 3. Čeká na podpis rozhodčího. Nikde jinde se to nepřipomíná — a dřív
+  // 3. Otevřený zápis, který zamkne až uznání regaty (konzilium nad
+  //    uznáním, 4. 12. 2026 — podpis po rozjížďkách zmizel). Dřív „čeká
+  //    na podpis rozhodčího". Nikde jinde se to nepřipomíná — a dřív
   //    se to počítalo z publikace, takže rozjížďka, která už venku byla
   //    a jen prošla revizí, rozhodčímu nenaskočila vůbec: pořadatel mu ji
   //    předal a on se to nedozvěděl (průchod scénářem D3, 8. 10. 2026).
   for (const z of zastavky.filter((z) => z.kPodpisu.length > 0)) {
     if (!smi(udelena, { role: "Rozhodci", serie })) continue;
     ukoly.push({
-      nazev: `Ověřit výsledky — ${z.nazev}`,
+      nazev: `Uznat výsledky — ${z.nazev}`,
       popis:
         z.kPodpisu.length === 1
-          ? `${z.kPodpisu[0]}. rozjížďka čeká na tvůj podpis.`
-          : `${z.kPodpisu.length} z ${z.pocetRozjizdek} rozjížděk čekají na tvůj podpis.`,
+          ? `${z.kPodpisu[0]}. rozjížďka má otevřený zápis. Zamkne ho uznání regaty.`
+          : `${z.kPodpisu.length} z ${z.pocetRozjizdek} rozjížděk mají otevřený zápis. Zamkne ho uznání regaty.`,
       kam: kRozjizdkam(z.zavod, z.kPodpisu),
       role: "Rozhodci",
     });
@@ -241,8 +312,8 @@ function coTeď(udelena: Udelena[], serie: string, zastavky: ZastavkaVysledky[])
       nazev: `Pustit ven — ${z.nazev}`,
       popis:
         z.kPublikaci.length === 1
-          ? `${z.kPublikaci[0]}. rozjížďka je podepsaná, a nikdo ji neuvidí.`
-          : `${z.kPublikaci.length} podepsaných rozjížděk nikdo neuvidí.`,
+          ? `${z.kPublikaci[0]}. rozjížďka je zapsaná, a nikdo ji neuvidí.`
+          : `${z.kPublikaci.length} zapsaných rozjížděk nikdo neuvidí.`,
       // Tahle jediná zůstává na seznamu i u jedné: pouští se po dávkách
       // a tlačítko „Pustit ven" je právě tam.
       kam: kam(z.zavod),
@@ -282,6 +353,32 @@ async function ukolOponentury(udelena: Udelena[], serie: string): Promise<Polozk
     popis: prorozhodciho
       ? `${cekaOtazek} ${tvarOtazek(cekaOtazek)} čeká na tvou odpověď.`
       : `${cekaOtazek} ${tvarOtazek(cekaOtazek)} čeká na rozhodčího.`,
+  };
+}
+
+/**
+ * Lodě, které čekají na schválení do poháru (`VSTUP-LODI.md`).
+ *
+ * Čte se týmž voláním jako obrazovka přihlášek ročníku, takže počet tady
+ * a fronta tam se nerozejdou. Vrácené k doplnění čekají na kapitána, ne na
+ * správu — počítají se jen do popisu. Výpadek obrazovku nesebere.
+ */
+async function ukolPrihlaskyRocniku(udelena: Udelena[], serie: string): Promise<Polozka | null> {
+  const rozhodci = smi(udelena, { role: "Rozhodci", serie });
+  if (!rozhodci && !smi(udelena, { role: "Organizator", serie })) return null;
+
+  const { stav, data } = await nactiPrihlaskyRocniku(serie);
+  if (stav !== "ok" || !data || data.ceka === 0) return null;
+
+  const n = data.ceka;
+  return {
+    nazev: "Schválit lodě do poháru",
+    popis:
+      (n === 1 ? "Jedna loď čeká" : n < 5 ? `${n} lodě čekají` : `${n} lodí čeká`) +
+      " na schválení." +
+      (data.kDoplneni > 0 ? ` K doplnění u kapitánů: ${data.kDoplneni}.` : ""),
+    kam: `/sprava/${encodeURIComponent(serie)}/prihlasky`,
+    role: rozhodci ? "Rozhodci" : "Organizator",
   };
 }
 

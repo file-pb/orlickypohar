@@ -13,6 +13,7 @@ import { nactiDnesniRegatu, type ClenPosadky, type ZavodnikDnes } from '@/lib/ap
 import { posledniZnameni } from '@/lib/hlaseni';
 import { pismoNaVyplni, sPruhlednosti } from '@/lib/kontrast';
 import { ukazkaBezi } from '@/lib/ukazka';
+import { nadpisKonce, platiKonec, podtitulKonce } from '@/lib/konec-dne';
 import { nastavSledovani } from '@/lib/klic';
 import { hlasim, obnovHlaseni, vypniHlaseni, type Hlasim } from '@/lib/tracker/hlasim-se';
 import { predJakDlouho } from '@/lib/tracker/stav';
@@ -65,7 +66,7 @@ function vetaStavu(d: ZavodnikDnes): string {
 
 export default function Zavodnik() {
   const t = useTheme();
-  const { data, nacita, chyba, obnov } = useData(nactiDnesniRegatu, []);
+  const { data, nacita, chyba, obnov, obnovTise } = useData(nactiDnesniRegatu, []);
 
   // <b>Vteřinový tik jen kvůli ukázce.</b> Nabídka přeskoku se musí
   // přepočítat, jak se blíží další troubení, a obrazovka posádky jinak
@@ -81,6 +82,22 @@ export default function Zavodnik() {
     const id = setInterval(() => setTik(Date.now()), 1000);
     return () => clearInterval(id);
   }, [tikat]);
+
+  // <b>Tichá obnova</b> (oponentura konce dne, 28. 11. 2026): obrazovka
+  // posádky se dřív načetla jednou a dost. Konec dne, který dal rozhodčí
+  // na vodě, by posádka uviděla, až by obrazovku zavřela a otevřela —
+  // a push o něm schválně nejde. Minuta stačí, konec dne nespěchá na
+  // vteřinu; při návratu appky z pozadí hned.
+  useEffect(() => {
+    const id = setInterval(() => void obnovTise(), 60_000);
+    const posluchac = AppState.addEventListener('change', (stavAppky) => {
+      if (stavAppky === 'active') void obnovTise();
+    });
+    return () => {
+      clearInterval(id);
+      posluchac.remove();
+    };
+  }, [obnovTise]);
 
   if (nacita && !data) {
     return (
@@ -111,10 +128,16 @@ export default function Zavodnik() {
     );
   }
 
+  // <b>Jedeme do přístavu</b>: konec dne má přednost před „Čeká se“.
+  // Odložená rozjížďka tu totiž dál visí jako plánovaná — pojede se
+  // další den —, a bez přednosti by posádka večer četla, že se čeká.
+  const konec = platiKonec(data.konecDne, Date.now()) ? data.konecDne : null;
+
   // Barva nese stav na dálku. Na světlé ploše tmavé písmo a naopak —
   // bílá na světle zelené dává 2,07:1, tedy hluboko pod mezí.
-  const vypln =
-    data.stavRozjizdky === 'Probiha'
+  const vypln = konec
+    ? t.zvyrazneni
+    : data.stavRozjizdky === 'Probiha'
       ? t.jede
       : data.stavRozjizdky === 'Zrusena'
         ? t.stavZruseny
@@ -135,7 +158,11 @@ export default function Zavodnik() {
             téhle první řádky, ne kosmetika. */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingRight: 48 }}>
           <Text style={{ color: naVyplni, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 }}>
-            {data.rozjizdka ? `ROZJÍŽĎKA ${data.rozjizdka}` : 'ZATÍM ŽÁDNÁ ROZJÍŽĎKA'}
+            {konec
+              ? nadpisKonce(konec.regataKonci).toUpperCase()
+              : data.rozjizdka
+                ? `ROZJÍŽĎKA ${data.rozjizdka}`
+                : 'ZATÍM ŽÁDNÁ ROZJÍŽĎKA'}
           </Text>
           <Text
             numberOfLines={1}
@@ -152,7 +179,7 @@ export default function Zavodnik() {
             letterSpacing: -1,
             marginTop: 6,
           }}>
-          {vetaStavu(data)}
+          {konec ? 'Do přístavu' : vetaStavu(data)}
         </Text>
 
         {/* <b>Kdy to nastane</b> (Filip, 7. 11. 2026: *„nerozumím téhle
@@ -160,7 +187,11 @@ export default function Zavodnik() {
             zpožděním zestárne, odpočet lže. Po startu se ukazuje, kdy
             se odstartovalo — posádka podle toho pozná, jestli vidí svou
             rozjížďku, nebo tu předí. */}
-        {data.startV ? (
+        {konec ? (
+          <Text style={{ color: naVyplni, fontSize: 20, fontWeight: '700', marginTop: 8 }}>
+            {podtitulKonce(konec.v, konec.duvod)}
+          </Text>
+        ) : data.startV ? (
           <Text style={{ color: naVyplni, fontSize: 20, fontWeight: '700', marginTop: 8 }}>
             {data.stavRozjizdky === 'Probiha' ? 'Odstartováno v ' : 'Start v '}
             {new Date(data.startV).toLocaleTimeString('cs-CZ', {
@@ -179,6 +210,7 @@ export default function Zavodnik() {
             Po skončení rozjížďky mizí: *„poslední znamení: Start"* tři
             hodiny po dojezdu už nikomu nic neříká. */}
         {data.startV
+          && !konec
           && data.stavRozjizdky !== 'Dokoncena'
           && data.stavRozjizdky !== 'Zrusena' ? (
           <PosledniZnameni startV={data.startV} barva={naVyplni} />
@@ -263,7 +295,7 @@ export default function Zavodnik() {
             seznamy téhož by se lišily jen tím, co zamlčí. */}
       </Karta>
 
-      <StavTelefonu nahravatOd={data.nahravatOd} posadka={data.posadka} />
+      <StavTelefonu nahravatOd={data.nahravatOd} posadka={data.posadka} konecDne={Boolean(konec)} />
 
       <TelefonyNaLodi posadka={data.posadka} />
 
@@ -336,9 +368,12 @@ export default function Zavodnik() {
 function StavTelefonu({
   nahravatOd,
   posadka,
+  konecDne,
 }: {
   nahravatOd: string | null;
   posadka: readonly ClenPosadky[];
+  /** Dnes se už nezávodí — věta o tom, kdy naskočí nahrávání, by lhala. */
+  konecDne?: boolean;
 }) {
   const t = useTheme();
   const [stav, setStav] = useState<{ hlas: Hlasim; zaznam: Zaznam | null }>({
@@ -513,7 +548,9 @@ function StavTelefonu({
         <>
           <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 6 }}>
             {zapneSe === null
-              ? 'Nahrávání naskočí samo, až rozhodčí po rozpravě zapíše čas startu.'
+              ? konecDne
+                ? 'Dnes se už nezávodí — nahrávání se samo nezapne.'
+                : 'Nahrávání naskočí samo, až rozhodčí po rozpravě zapíše čas startu.'
               : `Nahrávání naskočí samo ve ${new Date(zapneSe).toLocaleTimeString('cs-CZ', {
                   hour: '2-digit',
                   minute: '2-digit',

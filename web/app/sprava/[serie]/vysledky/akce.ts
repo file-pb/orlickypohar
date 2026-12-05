@@ -6,8 +6,12 @@ import {
   pridejRozjizdku,
   publikuj,
   zaradDoPoharu,
+  zkratLhutu,
   type StavVysledku,
 } from "@/lib/vysledky";
+import { okamzikZMistniho } from "@/lib/cas-praha";
+import { uznej, vezmiZpet, type RevizeRozjizdky } from "@/lib/uznani";
+import { DUVOD_PROTESTU } from "@/lib/protest";
 import { klonujTrat, nactiTrate, odvazTrat, posunTrat, priradTrat, zalozDalsiTrat } from "@/lib/trat";
 
 /**
@@ -43,6 +47,112 @@ export async function stavAkce(formular: FormData) {
 
   redirect(
     kam(serie, zavod, chyba ? { chyba } : { stav: "prepnuto", cislo: String(cislo), nastav: stav }),
+  );
+}
+
+/**
+ * <b>Zapsat rozhodnutí protestu</b> (ZAVER, bod 3). Pod tím je vrácení
+ * k revizi s předvyplněným důvodem — a rovnou zápis, kde se opraví loď
+ * a kód. Zamkne až uznání; pořadatel k tomu potřeba není. Na téhle cestě
+ * nestojí „Co je špatně" ani „revize": ta slova patří chybě v zápisu.
+ */
+export async function protestAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+
+  const chyba = await prepniStav(serie, zavod, cislo, "KRevizi", DUVOD_PROTESTU);
+  if (chyba) redirect(kam(serie, zavod, { chyba }));
+
+  redirect(
+    `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${cislo}?stav=protest`,
+  );
+}
+
+/**
+ * Uznání výsledků regaty — druhé klepnutí ze souhrnu.
+ *
+ * <b>Otisk jde zpátky beze změny</b>: je to to, co rozhodčí v souhrnu
+ * viděl. Při 409 se ukáže věta, která rozjížďka se změnila, a nový souhrn.
+ * Důvod zkrácení je předvyplněný; „Jiný důvod…" ho nahradí textem z pole.
+ */
+export async function uznejAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const zkratit = formular.get("zkratit") === "ano";
+
+  let otisk: RevizeRozjizdky[] = [];
+  try {
+    otisk = JSON.parse(String(formular.get("otisk") ?? "[]")) as RevizeRozjizdky[];
+  } catch {
+    redirect(kam(serie, zavod, { chyba: "Souhrn se nedal přečíst. Načti ho znovu.", uznat: "souhrn" }));
+  }
+
+  let duvod: string | undefined;
+  if (zkratit) {
+    duvod =
+      formular.get("volba") === "jiny"
+        ? String(formular.get("jinyDuvod") ?? "").trim()
+        : String(formular.get("predvyplneny") ?? "").trim();
+    if (!duvod)
+      redirect(kam(serie, zavod, { chyba: "Napiš, proč se lhůta zkracuje.", uznat: "souhrn", jiny: "ano" }));
+  }
+
+  const { chyba, konflikt } = await uznej(serie, zavod, otisk, duvod);
+  if (chyba) redirect(kam(serie, zavod, { chyba, uznat: konflikt ? "souhrn" : undefined }));
+
+  redirect(kam(serie, zavod, { stav: "uznano" }));
+}
+
+/** Vzetí uznání zpět. Povinný důvod hlídá i server. */
+export async function vezmiZpetAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const duvod = String(formular.get("duvod") ?? "").trim();
+
+  if (!duvod) redirect(kam(serie, zavod, { chyba: "Napiš, proč se uznání bere zpět.", zpet: "ano" }));
+
+  const { chyba } = await vezmiZpet(serie, zavod, duvod);
+  redirect(kam(serie, zavod, chyba ? { chyba, zpet: "ano" } : { stav: "vzatoZpet" }));
+}
+
+/**
+ * Zkrácení protestní lhůty. <b>Důvod je povinný</b> — bez něj je to
+ * nedoložené zkrácení lhůty, kterou mají závodníci z pravidel
+ * (ZPJ 60.3(b)), a právě proto se zapisuje kdo, kdy a proč.
+ *
+ * Prázdný čas znamená „končí hned": server dosadí přítomnost. Jinak se
+ * místní zápis z `datetime-local` přeloží na okamžik v čase Orlíku —
+ * bez toho by „18:30" znamenalo 18:30 UTC, tedy o hodinu až dvě později,
+ * než rozhodčí myslel.
+ */
+export async function zkraceniLhutyAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+  const duvod = String(formular.get("duvod") ?? "").trim();
+  const mistni = String(formular.get("do") ?? "").trim();
+
+  // Stejná odbočka jako u revize: kdyby se na prázdný důvod přišlo až
+  // z druhé strany drátu, rozepsaný text by se cestou ztratil.
+  if (!duvod)
+    redirect(kam(serie, zavod, { chyba: "Napiš, proč se lhůta zkracuje.", lhuta: String(cislo) }));
+
+  // <b>Neplatný zápis se nedosazuje na „hned"</b>: prázdné pole je pokyn,
+  // rozbitý tvar je nedorozumění, a zkrátit lhůtu omylem na přítomnost by
+  // bylo horší než nic neudělat.
+  const doKdy = mistni ? okamzikZMistniho(mistni) : null;
+  if (mistni && !doKdy)
+    redirect(kam(serie, zavod, { chyba: "Času nerozumím. Zkus to znovu.", lhuta: String(cislo) }));
+
+  const chyba = await zkratLhutu(serie, zavod, cislo, doKdy, duvod);
+
+  redirect(
+    kam(
+      serie,
+      zavod,
+      chyba ? { chyba, lhuta: String(cislo) } : { stav: "lhutaZkracena", cislo: String(cislo) },
+    ),
   );
 }
 

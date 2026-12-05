@@ -442,6 +442,173 @@ public class Zavod
     /// </summary>
     public bool ProcesniDej { get; set; }
 
+    /// <summary>
+    /// <b>Smí dojezdy zapisovat i pořadatel</b>, nebo jen rozhodčí?
+    ///
+    /// <para>
+    /// <b>Spor dvou zadání, uzavřený přepínačem</b> (Filip, 21. 11. 2026).
+    /// Miloš: *„úpravu výsledků smí provést pouze rozhodčí."* Filip,
+    /// 16. 10. 2026: *„pořadatel, dokud je zápis otevřený."* Do dneška
+    /// platilo Filipovo, a Milošova věta tím zůstávala nenaplněná —
+    /// rozhodnutí neudělal nikdo. Teď ho dělá každá regata zvlášť:
+    /// *„když se to v budoucnu změní, bude to jednoduchá úprava
+    /// a přepínač zmizí."*
+    /// </para>
+    /// <para>
+    /// <b>Výchozí je Milošova věta</b>, tedy <c>false</c>: dojezdy píše
+    /// rozhodčí, pomocník u vody (<see cref="Pomocnik"/>) a správce
+    /// ročníku. Je to <b>zpřísnění</b> proti stavu do 21. 11., a je
+    /// schválně na té straně — kdo to potřebuje jinak, zapne si to
+    /// u své regaty a je po něm vidět, že to zapnul.
+    /// </para>
+    /// <para>
+    /// <b>Týká se jen zápisu dojezdů</b>, ne úkonů u vody. Velení,
+    /// proceduru, start a konec rozjížďky pořadatel dál smí: ty se dělají
+    /// na břehu i na lodi a Milošova věta o nich nemluví.
+    /// </para>
+    /// </summary>
+    public bool PoradatelZapisujeVysledky { get; set; }
+
+    /// <summary>
+    /// Kdy regatu zavřel server sám, protože se na konec dne zapomnělo —
+    /// <c>null</c>, když ji zavřel člověk (nebo zavřená není).
+    ///
+    /// <para>
+    /// <b>Proč se to vede</b> (Filip, 21. 11. 2026): *„pokud na to
+    /// zapomeneme, udělej ho za dva dny sám."* Automat, po kterém nezůstane
+    /// stopa, vypadá na obrazovce jako lidský úkon — a kdo pak hledá, proč
+    /// je regata odjetá, nenajde nikoho, kdo by to odklepl. Pravidlo je
+    /// v <see cref="Uzavirani"/>, úloha v <see cref="UzavreniRegat"/>.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? UzavrenoAutomatemV { get; set; }
+
+    /// <summary>
+    /// Kdy odjetou regatu člověk vrátil mezi vypsané — <c>null</c>, když se
+    /// to nestalo.
+    ///
+    /// <para>
+    /// <b>Proč se to vede</b> (konzilium 27. 11. 2026, podmínka oborů 1, 7
+    /// a 9 k bodu 3): automat zavírá každou vypsanou regatu s dojetou
+    /// rozjížďkou starší dvou dnů a běží denně. Vrácení srpnové regaty by
+    /// tedy žilo nejvýš den — úkon, který za člověka vrátí robot, není
+    /// nástroj, ale past. Lhůta automatu se proto po vrácení měří znovu
+    /// od tohohle okamžiku (<see cref="Uzavirani.Zacatek"/>).
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Proč ne „už nikdy sama"</b>: regata vrácená kvůli druhému dni,
+    /// na jejíž zavření se pak zapomene, by zůstala vypsaná napořád a do
+    /// poháru by se nepočítala — tiše, bez jediné chyby na obrazovce.
+    /// Původní zadání („pokud na to zapomeneme, udělej ho za dva dny sám")
+    /// platí dál, jen hodiny jdou od posledního lidského rozhodnutí.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? VracenoMeziVypsaneV { get; set; }
+
+    /// <summary>
+    /// <b>Konec závodního dne</b> — kdy rozhodčí dal Jedeme do přístavu
+    /// (<see cref="KonecDne"/>, 28. 11. 2026). <c>null</c>, když ho nikdo
+    /// nedal, nebo ho vzal zpět.
+    ///
+    /// <para>
+    /// <b>Drží se jen ten poslední.</b> Historie je v okolnostech rozhodnutí
+    /// (<see cref="Spolecne.DruhRozhodnuti.KonecDne"/>), takže druhý den
+    /// vícedenní regaty nepřepíše doklad o prvním.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Po půlnoci se nemaže, přestane platit sám</b> (<see cref="KonecDne.Plati"/>):
+    /// konec „pro dnešek“ vyprší pražskou půlnocí, jakýkoliv konec přebije
+    /// nový den — rozprava, kterou se otevře další okno. Mazat by ho musel
+    /// robot, a ten by se s pravidlem rozešel.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? KonecDneV { get; set; }
+
+    /// <summary>Kdo konec dne dal.</summary>
+    public Guid? KonecDneKdoId { get; set; }
+
+    /// <summary>Proč. Veřejně se vydává jen tenhle kód, ne věta.</summary>
+    public DuvodKonceDne? KonecDneDuvod { get; set; }
+
+    /// <summary>
+    /// Skončila celá regata, ne jen dnešek. Poslední vypsaný den samo, jindy
+    /// na výslovné slovo rozhodčího.
+    /// </summary>
+    public bool KonecDneRegataKonci { get; set; }
+
+    /// <summary>
+    /// Okno dne, které konec zkrátil (<see cref="KonecDne.RezervaNaNavrat"/>),
+    /// a jeho původní tvrdý konec. Jen kvůli vrácení; vazba přes číslo okna,
+    /// ne přes shodu časů.
+    /// </summary>
+    public int? KonecDneOknoId { get; set; }
+
+    /// <inheritdoc cref="KonecDneOknoId"/>
+    public DateTimeOffset? KonecDnePuvodniKonecOkna { get; set; }
+
+    /// <summary>
+    /// Rozjížďky (podle id), které vyřadil konec regaty jako nejeté. Jen kvůli
+    /// vrácení: co vyřadil konec dne, vrací zpátky zase jen on.
+    /// </summary>
+    public int[]? KonecDneVyrazene { get; set; }
+
+    /// <summary>
+    /// Kdy regatu uzavřel konec regaty, spolu s jejími prvními zveřejněnými
+    /// výsledky (<see cref="KonecDne.MaSeRegataUzavrit"/>). Obdoba
+    /// <see cref="UzavrenoAutomatemV"/> a ze stejného důvodu: odjetá regata,
+    /// kterou nikdo neodklepl, musí po sobě nechat stopu. Ruční vrácení mezi
+    /// vypsané ho smaže.
+    /// </summary>
+    public DateTimeOffset? UzavrenoKoncemDneV { get; set; }
+
+    /// <summary>
+    /// <b>Popis dráhy do vypsání</b> — J1.3(4). Volný text, jak ho dnes
+    /// Miloš píše do plachetní směrnice: *„start a cíl u koupacího mola
+    /// Mariny Orlík … obeplout točnou bóji levobokem a zpět do cíle."*
+    ///
+    /// <para>
+    /// <b>Proč text a ne odkaz na trať</b> (nález R21): trať se staví na
+    /// vodě podle větru a v době vypsání ještě není. Vypsání přitom musí
+    /// vyjít dřív, než se otevřou přihlášky — tenhle bod tedy popisuje, jak
+    /// se obvykle jezdí, ne kde přesně budou bóje.
+    /// </para>
+    /// <para>
+    /// <b>Per regatu, s našeptáváním</b> (Filip, 21. 11. 2026: *„pro každou
+    /// regatu extra, ale s našeptáváním z mediánu"*). U textu se našeptává
+    /// poslední použitý, ne medián — průměrovat věty nejde.
+    /// </para>
+    /// </summary>
+    public string? Draha { get; set; }
+
+    /// <summary>
+    /// <b>Po kolikáté hodině se poslední den už nestartuje</b> — J1.3(7).
+    /// Ve vzoru vypsání: *„žádná rozjížďka nebude startována po 16:00."*
+    /// Prázdné znamená, že to regata nevyhlašuje, ne že je to nula.
+    /// </summary>
+    public TimeOnly? PosledniStartV { get; set; }
+
+    /// <summary>
+    /// <b>Místo konání</b> — J1.1(1), a ve skutečném vypsání stojí hned
+    /// třikrát: v záhlaví („Marina Orlík – Vltava – Orlická přehrada"),
+    /// jako vlastní oddíl a jako závodní plocha.
+    ///
+    /// <para>
+    /// <b>Dokument o něm do 22. 11. 2026 lhal.</b> `Zahlavi()` psalo
+    /// natvrdo *„Místo konání: neuvedené"* a komentář to hájil tím, že
+    /// `Zavod` ten údaj nevede — což byla pravda, ale nález R21 ukázal, že
+    /// je to povinná položka, ne volitelná. Sídlo pořadatele to není:
+    /// klub v Písku a závod na Orlíku jsou dvě různá místa.
+    /// </para>
+    /// <para>
+    /// <b>Jedna kolonka, ne tři.</b> Rozdělit místo na záhlaví, oddíl
+    /// a závodní plochu má smysl, až to někdo bude chtít psát různě; tři
+    /// prázdné kolonky by dnes znamenaly tři místa, kde chybí totéž.
+    /// </para>
+    /// </summary>
+    public string? MistoKonani { get; set; }
+
     // --- Výsledek závodu → body do seriálu ---
 
     /// <summary>Váha závodu v seriálu, běžně 1.0.</summary>
@@ -456,7 +623,110 @@ public class Zavod
 
     public bool Publikovano { get; set; }
 
+    // --- Uznání výsledků za celou regatu (konzilium 4. 12. 2026) ----------
+    // Závazné je `docs/konzilium/uznani-vysledku/ZAVER.md`. Pravidla jsou
+    // v <see cref="Uznani"/>, databáze kolem nich v <see cref="UznaniSprava"/>.
+
+    /// <summary>
+    /// <b>Smí výsledky uznat i pořadatel regaty?</b> Výchozí ne (Filip,
+    /// 4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne defaultně."*).
+    /// Uznává rozhodčí ročníku a správce; pořadatel jen tam, kde se to
+    /// u regaty zapne — stejný tvar jako <see cref="PoradatelZapisujeVysledky"/>.
+    /// </summary>
+    public bool PoradatelUznava { get; set; }
+
+    /// <summary>
+    /// Kdy rozhodčí výsledky regaty uznal. <c>null</c>, dokud nikdo neuznal,
+    /// nebo když se uznání vzalo zpět. <b>Bez výchozí hodnoty</b>: migrace
+    /// ho doplnila přesně tam, kam do té doby sahalo pořadí poháru.
+    /// </summary>
+    public DateTimeOffset? VysledkyUznanoV { get; set; }
+
+    /// <summary>Kdo uznal. Uznání je doklad, o který se opírá protest.</summary>
+    public Guid? UznalId { get; set; }
+
+    /// <summary>
+    /// <b>Snímek výsledků v okamžiku posledního uznání</b> — jsonb, tvar
+    /// je <see cref="SnimekUznani"/>. Jen vstupní řádky (pořadí v cíli, kód,
+    /// dojezd, čas), ne body: body se počítají vždycky znovu stejnou funkcí.
+    /// <para>
+    /// <b>Pořadí poháru čte jen tohle</b> (ZAVER, bod 4). Vzetí uznání zpět
+    /// snímek nechává, takže pohár počítá z naposled uznané podoby, dokud
+    /// se oprava znovu neuzná. Přihláška, loď a kategorie se dojoinují
+    /// živě — deaktivace lodi tak funguje dál beze změny snímku.
+    /// </para>
+    /// </summary>
+    public string? SnimekUznani { get; set; }
+
+    /// <summary>Kdy se snímek pořídil — tedy kdy byla regata naposled uznaná.</summary>
+    public DateTimeOffset? SnimekUznaniV { get; set; }
+
+    /// <summary>
+    /// <b>Zkrácení protestní lhůty regaty</b> — na kdy. Prázdné, dokud nikdo
+    /// nezkrátil. Platí jen nad základem <see cref="LhutaRegatyZaklad"/>:
+    /// dojede-li mezitím loď později, zkrácení přestane platit (ZAVER, bod 5).
+    /// </summary>
+    public DateTimeOffset? LhutaRegatyZkracenaDo { get; set; }
+
+    /// <summary>Základ lhůty (dojezd poslední lodi), nad kterým bylo zkrácení vydané.</summary>
+    public DateTimeOffset? LhutaRegatyZaklad { get; set; }
+
+    /// <summary>Kdo lhůtu regaty zkrátil.</summary>
+    public Guid? LhutaRegatyZkratilId { get; set; }
+
+    /// <summary>Proč. Povinné — pokyn, který se nikam nezapíše, je k nerozeznání od chyby v hodinách.</summary>
+    public string? LhutaRegatyDuvod { get; set; }
+
+    /// <summary>
+    /// <b>Konec lhůty zafixovaný uznáním.</b> Oprava po vzetí uznání zpět
+    /// lhůtu znovu nespouští (5-jachting). Platí, dokud nedojede rozjížďka,
+    /// která při uznání neexistovala (<see cref="RozjizdkyPriUznani"/>).
+    /// <c>null</c> spolu s neprázdným <see cref="RozjizdkyPriUznani"/>
+    /// znamená, že při uznání lhůta nebyla (nikdo neměl čas dojezdu).
+    /// </summary>
+    public DateTimeOffset? LhutaRegatyFixovanaDo { get; set; }
+
+    /// <summary>Rozjížďky (podle id), které existovaly při posledním uznání. Vede fixaci lhůty.</summary>
+    public int[]? RozjizdkyPriUznani { get; set; }
+
     public List<Rozjizdka> Rozjizdky { get; set; } = [];
+}
+
+/// <summary>Co se s uznáním regaty stalo. Nové hodnoty jen na konec.</summary>
+public enum UdalostUznani
+{
+    Uznano = 0,
+    VzatoZpet = 1,
+
+    /// <summary>Deaktivace nebo aktivace lodi nad uznanou regatou — projde, jen se zapíše.</summary>
+    DeaktivaceLodi = 2,
+
+    /// <summary>Import ročníku uznal novou regatu, nebo přepsal uznanou v režimu opravy.</summary>
+    Import = 3,
+
+    /// <summary>Migrace při zavedení uznání: regata, která se do té doby počítala do poháru.</summary>
+    Zavedeni = 4,
+}
+
+/// <summary>
+/// Jeden řádek historie uznání regaty. Nemaže se ani nepřepisuje — je to
+/// doklad, kdo kdy uznal a proč se uznání vzalo zpět.
+/// </summary>
+public class ZaznamUznani
+{
+    public int Id { get; set; }
+
+    public int ZavodId { get; set; }
+    public Zavod? Zavod { get; set; }
+
+    public UdalostUznani Udalost { get; set; }
+
+    public DateTimeOffset Kdy { get; set; }
+
+    /// <summary>Prázdné u migrace a importu — tam nejednal přihlášený člověk.</summary>
+    public Guid? KdoId { get; set; }
+
+    public string? Duvod { get; set; }
 }
 
 /// <summary>
@@ -581,6 +851,15 @@ public class ZmenaUcasti
 
     /// <summary>Kdo změnu udělal. Prázdné znamená veřejnost — přihlášku bez účtu.</summary>
     public Guid? UzivatelId { get; set; }
+
+    /// <summary>
+    /// <b>Udělal ji jako rozhodčí?</b> Zapisuje se v okamžiku změny, ne
+    /// dopočítává z rolí: kdo je dnes pořadatel i rozhodčí, mohl loni
+    /// jednat jen jako jedno z toho, a role se mění. Na tomhle příznaku
+    /// stojí <see cref="Prihlasky.RozhodlRozhodci"/> — co naposledy
+    /// rozhodl rozhodčí, pořadatel nepřepíše (Filip, 2. 12. 2026).
+    /// </summary>
+    public bool Rozhodci { get; set; }
 
     public string? Duvod { get; set; }
 }
@@ -744,6 +1023,35 @@ public class Rozjizdka : Fotky.IMaFotku
     public string? DuvodZruseni { get; set; }
 
     /// <summary>
+    /// Na kdy rozhodčí zkrátil protestní lhůtu téhle rozjížďky. Prázdné,
+    /// dokud nikdo nezkrátil — pak platí výchozí dvě hodiny od dojezdu
+    /// poslední lodi (<see cref="Protesty"/>).
+    ///
+    /// <para>
+    /// <b>Zadání</b> (Filip, 22. 11. 2026): *„protestní lhůtu bych umožnil
+    /// zkrátit, ale jen na výslovný pokyn."* Proto je to vlastní úkon
+    /// s vlastním sloupcem a vlastním důvodem, ne volba u podpisu:
+    /// zkrácení má jít poznat i potom, co se pořadí podepsalo, a má se
+    /// vědět, kdo ho vydal.
+    /// </para>
+    /// <para>
+    /// <b>Jen zkrátit, ne prodloužit.</b> Pozdější čas než výchozí lhůta
+    /// se odmítá — kdyby se mohla posouvat dopředu, byla by to změna
+    /// směrnice, a tu aplikace nevydává.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? ProtestniLhutaDo { get; set; }
+
+    /// <summary>Kdo lhůtu zkrátil. Prázdné, dokud nikdo nezkrátil.</summary>
+    public Guid? LhutuZkratilId { get; set; }
+
+    /// <summary>
+    /// Proč se lhůta zkrátila. Povinné — výslovný pokyn, který se nikam
+    /// nezapíše, je k nerozeznání od chyby v hodinách.
+    /// </summary>
+    public string? DuvodZkraceniLhuty { get; set; }
+
+    /// <summary>
     /// Kolikátá podoba sady výsledků to je. Roste s každým uložením.
     /// <para>
     /// <b>Je to ochrana proti přepsání novější opravy starými daty</b>
@@ -759,6 +1067,25 @@ public class Rozjizdka : Fotky.IMaFotku
     /// </para>
     /// </summary>
     public int Revize { get; set; }
+
+    /// <summary>
+    /// <b>Revize v okamžiku vrácení k revizi.</b> Podle ní uznání pozná, že
+    /// vrácený zápis od té doby někdo uložil (<see cref="Uznani"/>): bez
+    /// uložení by uznání zamklo starou sadu a revize by se ztratila.
+    /// <c>null</c> u rozjížděk vrácených před 4. 12. 2026 — tam se to poznat
+    /// nedá a uznání je nedrží.
+    /// </summary>
+    public int? RevizePriVraceni { get; set; }
+
+    /// <summary>
+    /// <b>Kdy šla čísla poprvé ven jako předběžná</b> — tedy kdy rozjížďka
+    /// dojela (ZAVER, bod 6). Od vyvěšení si směrnice obvykle počítají lhůtu
+    /// žádosti o nápravu. Push se kvůli tomu neposílá.
+    /// </summary>
+    public DateTimeOffset? PredbezneVyvesenoV { get; set; }
+
+    /// <summary>Revize sady při vyvěšení předběžných — z ní souhrn uznání pozná „změněno po vyvěšení".</summary>
+    public int? RevizePriVyveseni { get; set; }
 }
 
 /// <summary>

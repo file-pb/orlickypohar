@@ -1,8 +1,10 @@
-import type { BarvaBoje, DruhZnaceni, TvarBoje } from "@/lib/boje";
-import { dvaBody } from "@/lib/trat";
-import { vzdalenostM } from "@/lib/geo";
+// NEEDITUJ TENHLE SOUBOR. Je to kopie z `packages/stavba/stavba-prvku.ts`,
+// kterou vyrábí `packages/stavba/rozkopiruj.sh`. Změna patří do zdroje;
+// tahle kopie se při příštím běhu přepíše a CI rozdíl ohlásí.
+import { vzdalenostM } from "./geo";
+import type { components } from "./schema";
+
 export { vzdalenostM };
-import type { StranaPrvku, SvetovaStrana, TypPrvku } from "@/lib/trat";
 
 /**
  * Pravidla průvodce stavbou prvku.
@@ -30,11 +32,51 @@ import type { StranaPrvku, SvetovaStrana, TypPrvku } from "@/lib/trat";
  * </para>
  *
  * <para>
- * Až appka začne zapisovat, přestěhuje se tenhle soubor do balíčku
- * sdíleného oběma klienty, jako dnes `schema.d.ts`. Do té doby je tady
- * a **nesmí se do něj dostat nic webového**, jinak ta cesta zmizí.
+ * <b>Zdroj je `packages/stavba/`, tohle je kopie.</b> Needituj ji —
+ * `packages/stavba/rozkopiruj.sh` ji přepíše a CI to pozná. Proč kopie
+ * a ne balíček ve workspace, stojí v tom skriptu; krátce: appka má
+ * vlastní `package-lock.json` a workspace se symlinky by musel obsloužit
+ * Next i Metro. Je to tatáž cesta, jakou chodí `schema.d.ts`.
+ * </para>
+ *
+ * <para>
+ * <b>Nesmí se sem dostat nic, co zná jen jeden klient.</b> Importovat jde
+ * jedině `./schema` a `./geo`, protože ty leží jako sourozenci v obou
+ * stromech. Jediný import z `@/` nebo z `react-native` tu kopii v druhém
+ * klientovi rozbije — a pozná se to až u něj.
  * </para>
  */
+
+/**
+ * Typy z OpenAPI dokumentu. <b>Odvozují se tady znovu</b>, a ne importem
+ * z `lib/boje` nebo `lib/trat`: ty existují jen ve webu. Pravdou je
+ * `schema.d.ts`, které má každý klient u sebe a generuje ho tentýž
+ * `packages/api-client/generuj.sh`, takže dvě jména pro tentýž tvar se
+ * nemají jak rozejít.
+ */
+type S = components["schemas"];
+type BarvaBoje = S["BarvaBoje"];
+type TvarBoje = S["TvarBoje"];
+type DruhZnaceni = S["DruhZnaceni"];
+type TypPrvku = S["TypPrvku"];
+type StranaPrvku = S["StranaPrvku"];
+type SvetovaStrana = S["SvetovaStrana"];
+type DruhStartu = S["DruhStartu"];
+
+/**
+ * Co o typu potřebuje vědět formulář. <b>Dva body, nebo jedna bóje</b> —
+ * Filip, 10. 10. 2026: *„Tady bude vždy potřeba definovat dva body, na
+ * rozdíl od ostatních typů."*
+ *
+ * <para>
+ * <b>Bydlí tady, protože to je pravidlo prvku, ne webu.</b> Web si ho
+ * dál bere z `lib/trat`, které ho odsud vyváží dál — jinak by se musela
+ * přepsat pětice obrazovek, které ho tam čekají.
+ * </para>
+ */
+export function dvaBody(typ: TypPrvku): boolean {
+  return typ !== "OtocnaBoje" && typ !== "PrujezdniBoje";
+}
 
 /** Který krok průvodce zrovna běží. */
 export type Krok = "typ" | "jak" | "body" | "hotovo";
@@ -70,9 +112,11 @@ export type Bod = {
 /**
  * Předpis: věta z vody, která teprve rozhodne, čím prvek je.
  *
- * <b>Tady se sdružení rozplétá.</b> „Otočit levobokem" uloží otočnou
- * bóji, „nechat po levoboku" průjezdní — stavitel přitom nevybral ani
- * jedno jméno, jen řekl, jak se to jede.
+ * <b>Tady se sdružení rozplétá.</b> „Otočná — ponechat po levoboku"
+ * uloží otočnou bóji, „nechat po levoboku" průjezdní — stavitel přitom
+ * nevybral ani jedno jméno, jen řekl, jak se to jede. Obojí mluví
+ * o ponechání, ne o otáčení: kam se loď točí, se nikam neukládá
+ * (nález J8).
  */
 export type Volba = {
   jmeno: string;
@@ -82,8 +126,27 @@ export type Volba = {
   /** Strana, pokud ji ten typ nese. U bran je vždycky `null` — volí ji loď. */
   strana: StranaPrvku;
   stopa: Stopa;
+  /**
+   * Čím je start vytyčený. <b>Je to tentýž výběr</b> — „pevná linie"
+   * nebo „otevírající se brána" je u startu zároveň odpověď na to, jak
+   * se jede, takže se neptáme dvakrát. Jinde `undefined`.
+   *
+   * <para>
+   * Dřív si to web odvozoval porovnáním `jmeno === "Otevírající se
+   * brána"`. Fungovalo to, dokud byl klient jeden: přejmenování volby
+   * by ten výběr tiše obrátilo na pevnou linii a nic by nespadlo.
+   * </para>
+   */
+  druhStartu?: NonNullable<DruhStartu>;
   /** Jak se pojmenují body, když jméno závisí na předpisu. */
   jmena?: ((poradi: number) => string)[];
+  /**
+   * Výzvy k pípnutí, když závisí na předpisu, ne jen na typu. Potřebuje
+   * to otevírající se start (nález J5): u něj žádné dva konce linie
+   * nestojí, takže výzvy z <see cref="TYPY"/> by se ptaly na něco jiného,
+   * než co stavitel pípá. Jinde je dává typ.
+   */
+  vyzvy?: string[];
 };
 
 /** Typ v nabídce: kolik bodů se pípá, ne čím prvek je. */
@@ -93,7 +156,7 @@ export type TypStavby = {
   popis: string;
   body: Bod[];
   /** Která sada předpisů se nabídne. */
-  jak: "jedna" | "dve" | "start" | "cil";
+  jak: "jedna" | "dve" | "start" | "cil" | "odskok";
 };
 
 const znacka = (zaklad: string) => (poradi: number) => `${zaklad} ${poradi}`;
@@ -131,34 +194,129 @@ export const TYPY: TypStavby[] = [
   {
     id: "Start",
     jmeno: "Start",
-    popis: "levobok a pravobok, směr a čím je vytyčený",
+    popis: "oba konce, směr a čím je vytyčený",
     jak: "start",
+    // <b>Linie nemá levobok a pravobok</b> (nález J4 druhého konzilia):
+    // bok má loď, ne čára — linií se prochází. Konce se jmenují tím, co
+    // na nich stojí: startovní plavidlo (stěžeň s oranžovou vlajkou)
+    // a startovní bóje. Jméno jde ven ve veřejných datech (`Boje.Nazev`),
+    // takže „start levobok" došel až k posádkám.
     body: [
-      { vyzva: "Pípni levobok startu", jmeno: () => "start levobok" },
-      { vyzva: "Popojeď a pípni pravobok startu", jmeno: () => "start pravobok" },
+      { vyzva: "Pípni konec u plavidla", jmeno: () => "start u plavidla" },
+      { vyzva: "Popojeď a pípni konec u bóje", jmeno: () => "start u bóje" },
     ],
   },
   {
     id: "Cil",
     jmeno: "Cíl",
-    popis: "levobok a pravobok, směr proplutí",
+    popis: "oba konce, směr proplutí",
     jak: "cil",
+    // Totéž co u startu (J4); u cíle nese plavidlo modrou vlajku.
     body: [
-      { vyzva: "Pípni levobok cíle", jmeno: () => "cíl levobok" },
-      { vyzva: "Popojeď a pípni pravobok cíle", jmeno: () => "cíl pravobok" },
+      { vyzva: "Pípni konec u plavidla", jmeno: () => "cíl u plavidla" },
+      { vyzva: "Popojeď a pípni konec u bóje", jmeno: () => "cíl u bóje" },
     ],
   },
   {
     id: "Odskok",
     jmeno: "Odskok",
     popis: "otočná a hned za ní odskoková — jedno místo v řadě",
-    jak: "jedna",
+    // <b>Vlastní předpisy, ne ty jednobodové</b> (konzilium nad stavitelem
+    // trati, bod 9). Do 18. 11. 2026 tu stálo `jak: "jedna"`, takže průvodce
+    // nabídl volby, které ukládají `OtocnaBoje` — jenže pípaly se dva body
+    // a `Dvoukonec(OtocnaBoje)` je na serveru `false`. Pět klepnutí tedy
+    // skončilo prvkem, který server odmítne, a fronta na vodě stála.
+    jak: "odskok",
     body: [
       { vyzva: "Pípni otočnou", jmeno: znacka("otočná") },
       { vyzva: "Popojeď a pípni odskokovou", jmeno: znacka("odskok") },
     ],
   },
 ];
+
+/**
+ * Nabídka, jak ji vidí stavitel na vodě: <b>jedna úplná věc na dlaždici</b>.
+ *
+ * <para>
+ * <b>Proč vedle `TYPY` a `VOLBY`, a ne místo nich</b> (konzilium nad
+ * stavitelem trati, bod 3 a nález 2 návrhu). Stavitel neuvažuje v počtu
+ * bodů: veze v lodi žlutou bóji a ví, že to bude *otočná, kterou se jede
+ * levobokem* — jedna věc, ne dvě. „Jedna značka" je kategorie vymyšlená
+ * kvůli tomu, kolikrát se pípne, tedy vlastnost zápisu, ne trati.
+ * </para>
+ *
+ * <para>
+ * Rozdělit kvůli tomu pravidla by znamenalo dvě pravdy o tomtéž — přesně
+ * to, proti čemu tenhle modul vznikl. Tohle je proto <b>pohled</b>, ne
+ * druhá definice: dvojice se rozsvěcejí z `TYPY` a `VOLBY` a test hlídá,
+ * že nabídka pokrývá všechny volby do jedné. Webový průvodce si nechává
+ * dva kroky, protože má myš a místo; na telefonu se klepe v rukavicích.
+ * </para>
+ *
+ * <para>
+ * <b>Pořadí je hitparáda podle použití</b> (Filip, 18. 11. 2026), ne
+ * abeceda a ne pořadí v kódu: první dlaždice je pod palcem nejlevnější.
+ * <b>Četnost dodal Filip 4. 12. 2026:</b> *„většina rozjížděk je start,
+ * cíl, dvě bójky plavební dráhy, otočná bóje"* — plavební dráha jsou dvě
+ * průjezdní, třetí je otočná. *„A pak už jsou jednotky případů"*: otočka
+ * pod dráty (otočná zóna) a průjezdy branou. Odskok nezmínil vůbec, a od
+ * 1-ergonomie víme, že je nejřidší prvek na trati — proto na konci.
+ * Levobok a pravobok téhož stojí v mřížce vedle sebe, v jednom řádku.
+ * Až budou postavené tratě, přepsat se to má podle nich.
+ * </para>
+ *
+ * <para>
+ * <b>Dvanáct, ne jedenáct.</b> Konzilium počítalo jedenáct úplných
+ * kombinací, protože odskok tehdy neměl vlastní předpisy; po opravě bodu 9
+ * nese stranu jako otočná, takže přibyla dvanáctá. Do jednoho sloupce se
+ * dvanáct řádků po 56 pt nevejde ani bez mezer (672 pt proti 596 volným),
+ * proto mřížka o dvou sloupcích — tu projekt volí na dotyku i v pruhu
+ * dlaždic ve správě, a ze stejného důvodu.
+ * </para>
+ */
+export const NABIDKA: {
+  jmeno: string;
+  /**
+   * Druhý řádek dlaždice. <b>Vlastní, ne `volba.detail`</b>: ten je psaný
+   * na plnou šířku webového průvodce a v mřížce 173 pt se láme na tři
+   * řádky — *„otočná brána; u které značky se otočí, si vybere loď"*
+   * nafoukne dlaždici z 75 na 93 pt a mřížka z 566 na dotek stropu.
+   * Krátký detail říká to, co jméno neunese, a nic navíc.
+   */
+  detail: string;
+  typ: TypStavby["id"];
+  volba: string;
+}[] = [
+  { jmeno: "Start — pevná linie", detail: "mezi dvěma body", typ: "Start", volba: "Pevná linie" },
+  { jmeno: "Cíl", detail: "mezi dvěma body", typ: "Cil", volba: "Proplout cílem" },
+  { jmeno: "Průjezdní — levobokem", detail: "jen se míjí", typ: "Jedna", volba: "Nechat po levoboku" },
+  { jmeno: "Průjezdní — pravobokem", detail: "jen se míjí", typ: "Jedna", volba: "Nechat po pravoboku" },
+  { jmeno: "Otočná — levobokem", detail: "otočí se o 180°", typ: "Jedna", volba: "Otočná — ponechat po levoboku" },
+  { jmeno: "Otočná — pravobokem", detail: "otočí se o 180°", typ: "Jedna", volba: "Otočná — ponechat po pravoboku" },
+  { jmeno: "Otočná zóna", detail: "dráty nad vodou", typ: "Dve", volba: "Otočit se za linií" },
+  { jmeno: "Brána", detail: "projede se a jede dál", typ: "Dve", volba: "Projet mezi nimi" },
+  { jmeno: "Otočná brána", detail: "stranu volí loď", typ: "Dve", volba: "Projet a otočit se" },
+  { jmeno: "Start — otevírající se", detail: "brána se otevírá", typ: "Start", volba: "Otevírající se brána" },
+  { jmeno: "Odskok — po levoboku", detail: "s odskokovou za ní", typ: "Odskok", volba: "Ponechat po levoboku" },
+  { jmeno: "Odskok — po pravoboku", detail: "s odskokovou za ní", typ: "Odskok", volba: "Ponechat po pravoboku" },
+];
+
+/** Jedna dlaždice nabídky i s tím, co se po klepnutí nastaví. */
+export type Dlazdice = { jmeno: string; detail: string; typ: TypStavby; volba: Volba };
+
+/**
+ * Nabídka rozsvícená na typy a předpisy. Co v <see cref="NABIDKA"/> nenajde
+ * protějšek, vynechá — a test to ohlásí dřív, než se to dostane na vodu.
+ */
+export function dlazdiceNabidky(): Dlazdice[] {
+  const ven: Dlazdice[] = [];
+  for (const polozka of NABIDKA) {
+    const typ = TYPY.find((t) => t.id === polozka.typ);
+    const volba = typ ? VOLBY[typ.jak].find((v) => v.jmeno === polozka.volba) : undefined;
+    if (typ && volba) ven.push({ jmeno: polozka.jmeno, detail: polozka.detail, typ, volba });
+  }
+  return ven;
+}
 
 /**
  * Předpisy podle toho, kolik bodů prvek má.
@@ -172,16 +330,20 @@ export const TYPY: TypStavby[] = [
 export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
   jedna: [
     {
-      jmeno: "Otočit levobokem",
-      detail: "otočná bóje",
+      // <b>„Otočit levobokem" byla dvojznačnost</b>, kterou projekt už
+      // jednou odstranil (nález J8; `PrvekTrati.cs:88–96`): ponechat znak
+      // po levoboku znamená točit **doprava**. Rozhodčí ani směrnice
+      // neříkají, kam se točí — říkají, kterou stranou se znak ponechává.
+      jmeno: "Otočná — ponechat po levoboku",
+      detail: "jedna bóje, točí se",
       typ: "OtocnaBoje",
       strana: "PoLeve",
       stopa: "otocLevobok",
       jmena: [znacka("otočná")],
     },
     {
-      jmeno: "Otočit pravobokem",
-      detail: "otočná bóje",
+      jmeno: "Otočná — ponechat po pravoboku",
+      detail: "jedna bóje, točí se",
       typ: "OtocnaBoje",
       strana: "PoPrave",
       stopa: "otocPravobok",
@@ -204,6 +366,27 @@ export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
       jmena: [znacka("průjezdní")],
     },
   ],
+  // <b>Odskok má jen stranu</b>, žádnou volbu mezi otočením a minutím:
+  // odskoková bóje je tam proto, aby se u otočné lodě netlačily při ostrém
+  // obratu (`PrvekTrati.cs`), takže se vždycky točí. Obě značky se
+  // ponechávají touž stranou — proto jedna volba na bok, ne na značku.
+  // Jména bodů dává `TYPY`, na předpisu nezávisí.
+  odskok: [
+    {
+      jmeno: "Ponechat po levoboku",
+      detail: "otočná s odskokovou za ní",
+      typ: "Odskok",
+      strana: "PoLeve",
+      stopa: "otocLevobok",
+    },
+    {
+      jmeno: "Ponechat po pravoboku",
+      detail: "otočná s odskokovou za ní",
+      typ: "Odskok",
+      strana: "PoPrave",
+      stopa: "otocPravobok",
+    },
+  ],
   dve: [
     {
       jmeno: "Projet mezi nimi",
@@ -222,7 +405,11 @@ export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
       jmena: [znacka("brána"), znacka("brána")],
     },
     {
-      jmeno: "Stačí se jí dotknout",
+      // <b>Dotek se neposoudí</b> (nález J7): linie mezi dráty a bodem na
+      // břehu je imaginární, rozhodčí ji z lodi nevidí a z trasy se pozná
+      // proplutí za ni, ne dotyk. Na porovnání trasy se stavem trati
+      // přitom stojí celý projekt, a tohle je zároveň slovo ze směrnice.
+      jmeno: "Otočit se za linií",
       detail: "otočná linie — třeba dráty nad vodou",
       typ: "OtocnaZona",
       strana: null,
@@ -237,6 +424,7 @@ export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
       typ: "Start",
       strana: null,
       stopa: "startSipka",
+      druhStartu: "PevnaLinie",
     },
     {
       jmeno: "Otevírající se brána",
@@ -244,6 +432,13 @@ export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
       typ: "Start",
       strana: null,
       stopa: "startSipka",
+      druhStartu: "OtevirajiciSeBrana",
+      // <b>Tady žádné dva konce linie nestojí</b> (nález J5): po linii
+      // jede vodicí loď a branka se za ní otevírá, takže dva body
+      // popisují, **kudy ta linie vede**. Bez vlastních jmen a výzev by
+      // se stavitel pípal „konce", které ve vodě nejsou.
+      vyzvy: ["Pípni, kde brána startuje", "Popojeď a pípni, kam dojede"],
+      jmena: [() => "start brány odkud", () => "start brány kam"],
     },
   ],
   cil: [
@@ -262,11 +457,18 @@ export const VOLBY: Record<TypStavby["jak"], Volba[]> = {
  * jméno plyne z toho, co staví a jak se to jede.
  *
  * <para>
- * U dvoubodových prvků dostane druhý bod „vpravo" a první „vlevo": je to
- * jediné, co je u nich v tu chvíli pravda, a při čtení seznamu to stačí
- * k rozlišení.
+ * <b>U dvoubodových prvků se konce číslují, ne stranují</b> (nález J6
+ * druhého konzilia). „Vlevo" a „vpravo" se u brány nemají k čemu
+ * vztáhnout: směr průjezdu se u ní <b>neukládá</b> — `smer` smí být jen
+ * u startu a cíle (`PrvekTrati.cs:302`) —, takže „vlevo" znamenalo jen
+ * „pípnuto první", a jak se motorák otočí, je ta levá vpravo. Jméno
+ * přitom jde ven ve veřejných datech.
  * </para>
  */
+export function vyzvaBodu(typ: TypStavby, volba: Volba | null, i: number): string | null {
+  return volba?.vyzvy?.[i] ?? typ.body[i]?.vyzva ?? null;
+}
+
 export function jmenaBodu(typ: TypStavby, volba: Volba | null, poradi: number): string[] {
   const zaklad = volba?.jmena ?? typ.body.map((b) => b.jmeno);
   const jmena = typ.body.map((_, i) => (zaklad[i] ?? zaklad[0])(poradi));
@@ -274,7 +476,7 @@ export function jmenaBodu(typ: TypStavby, volba: Volba | null, poradi: number): 
   if (jmena.length < 2 || typ.id === "Odskok" || typ.id === "Start" || typ.id === "Cil")
     return jmena;
 
-  return [`${jmena[0]} vlevo`, `${jmena[1]} vpravo`];
+  return [`${jmena[0]} první konec`, `${jmena[1]} druhý konec`];
 }
 
 /** Značení: jeden dotyk nese význam, barvu i tvar. */
@@ -376,7 +578,25 @@ export function jeBoje(id: DruhZnaceni): boolean {
   return id !== "Plavidlo" && id !== "ObjektNaBrehu";
 }
 
-const SMERY: NonNullable<SvetovaStrana>[] = ["S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"];
+/** Osm směrů, ne stupně: na vodě se člověk řídí rozhledem. */
+export const SMERY: NonNullable<SvetovaStrana>[] = ["S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"];
+
+/**
+ * Jak se směr řekne. <b>Patří sem, ne do obrazovky</b> — růžici ukazuje
+ * web i appka a osm řetězců opsaných na dvou místech je přesně ten druh
+ * kopie, která se rozejde: stačí, aby jeden klient říkal „na jih" a druhý
+ * „jižně", a stavitel s rozhodčím si nerozumí.
+ */
+export const NAZVY_SMERU: Record<NonNullable<SvetovaStrana>, string> = {
+  S: "na sever",
+  SV: "na severovýchod",
+  V: "na východ",
+  JV: "na jihovýchod",
+  J: "na jih",
+  JZ: "na jihozápad",
+  Z: "na západ",
+  SZ: "na severozápad",
+};
 
 /**
  * Azimut spojnice dvou bodů ve stupních od severu.
@@ -459,8 +679,9 @@ export function patriDruhStartu(typ: TypStavby): boolean {
  *
  * <b>Když se stopa nenajde, vrací `null`</b> a náhled se nakreslí bez ní.
  * To je schválně: vymyslet si, kudy loď jede, je přesně ta lež, kvůli
- * které prvky vznikly. Týká se to odskoku, který `VOLBY` jako typ nezná —
- * staví se přes „jedna značka" a uloží se jako vlastní typ.
+ * které prvky vznikly. Do 18. 11. 2026 to platilo o odskoku, protože ten
+ * `VOLBY` jako typ neznaly; od opravy bodu 9 má vlastní předpisy a stopu
+ * najde jako každý jiný.
  */
 export function stopaProPrvek(typ: TypPrvku, strana: StranaPrvku): Stopa | null {
   const vsechny = Object.values(VOLBY).flat();

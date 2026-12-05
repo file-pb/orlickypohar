@@ -154,6 +154,69 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
             zvenku.Chyba);
     }
 
+    /// <summary>
+    /// <b>Rozhodčí má vyšší moc</b> (Filip, 2. 12. 2026). Před rozpravou
+    /// smí do listiny i rozhodčí, a co rozhodne, pořadatel nepřepíše —
+    /// ani přepnutím stavu, ani smazáním. Proti databázi, protože příznak
+    /// rozhodčího se zapisuje do historie změn a čte se zpátky z ní.
+    /// </summary>
+    [Fact]
+    public async Task Co_rozhodl_rozhodci_poradatel_neprepise()
+    {
+        var slug = "prihlasky-vyssi-moc";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        // Před rozpravou rozhodčí Bóru přihlásí a potvrdí — dřív by narazil.
+        // Bóra na zastávce není, takže bez přihlášení by `PrepniAsync`
+        // vracel (null, null) a všechno níž by prošlo naprázdno. Proto se
+        // u prvních kroků hlídá i vrácená loď, ne jen prázdná chyba.
+        var (prihlasena, _, chybaPrihlaseni, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true), default,
+            role: Prihlasky.Kdo.Rozhodci);
+        Assert.Null(chybaPrihlaseni);
+        Assert.NotNull(prihlasena);
+
+        var (potvrzena, chybaPotvrzeni) = await k.Sprava.PrepniAsync(
+            k.ZavodId, k.Bora, StavUcasti.Potvrzena, default, role: Prihlasky.Kdo.Rozhodci);
+        Assert.Null(chybaPotvrzeni);
+        Assert.Equal(StavUcasti.Potvrzena, potvrzena!.Stav);
+
+        // Obrazovka to má říct u lodi, ne až chybou po klepnutí: příznak
+        // jde ven v DTO i u poslední změny v historii.
+        Assert.True(potvrzena.RozhodlRozhodci);
+        Assert.True(potvrzena.Historie![^1].Rozhodci);
+
+        // Pořadatel to nevezme zpátky.
+        Assert.Equal(Prihlasky.RozhodlRozhodci, (await k.Sprava.PrepniAsync(
+            k.ZavodId, k.Bora, StavUcasti.Zrusena, default)).Chyba);
+
+        // Rozhodčí sám ano.
+        Assert.Null((await k.Sprava.PrepniAsync(
+            k.ZavodId, k.Bora, StavUcasti.Zrusena, default, role: Prihlasky.Kdo.Rozhodci)).Chyba);
+
+        // Odhlášení od rozhodčího nejde obejít ani novým přihlášením.
+        Assert.Equal(Prihlasky.RozhodlRozhodci, (await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true), default)).Chyba);
+
+        // Obráceně to jde: co rozhodl pořadatel, rozhodčí přepíše. Anička
+        // je z importu potvrzená, takže pořadatel ji nejdřív skutečně
+        // přepne — jinak by jeho krok nic nezapsal a test by nic neověřil.
+        var (vracena, chybaPoradatele) = await k.Sprava.PrepniAsync(
+            k.ZavodId, k.Anicka, StavUcasti.Prihlasena, default);
+        Assert.Null(chybaPoradatele);
+        Assert.Equal(StavUcasti.Prihlasena, vracena!.Stav);
+        Assert.False(vracena.RozhodlRozhodci);
+        Assert.False(vracena.Historie![^1].Rozhodci);
+
+        var (znovu, chybaRozhodciho) = await k.Sprava.PrepniAsync(
+            k.ZavodId, k.Anicka, StavUcasti.Potvrzena, default, role: Prihlasky.Kdo.Rozhodci);
+        Assert.Null(chybaRozhodciho);
+        Assert.Equal(StavUcasti.Potvrzena, znovu!.Stav);
+        Assert.True(znovu.RozhodlRozhodci);
+    }
+
     [Fact]
     public async Task Prihlasena_lod_je_verejne_videt_jako_nepotvrzena_a_zrusena_zmizi()
     {
@@ -311,6 +374,7 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
 
         Assert.Null((await k.Sprava.PrihlasAsync(k.ZavodId, new(PrihlaskaId: k.Bora, Potvrzeno: true), default)).Chyba);
 
+        await VysledkySpravaTests.NeuznanaAsync(k.Db, k.ZavodId);
         var rozjizdka = await k.Db.Rozjizdky.FirstAsync(r => r.ZavodId == k.ZavodId && r.Cislo == 1);
         Assert.Null((await zapis.UlozAsync(rozjizdka,
             [new(k.Anicka, PoradiVCili: 1), new(k.Bora, PoradiVCili: 2)], default, revize: rozjizdka.Revize)).Chyba);

@@ -80,4 +80,112 @@ public class OpenApiTests(PostgresFixture fixture)
         Assert.True(schemata.GetProperty("ObrazekDto").GetProperty("properties")
             .TryGetProperty("id", out _));
     }
+
+    /// <summary>
+    /// <b>Velení je v dokumentu.</b> Handler vrací <c>IResult</c>, takže se
+    /// tvar odpovědi do dokumentu dostane jedině přes <c>Produces</c> — a
+    /// když chybí, nic nespadne: appce se jen vygeneruje kontrakt bez
+    /// <c>VeleniDto</c> a někdo ten tvar opíše ručně. Přesně to se stalo
+    /// 7. 11. 2026 a drželo se to do 21. 11.
+    /// </summary>
+    [Fact]
+    public async Task Dokument_nese_tvar_veleni()
+    {
+        var klient = fixture.CreateClient();
+
+        using var dokument = JsonDocument.Parse(
+            await (await klient.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var veleni = dokument.RootElement.GetProperty("components")
+            .GetProperty("schemas").GetProperty("VeleniDto").GetProperty("properties");
+
+        Assert.True(veleni.TryGetProperty("uzivatelId", out _));
+        Assert.True(veleni.TryGetProperty("jmeno", out _));
+        Assert.True(veleni.TryGetProperty("odV", out _));
+        // Tohle pole je ten důvod, proč se telefon ptá při každém
+        // připojení: velí pořád ten, kdo se ptá?
+        Assert.True(veleni.TryGetProperty("jsemTo", out _));
+    }
+
+    /// <summary>
+    /// <b>Vydání appky je v dokumentu</b>, protože appka z něj bere typ, podle
+    /// kterého porovnává svůj otisk. Handler vrací typované <c>Results</c>
+    /// právě kvůli tomu — s holým <c>IResult</c> by tvar v dokumentu chyběl
+    /// a nespadlo by nic, jako u velení.
+    /// </summary>
+    [Fact]
+    public async Task Dokument_nese_vydani_appky()
+    {
+        var klient = fixture.CreateClient();
+
+        using var dokument = JsonDocument.Parse(
+            await (await klient.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var vydani = dokument.RootElement.GetProperty("components")
+            .GetProperty("schemas").GetProperty("VydaniAppkyDto").GetProperty("properties");
+
+        Assert.True(vydani.TryGetProperty("cisloBalicku", out _));
+        Assert.True(vydani.TryGetProperty("otisk", out _));
+        Assert.True(vydani.TryGetProperty("vydanoV", out _));
+    }
+
+    /// <summary>
+    /// <b>Flotila je v dokumentu</b>, protože z něj bere tvary web —
+    /// obrazovka správy i profil s balíčkem telefonu. A výčty v něm musí
+    /// nést <b>tatáž slova, jaká jdou po drátě</b> (<c>stary-balicek</c>,
+    /// ne <c>StaryBalicek</c>): vygenerovaný klient by jinak porovnával
+    /// s hodnotou, která nikdy nepřijde, a nespadlo by nic.
+    /// </summary>
+    [Fact]
+    public async Task Dokument_nese_flotilu_a_publikace()
+    {
+        var klient = fixture.CreateClient();
+
+        using var dokument = JsonDocument.Parse(
+            await (await klient.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var schemata = dokument.RootElement.GetProperty("components").GetProperty("schemas");
+
+        // Výčet použitý i jako nepovinná vlastnost nese v seznamu navíc
+        // `null` — tak ho exportér popisuje a klient ho tak má i dostat.
+        // Porovnávají se slova, ne to, jestli smí chybět.
+        string[] Hodnoty(string vycet) =>
+        [
+            .. schemata.GetProperty(vycet).GetProperty("enum").EnumerateArray()
+                .Where(e => e.ValueKind != JsonValueKind.Null)
+                .Select(e => e.GetString()!),
+        ];
+
+        Assert.Equal(
+            ["aktualni", "stary-balicek", "stara-aktualizace", "nouzove", "bez-hlaseni"],
+            Hodnoty("StavVerzeAppky"));
+        Assert.Equal(["ucet", "lod", "zarizeni"], Hodnoty("DruhIdentityFlotily"));
+        Assert.Equal(["vestavena", "stazena", "nouzova"], Hodnoty("SpusteniAppky"));
+
+        var radek = schemata.GetProperty("FlotilaRadekDto").GetProperty("properties");
+        foreach (var pole in new[]
+                 {
+                     "druh", "popis", "platforma", "cisloBalicku", "kanal", "spusteni", "aktualizace",
+                     "ceka", "odV", "hlasenoV", "aktivniV", "stav", "posledniCisloBalicku",
+                     "posledniAktualizace",
+                 })
+            Assert.True(radek.TryGetProperty(pole, out _), $"FlotilaRadekDto nemá „{pole}“.");
+
+        Assert.True(schemata.GetProperty("FlotilaDto").GetProperty("properties").TryGetProperty("souhrn", out _));
+        Assert.True(schemata.GetProperty("FlotilaSouhrnDto").GetProperty("properties").TryGetProperty("aktualni", out _));
+        Assert.True(schemata.GetProperty("PublikaceAppkyDto").GetProperty("properties").TryGetProperty("aktualizace", out _));
+
+        // Vstup z CI: přesně tahle pole čte skript v CI.
+        var zapis = schemata.GetProperty("ZapisPublikaceAppky").GetProperty("properties");
+        foreach (var pole in new[] { "platforma", "kanal", "otisk", "aktualizace", "commit" })
+            Assert.True(zapis.TryGetProperty(pole, out _), $"ZapisPublikaceAppky nemá „{pole}“.");
+
+        // Čtení pro CI: `app/scripts/publikovat.sh` z něj bere commit.
+        Assert.True(dokument.RootElement.GetProperty("paths").GetProperty("/appka/publikace").TryGetProperty("get", out _));
+        var vKanalu = schemata.GetProperty("PublikaceVKanaluDto").GetProperty("properties");
+        foreach (var pole in new[] { "aktualizace", "commit", "publikovanoV" })
+            Assert.True(vKanalu.TryGetProperty(pole, out _), $"PublikaceVKanaluDto nemá „{pole}“.");
+
+        // Profil: balíček a stav u napojeného telefonu.
+        var klic = schemata.GetProperty("KlicUctuDto").GetProperty("properties");
+        Assert.True(klic.TryGetProperty("cisloBalicku", out _));
+        Assert.True(klic.TryGetProperty("stavVerze", out _));
+    }
 }

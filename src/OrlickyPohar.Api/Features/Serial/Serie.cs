@@ -96,4 +96,67 @@ public class Prihlaska
 
     public int KategorieId { get; set; }
     public Kategorie? Kategorie { get; set; }
+
+    /// <summary>
+    /// Kde je loď v poháru. Výchozí hodnota je <b>schválená</b>, a to
+    /// schválně: všechny přihlášky z doby před stavem (do 3. 12. 2026) jsou
+    /// lodě, které v poháru jely, a migrace je tak nechává bez přepisu.
+    /// Pravidla přechodů jsou v <see cref="PrihlaskyRocniku"/>.
+    /// </summary>
+    public StavPrihlasky Stav { get; set; }
+
+    public List<ZmenaPrihlasky> Zmeny { get; set; } = [];
+}
+
+/// <summary>
+/// Stav lodi v ročníku (zadání <c>docs/VSTUP-LODI.md</c>, 2. 12. 2026).
+/// Číselné hodnoty se ukládají, takže se nepřečíslovávají.
+/// </summary>
+public enum StavPrihlasky
+{
+    /// <summary>Loď do poháru patří: jezdí, boduje, je vidět.</summary>
+    Schvalena = 0,
+
+    /// <summary>Kapitán se přihlásil a rozhodčí nebo pořadatel to ještě neviděl.</summary>
+    Ceka = 1,
+
+    /// <summary>Vrácená kapitánovi: něco chybí nebo nesedí. Důvod je v historii.</summary>
+    KDoplneni = 2,
+
+    /// <summary>Do poháru nepatří. Důvod je v historii.</summary>
+    Odmitnuta = 3,
+
+    /// <summary>
+    /// Vypnutá, ne smazaná (Filip, 2. 12. 2026): není vidět, nedá se
+    /// přihlásit na regatu a nepočítá se do pořadí. Data i výsledky zůstávají
+    /// a aktivací se vrátí všechno, i body.
+    /// </summary>
+    Deaktivovana = 4,
+}
+
+/// <summary>
+/// Jedna změna stavu lodi v ročníku. Stejný vzor jako
+/// <c>Zavody.ZmenaUcasti</c>, ze stejného důvodu: na posledním zápisu stojí
+/// vyšší moc rozhodčího, a ta se musí dát doložit.
+/// </summary>
+public class ZmenaPrihlasky
+{
+    public int Id { get; set; }
+
+    public int PrihlaskaId { get; set; }
+    public Prihlaska? Prihlaska { get; set; }
+
+    /// <summary>Prázdné u vzniku přihlášky.</summary>
+    public StavPrihlasky? Ze { get; set; }
+    public StavPrihlasky Na { get; set; }
+
+    public DateTimeOffset Kdy { get; set; }
+
+    /// <summary>Kdo změnu udělal. Prázdné znamená veřejnost nebo import.</summary>
+    public Guid? UzivatelId { get; set; }
+
+    /// <summary>Udělal ji jako rozhodčí? Zapisuje se v okamžiku změny, jako u účasti.</summary>
+    public bool Rozhodci { get; set; }
+
+    public string? Duvod { get; set; }
 }

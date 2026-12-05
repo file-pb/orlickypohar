@@ -51,6 +51,20 @@ public static class KalendarEndpoints
                 "Rozhodčí ročníku. Adresa se nemění, ani když se změní název. Posun " +
                 "termínu u potvrzené a dál zapíše původní datum.");
 
+        // <b>Vypsání závodu</b> (nálezy R1, R8, R21). Vlastní cesta, ne
+        // rozšíření úpravy termínu: termín je věc rozhodčího, kdežto
+        // vypsání <b>vydává pořadatel</b> („Vydává ho pořadatel a uznává
+        // rozhodčí", `Vypsani.Navrh`). Kdyby to viselo na téže bráně,
+        // nemohl by pořadatel vyplnit vlastní dokument.
+        g.MapPut("/{zavod}/vypsani", VypsaniAsync)
+            .Produces<ZastavkaRadek>()
+            .WithSummary("Uloží kolonky vypsání závodu")
+            .WithDescription(
+                "Pořadatel téhle regaty, nebo rozhodčí ročníku. Posílají se všechny "
+                + "kolonky najednou a prázdná se maže — je to jediné místo, kde se "
+                + "vypsání vyplňuje, takže překlep musí jít vzít zpět. Termínu, názvu "
+                + "ani počtů do poháru se to netýká.");
+
         g.MapPost("/{zavod}/stav", StavAsync)
             .Produces<ZastavkaRadek>()
             .WithSummary("Posune regatu v jejím životním cyklu")
@@ -77,9 +91,14 @@ public static class KalendarEndpoints
         var nazev = await db.Serie.Where(s => s.Id == rozsah.SerieId)
             .Select(s => s.Nazev).FirstAsync(ct);
 
+        // Nápověda do formuláře: jednou na požadavek, ne u každé zastávky.
+        var napovedy = await sprava.NapovedyAsync(rozsah.SerieId, ct);
+
         return Results.Ok(new PrehledZastavekDto(
             serie, nazev, pohled.SmiKalendar,
-            (await sprava.VypisAsync(rozsah.SerieId, ct)).Select(pohled.Radek).ToList()));
+            (await sprava.VypisAsync(rozsah.SerieId, ct))
+            .Select(z => pohled.Radek(z, napovedy))
+            .ToList()));
     }
 
     private static async Task<IResult> ZalozAsync(
@@ -120,6 +139,27 @@ public static class KalendarEndpoints
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
 
+    private static async Task<IResult> VypsaniAsync(
+        string serie, string zavod, VypsaniKolonkyVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, KalendarSprava sprava, CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, rozsahy, sprava, ct) is not { } zastavka)
+            return Results.NotFound();
+
+        // Pořadatel téhle zastávky, nebo rozhodčí ročníku. Správce oboje
+        // pokrývá přes `Prava.Pokryva`, takže se neptá zvlášť.
+        var smi = await rozsahy.SmiAsync(
+                      kdo, new Pozadavek(Role.Organizator, zastavka.SerieId, zastavka.Id), ct)
+                  || await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, zastavka.SerieId), ct);
+
+        if (!smi) return Results.Forbid();
+
+        if (await sprava.VypsaniAsync(zastavka, vstup, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
+
+        return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
+    }
+
     private static async Task<IResult> StavAsync(
         string serie, string zavod, StavZastavkyVstup vstup, ClaimsPrincipal kdo,
         Rozsahy rozsahy, KalendarSprava sprava, CancellationToken ct)
@@ -150,7 +190,8 @@ public static class KalendarEndpoints
         if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, zastavka.SerieId), ct))
             return Results.Forbid();
 
-        await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct);
+        if (await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
 
@@ -170,14 +211,22 @@ public static class KalendarEndpoints
     private sealed record Pohled(
         bool SmiKalendar, bool SmiPublikovat, bool OrganizatorRocniku, IReadOnlyList<int> Zavody)
     {
-        public ZastavkaRadek Radek(KalendarSprava.Zaznam zaznam)
+        public ZastavkaRadek Radek(
+            KalendarSprava.Zaznam zaznam,
+            (string? Misto, string? Draha, TimeOnly? PosledniStart) napoveda = default)
         {
             var z = zaznam.Zavod;
             var organizator = OrganizatorRocniku || Zavody.Contains(zaznam.Id);
 
-            var mozne = Kalendar.MozneZ(z.Stav)
+            var mozne = Kalendar.MozneZ(z.Stav, zaznam.VPoharu)
                 .Where(na => Kalendar.KdoSmi(na) == Role.Rozhodci ? SmiKalendar : organizator)
                 .ToList();
+
+            // Větu dostane jen ten, kdo by ten krok jinak směl — komu se
+            // tlačítko nenabízí kvůli právům, tomu není co vysvětlovat.
+            var procNejdeZpet = organizator
+                ? Kalendar.ProcNejdeZpetZOdjete(z.Stav, StavZavodu.Vypsany, zaznam.VPoharu)
+                : null;
 
             return new ZastavkaRadek(
                 z.Slug, z.Nazev, z.Datum, z.DatumKonce, z.Typ, z.Poradatel, z.Poradi,
@@ -190,7 +239,14 @@ public static class KalendarEndpoints
                 z.Vyhodnoceni,
                 z.PocetSkrtu, z.KoeficientDoSerie, z.PosunDoSerie, z.ProcesniDej,
                 z.UzaverkaPrihlasek, z.Startovne, z.PrvniVyzyvaciZnameni,
-                z.DelkaProceduryMin);
+                z.DelkaProceduryMin,
+                z.PoradatelZapisujeVysledky,
+                z.UzavrenoAutomatemV,
+                z.Draha, z.PosledniStartV, z.MistoKonani,
+                napoveda.Misto, napoveda.Draha, napoveda.PosledniStart,
+                procNejdeZpet,
+                z.PoradatelUznava,
+                z.VysledkyUznanoV);
         }
     }
 
@@ -218,6 +274,8 @@ public static class KalendarEndpoints
         var pohled = await PohledAsync(kdo, rozsahy, zastavka.SerieId, ct)
                      ?? new Pohled(false, false, false, []);
 
-        return pohled.Radek(new KalendarSprava.Zaznam(zastavka.Id, zastavka));
+        return pohled.Radek(
+            await sprava.ZaznamAsync(zastavka, ct),
+            await sprava.NapovedyAsync(zastavka.SerieId, ct));
     }
 }

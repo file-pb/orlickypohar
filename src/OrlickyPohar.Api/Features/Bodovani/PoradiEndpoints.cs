@@ -1,3 +1,4 @@
+using OrlickyPohar.Api.Features.Serial;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
@@ -6,7 +7,13 @@ using OrlickyPohar.Api.Features.Zavody;
 namespace OrlickyPohar.Api.Features.Bodovani;
 
 /// <summary>Zastávka, ze které do pořadí přišly body. Slouží jako hlavička sloupce.</summary>
-public record ZastavkaDto(string Slug, string Nazev, DateOnly Datum, int Poradi);
+/// <param name="Uznani">
+/// Stav uznání regaty (konzilium 4. 12. 2026). V pořadí poháru jsou jen
+/// regaty s uznanými výsledky; u regaty, které se uznání vzalo zpět, říká
+/// řádek „opravuje se … v poháru zatím platí uznané z …". Aditivně.
+/// </param>
+public record ZastavkaDto(string Slug, string Nazev, DateOnly Datum, int Poradi,
+    UznaniVerejneDto? Uznani = null);
 
 /// <summary>
 /// Jedna loď v průběžném pořadí. <c>Zastavky</c> drží body po zastávkách ve
@@ -30,7 +37,11 @@ public record PoradiLodiDto(
     int PoradiPoSkrtu,
     int? Skrtnuto,
     IReadOnlyList<string?> Kody,
-    IReadOnlyList<int> Skrtnute);
+    IReadOnlyList<int> Skrtnute,
+    // Pořadí po škrtu před poslední zastávkou (5. 12. 2026), aditivně. Prázdné
+    // u první zastávky a u lodi, která tehdy v pořadí nebyla. Obsahuje i škrt,
+    // který poslední zastávkou naskočil — je to posun v pořadí, ne za jízdu.
+    int? PoradiPred = null);
 
 public record PoradiKategorieDto(string Kategorie, IReadOnlyList<PoradiLodiDto> Lode);
 
@@ -41,7 +52,10 @@ public record PoradiSerieDto(
     // Verze bodovacích pravidel, podle které je tabulka spočítaná. Aditivně:
     // bez ní se pořadí nedá zkontrolovat a po opravě pravidel by nešlo
     // poznat, podle čeho se vyhlašovalo.
-    int VerzePravidel = 1);
+    int VerzePravidel = 1,
+    // Zastávka, proti které se měří `PoradiPred` — poslední ve `Zastavky`.
+    // Prázdné, dokud není s čím srovnávat.
+    string? PredZastavkou = null);
 
 /// <summary>
 /// Průběžné pořadí seriálu, po kategoriích. Do poháru se boduje vždy uvnitř
@@ -81,39 +95,56 @@ public static class PoradiEndpoints
         // nepočítá vůbec — v tabulce by obojí vypadalo jako prázdný sloupec,
         // ale znamená to něco jiného. A jen kola poháru: odjetá komunitní
         // akce by tu jinak stála jako prázdný sloupec.
-        var zastavky = await db.Zavody
+        //
+        // <b>Od 4. 12. 2026 jen uznané — a čísla ze snímku uznání</b>
+        // (konzilium, ZAVER bod 4). Předběžná čísla pořadím nehýbou a po
+        // vzetí uznání zpět platí naposled uznaná podoba, dokud se oprava
+        // znovu neuzná. Kopie téže podmínky je v `KalendarSprava.VPoharu`.
+        var zastavky = (await db.Zavody
             .Where(z => z.SerieId == serie.Id && z.Publikovano && z.Stav == StavZavodu.Odjety
-                        && z.Druh == DruhZastavky.Pohar)
+                        && z.Druh == DruhZastavky.Pohar && z.SnimekUznani != null)
             .OrderBy(z => z.Poradi)
             .Select(z => new
             {
                 z.Id, z.Slug, z.Nazev, z.Datum, z.Poradi, z.PocetSkrtu, z.KoeficientDoSerie, z.PosunDoSerie,
+                z.SnimekUznani, z.VysledkyUznanoV, z.SnimekUznaniV,
+                Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Select(z => (Zavod: z, Snimek: Uznani.Nacti(z.SnimekUznani)!))
+            .ToList();
 
-        // Jeden dotaz na všechny výsledky ročníku. Devět zastávek krát osm
-        // rozjížděk by jinak bylo sedmdesát dotazů kvůli jedné tabulce.
-        var radky = await db.Vysledky
-            .Where(v => v.Rozjizdka!.DoSerie
-                        // Do poháru jen to, co je venku a platí. Nepotvrzená
-                        // čísla by pořadí měnila pod rukama a eliminovaná
-                        // rozjížďka se nepočítá vůbec.
-                        && v.Rozjizdka.Publikovano
-                        && v.Rozjizdka.StavVysledku != StavVysledku.Eliminovano
-                        && v.Rozjizdka.Zavod!.SerieId == serie.Id
-                        && v.Rozjizdka.Zavod.Publikovano
-                        && v.Rozjizdka.Zavod.Stav == StavZavodu.Odjety
-                        && v.Rozjizdka.Zavod.Druh == DruhZastavky.Pohar)
-            .Select(v => new
-            {
-                v.Rozjizdka!.ZavodId,
-                v.Rozjizdka.Cislo,
-                Lod = v.Ucast!.Prihlaska!.Lod!.Nazev,
-                Kategorie = v.Ucast.Prihlaska.Kategorie!.Nazev,
-                v.PoradiVCili,
-                v.Kod,
-            })
-            .ToListAsync(ct);
+        // Řádky ze snímků, k nim živě přihláška, loď a kategorie. Jeden
+        // dotaz na účasti všech zastávek, ne dotaz na každou.
+        //
+        // Deaktivovaná loď se do pořadí nepočítá (Filip, 2. 12. 2026):
+        // vypadne z rozjížděk, takže lodím za ní se pořadí v cíli posune
+        // a body přepočítají. Snímek ji drží dál, filtruje se živě.
+        var ucastiSnimku = zastavky
+            .SelectMany(z => z.Snimek.Rozjizdky.SelectMany(r => r.Vysledky).Select(v => v.UcastId))
+            .Distinct()
+            .ToList();
+        var lodeSnimku = await db.Ucasti
+            .Where(u => ucastiSnimku.Contains(u.Id) && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
+            .Select(u => new { u.Id, Lod = u.Prihlaska!.Lod!.Nazev, Kategorie = u.Prihlaska.Kategorie!.Nazev })
+            .ToDictionaryAsync(u => u.Id, ct);
+
+        var radky = zastavky
+            .SelectMany(z => z.Snimek.Rozjizdky
+                // Do poháru jen rozjížďky, které při uznání do poháru patřily.
+                .Where(r => r.DoSerie)
+                .SelectMany(r => r.Vysledky
+                    .Where(v => lodeSnimku.ContainsKey(v.UcastId))
+                    .Select(v => new
+                    {
+                        ZavodId = z.Zavod.Id,
+                        r.Cislo,
+                        lodeSnimku[v.UcastId].Lod,
+                        lodeSnimku[v.UcastId].Kategorie,
+                        v.PoradiVCili,
+                        v.Kod,
+                    })))
+            .ToList();
 
         var kategorie = await db.Kategorie
             .Where(k => k.SerieId == serie.Id)
@@ -125,7 +156,7 @@ public static class PoradiEndpoints
         // materializuje přihlášky bez navigací, takže `p.Lod` by tam bylo
         // prázdné a klíč by spadl.
         var prihlasky = await db.Prihlasky
-            .Where(p => p.SerieId == serie.Id)
+            .Where(p => p.SerieId == serie.Id && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .Select(p => new
             {
                 Lod = p.Lod!.Nazev,
@@ -138,9 +169,10 @@ public static class PoradiEndpoints
 
         // Přihlášené do závodu po zastávkách a kategoriích. Z nich se počítá
         // neúčast i kódy (A5.2), ne z lodí, které dojely.
-        var zastavkyId = zastavky.Select(z => z.Id).ToList();
+        var zastavkyId = zastavky.Select(z => z.Zavod.Id).ToList();
         var ucasti = await db.Ucasti
-            .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav))
+            .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav)
+                        && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .Select(u => new { u.ZavodId, Lod = u.Prihlaska!.Lod!.Nazev, Kategorie = u.Prihlaska.Kategorie!.Nazev })
             .ToListAsync(ct);
 
@@ -154,7 +186,7 @@ public static class PoradiEndpoints
 
         for (var i = 0; i < zastavky.Count; i++)
         {
-            var zastavka = zastavky[i];
+            var zastavka = zastavky[i].Zavod;
 
             var rozjizdky = radky
                 .Where(r => r.ZavodId == zastavka.Id)
@@ -197,6 +229,12 @@ public static class PoradiEndpoints
                     lode.Select(x => new LodVSerii(x.Key.Lod, [.. x.Value.Where(b => b is not null).Select(b => b!)])),
                     serie.PocetSkrtu);
 
+                // Stejný výpočet nad řadami bez poslední zastávky, ne druhý
+                // vzorec na škrty (`SerieBodovani.PoradiPredPosledni`).
+                var pred = SerieBodovani.PoradiPredPosledni(
+                    lode.Select(x => (x.Key.Lod, (IReadOnlyList<BodyZeZastavky?>)x.Value)),
+                    serie.PocetSkrtu);
+
                 return new PoradiKategorieDto(kat,
                 [
                     .. spocteno.Select(p =>
@@ -213,15 +251,23 @@ public static class PoradiEndpoints
                             [.. rada.Select(b => b?.Body)],
                             p.Body, p.Poradi, p.BodyPoSkrtu, p.PoradiPoSkrtu, p.Skrtnuto,
                             [.. rada.Select(b => b?.Kod)],
-                            [.. p.Skrtnute.Select(i => obsazene[i])]);
+                            [.. p.Skrtnute.Select(i => obsazene[i])],
+                            pred.TryGetValue(p.Lod, out var predtim) ? predtim : null);
                     }),
                 ]);
             })
             .ToList();
 
+        var hlavicky = new List<ZastavkaDto>();
+        foreach (var (z, _) in zastavky)
+            hlavicky.Add(new ZastavkaDto(z.Slug, z.Nazev, z.Datum, z.Poradi,
+                await ZavodEndpoints.UznaniAsync(
+                    db, z.Id, z.VysledkyUznanoV, z.Uznal, z.SnimekUznaniV, z.SnimekUznani, ct)));
+
         return TypedResults.Ok(new PoradiSerieDto(
             serie.Slug, serie.Nazev, serie.Rok,
-            [.. zastavky.Select(z => new ZastavkaDto(z.Slug, z.Nazev, z.Datum, z.Poradi))],
-            poradi, serie.VerzePravidel));
+            hlavicky,
+            poradi, serie.VerzePravidel,
+            zastavky.Count >= 2 ? zastavky[^1].Zavod.Slug : null));
     }
 }

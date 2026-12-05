@@ -151,7 +151,7 @@ export interface paths {
         get?: never;
         /**
          * Zapíše zařízení k odběru upozornění
-         * @description Bez přihlášení. Appka volá při každém spuštění, protože Expo token po přeinstalaci mění; druhý zápis téhož tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`.
+         * @description Bez přihlášení. Appka volá, když se změní token nebo odběry, a jednou po každé nové verzi appky (kvůli hlavičce X-Appka-Verze); druhý zápis téhož tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`.
          */
         put: {
             parameters: {
@@ -438,6 +438,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appka/vydani/{platforma}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nativní balíčky appky, které došly do obchodu
+         * @description Nejvýš 20 posledních, od nejvyššího čísla balíčku. Prázdný seznam, dokud CI nic nezapsalo. Appka podle otisku pozná, jestli ten její je poslední — aktualizace po síti to nepoznají, protože hledají jen pro otisk, na kterém appka běží.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    platforma: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VydaniAppkyDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appka/vydani": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zápis vydaného balíčku z CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token. Idempotentní podle platformy a čísla balíčku: ruční „nahrát znovu“ téhož čísla nic nezdvojí.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZapisVydaniAppky"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appka/navrat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zápis návratu kanálu na vestavěný bundle z CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis publikace. Idempotentní podle platformy, kanálu, otisku a času direktivy; opakované odeslání posune jen čas, kdy byl návrat v kanálu viděn naposledy. Podle něj pozná přehled flotily, že kanál vydává vestavěný bundle.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZapisNavratuAppky"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZapisNavratuAppkyVysledek"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appka/publikace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Publikace appky do jednoho kanálu pro platformu a otisk, pro CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis. Nejvýš 200 posledních, od posledního zápisu. CI z nich bere nejnovější commit, který do kanálu kdy publikovalo — podle historie gitu, ne podle času zápisu — a pozná tak ruční návrat kanálu na starší aktualizaci.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kanal?: string;
+                    platforma?: string;
+                    otisk?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublikaceVKanaluDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Zápis publikované aktualizace appky z CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis vydání. Idempotentní podle platformy, kanálu, otisku a aktualizace: opakované odeslání téhož nic nezdvojí a čas prvního zápisu zůstane, posune se jen čas, kdy byla aktualizace v kanálu viděna naposledy. Podle něj pozná přehled flotily, co kanál vydává teď, i po ručním návratu kanálu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZapisPublikaceAppky"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZapisPublikaceAppkyVysledek"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lode/napoveda": {
         parameters: {
             query?: never;
@@ -599,6 +843,67 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/serie/{serie}/prihlaska": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Přihlásí do ročníku novou loď přihlášeného kapitána
+         * @description Založí loď s přihlášeným jako majitelem a celoroční přihlášku ve stavu čeká. Loď, která už v evidenci je, odmítne — tu převezme rozhodčí. Schvaluje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegistraceLodiVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistraceLodiDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaRegistraceDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1359,6 +1664,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/klice/kod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vystaví jednorázový kód pro napojení telefonu
+         * @description Kód platí minuty a uplatnit ho jde jednou. Vystavením se ruší starý nevyužitý kód téhož účtu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NapojeniKodDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/klice/napojit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vymění kód za klíč k účtu
+         * @description Vrací klíč jedinkrát. Vymyšlený, propadlý i už uplatněný kód dopadnou stejně, aby se z odpovědi nedalo nic vyčíst.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NapojVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NapojeniDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/klice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Telefony napojené na přihlášený účet */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KlicUctuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/klice/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Odebere napojený telefon */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/trat": {
         parameters: {
             query?: never;
@@ -1431,6 +1897,98 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["NakladyDto"];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/flotila": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Na čem jede flotila: řádek na identitu a souhrn po druzích
+         * @description Vyžaduje roli správce celého webu. Identita je klíč k účtu, klíč k lodi nebo zařízení k upozorněním; jeden telefon jich může mít víc, proto se souhrn nesčítá přes druhy. Stav se měří proti poslednímu vydanému balíčku platformy a poslední publikované aktualizaci kanálu a otisku. Odebrané klíče se nevypisují.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FlotilaDto"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/flotila/publikace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Poslední publikované aktualizace appky
+         * @description Vyžaduje roli správce celého webu. Nejvýš 50 posledních, od nejnovější. Zapisuje je CI přes POST /appka/publikace.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublikaceAppkyDto"][];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -2875,6 +3433,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/vypsani": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uloží kolonky vypsání závodu
+         * @description Pořadatel téhle regaty, nebo rozhodčí ročníku. Posílají se všechny kolonky najednou a prázdná se maže — je to jediné místo, kde se vypsání vyplňuje, takže překlep musí jít vzít zpět. Termínu, názvu ani počtů do poháru se to netýká.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VypsaniKolonkyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZastavkaRadek"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/stav": {
         parameters: {
             query?: never;
@@ -3058,7 +3662,7 @@ export interface paths {
         put?: never;
         /**
          * Přidá zastávce další rozjížďku
-         * @description Pořadatel regaty, od vypsání závodu. Nová rozjížďka je návrh a na webu není.
+         * @description Pořadatel regaty nebo rozhodčí ročníku, od vypsání závodu. Nová rozjížďka je návrh a na webu není.
          */
         post: {
             parameters: {
@@ -3121,7 +3725,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["VeleniDto"];
+                    };
                 };
             };
         };
@@ -3147,7 +3753,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["VeleniDto"];
+                    };
                 };
             };
         };
@@ -3498,6 +4106,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/navrhy/papir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Uloží snímek přečtený z fotky papírového zápisu
+         * @description Pořadatel regaty, dokud je zápis otevřený. Výsledky rozjížďky to nemění — je to třetí zapisovatel vedle dvou lidských, nezávazný a k porovnání. Rozpoznává člověk s modelem, ne server; aplikace jen přijme výsledek.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SnimekZPapiruVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavrhyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/navrhy/{autor}/pouzit": {
         parameters: {
             query?: never;
@@ -3679,6 +4334,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/protestni-lhuta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zkrátí protestní lhůtu rozjížďky
+         * @description Smí rozhodčí ročníku, s povinným důvodem. Prázdné `do` znamená „končí teď". Jen zkrátit: pozdější čas než dvě hodiny od dojezdu poslední lodi se odmítá, stejně jako lhůta u rozjížďky, ze které nikdo nedokončil, a lhůta, která už uplynula.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZkraceniLhutyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RozjizdkaSpravaRadek"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/pohar": {
         parameters: {
             query?: never;
@@ -3768,6 +4470,196 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/uznani": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše stav uznání regaty: podmínky, lhůtu, souhrn a historii
+         * @description Kdo smí na výsledky ročníku. `podminky` jsou všechny najednou, splněné i nesplněné, každá případně s číslem rozjížďky. `otisk` se při uznání posílá zpátky beze změny.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Uzná výsledky regaty
+         * @description Rozhodčí ročníku nebo správce; pořadatel regaty jen se zapnutým `poradatelUznava`. V jedné transakci zamkne rozjížďky (Schvaleno, i z revize), pustí je ven, uloží snímek pro pořadí poháru a historii a zařadí jeden push. `otisk` jsou revize ze souhrnu: když se kterákoliv rozjížďka mezitím změnila, vrací 409 s větou která. Nesplněné podmínky vrací 400 se seznamem `podminky`. `duvodZkraceni` zkrátí běžící protestní lhůtu na teď v témž požadavku.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UznaniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/uznani/zpet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vezme uznání výsledků regaty zpět
+         * @description Tatáž práva jako uznání, povinný `duvod`. Pořadí poháru dál počítá z naposled uznaného snímku; rozjížďky zůstávají zapsané a oprava jde přes vrácení k revizi.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VzetiUznaniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/konec-dne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jedeme do přístavu: ukončí závodní den
+         * @description Pořadatel regaty, nebo rozhodčí ročníku. Pravidlově AP nad A: rozjížďky, které neodstartovaly, se odloží na další závodní den; když končí regata (poslední vypsaný den, nebo `regataKonci`), vyřadí se jako nejeté. Rozjížďku, která jede nebo startuje, konec dne nepřejede — odmítne se větou. Záznam tras doběhne do 90 minut. Regata se uzavře jako odjetá se svými prvními zveřejněnými výsledky. Opakované volání nic nepřidá.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["KonecDneVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KonecDneDto"];
+                    };
+                };
+            };
+        };
+        /**
+         * Vrátí konec závodního dne
+         * @description Pořadatel regaty, nebo rozhodčí ročníku, do 15 minut od konce dne — oprava omylu. Vyřazené rozjížďky se vrátí do programu a okno dne zpátky na původní konec. Potom se pokračuje jen novou rozpravou.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KonecDneVraceniDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4145,7 +5037,7 @@ export interface paths {
         put?: never;
         /**
          * Přihlásí loď na regatu — z ročníku, nebo novou
-         * @description Pořadatel regaty, od vypsání závodu; po rozpravě místo něj rozhodčí. Nová loď se stává účastníkem ročníku v zadané kategorii. Druhé přihlášení téže lodi vrací 200.
+         * @description Rozhodčí kdykoliv od vypsání závodu, pořadatel regaty do rozpravy. Nová loď se stává účastníkem ročníku v zadané kategorii. Druhé přihlášení téže lodi vrací 200.
          */
         post: {
             parameters: {
@@ -4248,7 +5140,7 @@ export interface paths {
         post?: never;
         /**
          * Smaže nesmyslnou přihlášku z webu
-         * @description Jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. Uklidí i loď a osoby, které vznikly jen kvůli ní. Pořadatel, po rozpravě rozhodčí.
+         * @description Jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. Uklidí i loď a osoby, které vznikly jen kvůli ní. Rozhodčí kdykoliv, pořadatel do rozpravy a jen přihlášku, o které naposledy nerozhodl rozhodčí.
          */
         delete: {
             parameters: {
@@ -4288,7 +5180,7 @@ export interface paths {
         put?: never;
         /**
          * Přepne stav přihlášky lodi
-         * @description Pořadatel zapisuje, potvrzuje, vrací k doplnění, odmítá, odhlašuje a značí nedostavení; rozhodčí vylučuje, a po rozpravě přebírá i všechno ostatní. Vrácení, odmítnutí a vyloučení chtějí důvod. Loď s výsledky odhlásit ani odmítnout nejde.
+         * @description Zapsat, potvrdit, vrátit k doplnění, odmítnout, odhlásit a označit nedostavení smí rozhodčí kdykoliv a pořadatel do rozpravy; vylučuje jen rozhodčí. Co naposledy rozhodl rozhodčí, pořadatel nezmění. Vrácení, odmítnutí a vyloučení chtějí důvod. Loď s výsledky odhlásit ani odmítnout nejde.
          */
         post: {
             parameters: {
@@ -5108,6 +6000,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/lode/{lod}/kategorie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Přeřadí loď do jiné kategorie ročníku
+         * @description Správce ročníku. Loď jede celý rok v jedné kategorii, ale změnit ji přece jen může — nové plachty, přeměření. Body se počítají uvnitř kategorie, takže se přeřazením přepočítají OBĚ kategorie: i lodím, které s přeřazenou lodí celý rok soupeřily, se změní body za odjeté zastávky. Historie se nevede. Přeřazení do kategorie, ve které loď už je, projde a nic nezmění.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    lod: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZmenaKategorieVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/lode/{lod}/vazby/{vazba}/role": {
         parameters: {
             query?: never;
@@ -5194,6 +6130,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/prihlasky": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše přihlášky ročníku i s frontami k vyřízení
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Čekající a vrácené jsou nahoře a mají počty zvlášť. U každé lodi je, kam ji smí přepnout ten, kdo se ptá — pořadateli se nenabízí nic, co naposledy rozhodl rozhodčí.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskyRocnikuDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}/stav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Přepne loď v ročníku: schválí, vrátí, odmítne, deaktivuje, aktivuje
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Vrátit a odmítnout jde jen s důvodem. Deaktivovaná loď není vidět, nedá se přihlásit na regatu a nepočítá se do pořadí — ostatním lodím kategorie se tím přepočítají body i za odjeté zastávky, aktivací zpátky zase. Co rozhodl rozhodčí, pořadatel nepřepíše.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZmenaPrihlaskyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskaRocnikuDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Vyndá loď z ročníku
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Jen loď bez výsledků a trestů; s nimi je cesta deaktivace. Odejdou i její přihlášky na regaty. Loď sama i vazby kapitána zůstávají.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/boje": {
         parameters: {
             query?: never;
@@ -5233,7 +6296,7 @@ export interface paths {
         put?: never;
         /**
          * Zapíše polohu postavené nebo přenastavené bóje
-         * @description Pořadatel regaty, nebo rozhodčí. Přenastavení je nový záznam — starý zůstává. Poloha mimo Orlík nebo přesnost horší než 100 m se odmítne. `zdroj` říká, odkud poloha je: `Telefon` ji změřil u bóje a hlásí přesnost, `Mapa` a `Qr` ji mají odečtenou a přesnost u nich nesmí přijít. Chybějící `zdroj` znamená `Telefon`.
+         * @description Pořadatel regaty, nebo rozhodčí. Přenastavení je nový záznam — starý zůstává. Poloha mimo Česko nebo přesnost horší než 100 m se odmítne. `zdroj` říká, odkud poloha je: `Telefon` ji změřil u bóje a hlásí přesnost, `Mapa` a `Qr` ji mají odečtenou a přesnost u nich nesmí přijít. Chybějící `zdroj` znamená `Telefon`.
          */
         post: {
             parameters: {
@@ -5303,6 +6366,51 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/znaceni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Přepíše barvu, tvar, druh značení a poznámku
+         * @description Pořadatel regaty, nebo rozhodčí. <b>Měření se nemění</b> — poloha, přesnost, zdroj ani čas; mění se to, čím ta značka je. Posílá se celá čtveřice, protože `null` u každé z nich znamená „neuvedeno" a musí jít nastavit. Do přijaté trati nejde a přenastavený záznam se nepřebarvuje — čím ta značka je, řekne ta, která stojí teď.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    boje: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZnaceniBojeVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6337,7 +7445,7 @@ export interface paths {
         };
         /**
          * Stav trati regaty
-         * @description Organizátor regaty, nebo rozhodčí ročníku. Vrací 404, dokud regata nemá ani jednu bóji — stavba začíná prvním pípnutím, ne zvláštním knoflíkem.
+         * @description Organizátor regaty, rozhodčí ročníku, nebo pomocník zaškrtnutý na téhle zastávce (17. 11. 2026). Vrací 404, dokud regata nemá ani jednu bóji — stavba začíná prvním pípnutím, ne zvláštním knoflíkem.
          */
         get: {
             parameters: {
@@ -6517,7 +7625,7 @@ export interface paths {
         };
         /**
          * Prvky trati v pořadí
-         * @description Organizátor regaty, nebo rozhodčí ročníku.
+         * @description Organizátor regaty, rozhodčí ročníku, nebo pomocník zaškrtnutý na téhle zastávce (17. 11. 2026).
          */
         get: {
             parameters: {
@@ -6595,7 +7703,7 @@ export interface paths {
         put?: never;
         /**
          * Postaví prvek i s jeho značkami jednou transakcí
-         * @description Organizátor regaty, nebo rozhodčí ročníku. Cesta pro appku: prvek se nedá skládat ze serverových id, když se odesílá z fronty bez signálu. Buď vznikne celý, nebo nic. `klic` je povinný — opakované odeslání téhož klíče vrátí týž prvek s kódem 200, nový dostane 201.
+         * @description Organizátor regaty, rozhodčí ročníku, nebo pomocník zaškrtnutý na téhle zastávce (17. 11. 2026). Cesta pro appku: prvek se nedá skládat ze serverových id, když se odesílá z fronty bez signálu. Buď vznikne celý, nebo nic. `klic` je povinný — opakované odeslání téhož klíče vrátí týž prvek s kódem 200, nový dostane 201.
          */
         post: {
             parameters: {
@@ -7341,12 +8449,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -7448,6 +8550,8 @@ export interface components {
             doSerie: boolean;
         };
         /** @enum {unknown} */
+        DruhIdentityFlotily: "ucet" | "lod" | "zarizeni";
+        /** @enum {unknown} */
         DruhProcedury: "Spustit" | "Odlozit" | "Odvolat" | "OpakovacDolu";
         /** @enum {unknown} */
         DruhStartu: "PevnaLinie" | "OtevirajiciSeBrana" | null;
@@ -7464,6 +8568,55 @@ export interface components {
         DruhZnaceni: "DrahaPrava" | "DrahaLeva" | "DrahaSport" | "DrahaZakaz" | "NaseBoje" | "Plavidlo" | "ObjektNaBrehu" | null;
         /** @enum {unknown} */
         DruhZpravy: "Informace" | "Program" | "Vystraha";
+        /** @enum {unknown} */
+        DuvodKonceDne: "ProgramOdjety" | "NedostatekVetru" | "Pocasi" | "Bezpecnost" | "PosledniStart" | null;
+        FlotilaDto: {
+            souhrn: components["schemas"]["FlotilaSouhrnDto"][];
+            radky: components["schemas"]["FlotilaRadekDto"][];
+            balicky: components["schemas"]["PosledniBalicekDto"][];
+        };
+        FlotilaRadekDto: {
+            druh: components["schemas"]["DruhIdentityFlotily"];
+            /** Format: int32 */
+            id: number;
+            popis: string;
+            platforma: null | string;
+            /** Format: int32 */
+            cisloBalicku: null | number;
+            otisk: null | string;
+            kanal: null | string;
+            spusteni: null | components["schemas"]["SpusteniAppky"];
+            /** Format: uuid */
+            aktualizace: null | string;
+            /** Format: uuid */
+            ceka: null | string;
+            /** Format: date-time */
+            odV: null | string;
+            /** Format: date-time */
+            hlasenoV: null | string;
+            /** Format: date-time */
+            aktivniV: null | string;
+            stav: components["schemas"]["StavVerzeAppky"];
+            /** Format: int32 */
+            posledniCisloBalicku: null | number;
+            /** Format: uuid */
+            posledniAktualizace: null | string;
+        };
+        FlotilaSouhrnDto: {
+            druh: components["schemas"]["DruhIdentityFlotily"];
+            /** Format: int32 */
+            celkem: number;
+            /** Format: int32 */
+            aktualni: number;
+            /** Format: int32 */
+            staryBalicek: number;
+            /** Format: int32 */
+            staraAktualizace: number;
+            /** Format: int32 */
+            nouzove: number;
+            /** Format: int32 */
+            bezHlaseni: number;
+        };
         /**
          * @default Text
          * @enum {unknown}
@@ -7488,6 +8641,15 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+        };
         /** Format: binary */
         IFormFile: string;
         JaDto: {
@@ -7497,6 +8659,7 @@ export interface components {
             email: null | string;
             opravneni: components["schemas"]["OpravneniDto"][];
             web?: null | components["schemas"]["Role"][];
+            kdePomaha?: null | components["schemas"]["KdePomahaDto"][];
         };
         JsonElement: unknown;
         KapitanVstup: {
@@ -7511,11 +8674,24 @@ export interface components {
             /** Format: int32 */
             poradi: number;
         };
+        KategorieSpravaDto: {
+            /** Format: int32 */
+            id: number;
+            nazev: string;
+            /** Format: int32 */
+            poradi: number;
+        };
         KategorieVstup: {
             nazev: string;
             /** Format: int32 */
             poradi: number;
         };
+        KdePomahaDto: {
+            serie: string;
+            zavod: string;
+        };
+        /** @enum {unknown} */
+        Kdo: "Poradatel" | "Rozhodci";
         KlicDto: {
             /** Format: int32 */
             id: number;
@@ -7533,6 +8709,18 @@ export interface components {
             lod: string;
             cisloPlachty: null | string;
             klice: components["schemas"]["KlicDto"][];
+        };
+        KlicUctuDto: {
+            /** Format: int32 */
+            id: number;
+            zarizeni: null | string;
+            /** Format: date-time */
+            vydanV: string;
+            /** Format: date-time */
+            ozvalSeV: null | string;
+            /** Format: int32 */
+            cisloBalicku: null | number;
+            stavVerze: components["schemas"]["StavVerzeAppky"];
         };
         KlonTratiVstup: {
             /** Format: int32 */
@@ -7554,7 +8742,46 @@ export interface components {
             sirka: number;
             /** Format: double */
             delka: number;
+            zdroj: components["schemas"]["ZdrojPolohy"];
             znaceni?: null | components["schemas"]["DruhZnaceni"];
+            barva?: null | components["schemas"]["BarvaBoje"];
+            tvar?: null | components["schemas"]["TvarBoje"];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            fotek: number;
+        };
+        KonecDneDto: {
+            konec: components["schemas"]["KonecDneVerejnyDto"];
+            odlozene: number[];
+            vyrazene: number[];
+            zbylo: number[];
+            /** Format: date-time */
+            oknoDo: null | string;
+            stav: components["schemas"]["StavZavodu"];
+            veta: string;
+            zamcene?: null | number[];
+        };
+        KonecDneVerejnyDto: {
+            /** Format: date-time */
+            v: string;
+            duvod: null | components["schemas"]["DuvodKonceDne"];
+            regataKonci: boolean;
+            /** Format: date-time */
+            platiDo: null | string;
+            /** Format: date-time */
+            vratitDo: string;
+        };
+        KonecDneVraceniDto: {
+            vraceno: boolean;
+            veta: string;
+        };
+        KonecDneVstup: {
+            duvod?: null | components["schemas"]["DuvodKonceDne"];
+            /** @default false */
+            regataKonci: boolean;
+            okolnosti?: null | components["schemas"]["OkolnostiVstup"];
         };
         KonecVstup: {
             /** Format: date-time */
@@ -7563,9 +8790,22 @@ export interface components {
             pustit: boolean;
             okolnosti?: null | components["schemas"]["OkolnostiVstup"];
         };
+        LhutaUznaniDto: {
+            /** Format: date-time */
+            zaklad: null | string;
+            /** Format: date-time */
+            do: null | string;
+            uplynula: boolean;
+            zkracena: boolean;
+            fixovana: boolean;
+            zkraceniNeplati: null | string;
+            duvodZkraceni: null | string;
+            zkratil: null | string;
+        };
         LodDetailSpravaDto: {
             lod: components["schemas"]["LodSpravaDto"];
             zmeny: components["schemas"]["ZmenaRoleDto"][];
+            kategorie: components["schemas"]["KategorieSpravaDto"][];
         };
         LodNaZastavceDto: {
             /** Format: int32 */
@@ -7599,6 +8839,8 @@ export interface components {
             lodId: number;
             /** Format: date-time */
             souhlasV?: null | string;
+            /** @default false */
+            rozhodlRozhodci: boolean;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -7695,6 +8937,19 @@ export interface components {
             historie: components["schemas"]["DenNakladu"][];
             zatim: null | components["schemas"]["ZatimDto"];
         };
+        NapojeniDto: {
+            klic: string;
+            zobrazovane: string;
+        };
+        NapojeniKodDto: {
+            kod: string;
+            /** Format: date-time */
+            platiDo: string;
+        };
+        NapojVstup: {
+            kod: string;
+            zarizeni: null | string;
+        };
         NapovedaLodiDto: {
             lod: string;
             cisloPlachty: null | string;
@@ -7740,6 +8995,9 @@ export interface components {
             zapsanoV: string;
             muj: boolean;
             radky: components["schemas"]["NavrhRadekDto"][];
+            /** @default false */
+            zPapiru: boolean;
+            neprecteno?: null | string[];
         };
         NavrhRadekDto: {
             /** Format: int32 */
@@ -7895,6 +9153,16 @@ export interface components {
          * @enum {unknown}
          */
         PlatformaZarizeni: "Android" | "Ios";
+        PodminkaUznaniDto: {
+            kod: string;
+            splnena: boolean;
+            veta: string;
+            detail?: null | string;
+            /** Format: int32 */
+            rozjizdka?: null | number;
+            /** @default false */
+            zkratitJde: boolean;
+        };
         PohledPosadky: {
             vidi: boolean;
             /** Format: date-time */
@@ -8001,6 +9269,8 @@ export interface components {
             skrtnuto: null | number;
             kody: string[];
             skrtnute: number[];
+            /** Format: int32 */
+            poradiPred?: null | number;
         };
         PoradiSerieDto: {
             slug: string;
@@ -8014,6 +9284,15 @@ export interface components {
              * @default 1
              */
             verzePravidel: number;
+            predZastavkou?: null | string;
+        };
+        PosledniBalicekDto: {
+            platforma: string;
+            /** Format: int32 */
+            cisloBalicku: number;
+            otisk: string;
+            /** Format: date-time */
+            vydanoV: string;
         };
         PostavPrvekVstup: {
             /** Format: uuid */
@@ -8110,6 +9389,14 @@ export interface components {
             fotka?: null | components["schemas"]["ObrazekDto"];
             zdrojLogo?: null | string;
         };
+        PrevzetiDto: {
+            kdo: string;
+            /** Format: date-time */
+            odV: string;
+            /** Format: date-time */
+            doV: null | string;
+            prevzal: null | string;
+        };
         PrihlaseniVstup: {
             /** Format: int32 */
             prihlaskaId?: null | number;
@@ -8126,9 +9413,36 @@ export interface components {
             majitel: string;
             kategorie: string;
         };
+        PrihlaskaRocnikuDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            cisloPlachty: null | string;
+            typ: null | string;
+            kategorie: string;
+            majitel: string;
+            stav: components["schemas"]["StavPrihlasky"];
+            duvod: null | string;
+            /** Format: date-time */
+            zmeneno: null | string;
+            rozhodlRozhodci: boolean;
+            maVysledky: boolean;
+            moznosti: components["schemas"]["StavPrihlasky"][];
+            smiVyndat: boolean;
+        };
         PrihlaskaVstup: {
             lod: string;
             kategorie: string;
+        };
+        PrihlaskyRocnikuDto: {
+            role: components["schemas"]["Kdo"];
+            /** Format: int32 */
+            ceka: number;
+            /** Format: int32 */
+            kDoplneni: number;
+            lode: components["schemas"]["PrihlaskaRocnikuDto"][];
         };
         PrihlaskyZastavkyDto: {
             serie: string;
@@ -8213,8 +9527,27 @@ export interface components {
             druhStartu?: null | components["schemas"]["DruhStartu"];
             konecBZnaceni?: null | components["schemas"]["DruhZnaceni"];
         };
+        PublikaceAppkyDto: {
+            platforma: string;
+            kanal: string;
+            otisk: string;
+            /** Format: uuid */
+            aktualizace: string;
+            commit: null | string;
+            /** Format: date-time */
+            publikovanoV: string;
+            /** Format: int32 */
+            cisloBalicku: null | number;
+        };
         PublikaceSerieVstup: {
             publikovano: boolean;
+        };
+        PublikaceVKanaluDto: {
+            /** Format: uuid */
+            aktualizace: string;
+            commit: null | string;
+            /** Format: date-time */
+            publikovanoV: string;
         };
         PublikaceVstup: {
             publikovano: boolean;
@@ -8223,7 +9556,7 @@ export interface components {
             publikovano: boolean;
         };
         /** @enum {unknown} */
-        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne";
+        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne" | "Registrace";
         RadaHladinyDto: {
             rozsah: string;
             /** Format: date-time */
@@ -8239,6 +9572,28 @@ export interface components {
             zmenaObjemu: null | number;
             /** Format: int32 */
             zmenaHladinyCm: null | number;
+        };
+        RegistraceLodiDto: {
+            /** Format: int32 */
+            prihlaska: number;
+            lod: string;
+            kategorie: string;
+            stav: components["schemas"]["StavPrihlasky"];
+        };
+        RegistraceLodiVstup: {
+            jmeno: string;
+            prijmeni: string;
+            telefon: null | string;
+            lod: string;
+            kategorie: string;
+            cisloPlachty?: null | string;
+            typ?: null | string;
+        };
+        RevizeRozjizdkyDto: {
+            /** Format: int32 */
+            cislo: number;
+            /** Format: int32 */
+            revize: number;
         };
         /** @enum {unknown} */
         Role: "Ctenar" | "Editor" | "Rozhodci" | "Spravce" | "Organizator";
@@ -8291,6 +9646,27 @@ export interface components {
             protestniLimit?: null | string;
             /** @default false */
             limitUplynul: boolean;
+            /** @default false */
+            lhutaZkracena: boolean;
+            duvodZkraceniLhuty?: null | string;
+            /** @default false */
+            smiZkratitLhutu: boolean;
+        };
+        RozjizdkaVSouhrnuDto: {
+            /** Format: int32 */
+            cislo: number;
+            stav: components["schemas"]["StavRozjizdky"];
+            stavVysledku: components["schemas"]["StavVysledku"];
+            doSerie: boolean;
+            zrusena: boolean;
+            duvodZruseni: null | string;
+            /** Format: date-time */
+            predbezneVyvesenoV: null | string;
+            zmenenoPoVyveseni: boolean;
+            duvodRevize: null | string;
+            opravuje: boolean;
+            /** Format: int32 */
+            pocetVysledku: number;
         };
         RozjizdkaVstup: {
             /** Format: int32 */
@@ -8433,6 +9809,24 @@ export interface components {
             oknoOd: null | string;
             lode: components["schemas"]["PolohaLodi"][];
         };
+        SnimekZPapiruVstup: {
+            radky: components["schemas"]["ZapisRadekVstup"][];
+            neprecteno: null | string[];
+        };
+        SouhrnUznaniDto: {
+            /** Format: int32 */
+            pocitanych: number;
+            /** Format: int32 */
+            zrusenych: number;
+            /** Format: int32 */
+            lodi: number;
+            /** Format: int32 */
+            kategorii: number;
+            rozjizdky: components["schemas"]["RozjizdkaVSouhrnuDto"][];
+            konecDneDal: null | string;
+        };
+        /** @enum {unknown} */
+        SpusteniAppky: "vestavena" | "stazena" | "nouzova" | null;
         StartovneVstup: {
             zaplaceno: boolean;
             poznamka?: null | string;
@@ -8451,6 +9845,8 @@ export interface components {
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
         /** @enum {unknown} */
+        StavPrihlasky: "Schvalena" | "Ceka" | "KDoplneni" | "Odmitnuta" | "Deaktivovana";
+        /** @enum {unknown} */
         StavRozjizdky: "Planovana" | "Probiha" | "Dokoncena" | "Zrusena";
         /** @enum {unknown} */
         StavSady: "Neodpovezeno" | "Rozpracovano" | "Odpovezeno";
@@ -8462,6 +9858,8 @@ export interface components {
             stav: components["schemas"]["StavUcasti"];
             duvod?: null | string;
         };
+        /** @enum {unknown} */
+        StavVerzeAppky: "aktualni" | "stary-balicek" | "stara-aktualizace" | "nouzove" | "bez-hlaseni";
         StavVstup: {
             stav: components["schemas"]["StavClanku"];
         };
@@ -8617,6 +10015,8 @@ export interface components {
             /** Format: date-time */
             naposledyPrihlasenV: null | string;
         };
+        /** @enum {unknown} */
+        UdalostUznani: "Uznano" | "VzatoZpet" | "DeaktivaceLodi" | "Import" | "Zavedeni";
         UdeleniVstup: {
             email: string;
             role: components["schemas"]["Role"];
@@ -8676,6 +10076,46 @@ export interface components {
             /** Format: uuid */
             uzivatelId: string;
         };
+        UznaniRegatyDto: {
+            zavod: string;
+            zavodNazev: string;
+            uznano: boolean;
+            /** Format: date-time */
+            uznanoV: null | string;
+            uznal: null | string;
+            /** Format: date-time */
+            snimekV: null | string;
+            smiUznat: boolean;
+            jdeUznat: boolean;
+            jdeUznatSeZkracenim: boolean;
+            podminky: components["schemas"]["PodminkaUznaniDto"][];
+            lhuta: components["schemas"]["LhutaUznaniDto"];
+            souhrn: components["schemas"]["SouhrnUznaniDto"];
+            otisk: components["schemas"]["RevizeRozjizdkyDto"][];
+            predvyplnenyDuvod: string;
+            historie: components["schemas"]["ZaznamUznaniDto"][];
+            /** Format: date-time */
+            vzatoZpetV: null | string;
+            duvodVzetiZpet: null | string;
+            opravuje: number[];
+        };
+        UznaniVerejneDto: {
+            uznano: boolean;
+            /** Format: date-time */
+            uznanoV: null | string;
+            uznal: null | string;
+            /** Format: date-time */
+            vzatoZpetV: null | string;
+            duvodVzetiZpet: null | string;
+            opravuje: number[];
+            /** Format: date-time */
+            platiUznaneZ: null | string;
+            zeSnimku: boolean;
+        };
+        UznaniVstup: {
+            otisk: components["schemas"]["RevizeRozjizdkyDto"][];
+            duvodZkraceni?: null | string;
+        };
         VazbaSpravaDto: {
             /** Format: int32 */
             id: number;
@@ -8692,6 +10132,15 @@ export interface components {
             /** Format: date-time */
             roleUrcenaV: null | string;
             keKontrole: boolean;
+        };
+        VeleniDto: {
+            /** Format: uuid */
+            uzivatelId: null | string;
+            jmeno: null | string;
+            /** Format: date-time */
+            odV: null | string;
+            jsemTo: boolean;
+            historie: components["schemas"]["PrevzetiDto"][];
         };
         VerejnaBojeDto: {
             nazev: string;
@@ -8793,6 +10242,13 @@ export interface components {
         VraceniTratiVstup: {
             duvod: null | string;
         };
+        VydaniAppkyDto: {
+            /** Format: int32 */
+            cisloBalicku: number;
+            otisk: string;
+            /** Format: date-time */
+            vydanoV: string;
+        };
         /** @enum {unknown} */
         Vyhodnoceni: "CelePole" | "PoKategoriich" | "Oboje";
         VykonanVstup: {
@@ -8804,6 +10260,19 @@ export interface components {
             serieNazev: string;
             body: components["schemas"]["BodVypsani"][];
             chybi: string[];
+        };
+        VypsaniKolonkyVstup: {
+            mistoKonani?: null | string;
+            draha?: null | string;
+            /** Format: time */
+            posledniStartV?: null | string;
+            /** Format: date */
+            uzaverkaPrihlasek?: null | string;
+            startovne?: null | string;
+            /** Format: date-time */
+            prvniVyzyvaciZnameni?: null | string;
+            /** Format: int32 */
+            delkaProceduryMin?: null | number;
         };
         VysledekDto: {
             lod: string;
@@ -8837,6 +10306,9 @@ export interface components {
         VysledkySerieVstup: {
             verejne: boolean;
         };
+        VzetiUznaniVstup: {
+            duvod: null | string;
+        };
         ZalozTrasuVstup: {
             lokalniId: string;
             lod: string;
@@ -8861,6 +10333,25 @@ export interface components {
             /** @default false */
             naRegate: boolean;
             poznavaciZnak?: null | string;
+        };
+        ZapisNavratuAppky: {
+            platforma: string;
+            kanal: string;
+            otisk: string;
+            navratV: string;
+        };
+        ZapisNavratuAppkyVysledek: {
+            nove: boolean;
+        };
+        ZapisPublikaceAppky: {
+            platforma: string;
+            kanal: string;
+            otisk: string;
+            aktualizace: string;
+            commit: null | string;
+        };
+        ZapisPublikaceAppkyVysledek: {
+            nove: boolean;
         };
         ZapisRadekVstup: {
             /** Format: int32 */
@@ -8939,6 +10430,13 @@ export interface components {
             revize?: null | number;
             okolnosti?: null | components["schemas"]["OkolnostiVstup"];
         };
+        ZapisVydaniAppky: {
+            platforma: string;
+            /** Format: int32 */
+            cisloBalicku: number;
+            otisk: string;
+            commit: null | string;
+        };
         ZarizeniVstup: {
             token: null | string;
             platforma?: components["schemas"]["PlatformaZarizeni"];
@@ -8951,6 +10449,7 @@ export interface components {
             datum: string;
             /** Format: int32 */
             poradi: number;
+            uznani?: null | components["schemas"]["UznaniVerejneDto"];
         };
         ZastavkaPoradateleDto: {
             slug: string;
@@ -9009,6 +10508,23 @@ export interface components {
              * @default 5
              */
             delkaProceduryMin: number;
+            /** @default false */
+            poradatelZapisujeVysledky: boolean;
+            /** Format: date-time */
+            uzavrenoAutomatemV?: null | string;
+            draha?: null | string;
+            /** Format: time */
+            posledniStartV?: null | string;
+            mistoKonani?: null | string;
+            napovedaMista?: null | string;
+            napovedaDrahy?: null | string;
+            /** Format: time */
+            napovedaPoslednihoStartu?: null | string;
+            procNejdeZpet?: null | string;
+            /** @default false */
+            poradatelUznava: boolean;
+            /** Format: date-time */
+            vysledkyUznanoV?: null | string;
         };
         ZastavkaVolbaDto: {
             slug: string;
@@ -9031,8 +10547,14 @@ export interface components {
             /** Format: int32 */
             posunDoSerie?: null | number;
             procesniDej?: null | boolean;
+            poradatelZapisujeVysledky?: null | boolean;
+            poradatelUznava?: null | boolean;
             /** Format: date */
             uzaverkaPrihlasek?: null | string;
+            mistoKonani?: null | string;
+            draha?: null | string;
+            /** Format: time */
+            posledniStartV?: null | string;
             startovne?: null | string;
             /** Format: date-time */
             prvniVyzyvaciZnameni?: null | string;
@@ -9105,6 +10627,8 @@ export interface components {
              * @default 5
              */
             delkaProceduryMin: number;
+            konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
+            uznani?: null | components["schemas"]["UznaniVerejneDto"];
         };
         ZavodnikDto: {
             serie: string;
@@ -9123,6 +10647,7 @@ export interface components {
             nahravatOd: null | string;
             stavLodi: null | components["schemas"]["StavLodiDto"];
             pokyny: components["schemas"]["PokynDto"][];
+            konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
         };
         ZavodShrnutiDto: {
             slug: string;
@@ -9190,6 +10715,13 @@ export interface components {
             do: null | string;
             lode: components["schemas"]["LodZaznamu"][];
         };
+        ZaznamUznaniDto: {
+            udalost: components["schemas"]["UdalostUznani"];
+            /** Format: date-time */
+            kdy: string;
+            kdo: null | string;
+            duvod: null | string;
+        };
         /**
          * @default Telefon
          * @enum {unknown}
@@ -9197,6 +10729,11 @@ export interface components {
         ZdrojPolohy: "Telefon" | "Mapa" | "Qr";
         /** @enum {unknown} */
         ZdrojTrasy: "Gps" | "Simulace";
+        ZkraceniLhutyVstup: {
+            /** Format: date-time */
+            do: null | string;
+            duvod: string;
+        };
         ZkraceniVstup: {
             /** Format: int32 */
             prvek: number;
@@ -9217,6 +10754,14 @@ export interface components {
             duvod: null | string;
             poZamku: boolean;
         };
+        ZmenaKategorieVstup: {
+            /** Format: int32 */
+            kategorieId: number;
+        };
+        ZmenaPrihlaskyVstup: {
+            stav: components["schemas"]["StavPrihlasky"];
+            duvod: null | string;
+        };
         ZmenaRoleDto: {
             kdo: string;
             predchozi: null | components["schemas"]["RoleKLodi"];
@@ -9235,6 +10780,14 @@ export interface components {
             kdy: string;
             kdo: null | string;
             duvod: null | string;
+            /** @default false */
+            rozhodci: boolean;
+        };
+        ZnaceniBojeVstup: {
+            barva?: null | components["schemas"]["BarvaBoje"];
+            tvar?: null | components["schemas"]["TvarBoje"];
+            znaceni?: null | components["schemas"]["DruhZnaceni"];
+            popis?: null | string;
         };
         ZnakVstup: {
             znak: null | string;

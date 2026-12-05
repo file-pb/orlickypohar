@@ -199,7 +199,7 @@ export default function Napoveda() {
           <b>Lodě jsou přihlášené</b>, směrnice vyvěšená, trať postavená.
         </li>
         <li>
-          <b>Rozjížďky se zapíšou</b>, rozhodčí je ověří, správce pustí ven.
+          <b>Rozjížďky se zapíšou</b> a jdou ven jako předběžné; rozhodčí regatu uzná.
         </li>
       </ol>
 
@@ -250,6 +250,13 @@ export default function Napoveda() {
         <b>Zrušit</b> smí rozhodčí, a <b>odjetou regatu už ne</b> — jsou v ní
         výsledky, které se počítají do poháru. Zrušená se vrací jako plánovaná
         a termín se pak potvrzuje znovu.
+      </p>
+      <p className="poznamka">
+        Krok vpřed je na kartě regaty v kalendáři. <b>Krok zpět, zrušení
+        a skrytí na webu</b> najdeš po otevření regaty úplně dole, v oddílu
+        „Stav regaty" — u každého stojí, co udělá. Odjetou regatu mezi
+        vypsané vrátit nejde, dokud se z ní aspoň jedna rozjížďka počítá do
+        poháru.
       </p>
       <p className="poznamka">
         Komunitní akce se zakládá týmž formulářem na druhé záložce. Do poháru
@@ -388,6 +395,9 @@ export default function Napoveda() {
         </li>
         <li>
           <b>Uzavřít den.</b> Okno se zavře a vysílání ven s ním přestane.
+          Když rozhodčí na vodě dal <i>Jedeme do přístavu</i>, okno doběhne
+          samo do hodiny a půl; tady se dá uzavřít dřív, až jsou všichni
+          v přístavu.
         </li>
       </ol>
       <p className="poznamka">
@@ -402,6 +412,14 @@ export default function Napoveda() {
         rozjížďku.</b> Konec rozjížďky je rozhodnutí rozhodčího, ne dopočet,
         takže bez uzavření dne by tabule vysílala i večer, kdy se pole vrací
         k molu.
+      </p>
+      <p className="poznamka">
+        <b>Jedeme do přístavu</b> je rozhodnutí z vody — v appce, vedle
+        ohlášení další rozjížďky: dnes se už nezávodí (AP nad A). Rozjížďka,
+        která neodstartovala, se odloží na další závodní den, nebo s koncem
+        regaty vypadne; posádky, stránka regaty i tabule uvidí <i>Pro dnešek
+        konec</i>. Rozhodčí to může do čtvrt hodiny vrátit. <b>Uzavřít
+        den</b> tady je jen konec vysílání poloh.
       </p>
       <p>
         Co uvidí posádky, jsou tři možnosti: <b>nic</b>, <b>jen sebe</b> nebo{" "}
@@ -506,10 +524,13 @@ export default function Napoveda() {
               <td>pořadatel regaty</td>
               <td>zapsáno, dá se opravovat</td>
             </tr>
+            {/* <b>Jeden stupeň, ne dva.</b> Stávalo tu „Ověřeno · Schváleno";
+                nález K3 (7. 11. 2026) ověření zrušil, protože ověřoval
+                i schvaloval tentýž rozhodčí hned po sobě. */}
             <tr>
-              <td>Ověřeno · Schváleno</td>
+              <td>Schváleno</td>
               <td>rozhodčí ročníku</td>
-              <td>čísla platí</td>
+              <td>zápis je zamčený — koncem dne od rozhodčího, nebo uznáním regaty</td>
             </tr>
             <tr>
               <td>K revizi</td>
@@ -521,10 +542,14 @@ export default function Napoveda() {
               <td>správce ročníku</td>
               <td>uzavřeno</td>
             </tr>
+            {/* Publikaci má od 27. 10. 2026 <b>rozhodčí</b>, ne správce
+                (`Workflow.KdoSmiPublikovat`): správce není ani v jedné z pěti
+                sestav, které k vodě jezdí, takže poslední krok po regatě
+                dělal někdo, kdo u ní nebyl. */}
             <tr>
-              <td>Pustit ven</td>
-              <td>správce ročníku</td>
-              <td>veřejnost vidí výsledky</td>
+              <td>Pustit ven a oznámit do telefonů</td>
+              <td>rozhodčí ročníku</td>
+              <td>veřejnost vidí výsledky a appka pošle zprávu</td>
             </tr>
           </tbody>
         </table>
@@ -616,9 +641,10 @@ export default function Napoveda() {
         nemá kvůli termínu závodu nic zakládat.
       </p>
       <p>
-        <b>Dnes chodí jediná zpráva: výsledky rozjížďky, jakmile je pořadatel
-        pustí ven.</b> Ne při zápisu a ne při ověření — teprve když jdou na
-        web. Opakované puštění téže rozjížďky zprávu podruhé nepošle.
+        <b>Zpráva o výsledcích chodí jedna za regatu: když je rozhodčí
+        uzná.</b> Předběžné výsledky po rozjížďkách jdou na web samy a bez
+        zprávy. Opakované uznání po opravě pošle „Opravené výsledky jsou
+        znovu uznané."
       </p>
       <p className="poznamka">
         <b>Upozornění pro účastníky zatím nejsou</b> — odložený start ani
@@ -664,7 +690,7 @@ export default function Napoveda() {
             <tr>
               <td>Rozhodčí ročníku</td>
               <td>
-                kalendář a termíny, ověřit a schválit výsledky, vrátit k revizi,
+                kalendář a termíny, uznat výsledky regaty, zapsat rozhodnutí protestu,
                 vyloučit loď, udělit pořadatele a editora jedné regatě
               </td>
             </tr>

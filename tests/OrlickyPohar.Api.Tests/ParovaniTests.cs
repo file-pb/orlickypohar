@@ -69,6 +69,34 @@ public class ParovaniTests(PostgresFixture fixture)
         return uzivatel;
     }
 
+    /// <summary>
+    /// <b>Neověřený e-mail nepáruje.</b> Kdo si založí účet na cizí adresu,
+    /// nesmí se přihlášením dostat k lodím, kde ta adresa stojí v kontaktech.
+    /// Ověřený e-mail týmž přihlášením spáruje.
+    /// </summary>
+    [Fact]
+    public async Task Prihlaseni_s_neoverenym_emailem_lod_nesparuje()
+    {
+        var (db, _) = Sluzby();
+        var email = Email();
+        var (_, lod) = await OsobaSLodiAsync(db, email);
+        var subjekt = $"neovereny-{Guid.NewGuid():N}";
+
+        HttpClient Klient(bool overeno)
+        {
+            var k = fixture.CreateClient();
+            k.DefaultRequestHeaders.Authorization = new("Bearer",
+                TestoveTokeny.Vydej(subjekt, email: email, emailOvereno: overeno));
+            return k;
+        }
+
+        (await Klient(overeno: false).GetAsync("/ja")).EnsureSuccessStatusCode();
+        Assert.False(await db.VazbyKLodim.AnyAsync(v => v.LodId == lod.Id));
+
+        (await Klient(overeno: true).GetAsync("/ja")).EnsureSuccessStatusCode();
+        Assert.True(await db.VazbyKLodim.AnyAsync(v => v.LodId == lod.Id));
+    }
+
     [Fact]
     public async Task Majitel_lodi_se_sparuje_podle_emailu()
     {

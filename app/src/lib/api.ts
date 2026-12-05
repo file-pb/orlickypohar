@@ -5,11 +5,33 @@
 import type { components } from "./schema";
 import { token } from './identita';
 import { tajemstvi } from './klic';
+import { HLAVICKA, klicUctu } from './klic-uctu';
 import { API, sit } from './sit';
 import { ukazkaBezi } from './ukazka';
 
-/** V ukázce se nikdo nepřihlašuje, a přesto musí projít i cesty za sebe. */
-const klicNeboUkazka = async () => (ukazkaBezi() ? 'ukazka' : await token());
+/**
+ * Čím se telefon prokáže „za sebe", nebo `null`, když nemá čím.
+ *
+ * <b>Dvě cesty, jedna odpověď.</b> Od 26. 11. 2026 se appka nemusí
+ * přihlašovat u poskytovatele: telefon se napojí kódem z webu a pak
+ * posílá klíč v hlavičce `X-Klic-Uctu`. Server z něj vyrobí tutéž
+ * identitu, jakou by dal token (`Features/Klice/KlicUctuOvereni.cs`),
+ * takže volající rozdíl nepoznají.
+ *
+ * <b>Klíč má přednost před tokenem.</b> Kdo se napojil, udělal to
+ * vědomě; token mu mohl zůstat ležet z doby, kdy se appka ještě
+ * přihlašovala, a dva doklady naráz znamenají dvě odpovědi na otázku,
+ * kdo volá.
+ */
+async function hlavickySebe(): Promise<Record<string, string> | null> {
+  if (ukazkaBezi()) return { authorization: 'Bearer ukazka' };
+
+  const klic = await klicUctu();
+  if (klic) return { [HLAVICKA]: klic };
+
+  const t = await token();
+  return t ? { authorization: `Bearer ${t}` } : null;
+}
 
 // Typy nejsou psané rukou — generuje je `packages/api-client/generuj.sh`
 // z OpenAPI dokumentu API do `schema.d.ts`. Tady se jen pojmenují, aby se
@@ -75,11 +97,11 @@ export const nactiZavod = (serie: string, zavod: string) =>
  * vědět, kdy vyprší.
  */
 export async function nactiZaSebe<T>(cesta: string): Promise<T | null> {
-  const t = await klicNeboUkazka();
-  if (!t) return null;
+  const doklad = await hlavickySebe();
+  if (!doklad) return null;
 
   const odpoved = await sit(cesta, {
-    headers: { accept: 'application/json', authorization: `Bearer ${t}` },
+    headers: { accept: 'application/json', ...doklad },
   });
 
   if (odpoved.status === 401 || odpoved.status === 404) return null;
@@ -136,18 +158,18 @@ export async function posliZaSebe<T>(
    */
   metoda: 'POST' | 'PUT' | 'DELETE' = 'POST',
 ): Promise<T | null> {
-  const t = await klicNeboUkazka();
-  if (!t) return null;
+  const doklad = await hlavickySebe();
+  if (!doklad) return null;
 
   const odpoved = await sit(cesta, {
     method: metoda,
     headers:
       metoda === 'DELETE'
-        ? { accept: 'application/json', authorization: `Bearer ${t}` }
+        ? { accept: 'application/json', ...doklad }
         : {
             accept: 'application/json',
             'content-type': 'application/json',
-            authorization: `Bearer ${t}`,
+            ...doklad,
           },
     body: metoda === 'DELETE' ? undefined : JSON.stringify(telo),
   });
@@ -168,7 +190,14 @@ export async function posliZaSebe<T>(
     }
     throw new OdmitnutoServerem(odpoved.status, duvod, cesta, telo);
   }
-  return (await odpoved.json()) as T;
+  // <b>Úspěch bez těla je pořád úspěch.</b> Server potvrzuje změnu
+  // značení, sebrání i smazání prvku `204 No Content`. Čtení jako JSON
+  // na prázdném těle spadlo bez čísla stavu, fronta to vzala jako výpadek
+  // signálu a úkon s celým jeho druhem zůstal viset — barva se na server
+  // nedostala nikdy (Filip, 4. 12. 2026, `testy/prazdna-odpoved.test.ts`).
+  // Vrací se `{}`, ne `null`: `null` tu znamená „nikdo přihlášený".
+  const text = await odpoved.text();
+  return (text ? JSON.parse(text) : {}) as T;
 }
 
 /**
@@ -360,21 +389,14 @@ export type TrestZaJizdy = S['TrestDto'];
  * častěji.
  */
 /**
- * <b>Kdo velí startu téhle regaty.</b>
+ * <b>Kdo velí startu téhle regaty.</b> Pole `jsemTo` je to, kvůli kterému
+ * se telefon ptá při každém připojení: velí pořád ten, kdo se ptá?
  *
- * Tvar odpovědi je napsaný ručně, a je to jediné takové místo v appce.
- * Vygenerovaný kontrakt (`schema.d.ts`) cestu zná, ale `VeleniDto` v něm
- * není — tělo odpovědi se při generování nevydalo. Zdroj pravdy je
- * `Features/Zavody/VeleniSprava.cs`; až se kontrakt vygeneruje znovu,
- * tenhle typ má zmizet.
+ * Do 21. 11. 2026 tu stál tvar napsaný ručně — jediný takový v appce —,
+ * protože oba endpointy velitele vracejí `IResult` a `VeleniDto` se tím do
+ * kontraktu nedostalo. Spravilo se to v API (`Produces<VeleniDto>()`), ne tady.
  */
-export type Veleni = {
-  uzivatelId: string | null;
-  jmeno: string | null;
-  odV: string | null;
-  /** Velí ten, kdo se ptá? Telefon se na to ptá při každém otevření. */
-  jsemTo: boolean;
-};
+export type Veleni = S["VeleniDto"];
 
 export const nactiVeleni = (serie: string, zavod: string) =>
   nactiZaSebe<Veleni>(`/sprava/serie/${serie}/vysledky/${zavod}/velitel`);
@@ -441,6 +463,178 @@ export const nactiTrat = (serie: string, zavod: string, rozjizdka: number) =>
   nacti<VerejnaTrat>(
     `/serie/${serie}/zavody/${zavod}/trat?rozjizdka=${rozjizdka}`,
   );
+
+/**
+ * <b>Rozestavěná trať a její prvky.</b> Tohle veřejná cesta vydat nesmí —
+ * dokud ji rozhodčí nepřijme, trať neexistuje pro nikoho kromě stavitele
+ * (`VerejnaAsync` nepřijatou nevydá vůbec). Stavitel ji ale vidět musí,
+ * jinak by stavěl poslepu a nepoznal, co už stojí.
+ *
+ * <para>
+ * `null` znamená „regata zatím nemá ani jednu značku, takže ani trať" —
+ * což je u stavby běžný výchozí stav, ne chyba.
+ * </para>
+ */
+export type TratSpravy = S['TratDto'];
+export type PrvekSpravy = S['PrvekDto'];
+
+export const nactiRozestavenouTrat = (serie: string, zavod: string) =>
+  nactiZaSebe<TratSpravy>(`/sprava/serie/${serie}/zastavky/${zavod}/trat`);
+
+export const nactiPrvkySpravy = (serie: string, zavod: string) =>
+  nactiZaSebe<PrvekSpravy[]>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky`);
+
+/**
+ * <b>Postaví celý prvek i s jeho značkami jedním požadavkem.</b>
+ *
+ * Po krocích to nejde: prvek se skládá ze serverových id, takže by každý
+ * krok čekal na odpověď toho předchozího — a na vodě signál není. Server
+ * zapíše značky i prvek jednou transakcí, takže nevznikne půlka brány.
+ *
+ * <para>
+ * <b>`klic` je povinný</b> a opakované odeslání téhož klíče vrátí týž
+ * prvek (200 místo 201), ne konflikt. Telefon totiž posílá znovu právě
+ * tehdy, když neví, jestli to poprvé prošlo.
+ * </para>
+ */
+export type PostavPrvek = S['PostavPrvekVstup'];
+
+export const postavPrvek = (serie: string, zavod: string, vstup: PostavPrvek) =>
+  posliZaSebe<PrvekSpravy>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky/postav`,
+    vstup,
+  );
+
+/**
+ * <b>Pípnutí jedné značky.</b> Staví novou, nebo přenastavuje starou —
+ * to rozhoduje `nahrazujeId`.
+ *
+ * <para>
+ * <b>Přenastavení je nový záznam, ne oprava.</b> Starý zůstává platný
+ * pro dobu, kdy platil: podle něj se posuzuje trasa lodi, která kolem
+ * plula. Kdo chce opravit špatně zadanou polohu, zahodí záznam a pípne
+ * znovu.
+ * </para>
+ */
+export type PipnutiVstup = S['PipnutiVstup'];
+
+export type BojeSpravy = S['BojeDto'];
+
+/**
+ * <b>Bóje regaty i s fotkami</b> — pro detail značky, který ukazuje, jak
+ * bóje na vodě vypadá (Filip, video 4. 12. 2026). Prvky trati nesou jen
+ * počet fotek, adresy má teprve tenhle výpis.
+ */
+export const nactiBojeSpravy = (serie: string, zavod: string) =>
+  nactiZaSebe<BojeSpravy[]>(`/sprava/serie/${serie}/zastavky/${zavod}/boje`);
+
+export const pipni = (serie: string, zavod: string, vstup: PipnutiVstup) =>
+  posliZaSebe<BojeSpravy>(`/sprava/serie/${serie}/zastavky/${zavod}/boje`, vstup);
+
+/**
+ * <b>Odemkne přijatou trať na přestavbu.</b> Smí organizátor regaty
+ * a rozhodčí ročníku, ne pomocník.
+ *
+ * <para>
+ * <b>Veřejně to znamená „počkej", ne „nic"</b>: někdo už má GPX
+ * v plotteru a popluje k bóji, která se mezitím posunula. Podle odjeté
+ * trati se navíc už jelo, takže se nepřepíše — vznikne nová a stará
+ * zůstane přijatá.
+ * </para>
+ */
+export const prestavbaTrati = (serie: string, zavod: string) =>
+  posliZaSebe<unknown>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prestavba`, {});
+
+/**
+ * <b>Posun stavu trati</b> ve staviteli (Filip, 4. 12. 2026): stavitel
+ * hlásí hotovo, rozhodčí přijme, nebo vrátí s důvodem. Totéž, co dělá
+ * webový oddíl „Stav trati" (`web/lib/trat.ts`, `posunTrat`); co kdo
+ * smí, rozhodne server. Vrací trať v novém stavu, `null` = nepřihlášený.
+ */
+export const posunTrati = (
+  serie: string,
+  zavod: string,
+  krok: 'hotovo' | 'prijeti' | 'vraceni',
+  trat: number,
+  duvod?: string,
+) =>
+  posliZaSebe<TratSpravy>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/${krok}?trat=${trat}`,
+    krok === 'vraceni' ? { duvod } : {},
+  );
+
+/**
+ * <b>Přepíše značení bóje</b> — barvu, tvar, druh a poznámku.
+ *
+ * <para>
+ * <b>Měření se tím nemění.</b> Poloha, přesnost, zdroj ani čas: tohle
+ * popisuje tentýž kus plastu, ne záznam o tom, kde stál. Posílá se celá
+ * čtveřice, protože `null` u každé z nich znamená „neuvedeno" a musí
+ * jít nastavit.
+ * </para>
+ */
+export type ZnaceniBoje = S['ZnaceniBojeVstup'];
+
+export const znaceniBoje = (
+  serie: string,
+  zavod: string,
+  boje: number,
+  vstup: ZnaceniBoje,
+) =>
+  posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/boje/${boje}/znaceni`,
+    vstup,
+    'PUT',
+  );
+
+/**
+ * <b>Sebrání bóje z vody.</b> Ze zápisu nemizí — je to razítko, ne
+ * mazání: podle té bóje se možná jelo.
+ */
+export const seberBoji = (serie: string, zavod: string, boje: number) =>
+  posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/boje/${boje}/sebrana`,
+    {},
+  );
+
+/**
+ * <b>Smaže prvek trati.</b> Mizí rozhodnutí o trati, <b>ne měření</b>:
+ * záznam bóje zůstává a dál říká, kde ta značka stála.
+ */
+export const smazPrvek = (serie: string, zavod: string, prvek: number) =>
+  posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky/${prvek}`,
+    null,
+    'DELETE',
+  );
+
+/**
+ * <b>Přepíše prvek trati</b> — v appce jediné kvůli pořadí (*výš* /
+ * *níž*). Posílá se celý tvar, protože server sadu přepisuje celou.
+ */
+export type PrvekVstup = S['PrvekVstup'];
+
+export const upravPrvek = (
+  serie: string,
+  zavod: string,
+  prvek: number,
+  vstup: PrvekVstup,
+) =>
+  posliZaSebe<PrvekSpravy>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky/${prvek}`,
+    vstup,
+    'PUT',
+  );
+
+/**
+ * <b>Nový průjezd po bóji, která už stojí</b> (Filip, video 4. 12. 2026:
+ * *„chtěl bych použít třetí průjezdní bojku znova jako pátou, ale jela by
+ * se v opačném směru"*). Totéž, co na webu „Projet to znovu jinak": nic se
+ * nepípá, prvek míří na staré id bóje. `poradi: 0` dává prvek na konec,
+ * pořadí určí server.
+ */
+export const zalozPrvek = (serie: string, zavod: string, vstup: PrvekVstup) =>
+  posliZaSebe<PrvekSpravy>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prvky`, vstup);
 
 /**
  * <b>Co komise za jízdy vyhlásila</b> — změna úseku (ZPJ 33) a chybějící
@@ -748,14 +942,14 @@ async function posliBezOdpovedi(
   metoda: 'POST' | 'DELETE',
   telo?: unknown,
 ): Promise<boolean> {
-  const t = await klicNeboUkazka();
-  if (!t) return false;
+  const doklad = await hlavickySebe();
+  if (!doklad) return false;
 
   const odpoved = await sit(cesta, {
     method: metoda,
     headers: {
       accept: 'application/json',
-      authorization: `Bearer ${t}`,
+      ...doklad,
       ...(telo === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(telo === undefined ? {} : { body: JSON.stringify(telo) }),
@@ -782,6 +976,45 @@ export async function ohlasRozjizdku(serie: string, zavod: string) {
   const v = await posliZaSebe<{ cislo?: number }>(
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky`,
     { doSerie: true },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
+ * <b>Jedeme do přístavu</b> — konec závodního dne (AP nad A, 28. 11. 2026).
+ *
+ * <b>Posílá se frontou</b> (`konec-dne-fronta.ts`), na rozdíl od ohlášení:
+ * nic neočíslovává a dvakrát poslané nic nezkazí. Proto se posílá chvíle
+ * klepnutí (`kdyRozhodl`) — konec dne platí od rozhodnutí, ne od chvíle,
+ * kdy telefon chytil signál.
+ */
+export async function ukonciDen(
+  serie: string,
+  zavod: string,
+  telo: {
+    duvod: components['schemas']['DuvodKonceDne'];
+    regataKonci: boolean;
+    kdyRozhodl: string;
+  },
+) {
+  const v = await posliZaSebe<components['schemas']['KonecDneDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/konec-dne`,
+    { duvod: telo.duvod, regataKonci: telo.regataKonci, okolnosti: { kdyRozhodl: telo.kdyRozhodl } },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
+ * Vezme konec dne zpět — do čtvrt hodiny, oprava omylu. <b>Přímo, ne
+ * frontou</b>: vrácení, které by doletělo za hodinu, by už nic neopravilo.
+ */
+export async function vratKonecDne(serie: string, zavod: string) {
+  const v = await posliZaSebe<components['schemas']['KonecDneVraceniDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/konec-dne`,
+    null,
+    'DELETE',
   );
   if (v === null) throw new Error('neprihlasen');
   return v;

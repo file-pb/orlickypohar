@@ -93,7 +93,26 @@ public record NavrhRadekDto(
 /// </summary>
 public record NavrhDto(
     Guid UzivatelId, string Kdo, DateTimeOffset ZapsanoV, bool Muj,
-    IReadOnlyList<NavrhRadekDto> Radky);
+    IReadOnlyList<NavrhRadekDto> Radky,
+    /// <summary>
+    /// Přečetl ta čísla stroj z fotky papíru? Rozhodčí musí vědět, které
+    /// verzi věřit míň: ruční zápis je svědectví, tohle je odhad.
+    /// </summary>
+    bool ZPapiru = false,
+    /// <summary>Řádky z papíru, které se nepodařilo spárovat s lodí.</summary>
+    IReadOnlyList<string>? Neprecteno = null);
+
+/// <summary>
+/// Co stroj přečetl z fotky papírového zápisu.
+/// <para>
+/// <c>Neprecteno</c> nese řádky, které se nepodařilo spárovat s lodí —
+/// drží se u snímku, aby bylo při potvrzování vidět, že fotka nesla víc,
+/// než co je v tabulce. Mlčet o nich by znamenalo tvrdit, že se přečetlo
+/// všechno.
+/// </para>
+/// </summary>
+public record SnimekZPapiruVstup(
+    IReadOnlyList<ZapisRadekVstup> Radky, IReadOnlyList<string>? Neprecteno);
 
 /// <summary>Snímky rozjížďky, od nejnovějšího.</summary>
 public record NavrhyDto(
@@ -257,12 +276,19 @@ public class ZapisSprava(
 
         // Zámek řádku rozjížďky, ne jen porovnání čísla: dvě uložení ve
         // stejnou chvíli by si obě přečetla tutéž revizi, obě by prošla
-        // a druhé by přepsalo první, aniž by to kdo poznal.
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM \"Rozjizdky\" WHERE \"Id\" = {rozjizdka.Id} FOR UPDATE", ct);
+        // a druhé by přepsalo první, aniž by to kdo poznal. <b>Nejdřív
+        // regata, potom rozjížďky</b> (ZamekRegaty) — uznání zamyká v témž
+        // pořadí a obráceně by se ty dvě cesty zablokovaly.
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
         await db.Entry(rozjizdka).ReloadAsync(ct);
 
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        await db.Entry(zavod).ReloadAsync(ct);
+
+        // Uznaná regata je zmrazená (ZAVER, bod 4). Cílovka na 400 přestane
+        // posílat, takže pozdní telefon nepřepíše uznanou sadu.
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.ZapisSady, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return new VysledekUlozeni(uznana);
 
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno)
             return new VysledekUlozeni(zamceno);
@@ -364,6 +390,7 @@ public class ZapisSprava(
 
         // Nová podoba sady. Klient, který vyšel ze staré, už neprojde.
         rozjizdka.Revize++;
+        Uznani.Vyves(rozjizdka, cas.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
         await transakce.CommitAsync(ct);
@@ -391,13 +418,20 @@ public class ZapisSprava(
             .AsNoTracking()
             .Where(n => n.RozjizdkaId == rozjizdka.Id)
             .OrderByDescending(n => n.ZapsanoV)
-            .Select(n => new { n.UzivatelId, Kdo = n.Uzivatel!.Zobrazovane, n.ZapsanoV, n.Radky })
+            .Select(n => new {
+                n.UzivatelId, Kdo = n.Uzivatel!.Zobrazovane, n.ZapsanoV, n.Radky,
+                n.ZPapiru, n.Neprecteno,
+            })
             .ToListAsync(ct);
 
         return new NavrhyDto(zavod.Slug, zavod.Nazev, rozjizdka.Cislo,
         [
             .. navrhy.Select(n => new NavrhDto(
-                n.UzivatelId, n.Kdo, n.ZapsanoV, n.UzivatelId == kdo,
+                n.UzivatelId, n.Kdo, n.ZapsanoV,
+                // Snímek z papíru patří tomu, kdo ho vložil, ale „můj"
+                // v porovnání znamená „tohle jsem zapsal já" — a to o něm
+                // neplatí ani pro vkladatele.
+                !n.ZPapiru && n.UzivatelId == kdo,
                 [
                     .. n.Radky
                         .OrderBy(r => r.PoradiVCili ?? int.MaxValue)
@@ -406,7 +440,9 @@ public class ZapisSprava(
                             lode.GetValueOrDefault(r.PrihlaskaId)?.Nazev ?? "neznámá loď",
                             lode.GetValueOrDefault(r.PrihlaskaId)?.Kategorie ?? "",
                             r.PoradiVCili, r.Kod)),
-                ])),
+                ],
+                n.ZPapiru,
+                n.Neprecteno)),
         ]);
     }
 
@@ -430,6 +466,91 @@ public class ZapisSprava(
             .ToList();
 
         return (false, (await UlozAsync(rozjizdka, radky, ct, kdo, rozjizdka.Revize)).Chyba);
+    }
+
+    /// <summary>
+    /// Uloží snímek přečtený z fotky papíru. <b>Výsledky rozjížďky nemění.</b>
+    /// <para>
+    /// <b>Třetí zapisovatel vedle dvou lidských</b> (oponentura rozhodčího).
+    /// Papír z cíle se stejně fotí; rozpoznaná čísla jsou druhý zdroj jako
+    /// zápis z druhého telefonu — doklad o tom, co kdo viděl, ne výsledek.
+    /// Proto se nikam nezapisují a projdou týmž porovnáním jako ostatní.
+    /// </para>
+    /// <para>
+    /// <b>Rozpoznává člověk s modelem, ne server</b> (oponentura, a Filip
+    /// 27. 10. 2026: <i>„prostě to někdo načmárá na papír, a vyfotí na
+    /// mobil. Pak ti to nasype až se probereš."</i>). U věci, která se
+    /// použije několikrát za sezónu, je to výrazně levnější než stavět OCR
+    /// do serveru — a spolehlivější, protože ruční zápis na mokrém papíru
+    /// je jiná úloha než tištěná listina.
+    /// </para>
+    /// <para>
+    /// Snímek se drží k dvojici rozjížďka × vkladatel zvlášť od jeho
+    /// vlastního ručního, takže si navzájem nepřepíšou — v klíči je
+    /// i <c>ZPapiru</c>.
+    /// </para>
+    /// </summary>
+    public async Task<string?> ZPapiruAsync(
+        Rozjizdka rozjizdka, Guid kdo, IReadOnlyList<ZapisRadekVstup> radky,
+        IReadOnlyList<string> neprecteno, CancellationToken ct)
+    {
+        // <b>Zamčený zápis snímek nepřijme.</b> Je to doklad k číslům, která
+        // se ještě mění — u potvrzené rozjížďky by se z něj nedalo nic
+        // převzít a zůstal by viset v porovnání jako nabídka, která nikam
+        // nevede. Táž podmínka jako u `PouzijNavrhAsync`.
+        var zavodProSnimek = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (Zapis.ProcNejdePrepsat(zavodProSnimek.Stav, rozjizdka.StavVysledku) is { } zamceno)
+            return zamceno;
+
+        // <b>Tvar se tu nehlídá a je to schválně.</b> Snímek je doklad
+        // o tom, co stroj z fotky přečetl — i špatně přečtené číslo je
+        // pravda o tom, co na papíře viděl. Rozsoudí se to při potvrzování
+        // po řádcích proti fotce, kde u každé lodi rozhoduje člověk;
+        // odmítnout celou dávku kvůli jednomu nečitelnému řádku by znamenalo
+        // zahodit i ty ostatní.
+        //
+        // Hlídá se jediné: že ty lodě vůbec patří do tohohle ročníku.
+        // Cizí přihláška by se jinak objevila v porovnání jako loď, která
+        // na regatě nestartovala.
+        var serieId = await db.Zavody
+            .Where(z => z.Id == rozjizdka.ZavodId)
+            .Select(z => z.SerieId)
+            .FirstAsync(ct);
+
+        var vRocniku = await db.Prihlasky
+            .Where(p => p.SerieId == serieId)
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+
+        if (radky.Any(r => !vRocniku.Contains(r.PrihlaskaId)))
+            return "Snímek nese loď, která v tomhle ročníku není přihlášená.";
+
+        var navrh = await db.ZapisyNavrhu.FirstOrDefaultAsync(
+            n => n.RozjizdkaId == rozjizdka.Id && n.UzivatelId == kdo && n.ZPapiru, ct);
+
+        if (navrh is null)
+        {
+            navrh = new ZapisNavrh { RozjizdkaId = rozjizdka.Id, UzivatelId = kdo, ZPapiru = true };
+            db.ZapisyNavrhu.Add(navrh);
+        }
+
+        navrh.ZapsanoV = cas.GetUtcNow();
+        navrh.Neprecteno = [.. neprecteno];
+        navrh.Radky =
+        [
+            .. radky
+                .Where(r => r.PoradiVCili is not null || r.Kod is not null)
+                .Select(r => new NavrhRadek
+                {
+                    PrihlaskaId = r.PrihlaskaId,
+                    PoradiVCili = r.PoradiVCili,
+                    Kod = r.Kod,
+                    DojezdV = r.DojezdV?.ToUniversalTime(),
+                }),
+        ];
+
+        await db.SaveChangesAsync(ct);
+        return null;
     }
 
     /// <summary>
@@ -522,7 +643,14 @@ public class ZapisSprava(
         /// </summary>
         Guid? kdo = null, Guid? velitel = null)
     {
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        await db.Entry(zavod).ReloadAsync(ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         // <b>Velitelský čas</b> (nález R19, rozhodnuto 28. 10. 2026): start,
@@ -536,6 +664,19 @@ public class ZapisSprava(
         // Plánovaný start: čas, kdy se jet **má**. Rozjížďka zůstane
         // plánovaná, dokud ten okamžik nepřijde — viz dokumentace metody.
         var planovany = rozjizdka.Stav == StavRozjizdky.Planovana && kdy > cas.GetUtcNow();
+
+        // <b>Start po konci dne server nevezme</b> — padlý start stejně jako
+        // spuštění procedury. <b>A plánovaný čas jen na další den</b>
+        // (kontrola 29. 11. 2026): dnešní čas by appka sama rozjela
+        // procedurou s klaksonem a telefony posádek by začaly nahrávat.
+        // Za okamžik úkonu se u plánovaného času bere „teď“. Oprava času
+        // jedoucí rozjížďky projde, ta se tu neptá.
+        var poPlatnostiKonce = planovany && zavod.KonecDneV is { } konecV
+            && KonecDne.PlatiDo(konecV, zavod.KonecDneRegataKonci) is { } platiDo && kdy >= platiDo;
+        if (rozjizdka.Stav == StavRozjizdky.Planovana && !poPlatnostiKonce
+            && await KonecDneSprava.ProcNejdeStartovatAsync(
+                db, zavod, planovany ? cas.GetUtcNow() : kdy, cas.GetUtcNow(), ct) is { } poKonci)
+            return poKonci;
 
         // <b>Bez přijaté trati se nestartuje</b> (Filip, 15. 10. 2026:
         // *„to, co nemá trať, nejde odstartovat"* — a na doptání: musí být
@@ -577,6 +718,7 @@ public class ZapisSprava(
         foreach (var v in vysledky) v.NamerenyCas = Zapis.NamerenyCas(rozjizdka.StartV, v.DojezdV!.Value);
 
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -606,6 +748,8 @@ public class ZapisSprava(
         Rozjizdka rozjizdka, DruhProcedury druh, DateTimeOffset? zapsanoV, CancellationToken ct)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         if (Procedura.ProcNejde(druh, rozjizdka.Stav, rozjizdka.StartV, rozjizdka.OpakovacOd)
@@ -617,6 +761,15 @@ public class ZapisSprava(
         // posádky slyšely. Pravidlo se tím neobchází — z téhle chvíle se
         // čas pořád počítá podle ZPJ 26, resp. 29.2.
         var (ted, _) = Spolecne.CasKlienta.Kdy(zapsanoV, cas.GetUtcNow());
+
+        // <b>Po konci dne se nestartuje</b> (Jedeme do přístavu, AP nad A).
+        // Starší appka nebo zastaralá obrazovka o konci neví a nabídne
+        // „Pojede se další?“ — tady se to pozná. Odklad ani odvolání se
+        // nehlídají: nic nerozjedou.
+        if (druh is DruhProcedury.Spustit or DruhProcedury.OpakovacDolu
+            && await KonecDneSprava.ProcNejdeStartovatAsync(db, zavod, ted, cas.GetUtcNow(), ct) is { } poKonci)
+            return poKonci;
+
         rozjizdka.StartV = Procedura.NovyStart(druh, ted, zavod.DelkaProceduryMin)?.ToUniversalTime();
         rozjizdka.Stav = Procedura.StavPo(druh);
 
@@ -732,6 +885,8 @@ public class ZapisSprava(
         Rozjizdka rozjizdka, DateTimeOffset? kdy, CancellationToken ct)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
+            return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
 
         if (kdy is { } konec)
@@ -762,6 +917,7 @@ public class ZapisSprava(
             Zapis.Odstartovala(rozjizdka.StartV, cas.GetUtcNow()),
             ucasti.Select(u => (u.Stav, sVysledkem.Contains(u.Id))),
             rozjizdka.KonecV is not null);
+        Uznani.Vyves(rozjizdka, cas.GetUtcNow());
 
         await db.SaveChangesAsync(ct);
         return null;
@@ -779,12 +935,16 @@ public class ZapisSprava(
     public async Task<(Rozjizdka? Rozjizdka, string? Chyba)> PridejRozjizdkuAsync(
         int zavodId, CancellationToken ct, bool doSerie = true)
     {
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
         var zavod = await db.Zavody
             .Where(z => z.Id == zavodId)
-            .Select(z => new { z.Stav, z.Druh })
+            .Select(z => new { z.Stav, z.Druh, Uznana = z.VysledkyUznanoV != null })
             .FirstAsync(ct);
 
-        if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Zapis.ProcNejdeNaZavod(zavod.Stav)) is { } chyba)
+        if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Zapis.ProcNejdeNaZavod(zavod.Stav)
+             ?? Uznani.ProcNejdeUkon(UkonNadRegatou.OhlaseniRozjizdky, zavod.Uznana)) is { } chyba)
             return (null, chyba);
 
         var cislo = (await db.Rozjizdky.Where(r => r.ZavodId == zavodId).MaxAsync(r => (int?)r.Cislo, ct) ?? 0) + 1;
@@ -802,6 +962,7 @@ public class ZapisSprava(
 
         db.Rozjizdky.Add(rozjizdka);
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return (rozjizdka, null);
     }
 }

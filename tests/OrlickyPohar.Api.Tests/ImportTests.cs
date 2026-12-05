@@ -66,6 +66,23 @@ public class ImportTests(PostgresFixture fixture)
         return (await odpoved.Content.ReadFromJsonAsync<ImportVysledek>(Json))!;
     }
 
+    /// <summary>
+    /// Opravený soubor přes náhled a režim opravy. Odjetou regatu import
+    /// uzná (konzilium 4. 12. 2026), a změnit uznanou regatu bezpečný režim
+    /// nepustí — oprava ze sešitu je teď vědomý krok s otiskem.
+    /// </summary>
+    private async Task<ImportVysledek> PosliOpravu(SerieVstup vstup)
+    {
+        var nahled = await Klient().PostAsJsonAsync("/import/serie?rezim=nahled", vstup, Json);
+        Assert.Equal(HttpStatusCode.OK, nahled.StatusCode);
+        var otisk = JsonDocument.Parse(await nahled.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("otisk").GetString();
+
+        var odpoved = await Klient().PostAsJsonAsync($"/import/serie?rezim=oprava&otisk={otisk}", vstup, Json);
+        Assert.Equal(HttpStatusCode.OK, odpoved.StatusCode);
+        return (await odpoved.Content.ReadFromJsonAsync<ImportVysledek>(Json))!;
+    }
+
     [Fact]
     public async Task Druhy_beh_tehoz_souboru_nic_nezduplikuje()
     {
@@ -114,7 +131,7 @@ public class ImportTests(PostgresFixture fixture)
             ],
         };
 
-        var druhy = await Posli(opraveny);
+        var druhy = await PosliOpravu(opraveny);
         Assert.Equal(1, druhy.Prihlasky.Smazane);
 
         using var scope = fixture.Services.CreateScope();
@@ -231,7 +248,7 @@ public class ImportTests(PostgresFixture fixture)
             ],
         };
 
-        var druhy = await Posli(opraveny);
+        var druhy = await PosliOpravu(opraveny);
         Assert.Equal(1, druhy.Ucasti.Smazane);
         Assert.Equal(1, druhy.Rozjizdky.Smazane);
         // Tři: Bóřin výsledek z první rozjížďky a obě z té zrušené.
@@ -283,7 +300,7 @@ public class ImportTests(PostgresFixture fixture)
             ],
         };
 
-        var druhy = await Posli(opravene);
+        var druhy = await PosliOpravu(opravene);
         Assert.Equal(0, druhy.Vysledky.Nove);
         Assert.Equal(2, druhy.Vysledky.Aktualizovane);
 
@@ -411,8 +428,10 @@ public class ImportTests(PostgresFixture fixture)
             .Select(p => p.Id).FirstAsync();
 
         // Import nese potvrzené výsledky a do těch se nezapisuje. Rozhodčí
-        // je v takovém případě vrátí k revizi — tohle je ta situace.
+        // je v takovém případě vrátí k revizi — tohle je ta situace. Import
+        // odjetou regatu uzná, takže nejdřív bere uznání zpět (snímek zůstává).
         rozjizdka.StavVysledku = StavVysledku.KRevizi;
+        (await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId)).VysledkyUznanoV = null;
         await db.SaveChangesAsync();
 
         Assert.Null((await zapis.UlozAsync(

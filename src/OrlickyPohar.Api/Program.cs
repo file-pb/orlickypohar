@@ -3,6 +3,7 @@ using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Serilog;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Appka;
 using OrlickyPohar.Api.Features.Bodovani;
 using OrlickyPohar.Api.Features.Boje;
 using OrlickyPohar.Api.Features.Clanky;
@@ -69,6 +70,8 @@ try
     builder.Services.AddScoped<VysledkySprava>();
     builder.Services.AddScoped<CilZTrasovaniSprava>();
     builder.Services.AddScoped<ZapisSprava>();
+    builder.Services.AddScoped<KonecDneSprava>();
+    builder.Services.AddScoped<UznaniSprava>();
     builder.Services.AddScoped<VeleniSprava>();
     builder.Services.AddScoped<PomocniciSprava>();
     builder.Services.AddScoped<PrihlaskySprava>();
@@ -87,6 +90,15 @@ try
         .ConfigurePrimaryHttpMessageHandler(Pvl.Handler);
     if (builder.Configuration.GetValue<bool>("Vodocet:Sber"))
         builder.Services.AddHostedService<SberVodocetu>();
+    // Push „déšť do hodiny" z radaru ČHMÚ v den regaty, jen tam, kde je
+    // hlídání zapnuté (Filip, 5. 12. 2026).
+    builder.Services.AddHttpClient(OrlickyPohar.Api.Features.Pocasi.HlidaniDesteUloha.Klient, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(15);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("OrlickyPohar/1.0 (+https://orlickypohar.klihovka.cz)");
+    });
+    if (builder.Configuration.GetValue<bool>("Pocasi:HlidatDest"))
+        builder.Services.AddHostedService<OrlickyPohar.Api.Features.Pocasi.HlidaniDesteUloha>();
     // Přejaté novinky: RSS zdrojů ze `Zdroje.Vsechny`, jen tam, kde je sběr
     // zapnutý. Povolení přebírat je u každého zdroje zapsané v jeho záznamu
     // a podmínkou je uvedení zdroje s odkazem — proto se drží jen perex
@@ -110,6 +122,8 @@ try
     // Nárok na loď, který potvrzuje kapitán.
     builder.Services.AddScoped<NarokySprava>();
     builder.Services.AddScoped<KapitanstviSprava>();
+    builder.Services.AddScoped<PrihlaskyRocnikuSprava>();
+    builder.Services.AddScoped<KategorieLodiSprava>();
     // Bóje na trati: pípnutí polohy pořadatelem z webu i z appky.
     builder.Services.AddScoped<BojeSprava>();
     builder.Services.AddScoped<TratSprava>();
@@ -122,6 +136,10 @@ try
     // Kontakty kapitánů se drží do konce následující sezóny, pak se mažou.
     if (builder.Configuration.GetValue<bool>("Kontakty:Uklid"))
         builder.Services.AddHostedService<UklidKontaktu>();
+    // Regata, u které se zapomnělo na konec dne, se po dvou dnech zavře
+    // sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje — viz `Uzavirani`.
+    if (builder.Configuration.GetValue<bool>("Zavody:Uzavirani"))
+        builder.Services.AddHostedService<UzavreniRegat>();
     // Upozornění: zápis do outboxu, evidence zařízení a odesílání přes Expo.
     // Zápis do fronty běží vždycky — je to jen řádek v téže transakci jako
     // změna. Odesílá se jen tam, kde je to zapnuté: testy ani vývoj nemají
@@ -231,11 +249,14 @@ try
     app.MapVodocet();
     app.MapPrevzate();
     app.MapTeplotaHladiny();
+    app.MapVydaniAppky();
+    app.MapPublikaceAppky();
     app.MapNapovedu();
     app.MapVerejnePrihlasky();
     if (identita)
     {
         app.MapJa();
+        app.MapRegistraceLodi();
         // Bez ověřeného přihlášení nemá udělování rolí komu roli dát: účet
         // vzniká až prvním přihlášením. Nenakonfigurovaný poskytovatel proto
         // administrativní endpointy neregistruje vůbec, ani pro bootstrap.
@@ -246,6 +267,7 @@ try
         app.MapSpravaSerie();
         app.MapKalendar();
         app.MapSpravaVysledku();
+        app.MapKonecDne();
         app.MapUkonyZaJizdy();
         app.MapTrestyZaJizdy();
         app.MapZavodnik();
@@ -256,6 +278,7 @@ try
         app.MapZpravy();
         app.MapKody();
         app.MapKapitanstvi();
+        app.MapPrihlaskyRocniku();
         app.MapBoje();
         app.MapTrasy();
         app.MapOkna();
@@ -263,9 +286,11 @@ try
         app.MapNastaveniTrackeru();
         app.MapKlice();
         app.MapKliceRegaty();
+        app.MapKliceUctu();
         app.MapTrat();
         app.MapSpravaPoradatelu();
         app.MapNaklady();
+        app.MapFlotila();
     }
 
     // Migrace při startu. U jedné repliky je to v pořádku a máš jistotu,

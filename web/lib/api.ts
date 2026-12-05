@@ -25,6 +25,9 @@ export type BodyVRozjizdce = S["BodyVRozjizdceDto"];
 export type VysledekZavodu = S["VysledekZavoduDto"];
 export type UcastLodi = S["UcastDto"];
 export type ZavodDetail = S["ZavodDetailDto"];
+/** Konec závodního dne (Jedeme do přístavu), jak ho vidí divák a tabule. */
+export type KonecDne = S["KonecDneVerejnyDto"];
+export type DuvodKonceDne = NonNullable<S["DuvodKonceDne"]>;
 export type Zastavka = S["ZastavkaDto"];
 export type PoradiLodi = S["PoradiLodiDto"];
 export type PoradiKategorie = S["PoradiKategorieDto"];

@@ -41,7 +41,7 @@ export async function GET(request: Request) {
 
   if (!kod || !state) return nepovedloSe("bez-kodu");
 
-  // Cookie s rozdělaným tokem chybí. Buď vypršela (deset minut), nebo ji
+  // Cookie s rozdělaným tokem chybí. Buď vypršela (třicet minut), nebo ji
   // prohlížeč neposlal zpátky — což se stává, když se od poskytovatele
   // vrací požadavkem, na který `SameSite=Lax` cookie nepouští.
   if (!tokRaw) return nepovedloSe("bez-toku");

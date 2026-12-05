@@ -16,7 +16,7 @@ const DUVODY: Record<string, { nadpis: string; co: string }> = {
   "bez-toku": {
     nadpis: "Prohlížeč neposlal cookie s rozdělaným přihlášením.",
     co:
-      "Buď od kliknutí na „Přihlásit\" uplynulo víc než deset minut, nebo "
+      "Buď od kliknutí na „Přihlásit\" uplynulo víc než třicet minut, nebo "
       + "prohlížeč cookie zablokoval. V přísném režimu ochrany soukromí a "
       + "u blokovaných cookies třetích stran se to stává; zkus to znovu "
       + "a bez anonymního okna.",

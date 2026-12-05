@@ -2,6 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
+import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { Lodka } from "@/app/lodka";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
@@ -35,12 +36,16 @@ export const metadata = { title: "Přihlášené lodě — správa" };
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
   searchParams: Promise<{
+    /** Co se povedlo v oddílu „Stav regaty" v patě okna. */
+    regata?: string;
     chyba?: string;
     /**
      * U které přihlášky se server ptá na potvrzení: id přihlášky, nebo
      * <c>nova</c> u lodi, která v ročníku ještě není a id tedy nemá.
      */
     potvrdit?: string;
+    /** Lodě podobné zakládané nové, oddělené novým řádkem. Viz `podobne-lode.ts`. */
+    podobna?: string;
     /** Souhlas zaškrtnutý před otázkou na pozdní přihlášku — nese se dál. */
     souhlas?: string;
     stav?: string;
@@ -185,6 +190,27 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           hláška o vyhlášených výsledcích pozdní přihlášku zablokovala
           úplně — a to je legitimní cesta: loď se domluví telefonem na
           startu a zapíše se dodatečně. */}
+      {/* <b>Nemyslíš tuhle?</b> Zakládaná loď se podobá lodi, kterou pohár
+          už zná. Volba „to je ona" pošle zadání znovu s jejím přesným
+          jménem, takže ji server spáruje místo založení druhé; „jiná loď"
+          založí novou a podruhé se neptá. */}
+      {zpravy.podobna && (
+        <div className="hlaska" role="status">
+          <p style={{ margin: 0 }}>
+            <b>Podobnou loď už pohár zná.</b> Je to ona?
+          </p>
+          {zpravy.podobna.split("\n").map((jmeno) => (
+            <form key={jmeno} action={novaLodAkce} className="formular radkove">
+              <SkryteZadani serie={serie} zavod={zavod} zpravy={zpravy} nazev={jmeno} />
+              <button type="submit">Ano, {jmeno}</button>
+            </form>
+          ))}
+          <form action={novaLodAkce} className="formular radkove">
+            <SkryteZadani serie={serie} zavod={zavod} zpravy={zpravy} nazev={zpravy.nazev ?? ""} />
+            <button type="submit">Ne, založit novou {zpravy.nazev}</button>
+          </form>
+        </div>
+      )}
       {zpravy.potvrdit &&
         (zpravy.potvrdit === NOVA ? (
           // Nová loď id nemá, takže se celé zadání posílá znovu z adresy —
@@ -353,7 +379,9 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
                   nestalo. Jednou daný se už nemaže. */}
               <label>
                 <input type="checkbox" name="souhlas" value="ano" /> Kapitán mi
-                potvrdil souhlas s pravidly závodu a s účastí na vlastní nebezpečí
+                potvrdil souhlas s pravidly závodu, s účastí na vlastní
+                nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek
+                účasti závodu
               </label>
               <button type="submit">Přihlásit</button>
             </form>
@@ -414,7 +442,9 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
                   nestalo. Jednou daný se už nemaže. */}
               <label>
                 <input type="checkbox" name="souhlas" value="ano" /> Kapitán mi
-                potvrdil souhlas s pravidly závodu a s účastí na vlastní nebezpečí
+                potvrdil souhlas s pravidly závodu, s účastí na vlastní
+                nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek
+                účasti závodu
               </label>
               <button type="submit">Založit a přihlásit</button>
               <p className="poznamka">
@@ -447,6 +477,8 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           poradatele={pomocnici.poradatele}
         />
       )}
+
+      <PataRegaty serie={serie} zavod={zavod} usek="prihlasky" hlaseni={zpravy.regata} />
     </>
   );
 }
@@ -621,6 +653,9 @@ function Tabulka({
                       </span>
                     )}
                     {l.maVysledky && <span className="stitek">má výsledky</span>}
+                    {/* Co rozhodl rozhodčí, pořadatel nepřepíše (`Prihlasky.RozhodlRozhodci`).
+                        Štítek to řekne u lodi dřív, než by to řekla chyba po klepnutí. */}
+                    {l.rozhodlRozhodci && <span className="stitek">rozhodl rozhodčí</span>}
                     {l.duvod && <div className="poznamka" style={{ margin: "0.25rem 0 0" }}>{l.duvod}</div>}
                   </td>
                   <td>
@@ -675,17 +710,29 @@ function Tabulka({
                             </form>
                           </details>
                         ))}
+                      {/* <b>Smazání chce druhé klepnutí s větou následku</b>
+                          (revize webu, `ZAVER.md`, *Druhé klepnutí*; zadání
+                          `VSTUP-LODI.md`, 2. 12. 2026). Smazat šlo jedním
+                          klepnutím vedle tlačítek, která se v klubovně mačkají
+                          pořád dokola, a omyl nejde vrátit: s přihláškou
+                          zmizí i loď a osoba, pokud vznikly jen kvůli ní.
+                          Následek stojí v textu, ne v `title` — ten se na
+                          dotyku neukáže. Tlačítko nese předmět, aby bylo
+                          vidět, kterou loď maže. */}
                       {l.smiSmazat && (
-                        <form action={smazAkce}>
-                          <Skryte serie={serie} zavod={zavod} lod={l} />
-                          <button
-                            type="submit"
-                            className="nebezpecne"
-                            title="Smaže přihlášku i loď a osobu, pokud vznikly jen kvůli ní."
-                          >
-                            Smazat
-                          </button>
-                        </form>
+                        <details className="s-duvodem nebezpecne">
+                          <summary>Smazat…</summary>
+                          <form action={smazAkce}>
+                            <Skryte serie={serie} zavod={zavod} lod={l} />
+                            <p className="poznamka" style={{ margin: 0 }}>
+                              Přihláška zmizí. Když loď a kapitán vznikli jen
+                              kvůli ní, zmizí s ní i oni. Vrátit to nejde.
+                            </p>
+                            <button type="submit" className="nebezpecne">
+                              Opravdu smazat přihlášku {l.lod}
+                            </button>
+                          </form>
+                        </details>
                       )}
                     </div>
                   </td>
@@ -812,7 +859,8 @@ function Podrobnosti({ serie, zavod, lod }: { serie: string; zavod: string; lod:
         <ol className="historie">
           {lod.historie.map((z, i) => (
             <li key={i}>
-              {cas(z.kdy)} · {z.kdo ?? "z webu"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
+              {cas(z.kdy)} · {z.kdo ?? "z webu"}
+              {z.rozhodci && " (rozhodčí)"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
               {STAVY_UCASTI[z.na].stitek}
               {z.duvod && ` — ${z.duvod}`}
             </li>
@@ -877,5 +925,36 @@ function Kod({ kod, doKdy, qr }: { kod: string; doKdy?: string; qr: string | nul
         <Link href="/napoveda#role">Kapitána lodi určuje správce ročníku.</Link>
       </p>
     </div>
+  );
+}
+
+/**
+ * Zadání nové lodi znovu, z adresy — pro odpověď na otázku po podobné
+ * lodi. `jinaLod` říká, že se podruhé už neptáme.
+ */
+function SkryteZadani({
+  serie,
+  zavod,
+  zpravy,
+  nazev,
+}: {
+  serie: string;
+  zavod: string;
+  zpravy: { kategorie?: string; jmeno?: string; prijmeni?: string; cisloPlachty?: string; typ?: string; souhlas?: string };
+  nazev: string;
+}) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="nazev" value={nazev} />
+      <input type="hidden" name="kategorie" value={zpravy.kategorie ?? ""} />
+      <input type="hidden" name="jmeno" value={zpravy.jmeno ?? ""} />
+      <input type="hidden" name="prijmeni" value={zpravy.prijmeni ?? ""} />
+      <input type="hidden" name="cisloPlachty" value={zpravy.cisloPlachty ?? ""} />
+      <input type="hidden" name="typ" value={zpravy.typ ?? ""} />
+      <input type="hidden" name="jinaLod" value="ano" />
+      {zpravy.souhlas === "ano" && <input type="hidden" name="souhlas" value="ano" />}
+    </>
   );
 }

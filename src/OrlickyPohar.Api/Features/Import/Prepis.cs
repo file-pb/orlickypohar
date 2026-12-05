@@ -124,6 +124,17 @@ public static class Prepis
         foreach (var r in radky)
             text.Append($"|{r.Zavod}:{r.ZavodVenku}:{r.Cislo}:{r.Revize}:{r.StavVysledku}:{r.Publikovano}");
 
+        // <b>Uznání vstupuje do otisku</b> (ZAVER, bod 8): náhled udělaný
+        // před uznáním nebo před vzetím zpět nesmí pustit opravu nad jiným
+        // stavem, než jaký člověk viděl.
+        var uznane = await db.Zavody
+            .Where(z => z.Serie!.Slug == serieSlug && (z.VysledkyUznanoV != null || z.SnimekUznaniV != null))
+            .OrderBy(z => z.Slug)
+            .Select(z => new { z.Slug, z.VysledkyUznanoV, z.SnimekUznaniV })
+            .ToListAsync(ct);
+        foreach (var z in uznane)
+            text.Append($"|u:{z.Slug}:{z.VysledkyUznanoV?.UtcTicks}:{z.SnimekUznaniV?.UtcTicks}");
+
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
     }
 

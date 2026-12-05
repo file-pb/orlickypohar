@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { BARVY, NAZVY_BAREV, NAZVY_TVARU, ZnakVRadku } from "@/app/znak-boje";
 import { POPIS_NEJVIC } from "@/lib/boje";
 import type { BarvaBoje, DruhZnaceni, TvarBoje } from "@/lib/boje";
-import { NAZVY_SMERU, type DruhStartu, type SvetovaStrana } from "@/lib/trat";
+import { NAZVY_SMERU, type SvetovaStrana } from "@/lib/trat";
 import {
   TYPY,
   VOLBY,
   ZNACENI,
   jmenaBodu,
+  vyzvaBodu,
   kolmice,
   patriDruhStartu,
   patriSmer,
@@ -143,6 +144,9 @@ export function Stavba({
         ? "zavrsit"
         : "body";
   const bod = typ ? typ.body[hotove.length] : null;
+  // Výzva smí záviset na předpisu, ne jen na typu: otevírající se start
+  // pípá, kudy linie vede, ne její konce (nález J5).
+  const vyzva = typ ? vyzvaBodu(typ, volba, hotove.length) : null;
   const jmena = typ ? jmenaBodu(typ, volba, dalsiPoradi) : [];
   const vybrana = predvolba(znaceni);
 
@@ -301,7 +305,7 @@ export function Stavba({
         bojeBId: body[1]?.id ?? null,
         strana: volba.strana,
         smer: patriSmer(typ) ? smer : null,
-        druhStartu: patriDruhStartu(typ) ? druhStartuZVolby(volba) : null,
+        druhStartu: patriDruhStartu(typ) ? (volba.druhStartu ?? null) : null,
       }, tratId);
 
       if (chybaPrvku) {
@@ -445,7 +449,7 @@ export function Stavba({
       {krok === "body" && typ && volba && bod && (
         <>
           <p className="krok">
-            <b>{volba.jmeno}</b> — {bod.vyzva}
+            <b>{volba.jmeno}</b> — {vyzva ?? bod.vyzva}
             {typ.body.length > 1 && (
               <span className="detail">
                 {" "}
@@ -685,15 +689,6 @@ export function Stavba({
  */
 function popisZnacek(znacky: ZnackaNahledu[]): string {
   return znacky.map((z) => z.jmeno + (z.cekajici ? " (čeká)" : "")).join(" a ");
-}
-
-/**
- * Druh startu z předpisu. <b>Je to tentýž výběr</b> — „pevná linie" nebo
- * „otevírající se brána" je u startu zároveň odpověď na to, jak se jede,
- * takže se neptáme dvakrát.
- */
-function druhStartuZVolby(volba: Volba): DruhStartu {
-  return volba.jmeno === "Otevírající se brána" ? "OtevirajiciSeBrana" : "PevnaLinie";
 }
 
 /** Poloha z telefonu, nebo text chyby. */

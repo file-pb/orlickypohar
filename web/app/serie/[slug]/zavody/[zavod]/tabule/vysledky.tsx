@@ -7,21 +7,8 @@ import { ZnakTridy } from "@/app/tridy";
 import { Infopanel } from "./infopanel";
 import type { Snimek } from "@/lib/tabule";
 import { body } from "@/app/body";
-
-/**
- * Jak daleko je zápis. <b>Pořadí řady je pořadí jistoty</b>
- * (`Workflow.Rada` v API), takže stačí vzít ten nejméně hotový stav
- * a ten platí pro celou regatu.
- */
-const RADA = ["Navrzeno", "Schvaleno", "Potvrzeno"] as const;
-
-const JAK_JISTE: Record<string, string> = {
-  Navrzeno: "zapisuje se",
-  Schvaleno: "zapsáno",
-  Potvrzeno: "potvrzeno",
-  KRevizi: "v revizi",
-  Eliminovano: "eliminováno",
-};
+import { platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
+import { PruhUznani } from "@/app/pruh-uznani";
 
 /**
  * Co tabule ukazuje mezi rozjížďkami a po dojetí regaty.
@@ -45,35 +32,15 @@ export function Vysledky({
   konec: boolean;
 }) {
   const odjete = snimek.rozjizdky.filter((r) => r.stav === "Dokoncena");
-  const hotovo = odjete.filter((r) => r.stavVysledku === "Potvrzeno").length;
+  // <b>Jedeme do přístavu</b> (28. 11. 2026). Jakmile se něco dojelo,
+  // tabule ukazuje pořadí místo věty dne — a bez téhle řádky by o konci
+  // dne mlčela přesně ve chvíli, kdy pole jede do přístavu.
+  const konecDne = platnyKonecDne(snimek.konecDne, ted);
 
-  /**
-   * Nejméně hotový stav ze všech odjetých rozjížděk. <b>Platí ten
-   * nejslabší</b>: dokud se jedna dopisuje, není potvrzené celé pořadí,
-   * i když tři ostatní jsou.
-   *
-   * <b>Revize stojí pod celou řadou</b>, ne mimo ni. Dokud se to počítalo
-   * `RADA.indexOf`, vracela revize −1 a „neznámý" stav se pak nechal
-   * přebít kterýmkoliv pozdějším: regata s první rozjížďkou v revizi
-   * a druhou potvrzenou hlásila <i>potvrzeno</i> a schovala i varování,
-   * že se čísla ještě mohou změnit (změřeno 26. 10. 2026). Výsledek
-   * navíc záležel na pořadí rozjížděk, což je u „nejslabšího ze všech"
-   * samo o sobě špatně.
-   */
-  const jistota = (stav: string) => {
-    const i = RADA.indexOf(stav as (typeof RADA)[number]);
-    // Eliminovaná se mezi odjeté nedostane (vydává se jako zrušená),
-    // ale kdyby se tam dostala, je to taky „hotové to není".
-    return i === -1 ? -1 : i;
-  };
-
-  const nejmene = odjete.reduce<string | null>((nej, r) => {
-    const s = r.stavVysledku;
-    if (!s) return nej;
-    if (!nej) return s;
-    return jistota(s) < jistota(nej) ? s : nej;
-  }, null);
-
+  // <b>Stav regaty místo „Průběžné/Konečné pořadí" a „N z M potvrzeno"</b>
+  // (konzilium nad uznáním, 4. 12. 2026, ZAVER bod 7). Veřejně platí dva
+  // stavy, předběžné a uznané, a nese je pruh — týž jako na webu.
+  // Jak dlouho regata na uznání čeká, se veřejně neukazuje (7-psycholog).
   /**
    * Je v pořadí vůbec co ukázat? <b>Počet panelů nestačí</b>: `panely`
    * v `lib/tabule.ts` vrací i při prázdném pořadí jeden náhradní panel,
@@ -83,6 +50,17 @@ export function Vysledky({
    * žádná věta). Rozhoduje tedy, jestli má aspoň jeden panel lodě.
    */
   const prazdno = snimek.tabule.every((t) => t.lode.length === 0);
+
+  /**
+   * <b>Pečeti u prvních tří</b> (konzilium Režie tabule, S7): totožné ve
+   * všech třídách, aby „tři vítězové" řekly odznaky dřív než nadpis.
+   * Sloupec „Celkem" vedle tříd je dostane jen tehdy, když je sám —
+   * jinak by si z pečetí divák udělal žebříček napříč závody. Slovo
+   * stojí vedle pečeti, ne na ní: `vítěz` až po uznání, do té doby `vede`.
+   */
+  const jenCelkem = snimek.tabule.every((t) => t.kategorie === "Celkem");
+  const slovoVedouciho =
+    konec && snimek.uznani?.uznano ? "vítěz" : "vede";
 
   return (
     <section className="tabule-vysledky">
@@ -110,29 +88,20 @@ export function Vysledky({
         <h1>
           <NazevZavodu text={snimek.nazev} zarovnani="vlevo" />
         </h1>
-        <p className="tabule-vysledky-stav">
-          {konec ? "Konečné pořadí" : "Průběžné pořadí"}
-          {" · "}
-          {snimek.vysledkySkryte ? (
-            <>pořadí se počítá, rozhodčí ho zatím nezveřejnil</>
-          ) : (
-            <>
+        {snimek.vysledkySkryte ? (
+          <p className="tabule-vysledky-stav">pořadí se počítá, rozhodčí ho zatím nezveřejnil</p>
+        ) : (
+          <>
+            <PruhUznani uznani={snimek.uznani} />
+            <p className="tabule-vysledky-stav">
               odjeto {odjete.length}{" "}
               {odjete.length === 1 ? "rozjížďka" : odjete.length < 5 ? "rozjížďky" : "rozjížděk"}
-              {nejmene && <> · {JAK_JISTE[nejmene] ?? nejmene}</>}
-              {hotovo < odjete.length && (
-                <> · {hotovo} z {odjete.length} potvrzeno</>
-              )}
-            </>
-          )}
-        </p>
-        {/* <b>Dokud se zapisuje, musí to být vidět nahlas.</b> Předběžné
-            pořadí, které vypadá jako hotové, je horší než žádné. */}
-        {!snimek.vysledkySkryte && nejmene !== "Potvrzeno" && (
-          <p className="tabule-vysledky-varovani">
-            {konec
-              ? "Pořadí ještě není potvrzené — dojezdy se dopisují a schvalují."
-              : "Předběžné pořadí; čísla se ještě mohou změnit."}
+            </p>
+          </>
+        )}
+        {konecDne && (
+          <p className="tabule-vysledky-stav">
+            <strong>{vetaKonceDne(konecDne)}</strong>
           </p>
         )}
           </div>
@@ -144,7 +113,7 @@ export function Vysledky({
           {snimek.vysledkySkryte
             ? "Až to rozhodčí pustí ven, objeví se to tady."
             : odjete.length > 0
-              ? "Odjeto je, čísla ještě nejsou venku. Jakmile je správce pustí, objeví se tady."
+              ? "Odjeto je, čísla tu budou, jakmile rozjížďka dojede."
               : "Zatím se nejelo."}
         </p>
       ) : (
@@ -154,15 +123,30 @@ export function Vysledky({
               <h2>
                 <ZnakTridy nazev={t.kategorie} />
                 {t.kategorie === "Celkem" ? "Celkem" : t.kategorie}
+                {/* Na řádku stojí „1." a „8" a laikovi si odporují: ve
+                    fotbale i hokeji vyhrává vyšší číslo (S7, bod 4). */}
+                <span className="hlavicka-body">body — nejmíň vyhrává</span>
               </h2>
               <ol>
-                {t.lode.map((l) => (
-                  <li key={l.lod}>
-                    <b>{l.misto}.</b>
-                    <span className="lod">{l.lod}</span>
-                    <span className="body">{body(l.body)}</span>
-                  </li>
-                ))}
+                {t.lode.map((l, i) => {
+                  const pecet = (jenCelkem || t.kategorie !== "Celkem") && l.misto <= 3;
+                  return (
+                    <li key={l.lod}>
+                      {pecet ? (
+                        <b className="pecet" aria-label={`${l.misto}.`}>
+                          {l.misto}
+                        </b>
+                      ) : (
+                        <b>{l.misto}.</b>
+                      )}
+                      <span className="lod">{l.lod}</span>
+                      {pecet && i === 0 && l.misto === 1 && (
+                        <span className="pecet-slovo">{slovoVedouciho}</span>
+                      )}
+                      <span className="body">{body(l.body)} b</span>
+                    </li>
+                  );
+                })}
                 {/* Zbytek pole patří pod poslední loď, ne na konec
                     sloupce — jako `<p>` za seznamem ho `1fr` odsunulo
                     dolů a text visel sám uprostřed prázdna. */}

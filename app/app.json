@@ -15,6 +15,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "googleServicesFile": "./google-services.json",
       "package": "cz.klihovka.orlickypohar"
     },
     "web": {
@@ -73,7 +75,22 @@
           "enableBackgroundRecording": false
         }
       ],
-      "@react-native-community/datetimepicker"
+      [
+      "expo-camera",
+      {
+        "cameraPermission": "Foťák slouží k načtení QR kódu, kterým se telefon napojí na účet.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false
+      }
+    ],
+    [
+      "expo-image-picker",
+      {
+        "photosPermission": "Z vybraného obrázku se přečte QR kód, kterým se telefon napojí na účet.",
+        "microphonePermission": false
+      }
+    ],
+    "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -98,7 +115,7 @@
     },
     "updates": {
       "url": "https://u.expo.dev/247c0516-53e2-4457-bcbd-dc7b1cd6025a",
-      "fallbackToCacheTimeout": 5000
+      "fallbackToCacheTimeout": 0
     },
     "runtimeVersion": {
       "policy": "fingerprint"

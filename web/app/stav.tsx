@@ -23,6 +23,10 @@ const POPIS_AKCE: Partial<Record<StavZavodu, string>> = {
   Odjety: "proběhlo",
 };
 
+/** Stav slovem, tam kde štítek nejde použít — třeba v záhlaví rozbalovače. */
+export const popisStavu = (stav: StavZavodu, akce?: boolean) =>
+  (akce && POPIS_AKCE[stav]) || POPIS[stav];
+
 /** Stav regaty jako štítek. Odjetá nese barvu, protože jen za ní jsou výsledky. */
 export function Stav({ stav, akce }: { stav: StavZavodu; akce?: boolean }) {
   return (

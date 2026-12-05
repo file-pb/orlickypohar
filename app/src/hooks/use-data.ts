@@ -5,7 +5,17 @@ import { useCallback, useEffect, useState } from 'react';
  * spadlo to, jsou data. Bez knihovny schválně — appka má čtyři obrazovky
  * a každá dělá jeden dotaz.
  */
-export function useData<T>(nacti: () => Promise<T | null>, klice: unknown[] = []) {
+export function useData<T>(
+  nacti: () => Promise<T | null>,
+  klice: unknown[] = [],
+  /**
+   * `nullDrziStara`: null z tiché obnovy je nepovedené čtení, ne zmizelá
+   * data — pro obrazovku regaty (404 při nasazení). Obrazovka posádky to
+   * nechce: tam null znamená „dnes se nejede“ a má se ukázat.
+   */
+  volby: { nullDrziStara?: boolean } = {},
+) {
+  const nullDrziStara = volby.nullDrziStara ?? false;
   const [data, setData] = useState<T | null>(null);
   const [chyba, setChyba] = useState<string | null>(null);
   const [nacita, setNacita] = useState(true);
@@ -25,10 +35,28 @@ export function useData<T>(nacti: () => Promise<T | null>, klice: unknown[] = []
     }
   }, [spust]);
 
+  /**
+   * <b>Tichá obnova</b> — pro obrazovky, které se musí dozvědět o cizím
+   * úkonu (konec dne, který dal někdo jiný), aniž by na ně kdo sáhl.
+   * Nepovedené čtení nechá stará data a chybu nekreslí: na vodě signál
+   * vypadává a obrazovka, která by pokaždé zčervenala, by učila chyby
+   * přehlížet.
+   */
+  const obnovTise = useCallback(async () => {
+    try {
+      const nova = await spust();
+      // Viz `nullDrziStara`: kde null nese význam, platí, jak přišel.
+      setData((stara) => (nova === null && nullDrziStara ? stara : nova));
+      setChyba(null);
+    } catch {
+      // Stará data platí dál; další pokus přijde s dalším tikem.
+    }
+  }, [spust, nullDrziStara]);
+
   useEffect(() => {
     setNacita(true);
     obnov();
   }, [obnov]);
 
-  return { data, chyba, nacita, obnov };
+  return { data, chyba, nacita, obnov, obnovTise };
 }

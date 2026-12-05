@@ -95,6 +95,29 @@ public class PomocniciTests
     }
 
     /// <summary>
+    /// <b>Stavba trati</b> (Filip, 17. 11. 2026: *„stavitel trati může být
+    /// i pomocník"*). Táž tři vstupní práva jako u vody, ale vlastní
+    /// funkce — jsou to dvě různé otázky a mají jít rozejít.
+    /// </summary>
+    [Fact]
+    public void Zaskrtnuty_pomocnik_smi_stavet()
+    {
+        Assert.True(Pomocnici.SmiStavet(poradatel: false, pomocnik: true, rozhodci: false));
+        Assert.True(Pomocnici.SmiStavet(poradatel: true, pomocnik: false, rozhodci: false));
+        Assert.True(Pomocnici.SmiStavet(poradatel: false, pomocnik: false, rozhodci: true));
+    }
+
+    /// <summary>
+    /// Kdo není ani jedno, nestaví. Appka se ptá na totéž, aby obrazovku
+    /// neotevřela tomu, komu server odmítne každý prvek.
+    /// </summary>
+    [Fact]
+    public void Nikdo_cizi_nestavi()
+    {
+        Assert.False(Pomocnici.SmiStavet(poradatel: false, pomocnik: false, rozhodci: false));
+    }
+
+    /// <summary>
     /// Odškrtnout jde jen toho, kdo pomáhá — jinak by v dokladu vznikl
     /// záznam o ukončení něčeho, co nezačalo.
     /// </summary>
@@ -103,5 +126,65 @@ public class PomocniciTests
     {
         Assert.Null(Pomocnici.ProcNejdeOdskrtnout(jizPomaha: true));
         Assert.NotNull(Pomocnici.ProcNejdeOdskrtnout(jizPomaha: false));
+    }
+
+    /// <summary>
+    /// <b>Přepínač regaty</b> (Filip, 21. 11. 2026). Výchozí je Milošova
+    /// věta „úpravu výsledků smí provést pouze rozhodčí", takže pořadatel
+    /// bez svolení regaty dojezdy nezapíše.
+    /// </summary>
+    [Fact]
+    public void Poradatel_bez_svoleni_regaty_dojezdy_nezapise()
+    {
+        Assert.False(Pomocnici.SmiZapsatVysledky(
+            poradatel: true, pomocnik: false, rozhodci: false, spravce: false,
+            regataPustiPoradatele: false));
+
+        Assert.True(Pomocnici.SmiZapsatVysledky(
+            poradatel: true, pomocnik: false, rozhodci: false, spravce: false,
+            regataPustiPoradatele: true));
+    }
+
+    /// <summary>
+    /// Rozhodčí, pomocník a správce na přepínači nevisí — každý z jiného
+    /// důvodu: rozhodčí je ten, komu Milošova věta zápis svěřuje, pomocníka
+    /// zaškrtl jmenovitě na tuhle regatu (K8) a správce je vlastník ročníku.
+    /// </summary>
+    [Fact]
+    public void Prepinac_neomezuje_rozhodciho_pomocnika_ani_spravce()
+    {
+        Assert.True(Pomocnici.SmiZapsatVysledky(
+            poradatel: false, pomocnik: false, rozhodci: true, spravce: false,
+            regataPustiPoradatele: false));
+
+        Assert.True(Pomocnici.SmiZapsatVysledky(
+            poradatel: false, pomocnik: true, rozhodci: false, spravce: false,
+            regataPustiPoradatele: false));
+
+        Assert.True(Pomocnici.SmiZapsatVysledky(
+            poradatel: false, pomocnik: false, rozhodci: false, spravce: true,
+            regataPustiPoradatele: false));
+    }
+
+    /// <summary>
+    /// Kdo nemá nic, nezapíše ani se zapnutým přepínačem: ten otevírá
+    /// pořadatelství, nezakládá právo.
+    /// </summary>
+    [Fact]
+    public void Cizi_clovek_nezapise_ani_se_zapnutym_prepinacem()
+    {
+        Assert.False(Pomocnici.SmiZapsatVysledky(
+            poradatel: false, pomocnik: false, rozhodci: false, spravce: false,
+            regataPustiPoradatele: true));
+    }
+
+    /// <summary>
+    /// <b>Úkony u vody se tím nemění.</b> Velení, procedura, start a konec
+    /// jdou pořadateli dál — Milošova věta mluví o zápisu výsledků.
+    /// </summary>
+    [Fact]
+    public void Ukony_u_vody_prepinac_neresi()
+    {
+        Assert.True(Pomocnici.SmiUVody(poradatel: true, pomocnik: false));
     }
 }

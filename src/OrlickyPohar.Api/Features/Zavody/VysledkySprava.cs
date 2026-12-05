@@ -37,11 +37,19 @@ public record RozjizdkaSpravaRadek(
     string? DuvodZruseni = null,
     /// <summary>
     /// Kdy končí protestní časový limit (ZPJ 60.3(b), nález K2) —
-    /// <c>null</c>, dokud žádná loď nedokončila. Neuplynulý limit
-    /// <b>nic nezamyká</b>, viz <see cref="Protesty"/>.
+    /// <c>null</c>, dokud žádná loď nedokončila. Dokud běží, <b>drží
+    /// podpis</b> (od 22. 11. 2026), a rozhodčí ho smí zkrátit; obojí
+    /// vysvětluje <see cref="Protesty"/>.
     /// </summary>
     DateTimeOffset? ProtestniLimit = null,
-    bool LimitUplynul = false);
+    bool LimitUplynul = false,
+    // Zkrácená lhůta se pozná i po podpisu: limit, který končí jinde než
+    // dvě hodiny po dojezdu, je rozhodnutí člověka a patří k němu věta.
+    bool LhutaZkracena = false,
+    string? DuvodZkraceniLhuty = null,
+    // Smí ten, kdo se dívá, lhůtu zkrátit? Jen rozhodčí, a jen dokud
+    // lhůta běží — uplynulou není co zkracovat.
+    bool SmiZkratitLhutu = false);
 
 public record PrehledVysledkuDto(
     string Serie,
@@ -110,6 +118,14 @@ public record ZastavkaVysledkyDto(
     IReadOnlyList<int> KPublikaci);
 
 public record StavVysledkuVstup(StavVysledku Stav, string? Duvod = null);
+
+/// <summary>
+/// Zkrácení protestní lhůty. <c>Do</c> prázdné znamená „končí teď" — to je
+/// ten případ z klubovny, kdy všichni dojeli a nikdo neprotestoval.
+/// <c>Duvod</c> je povinný: výslovný pokyn, který se nikam nezapíše, je
+/// k nerozeznání od chyby v hodinách.
+/// </summary>
+public record ZkraceniLhutyVstup(DateTimeOffset? Do, string Duvod);
 
 /// <summary>
 /// Čtení a zápis workflow výsledků.
@@ -202,13 +218,49 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// vidět i potom, co ho vrátil do návrhu.
     /// </para>
     /// </summary>
+    /// <param name="lhutaDrzi">
+    /// <c>false</c> jen u zámku koncem dne od rozhodčího (ZAVER, bod 2):
+    /// „Jedeme do přístavu" zamyká dojeté rozjížďky bez čekání na lhůtu —
+    /// lhůta patří regatě a hlídá ji uznání.
+    /// </param>
     public async Task<string?> PrepniStavAsync(
-        Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct)
+        Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct,
+        bool lhutaDrzi = true)
     {
+        // <b>Zámek regaty, potom rozjížďky</b> (ZamekRegaty). Dřív tu
+        // nezamykalo nic, takže vrácení k revizi mohlo projít mezi tím, co
+        // uznání porovnalo otisk, a tím, co sadu zamklo (9-rizika). Volá-li
+        // to konec dne zevnitř své transakce, zámky už drží on.
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        if (transakce is not null)
+        {
+            await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+            await db.Entry(rozjizdka).ReloadAsync(ct);
+        }
+
+        if (Uznani.ProcNejdePrechod(
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct), rozjizdka.StavVysledku, na) is { } uznana)
+            return uznana;
+
         if (Workflow.ProcNejde(rozjizdka.StavVysledku, na, spravce) is { } chyba) return chyba;
         if (Workflow.ProcNejdeBezDuvodu(na, duvod) is { } bezDuvodu) return bezDuvodu;
 
-        if (na == StavVysledku.KRevizi) rozjizdka.DuvodRevize = duvod!.Trim();
+        // <b>Podpis počká na protestní lhůtu</b> (ZPJ 60.3(b), nález K2;
+        // rozhodl Filip 22. 11. 2026). Ptá se jen u podpisu — u revize,
+        // zrušení ani potvrzení už podepsaného pořadí by to nedávalo
+        // smysl, a dotaz do databáze se tím platí jednou za rozjížďku,
+        // ne při každém přepnutí stavu.
+        if (na == StavVysledku.Schvaleno && lhutaDrzi
+            && Protesty.ProcNejdePodepsat(await PosledniDojezdAsync(rozjizdka.Id, ct),
+                cas.GetUtcNow(), rozjizdka.ProtestniLhutaDo) is { } lhuta)
+            return lhuta;
+
+        if (na == StavVysledku.KRevizi)
+        {
+            rozjizdka.DuvodRevize = duvod!.Trim();
+            // Podle téhle revize uznání pozná, že opravu někdo uložil.
+            rozjizdka.RevizePriVraceni = rozjizdka.Revize;
+        }
         // Důvod zrušení se ukládá zvlášť od důvodu revize — obojí může
         // u rozjížďky platit najednou (nález R13, 28. 10. 2026).
         if (na == StavVysledku.Eliminovano) rozjizdka.DuvodZruseni = duvod!.Trim();
@@ -224,12 +276,71 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         if (na == StavVysledku.Eliminovano)
             rozjizdka.Stav = StavRozjizdky.Zrusena;
         else if (rozjizdka.StavVysledku == StavVysledku.Eliminovano)
+        {
             rozjizdka.Stav = await StavPodleZapisuAsync(rozjizdka, ct);
+            Uznani.Vyves(rozjizdka, cas.GetUtcNow());
+        }
 
         rozjizdka.StavVysledku = na;
         await db.SaveChangesAsync(ct);
+        if (transakce is not null) await transakce.CommitAsync(ct);
         return null;
     }
+
+    /// <summary>
+    /// Zkrátí protestní lhůtu rozjížďky na výslovný pokyn rozhodčího
+    /// (Filip, 22. 11. 2026). Vrací text chyby, nebo <c>null</c>.
+    ///
+    /// <para>
+    /// <b>Důvod je povinný</b> a ukládá se spolu s tím, kdo pokyn vydal.
+    /// Zkrácení je výjimka z pravidla, které jinak podpis drží; bez
+    /// podpisu a bez věty by se po sezóně nedalo poznat, jestli to byl
+    /// pokyn, nebo rozbité hodiny na serveru.
+    /// </para>
+    /// <para>
+    /// <b>Vlastní úkon, ne volba u podpisu.</b> Kdyby to byla volba
+    /// u podpisu, mizela by s ním z obrazovky — a to je přesně ta věc,
+    /// kterou bude někdo za týden dohledávat.
+    /// </para>
+    /// </summary>
+    public async Task<string?> ZkratLhutuAsync(
+        Rozjizdka rozjizdka, DateTimeOffset? naKdy, string? duvod, Guid? kdo,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(duvod))
+            return "Zkrácení protestní lhůty má povinný důvod.";
+
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.ZkraceniLhuty,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
+        var ted = cas.GetUtcNow();
+        var kam = naKdy ?? ted;
+
+        if (Protesty.ProcNejdeZkratit(
+                await PosledniDojezdAsync(rozjizdka.Id, ct), kam, ted) is { } chyba)
+            return chyba;
+
+        rozjizdka.ProtestniLhutaDo = kam;
+        rozjizdka.LhutuZkratilId = kdo;
+        rozjizdka.DuvodZkraceniLhuty = duvod.Trim();
+        await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
+    }
+
+    /// <summary>
+    /// Kdy dojela poslední loď téhle rozjížďky — <c>null</c>, když žádná
+    /// nedokončila. Lodě s kódem (DNF, OCS) dojezd nemají, a to je
+    /// správně: pravidlo mluví o tom, kdy poslední loď <b>dokončí</b>.
+    /// Tentýž výpočet dělá <c>RozjizdkyAsync</c> pro celou zastávku.
+    /// </summary>
+    private Task<DateTimeOffset?> PosledniDojezdAsync(int rozjizdkaId, CancellationToken ct) =>
+        db.Vysledky
+            .Where(v => v.RozjizdkaId == rozjizdkaId)
+            .MaxAsync(v => v.DojezdV, ct);
 
     /// <summary>
     /// Kam rozjížďka patří, když přestala být zrušená: podle toho, jestli
@@ -266,10 +377,24 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// potvrzený výsledek smí zůstat neveřejný a publikovaný se smí vrátit
     /// k revizi, aniž by se publikace ztratila.
     /// </summary>
-    public async Task PublikujAsync(
+    /// <remarks>
+    /// Vrací větu odmítnutí, nebo <c>null</c>. Uznaná regata stažení odmítne
+    /// (ZAVER, bod 4); puštění ven projde — rozjížďky uznané regaty venku
+    /// už jsou, takže nic nezmění.
+    /// </remarks>
+    public async Task<string?> PublikujAsync(
         Rozjizdka rozjizdka, bool publikovano, CancellationToken ct,
         Upozorneni.UpozorneniSprava? upozorneni = null)
     {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        if (Uznani.ProcNejdeUkon(
+                publikovano ? UkonNadRegatou.Publikace : UkonNadRegatou.StazeniPublikace,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
         var pousti = publikovano && !rozjizdka.Publikovano;
         rozjizdka.Publikovano = publikovano;
 
@@ -308,16 +433,55 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
                 $"/serie/{zavod.Serie}/zavody/{zavod.Slug}/vysledky");
         }
 
+        if (pousti) await UzavriKoncemRegatyAsync(rozjizdka, ct);
+
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
+    }
+
+    /// <summary>
+    /// <b>Regata, kterou rozhodčí ukončil, se uzavře se svými prvními
+    /// výsledky</b> (<see cref="KonecDne.MaSeRegataUzavrit"/>). Ne dřív:
+    /// odjetá regata bez veřejných výsledků by v průběžném pořadí ukázala
+    /// všem lodím DNC. Zapisuje se v téže transakci jako publikace.
+    /// </summary>
+    private async Task UzavriKoncemRegatyAsync(Rozjizdka rozjizdka, CancellationToken ct)
+    {
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
+        if (zavod is not { Stav: StavZavodu.Vypsany, KonecDneRegataKonci: true }) return;
+
+        var ted = cas.GetUtcNow();
+        if (!KonecDne.Plati(zavod.KonecDneV, regataKonci: true,
+                await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), ted)) return;
+
+        var dojeta = rozjizdka is { DoSerie: true, Stav: StavRozjizdky.Dokoncena }
+                     && rozjizdka.StavVysledku != StavVysledku.Eliminovano
+                     && await db.Vysledky.AnyAsync(
+                         v => v.RozjizdkaId == rozjizdka.Id && (v.PoradiVCili != null || v.DojezdV != null), ct);
+        if (!KonecDne.MaSeRegataUzavrit(zavod.Stav, zavod.KonecDneRegataKonci, dojeta)) return;
+
+        zavod.Stav = StavZavodu.Odjety;
+        zavod.UzavrenoKoncemDneV = ted;
     }
 
     /// <summary>
     /// Zařadí rozjížďku do poháru, nebo ji z něj vyndá. Výsledku závodu se
     /// to netýká — ten se počítá ze všech odjetých rozjížděk.
     /// </summary>
-    public async Task DoSerieAsync(Rozjizdka rozjizdka, bool doSerie, CancellationToken ct)
+    public async Task<string?> DoSerieAsync(Rozjizdka rozjizdka, bool doSerie, CancellationToken ct)
     {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        if (Uznani.ProcNejdeUkon(UkonNadRegatou.DoSerie,
+                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
+            return uznana;
+
         rozjizdka.DoSerie = doSerie;
         await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
     }
 }

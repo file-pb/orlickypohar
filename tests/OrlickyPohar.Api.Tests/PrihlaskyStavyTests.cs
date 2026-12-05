@@ -39,7 +39,9 @@ public class PrihlaskyStavyTests
 
         Assert.Null(Prihlasky.ProcNejdePrepnout(StavUcasti.Potvrzena, StavUcasti.Vyloucena, true, Kdo.Rozhodci));
         Assert.Null(Prihlasky.ProcNejdePrepnout(StavUcasti.Vyloucena, StavUcasti.Potvrzena, true, Kdo.Rozhodci));
-        Assert.NotNull(Prihlasky.ProcNejdePrepnout(StavUcasti.Prihlasena, StavUcasti.Potvrzena, false, Kdo.Rozhodci));
+        // Od 2. 12. 2026 rozhodčí potvrzuje i před rozpravou — „rozhodčí má
+        // vyšší moc". Dřív tu stálo NotNull: rozhodčí jen vylučoval.
+        Assert.Null(Prihlasky.ProcNejdePrepnout(StavUcasti.Prihlasena, StavUcasti.Potvrzena, false, Kdo.Rozhodci));
     }
 
     [Theory]
@@ -53,9 +55,14 @@ public class PrihlaskyStavyTests
     }
 
     [Fact]
-    public void Rozhodci_s_vysledky_nabizi_jen_vylouceni()
+    public void Rozhodci_s_vysledky_nabizi_jen_vraceni_mezi_prihlasene_a_vylouceni()
     {
-        Assert.Equal([StavUcasti.Vyloucena], Prihlasky.MozneZ(StavUcasti.Potvrzena, true, Kdo.Rozhodci));
+        // Loď s výsledky přijela, takže zrušit, odmítnout, vrátit ani
+        // označit nedostavenou nejde. Zbývá zpátky mezi přihlášené a
+        // vyloučení — od 2. 12. 2026 i před rozpravou.
+        Assert.Equal(
+            [StavUcasti.Prihlasena, StavUcasti.Vyloucena],
+            Prihlasky.MozneZ(StavUcasti.Potvrzena, true, Kdo.Rozhodci));
     }
 
     [Fact]

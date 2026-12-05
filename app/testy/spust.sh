@@ -29,6 +29,10 @@ echo "== Písmo na barevné výplni =="
 "${NODE[@]}" ./kontrast.test.ts
 
 echo
+echo "== Výklad plavebního značení =="
+"${NODE[@]}" ./znak-vyhlaska.test.ts
+
+echo
 echo "== Proužek spojení =="
 "${NODE[@]}" ./prouzek.test.ts
 
@@ -40,6 +44,40 @@ echo "== Ukázkový režim =="
 echo
 echo "== Kdo zapíná aplikaci =="
 "${NODE[@]}" ./role.test.ts
+
+echo
+echo "== Nabídka pod kebabem =="
+"${NODE[@]}" ./nabidka.test.ts
+
+# Co appka nabídne tomu, kdo ji zapnul — a komu rozcestník neukáže vůbec.
+echo
+echo "== Rozcestník =="
+"${NODE[@]}" ./rozcestnik.test.ts
+
+# Který ročník a která regata z něj se ukážou tomu, kdo přišel koukat.
+echo
+echo "== Sledování =="
+"${NODE[@]}" ./sledovani.test.ts
+
+# Kód z QR i opsaný z ruky — napojení telefonu na účet.
+echo
+echo "== Klíč k účtu =="
+"${NODE[@]}" ./klic-uctu.test.ts
+
+# Kdy se appka sama restartuje do nové verze, co si pamatuje a co hlásí
+# serveru. `TZ` kvůli času poslední kontroly, který se skládá z místních složek.
+echo
+echo "== Samoaktualizace =="
+TZ="Europe/Prague" "${NODE[@]}" ./samoaktualizace.test.ts
+
+# Napojený telefon je přihlášený a změnu se dozví kebab i rozcestník.
+echo
+echo "== Přihlášení kódem =="
+"${NODE[@]}" ./prihlaseni-kodem.test.ts
+
+echo
+echo "== Odběry upozornění =="
+"${NODE[@]}" ./odbery.test.ts
 
 echo
 echo "== Hlášení a troubení =="
@@ -118,3 +156,77 @@ TEST_DB=":memory:" "${NODE[@]}" ./opravneni.test.ts
 echo
 echo "== Přeskok v ukázce =="
 "${NODE[@]}" ./preskok.test.ts
+
+# Kdy se poloha smí vzít jako pípnutí. Stáří fixu je to podstatné:
+# uložená poloha vypadá na obrazovce stejně jako čerstvá a položila by
+# druhou značku tam, kde stála první.
+echo
+echo "== Poloha při stavbě trati =="
+"${NODE[@]}" ./poloha.test.ts
+
+# Mapka pro výběr bodu bez GPS. Dlaždice i pixely musí vycházet stejně jako
+# na webu, jinak by bod vzatý z mapy ležel jinde, než kam míří zaměřovač.
+echo
+echo "== Jedeme do přístavu =="
+"${NODE[@]}" ./konec-dne.test.ts
+
+echo
+echo "== Fronta konce dne =="
+TEST_DB=":memory:" "${NODE[@]}" ./konec-dne-fronta.test.ts
+
+echo
+echo "== Mapka pro výběr bodu =="
+"${NODE[@]}" ./mapa.test.ts
+
+# Fronta prvků drží pořadí stavby a po odmítnutí se nepokračuje dál —
+# pořadí na trati určuje server podle pořadí, v jakém prvky dorazí.
+echo
+echo "== Fronta prvků trati =="
+TEST_DB=":memory:" "${NODE[@]}" ./fronta.test.ts
+
+echo
+echo "== Úkony stavitele proti odpovědi 204 =="
+TEST_DB=":memory:" "${NODE[@]}" ./prazdna-odpoved.test.ts
+
+echo
+echo "== Přerovnání v seznamu trati =="
+"${NODE[@]}" ./poradi.test.ts
+"${NODE[@]}" ./prijeti-trati.test.ts
+
+echo
+echo "== Mapka trati =="
+"${NODE[@]}" ./mapka-trati.test.ts
+
+# Předpisy průvodce proti pravidlům serveru. Odskok se kvůli rozchodu
+# nedal postavit a chyba se poznala až pátým klepnutím na vodě.
+echo
+echo "== Předpisy průvodce stavbou =="
+"${NODE[@]}" ./predpisy.test.ts
+
+# Pravý sloupec řádky trati. Jediná věc na té obrazovce, která se dá
+# rozhodnout bez telefonu — a ta, na které stojí „odesláno je mlčení".
+echo
+echo "== Stav v řádce trati =="
+"${NODE[@]}" ./radka-trati.test.ts
+
+# Které akce detail prvku vůbec nabídne. Chybějící akce chybí, nešedne:
+# zešedivělé tlačítko slibuje úkon, který bez serverových čísel neexistuje.
+echo
+echo "== Akce v detailu prvku =="
+"${NODE[@]}" ./detail-prvku.test.ts
+
+# Dvě fáze u zahození prvku z fronty: prodleva proti dvojklepu
+# z houpnutí lodi a potvrzení, které nečeká donekonečna.
+echo
+echo "== Potvrzení zahození =="
+"${NODE[@]}" ./potvrzeni.test.ts
+
+# Obecná fronta úkonů. Jádro je v tom, že se stojí po druzích: odmítnutý
+# prvek trati zastaví i ty za ním, ale sebrání bóje nemá co blokovat.
+echo
+echo "== Outbox =="
+TEST_DB=":memory:" "${NODE[@]}" ./outbox.test.ts
+
+echo
+echo "== Houpání na vodě =="
+"${NODE[@]}" ./houpani.test.ts

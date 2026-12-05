@@ -1,0 +1,43 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import {
+  CHCE_DUVOD,
+  prepniPrihlasku,
+  vyndejPrihlasku,
+  type StavPrihlasky,
+} from "@/lib/prihlasky-rocniku";
+
+/**
+ * Akce přihlášek ročníku. Vrací se na tutéž obrazovku s kotvou na loď,
+ * aby po úkonu nebylo nutné ji v seznamu hledat znovu.
+ */
+
+const STAVY: StavPrihlasky[] = ["Schvalena", "Ceka", "KDoplneni", "Odmitnuta", "Deaktivovana"];
+
+const zpet = (serie: string, prihlaska: number, chyba: string | null, hotovo: string) =>
+  redirect(
+    `/sprava/${encodeURIComponent(serie)}/prihlasky?${
+      chyba ? `chyba=${encodeURIComponent(chyba)}` : `stav=${hotovo}`
+    }&p=${prihlaska}#p-${prihlaska}`,
+  );
+
+export async function prepniPrihlaskuAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const prihlaska = Number(formular.get("prihlaska") ?? 0);
+  const stav = String(formular.get("stav") ?? "") as StavPrihlasky;
+  const duvod = String(formular.get("duvod") ?? "").trim() || null;
+
+  if (!STAVY.includes(stav)) zpet(serie, prihlaska, "Neznámý stav přihlášky.", "");
+  if (CHCE_DUVOD.includes(stav) && !duvod)
+    zpet(serie, prihlaska, "Napiš důvod — kapitán ho uvidí a podle něj se zařídí.", "");
+
+  zpet(serie, prihlaska, await prepniPrihlasku(serie, prihlaska, stav, duvod), stav);
+}
+
+export async function vyndejPrihlaskuAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const prihlaska = Number(formular.get("prihlaska") ?? 0);
+
+  zpet(serie, prihlaska, await vyndejPrihlasku(serie, prihlaska), "vyndano");
+}

@@ -1,0 +1,210 @@
+using Microsoft.EntityFrameworkCore;
+using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Lode;
+using OrlickyPohar.Api.Features.Zavody;
+
+namespace OrlickyPohar.Api.Features.Serial;
+
+/// <summary>Jedna loď v přehledu přihlášek ročníku.</summary>
+public record PrihlaskaRocnikuDto(
+    int Id,
+    int LodId,
+    string Lod,
+    string? CisloPlachty,
+    string? Typ,
+    string Kategorie,
+    string Majitel,
+    StavPrihlasky Stav,
+    /// <summary>Důvod poslední změny — co má kapitán doplnit, proč odmítnutá.</summary>
+    string? Duvod,
+    DateTimeOffset? Zmeneno,
+    /// <summary>Naposledy rozhodl rozhodčí. Pořadatel to nepřepíše.</summary>
+    bool RozhodlRozhodci,
+    bool MaVysledky,
+    /// <summary>Kam smí loď přepnout ten, kdo se ptá.</summary>
+    IReadOnlyList<StavPrihlasky> Moznosti,
+    /// <summary>Smí ji ten, kdo se ptá, vyndat z poháru (jen bez výsledků)?</summary>
+    bool SmiVyndat);
+
+/// <summary>
+/// Přehled přihlášek ročníku: dvě fronty k vyřízení nahoře a pod nimi
+/// všechny lodě. Počty jsou tu zvlášť, aby je úvodní stránka správy nemusela
+/// počítat ze seznamu.
+/// </summary>
+public record PrihlaskyRocnikuDto(PrihlaskyRocniku.Kdo Role, int Ceka, int KDoplneni, List<PrihlaskaRocnikuDto> Lode);
+
+/// <summary>Nový stav lodi v ročníku. Důvod je povinný u vrácení a odmítnutí.</summary>
+public record ZmenaPrihlaskyVstup(StavPrihlasky Stav, string? Duvod);
+
+/// <summary>
+/// Schvalování, deaktivace a vyndání lodi z ročníku. Pravidla jsou
+/// v <see cref="PrihlaskyRocniku"/>, tady je jen databáze kolem nich.
+/// </summary>
+public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<PrihlaskyRocnikuSprava> log)
+{
+    public async Task<PrihlaskyRocnikuDto> SeznamAsync(int serieId, PrihlaskyRocniku.Kdo kdo, CancellationToken ct)
+    {
+        var lode = await NactiAsync(serieId, null, kdo, ct);
+        return new PrihlaskyRocnikuDto(
+            kdo,
+            lode.Count(l => l.Stav == StavPrihlasky.Ceka),
+            lode.Count(l => l.Stav == StavPrihlasky.KDoplneni),
+            lode);
+    }
+
+    /// <summary>
+    /// Přepne loď v ročníku. Vrací (<c>null</c>, <c>null</c>), když loď
+    /// v ročníku není.
+    /// </summary>
+    public async Task<(PrihlaskaRocnikuDto? Lod, string? Chyba)> PrepniAsync(
+        int serieId, int prihlaskaId, ZmenaPrihlaskyVstup vstup, PrihlaskyRocniku.Kdo kdo, Guid uzivatel,
+        CancellationToken ct)
+    {
+        var prihlaska = await db.Prihlasky
+            .FirstOrDefaultAsync(p => p.Id == prihlaskaId && p.SerieId == serieId, ct);
+        if (prihlaska is null) return (null, null);
+
+        var rozhodl = await RozhodlRozhodciAsync(prihlaska.Id, ct);
+        if (PrihlaskyRocniku.ProcNejdePrepnout(prihlaska.Stav, vstup.Stav, kdo, rozhodl) is { } chyba)
+            return (null, chyba);
+
+        if (prihlaska.Stav != vstup.Stav)
+        {
+            if (PrihlaskyRocniku.ProcNejdeDuvod(vstup.Stav, vstup.Duvod) is { } chybaDuvodu)
+                return (null, chybaDuvodu);
+
+            var puvodni = prihlaska.Stav;
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // <b>Deaktivace nad uznanou regatou projde</b> (ZAVER, bod 4):
+            // pořadí poháru čte snímek a loď dojoinuje živě, takže se změní
+            // samo — tady se jen zapíše do historie uznání, proč se uznaná
+            // regata pohnula. Regaty se zamykají podle `Id` (ZamekRegaty).
+            var meniPohar = PrihlaskyRocniku.Pocitane.Contains(puvodni)
+                            != PrihlaskyRocniku.Pocitane.Contains(vstup.Stav);
+            var uznane = meniPohar
+                ? await db.Ucasti
+                    .Where(u => u.PrihlaskaId == prihlaska.Id && u.Zavod!.VysledkyUznanoV != null)
+                    .Select(u => u.ZavodId)
+                    .Distinct()
+                    .ToListAsync(ct)
+                : [];
+            await ZamekRegaty.ZamkniAsync(db, uznane, ct);
+
+            PrihlaskyRocniku.Zmen(prihlaska, vstup.Stav, cas.GetUtcNow(), uzivatel,
+                kdo == PrihlaskyRocniku.Kdo.Rozhodci, vstup.Duvod);
+
+            if (uznane.Count > 0)
+            {
+                var lod = await db.Lode.Where(l => l.Id == prihlaska.LodId).Select(l => l.Nazev).FirstAsync(ct);
+                var veta = (PrihlaskyRocniku.Pocitane.Contains(vstup.Stav) ? "Aktivována" : "Deaktivována")
+                           + $" loď {lod}" + (string.IsNullOrWhiteSpace(vstup.Duvod) ? "." : $": {vstup.Duvod.Trim()}");
+                foreach (var zavodId in uznane.Order())
+                    db.HistorieUznani.Add(new ZaznamUznani
+                    {
+                        ZavodId = zavodId, Udalost = UdalostUznani.DeaktivaceLodi, Kdy = cas.GetUtcNow(),
+                        KdoId = uzivatel,
+                        Duvod = veta.Length > Uznani.DuvodNejvic ? veta[..Uznani.DuvodNejvic] : veta,
+                    });
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            // Deaktivace i aktivace přepočítají pořadí ostatním lodím
+            // kategorie, a to i za odjeté zastávky. Do logu proto patří.
+            log.LogInformation(
+                "Přihláška {Prihlaska} (loď {Lod}) v ročníku {Serie}: {Ze} → {Na}; změnil {Kdo} jako {Role}.",
+                prihlaska.Id, prihlaska.LodId, serieId, puvodni, vstup.Stav, uzivatel, kdo);
+        }
+
+        return ((await NactiAsync(serieId, prihlaska.Id, kdo, ct)).Single(), null);
+    }
+
+    /// <summary>
+    /// Vyndá loď z ročníku: přihláška zmizí i s přihláškami na regaty, které
+    /// nemají výsledky. <b>Loď sama zůstává</b> — patří i jiným ročníkům a
+    /// visí na ní vazby kapitána, které by se jinak ztratily.
+    /// </summary>
+    public async Task<(bool Nenalezeno, string? Chyba)> VyndejAsync(
+        int serieId, int prihlaskaId, PrihlaskyRocniku.Kdo kdo, Guid uzivatel, CancellationToken ct)
+    {
+        var prihlaska = await db.Prihlasky
+            .FirstOrDefaultAsync(p => p.Id == prihlaskaId && p.SerieId == serieId, ct);
+        if (prihlaska is null) return (true, null);
+
+        if (kdo == PrihlaskyRocniku.Kdo.Poradatel && await RozhodlRozhodciAsync(prihlaska.Id, ct))
+            return (false, Zavody.Prihlasky.RozhodlRozhodci);
+
+        // Trest za jízdu je doklad téhož druhu jako výsledek a účast pod ním
+        // smazat nejde (AppDbContext, `trest.HasOne(x => x.Ucast)`, Restrict).
+        var maVysledky = await db.Vysledky.AnyAsync(v => v.Ucast!.PrihlaskaId == prihlaska.Id, ct)
+                         || await db.TrestyZaJizdy.AnyAsync(t => t.Ucast!.PrihlaskaId == prihlaska.Id, ct);
+        if (PrihlaskyRocniku.ProcNejdeVyndat(maVysledky) is { } chyba) return (false, chyba);
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var ucasti = db.Ucasti.Where(u => u.PrihlaskaId == prihlaska.Id);
+        await db.Set<KontaktOsoby>().Where(k => ucasti.Any(u => u.Id == k.UcastId)).ExecuteDeleteAsync(ct);
+        await ucasti.ExecuteDeleteAsync(ct);
+        await db.Prihlasky.Where(p => p.Id == prihlaska.Id).ExecuteDeleteAsync(ct);
+
+        await tx.CommitAsync(ct);
+
+        log.LogInformation(
+            "Loď {Lod} vyndána z ročníku {Serie} (přihláška {Prihlaska}); udělal {Kdo} jako {Role}.",
+            prihlaska.LodId, serieId, prihlaska.Id, uzivatel, kdo);
+
+        return (false, null);
+    }
+
+    private Task<bool> RozhodlRozhodciAsync(int prihlaskaId, CancellationToken ct) =>
+        db.Set<ZmenaPrihlasky>()
+            .Where(z => z.PrihlaskaId == prihlaskaId)
+            .OrderByDescending(z => z.Id)
+            .Select(z => z.Rozhodci)
+            .FirstOrDefaultAsync(ct);
+
+    private async Task<List<PrihlaskaRocnikuDto>> NactiAsync(
+        int serieId, int? jen, PrihlaskyRocniku.Kdo kdo, CancellationToken ct)
+    {
+        var radky = await db.Prihlasky
+            .Where(p => p.SerieId == serieId && (jen == null || p.Id == jen))
+            .Select(p => new
+            {
+                p.Id,
+                p.LodId,
+                Lod = p.Lod!.Nazev,
+                p.Lod.CisloPlachty,
+                p.Lod.Typ,
+                Kategorie = p.Kategorie!.Nazev,
+                KategoriePoradi = p.Kategorie.Poradi,
+                Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                p.Stav,
+                Posledni = p.Zmeny
+                    .OrderByDescending(z => z.Id)
+                    .Select(z => new { z.Duvod, z.Kdy, z.Rozhodci })
+                    .FirstOrDefault(),
+                MaVysledky = db.Vysledky.Any(v => v.Ucast!.PrihlaskaId == p.Id)
+                             || db.TrestyZaJizdy.Any(t => t.Ucast!.PrihlaskaId == p.Id),
+            })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. radky
+                .OrderBy(r => PrihlaskyRocniku.Poradi(r.Stav))
+                .ThenBy(r => r.KategoriePoradi)
+                .ThenBy(r => r.Lod)
+                .Select(r =>
+                {
+                    var rozhodl = r.Posledni?.Rozhodci ?? false;
+                    return new PrihlaskaRocnikuDto(
+                        r.Id, r.LodId, r.Lod, r.CisloPlachty, r.Typ, r.Kategorie, r.Majitel, r.Stav,
+                        r.Posledni?.Duvod, r.Posledni?.Kdy, rozhodl, r.MaVysledky,
+                        PrihlaskyRocniku.Nabidka(r.Stav, kdo, rozhodl),
+                        !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl));
+                }),
+        ];
+    }
+}

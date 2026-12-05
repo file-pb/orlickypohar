@@ -100,6 +100,10 @@ public static class Workflow
     /// je to ta opatrnější strana: co rozhodčí vyndal, ať pořadatel
     /// nevrací. Filipova věta tenhle směr neřeší, tohle je dopočet z ní.
     /// </para>
+    /// <para>
+    /// <b>Od 3. 12. 2026 smí rozepsanou rozjížďku zrušit i rozhodčí</b> —
+    /// vedle pořadatele, viz <see cref="ZrusitSmiIRozhodci"/>.
+    /// </para>
     /// </summary>
     public static Role KdoSmi(StavVysledku ze, StavVysledku na) =>
         ze == StavVysledku.Eliminovano || na == StavVysledku.Eliminovano
@@ -110,6 +114,64 @@ public static class Workflow
                 StavVysledku.Schvaleno or StavVysledku.KRevizi => Role.Rozhodci,
                 _ => Role.Spravce,
             };
+
+    /// <summary>
+    /// <b>Rozepsanou rozjížďku smí zrušit i rozhodčí ročníku</b>, vedle
+    /// pořadatele z <see cref="KdoSmi"/> (Filip, 3. 12. 2026: *„V praxi
+    /// Miloš většinou řídí celý pohár. Až na Izolepu a možná Vánoční … to
+    /// všechno startuje rozhodčí"*; a *„takhle by to musel mít v rolích
+    /// rozhodčí i pořadatel u většiny regat"*).
+    /// <para>
+    /// <b>Pořadatel nepřichází o nic</b>: kde startuje sám, ruší sám.
+    /// A je to <b>druhá cesta vedle role</b>, ne jiná role v
+    /// <see cref="KdoSmi"/>, protože <c>Rozhodci</c> nepokrývá
+    /// <c>Organizator</c> (<c>Prava.Pokryva</c>: rozhodčí není stupeň) —
+    /// vrátit tu rozhodčího by pořadateli zrušení vzalo.
+    /// </para>
+    /// </summary>
+    public static bool ZrusitSmiIRozhodci(StavVysledku ze, StavVysledku na) =>
+        na == StavVysledku.Eliminovano && Zapis.Otevreny(ze);
+
+    /// <summary>
+    /// <b>Opravený zápis vrátí z revize do návrhu i rozhodčí ročníku</b>,
+    /// vedle pořadatele z <see cref="KdoSmi"/> (konzilium nad uznáním
+    /// výsledků, 4. 12. 2026, ověřeno čtyřmi obory).
+    /// <para>
+    /// Rozhodčí rozjížďku k revizi vrátí a opravený zápis uložit smí
+    /// (<c>Pomocnik.SmiZapsatVysledky</c>), jenže krok <c>KRevizi →
+    /// Navrzeno</c> patřil jen pořadateli. U regaty, kde Miloš nemá i roli
+    /// pořadatele, tak oprava po protestu uvízla v revizi a dokončit ji
+    /// musel druhý člověk, který mezitím odjel. Každou opravu má dokončit
+    /// jeden člověk s rolí rozhodčího. Druhá cesta vedle role, ne jiná role
+    /// v <see cref="KdoSmi"/>, ze stejného důvodu jako
+    /// <see cref="ZrusitSmiIRozhodci"/>: pořadatel nepřichází o nic.
+    /// </para>
+    /// </summary>
+    public static bool OtevritSmiIRozhodci(StavVysledku ze, StavVysledku na) =>
+        ze == StavVysledku.KRevizi && na == StavVysledku.Navrzeno;
+
+    /// <summary>Přechody, které rozhodčí ročníku smí navíc ke své roli.</summary>
+    public static bool RozhodciSmiNavic(StavVysledku ze, StavVysledku na) =>
+        ZrusitSmiIRozhodci(ze, na) || OtevritSmiIRozhodci(ze, na);
+
+    /// <summary>
+    /// <b>Rozjížďku ohlásí pořadatel regaty, nebo rozhodčí ročníku</b>
+    /// (Filip, 3. 12. 2026, z téhož důvodu jako <see cref="ZrusitSmiIRozhodci"/>):
+    /// kdo startuje pohár, zakládá i rozjížďky. Do té doby to smel jen
+    /// pořadatel a rozhodčí bez jeho role dostal u první rozjížďky 403.
+    /// <b>Pomocník u cíle ne</b> — zakládání rozjížděk za sítem úkonů u vody
+    /// (nález K8) nikdy nebylo.
+    /// </summary>
+    public static bool SmiOhlasitRozjizdku(bool poradatelZastavky, bool rozhodciRocniku) =>
+        poradatelZastavky || rozhodciRocniku;
+
+    /// <summary>
+    /// <b>Pohár u rozepsané rozjížďky přepne i rozhodčí ročníku</b>, vedle
+    /// pořadatele z <see cref="KdoSmiDoSerie"/>. Kdo rozjížďku zakládá
+    /// (<see cref="SmiOhlasitRozjizdku"/>), rozhoduje při tom i o poháru —
+    /// a musí to umět opravit, než zápis někdo podepíše (kontrola 3. 12. 2026).
+    /// </summary>
+    public static bool DoSerieSmiIRozhodci(StavVysledku stav) => Zapis.Otevreny(stav);
 
     /// <summary>
     /// Proč výsledky takhle posunout nejde — nebo <c>null</c>, když to jde.
