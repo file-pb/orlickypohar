@@ -32,6 +32,9 @@ public enum PuvodVazby
 
     /// <summary>Přiřadil správce ručně — nouzová páka.</summary>
     Rucne = 4,
+
+    /// <summary>Kapitán loď sám zaregistroval do ročníku ze svého účtu.</summary>
+    Registrace = 5,
 }
 
 /// <summary>

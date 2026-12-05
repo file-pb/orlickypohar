@@ -186,7 +186,14 @@ internal static class ImportHandler
     {
         var prijmeni = vstup.Select(o => o.Prijmeni).Distinct().ToList();
         var existujici = await db.Osoby.Where(o => prijmeni.Contains(o.Prijmeni)).ToListAsync(ct);
-        var podleJmena = existujici.ToDictionary(o => (o.Jmeno, o.Prijmeni));
+        // <b>Dvě osoby se stejným jménem import nesmí shodit.</b> Registrace
+        // z webu je zakládá schválně (`RegistraceLodi`: osoba účtu se nehledá
+        // podle jména), takže vedle Jana Nováka z importu může stát Jan Novák
+        // s účtem. Import páruje na tu bez účtu, a když je jich víc, na
+        // nejstarší — účet si cizí výsledky z importu přivlastnit nemá.
+        var podleJmena = existujici
+            .GroupBy(o => (o.Jmeno, o.Prijmeni))
+            .ToDictionary(g => g.Key, g => g.OrderBy(o => o.UserId is not null).ThenBy(o => o.Id).First());
 
         var mapa = new Dictionary<string, Osoba>();
         int nove = 0, nalezene = 0;
