@@ -69,15 +69,22 @@ export const prihlaseniJinde = (zadost: string, jmeno?: string) => {
  * vrací `null` a přihlášení jde postaru přes poskytovatele.
  */
 export async function naVlastniStranku(adresa: string): Promise<string | null> {
+  const zadost = await zadostZAdresy(adresa);
+  return zadost ? `/prihlaseni/login?${new URLSearchParams({ authRequest: zadost })}` : null;
+}
+
+/**
+ * Založí u poskytovatele rozdělané přihlášení z autorizační adresy a vrátí
+ * jeho identifikátor, nebo `null`. Viz `naVlastniStranku`.
+ */
+export async function zadostZAdresy(adresa: string): Promise<string | null> {
   if (!(await token())) return null;
   try {
     const odpoved = await fetch(adresa, { redirect: "manual", cache: "no-store" });
     const kam = odpoved.headers.get("location");
     if (odpoved.status < 300 || odpoved.status >= 400 || !kam) return null;
     const zadost = new URL(kam, AUTORITA).searchParams.get("authRequest") ?? undefined;
-    return platnaZadost(zadost)
-      ? `/prihlaseni/login?${new URLSearchParams({ authRequest: zadost })}`
-      : null;
+    return platnaZadost(zadost) ? zadost : null;
   } catch {
     return null;
   }
@@ -245,5 +252,70 @@ export async function prihlasHeslem(
       e instanceof Odmitnuto ? `${e.status} ${e.telo}` : e,
     );
     return { jinde: prihlaseniJinde(zadost, jmeno) };
+  }
+}
+
+/**
+ * <b>Založí účet u poskytovatele</b> pro registraci z webu. Uživatelské
+ * jméno je e-mail, aby se šlo přihlásit tím, co člověk zná.
+ *
+ * <b>E-mail zůstává neověřený</b> a poskytovatel pošle kód s odkazem na
+ * `/registrace/overeni`. Do ověření se účet s cizími loděmi nepáruje
+ * (API, `/ja`). Poskytovatel e-mail pošle, jen když má nastavený SMTP;
+ * bez něj účet vznikne a kód nepřijde.
+ */
+export async function zalozUcet(u: {
+  jmeno: string;
+  prijmeni: string;
+  email: string;
+  heslo: string;
+  overeniUrl: string;
+}): Promise<{ id: string } | { chyba: string }> {
+  const t = await token();
+  if (!t) return { chyba: "Registrace teď nejde, přihlašování není nastavené. Zkus to později." };
+
+  try {
+    const { userId } = await volej<{ userId: string }>(t, "/v2/users/human", "POST", {
+      username: u.email,
+      profile: { givenName: u.jmeno, familyName: u.prijmeni },
+      email: { email: u.email, sendCode: { urlTemplate: u.overeniUrl } },
+      password: { password: u.heslo, changeRequired: false },
+    });
+    return { id: userId };
+  } catch (e) {
+    if (e instanceof Odmitnuto) {
+      // Poskytovatel vrací anglické zprávy; ty dvě, na které člověk umí
+      // reagovat, překládáme. Ostatní jdou do logu.
+      if (e.status === 409 || /already exists|AlreadyExists|taken/i.test(e.telo))
+        return { chyba: "Účet s tímhle e-mailem už existuje. Přihlas se a loď zaregistruj potom." };
+      if (/password|Password|complexity/i.test(e.telo))
+        return {
+          chyba:
+            "Heslo nesplňuje pravidla: aspoň 8 znaků, velké i malé písmeno, číslice a zvláštní znak.",
+        };
+      if (e.status < 500) {
+        console.error("Založení účtu odmítnuto:", e.status, e.telo);
+        return { chyba: "Účet se nepodařilo založit. Zkontroluj e-mail a jméno." };
+      }
+    }
+    console.error("Založení účtu selhalo:", e instanceof Odmitnuto ? `${e.status} ${e.telo}` : e);
+    return { chyba: "Účet se teď nepodařilo založit. Zkus to prosím za chvíli." };
+  }
+}
+
+/** Ověří e-mail kódem z odkazu. Vrací chybu k zobrazení, nebo `null`. */
+export async function overEmail(uzivatel: string, kod: string): Promise<string | null> {
+  const t = await token();
+  if (!t) return "Potvrzení teď nejde. Zkus to prosím později.";
+  try {
+    await volej(t, `/v2/users/${encodeURIComponent(uzivatel)}/email/verify`, "POST", {
+      verificationCode: kod,
+    });
+    return null;
+  } catch (e) {
+    if (e instanceof Odmitnuto && e.status < 500)
+      return "Odkaz neplatí — buď už je použitý, nebo vypršel.";
+    console.error("Potvrzení e-mailu selhalo:", e instanceof Odmitnuto ? `${e.status} ${e.telo}` : e);
+    return "Potvrzení se teď nepodařilo. Zkus odkaz otevřít za chvíli znovu.";
   }
 }

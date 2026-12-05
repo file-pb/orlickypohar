@@ -4476,6 +4476,22 @@ class H(BaseHTTPRequestHandler):
                        "prijat": False})
         return self._prazdna_odpoved()
 
+    def zaregistruj_lod(self, slug):
+        # Registrace nové lodi z účtu kapitána (`RegistraceLodi.cs`). Mock
+        # hlídá jen to, co web ukazuje jako chybu: známou loď a kategorii.
+        vstup = self.telo_zadosti() or {}
+        nazev = (vstup.get("lod") or "").strip()
+        if not nazev:
+            return self.chyba(400, "Loď musí mít název.")
+        if nazev.casefold() in {l["nazev"].casefold() for l in D["lode"]}:
+            return self.chyba(400, f"Loď {nazev} už v evidenci je. Jestli je tvoje, napiš to "
+                                   "rozhodčímu — převezme ji na tvůj účet.")
+        kategorie = (vstup.get("kategorie") or "").strip()
+        if not kategorie:
+            return self.chyba(400, "Vyber kategorii, ve které loď pojede.")
+        return self.odpoved({"prihlaska": 9999, "lod": nazev, "kategorie": kategorie, "stav": "Ceka"},
+                            kod=201)
+
     def moje_naroky(self):
         kdo = self.prihlaseny()
         moje = [n for n in NAROKY if n["uzivatelId"] == kdo["id"]]
@@ -5790,6 +5806,8 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(r'^/trasy/([A-Za-z0-9_-]+)/dokonceno$', cesta)):
             return self.dokonci_trasu(m.group(1))
 
+        if (m := re.match(r'^/ja/serie/([^/]+)/prihlaska$', cesta)):
+            return self.zaregistruj_lod(m.group(1))
         if cesta == "/ja/pripojeni":
             return self.pripoj_se()
         if cesta == "/ja/naroky":

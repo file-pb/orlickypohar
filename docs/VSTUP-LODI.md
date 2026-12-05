@@ -445,4 +445,27 @@ Potom účty a schvalování:
    - Co se tím ztrácí: kdo je přihlášený na `ucty.klihovka.cz` (třeba
      v konzoli), musí na webu zadat heslo znovu — vlastní stránka cookie
      poskytovatele nevidí.
+   **Registrace s lodí rozestavěná 5. 12. 2026:**
+   - `/serie/{ročník}/registrace`: jeden formulář o sobě, přístup (e-mail
+     a heslo) a o lodi. Nepřihlášenému web založí účet u Zitadelu
+     (`zalozUcet`), hned ho týmž heslem přihlásí a loď mezitím drží
+     v cookie; po návratu ji `…/registrace/dokonceni` pošle do API.
+     Přihlášený vyplní jen sebe a loď. Konec: „Čekáš na schválení“
+     a odkaz na appku.
+   - API `POST /ja/serie/{serie}/prihlaska` (`RegistraceLodi.cs`): jen
+     nová loď, osoba účtu se nehledá podle jména, vazba Majitel s původem
+     Registrace, přihláška čeká na schválení.
+   - Párování účtu s loděmi podle e-mailu teď jen s ověřeným e-mailem
+     (`/ja`); bez toho by registrace na cizí adresu otevřela cizí lodě.
+   - Potvrzení e-mailu: odkaz z e-mailu vede na `/registrace/overeni`,
+     potvrzuje se až klepnutím.
+   - **Zitadel nemá nastavené SMTP** (5. 12. 2026, `admin/v1/smtp` prázdné):
+     ověřovací e-mail ani obnova hesla na `ucty.klihovka.cz` zatím nic
+     neposílají. Nastaví Filip (Default settings → SMTP Provider).
+   - Ověřeno lokálně proti mocku: registrace přihlášeného, odmítnutí známé
+     lodi, chybějící kategorie, dotyk-webu. **Neověřeno:** založení účtu,
+     protože to znamená účet v produkčním Zitadelu.
+   - Chybí: odkaz na registraci odjinud (Miloš pošle adresu přímo, cesta A),
+     u přihlášky ve správě vidět, jestli je e-mail potvrzený, převzetí
+     známé lodi, „nemyslíš tuhle loď?“ před odesláním.
 5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).
