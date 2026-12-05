@@ -387,6 +387,16 @@ K nim, bez námitky kteréhokoliv oboru:
 > regaty to měly z dřívějška. **Nezměněno:** odebrání role čeká na
 > rozhodnutí k bodu 7; „Smazat článek" v aplikaci není, takže není co
 > potvrzovat.
+>
+> **Krok 5 je hotový 5. 12. 2026** (bod 5). Zápis rozjížďky ukazuje
+> nahoře lodě z listiny regaty (`naRegate`), zbytek ročníku stojí
+> v témže formuláři pod „Lodě mimo listinu (N)" i s větou o tom, že
+> zapsaný výsledek loď přihlásí a smazání to nevrátí. Rozbalovač je
+> otevřený, když v něm už něco je. Nemá-li listinu nikdo, zůstává celý
+> ročník jako dřív — stejně jako na cíli. Změřeno na telefonu v mocku:
+> Jarní vítr, 1. rozjížďka 11 + 26 lodí, stránka 2,2 obrazovky.
+> Ověřeno uložením: kód zapsaný lodi v zavřeném rozbalovači se uložil
+> a loď přešla na listinu.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví

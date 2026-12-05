@@ -32,8 +32,8 @@ type Parametry = {
 };
 
 /**
- * Zápis výsledků jedné rozjížďky: všechny lodě ročníku, pořadí v cíli
- * a kód.
+ * Zápis výsledků jedné rozjížďky: lodě z listiny regaty, pořadí v cíli
+ * a kód. Zbytek ročníku čeká sbalený pod listinou.
  *
  * <b>Celé serverové a bez javascriptu</b>, stejně jako zbytek administrace.
  * Zapisuje se na břehu z telefonu a jeden formulář s tabulkou nepotřebuje
@@ -111,7 +111,6 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
     );
 
   const navrh = rozkoduj(zpravy.navrh);
-  const kategorie = poKategoriich(zapis.lode);
   /** Pořadí, které má řádek teď — z rozepsaného zápisu, jinak z uloženého. */
   const ted = (l: ZapisLod) => (navrh ? navrh.get(l.prihlaskaId) : l)?.poradiVCili ?? null;
 
@@ -137,6 +136,110 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
     if (!prvni || !druha) return null;
     return `Prohozeno: ${prvni.lod} je ${navrh?.get(a)?.poradiVCili}., ${druha.lod} ${navrh?.get(b)?.poradiVCili}. Uloží se to až tlačítkem.`;
   })();
+
+  // <b>Listina nahoře, zbytek ročníku pod rozbalovačem</b> (bod 5).
+  // Nemá-li listinu nikdo — regata bez přihlášek, starý ročník
+  // z importu —, zůstává v tabulce celý ročník jako dřív, stejně jako
+  // na cílové obrazovce.
+  const nekdoNaRegate = zapis.lode.some((l) => l.naRegate);
+  const listina = zapis.lode.filter((l) => !nekdoNaRegate || l.naRegate);
+  const mimo = zapis.lode.filter((l) => nekdoNaRegate && !l.naRegate);
+  const maHodnotu = (l: ZapisLod) => {
+    const h = navrh ? navrh.get(l.prihlaskaId) : l;
+    return h?.poradiVCili != null || h?.kod != null;
+  };
+
+  const tabulka = (lode: ZapisLod[]) => (
+    <div className="tabulka-obal zapis">
+      <table>
+        <thead>
+          <tr>
+            <th className="lod">Loď</th>
+            <th>Pořadí v cíli</th>
+            <th>Kód</th>
+            <th>Čas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {poKategoriich(lode).map(([nazev, vKategorii]) => [
+            <tr key={`k-${nazev}`} className="kategorie">
+              <td colSpan={4}>{nazev}</td>
+            </tr>,
+            ...vKategorii.map((l) => {
+              const hodnota = navrh ? navrh.get(l.prihlaskaId) : l;
+              return (
+          <tr key={l.prihlaskaId}>
+            <td className="lod">
+              {l.lod}
+              {l.cisloPlachty && <div className="majitel">{l.cisloPlachty}</div>}
+            </td>
+            <td>
+              <div className="poradi-s-presunem">
+                <input
+                  type="number"
+                  name={`poradi-${l.prihlaskaId}`}
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label={`Pořadí v cíli — ${l.lod}`}
+                  defaultValue={hodnota?.poradiVCili ?? ""}
+                  disabled={!zapis.smiZapisovat}
+                />
+                {/* <b>Přesun řádkem</b> (Filip, postřeh 13):
+                    posunout loď o místo výš znamenalo přepsat
+                    čísla všem mezi — u čtyřiceti lodí ručně.
+                    `formAction` pošle celou tabulku akci, která
+                    nic neukládá, jen prohodí dvě čísla a vrátí
+                    formulář rozepsaný. Lodě bez pořadí šipky
+                    nemají: nejsou v řadě, kterou by posouvaly. */}
+                {zapis.smiZapisovat && kraje.has(l.prihlaskaId) && (
+                  <span className="presun">
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "nahoru", l.prihlaskaId)}
+                      disabled={kraje.get(l.prihlaskaId)!.prvni}
+                      title="O místo nahoru"
+                      aria-label={`O místo nahoru — ${l.lod}`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "dolu", l.prihlaskaId)}
+                      disabled={kraje.get(l.prihlaskaId)!.posledni}
+                      title="O místo níž"
+                      aria-label={`O místo níž — ${l.lod}`}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                )}
+              </div>
+            </td>
+            <td>
+              <select
+                name={`kod-${l.prihlaskaId}`}
+                aria-label={`Kód — ${l.lod}`}
+                defaultValue={hodnota?.kod ?? ""}
+                disabled={!zapis.smiZapisovat}
+              >
+                <option value="">—</option>
+                {(Object.keys(KODY) as KodVysledku[]).map((k) => (
+                  <option key={k} value={k} title={KODY[k]}>
+                    {k.toUpperCase()} · {KODY[k]}
+                  </option>
+                ))}
+              </select>
+            </td>
+            <td className="kod">{cas(l.casSekundy)}</td>
+          </tr>
+              );
+            }),
+          ])}
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <>
@@ -232,95 +335,27 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
               někdo jiný, API uložení odmítne a rozepsaný zápis zůstane. */}
           <input type="hidden" name="revize" value={zapis.revize} />
 
-          <div className="tabulka-obal zapis">
-            <table>
-              <thead>
-                <tr>
-                  <th className="lod">Loď</th>
-                  <th>Pořadí v cíli</th>
-                  <th>Kód</th>
-                  <th>Čas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {kategorie.map(([nazev, lode]) => [
-                  <tr key={`k-${nazev}`} className="kategorie">
-                    <td colSpan={4}>{nazev}</td>
-                  </tr>,
-                  ...lode.map((l) => {
-                    const hodnota = navrh ? navrh.get(l.prihlaskaId) : l;
-                    return (
-                      <tr key={l.prihlaskaId}>
-                        <td className="lod">
-                          {l.lod}
-                          {l.cisloPlachty && <div className="majitel">{l.cisloPlachty}</div>}
-                        </td>
-                        <td>
-                          <div className="poradi-s-presunem">
-                            <input
-                              type="number"
-                              name={`poradi-${l.prihlaskaId}`}
-                              min={1}
-                              step={1}
-                              inputMode="numeric"
-                              aria-label={`Pořadí v cíli — ${l.lod}`}
-                              defaultValue={hodnota?.poradiVCili ?? ""}
-                              disabled={!zapis.smiZapisovat}
-                            />
-                            {/* <b>Přesun řádkem</b> (Filip, postřeh 13):
-                                posunout loď o místo výš znamenalo přepsat
-                                čísla všem mezi — u čtyřiceti lodí ručně.
-                                `formAction` pošle celou tabulku akci, která
-                                nic neukládá, jen prohodí dvě čísla a vrátí
-                                formulář rozepsaný. Lodě bez pořadí šipky
-                                nemají: nejsou v řadě, kterou by posouvaly. */}
-                            {zapis.smiZapisovat && kraje.has(l.prihlaskaId) && (
-                              <span className="presun">
-                                <button
-                                  type="submit"
-                                  formAction={presunAkce.bind(null, "nahoru", l.prihlaskaId)}
-                                  disabled={kraje.get(l.prihlaskaId)!.prvni}
-                                  title="O místo nahoru"
-                                  aria-label={`O místo nahoru — ${l.lod}`}
-                                >
-                                  ↑
-                                </button>
-                                <button
-                                  type="submit"
-                                  formAction={presunAkce.bind(null, "dolu", l.prihlaskaId)}
-                                  disabled={kraje.get(l.prihlaskaId)!.posledni}
-                                  title="O místo níž"
-                                  aria-label={`O místo níž — ${l.lod}`}
-                                >
-                                  ↓
-                                </button>
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <select
-                            name={`kod-${l.prihlaskaId}`}
-                            aria-label={`Kód — ${l.lod}`}
-                            defaultValue={hodnota?.kod ?? ""}
-                            disabled={!zapis.smiZapisovat}
-                          >
-                            <option value="">—</option>
-                            {(Object.keys(KODY) as KodVysledku[]).map((k) => (
-                              <option key={k} value={k} title={KODY[k]}>
-                                {k.toUpperCase()} · {KODY[k]}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="kod">{cas(l.casSekundy)}</td>
-                      </tr>
-                    );
-                  }),
-                ])}
-              </tbody>
-            </table>
-          </div>
+          {tabulka(listina)}
+
+          {/* <b>Lodě mimo listinu</b> (konzilium nad revizí webu, 27. 11.
+              2026, bod 5). Zápis nabízel celý ročník, protože účast kdysi
+              přinášel jen import (`ZapisSprava.cs`, hlavička) — dnes je
+              listina známá a ostatní lodě jen prodlužují tabulku. Stojí
+              v témže formuláři: zavřený rozbalovač pole odešle taky, takže
+              uložení zápisu na nic nezapomene. Otevřený je, když v něm
+              už něco je, ať se zapsaná hodnota neschová. */}
+          {mimo.length > 0 && (
+            <details className="mimo-listinu" open={mimo.some(maHodnotu)}>
+              <summary>Lodě mimo listinu ({mimo.length})</summary>
+              <p className="poznamka">
+                Nejsou na listině regaty. Výsledek zapsaný některé
+                z nich ji na regatu přihlásí a potvrdí její účast. Smazáním
+                výsledku se to nevrátí: loď na listině zůstane a každý kód
+                v její kategorii bude o bod vyšší.
+              </p>
+              {tabulka(mimo)}
+            </details>
+          )}
 
           {zapis.smiZapisovat && (
             <div className="zapis-akce">

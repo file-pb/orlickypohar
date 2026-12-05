@@ -2029,6 +2029,12 @@ th.vlevo, td.vlevo { text-align: left; }
 }
 .cil-lista button.zastavit-cas { color: var(--voda); border-color: currentColor; }
 
+/* Lodě mimo listinu regaty pod tabulkou zápisu (revize webu, bod 5):
+   sbalené, ať listina zabírá obrazovku sama, ale v témže formuláři. */
+.mimo-listinu { margin: 1rem 0; }
+.mimo-listinu > summary { cursor: pointer; font-weight: 600; }
+.mimo-listinu[open] > summary { margin-bottom: 0.5rem; }
+
 /* Zápis výsledků. Pole jsou v tabulce, ne pod sebou: opisuje se z papíru
    z cíle, kde je loď na řádku, a třicet lodí pod sebou by na telefonu
    znamenalo třicet obrazovek. Jen ke čtení ztratí pole rámeček, aby
