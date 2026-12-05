@@ -36,8 +36,9 @@ export async function GET(request: Request) {
     sameSite: "lax",
     path: "/",
     // Přihlášení trvá minuty, ne hodiny. Krátká platnost znamená, že se
-    // rozdělaný pokus sám uklidí.
-    maxAge: 600,
+    // rozdělaný pokus sám uklidí. Třicet, ne deset: zapomenuté heslo vede
+    // přes stránku účtů a e-mail a deset minut na to nestačilo (5. 12. 2026).
+    maxAge: 1800,
   });
   return odpoved;
 }
