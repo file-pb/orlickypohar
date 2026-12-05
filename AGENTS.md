@@ -690,6 +690,9 @@ Teď platí:
    Commit jde do API jen z historie rozhodovaného commitu; ruční publikace
    z cizí větve se zapíše bez něj, aby se po sloučení netvářila jako
    publikace z CI.
+   Kanál vrácený na vestavěný bundle se zapíše jako návrat
+   (`POST /appka/navrat`, 5. 12. 2026) a přehled flotily pak bere vestavěný
+   bundle jako aktuální; dřív telefony na něm svítily jako pozadu.
 5. **Dorovnání bez pushe.** Plánovaný běh každých šest hodin pustí jen tuhle
    úlohu nad špicí mainu: rozhodne a dorovná vždycky, publikuje znovu, když
    vydání toho commitu neprošlo a jeho testy ano. Má vlastní skupinu

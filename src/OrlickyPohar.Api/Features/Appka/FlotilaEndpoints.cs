@@ -195,8 +195,11 @@ public static class FlotilaEndpoints
         var publikace = await db.PublikaceAppky.AsNoTracking()
             .Where(p => hlasene.Contains(p.Otisk))
             .ToListAsync(ct);
+        var navraty = await db.NavratyAppky.AsNoTracking()
+            .Where(n => hlasene.Contains(n.Otisk))
+            .ToListAsync(ct);
 
-        return new Vydano(balicky, publikace);
+        return new Vydano(balicky, publikace, navraty);
     }
 
     private static FlotilaRadekDto Radek(Identita i, Vydano vydano)
@@ -219,7 +222,7 @@ public static class FlotilaEndpoints
             i.AktivniV,
             vydano.Stav(verze),
             verze is null ? null : vydano.PosledniBalicek(verze.Platforma)?.CisloBalicku,
-            verze is null ? null : vydano.PosledniPublikace(verze.Platforma, verze.Kanal, verze.Otisk)?.Aktualizace);
+            verze is null ? null : vydano.PosledniAktualizace(verze.Platforma, verze.Kanal, verze.Otisk));
     }
 
     /// <summary>

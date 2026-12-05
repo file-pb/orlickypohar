@@ -36,6 +36,8 @@ public static class PublikaceAppkyEndpoints
 
     public static void MapPublikaceAppky(this IEndpointRouteBuilder app)
     {
+        app.MapNavratAppky();
+
         app.MapGet("/appka/publikace", CtiAsync)
             .WithTags("Appka")
             .Produces<List<PublikaceVKanaluDto>>()

@@ -63,6 +63,8 @@
 # (platforma, otisk, ID ve skupině). Úloha to každým během pošle do API
 # znovu (`zapis-publikace.sh`, idempotentně), takže zápis, který po
 # publikaci selhal, doplní další běh — dokud kanál tu publikaci vydává.
+# Položka je `kanál:platforma:ID:commit`, u návratu na vestavěný bundle
+# `kanál:platforma:navrat:<čas direktivy>` (ten jde do `POST /appka/navrat`).
 # Dřív zapisoval jen běh,
 # který sám publikoval, a ten další už viděl „kanál vydává HEAD" a skončil
 # zeleně nad publikací, o které API neví.
@@ -950,6 +952,16 @@ print(f"commit:{c}" if c else "bez-commitu")
         ;;
       bez-commitu)
         dorovnat="${dorovnat:+$dorovnat }$k:$p:$aktualni:-"
+        ;;
+      navrat:*)
+        # Návrat na vestavěný bundle nemá ID; jde jako `navrat:<čas>`
+        # a zapíše se do `POST /appka/navrat` (5. 12. 2026). Bez něj přehled
+        # flotily nevěděl, že kanál vydává vestavěný bundle. Nečitelný čas
+        # se nezapisuje — rozhodnutí na něm skončí `nevim` tak jako tak.
+        cas_navratu="${stav#navrat:}"
+        if [[ "$cas_navratu" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9]{2}:[0-9]{2})$ ]]; then
+          dorovnat="${dorovnat:+$dorovnat }$k:$p:navrat:$cas_navratu"
+        fi
         ;;
     esac
 

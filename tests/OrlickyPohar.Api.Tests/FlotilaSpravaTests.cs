@@ -381,6 +381,57 @@ public class FlotilaSpravaTests(PostgresFixture fixture)
         Assert.True(radek.VidenoV > radek.PublikovanoV);
     }
 
+    /// <summary>
+    /// <b>Návrat na vestavěný bundle</b>: dorovnání ho zapíše každým během,
+    /// nic se nezdvojí a přehled ví, že kanál vydává vestavěný bundle. Oprava
+    /// vpřed (nová publikace) návrat přebije.
+    /// </summary>
+    [Fact]
+    public async Task Navrat_na_vestavenou_zapise_dorovnani_a_oprava_ho_prebije()
+    {
+        var otisk = $"otisk-{Znacka()}";
+        var pred = Guid.NewGuid();
+        using var c = SVydanim();
+
+        async Task<Vydano> VydanoAsync() =>
+            await VeScope(sp => FlotilaEndpoints.NactiVydanoAsync(
+                sp.GetRequiredService<AppDbContext>(), [otisk], CancellationToken.None));
+
+        (await c.PostAsJsonAsync("/appka/publikace",
+            new ZapisPublikaceAppky("android", "production", otisk, pred.ToString(), null))).EnsureSuccessStatusCode();
+        await Task.Delay(20);
+
+        var navrat = new ZapisNavratuAppky("android", "production", otisk, "2026-12-05T10:11:12.345Z");
+        var prvni = await c.PostAsJsonAsync("/appka/navrat", navrat);
+        Assert.Equal(HttpStatusCode.OK, prvni.StatusCode);
+        Assert.True((await prvni.Content.ReadFromJsonAsync<ZapisNavratuAppkyVysledek>())!.Nove);
+        var znovu = await c.PostAsJsonAsync("/appka/navrat", navrat with { NavratV = "2026-12-05T11:11:12.345+01:00" });
+        Assert.False((await znovu.Content.ReadFromJsonAsync<ZapisNavratuAppkyVysledek>())!.Nove);
+        Assert.Equal(1, await VeScope(sp => sp.GetRequiredService<AppDbContext>().NavratyAppky
+            .CountAsync(n => n.Otisk == otisk)));
+
+        var poNavratu = await VydanoAsync();
+        Assert.True(poNavratu.VydavaVestavenou("android", "production", otisk));
+        Assert.Null(poNavratu.PosledniAktualizace("android", "production", otisk));
+
+        await Task.Delay(20);
+        var oprava = Guid.NewGuid();
+        (await c.PostAsJsonAsync("/appka/publikace",
+            new ZapisPublikaceAppky("android", "production", otisk, oprava.ToString(), null))).EnsureSuccessStatusCode();
+        var poOprave = await VydanoAsync();
+        Assert.False(poOprave.VydavaVestavenou("android", "production", otisk));
+        Assert.Equal(oprava, poOprave.PosledniAktualizace("android", "production", otisk));
+    }
+
+    [Fact]
+    public async Task Navrat_bez_tokenu_neprojde()
+    {
+        using var c = fixture.CreateClient();
+        var r = await c.PostAsJsonAsync("/appka/navrat",
+            new ZapisNavratuAppky("android", "production", "otisk", "2026-12-05T10:11:12Z"));
+        Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("spatny")]

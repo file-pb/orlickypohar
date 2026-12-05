@@ -1251,7 +1251,9 @@ jobs:
             if [ "$p" = android ]; then otisk="$OTISK_ANDROID"; else otisk="$OTISK_IOS"; fi
             if vystup=$(app/scripts/zapis-publikace.sh "$kanal" "$p" "$otisk" "$id" "$commit"); then
               dorovnano="${dorovnano:+$dorovnano }$kanal:$p:$id"
-              if [ "$(printf '%s\n' "$vystup" | sed -n 's/^NOVE=//p')" = ano ]; then
+              if [ "$id" = navrat ]; then
+                echo "$kanal/$p: návrat na vestavěný bundle ($commit) zapsán do API."
+              elif [ "$(printf '%s\n' "$vystup" | sed -n 's/^NOVE=//p')" = ano ]; then
                 echo "$kanal/$p: záznam o $id v API chyběl, doplněn."
                 doplneno="${doplneno:+$doplneno }$kanal:$p:$id"
               else

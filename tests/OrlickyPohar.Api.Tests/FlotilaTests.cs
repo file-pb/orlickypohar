@@ -223,6 +223,59 @@ public class FlotilaTests
         Assert.False(Vydano.StejnyCommit("b870bd3a", CommitBalicku));
     }
 
+    private static NavratAppky Navrat(int videno, string kanal = "production", int id = 0) =>
+        new()
+        {
+            Id = id, Platforma = "android", Kanal = kanal, Otisk = NovyOtisk,
+            NavratV = T0, ZapsanoV = T0.AddHours(videno), VidenoV = T0.AddHours(videno),
+        };
+
+    /// <summary>
+    /// <b>Kanál vrací telefony na vestavěný bundle</b> (<c>roll-back-to-embedded</c>):
+    /// aktuální je vestavěný bundle, ať má jakýkoliv identifikátor, a telefon
+    /// na stažené aktualizaci se teprve vrátí. Poslední aktualizace pak žádná
+    /// není. Návrat platí, jen když ho CI vidělo později než poslední publikaci.
+    /// </summary>
+    [Fact]
+    public void Navrat_na_vestavenou_je_aktualni_vestavena()
+    {
+        var poNavratu = new Vydano([Balicek(18, NovyOtisk)],
+            [Publikace(Posledni, hodin: 1, videno: 2)], [Navrat(videno: 3)]);
+
+        Assert.True(poNavratu.VydavaVestavenou("android", "production", NovyOtisk));
+        Assert.Null(poNavratu.PosledniAktualizace("android", "production", NovyOtisk));
+        Assert.Equal(StavVerzeAppky.Aktualni,
+            poNavratu.Stav(Verze(aktualizace: Vestavena, spusteni: SpusteniAppky.Vestavena)));
+        Assert.Equal(StavVerzeAppky.StaraAktualizace, poNavratu.Stav(Verze(aktualizace: Posledni)));
+
+        // Jiný kanál návrat nemá.
+        Assert.False(poNavratu.VydavaVestavenou("android", "preview", NovyOtisk));
+        // Starý balíček zůstává starým balíčkem, návrat to nespraví.
+        var sNovymBalickem = new Vydano([Balicek(19, "otisk-19")], [], [Navrat(videno: 3)]);
+        Assert.Equal(StavVerzeAppky.StaryBalicek,
+            sNovymBalickem.Stav(Verze(aktualizace: Vestavena, spusteni: SpusteniAppky.Vestavena)));
+    }
+
+    /// <summary>Oprava vpřed po návratu: publikace viděná později návrat přebije.</summary>
+    [Fact]
+    public void Publikace_po_navratu_navrat_prebije()
+    {
+        var oprava = new Vydano([Balicek(18, NovyOtisk)],
+            [Publikace(Posledni, hodin: 4, videno: 4)], [Navrat(videno: 3)]);
+
+        Assert.False(oprava.VydavaVestavenou("android", "production", NovyOtisk));
+        Assert.Equal(Posledni, oprava.PosledniAktualizace("android", "production", NovyOtisk));
+        Assert.Equal(StavVerzeAppky.StaraAktualizace,
+            oprava.Stav(Verze(aktualizace: Vestavena, spusteni: SpusteniAppky.Vestavena)));
+
+        // Při shodě času vyhrává publikace — v běhu jde dorovnání před publikací.
+        var shoda = new Vydano([], [Publikace(Posledni, hodin: 3, videno: 3)], [Navrat(videno: 3)]);
+        Assert.False(shoda.VydavaVestavenou("android", "production", NovyOtisk));
+        // Bez publikace stačí návrat.
+        var jenNavrat = new Vydano([], [], [Navrat(videno: 1)]);
+        Assert.True(jenNavrat.VydavaVestavenou("android", "production", NovyOtisk));
+    }
+
     [Fact]
     public void Cislo_balicku_z_otisku()
     {
@@ -239,6 +292,30 @@ public class FlotilaTests
 }
 
 /// <summary>Kontrola zápisu publikace z CI. Co neprojde tady, do tabulky se nedostane.</summary>
+public class NavratAppkyTests
+{
+    [Theory]
+    [InlineData("2026-12-05T10:11:12.345Z", true)]
+    [InlineData("2026-12-05T11:11:12+01:00", true)]
+    [InlineData("2026-12-05T10:11:12", false)]
+    [InlineData("", false)]
+    [InlineData("vcera", false)]
+    public void Cas_navratu_musi_mit_posun(string cas, bool platny)
+    {
+        var chyba = NavratAppkyEndpoints.Chyba(
+            new ZapisNavratuAppky("android", "preview", "otisk", cas), out var navratV);
+        Assert.Equal(platny, chyba is null);
+        // Stejný okamžik v jiném posunu je tentýž klíč: ukládá se v UTC.
+        if (platny) Assert.Equal(new DateTimeOffset(2026, 12, 5, 10, 11, 12, TimeSpan.Zero), navratV.AddMilliseconds(-navratV.Millisecond));
+        if (platny) Assert.Equal(TimeSpan.Zero, navratV.Offset);
+    }
+
+    [Fact]
+    public void Spatny_kanal_se_odmitne() =>
+        Assert.NotNull(NavratAppkyEndpoints.Chyba(
+            new ZapisNavratuAppky("windows", "preview", "otisk", "2026-12-05T10:11:12Z"), out _));
+}
+
 public class PublikaceAppkyTests
 {
     private static ZapisPublikaceAppky Zapis(

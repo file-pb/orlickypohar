@@ -56,7 +56,7 @@ public enum StavVerzeAppky
 /// </param>
 /// <param name="Stav">Stav proti tomu, co je venku.</param>
 /// <param name="PosledniCisloBalicku">Poslední vydaný balíček pro platformu z hlášení.</param>
-/// <param name="PosledniAktualizace">Poslední publikovaná aktualizace pro kanál a otisk z hlášení.</param>
+/// <param name="PosledniAktualizace">Poslední publikovaná aktualizace pro kanál a otisk z hlášení; <c>null</c>, když kanál vrací telefony na vestavěný bundle.</param>
 public record FlotilaRadekDto(
     DruhIdentityFlotily Druh,
     int Id,
@@ -119,8 +119,11 @@ public sealed class Vydano
     private readonly Dictionary<string, VydaniAppky> _posledni;
     private readonly Dictionary<(string Platforma, string Otisk), List<VydaniAppky>> _podleOtisku;
     private readonly Dictionary<(string Platforma, string Kanal, string Otisk), PublikaceAppky> _publikace;
+    private readonly Dictionary<(string Platforma, string Kanal, string Otisk), NavratAppky> _navraty;
 
-    public Vydano(IEnumerable<VydaniAppky> balicky, IEnumerable<PublikaceAppky> publikace)
+    public Vydano(
+        IEnumerable<VydaniAppky> balicky, IEnumerable<PublikaceAppky> publikace,
+        IEnumerable<NavratAppky>? navraty = null)
     {
         var vsechny = balicky.ToList();
 
@@ -140,14 +143,19 @@ public sealed class Vydano
         // (5. 12. 2026; do té doby tu zůstávala poslední ta smazaná).
         // Identifikátory pořadí nenesou; při shodě času rozhoduje pořadí zápisu.
         //
-        // Zbývající mez: návrat na vestavěný bundle (`roll-back-to-embedded`)
-        // žádné ID nemá, do API se nezapíše a poslední zůstane aktualizace
-        // před ním — telefony na vestavěném bundlu pak vypadají jako pozadu.
         _publikace = publikace
             .GroupBy(p => (p.Platforma, p.Kanal, p.Otisk))
             .ToDictionary(
                 g => g.Key,
                 g => g.OrderByDescending(p => p.VidenoV ?? p.PublikovanoV).ThenByDescending(p => p.Id).First());
+
+        // Návrat na vestavěný bundle (`roll-back-to-embedded`) ID nemá, a tak
+        // má vlastní záznam (5. 12. 2026). Platí, když ho CI vidělo později
+        // než poslední publikaci; do té doby tu zůstávala aktualizace před
+        // návratem a telefony na vestavěném bundlu vypadaly jako pozadu.
+        _navraty = (navraty ?? [])
+            .GroupBy(n => (n.Platforma, n.Kanal, n.Otisk))
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(n => n.VidenoV).ThenByDescending(n => n.Id).First());
     }
 
     /// <summary>Poslední vydané balíčky, jeden na platformu.</summary>
@@ -166,6 +174,25 @@ public sealed class Vydano
 
     public PublikaceAppky? PosledniPublikace(string platforma, string kanal, string otisk) =>
         _publikace.GetValueOrDefault((platforma, kanal, otisk));
+
+    /// <summary>
+    /// Vydává kanál teď vestavěný bundle? Ano, když poslední návrat viděl CI
+    /// později než poslední publikaci. Při shodě času vyhrává publikace:
+    /// v jednom běhu se zapisuje nejdřív dorovnání, pak nová publikace.
+    /// </summary>
+    public bool VydavaVestavenou(string platforma, string kanal, string otisk)
+    {
+        if (!_navraty.TryGetValue((platforma, kanal, otisk), out var navrat)) return false;
+        return PosledniPublikace(platforma, kanal, otisk) is not { } p
+               || navrat.VidenoV > (p.VidenoV ?? p.PublikovanoV);
+    }
+
+    /// <summary>
+    /// Na jaké aktualizaci má telefon v tomhle kanálu být; <c>null</c>, když
+    /// kanál vydává vestavěný bundle nebo publikace chybí.
+    /// </summary>
+    public Guid? PosledniAktualizace(string platforma, string kanal, string otisk) =>
+        VydavaVestavenou(platforma, kanal, otisk) ? null : PosledniPublikace(platforma, kanal, otisk)?.Aktualizace;
 
     /// <summary>
     /// Stav telefonu. Pořadí podmínek je pořadí závažnosti: kdo se nehlásí,
@@ -198,6 +225,13 @@ public sealed class Vydano
 
         if (PosledniBalicek(verze.Platforma) is { } balicek && balicek.Otisk != verze.Otisk)
             return StavVerzeAppky.StaryBalicek;
+
+        // Kanál vrací telefony na vestavěný bundle: aktuální je právě ten.
+        // Telefon na stažené aktualizaci se vrátí sám při dalším spuštění.
+        if (VydavaVestavenou(verze.Platforma, verze.Kanal, verze.Otisk))
+            return verze.Spusteni == SpusteniAppky.Vestavena
+                ? StavVerzeAppky.Aktualni
+                : StavVerzeAppky.StaraAktualizace;
 
         if (PosledniPublikace(verze.Platforma, verze.Kanal, verze.Otisk) is not { } publikace
             || publikace.Aktualizace == verze.Aktualizace)

@@ -59,6 +59,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TeplotaHladiny> TeplotyHladiny => Set<TeplotaHladiny>();
     public DbSet<Features.Appka.VydaniAppky> VydaniAppky => Set<Features.Appka.VydaniAppky>();
     public DbSet<Features.Appka.PublikaceAppky> PublikaceAppky => Set<Features.Appka.PublikaceAppky>();
+    public DbSet<Features.Appka.NavratAppky> NavratyAppky => Set<Features.Appka.NavratAppky>();
     public DbSet<Uzivatel> Uzivatele => Set<Uzivatel>();
     public DbSet<UcetVazba> Vazby => Set<UcetVazba>();
     public DbSet<Opravneni> Opravneni => Set<Opravneni>();
@@ -377,6 +378,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         publikace.HasIndex(x => x.PublikovanoV);
         // VidenoV je nullable schválně (rozšiř a stáhni): bez NOT NULL starý
         // kontejner při výměně dál zapisuje; u starších řádků platí PublikovanoV.
+
+        var navrat = b.Entity<Features.Appka.NavratAppky>();
+        navrat.ToTable("NavratyAppky");
+        navrat.Property(x => x.Platforma).HasMaxLength(Features.Appka.VydaniAppky.PlatformaNejvic);
+        navrat.Property(x => x.Kanal).HasMaxLength(Features.Appka.VerzeAppky.KanalNejvic);
+        navrat.Property(x => x.Otisk).HasMaxLength(Features.Appka.VydaniAppky.OtiskNejvic);
+        // Přirozený klíč: dorovnání posílá tutéž direktivu každým během.
+        navrat.HasIndex(x => new { x.Platforma, x.Kanal, x.Otisk, x.NavratV }).IsUnique();
 
         var fotka = b.Entity<Fotka>();
         fotka.Property(x => x.Id).ValueGeneratedNever();

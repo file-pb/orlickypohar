@@ -18,6 +18,11 @@
 #   skupiny — telefon hlásí totéž ID jako `Updates.updateId`.
 #   `-` místo commitu = aktualizace commit zapsaný nemá.
 #
+#      scripts/zapis-publikace.sh <kanal> <platforma> <otisk> navrat <čas direktivy>
+#   Kanál vrací telefony na vestavěný bundle (`roll-back-to-embedded`):
+#   zapíše se do `POST /appka/navrat`, protože ID aktualizace není. Stejné
+#   opakování i výstup; patří sem, aby dorovnání zapisovalo jedním skriptem.
+#
 # Potřebuje APPKA_TOKEN a API_URL. Vypíše NOVE=ano, když záznam v API chyběl,
 # NOVE=ne, když už tam byl. Opakuje se jen při výpadku spojení a 5xx; 400,
 # 401 ani 404 se opakováním nespraví. Návratový kód 0 = zapsáno (HTTP 200),
@@ -34,10 +39,15 @@ fi
 kanal="$1"
 platforma="$2"
 
+cesta=publikace
+[[ "$4" == navrat ]] && cesta=navrat
 telo=$(python3 -I -c '
 import json, sys
-k = ("kanal", "platforma", "otisk", "aktualizace", "commit")
 v = sys.argv[1:6]
+if v[3] == "navrat":
+    print(json.dumps({"kanal": v[0], "platforma": v[1], "otisk": v[2], "navratV": v[4]}))
+    raise SystemExit
+k = ("kanal", "platforma", "otisk", "aktualizace", "commit")
 if v[4] == "-":
     v[4] = None
 print(json.dumps(dict(zip(k, v))))
@@ -49,7 +59,7 @@ trap 'rm -f "$odpoved"' EXIT
 kod=000
 for pokus in 1 2 3; do
   kod=$(curl -sS -o "$odpoved" -w '%{http_code}' --max-time 30 \
-    -X POST "$API_URL/appka/publikace" \
+    -X POST "$API_URL/appka/$cesta" \
     -H 'content-type: application/json' \
     -H "X-Vydani-Token: $APPKA_TOKEN" \
     --data "$telo") || kod=000
