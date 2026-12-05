@@ -1527,8 +1527,10 @@ header.hlavicka .jen-uzke { display: none; }
 .seznam-prvku.radky-a .stav-radky {
   flex: none; font-size: var(--pismo-drobne); font-weight: 600; color: var(--tlumeny); text-align: right;
 }
-.seznam-prvku.radky-a .male-znacky { flex: none; display: inline-flex; gap: 0.1rem; }
-.seznam-prvku.radky-a .male-znacky .znak-boje { margin: 0; }
+/* Značky v kartě větší než v textu (Filip, 5. 12. 2026): 18 px vedle
+   náhledu fotky zanikaly a značka je to, podle čeho se bóje na vodě hledá. */
+.seznam-prvku.radky-a .male-znacky { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; }
+.seznam-prvku.radky-a .male-znacky .znak-boje { margin: 0; width: 32px; height: 32px; }
 .seznam-prvku.radky-a .nahled-fotky {
   flex: none; display: block; width: 44px; height: 44px; border: 0;
   border-radius: var(--r); overflow: hidden; background: var(--zvyrazneni);
