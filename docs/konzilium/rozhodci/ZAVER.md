@@ -72,15 +72,17 @@ karty; dotykové cíle 44 px, mezery 8 px (dnes ≈32 a 6 px); červená až ve
 druhém klepnutí (dnes 34× červené *Deaktivovat…*).
 
 ### 4. Předání lodi
-**Shoda + hlas H2 (β 7 : 1).** Nikdy samo jako plné tlačítko; 2 K (druhé
-klepnutí) s větou, která jmenuje, kdo loď dostane, kdo přístup ztratí a kdo
-zůstává. **Jedna transakce:** majitel, zrušení vazeb *Kapitán* a **všech
-klíčů**, zápis předchozího majitele, kdo a kdy. **Posádka zůstane**, nový
-majitel ji vidí s možností odebrat — **s podmínkou 9-rizik:** posádka po
-dřívějším majiteli nesmí bez potvrzení novým majitelem vydat klíč ani loď
-přihlásit (jinak platí α, zrušit všechno). Převzetí lodi bez účtu majitele
-(S4) smí dál i pořadatel ročníku (závěr kapitána); *jen rozhodčí* platí pro
-S5 a musí stát na serveru (3-ux vzal svůj nález z kola 2 zpět).
+**Rozhodl Filip (5. 12. 2026), přebíjí hlas H2 (β 7 : 1):** *„Když někdo
+koupí loď, tak samozřejmě bez posádky, to dá rozum. Nejsme rejdaři, ale
+sportovci. Kupujeme materiál, ne lidi.“* Platí tedy **α**.
+
+Nikdy samo jako plné tlačítko; 2 K (druhé klepnutí) s větou, kdo loď
+dostane a že všichni dosavadní (kapitáni i posádka) přístup ztratí.
+**Jedna transakce:** nový majitel, zrušení **všech vazeb a všech klíčů**
+jiných účtů, zápis předchozího majitele, kdo a kdy. Nový majitel si
+posádku pozve sám. Převzetí lodi bez účtu majitele (S4) smí dál i pořadatel
+ročníku (závěr kapitána); *jen rozhodčí* platí pro S5 a musí stát na
+serveru (3-ux vzal svůj nález z kola 2 zpět).
 
 ### 5. Ráno u stolu: host a pohár
 **Shoda + hlas H4 (α 8 : 0).** Novou loď u stolu zapíše **pořadatel na
@@ -211,6 +213,7 @@ v komisi (5-jachting ustoupil od stran a pravidla jako povinných).
 ## Zapsané nesouhlasy
 - **1-ergonomie k H1:** *nová přihláška* (kratší štítek). Prohráno 1 : 7.
 - **3-ux a 8-pr k H3:** nechat `window.confirm`. Prohráno 2 : 6.
-- **9-rizika k H2:** β jen s podmínkou z bodu 4; bez ní α.
+- **H2 přebil Filip na α** (posádka se s lodí nekupuje); většina oborů
+  hlasovala β, 5-jachting α.
 - **2-design:** rozvržení na 390 pt neviděl vykreslené — podepisuje
   s ověřením na telefonu po stavbě.
