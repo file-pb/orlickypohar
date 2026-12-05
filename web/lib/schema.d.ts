@@ -527,6 +527,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appka/navrat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zápis návratu kanálu na vestavěný bundle z CI
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis publikace. Idempotentní podle platformy, kanálu, otisku a času direktivy; opakované odeslání posune jen čas, kdy byl návrat v kanálu viděn naposledy. Podle něj pozná přehled flotily, že kanál vydává vestavěný bundle.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZapisNavratuAppky"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZapisNavratuAppkyVysledek"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appka/publikace": {
         parameters: {
             query?: never;
@@ -8331,6 +8388,12 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -8522,12 +8585,6 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -10196,6 +10253,15 @@ export interface components {
             /** @default false */
             naRegate: boolean;
             poznavaciZnak?: null | string;
+        };
+        ZapisNavratuAppky: {
+            platforma: string;
+            kanal: string;
+            otisk: string;
+            navratV: string;
+        };
+        ZapisNavratuAppkyVysledek: {
+            nove: boolean;
         };
         ZapisPublikaceAppky: {
             platforma: string;

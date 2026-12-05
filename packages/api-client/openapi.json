@@ -405,6 +405,43 @@
                 }
             }
         },
+        "/appka/navrat": {
+            "post": {
+                "tags": [
+                    "Appka"
+                ],
+                "summary": "Z\u00e1pis n\u00e1vratu kan\u00e1lu na vestav\u011bn\u00fd bundle z CI",
+                "description": "Chr\u00e1n\u011bno tokenem v hlavi\u010dce X-Vydani-Token, stejn\u00fdm jako z\u00e1pis publikace. Idempotentn\u00ed podle platformy, kan\u00e1lu, otisku a \u010dasu direktivy; opakovan\u00e9 odesl\u00e1n\u00ed posune jen \u010das, kdy byl n\u00e1vrat v kan\u00e1lu vid\u011bn naposledy. Podle n\u011bj pozn\u00e1 p\u0159ehled flotily, \u017ee kan\u00e1l vyd\u00e1v\u00e1 vestav\u011bn\u00fd bundle.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ZapisNavratuAppky"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZapisNavratuAppkyVysledek"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        },
         "/appka/publikace": {
             "get": {
                 "tags": [
@@ -8958,6 +8995,28 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -9710,28 +9769,6 @@
                                 "type": "string"
                             }
                         }
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
                     }
                 }
             },
@@ -16384,6 +16421,40 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "ZapisNavratuAppky": {
+                "required": [
+                    "platforma",
+                    "kanal",
+                    "otisk",
+                    "navratV"
+                ],
+                "type": "object",
+                "properties": {
+                    "platforma": {
+                        "type": "string"
+                    },
+                    "kanal": {
+                        "type": "string"
+                    },
+                    "otisk": {
+                        "type": "string"
+                    },
+                    "navratV": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ZapisNavratuAppkyVysledek": {
+                "required": [
+                    "nove"
+                ],
+                "type": "object",
+                "properties": {
+                    "nove": {
+                        "type": "boolean"
                     }
                 }
             },
