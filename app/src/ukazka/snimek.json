@@ -422,6 +422,7 @@
       "majitel": "Blanka Havel",
       "poradi": 1,
       "poradiPoSkrtu": 1,
+      "poradiPred": 1,
       "skrtnute": [
        0,
        6
@@ -453,6 +454,7 @@
       "majitel": "David Štěpánek",
       "poradi": 2,
       "poradiPoSkrtu": 2,
+      "poradiPred": 2,
       "skrtnute": [
        1,
        2
@@ -484,6 +486,7 @@
       "majitel": "Nikola Bureš",
       "poradi": 3,
       "poradiPoSkrtu": 3,
+      "poradiPred": 4,
       "skrtnute": [
        3,
        4
@@ -515,6 +518,7 @@
       "majitel": "Aleš Souček",
       "poradi": 4,
       "poradiPoSkrtu": 4,
+      "poradiPred": 3,
       "skrtnute": [
        2,
        4
@@ -546,6 +550,7 @@
       "majitel": "Šárka Doležal",
       "poradi": 6,
       "poradiPoSkrtu": 5,
+      "poradiPred": 5,
       "skrtnute": [
        1,
        3
@@ -577,6 +582,7 @@
       "majitel": "Vít Toman",
       "poradi": 5,
       "poradiPoSkrtu": 6,
+      "poradiPred": 6,
       "skrtnute": [
        1,
        2
@@ -613,6 +619,7 @@
       "majitel": "Eva Veselý",
       "poradi": 2,
       "poradiPoSkrtu": 1,
+      "poradiPred": 2,
       "skrtnute": [
        2,
        5
@@ -644,6 +651,7 @@
       "majitel": "Michal Horák",
       "poradi": 1,
       "poradiPoSkrtu": 2,
+      "poradiPred": 1,
       "skrtnute": [
        2,
        4
@@ -675,6 +683,7 @@
       "majitel": "Pavel Marek",
       "poradi": 3,
       "poradiPoSkrtu": 3,
+      "poradiPred": 3,
       "skrtnute": [
        1,
        3
@@ -706,6 +715,7 @@
       "majitel": "Marek Bláha",
       "poradi": 4,
       "poradiPoSkrtu": 4,
+      "poradiPred": 4,
       "skrtnute": [
        0,
        1
@@ -737,6 +747,7 @@
       "majitel": "Alena Vaněk",
       "poradi": 6,
       "poradiPoSkrtu": 5,
+      "poradiPred": 8,
       "skrtnute": [
        3,
        4
@@ -768,6 +779,7 @@
       "majitel": "Olga Kolman",
       "poradi": 9,
       "poradiPoSkrtu": 6,
+      "poradiPred": 7,
       "skrtnute": [
        2,
        3
@@ -799,6 +811,7 @@
       "majitel": "Markéta Fiala",
       "poradi": 5,
       "poradiPoSkrtu": 7,
+      "poradiPred": 6,
       "skrtnute": [
        1,
        4
@@ -830,6 +843,7 @@
       "majitel": "Zdeněk Beneš",
       "poradi": 10,
       "poradiPoSkrtu": 8,
+      "poradiPred": 11,
       "skrtnute": [
        2,
        3
@@ -861,6 +875,7 @@
       "majitel": "Dana Jelínek",
       "poradi": 8,
       "poradiPoSkrtu": 9,
+      "poradiPred": 9,
       "skrtnute": [
        0,
        6
@@ -892,6 +907,7 @@
       "majitel": "Vojtěch Kolář",
       "poradi": 7,
       "poradiPoSkrtu": 10,
+      "poradiPred": 12,
       "skrtnute": [
        0,
        6
@@ -923,6 +939,7 @@
       "majitel": "Kateřina Pokorný",
       "poradi": 11,
       "poradiPoSkrtu": 11,
+      "poradiPred": 5,
       "skrtnute": [
        3,
        6
@@ -954,6 +971,7 @@
       "majitel": "Radek Sedláček",
       "poradi": 21,
       "poradiPoSkrtu": 12,
+      "poradiPred": 10,
       "skrtnute": [
        2,
        6
@@ -985,6 +1003,7 @@
       "majitel": "Josef Bartoš",
       "poradi": 12,
       "poradiPoSkrtu": 13,
+      "poradiPred": 18,
       "skrtnute": [
        2,
        3
@@ -1016,6 +1035,7 @@
       "majitel": "Lukáš Ryba",
       "poradi": 13,
       "poradiPoSkrtu": 14,
+      "poradiPred": 14,
       "skrtnute": [
        2,
        3
@@ -1047,6 +1067,7 @@
       "majitel": "Tereza Hájek",
       "poradi": 15,
       "poradiPoSkrtu": 15,
+      "poradiPred": 15,
       "skrtnute": [
        3,
        6
@@ -1078,6 +1099,7 @@
       "majitel": "Ondřej Němec",
       "poradi": 17,
       "poradiPoSkrtu": 16,
+      "poradiPred": 13,
       "skrtnute": [
        3,
        6
@@ -1109,6 +1131,7 @@
       "majitel": "Hana Urban",
       "poradi": 14,
       "poradiPoSkrtu": 17,
+      "poradiPred": 16,
       "skrtnute": [
        3,
        6
@@ -1140,6 +1163,7 @@
       "majitel": "Jana Konečný",
       "poradi": 16,
       "poradiPoSkrtu": 18,
+      "poradiPred": 19,
       "skrtnute": [
        2,
        6
@@ -1171,6 +1195,7 @@
       "majitel": "Ivan Kříž",
       "poradi": 18,
       "poradiPoSkrtu": 19,
+      "poradiPred": 20,
       "skrtnute": [
        3,
        6
@@ -1202,6 +1227,7 @@
       "majitel": "Karel Vlček",
       "poradi": 19,
       "poradiPoSkrtu": 20,
+      "poradiPred": 21,
       "skrtnute": [
        2,
        6
@@ -1233,6 +1259,7 @@
       "majitel": "Jiří Král",
       "poradi": 22,
       "poradiPoSkrtu": 21,
+      "poradiPred": 17,
       "skrtnute": [
        3,
        6
@@ -1264,6 +1291,7 @@
       "majitel": "Filip Malý",
       "poradi": 23,
       "poradiPoSkrtu": 22,
+      "poradiPred": 23,
       "skrtnute": [
        3,
        6
@@ -1295,6 +1323,7 @@
       "majitel": "Milan Zeman",
       "poradi": 20,
       "poradiPoSkrtu": 23,
+      "poradiPred": 22,
       "skrtnute": [
        2,
        3
@@ -1326,6 +1355,7 @@
       "majitel": "Věra Sýkora",
       "poradi": 24,
       "poradiPoSkrtu": 24,
+      "poradiPred": 25,
       "skrtnute": [
        2,
        6
@@ -1357,6 +1387,7 @@
       "majitel": "Roman Šimek",
       "poradi": 25,
       "poradiPoSkrtu": 25,
+      "poradiPred": 24,
       "skrtnute": [
        3,
        6
@@ -1393,6 +1424,7 @@
       "majitel": "Jan Novák",
       "poradi": 1,
       "poradiPoSkrtu": 1,
+      "poradiPred": 1,
       "skrtnute": [
        0,
        4
@@ -1424,6 +1456,7 @@
       "majitel": "Petr Svoboda",
       "poradi": 2,
       "poradiPoSkrtu": 2,
+      "poradiPred": 2,
       "skrtnute": [
        2,
        3
@@ -1455,6 +1488,7 @@
       "majitel": "Lucie Kučera",
       "poradi": 4,
       "poradiPoSkrtu": 3,
+      "poradiPred": 3,
       "skrtnute": [
        1,
        2
@@ -1486,6 +1520,7 @@
       "majitel": "Martin Dvořák",
       "poradi": 3,
       "poradiPoSkrtu": 4,
+      "poradiPred": 4,
       "skrtnute": [
        3,
        4
@@ -1517,6 +1552,7 @@
       "majitel": "Jakub Procházka",
       "poradi": 5,
       "poradiPoSkrtu": 5,
+      "poradiPred": 5,
       "skrtnute": [
        1,
        2
@@ -1548,6 +1584,7 @@
       "majitel": "Tomáš Černý",
       "poradi": 6,
       "poradiPoSkrtu": 6,
+      "poradiPred": 6,
       "skrtnute": [
        1,
        2
@@ -1567,6 +1604,7 @@
    }
   ],
   "nazev": "Orlický pohár 2026 (nanečisto)",
+  "predZastavkou": "pohar-slunce",
   "rok": 2026,
   "slug": "2026-nanecisto",
   "zastavky": [
@@ -1574,43 +1612,115 @@
     "datum": "2026-04-25",
     "nazev": "Jarní vítr",
     "poradi": 1,
-    "slug": "jarni-vitr"
+    "slug": "jarni-vitr",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-04-25T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-04-25T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-05-23",
     "nazev": "24hodinovka",
     "poradi": 3,
-    "slug": "24hodinovka"
+    "slug": "24hodinovka",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-05-24T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-05-24T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-06-20",
     "nazev": "Izolepa",
     "poradi": 4,
-    "slug": "izolepa"
+    "slug": "izolepa",
+    "uznani": {
+     "duvodVzetiZpet": "Protest Rybák proti Kotvě, rozhodnuto v neděli.",
+     "opravuje": [
+      2
+     ],
+     "platiUznaneZ": "2026-06-20T14:41:00Z",
+     "uznal": null,
+     "uznano": false,
+     "uznanoV": null,
+     "vzatoZpetV": "2026-06-21T08:14:00Z",
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-07-11",
     "nazev": "FxCK Cancer",
     "poradi": 5,
-    "slug": "fxck-cancer"
+    "slug": "fxck-cancer",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-07-11T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-07-11T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-08-29",
     "nazev": "Radavský pohár",
     "poradi": 6,
-    "slug": "radavsky-pohar"
+    "slug": "radavsky-pohar",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-08-29T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-08-29T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-09-05",
     "nazev": "O pohár Vltavy",
     "poradi": 7,
-    "slug": "o-pohar-vltavy"
+    "slug": "o-pohar-vltavy",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-09-05T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-09-05T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    },
    {
     "datum": "2026-09-19",
     "nazev": "Pohár Slunce",
     "poradi": 8,
-    "slug": "pohar-slunce"
+    "slug": "pohar-slunce",
+    "uznani": {
+     "duvodVzetiZpet": null,
+     "opravuje": [],
+     "platiUznaneZ": "2026-09-19T14:41:00Z",
+     "uznal": "Miloš Zvonař",
+     "uznano": true,
+     "uznanoV": "2026-09-19T14:41:00Z",
+     "vzatoZpetV": null,
+     "zeSnimku": true
+    }
    }
   ]
  },
@@ -1619,6 +1729,7 @@
   "datumKonce": "2026-05-24",
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -2381,6 +2492,16 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "24 hodin",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-05-24T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-05-24T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "Oboje"
  },
  "/serie/2026-nanecisto/zavody/fxck-cancer": {
@@ -2388,6 +2509,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -3640,6 +3762,16 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "okruhový",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-07-11T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-07-11T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "PoKategoriich"
  },
  "/serie/2026-nanecisto/zavody/izolepa": {
@@ -3647,6 +3779,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -5488,6 +5621,18 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "Izolepa",
+  "uznani": {
+   "duvodVzetiZpet": "Protest Rybák proti Kotvě, rozhodnuto v neděli.",
+   "opravuje": [
+    2
+   ],
+   "platiUznaneZ": "2026-06-20T14:41:00Z",
+   "uznal": null,
+   "uznano": false,
+   "uznanoV": null,
+   "vzatoZpetV": "2026-06-21T08:14:00Z",
+   "zeSnimku": true
+  },
   "vyhodnoceni": "PoKategoriich"
  },
  "/serie/2026-nanecisto/zavody/jarni-vitr": {
@@ -5495,6 +5640,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -6054,6 +6200,16 @@
   ],
   "stav": "Odjety",
   "typ": "dálková plavba",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-04-25T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-04-25T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "Oboje"
  },
  "/serie/2026-nanecisto/zavody/o-pohar-vltavy": {
@@ -6061,6 +6217,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -6691,6 +6848,16 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "dálková plavba",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-09-05T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-09-05T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "Oboje"
  },
  "/serie/2026-nanecisto/zavody/pohar-slunce": {
@@ -6698,6 +6865,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -7550,6 +7718,16 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "maraton 8 h",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-09-19T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-09-19T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "Oboje"
  },
  "/serie/2026-nanecisto/zavody/radavska-regata": {
@@ -7557,6 +7735,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [],
   "medailonek": {
    "adresa": null,
@@ -7584,6 +7763,7 @@
   "smernice": [],
   "stav": "Zruseny",
   "typ": "okruhový",
+  "uznani": null,
   "vyhodnoceni": "PoKategoriich"
  },
  "/serie/2026-nanecisto/zavody/radavsky-pohar": {
@@ -7591,6 +7771,7 @@
   "datumKonce": null,
   "druh": "Pohar",
   "koeficientDoSerie": 1.0,
+  "konecDne": null,
   "lode": [
    {
     "baterie": [
@@ -9250,6 +9431,16 @@
   "smernice": [],
   "stav": "Odjety",
   "typ": "okruhový",
+  "uznani": {
+   "duvodVzetiZpet": null,
+   "opravuje": [],
+   "platiUznaneZ": "2026-08-29T14:41:00Z",
+   "uznal": "Miloš Zvonař",
+   "uznano": true,
+   "uznanoV": "2026-08-29T14:41:00Z",
+   "vzatoZpetV": null,
+   "zeSnimku": true
+  },
   "vyhodnoceni": "PoKategoriich"
  },
  "/sprava/serie/2026-nanecisto/zastavky/izolepa/trat": {
@@ -9266,7 +9457,7 @@
   "smiPrijmout": false,
   "smiZkratit": false,
   "stav": "Rozestaveno",
-  "zalozenaV": "2026-11-26T15:31:23.028732+00:00",
+  "zalozenaV": "2026-12-05T08:38:02.563107+00:00",
   "zkracenoUPrvkuId": null,
   "zkracenoV": null,
   "zkratil": null

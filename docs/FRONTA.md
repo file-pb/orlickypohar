@@ -224,8 +224,21 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   převzaté z `web/lib/radar.ts`, úloha po pěti minutách jen v den regaty
   mezi 6. a 21. hodinou, push na odběr ročníku jednou za déšť; další až po
   hodině sucha. Stav v tabulce `HlidaniDeste`, push přes outbox v téže
-  transakci. Zapnuté `Pocasi__HlidatDest`. Na skutečných souborech ČHMÚ
-  se ukáže až v první den regaty — testy si PNG a TAR skládají samy.
+  transakci. Zapnuté `Pocasi__HlidatDest`. **Ověřeno na skutečných
+  souborech ČHMÚ** (5. 12., Filipovo ano ke stažení): dnešní měření
+  a nowcast z 8:30 a tři deštivé kompozity z 30. 11. a 3. 12. dávají
+  v C# do čísla totéž co `web/lib/radar.ts` — pixel Orlíku, dBZ v okruhu
+  i maximum přes celou ČR (24, 40 a 36 dBZ). Nowcast má sedm kroků po
+  deseti minutách, jak `Kroky` čeká.
+
+- **5. 12. 2026 — pořadí série v appce: tvoje loď a posun** (Filip: ano).
+  `poradi.tsx`: lodě přihlášeného účtu (`/ja/lode`, párování podle názvu
+  — řádek pořadí id lodi nenese) jsou přilepené nahoře a v seznamu mají
+  rámeček v barvě vody. U každé lodi „▲ 1 · předtím 4." z `poradiPred`,
+  jako na webu bez nové barvy. Po první regatě předchozí stav není, takže
+  šipka chybí — vlastní podoba se nevymýšlela. Přilepený blok má pevný
+  horní okraj 44 bodů, aby ho nezakrývala plovoucí tlačítka. Snímek
+  ukázky dohnal mock (`poradiPred`, uznání). Ověřeno v simulátoru.
 
 - **5. 12. 2026 — title-safe okraj tabule** podle konzilia *Režie tabule*
   (dávka 2): `--safe-x` 5 × `--tv` a `--safe-y` 3 × `--tv` na `.tabule`,

@@ -4,38 +4,73 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
-import { nactiPoradi, type PoradiLodi } from '@/lib/api';
+import { nactiMojeLode, nactiPoradi, type PoradiLodi } from '@/lib/api';
 import { body } from '@/lib/body';
 
 /**
  * Průběžné pořadí. Na telefonu se tabulka devíti sloupců nevejde, a hlavně
  * je nepotřeba: čtenáře zajímá jméno lodi a body. Regaty jsou proto pod
  * řádkem jako řada čísel, ne jako sloupce.
+ *
+ * Přihlášený člověk z lodi má svou loď přilepenou nahoře: hledá v pořadí
+ * jednu loď, a ta bývá v půlce seznamu. Páruje se podle názvu, protože
+ * řádek pořadí id lodi nenese — import lodě páruje taky podle názvu.
+ * Posun (▲2) je proti stavu před poslední regatou; po první regatě žádný
+ * předchozí stav není, takže tam šipka prostě chybí.
  */
 export default function Poradi() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const t = useTheme();
   const { data, chyba, nacita, obnov } = useData(() => nactiPoradi(slug), [slug]);
 
+  // Nepřihlášený nebo bez lodi dostane null; chyba tady nesmí shodit pořadí.
+  const { data: moje } = useData(() => nactiMojeLode().catch(() => null), []);
+  const mojeNazvy = new Set((moje ?? []).map((l) => l.nazev));
+  const pripnute =
+    data?.kategorie.flatMap((k) =>
+      k.lode.filter((l) => mojeNazvy.has(l.lod)).map((l) => ({ kategorie: k.kategorie, lod: l })),
+    ) ?? [];
+
   const prazdno = data?.kategorie.every((k) => k.lode.length === 0) ?? false;
 
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+      stickyHeaderIndices={[1]}
       refreshControl={<RefreshControl refreshing={false} onRefresh={obnov} tintColor={t.voda} />}>
 
-      {nacita ? <Nacitani /> : null}
-      {chyba ? <Chyba text={chyba} onZkusZnovu={obnov} /> : null}
-
-      {data ? (
-        <>
+      {/* Děti ScrollView mají pevné pořadí kvůli stickyHeaderIndices:
+          0 hlavička, 1 přilepená vlastní loď, 2 zbytek. */}
+      <View>
+        {nacita ? <Nacitani /> : null}
+        {chyba ? <Chyba text={chyba} onZkusZnovu={obnov} /> : null}
+        {data ? (
           <Nadpis
             tlumene={`${data.nazev} · po ${data.zastavky.length} ${
               data.zastavky.length === 1 ? 'odjeté regatě' : 'odjetých regatách'
             }`}>
             Průběžné pořadí
           </Nadpis>
+        ) : null}
+      </View>
 
+      {/* Přilepený blok jede pod plovoucími tlačítky (Přihlásit, nabídka),
+          která sahají ~64 bodů od horního okraje. Okraj je pevný, ne podle
+          toho, jestli blok zrovna drží nahoře — přepínání by seznamem škubalo.
+          Štítek sedí vlevo v tom okraji, tlačítka jsou vpravo. */}
+      <View style={{ backgroundColor: t.pozadi, paddingTop: pripnute.length ? 44 : 0 }}>
+        {pripnute.map(({ kategorie, lod }) => (
+          <View key={`${kategorie}-${lod.lod}`}>
+            <Text style={{ color: t.tlumeny, fontSize: 12, marginBottom: 4 }}>
+              {`Tvoje loď · ${kategorie}`}
+            </Text>
+            <Radek lod={lod} moje />
+          </View>
+        ))}
+      </View>
+
+      {data ? (
+        <>
           {prazdno ? <Prazdno text="Zatím není odjetá žádná regata." /> : null}
 
           {data.kategorie.map((k) =>
@@ -43,7 +78,7 @@ export default function Poradi() {
               <View key={k.kategorie}>
                 <Sekce>{k.kategorie}</Sekce>
                 {k.lode.map((l) => (
-                  <Radek key={l.lod} lod={l} />
+                  <Radek key={l.lod} lod={l} moje={mojeNazvy.has(l.lod)} />
                 ))}
               </View>
             ),
@@ -59,11 +94,11 @@ export default function Poradi() {
   );
 }
 
-function Radek({ lod }: { lod: PoradiLodi }) {
+function Radek({ lod, moje = false }: { lod: PoradiLodi; moje?: boolean }) {
   const t = useTheme();
 
   return (
-    <Karta>
+    <Karta obrys={moje ? t.voda : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={{ color: t.tlumeny, width: 28, fontVariant: ['tabular-nums'] }}>
           {lod.poradiPoSkrtu}.
@@ -73,6 +108,7 @@ function Radek({ lod }: { lod: PoradiLodi }) {
           {lod.majitel ? (
             <Text style={{ color: t.tlumeny, fontSize: 12 }}>{lod.majitel}</Text>
           ) : null}
+          <Posun ted={lod.poradiPoSkrtu} pred={lod.poradiPred} />
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text
@@ -100,5 +136,25 @@ function Radek({ lod }: { lod: PoradiLodi }) {
         ))}
       </View>
     </Karta>
+  );
+}
+
+/**
+ * Posun proti pořadí před poslední regatou. Jako na webu bez nové barvy:
+ * směr nese šipka, ne zelená a červená. Beze změny nebo bez předchozího
+ * stavu (první regata) se neukazuje nic.
+ */
+function Posun({ ted, pred }: { ted: number; pred?: number | null }) {
+  const t = useTheme();
+  if (pred == null || pred === ted) return null;
+  const o = Math.abs(pred - ted);
+  const mist = o === 1 ? 'místo' : o < 5 ? 'místa' : 'míst';
+  const vys = pred > ted;
+  return (
+    <Text
+      style={{ color: t.tlumeny, fontSize: 12, fontVariant: ['tabular-nums'] }}
+      accessibilityLabel={`O ${o} ${mist} ${vys ? 'výš' : 'níž'}, předtím ${pred}.`}>
+      {vys ? '▲' : '▼'} {o} · předtím {pred}.
+    </Text>
   );
 }

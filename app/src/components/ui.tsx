@@ -122,9 +122,18 @@ export function Sekce({ children }: { children: React.ReactNode }) {
   return <Text style={[s.sekce, { color: t.tlumeny }]}>{children}</Text>;
 }
 
-export function Karta({ children, onPress }: { children: React.ReactNode; onPress?: () => void }) {
+export function Karta({
+  children,
+  onPress,
+  obrys,
+}: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  /** Barva rámečku, když má karta vystoupit z řady (vlastní loď v pořadí). */
+  obrys?: string;
+}) {
   const t = useTheme();
-  const styl = [s.karta, { backgroundColor: t.papir, borderColor: t.linka }];
+  const styl = [s.karta, { backgroundColor: t.papir, borderColor: obrys ?? t.linka }];
 
   if (!onPress) return <View style={styl}>{children}</View>;
   return (
