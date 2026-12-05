@@ -116,3 +116,10 @@ jednoho kapitána. Co jde, přesunout na kapitánův telefon ve frontě
 (samoobsluha z QR v klubovně) a mimo stůl (appka, čekání na polohu); u stolu
 jen to, co bez pořadatele nejde. Plán „Nová loď u stolu“ (pořadatel zapisuje
 vše) je psaný bez fronty a musí se proti tomu přeposoudit.
+
+## 8. QR v klubovně i pro stávající kapitány — Filip 5. 12. 2026
+*„Ten QR v klubovně je super nápad, mohou to používat i existující?“* Ano
+(dodatek, shoda 1): schválená loď nepřihlášená na dnešek → QR → „Přihlásit
+{loď} na dnešek“ (3 klepnutí) → lístek; přihlášená předem → lístek v Moje
+lodě / appce. Brzda je přihlášení v prohlížeči (heslo); appka je přihlášená
+trvale. Cedule má řádky „Poprvé?“ a „Jezdíš už?“.

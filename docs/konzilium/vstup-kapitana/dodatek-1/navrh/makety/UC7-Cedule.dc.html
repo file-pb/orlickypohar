@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Cedule v klubovně</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 420px; height: 660px; box-sizing: border-box; background: #ffffff; color: #14171a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 32px; display: flex; flex-direction: column; gap: 18px; border: 1px solid #c9ced3">
+<p style="margin: 0; font-size: 13px; letter-spacing: 3px; font-weight: 700; color: #4a5560">ORLICKÝ POHÁR · PREZENCE</p>
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15">Jedeš dnes? Přihlas loď tady, ještě než dojdeš ke stolu.</h1>
+<a href="UC7-Samoobsluha.dc.html" style="align-self: center; width: 180px; height: 180px; border: 6px solid #14171a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #4a5560; text-decoration: none">[QR — denní značka]</a>
+<ol style="margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.6">
+<li><b>Poprvé?</b> Načti QR a vyplň loď a sebe.</li>
+<li><b>Jezdíš už?</b> Načti QR, nebo otevři appku — přihlásíš loď na dnešek třemi klepnutími.</li>
+<li>U stolu jen ukážeš telefon. Startovné přesně, prosím.</li>
+</ol>
+<p style="margin: 0; font-size: 13px; color: #4a5560">orlickypohar.klihovka.cz/prihlaska · Bez telefonu? Druhý kraj stolu.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":660}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
