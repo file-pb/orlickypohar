@@ -7,6 +7,7 @@ import { datum } from "@/app/datum";
 import { Boky } from "@/app/boky";
 import { PrepinacKalendare } from "@/app/kalendar-volba";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
+import { rocnikSkoncil } from "@/lib/registrace-lodi";
 import { volbaKalendare, zastavkyKalendare, type SAkci, type VolbaKalendare } from "@/lib/kalendar-volba";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -71,6 +72,15 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
         cast="kalendar"
         podtitulek={`${serie.zavody.length} regat · ${odjete.length} odjetých · ${serie.prihlasky.length} přihlášených lodí`}
       />
+
+      {/* Kdo přišel z výzvy „přihlas loď do poháru", přistane tady.
+          Stejný odkaz stojí i na Lodích ročníku. */}
+      {!rocnikSkoncil(serie.zavody) && (
+        <p className="poznamka">
+          Chceš jet pohár?{" "}
+          <Link href={`/serie/${serie.slug}/registrace`}>Zaregistruj loď do ročníku</Link>.
+        </p>
+      )}
 
       {/* Kalendář je zároveň rozcestník: každá regata nese svůj stav
           a proklikem se jde na její vlastní stránku. Bez stavu vypadá

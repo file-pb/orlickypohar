@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiNedostupne, nactiSerii, type Prihlaska } from "@/lib/api";
+import { rocnikSkoncil } from "@/lib/registrace-lodi";
 import { Vypadek } from "@/app/vypadek";
 import { Boky } from "@/app/boky";
 import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
@@ -67,6 +69,15 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
         cast="lode"
         podtitulek={`${serie.prihlasky.length} přihlášených lodí`}
       />
+
+      {/* Dveře „přímo do poháru" (VSTUP-LODI.md): kdo tu svou loď nevidí,
+          zaregistruje ji sám. Jen dokud ročník neskončil. */}
+      {!rocnikSkoncil(serie.zavody) && (
+        <p className="poznamka">
+          Tvoje loď tu chybí?{" "}
+          <Link href={`/serie/${serie.slug}/registrace`}>Zaregistruj ji do ročníku</Link>.
+        </p>
+      )}
 
       {/* Ročník se zveřejňuje jako kalendář dřív, než sezóna začne, takže
           nula přihlášených lodí je běžný stav, ne chyba dat. */}
