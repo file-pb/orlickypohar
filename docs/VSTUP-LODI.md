@@ -432,9 +432,12 @@ Potom účty a schvalování:
      4. 12. 2027) je založený; token čte web ze souboru
      `/run/secrets/Identita__LoginToken`. Bez něj stránka posílá na
      `ucty.klihovka.cz`.
-   - Ověřeno lokálně proti produkčnímu Zitadelu: nápověda jména z žádosti,
-     odmítnutí neznámého účtu. Celé přihlášení skutečným účtem čeká na
-     zapojení.
+   - **Ověřeno 5. 12. 2026 na produkci skutečným účtem** (Filip): přihlášení
+     na pohárové stránce dokončené, web přihlášený. Cestou se ukázaly dvě
+     pasti Next, obě opravené a popsané v kódu: přednačtení odkazu zakládalo
+     pokus navíc (`/prihlaseni` na hlavičku `RSC` vrací 204) a serverová
+     akce nenechala prohlížeč uložit cookie (formulář jde obyčejným POSTem
+     na `/prihlaseni/login/odeslat`). Rozdělaný pokus platí 30 minut.
    - Zapojeno 5. 12. 2026: token na serveru (vlastník UID 1001, uživatel
      `web`), secret u obou replik webu, a `/prihlaseni` posílá na vlastní
      stránku. Vlastní adresa u aplikace v Zitadelu je uložená, ale nic
