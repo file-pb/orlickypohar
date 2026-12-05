@@ -88,10 +88,12 @@ export function predpisRadky(predpisy: string[], porad = false): string | null {
 }
 
 /**
- * Řádka seznamu po <b>věcech ve vodě</b> (varianta A, Filip, 4. 12. 2026):
- * jedna řádka = jedna bóje, nebo jedna dvojice. Prvky se stejnými konci —
- * start a cíl na týchž bójích, otočná objížděná dvakrát — jsou jedna řádka
- * s oběma čísly průjezdu, stejně jako popisek na mapce („1. start · 5. cíl").
+ * Řádka seznamu: <b>jeden průjezd, v pořadí, jak to jede loď</b> (Filip,
+ * 5. 12. 2026: *„Musí se přidat za 4. jako 5. Nejde takto sdružené. Je
+ * potřeba to brát z pohledu, jak to jede loď."*). Dva konce téhož prvku
+ * jsou jedna řádka; druhý průjezd tou samou bójí a cíl na bójích startu
+ * mají řádku vlastní. Slučování z varianty A (4. 12.) dělalo z trasy
+ * soupis bójí. Slučuje jen mapka: tam jde o místo.
  */
 export type RadkaPrvku<P> = {
   klic: string;
@@ -103,20 +105,12 @@ export function radkyPrvku<P extends PrvekRadky<unknown>>(
   prvky: readonly P[],
   klicKonce: (k: P["a"]) => string | number,
 ): RadkaPrvku<P>[] {
-  const poradi: string[] = [];
-  const podleKlice = new Map<string, RadkaPrvku<P>>();
-  for (const p of [...prvky].sort((x, y) => x.poradi - y.poradi)) {
-    const konce = p.b ? [p.a, p.b] : [p.a];
-    const klic = konce.map((k) => String(klicKonce(k))).sort().join("|");
-    let r = podleKlice.get(klic);
-    if (!r) {
-      r = { klic, clenove: [] };
-      podleKlice.set(klic, r);
-      poradi.push(klic);
-    }
-    r.clenove.push(p);
-  }
-  return poradi.map((k) => podleKlice.get(k)!);
+  return [...prvky]
+    .sort((x, y) => x.poradi - y.poradi)
+    .map((p, i) => ({
+      klic: `${(p.b ? [p.a, p.b] : [p.a]).map((k) => String(klicKonce(k))).join("|")}#${i}`,
+      clenove: [p],
+    }));
 }
 
 /** Jméno prvku v řádce: u jedné bóje její jméno, u dvojice druh prvku. */

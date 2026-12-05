@@ -369,12 +369,13 @@ export function radkySeznamu(znacky: ZnackaNaOse[]): RadkaSeznamu[] {
 }
 
 /**
- * Řádka seznamu po <b>věcech ve vodě</b> (varianta A, Filip, 4. 12. 2026):
- * jedna řádka = jedna bóje, nebo jedna dvojice (start, cíl, brána, zóna).
- * Prvky se stejnými konci — start a cíl na týchž bójích, otočná objížděná
- * dvakrát — jsou jedna řádka s oběma čísly průjezdu, stejně jako popisek na
- * mapce („1. start · 5. cíl"). Bóje je tak v seznamu jednou, jak chtělo
- * rozhodnutí 3, a dvojice se nerozpadá na dva řádky.
+ * Řádka seznamu: <b>jeden průjezd, v pořadí, jak to jede loď</b> (Filip,
+ * 5. 12. 2026: *„Musí se přidat za 4. jako 5. Nejde takto sdružené. Je
+ * potřeba to brát z pohledu, jak to jede loď."*). Dva konce téhož prvku
+ * (start, cíl, brána, zóna) jsou jedna řádka, protože se jimi projíždí
+ * naráz. Druhý průjezd tou samou bójí ale svou řádku má, a cíl na bójích
+ * startu taky — dřív (varianta A, 4. 12.) se slučovaly do „3. · 5." a
+ * seznam pak nešel číst jako trasa. Slučuje jen mapka: tam jde o místo.
  */
 export type RadkaPrvku = {
   klic: string;
@@ -399,20 +400,9 @@ export function konceZleva(p: PrvekProRadku): KonecProRadku[] {
 }
 
 export function radkyPrvku(prvky: PrvekProRadku[]): RadkaPrvku[] {
-  const poradi: string[] = [];
-  const podleKlice = new Map<string, RadkaPrvku>();
-  for (const p of [...prvky].sort((x, y) => x.poradi - y.poradi)) {
-    const konce = konceZleva(p);
-    const klic = konce.map((k) => k.id).sort((x, y) => x - y).join('-');
-    let r = podleKlice.get(klic);
-    if (!r) {
-      r = { klic, clenove: [], konce };
-      podleKlice.set(klic, r);
-      poradi.push(klic);
-    }
-    r.clenove.push(p);
-  }
-  return poradi.map((k) => podleKlice.get(k)!);
+  return [...prvky]
+    .sort((x, y) => x.poradi - y.poradi)
+    .map((p, i) => ({ klic: `${p.id ?? 'n'}-${p.poradi}-${i}`, clenove: [p], konce: konceZleva(p) }));
 }
 
 /** Jméno prvku v řádce: u jedné bóje její jméno, u dvojice druh prvku. */

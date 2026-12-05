@@ -268,7 +268,7 @@ zkus('konec brány, který je i v jiném prvku, zůstane na svém řádku', () =
   assert.ok(radky.every((r) => r.druh === 'znacka'));
 });
 
-zkus('varianta A: start a cíl na týchž bójích je jedna řádka, otočná dvakrát taky', () => {
+zkus('řádka na průjezd v pořadí jízdy: opakovaná bóje i cíl na startu mají vlastní řádek', () => {
   const k = (id: number, nazev: string) => ({ id, nazev, sirka: 49.5, delka: 14.1, zdroj: 'Telefon', fotek: 0 });
   const r = radkyPrvku([
     { id: 1, poradi: 1, typ: 'Start', a: k(1, 'start u plavidla'), b: k(2, 'start u bóje') },
@@ -277,7 +277,7 @@ zkus('varianta A: start a cíl na týchž bójích je jedna řádka, otočná dv
     { id: 4, poradi: 4, typ: 'OtocnaBoje', strana: 'PoPrave', a: k(3, 'bóje 1') },
     { id: 5, poradi: 5, typ: 'Cil', a: k(2, 'start u bóje'), b: k(1, 'start u plavidla') },
   ]);
-  assert.deepEqual(r.map(nadpisRadky), ['1. start · 5. cíl', '2. · 4. bóje 1', '3. brána']);
+  assert.deepEqual(r.map(nadpisRadky), ['1. start', '2. bóje 1', '3. brána', '4. bóje 1', '5. cíl']);
 });
 
 console.log(`\n  ${prosly} v pořádku`);
