@@ -741,6 +741,13 @@ jobs:
       - name: Kontrola klepacích míst webu
         run: node tools/dotyk-webu/kontrola.mjs
 
+      # Text na fotce úvodu proti nejsvětlejšímu pixelu pod ním, tři fotky,
+      # oba vzhledy, telefon i monitor (revize webu, krok 7). Pustí se i po
+      # spadlé kontrole dotyku: měří jinou věc a obě chyby chceme vidět naráz.
+      - name: Kontrast textu na fotce
+        if: ${{ !cancelled() }}
+        run: node tools/dotyk-webu/kontrast-fotky.mjs
+
       - name: Logy mocku a webu
         if: failure()
         run: tail -n 80 /tmp/mock.log /tmp/web.log

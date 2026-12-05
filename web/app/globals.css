@@ -623,9 +623,16 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 }
 .hero-text {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1.25rem 1.25rem;
-  /* Kontrast textu drží přechod ve vrstvě fotky (`.hero-fotky::after`). */
+  /* <b>Závoj jen pod textem</b> (revize webu, krok 7 a bod 9). Přechod
+     ve vrstvě fotky (`.hero-fotky::after`) byl u horního řádku tmavý
+     jen asi z třetiny a nad světlou plachtou vyšel nadtitulek 1,41:1.
+     Závoj nastoupí v horním odsazení, takže text stojí celý na něm,
+     a fotka nad ním zůstane obrazem. Hlídá to změřením
+     `tools/dotyk-webu/kontrast-fotky.mjs`, ne tenhle komentář. */
+  background: linear-gradient(to bottom, rgba(10, 20, 26, 0), rgba(10, 20, 26, var(--zavoj-textu)) 1rem);
   color: #fff;
 }
+:root { --zavoj-textu: 0.7; }
 .hero-text > * { max-width: var(--sirka); margin-left: auto; margin-right: auto; }
 /* Úvod nese jen dva řádky, vlevo dole: nadtitulek s červenou linkou
    z loga a živou větu (Filip, 15. 9. 2026). Název je v logu hlavičky,

@@ -397,6 +397,18 @@ K nim, bez námitky kteréhokoliv oboru:
 > Jarní vítr, 1. rozjížďka 11 + 26 lodí, stránka 2,2 obrazovky.
 > Ověřeno uložením: kód zapsaný lodi v zavřeném rozbalovači se uložil
 > a loď přešla na listinu.
+>
+> **Krok 6 čeká na jméno** (Filip a Miloš). **Krok 7 je změřený
+> 5. 12. 2026:** `tools/dotyk-webu/kontrast-fotky.mjs` vykreslí úvod
+> s každou ze tří fotek, v obou vzhledech, na telefonu i monitoru,
+> schová písmo a měří nejsvětlejší pixel pod každým řádkem. Před
+> opravou bylo pod 4,5:1 24 ze 48 měření, nejhůř nadtitulek nad plachtou
+> druhé fotky 1,41:1 — přechod ve vrstvě fotky byl u horního řádku tmavý
+> jen asi z třetiny. Teď má text vlastní závoj (`.hero-text`,
+> `--zavoj-textu` 0,7): nejhorší 6,38:1. **50 % nestačí** — dvě měření
+> zůstala pod mezí, proto 70. Sabotáž: bez závoje znovu 24 ze 48.
+> V CI běží v úloze `dotyk-webu`. **Vzhled neposouzen** — jestli fotka
+> nad pásem nezanikla, musí říct Filip.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
