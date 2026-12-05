@@ -24,7 +24,19 @@ položka ve skupině E je právě to ověření.
 
 ## A) Nic to nedrží — dá se vzít hned
 
-**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
+- **Push „déšť do hodiny" z radaru ČHMÚ** (rozhodl Filip 5. 12. 2026:
+  zdroj radar, práh 24 dBZ). Zdroj už v projektu je, jen na webu:
+  `web/lib/radar.ts` čte kompozity ČHMÚ po 5 minutách i nowcast na
+  +10 až +60 minut a `nejvicVOkruhu` vrací nejsilnější srážku v okruhu
+  8 km kolem Radavy a Velkého víru. Práh `DEST_DBZ = 24` (~1 mm/h).
+  Zbývá: výpočet na server (API nebo plánovaná úloha jako vodočet), push
+  odběratelům regaty, **jen v den regaty**, poprvé když nowcast v okruhu
+  přeleze 24 dBZ, a pak ne znovu, dokud déšť neodezní. Mez zdroje: nowcast
+  jen posouvá, co už na radaru je — bouřku, která teprve vznikne,
+  nepředpoví. Windy API ne (990 € ročně, `PLAN.md` 18. 9. 2026);
+  Open-Meteo jako záloha, ne jako první volba.
+
+Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
 *Co z fronty vypadlo*. Starší čtyři položky
 z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 
@@ -112,12 +124,6 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   akce detailu značky, které do té doby bez signálu padaly. Dávka bodů
   trasy se do něj nestěhuje (tisíce řádků, byl by to druhý tracker) a
   fronta prvků trati až po vodě.
-- **Push „déšť do hodiny" nedrží fronta, ale chybějící zdroj.** Projekt má
-  vodočet z Povodí Vltavy, teplotu hladiny z Landsatu a blesky z EUMETSAT;
-  předpověď srážek na hodinu dopředu nemá žádnou (ověřeno 22. 11.: slovo
-  „srážky" není v API nikde). Který zdroj a za jakých podmínek posílat, je
-  rozhodnutí, ne práce — patří do skupiny C.
-
 ## F) Údržba a drobnosti
 
 - **Přeložený termín i mailem** (Filip, 4. 12. 2026: může být, ale není
