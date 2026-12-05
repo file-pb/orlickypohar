@@ -189,7 +189,7 @@ public class Uzivatele(AppDbContext db)
     /// </summary>
     public async Task<Uzivatel> NajdiNeboZalozAsync(
         string issuer, string subject, string zobrazovane, string? email,
-        TimeProvider cas, CancellationToken ct)
+        TimeProvider cas, CancellationToken ct, bool? emailOvereno = null)
     {
         var vazba = await db.Vazby
             .Include(v => v.Uzivatel)
@@ -203,6 +203,10 @@ public class Uzivatele(AppDbContext db)
             // k zobrazení — srovnají se při každém přihlášení, ale nic se
             // podle nich nepáruje.
             znamy.Zobrazovane = zobrazovane;
+            // Změněná adresa staré potvrzení neplatí: neznámé přepíše jen
+            // to, co poskytovatel řekl, jinak se vynuluje s novou adresou.
+            if (emailOvereno is not null) znamy.EmailOvereno = emailOvereno;
+            else if (znamy.Email != email) znamy.EmailOvereno = null;
             znamy.Email = email;
             znamy.NaposledyPrihlasenV = ted;
             await db.SaveChangesAsync(ct);
@@ -216,6 +220,7 @@ public class Uzivatele(AppDbContext db)
             Id = Guid.CreateVersion7(),
             Zobrazovane = zobrazovane,
             Email = email,
+            EmailOvereno = emailOvereno,
             ZalozenV = ted,
             NaposledyPrihlasenV = ted,
         };

@@ -123,11 +123,12 @@ public sealed class PostgresFixture : WebApplicationFactory<Program>, IAsyncLife
     /// <c>(iss, sub)</c> je to, podle čeho si aplikace účet najde, takže
     /// stejný subjekt dvakrát znamená stejný účet.
     /// </summary>
-    public HttpClient KlientJako(string subjekt, string? zobrazovane = null, string? email = null)
+    public HttpClient KlientJako(
+        string subjekt, string? zobrazovane = null, string? email = null, bool emailOvereno = true)
     {
         var klient = CreateClient();
-        klient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestoveTokeny.Vydej(subjekt, zobrazovane, email));
+        klient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", TestoveTokeny.Vydej(subjekt, zobrazovane, email, emailOvereno: emailOvereno));
         return klient;
     }
 

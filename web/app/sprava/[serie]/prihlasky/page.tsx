@@ -254,6 +254,17 @@ function Radek({ p, serie, rozhodci }: { p: PrihlaskaRocniku; serie: string; roz
         {p.zmeneno && ` · změněno ${okamzik(p.zmeneno)}`}
       </span>
       {p.duvod && <p className="poznamka">Důvod: {p.duvod}</p>}
+      {/* Loď z registrace patří účtu. Nepotvrzený e-mail znamená, že účet
+          mohl založit kdokoliv na cizí adresu — rozhodčí to při schválení
+          potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
+      {p.ucet && (
+        <p className="poznamka">
+          Účet {p.ucet.email ?? "bez e-mailu"}
+          {p.ucet.emailOvereno === true && " · e-mail potvrzený"}
+          {p.ucet.emailOvereno === false && " · e-mail zatím nepotvrzený, účet mohl založit kdokoliv"}
+          {p.ucet.emailOvereno == null && " · potvrzení e-mailu neznámé (přihlásí se znovu, ukáže se)"}
+        </p>
+      )}
       {zamceno && <p className="poznamka">O téhle lodi rozhodl rozhodčí. Změnit to může jen on.</p>}
       <div className="stavy">
         {p.moznosti.map((na) => {

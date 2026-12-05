@@ -27,6 +27,15 @@ public class Uzivatel
 
     public string? Email { get; set; }
 
+    /// <summary>
+    /// Potvrdil si uživatel e-mail u poskytovatele (<c>email_verified</c>)?
+    /// Srovnává se při každém přihlášení; <c>null</c> znamená, že to zatím
+    /// nevíme (účet před 5. 12. 2026, nebo poskytovatel neřekl). Slouží
+    /// rozhodčímu ve správě přihlášek — loď z registrace s nepotvrzeným
+    /// e-mailem může patřit komukoliv.
+    /// </summary>
+    public bool? EmailOvereno { get; set; }
+
     public DateTimeOffset ZalozenV { get; set; }
 
     public DateTimeOffset? NaposledyPrihlasenV { get; set; }

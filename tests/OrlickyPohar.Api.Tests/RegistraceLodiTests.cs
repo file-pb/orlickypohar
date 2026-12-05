@@ -129,4 +129,37 @@ public class RegistraceLodiTests(PostgresFixture fixture)
             .PostAsJsonAsync($"/ja/serie/{slug}/prihlaska", Vstup("Kdokoliv"), Json);
         Assert.Equal(HttpStatusCode.Unauthorized, odpoved.StatusCode);
     }
+
+    [Fact]
+    public async Task Sprava_vidi_jestli_ma_majitel_potvrzeny_email()
+    {
+        var slug = await RocnikAsync();
+        var subjekt = $"kapitan-{Guid.NewGuid():N}";
+        var email = $"{subjekt}@example.test";
+        var neovereny = fixture.KlientJako(subjekt, "Jan Novák", email, emailOvereno: false);
+        (await neovereny.GetAsync("/ja")).EnsureSuccessStatusCode();
+        var nazev = $"Nová {Guid.NewGuid():N}"[..20];
+        var odpoved = await neovereny.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska", Vstup(nazev), Json);
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+
+        async Task<List<PrihlaskaRocnikuDto>> SeznamAsync()
+        {
+            await using var scope = fixture.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var serieId = await db.Serie.Where(s => s.Slug == slug).Select(s => s.Id).SingleAsync();
+            return (await scope.ServiceProvider.GetRequiredService<PrihlaskyRocnikuSprava>()
+                .SeznamAsync(serieId, PrihlaskyRocniku.Kdo.Rozhodci, default)).Lode;
+        }
+
+        var lode = await SeznamAsync();
+        // Loď z importu majitele s účtem nemá.
+        Assert.Null(lode.Single(l => l.Lod.StartsWith("Známá")).Ucet);
+        var nova = lode.Single(l => l.Lod == nazev);
+        Assert.Equal(new UcetMajiteleDto(email, false), nova.Ucet);
+
+        // Po potvrzení adresy se to srovná při dalším přihlášení.
+        var overeny = fixture.KlientJako(subjekt, "Jan Novák", email, emailOvereno: true);
+        (await overeny.GetAsync("/ja")).EnsureSuccessStatusCode();
+        Assert.Equal(new UcetMajiteleDto(email, true), (await SeznamAsync()).Single(l => l.Lod == nazev).Ucet);
+    }
 }

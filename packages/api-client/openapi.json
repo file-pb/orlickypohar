@@ -13003,6 +13003,16 @@
                     },
                     "smiVyndat": {
                         "type": "boolean"
+                    },
+                    "ucet": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/UcetMajiteleDto"
+                            }
+                        ]
                     }
                 }
             },
@@ -15204,6 +15214,27 @@
                             "string"
                         ],
                         "format": "date-time"
+                    }
+                }
+            },
+            "UcetMajiteleDto": {
+                "required": [
+                    "email",
+                    "emailOvereno"
+                ],
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "emailOvereno": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
                     }
                 }
             },

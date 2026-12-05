@@ -551,6 +551,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)");
 
+                    b.Property<bool?>("EmailOvereno")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("NaposledyPrihlasenV")
                         .HasColumnType("timestamp with time zone");
 

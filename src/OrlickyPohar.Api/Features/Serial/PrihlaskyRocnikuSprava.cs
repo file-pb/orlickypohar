@@ -24,7 +24,16 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Kam smí loď přepnout ten, kdo se ptá.</summary>
     IReadOnlyList<StavPrihlasky> Moznosti,
     /// <summary>Smí ji ten, kdo se ptá, vyndat z poháru (jen bez výsledků)?</summary>
-    bool SmiVyndat);
+    bool SmiVyndat,
+    /// <summary>Účet majitele lodi; <c>null</c>, když majitel účet nemá.</summary>
+    UcetMajiteleDto? Ucet = null);
+
+/// <summary>
+/// Účet majitele lodi, jak ho vidí rozhodčí při schvalování. Nepotvrzený
+/// e-mail znamená, že účet mohl založit kdokoliv na cizí adresu.
+/// </summary>
+/// <param name="EmailOvereno"><c>null</c> = nevíme (přihlásil se naposledy před 5. 12. 2026).</param>
+public record UcetMajiteleDto(string? Email, bool? EmailOvereno);
 
 /// <summary>
 /// Přehled přihlášek ročníku: dvě fronty k vyřízení nahoře a pod nimi
@@ -180,6 +189,10 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 Kategorie = p.Kategorie!.Nazev,
                 KategoriePoradi = p.Kategorie.Poradi,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                Ucet = db.Uzivatele
+                    .Where(u => u.Id == p.Lod.Majitel.UserId)
+                    .Select(u => new UcetMajiteleDto(u.Email, u.EmailOvereno))
+                    .FirstOrDefault(),
                 p.Stav,
                 Posledni = p.Zmeny
                     .OrderByDescending(z => z.Id)
@@ -203,7 +216,8 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         r.Id, r.LodId, r.Lod, r.CisloPlachty, r.Typ, r.Kategorie, r.Majitel, r.Stav,
                         r.Posledni?.Duvod, r.Posledni?.Kdy, rozhodl, r.MaVysledky,
                         PrihlaskyRocniku.Nabidka(r.Stav, kdo, rozhodl),
-                        !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl));
+                        !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
+                        r.Ucet);
                 }),
         ];
     }

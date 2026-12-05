@@ -9431,6 +9431,7 @@ export interface components {
             maVysledky: boolean;
             moznosti: components["schemas"]["StavPrihlasky"][];
             smiVyndat: boolean;
+            ucet?: null | components["schemas"]["UcetMajiteleDto"];
         };
         PrihlaskaVstup: {
             lod: string;
@@ -10014,6 +10015,10 @@ export interface components {
             zalozenV: string;
             /** Format: date-time */
             naposledyPrihlasenV: null | string;
+        };
+        UcetMajiteleDto: {
+            email: null | string;
+            emailOvereno: null | boolean;
         };
         /** @enum {unknown} */
         UdalostUznani: "Uznano" | "VzatoZpet" | "DeaktivaceLodi" | "Import" | "Zavedeni";

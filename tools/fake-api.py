@@ -2988,7 +2988,17 @@ def prihlaska_rocniku_dto(lod_id):
         "stav": st["stav"], "duvod": st["duvod"], "zmeneno": st["zmeneno"],
         "rozhodlRozhodci": st["rozhodci"], "maVysledky": vysledky,
         "moznosti": MOZNE_Z[st["stav"]], "smiVyndat": not vysledky,
+        "ucet": ucet_majitele(lod_id, st["stav"]),
     }
+
+
+def ucet_majitele(lod_id, stav):
+    # Čekající lodě přišly z registrace, takže mají účet — střídavě
+    # s potvrzeným a nepotvrzeným e-mailem, ať jsou ve správě vidět obě
+    # podoby. Ostatní lodě zapsal rozhodčí a účet nemají.
+    if stav != "Ceka":
+        return None
+    return {"email": f"kapitan{lod_id}@example.test", "emailOvereno": lod_id % 2 == 0}
 
 
 AKCE_BEZ_POHARU = "Komunitní akce nemá rozjížďky, výsledky ani přihlášky lodí."

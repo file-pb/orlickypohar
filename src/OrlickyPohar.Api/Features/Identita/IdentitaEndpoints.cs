@@ -143,7 +143,7 @@ public static class IdentitaEndpoints
         var uzivatel = await uzivatele.NajdiNeboZalozAsync(
             // Poslední záchrana je subjekt. Ošklivé, ale pravdivé — lepší
             // než prázdné jméno v seznamu správců.
-            ucet.Issuer, ucet.Subject, jmeno ?? ucet.Subject, email, cas, ct);
+            ucet.Issuer, ucet.Subject, jmeno ?? ucet.Subject, email, cas, ct, emailOvereno);
 
         // Spárování s loděmi podle e-mailu. Tiché a při každém přihlášení:
         // kontakt na přihlášce může přibýt kdykoliv a člověk nemá mít důvod
