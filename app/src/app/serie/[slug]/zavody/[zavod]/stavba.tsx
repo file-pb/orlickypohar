@@ -151,7 +151,16 @@ const VYCHOZI_ZNACENI = ZNACENI.find((z) => z.id === 'NaseBoje')!;
  * Zdroj se pamatuje u bodu, ne u prvku — u startu se klidně pípne bóje
  * z vody a konec u mola z mapy.
  */
-type BodStavby = Fix & { zdroj: 'Telefon' | 'Mapa' };
+type BodStavby = Fix & {
+  zdroj: 'Telefon' | 'Mapa';
+  /**
+   * <b>Značení patří bodu, ne prvku</b> (Filip, 5. 12. 2026). Konce startu
+   * a brány bývají různé věci — zelený kužel na jednom, plameňák na druhém —
+   * a jedno značení za celý prvek zapsalo oběma totéž. Bere se to, co je
+   * vybrané ve chvíli pípnutí, stejně jako ve webovém staviteli.
+   */
+  znak: Predvolba;
+};
 
 export default function StavbaTrati() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
@@ -420,7 +429,7 @@ export default function StavbaTrati() {
    */
   const pipni = () => {
     if (!fix || !posudek.ok || !typ || Date.now() < klidDo.current) return;
-    setBody([...body, { ...fix, zdroj: 'Telefon' }]);
+    setBody([...body, { ...fix, zdroj: 'Telefon', znak: znaceni }]);
     setHlaska(null);
   };
 
@@ -430,7 +439,10 @@ export default function StavbaTrati() {
    */
   const vzitZMapy = (bod: Bod) => {
     if (!typ) return;
-    setBody([...body, { sirka: bod.sirka, delka: bod.delka, presnostM: null, kdy: Date.now(), zdroj: 'Mapa' }]);
+    setBody([
+      ...body,
+      { sirka: bod.sirka, delka: bod.delka, presnostM: null, kdy: Date.now(), zdroj: 'Mapa', znak: znaceni },
+    ]);
     zavriMapu();
     setHlaska(null);
   };
@@ -451,9 +463,9 @@ export default function StavbaTrati() {
         // ji nemá nikdy.
         presnostM: b.zdroj === 'Mapa' ? null : b.presnostM,
         zdroj: b.zdroj,
-        barva: znaceni.barva,
-        tvar: znaceni.tvary[0] ?? null,
-        znaceni: znaceni.id,
+        barva: b.znak.barva,
+        tvar: b.znak.tvary[0] ?? null,
+        znaceni: b.znak.id,
         // Kdy se značka postavila, ne kdy to doputovalo na server.
         postavenaV: new Date(b.kdy).toISOString(),
       })),
@@ -674,6 +686,13 @@ export default function StavbaTrati() {
               nečeká na volbu — tlačítko je odemčené od začátku. */}
           {typ && volba && !vsechnyBody ? (
             <View>
+              {/* U prvku se dvěma body říct, čí značení se vybírá: patří
+                  jen bodu, který se pípne teď. */}
+              {typ.body.length > 1 && jmena[body.length] ? (
+                <Text style={{ color: t.tlumeny, marginBottom: 6 }}>
+                  Čím je {jmena[body.length]}
+                </Text>
+              ) : null}
               <View style={s.znaceni}>
                 {ZNACENI.map((z) => (
                   <Pressable
