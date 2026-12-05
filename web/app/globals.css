@@ -4018,10 +4018,20 @@ body:has(.tabule) {
      mapa si nechala užší pruh, než panel zabral, a lezly do sebe.
      Odtud to „rozhazování při změně rozměru" (Filip, 25. 10. 2026). */
   --sloupec-poradi: clamp(280px, calc(24 * var(--tv)), 460px);
+  /* <b>Title-safe okraj</b> (konzilium Režie tabule, 22. 11. 2026):
+     televize bez vypnutého overscanu ořezává 2–5 % obrazu, broadcast
+     title-safe je 5 %. Dřív stál text 0,4 % od levé hrany a pořadí
+     21 px od pravé, takže ořez padl přesně do krajních znaků. Vodorovně
+     5 × --tv, svisle 3 × --tv. Podklady (mapa, panel, pásy) jdou dál ke
+     kraji, odsazený je jen obsah. Pravý blok je sloupec plus okraj: šířku
+     dává mapa, ne jména v pořadí. */
+  --safe-x: calc(5 * var(--tv));
+  --safe-y: calc(3 * var(--tv));
+  --pravy-blok: calc(var(--sloupec-poradi) + var(--safe-x));
   /* Místo na pás partnerů si odečítá `body` (`padding-bottom:
      var(--paticka)`), takže tady se přidávat nesmí — po dvojí rezervaci
      zůstalo nad logy sto osm pixelů prázdna (17. 10. 2026). */
-  padding: calc(1.5 * var(--tv)) calc(2 * var(--tv));
+  padding: var(--safe-y) var(--safe-x);
   /* <b>Výška je obrazovka, ne obsah.</b> S pouhým `min-height` se
      stránka při delším pořadí roztáhla za spodní okraj a `overflow:
      hidden` na `body` zbytek tiše usekl — na 720px obrazovce byla
@@ -4064,7 +4074,9 @@ body:has(.tabule) {
    žádná šířka přes obrazovku — jen odstíněné logo volně na mapě. Všechno
    ostatní se přestěhovalo nad pořadí a do panýlků rozjížděk. */
 .tabule .vrch {
-  position: absolute; left: 0; top: 0; z-index: 3;
+  position: absolute; z-index: 3;
+  left: calc(var(--safe-x) - 0.6 * var(--tv));
+  top: calc(var(--safe-y) - 0.6 * var(--tv));
   width: max-content;
   display: block;
   margin: 0; padding: calc(0.6 * var(--tv));
@@ -4435,7 +4447,7 @@ body:has(.tabule) {
   /* Plocha mapy končí u žebříčku i u pásů, ne pod nimi: co je pod
      panelem, divák neuvidí, a mapa si podle téhle plochy počítá výřez. */
   position: absolute;
-  inset: 0 var(--sloupec-poradi) var(--dolni-blok, calc(12.6 * var(--tv))) 0;
+  inset: 0 var(--pravy-blok) var(--dolni-blok, calc(12.6 * var(--tv))) 0;
   z-index: 0;
   display: grid; place-items: center; overflow: hidden;
   pointer-events: none;
@@ -4526,6 +4538,11 @@ body:has(.tabule) {
   right: 0;
   bottom: var(--paticka);
   border-radius: 0;
+  /* Panel jde ke kraji, jeho obsah do title-safe (viz `--safe-x`). Shora
+     je to 3 × --tv, ne těch 41 px, které Filip hlásil 25. 10. */
+  width: var(--pravy-blok);
+  padding-top: var(--safe-y);
+  padding-right: calc(1 * var(--tv) + var(--safe-x));
 }
 
 /* Stáří polohy zarovnané doprava, pod čas lodi. */
@@ -5740,14 +5757,14 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
      partnerům lezly pod nohy (Filip, 24. 10. 2026).
      Vpravo končí přesně u žebříčku, aby mezi nimi nezůstal proužek. */
   position: fixed;
-  left: 0; right: var(--sloupec-poradi); bottom: var(--paticka);
+  left: 0; right: var(--pravy-blok); bottom: var(--paticka);
   z-index: 2;
   display: grid; gap: calc(0.1 * var(--tv));
   /* <b>Strop výšky.</b> Pásy sedí nad mapou a každý jejich pixel jde
      z vody; na širokém monitoru jich byly tři řádky za 368 px z 820
      a na mapu zbylo pětadvacet (změřeno 24. 10. 2026). */
   max-height: 24vh; overflow: hidden;
-  padding: calc(0.15 * var(--tv)) calc(0.4 * var(--tv));
+  padding: calc(0.15 * var(--tv)) calc(0.4 * var(--tv)) calc(0.15 * var(--tv)) var(--safe-x);
   background: color-mix(in srgb, var(--pozadi) 78%, transparent);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--linka);
@@ -5874,7 +5891,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    když data zestárnou — pak je to zpráva, ne ozdoba. */
 .tabule .tabule-stari-kolecko {
   position: absolute; z-index: 4;
-  right: calc(var(--sloupec-poradi) + 1.8vw);
+  right: calc(var(--pravy-blok) + 1.8vw);
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka));
   margin: 0;
   display: grid; place-items: center;
@@ -5895,8 +5912,8 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    napřed, aby je nepřebilo obecnější pravidlo pro potomky tabule. */
 .tabule .rozjizdky-panylky {
   position: absolute; z-index: 4;
-  top: calc(0.8 * var(--znacka));
-  right: calc(var(--sloupec-poradi) + 0.8vw);
+  top: max(calc(0.8 * var(--znacka)), var(--safe-y));
+  right: calc(var(--pravy-blok) + 0.8vw);
   display: flex; gap: calc(0.4 * var(--znacka));
 }
 .tabule .rozjizdka-panylek {
@@ -6207,7 +6224,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* Bez mapy není vpravo žebříček, od kterého by se kolečko se stářím dat
    muselo držet dál — jde ke kraji (Filip, 26. 10. 2026). */
 .tabule:has(.tabule-teaser) .tabule-stari-kolecko {
-  right: calc(3 * var(--tv));
+  right: var(--safe-x);
 }
 
 /* <b>Listinu odděluje linka, ne karta</b> (Filip, 26. 10. 2026: *„zmenšilo
@@ -6235,7 +6252,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    nevydávají za skutečná. */
 .tabule .tabule-demo-znacka {
   position: absolute; z-index: 6;
-  right: calc(3 * var(--tv) + 6.4 * var(--znacka));
+  right: calc(var(--safe-x) + 6.4 * var(--znacka));
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka) + 0.6 * var(--znacka));
   font-size: calc(0.7 * var(--tv)); letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--stav-zruseny); border: 1px solid currentColor;
@@ -6249,7 +6266,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    nesáhne — tabule se neobsluhuje, tohle je východ z ní. */
 .tabule .tabule-demo {
   position: absolute; z-index: 5;
-  right: calc(3 * var(--tv) + 3.4 * var(--znacka));
+  right: calc(var(--safe-x) + 3.4 * var(--znacka));
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka));
 }
 .tabule .tabule-demo > summary {
@@ -6375,7 +6392,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* Co která rozjížďka dělá, stojí ve stavu pod nadpisem; panýlky by to
    jen zopakovaly a vzaly výsledkům řádek. */
 .tabule:has(.tabule-vysledky) .rozjizdky-panylky { display: none; }
-.tabule:has(.tabule-vysledky) .tabule-stari-kolecko { right: calc(3 * var(--tv)); }
+.tabule:has(.tabule-vysledky) .tabule-stari-kolecko { right: var(--safe-x); }
 .tabule:has(.tabule-vysledky) .tabule-tridy { right: 0; }
 
 /* ---------------------------------------------------------------------

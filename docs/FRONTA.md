@@ -140,21 +140,11 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   a **Scalar** šel rovnou na 3.1.1 (`12f22c9f`), protože nabízená 3.0.0 byla
   o tři vydání pozadu a poznámky k vydání k ní nejsou nikde — major se tedy
   ověřil během, ne čtením. Živé hlášení už žádné není.
-- **Odsazení tabule na demo ročnících** — **zadání je napsané a verzované.**
-  Napsalo ho konzilium *Režie tabule* (22. 11.): `.tabule` má dnes padding
-  2,7 % výšky a 2,0 % šířky (`globals.css:3658`), kdežto broadcast
-  title-safe je 5 % a televize bez vypnutého overscanu ořezává 2 až 5 %.
-  Ořez tedy padne přesně do krajních znaků, nejdřív vpravo v žebříčku, kde
-  stojí body a čas. Rozhodnutí je vodorovně `5 × --tv`, svisle `3 × --tv`,
-  a cena je reálná: sloupec pořadí se zúží, nebo mapa přijde o ~115 px.
-  Patří to do **dávky 2** toho závěru, spolu s `--linka-tv` a `--srafou`
-  u dema — odtud i to „na demo ročnících".
-  **Tenhle řádek se maže až tou dávkou, ne dřív.** Závěr už v repozitáři
-  je: dvanáct souborů v `docs/konzilium/rezie-tabule/` na odeslané větvi
-  `konzilium/rezie-tabule` (`f81dc6a3`, 24. 11.). Kolo 2 v něm doběhlo
-  jen u jednoho oboru z osmi a kolo 3 neproběhlo — tři ze čtyř sporů
-  rozsekl moderátor, ne obor, který v nich má řemeslo. Tohle odsazení
-  mezi ně nepatří: je změřené proti `globals.css` a nikdo je nerozporoval.
+- **Zbytek dávky 2 konzilia *Režie tabule*** — title-safe okraj je hotový
+  (5. 12., viz *Co z fronty vypadlo*), zbývá `--linka-tv` a šrafa u dema
+  (musí jít v jednom commitu, jinak se demo odbarví) a podlaha písma
+  1 × `--tv`. Závěr: `docs/konzilium/rezie-tabule/ZAVER.md` na větvi
+  `konzilium/rezie-tabule` (`f81dc6a3`).
 
 - **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
   že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
@@ -171,6 +161,15 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **5. 12. 2026 — title-safe okraj tabule** podle konzilia *Režie tabule*
+  (dávka 2): `--safe-x` 5 × `--tv` a `--safe-y` 3 × `--tv` na `.tabule`,
+  i na prvcích, které padding nechytá (pásy tříd, panel pořadí, logo,
+  panýlky, kolečko stáří). Podklady jdou dál ke kraji, odsazený je obsah.
+  Místo dala mapa, ne sloupec pořadí (`--pravy-blok`). Změřeno v mapové
+  podobě i ve výsledcích při 1600×900 a 1920×1080: statický text drží
+  aspoň 5 % od boků a 3 % shora, mapa a panel se nepřekrývají. Zbytek
+  dávky 2 (`--linka-tv`, šrafa u dema, podlaha 1 × `--tv`) neudělaný.
 
 - **5. 12. 2026 — dvě položky stavitele byly zastaralé.** *Co z konzilia
   nestojí*: karta zádrhelu, úkony detailu (přesun, sebrání, barva, tvar,
