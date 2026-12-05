@@ -304,7 +304,12 @@ public class Profily(HttpClient klient, IConfiguration config, TimeProvider cas)
     private static (string Adresa, DateTimeOffset Do)? _dokument;
     private static readonly SemaphoreSlim Zamek = new(1, 1);
 
-    public record Profil(string? Jmeno, string? Email);
+    /// <param name="EmailOvereno">
+    /// <c>email_verified</c> od poskytovatele. Bez něj se účet s loděmi
+    /// podle e-mailu nepáruje — jinak by šlo založit účet na cizí adresu
+    /// a dostat se k cizím lodím.
+    /// </param>
+    public record Profil(string? Jmeno, string? Email, bool? EmailOvereno = null);
 
     /// <summary>
     /// Vrátí profil, nebo <c>null</c>, když se ho nepodaří získat. Selhání
@@ -333,7 +338,11 @@ public class Profily(HttpClient klient, IConfiguration config, TimeProvider cas)
 
             return new Profil(
                 Text(koren, "name") ?? Text(koren, "preferred_username"),
-                Text(koren, "email"));
+                Text(koren, "email"),
+                koren.TryGetProperty("email_verified", out var overeno)
+                    && overeno.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? overeno.GetBoolean()
+                    : null);
         }
         catch (Exception ex)
         {

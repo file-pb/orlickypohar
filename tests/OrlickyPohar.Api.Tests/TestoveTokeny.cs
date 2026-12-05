@@ -56,14 +56,19 @@ public static class TestoveTokeny
         string subjekt,
         string? zobrazovane = null,
         string? email = null,
-        TimeSpan? platnost = null)
+        TimeSpan? platnost = null,
+        bool emailOvereno = true)
     {
         List<Claim> naroky =
         [
             new("sub", subjekt),
             new("name", zobrazovane ?? $"Účet {subjekt}"),
         ];
-        if (email is not null) naroky.Add(new Claim("email", email));
+        if (email is not null)
+        {
+            naroky.Add(new Claim("email", email));
+            naroky.Add(new Claim("email_verified", emailOvereno ? "true" : "false"));
+        }
 
         // Záporná platnost vydá token, který už vypršel — na to se zkouší,
         // že ho hostitel odmítne. `JwtSecurityToken` ale neunese `nbf`

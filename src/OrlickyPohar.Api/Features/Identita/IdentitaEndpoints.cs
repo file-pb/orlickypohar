@@ -127,8 +127,9 @@ public static class IdentitaEndpoints
         // první jen proto, že u jiného poskytovatele tam být můžou.
         var jmeno = kdo.FindFirst("name")?.Value ?? kdo.FindFirst("preferred_username")?.Value;
         var email = kdo.FindFirst("email")?.Value;
+        bool? emailOvereno = bool.TryParse(kdo.FindFirst("email_verified")?.Value, out var o) ? o : null;
 
-        if (jmeno is null || email is null)
+        if (jmeno is null || email is null || emailOvereno is null)
         {
             var token = ctx.Request.Headers.Authorization
                 .ToString()
@@ -136,6 +137,7 @@ public static class IdentitaEndpoints
             var profil = await profily.NactiAsync(token, ct);
             jmeno ??= profil?.Jmeno;
             email ??= profil?.Email;
+            emailOvereno ??= profil?.EmailOvereno;
         }
 
         var uzivatel = await uzivatele.NajdiNeboZalozAsync(
@@ -148,9 +150,14 @@ public static class IdentitaEndpoints
         // někam klikat (plán, *Jak se z přihlášení stane kormidelník*).
         // Selhání párování nesmí shodit přihlášení — od toho je tenhle
         // endpoint, ne od vazeb k lodím.
+        //
+        // <b>Jen s ověřeným e-mailem</b> (5. 12. 2026, s registrací z webu).
+        // Neověřená adresa nedokazuje nic: kdo by si založil účet na cizí
+        // e-mail, dostal by se k lodím, kde ten e-mail stojí v kontaktech.
         try
         {
-            await parovani.PodleEmailuAsync(uzivatel.Id, uzivatel.Email, ct);
+            if (emailOvereno == true)
+                await parovani.PodleEmailuAsync(uzivatel.Id, uzivatel.Email, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
