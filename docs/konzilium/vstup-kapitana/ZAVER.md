@@ -216,7 +216,8 @@ nepovinný. **Později:** slučování lodí, *moje / půjčená loď*, spolumaj
 1. **Bez změny modelu, hned:** štítek stavu (komponent) · *Moje lodě* podle
    bodu 1 vč. *Co teď* a appky · slovník + test · registrace podle bodu 2 +
    `/prihlaska` · texty „do pošty“ · *Vrátit* schovat · opravy z bodu 14 vč.
-   antispamu · kontakt v „ozvi se“ (čeká na Filipa).
+   antispamu · kontakt v „ozvi se“ (čeká na Filipa) · přihlášení na webu
+   na celou sezónu (připomínka 9; postaveno 5. 12. 2026).
 2. **Malé změny API:** oprava vrácené přihlášky (bod 3) · přidat do posádky
    (bod 8) · zámek klíčů do schválení (bod 12) · kormidelník (bod 10).
 3. **Výzva na čtyři místa (bod 7)** — až po fázi 1 a antispamu, a po

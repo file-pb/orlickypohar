@@ -123,3 +123,13 @@ vše) je psaný bez fronty a musí se proti tomu přeposoudit.
 {loď} na dnešek“ (3 klepnutí) → lístek; přihlášená předem → lístek v Moje
 lodě / appce. Brzda je přihlášení v prohlížeči (heslo); appka je přihlášená
 trvale. Cedule má řádky „Poprvé?“ a „Jezdíš už?“.
+
+## 9. Přihlášení na webu na celou sezónu — Filip 5. 12. 2026
+*„Když už v poháru loď má a načte QR, tak ho to rozpozná?“* Jen když je
+telefon v prohlížeči přihlášený — a přihlášení dosud platilo 12 hodin.
+**Rozhodnuto:** web si kapitána pamatuje celou sezónu. Přístupový token
+dál platí 12 h; spolu s ním se ukládá obnovovací token (`op_obnova`,
+240 dní) a `web/proxy.ts` z něj propadlé přihlášení obnoví dřív, než se
+stránka vykreslí. Odhlášení obnovu odvolá u Zitadelu. Skutečná délka je
+kratší z cookie a z nastavení instance Zitadelu (obnovovací token: nečinnost
+30 d, absolutně 90 d k 5. 12. 2026) — na sezónu je potřeba je prodloužit.

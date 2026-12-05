@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { COOKIE_TOK, odhlasovaciAdresa, prihlasovaniJde, zahodToken } from "@/lib/oidc";
+import { cookies } from "next/headers";
+import {
+  COOKIE_OBNOVA,
+  COOKIE_TOK,
+  odhlasovaciAdresa,
+  odvolejObnovu,
+  prihlasovaniJde,
+  zahodToken,
+} from "@/lib/oidc";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +31,11 @@ export async function POST() {
   // sezení a hlavička by ukazovala přihlášeného.
   zahodToken(odpoved.cookies);
   odpoved.cookies.delete({ name: COOKIE_TOK, path: "/" });
+  // Obnova na celou sezónu: odvolat u poskytovatele a zahodit, jinak by
+  // `proxy.ts` při příštím požadavku přihlášení tiše obnovil.
+  const obnova = (await cookies()).get(COOKIE_OBNOVA)?.value;
+  if (obnova) await odvolejObnovu(obnova);
+  odpoved.cookies.delete({ name: COOKIE_OBNOVA, path: "/" });
   return odpoved;
 }
 

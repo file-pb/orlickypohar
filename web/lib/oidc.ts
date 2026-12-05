@@ -38,6 +38,20 @@ export const prihlasovaniJde = Boolean(AUTORITA && KLIENT && VEREJNA_ADRESA);
 export const ucetUPoskytovatele = process.env.IDENTITA_UCET_URL ?? "";
 
 export const COOKIE_TOKEN = "op_token";
+
+/**
+ * <b>Obnovovací token — přihlášení na celou sezónu</b> (Filip, 5. 12. 2026:
+ * *„prodluž přihlášení na celou sezónu“*). Přístupový token platí 12 hodin
+ * (Zitadel `accessTokenLifetime` 43200 s); bez obnovy by kapitán, který se
+ * v telefonu přihlásil minulý týden, psal v klubovně heslo znovu a QR na
+ * zdi by ho nepoznal. Obnovu dělá `proxy.ts`, když přístupový token chybí.
+ * Jak dlouho obnova doopravdy platí, určuje Zitadel (`refreshTokenExpiration`,
+ * `refreshTokenIdleExpiration`) — cookie je jen nádoba.
+ */
+export const COOKIE_OBNOVA = "op_obnova";
+
+/** Cookie s obnovou vydrží celou sezónu; skutečnou platnost hlídá Zitadel. */
+export const OBNOVA_MAX_AGE = 60 * 60 * 24 * 240;
 export const COOKIE_TOK = "op_tok";
 
 /**
@@ -61,6 +75,20 @@ type Cookies = {
   delete(co: { name: string; path: string }): unknown;
 };
 
+/**
+ * Jména a hodnoty cookie, do kterých se token rozloží. Jedno místo pro
+ * ukládání i pro `proxy.ts`, který obnovený token podstrčí ještě
+ * probíhajícímu požadavku.
+ */
+export function kusyTokenu(token: string): [string, string][] {
+  if (token.length <= KUS) return [[COOKIE_TOKEN, token]];
+  const kusy = Math.min(Math.ceil(token.length / KUS), KUSU_NEJVIC);
+  return Array.from({ length: kusy }, (_, i) => [
+    `${COOKIE_TOKEN}.${i}`,
+    token.slice(i * KUS, (i + 1) * KUS),
+  ]);
+}
+
 /** Uloží token do jedné cookie, nebo do několika, když je dlouhý. */
 export function ulozToken(cookies: Cookies, token: string, maxAge: number) {
   const volby = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge };
@@ -68,16 +96,9 @@ export function ulozToken(cookies: Cookies, token: string, maxAge: number) {
   // Zbytky po delším tokenu musí pryč, jinak by se četly spolu s novým.
   zahodToken(cookies);
 
-  if (token.length <= KUS) {
-    cookies.set(COOKIE_TOKEN, token, volby);
-    return 1;
-  }
-
-  const kusy = Math.ceil(token.length / KUS);
-  for (let i = 0; i < Math.min(kusy, KUSU_NEJVIC); i++)
-    cookies.set(`${COOKIE_TOKEN}.${i}`, token.slice(i * KUS, (i + 1) * KUS), volby);
-
-  return kusy;
+  const kusy = kusyTokenu(token);
+  for (const [jmeno, hodnota] of kusy) cookies.set(jmeno, hodnota, volby);
+  return token.length <= KUS ? 1 : Math.ceil(token.length / KUS);
 }
 
 /**
@@ -171,8 +192,9 @@ export async function zacniPrihlaseni(kam: string) {
     client_id: KLIENT,
     redirect_uri: navratovaAdresa(),
     response_type: "code",
-    // `openid` je povinné, zbytek je jméno a e-mail do hlavičky webu.
-    scope: "openid profile email",
+    // `openid` je povinné, `profile email` je jméno a e-mail do hlavičky
+    // webu, `offline_access` žádá obnovovací token (COOKIE_OBNOVA).
+    scope: "openid profile email offline_access",
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
@@ -186,7 +208,54 @@ export async function zacniPrihlaseni(kam: string) {
   };
 }
 
-export type Tokeny = { access_token: string; expires_in?: number; id_token?: string };
+export type Tokeny = {
+  access_token: string;
+  expires_in?: number;
+  id_token?: string;
+  refresh_token?: string;
+};
+
+/** Uloží obnovovací token do vlastní cookie (httpOnly, celá sezóna). */
+export function ulozObnovu(cookies: Cookies, refreshToken: string) {
+  cookies.set(COOKIE_OBNOVA, refreshToken, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: OBNOVA_MAX_AGE,
+  });
+}
+
+/**
+ * Nový přístupový token z obnovovacího. Zitadel obnovovací token při tom
+ * vymění za nový (rotace), proto se vrací i ten. `null` = obnova neplatí
+ * (vypršela, odvolaná) a sezení je pryč.
+ */
+export async function obnovToken(refreshToken: string): Promise<Tokeny | null> {
+  // Výpadek poskytovatele nesmí shodit stránku: uživatel je pak jen
+  // nepřihlášený, dokud se poskytovatel nevrátí.
+  try {
+    const d = await dokument();
+    const odpoved = await fetch(d.token_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: KLIENT,
+      }),
+      cache: "no-store",
+    });
+    if (!odpoved.ok) {
+      console.warn(`Obnova přihlášení selhala: ${odpoved.status} ${await odpoved.text()}`);
+      return null;
+    }
+    return (await odpoved.json()) as Tokeny;
+  } catch (e) {
+    console.warn("Obnova přihlášení selhala.", e);
+    return null;
+  }
+}
 
 /**
  * Výměna kódu za token. `code_verifier` je to, co dokazuje, že kód uplatňuje
@@ -228,6 +297,29 @@ export async function vymenKod(kod: string, verifier: string): Promise<Tokeny> {
  * stačí `id_token_hint` nebo `client_id`; my id_token neukládáme, protože
  * by to byla druhá cookie na každý požadavek kvůli jedinému odhlášení.
  */
+/**
+ * Odvolá obnovovací token u poskytovatele, aby odhlášení platilo i pro
+ * zbytek sezóny. Selhání odhlášení nezastaví — cookie se zahodí tak jako tak.
+ */
+export async function odvolejObnovu(refreshToken: string) {
+  try {
+    const { revocation_endpoint } = (await dokument()) as { revocation_endpoint?: string };
+    if (!revocation_endpoint) return;
+    await fetch(revocation_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        token: refreshToken,
+        token_type_hint: "refresh_token",
+        client_id: KLIENT,
+      }),
+      cache: "no-store",
+    });
+  } catch (e) {
+    console.warn("Odvolání obnovovacího tokenu selhalo.", e);
+  }
+}
+
 export async function odhlasovaciAdresa(idToken?: string) {
   const d = await dokument();
   if (!d.end_session_endpoint) return VEREJNA_ADRESA;

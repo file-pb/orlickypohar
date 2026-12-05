@@ -127,7 +127,7 @@ get /d -H "Cookie: op_rezim=tmavy; op_token=tajne"
 get /d -H "Cookie: op_rezim=tmavy"
 ma "stránka přihlášeného se neuložila" test "$cache" = MISS
 ma "anonym ji nedostal" grep -q "prihlaseny=0" <<<"$telo"
-for c in "op_token.0=a; op_token.1=b" "op_tok=x" "a=1; op_token=x"; do
+for c in "op_token.0=a; op_token.1=b" "op_tok=x" "a=1; op_token=x" "op_obnova=x"; do
   get /e -H "Cookie: $c"
   ma "cookie '$c' → BYPASS" test "$cache" = BYPASS
 done

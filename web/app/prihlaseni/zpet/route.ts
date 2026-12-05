@@ -3,6 +3,7 @@ import {
   COOKIE_TOK,
   naWebu,
   prihlasovaniJde,
+  ulozObnovu,
   ulozToken,
   vymenKod,
 } from "@/lib/oidc";
@@ -73,6 +74,12 @@ export async function GET(request: Request) {
     tokeny.access_token,
     Math.max((tokeny.expires_in ?? 3600) - 60, 60),
   );
+
+  // Obnova na celou sezónu (COOKIE_OBNOVA). Chybí-li, aplikace v Zitadelu
+  // nemá povolený grant `refresh_token` — přihlášení pak platí jen
+  // 12 hodin jako dřív, nic se nerozbije.
+  if (tokeny.refresh_token) ulozObnovu(odpoved.cookies, tokeny.refresh_token);
+  else console.warn("Přihlášení bez obnovovacího tokenu: v aplikaci chybí grant refresh_token.");
 
   // Délka tokenu, ne token sám. Je to jediné číslo, kterým se pozná, jestli
   // se sezení blíží hranici, za kterou prohlížeč cookie zahazuje.
