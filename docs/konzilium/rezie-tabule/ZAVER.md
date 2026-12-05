@@ -56,6 +56,16 @@ jednosměrný tok informací zpoždění snese. Ale sama neopravuje nic. Minimá
 doba podoby nad špatným vstupem jen podrží špatnou podobu o pár sekund déle,
 takže `PODOBA_DRZI_S` se zavádí **až po** změně vstupu, ne místo ní.
 
+**Doplněno 5. 12. 2026: ten lepší vstup už v projektu existuje, jen jinde.**
+Appka se neptá serveru, jestli se vysílá — spočítá si to ze **stáří poloh**:
+`s.lode.filter((l) => l.stav === 'Cerstva').length`
+(`app/src/app/serie/[slug]/zavody/[zavod]/index.tsx:164`, s komentářem *„loď,
+která se ozvala naposledy před deseti minutami, nevysílá"*). Tabule proti tomu
+bere příznak od serveru (`obrazovka.tsx:196`, `polohy?.vysila`), a ten zhasne
+v okamžiku, kdy se zavře okno rozjížďky (`PolohySprava.cs:73–78`). Appka tedy
+řeší tutéž otázku odolněji a dřív; S1 nemá vymýšlet nový mechanismus, má
+převzít tenhle.
+
 ### S2. Souboj dostane všech pět vrstev — nejsou výlučné
 
 Pět návrhů mířilo na pět různých vrstev, takže se skládají. Rozdělení:
