@@ -57,7 +57,7 @@ public static class RegistraceLodi
                 "nebo pořadatel celého ročníku v přihláškách ročníku.");
     }
 
-    private static async Task<Results<Created<RegistraceLodiDto>, BadRequest<ChybaDto>, NotFound, UnauthorizedHttpResult>>
+    private static async Task<Results<Created<RegistraceLodiDto>, BadRequest<ChybaRegistraceDto>, NotFound, UnauthorizedHttpResult>>
         EndpointAsync(
             string serie, RegistraceLodiVstup vstup, ClaimsPrincipal kdo,
             Rozsahy rozsahy, AppDbContext db, TimeProvider cas, CancellationToken ct)
@@ -70,11 +70,11 @@ public static class RegistraceLodi
 
         var (vysledek, chyba) = await RegistrujAsync(db, cas.GetUtcNow(), uzivatelId, rocnik.Id, vstup, ct);
         return chyba is not null
-            ? TypedResults.BadRequest(new ChybaDto(chyba))
+            ? TypedResults.BadRequest(new ChybaRegistraceDto(chyba))
             : TypedResults.Created($"/serie/{serie}", vysledek!);
     }
 
-    public record ChybaDto(string Error);
+    public record ChybaRegistraceDto(string Error);
 
     /// <summary>Proč registrace neprojde, nebo <c>null</c>.</summary>
     public static string? ProcNejde(RegistraceLodiVstup v)

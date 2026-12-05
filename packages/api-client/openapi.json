@@ -672,6 +672,60 @@
                 }
             }
         },
+        "/ja/serie/{serie}/prihlaska": {
+            "post": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "P\u0159ihl\u00e1s\u00ed do ro\u010dn\u00edku novou lo\u010f p\u0159ihl\u00e1\u0161en\u00e9ho kapit\u00e1na",
+                "description": "Zalo\u017e\u00ed lo\u010f s p\u0159ihl\u00e1\u0161en\u00fdm jako majitelem a celoro\u010dn\u00ed p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Lo\u010f, kter\u00e1 u\u017e v evidenci je, odm\u00edtne \u2014 tu p\u0159evezme rozhod\u010d\u00ed. Schvaluje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistraceLodiVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RegistraceLodiDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaRegistraceDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
+            }
+        },
         "/serie/{serie}/zavody/{zavod}/zpravy": {
             "get": {
                 "tags": [
@@ -8995,28 +9049,6 @@
                     }
                 }
             },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -9769,6 +9801,39 @@
                                 "type": "string"
                             }
                         }
+                    }
+                }
+            },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
                     }
                 }
             },
@@ -13447,7 +13512,8 @@
                     "Email",
                     "Kod",
                     "Narok",
-                    "Rucne"
+                    "Rucne",
+                    "Registrace"
                 ]
             },
             "RadaHladinyDto": {
@@ -13507,6 +13573,72 @@
                             "integer"
                         ],
                         "format": "int32"
+                    }
+                }
+            },
+            "RegistraceLodiDto": {
+                "required": [
+                    "prihlaska",
+                    "lod",
+                    "kategorie",
+                    "stav"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaska": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "kategorie": {
+                        "type": "string"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavPrihlasky"
+                    }
+                }
+            },
+            "RegistraceLodiVstup": {
+                "required": [
+                    "jmeno",
+                    "prijmeni",
+                    "telefon",
+                    "lod",
+                    "kategorie"
+                ],
+                "type": "object",
+                "properties": {
+                    "jmeno": {
+                        "type": "string"
+                    },
+                    "prijmeni": {
+                        "type": "string"
+                    },
+                    "telefon": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "kategorie": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

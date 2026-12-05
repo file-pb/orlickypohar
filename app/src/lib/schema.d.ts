@@ -849,6 +849,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/serie/{serie}/prihlaska": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Přihlásí do ročníku novou loď přihlášeného kapitána
+         * @description Založí loď s přihlášeným jako majitelem a celoroční přihlášku ve stavu čeká. Loď, která už v evidenci je, odmítne — tu převezme rozhodčí. Schvaluje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegistraceLodiVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistraceLodiDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaRegistraceDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/zpravy": {
         parameters: {
             query?: never;
@@ -8388,12 +8449,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -8585,6 +8640,15 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
+        };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -9492,7 +9556,7 @@ export interface components {
             publikovano: boolean;
         };
         /** @enum {unknown} */
-        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne";
+        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne" | "Registrace";
         RadaHladinyDto: {
             rozsah: string;
             /** Format: date-time */
@@ -9508,6 +9572,22 @@ export interface components {
             zmenaObjemu: null | number;
             /** Format: int32 */
             zmenaHladinyCm: null | number;
+        };
+        RegistraceLodiDto: {
+            /** Format: int32 */
+            prihlaska: number;
+            lod: string;
+            kategorie: string;
+            stav: components["schemas"]["StavPrihlasky"];
+        };
+        RegistraceLodiVstup: {
+            jmeno: string;
+            prijmeni: string;
+            telefon: null | string;
+            lod: string;
+            kategorie: string;
+            cisloPlachty?: null | string;
+            typ?: null | string;
         };
         RevizeRozjizdkyDto: {
             /** Format: int32 */
