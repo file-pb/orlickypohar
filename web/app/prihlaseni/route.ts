@@ -14,6 +14,14 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   if (!prihlasovaniJde) return new NextResponse("Přihlašování není nastavené.", { status: 404 });
 
+  // Přednačtení odkazu a navigace uvnitř Next (hlavička `RSC`) přihlášení
+  // nezakládají. Každé by založilo nový pokus a přepsalo cookie s klíčem,
+  // jenže Next pak ukáže stránku z dřívějšího přednačtení — a návrat skončí
+  // na „odpověď nepatřila k tomuhle pokusu". Stalo se 5. 12. 2026, jakmile
+  // přesměrování vedlo na vlastní stránku místo na cizí doménu. Odpověď,
+  // která není RSC, Next přiměje načíst adresu celou, a pokus vznikne jednou.
+  if (request.headers.has("rsc")) return new NextResponse(null, { status: 204 });
+
   const kam = new URL(request.url).searchParams.get("kam");
   const bezpecneKam = kam && kam.startsWith("/") && !kam.startsWith("//") ? kam : "/";
 
