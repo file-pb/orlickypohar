@@ -85,11 +85,6 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 - **Sezení se skutečným pořadatelem.** Ze 37 scénářů (`SCENARE-OVLADANI.md`)
   jsou skupiny E a F odjeté **reprodukcí** (9. 10.) a část C a D při
   reprodukci 8. 10.; u skutečného pořadatele neodjel zatím nikdo.
-- **Zátěžový test tempem 40** před prvním ostrým závodem. Postup je
-  opravený: `platform/scripts/zatez.sh` míří na cache a jména kontejnerů
-  bere ze štítků compose (`platform/docs/PROVOZ.md`, *Zátěžový test*;
-  ověřeno 5. 12. 2026 proti běžícímu serveru). Zbývá ho pustit — mimo den
-  závodu.
 - **Nerušit si dirigent na iPhonu nevyžádá** (na Androidu ano). Není to vada,
   je to mez systému — patří sem proto, aby se u vody nečekalo, že to zabere.
 
@@ -157,6 +152,18 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **5. 12. 2026 v noci — zátěžový test tempem 40 proběhl**
+  (`platform/scripts/zatez.sh`, 16 × 2,5/s, cíl cache). **S11 drží na
+  všech šesti cestách:** přihlášený samé 200 a medián pod sekundu —
+  divák 0,18 s, sezení 0,44, parametr 0,41, rsc 0,51, správa 0,51,
+  správa se sezením 0,69. Útočník dostává 429 (limit), žádné 5xx.
+  **Co hlídat:** nejhorší odpověď u zátěže `parametr` 6,5 s u diváka
+  i přihlášeného, anonymní replika přitom na 75 % jádra; jinde nejhůř
+  ~2 s. **Past:** první běh zkazilo nasazení uprostřed testu — skript si
+  jméno kontejneru zjistí jednou na začátku a po výměně kontejnerů bušil
+  do neexistujícího (`NEPLATNÉ MĚŘENÍ` ho správně chytil). Nepouštět,
+  když běží CI na `main`.
 
 - **5. 12. 2026 — podlaha písma, `--linka-tv` a šrafa u dema na tabuli**
   (konzilium *Režie tabule*, dávka 2). Všechno, co nese slovo nebo číslo,
