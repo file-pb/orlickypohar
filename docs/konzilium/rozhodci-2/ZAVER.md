@@ -277,7 +277,33 @@ Navíc z kol 2 a 3:
    zpráv nechal na tvém rozhodnutí. Doporučení: ano, jen přihlášeným lodím
    regaty.
 
+### Rozhodl Filip 5. 12. 2026
+
+- **Odškrtnout pomocníka** smí i pořadatel, jen u své regaty (R38). Dnes to
+  smí jen rozhodčí (`PomocniciEndpoints.cs:80`).
+- **Push při přesunu termínu regaty** zůstává. V tabulce zpráv bude
+  řádek „Regata {název} se přesouvá na {datum}: {důvod}.“ (R46)
+- **Způsob nápravy podle ZPJ A9** je otázka na Miloše (č. 4 níže).
+
+### Rozhodl moderátor při skládání maket
+
+- Přípravná vlajka (R39) smí být předvybraná P. Pravidlo „nepředvybírat“
+  platí jen pro AP a N, které ruší.
+- Do tabulky zpráv přibude řádek „Y · pokyn v appce“ (R41).
+- Řádek „Uznání odloženo na {datum}“ se po tom datu změní na „Uznání se
+  zpozdilo · rozhodčí {jméno}“ (R44).
+- Pilulky *zrušená · odmítnutá · vyloučená · zamítnutá* dostanou šedou
+  „mimo hru“, ne červenou.
+- Vyloučení lodi jde vrátit (`Prihlasky.cs:120`). Potvrzení je proto
+  tlumené jako u uznání, ne červené. Kód DNE se zapíše do všech
+  rozjížděk jedním úkonem.
+- Projednávaná žádost o nápravu blokuje uznání.
+- Ročník po potvrzení správcem je *uzavřený* a žádost o převzetí lodi
+  *zamítnutá*. Obě slova jdou do slovníku.
+
 ## Co čeká na Miloše
+
+Text k odeslání je v `OTAZKY-MILOS.md`.
 
 5-jachting to označil jako podmínku. Bez těchto tří vět nemá kód o co se
 opřít:
@@ -286,6 +312,8 @@ opřít:
 2. **Protestní lhůta pro závodní den.** Je to text pro posádku
    u poznámky z cíle.
 3. **Otáčky ukládané rozhodčím** (ZPJ 86.1(b)). Na nich stojí R9 a R25.
+4. **Způsob nápravy (ZPJ A9).** Rozhodčí volí jeden ze způsobů, nebo jen
+   zadá body? Na tom stojí R50.
 
 ## Co se při stavbě zapomene první
 
