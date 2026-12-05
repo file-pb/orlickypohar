@@ -147,10 +147,11 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   co na obou službách doopravdy běží. Verdikt si ta větev nepřisvojuje
   (`exit 0`): úloha je červená tak jako tak, mizí jen hádání. Ověřeno
   proti běžící produkci, než se to poslalo.
-  **Co to neřeší:** `aktualizace-appky` visí na `needs: [nasazeni]`, takže
-  se po zrušeném nasazení přeskočí dál a cesta ven je ruční spuštění.
-  A *proč* se krok zruší, se z běhu 45070281902 nedoloží — log toho jobu
-  GitHub nemá (`BlobNotFound`), takže se opravil následek, ne příčina.
+  **Co to neřeší:** *proč* se krok zruší, se z běhu 45070281902 nedoloží —
+  log toho jobu GitHub nemá (`BlobNotFound`), takže se opravil následek,
+  ne příčina. (Věta, že po zrušeném nasazení se přeskočí i vydání appky,
+  je od 27. 11. pryč: `aktualizace-appky` běží na `always()`, ověřeno
+  5. 12. 2026 v `build-deploy.yml`.)
 
 ---
 
