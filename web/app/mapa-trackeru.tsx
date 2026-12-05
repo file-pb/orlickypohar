@@ -353,6 +353,7 @@ export function MapaTrackeru({
   spojnice,
   tabule,
   zive,
+  hodiny,
   ukazka,
   prehravkaMs,
   odsazeni,
@@ -373,6 +374,14 @@ export function MapaTrackeru({
    * k tomu je záznam.
    */
   zive?: boolean;
+  /**
+   * Teď, na téže časové ose jako `cas` bodů (sekundy od `od` v `useStopy`).
+   * Když přijde, <b>stáří polohy se počítá od něj</b>, ne od nejčerstvějšího
+   * bodu pole — jinak by při výpadku celého pole všechny lodě zůstaly na
+   * „signál 0 s" (TABULE-DIVAK.md, nález 14). Poloha na mapě se tím nemění,
+   * ta dál stojí na posledním známém bodu.
+   */
+  hodiny?: number;
   /**
    * Jedou po trati ukázkové plavby, ne skutečné lodě. <b>Musí to být
    * vidět u pořadí</b>, ne jen v proužku nahoře: jména jsou ze startovní
@@ -826,7 +835,9 @@ export function MapaTrackeru({
       const posledni = videnoDo >= 0 ? lod.body[videnoDo] : null;
       // Celé vteřiny: přehrávka jede zrychleně a `cas` je zlomkový, takže
       // v žebříčku stálo „před 46.1666666 s" a jména se zmáčkla do pár znaků.
-      const stariS = posledni ? Math.round(cas - posledni.cas) : null;
+      const stariS = posledni
+        ? Math.max(0, Math.round((hodiny ?? cas) - posledni.cas))
+        : null;
 
       const stopa = videnoDo >= 0 ? lod.body.slice(0, videnoDo + 1) : [];
       const vPixelech = stopa.map((b) => naPlatno(b.sirka, b.delka));
@@ -870,7 +881,7 @@ export function MapaTrackeru({
         dojelaV: dojela ? dojezd.cas : null,
       };
     });
-  }, [lode, cas, z, stred.sirka, stred.delka, postupy, dojezdy]);
+  }, [lode, cas, hodiny, z, stred.sirka, stred.delka, postupy, dojezdy]);
 
   /**
    * Pomyslné pořadí. <b>Nedostupné propadnou nakonec</b>, stárnoucí si
@@ -1409,7 +1420,8 @@ export function MapaTrackeru({
   const poradiKZobrazeni = zobrazene
     .map((id) => poradi.find((v) => v.lod.id === id))
     .filter((v): v is (typeof poradi)[number] => Boolean(v));
-
+  /** Jede jen jedna třída — pak je pořadí na vodě pořadím závodu. */
+  const jednaTrida = new Set(poradi.map((v) => v.lod.kategorie)).size === 1;
 
   const vybranaLod =
     vStavu.find((v) => v.lod.id === vybrana && (!filtr || v.lod.kategorie === filtr)) ?? null;
@@ -1862,6 +1874,12 @@ export function MapaTrackeru({
         )}
         <ol ref={seznam}>
           {poradiKZobrazeni.map((v, i) => {
+            // Pečeť nese první trojice, jen když jede jedna třída — jinak
+            // je to pomyslné pořadí přes třídy a pečeť by tvrdila pořadí,
+            // které se nejede (Filip, 5. 12. 2026). Tvar je tentýž jako
+            // ve výsledcích, takže se oba pohledy čtou stejně.
+            const pecet =
+              tabule && jednaTrida && i < 3 && v.stav !== "nedostupna";
             // Animuje se vždycky jen dvojice, která se právě vyměňuje —
             // ne celý souboj po dobu focusu (Filip, 24. 10. 2026).
             const jdeNahoru = prehazuje?.nahoru === v.lod.id;
@@ -1932,7 +1950,17 @@ export function MapaTrackeru({
                   >
                     {jdeNahoru ? "▲" : jdeDolu ? "▼" : ""}
                   </span>
-                  <span className={vSouboji ? "nacrt-cislo-pod" : undefined}>
+                  <span
+                    className={
+                      [
+                        vSouboji ? "nacrt-cislo-pod" : "",
+                        pecet ? "nacrt-pecet" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
+                    aria-label={pecet ? `${i + 1}. místo` : undefined}
+                  >
                     {v.stav === "nedostupna" ? "—" : i + 1}
                   </span>
                 </span>

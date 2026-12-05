@@ -147,7 +147,7 @@ strom), takže v historii stojí pod jejím popisem, ne pod tímhle auditem.
 
 ## Otevřené — o těchhle rozhodne Filip
 
-**Otevřené zůstávají tři: 11, 12 a 14.** Zbytek je přeškrtnutý —
+**Otevřené zůstávají dva: 11 a 12** (14 opravena 5. 12. 2026). Zbytek je přeškrtnutý —
 6 a 8 (27. 10. 2026), 7, 9, 10 a 13 (28. 10. 2026) —, ale nálezy tu
 zůstávají i tak: u šestky kvůli číslům, proti kterým se oprava dá
 přeměřit, u osmičky proto, že poslední rozhodnutí v ní nebylo technické,
@@ -518,7 +518,9 @@ v ruce, ať to potvrdí.
 ---
 
 ### 14. Když umlkne celé pole, tabule to nepozná
-**Otevřené, nalezeno 28. 10. 2026** — vylezlo to z rozboru nálezu výš.
+**Opraveno 5. 12. 2026**: Filip rozhodl počítat stáří od hodin; tabule
+posílá mapě serverový čas (`hodiny` v `mapa-trackeru.tsx`). Nalezeno
+28. 10. 2026 — vylezlo to z rozboru nálezu výš.
 
 Tabule si stáří polohy **nepočítá proti hodinám, ale proti nejčerstvějšímu
 bodu celého pole** (`cas` živě drží `konec`, a `konec` je `Math.max`

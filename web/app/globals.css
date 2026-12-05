@@ -6470,6 +6470,23 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   border-bottom: var(--linka-tv) solid var(--linka);
 }
 
+/* Pečeť v žebříčku, když jede jedna třída (Filip, 5. 12. 2026): tentýž
+   kroužek jako ve výsledcích. Sloupec pořadí se rozšíří, aby se do něj
+   kroužek 1,6 × --tv vešel i na 1920 px, kde 1,6rem nestačí. */
+.tabule .nacrt-poradi li button {
+  grid-template-columns: max(1.6rem, calc(1.7 * var(--tv))) auto minmax(0, 1fr) auto auto;
+}
+.tabule .nacrt-cislo .nacrt-pecet {
+  display: grid; place-items: center;
+  width: calc(1.6 * var(--tv)); height: calc(1.6 * var(--tv));
+  border-radius: 50%; border: var(--linka-tv) solid var(--text);
+  font-size: calc(1 * var(--tv)); font-weight: 700; line-height: 1;
+  color: var(--text);
+}
+.tabule .nacrt-poradi li:first-child .nacrt-pecet {
+  background: var(--text); color: var(--pozadi);
+}
+
 /* Výsledky: první řádek váží víc (S7, bod 3). V celém oddílu nebyl
    jediný selektor na první místo a číslo pozice bylo nejtlumenější
    prvek řádku. Žádná nová barva. */

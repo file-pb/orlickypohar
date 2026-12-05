@@ -146,6 +146,24 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 
 ## Co z fronty vypadlo
 
+- **5. 12. 2026 — obě ranní otázky k tabuli rozhodl Filip a jsou
+  postavené.**
+  - **Signál od hodin** (nález 14 v `TABULE-DIVAK.md`): stáří polohy se
+    na tabuli počítá od serverového času, ne od nejčerstvějšího bodu
+    pole. Tabule si z každé dávky poloh pamatuje posun hodin serveru
+    proti prohlížeči, takže televize s rozhozenými hodinami nevadí; když
+    spadne celé spojení, údaj dál roste a lodě časem propadnou do
+    `nehlásí`. Poloha na mapě se nemění. Ukázka v demu jede po své
+    vymyšlené časové ose a hodiny nedostává.
+  - **Pečeť v žebříčku na mapě**, když jede jen jedna třída: nese ji
+    první trojice, nedostupná loď ne; kroužek je tentýž jako ve výsledcích
+    (1,6 × `--tv`, číslice 1 × `--tv`, první plná). Sloupec pořadí je na
+    tabuli `max(1,6rem, 1,7 × --tv)`, aby se kroužek vešel i na 1920 px.
+  Ověřeno: pečeť na 1600×900 s vynucenou jednou třídou (kroužek 25,6 px,
+  nepřesahuje znak třídy), se třemi třídami žádná. Signál od hodin
+  ověřený jen typy a čtením kódu: mock trať zkušební regaty do snímku
+  tabule nepustí, takže živé polohy na tabuli nejdou vyvolat.
+
 - **5. 12. 2026 — dávka 2 *Režie tabule* dokončená**: vedoucí trojice
   připíchnutá, váha prvního řádku, nadpis nad body, `signál` a pečeti.
   - **Trojice** v žebříčku na mapě je `sticky` a při točení zůstává
@@ -166,11 +184,8 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   - **`signál 12 s` / `nehlásí`** jen na tabuli; slovo je nástřel
     konzilia a otevřená otázka zůstává, viz níž.
   Ověřeno na 1600×900 i 1920×1080 ve čtyřech podobách.
-  **Na ráno pro Filipa:** stáří polohy se počítá proti nejčerstvějšímu
-  bodu pole, ne proti hodinám (nález 14 v `TABULE-DIVAK.md`), takže
-  „signál 12 s" pořád neříká přesně, co divák čte — konzilium to nechalo
-  otevřené. A jestli pečeť nepatří i do žebříčku na mapě, když se jede
-  jedna třída.
+  Obě ranní otázky (signál od hodin, pečeť v žebříčku) rozhodl Filip
+  týž den, viz bod výš.
 
 - **5. 12. 2026 v noci — zátěžový test tempem 40 proběhl**
   (`platform/scripts/zatez.sh`, 16 × 2,5/s, cíl cache). **S11 drží na

@@ -115,6 +115,12 @@ export function Obrazovka({
   /** Okamžik, od kterého mapa počítá čas. První došlá dávka ho určí. */
   const [odkdy, setOdkdy] = useState<number | null>(null);
   /**
+   * O kolik jdou hodiny serveru napřed proti prohlížeči. Stáří poloh se
+   * počítá od hodin (Filip, 5. 12. 2026), a hodiny televize v hospodě
+   * nikdo neseřizuje — počítá se proto serverovým časem z poslední dávky.
+   */
+  const [posunHodin, setPosunHodin] = useState(0);
+  /**
    * Fronta alertů doprostřed obrazovky. <b>Fronta, ne jeden</b>: v cíli
    * dojede několik lodí během jednoho obnovení, a překrýt je navzájem by
    * znamenalo, že se dvě z nich na televizi vůbec neobjeví.
@@ -176,6 +182,7 @@ export function Obrazovka({
         if (!Array.isArray(nove?.lode)) return;
         setPolohy(nove);
         setOdkdy((o) => o ?? Date.parse(nove.ted));
+        setPosunHodin(Date.parse(nove.ted) - Date.now());
       } catch {
         // Tabule drží, co má.
       }
@@ -671,6 +678,11 @@ export function Obrazovka({
           lode={zive}
           tabule
           zive
+          /* Stáří poloh od hodin, ne od nejčerstvějšího bodu pole: když
+             umlkne celé pole, údaj má růst, ne zamrznout (TABULE-DIVAK.md,
+             nález 14; Filip, 5. 12. 2026). Jen u skutečných lodí — ukázka
+             má vlastní vymyšlenou časovou osu. */
+          hodiny={zive === skutecne && odkdy !== null ? (ted + posunHodin - odkdy) / 1000 : undefined}
           odsazeni={odsazeni}
           onUdalost={zarad}
           onPoradi={setPoradiLodi}
