@@ -26,7 +26,9 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Smí ji ten, kdo se ptá, vyndat z poháru (jen bez výsledků)?</summary>
     bool SmiVyndat,
     /// <summary>Účet majitele lodi; <c>null</c>, když majitel účet nemá.</summary>
-    UcetMajiteleDto? Ucet = null);
+    UcetMajiteleDto? Ucet = null,
+    /// <summary>Čekající žádost o převzetí lodi (<see cref="PrevzetiLodi"/>), nebo <c>null</c>.</summary>
+    PrevzetiDto? Prevzeti = null);
 
 /// <summary>
 /// Účet majitele lodi, jak ho vidí rozhodčí při schvalování. Nepotvrzený
@@ -174,6 +176,11 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
             .Select(z => z.Rozhodci)
             .FirstOrDefaultAsync(ct);
 
+    /// <summary>Jedna loď přehledu, třeba po úkonu, který mění jen ji.</summary>
+    public async Task<PrihlaskaRocnikuDto?> JednaAsync(
+        int serieId, int prihlaskaId, PrihlaskyRocniku.Kdo kdo, CancellationToken ct) =>
+        (await NactiAsync(serieId, prihlaskaId, kdo, ct)).SingleOrDefault();
+
     private async Task<List<PrihlaskaRocnikuDto>> NactiAsync(
         int serieId, int? jen, PrihlaskyRocniku.Kdo kdo, CancellationToken ct)
     {
@@ -189,6 +196,13 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 Kategorie = p.Kategorie!.Nazev,
                 KategoriePoradi = p.Kategorie.Poradi,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                Prevzeti = db.Naroky
+                    .Where(n => n.LodId == p.LodId && n.Prevzeti && n.RozhodnutoV == null)
+                    .OrderBy(n => n.Id)
+                    .Select(n => new PrevzetiDto(
+                        n.Id, n.Uzivatel!.Zobrazovane, n.Uzivatel.Email, n.Uzivatel.EmailOvereno,
+                        n.Poznamka, n.PodanV))
+                    .FirstOrDefault(),
                 Ucet = db.Uzivatele
                     .Where(u => u.Id == p.Lod.Majitel.UserId)
                     .Select(u => new UcetMajiteleDto(u.Email, u.EmailOvereno))
@@ -217,7 +231,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         r.Posledni?.Duvod, r.Posledni?.Kdy, rozhodl, r.MaVysledky,
                         PrihlaskyRocniku.Nabidka(r.Stav, kdo, rozhodl),
                         !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
-                        r.Ucet);
+                        r.Ucet, r.Prevzeti);
                 }),
         ];
     }

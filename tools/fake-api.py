@@ -2989,7 +2989,16 @@ def prihlaska_rocniku_dto(lod_id):
         "rozhodlRozhodci": st["rozhodci"], "maVysledky": vysledky,
         "moznosti": MOZNE_Z[st["stav"]], "smiVyndat": not vysledky,
         "ucet": ucet_majitele(lod_id, st["stav"]),
+        "prevzeti": PREVZETI.get(lod_id),
     }
+
+
+# Čekající žádost o převzetí lodi (`PrevzetiLodi.cs`) u první lodi
+# ročníku, ať je ve správě vidět, jak ji rozhodčí vyřídí.
+PREVZETI = {sorted(LOD_PODLE_ID)[0]: {
+    "narok": 1, "kdo": "Petra Malá", "email": "petra.mala@example.test", "emailOvereno": True,
+    "poznamka": "Loď jsme koupili loni na podzim.", "podanV": "2026-12-04T19:30:00+01:00",
+}}
 
 
 def ucet_majitele(lod_id, stav):
@@ -4502,6 +4511,17 @@ class H(BaseHTTPRequestHandler):
         return self.odpoved({"prihlaska": 9999, "lod": nazev, "kategorie": kategorie, "stav": "Ceka"},
                             kod=201)
 
+    def pozadej_o_prevzeti(self, slug):
+        # Žádost o převzetí známé lodi (`PrevzetiLodi.cs`). Mock loď jen
+        # najde; v API vznikne nárok a případně přihláška, která čeká.
+        vstup = self.telo_zadosti() or {}
+        nazev = (vstup.get("lod") or "").strip()
+        lod = next((l for l in D["lode"] if l["nazev"] == nazev), None)
+        if not lod:
+            return self.chyba(400, f"Loď {nazev} v poháru neznáme.")
+        return self.odpoved({"prihlaska": 9998, "lod": nazev,
+                             "kategorie": vstup.get("kategorie") or "", "stav": "Ceka"}, kod=201)
+
     def moje_naroky(self):
         kdo = self.prihlaseny()
         moje = [n for n in NAROKY if n["uzivatelId"] == kdo["id"]]
@@ -4904,6 +4924,15 @@ class H(BaseHTTPRequestHandler):
             return self.chyba(400, "Vrácení i odmítnutí potřebuje důvod.")
         st.update(stav=na, duvod=duvod, zmeneno=ted_iso(), rozhodci=True)
         return self._prazdna_odpoved()
+
+    def rozhodni_prevzeti(self, prihlaska):
+        if prihlaska not in STAV_PRIHLASEK:
+            return self.send_error(404)
+        if not PREVZETI.pop(prihlaska, None):
+            return self.chyba(400, "U téhle lodi žádné převzetí nečeká.")
+        if (self.telo_zadosti() or {}).get("prijmout"):
+            LODE[LOD_PODLE_ID[prihlaska]]["majitel"] = "Petra Malá"
+        return self.odpoved(prihlaska_rocniku_dto(prihlaska))
 
     def vyndej_prihlasku_rocniku(self, prihlaska):
         if prihlaska not in STAV_PRIHLASEK:
@@ -5818,6 +5847,10 @@ class H(BaseHTTPRequestHandler):
 
         if (m := re.match(r'^/ja/serie/([^/]+)/prihlaska$', cesta)):
             return self.zaregistruj_lod(m.group(1))
+        if (m := re.match(r'^/ja/serie/([^/]+)/prevzeti$', cesta)):
+            return self.pozadej_o_prevzeti(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/prihlasky/(\d+)/prevzeti$', cesta)):
+            return self.rozhodni_prevzeti(int(m.group(1)))
         if cesta == "/ja/pripojeni":
             return self.pripoj_se()
         if cesta == "/ja/naroky":

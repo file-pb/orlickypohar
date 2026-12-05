@@ -678,7 +678,7 @@
                     "P\u0159ihl\u00e1\u0161ky"
                 ],
                 "summary": "P\u0159ihl\u00e1s\u00ed do ro\u010dn\u00edku novou lo\u010f p\u0159ihl\u00e1\u0161en\u00e9ho kapit\u00e1na",
-                "description": "Zalo\u017e\u00ed lo\u010f s p\u0159ihl\u00e1\u0161en\u00fdm jako majitelem a celoro\u010dn\u00ed p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Lo\u010f, kter\u00e1 u\u017e v evidenci je, odm\u00edtne \u2014 tu p\u0159evezme rozhod\u010d\u00ed. Schvaluje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku.",
+                "description": "Zalo\u017e\u00ed lo\u010f s p\u0159ihl\u00e1\u0161en\u00fdm jako majitelem a celoro\u010dn\u00ed p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Lo\u010f, kter\u00e1 u\u017e v evidenci je, odm\u00edtne \u2014 o tu se \u017e\u00e1d\u00e1 p\u0159evzet\u00edm. Schvaluje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -694,6 +694,60 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/RegistraceLodiVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RegistraceLodiDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaRegistraceDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
+            }
+        },
+        "/ja/serie/{serie}/prevzeti": {
+            "post": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Po\u017e\u00e1d\u00e1 o p\u0159evzet\u00ed lodi, kter\u00e1 u\u017e v poh\u00e1ru jela",
+                "description": "Pod\u00e1 \u017e\u00e1dost o p\u0159evzet\u00ed lodi jako majitel a, pokud lo\u010f v ro\u010dn\u00edku nen\u00ed, p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Rozhoduje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku. Lo\u010f, jej\u00ed\u017e majitel u\u017e \u00fa\u010det m\u00e1, odm\u00edtne.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrevzetiLodiVstup"
                             }
                         }
                     },
@@ -1822,6 +1876,57 @@
                     },
                     "404": {
                         "description": "Not Found"
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/prihlasky/{prihlaska}/prevzeti": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Rozhodne o p\u0159evzet\u00ed lodi",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku. P\u0159ijet\u00ed ud\u011bl\u00e1 z \u017eadatele majitele lodi; dosavadn\u00ed majitel z\u016fst\u00e1v\u00e1 v historii v\u00fdsledk\u016f. Stav p\u0159ihl\u00e1\u0161ky to nem\u011bn\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RozhodnutiPrevzetiVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrihlaskaRocnikuDto"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -12833,28 +12938,75 @@
             },
             "PrevzetiDto": {
                 "required": [
+                    "narok",
                     "kdo",
-                    "odV",
-                    "doV",
-                    "prevzal"
+                    "email",
+                    "emailOvereno",
+                    "poznamka",
+                    "podanV"
                 ],
                 "type": "object",
                 "properties": {
+                    "narok": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
                     "kdo": {
                         "type": "string"
                     },
-                    "odV": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "doV": {
+                    "email": {
                         "type": [
                             "null",
                             "string"
-                        ],
-                        "format": "date-time"
+                        ]
                     },
-                    "prevzal": {
+                    "emailOvereno": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
+                    },
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "podanV": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PrevzetiLodiVstup": {
+                "required": [
+                    "jmeno",
+                    "prijmeni",
+                    "telefon",
+                    "lod",
+                    "kategorie"
+                ],
+                "type": "object",
+                "properties": {
+                    "jmeno": {
+                        "type": "string"
+                    },
+                    "prijmeni": {
+                        "type": "string"
+                    },
+                    "telefon": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "kategorie": {
+                        "type": "string"
+                    },
+                    "poznamka": {
                         "type": [
                             "null",
                             "string"
@@ -13011,6 +13163,16 @@
                             },
                             {
                                 "$ref": "#/components/schemas/UcetMajiteleDto"
+                            }
+                        ]
+                    },
+                    "prevzeti": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PrevzetiDto"
                             }
                         ]
                     }
@@ -13685,6 +13847,17 @@
                     "Posadka",
                     "Fanousek"
                 ]
+            },
+            "RozhodnutiPrevzetiVstup": {
+                "required": [
+                    "prijmout"
+                ],
+                "type": "object",
+                "properties": {
+                    "prijmout": {
+                        "type": "boolean"
+                    }
+                }
             },
             "RozhodnutiVstup": {
                 "required": [

@@ -53,7 +53,7 @@ public static class PrihlaskyRocnikuEndpoints
     /// Role, ve které přihlášený jedná, a jeho účet — nebo odpověď, kterou
     /// má endpoint vrátit.
     /// </summary>
-    private static async Task<(int SerieId, PrihlaskyRocniku.Kdo Kdo, Guid Uzivatel, IResult? Odpoved)> RoleAsync(
+    internal static async Task<(int SerieId, PrihlaskyRocniku.Kdo Kdo, Guid Uzivatel, IResult? Odpoved)> RoleAsync(
         string serie, ClaimsPrincipal kdo, Rozsahy rozsahy, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, null, ct) is not { } rozsah)

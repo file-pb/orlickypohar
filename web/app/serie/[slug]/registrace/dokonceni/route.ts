@@ -27,8 +27,12 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   // ukáže formulář — přihlášený ho vyplní znovu.
   if (!rozdelana || rozdelana.serie !== slug) return NextResponse.redirect(naWebu(registrace), 303);
 
-  const chyba = await zaregistrujLod(slug, rozdelana.lod);
-  const q = new URLSearchParams(chyba ? { chyba } : { hotovo: "1" });
+  const chyba = await zaregistrujLod(slug, rozdelana.lod, rozdelana.prevzeti);
+  const q = new URLSearchParams(
+    chyba
+      ? { chyba }
+      : { hotovo: rozdelana.prevzeti ? "prevzeti" : "1", lod: rozdelana.lod.lod },
+  );
   if (chyba) for (const [k, v] of Object.entries(rozdelana.lod)) if (v) q.set(k, String(v));
 
   const odpoved = NextResponse.redirect(naWebu(`${registrace}?${q}`), 303);

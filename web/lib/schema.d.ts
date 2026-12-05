@@ -860,7 +860,7 @@ export interface paths {
         put?: never;
         /**
          * Přihlásí do ročníku novou loď přihlášeného kapitána
-         * @description Založí loď s přihlášeným jako majitelem a celoroční přihlášku ve stavu čeká. Loď, která už v evidenci je, odmítne — tu převezme rozhodčí. Schvaluje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku.
+         * @description Založí loď s přihlášeným jako majitelem a celoroční přihlášku ve stavu čeká. Loď, která už v evidenci je, odmítne — o tu se žádá převzetím. Schvaluje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku.
          */
         post: {
             parameters: {
@@ -874,6 +874,67 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RegistraceLodiVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistraceLodiDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaRegistraceDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/serie/{serie}/prevzeti": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Požádá o převzetí lodi, která už v poháru jela
+         * @description Podá žádost o převzetí lodi jako majitel a, pokud loď v ročníku není, přihlášku ve stavu čeká. Rozhoduje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku. Loď, jejíž majitel už účet má, odmítne.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrevzetiLodiVstup"];
                 };
             };
             responses: {
@@ -2299,6 +2360,52 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}/prevzeti": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rozhodne o převzetí lodi
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Přijetí udělá z žadatele majitele lodi; dosavadní majitel zůstává v historii výsledků. Stav přihlášky to nemění.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RozhodnutiPrevzetiVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskaRocnikuDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -9390,12 +9497,22 @@ export interface components {
             zdrojLogo?: null | string;
         };
         PrevzetiDto: {
+            /** Format: int32 */
+            narok: number;
             kdo: string;
+            email: null | string;
+            emailOvereno: null | boolean;
+            poznamka: null | string;
             /** Format: date-time */
-            odV: string;
-            /** Format: date-time */
-            doV: null | string;
-            prevzal: null | string;
+            podanV: string;
+        };
+        PrevzetiLodiVstup: {
+            jmeno: string;
+            prijmeni: string;
+            telefon: null | string;
+            lod: string;
+            kategorie: string;
+            poznamka?: null | string;
         };
         PrihlaseniVstup: {
             /** Format: int32 */
@@ -9432,6 +9549,7 @@ export interface components {
             moznosti: components["schemas"]["StavPrihlasky"][];
             smiVyndat: boolean;
             ucet?: null | components["schemas"]["UcetMajiteleDto"];
+            prevzeti?: null | components["schemas"]["PrevzetiDto"];
         };
         PrihlaskaVstup: {
             lod: string;
@@ -9600,6 +9718,9 @@ export interface components {
         Role: "Ctenar" | "Editor" | "Rozhodci" | "Spravce" | "Organizator";
         /** @enum {unknown} */
         RoleKLodi: "Majitel" | "Kapitan" | "Posadka" | "Fanousek";
+        RozhodnutiPrevzetiVstup: {
+            prijmout: boolean;
+        };
         RozhodnutiVstup: {
             prijmout: boolean;
         };

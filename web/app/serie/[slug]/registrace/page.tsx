@@ -55,6 +55,31 @@ export default async function Registrace({ params, searchParams }: Parametry) {
     </>
   );
 
+  if (q.hotovo === "prevzeti") {
+    return (
+      <>
+        {hlava}
+        <p className="hlaska" role="status">
+          Žádost o převzetí lodi {q.lod} odešla. Rozhodčí ji předá na tvůj účet, jakmile si ji
+          projde.
+        </p>
+        <p>
+          Loď je přihlášená do ročníku a čeká na schválení. Výsledky z minulých let zůstávají u lodi
+          — převzetím nic nezmizí. Jestli ti přišel e-mail s odkazem k potvrzení adresy, otevři ho:
+          rozhodčí pak ví, že účet je opravdu tvůj.
+        </p>
+        <p className="hero-odkazy">
+          <Link className="tlacitko" href="/appka">
+            Stáhnout appku
+          </Link>
+          <Link className="tlacitko druhotne" href="/moje-lode">
+            Moje lodě
+          </Link>
+        </p>
+      </>
+    );
+  }
+
   if (q.hotovo) {
     return (
       <>
@@ -112,13 +137,28 @@ export default async function Registrace({ params, searchParams }: Parametry) {
           </p>
           <ul style={{ margin: "0.4rem 0 0" }}>
             {podobne.map((l) => (
-              <li key={l}>{l}</li>
+              <li key={l}>
+                {l}{" "}
+                {/* Tlačítko patří k formuláři níž (atribut form), aby s ním
+                    odešlo jméno, kontakt i kategorie. Bez kontroly polí:
+                    potvrzení „jiná loď" tu nedává smysl, zbytek hlídá server. */}
+                <button
+                  type="submit"
+                  form="registrace-lodi"
+                  name="prevzit"
+                  value={l}
+                  formNoValidate
+                  className="tlacitko druhotne"
+                >
+                  Je moje, požádat o převzetí
+                </button>
+              </li>
             ))}
           </ul>
           <p className="poznamka" style={{ margin: "0.4rem 0 0" }}>
-            Jestli je to tvoje loď, nezakládej ji znovu — napiš rozhodčímu a převede ji na tvůj účet,
-            i s body z minulých let. Jestli je to jiná loď, potvrď to dole ve formuláři a odešli ho
-            znovu.
+            Jestli je to tvoje loď, nezakládej ji znovu — požádej o převzetí a rozhodčí ji předá na
+            tvůj účet, i s body z minulých let. Jestli je to jiná loď, potvrď to dole ve formuláři a
+            odešli ho znovu.
           </p>
         </div>
       )}
@@ -136,10 +176,12 @@ export default async function Registrace({ params, searchParams }: Parametry) {
       </p>
 
       <form
+        id="registrace-lodi"
         action={`/serie/${slug}/registrace/odeslat`}
         method="post"
         className="formular registrace-lodi"
       >
+        {q.podobne && <input type="hidden" name="podobne" value={q.podobne} />}
         <h2>O tobě</h2>
         <label>
           Jméno
@@ -260,7 +302,8 @@ export default async function Registrace({ params, searchParams }: Parametry) {
         </button>
       </form>
       <p className="poznamka">
-        Loď už v poháru jela? Tu tady nezakládej — napiš rozhodčímu a převede ji na tvůj účet.
+        Loď už v poháru jela? Napiš její název, jak ho znáš — formulář ji nabídne k převzetí
+        a rozhodčí ji předá na tvůj účet.
       </p>
     </>
   );

@@ -77,7 +77,7 @@ export async function nactiPrihlaskyRocniku(
 }
 
 /** Vrací chybu k zobrazení, nebo `null`, když se povedlo. */
-async function zapis(cesta: string, metoda: "PUT" | "DELETE", telo?: unknown) {
+async function zapis(cesta: string, metoda: "PUT" | "POST" | "DELETE", telo?: unknown) {
   const t = await tokenZeSezeni();
   if (!t) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
 
@@ -113,3 +113,10 @@ export const prepniPrihlasku = (
  */
 export const vyndejPrihlasku = (serie: string, prihlaska: number) =>
   zapis(`${KOREN(serie)}/${prihlaska}`, "DELETE");
+
+/**
+ * Rozhodne žádost o převzetí lodi (`PrevzetiLodi.cs`). Přijetí udělá
+ * z žadatele majitele lodi; stav přihlášky to nemění.
+ */
+export const rozhodniPrevzeti = (serie: string, prihlaska: number, prijmout: boolean) =>
+  zapis(`${KOREN(serie)}/${prihlaska}/prevzeti`, "POST", { prijmout });

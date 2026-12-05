@@ -42,6 +42,15 @@ public class NarokNaLod
     public Uzivatel? Rozhodl { get; set; }
 
     public bool Prijat { get; set; }
+
+    /// <summary>
+    /// <b>Převzetí lodi</b> (5. 12. 2026, s registrací z webu): žadatel
+    /// tvrdí, že je loď jeho, a chce ji jako majitel. O tom nerozhoduje
+    /// kapitán ve své frontě, ale rozhodčí nebo pořadatel ročníku
+    /// v přihláškách ročníku — vidí, komu loď dosud patřila
+    /// (<see cref="Serial.PrevzetiLodi"/>).
+    /// </summary>
+    public bool Prevzeti { get; set; }
 }
 
 /// <summary>Nárok, jak ho vidí kapitán ve frontě.</summary>
@@ -78,7 +87,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
             return UzPatris;
 
         var drivejsi = await db.Naroky
-            .Where(n => n.LodId == vstup.LodId && n.UzivatelId == uzivatelId)
+            .Where(n => n.LodId == vstup.LodId && n.UzivatelId == uzivatelId && !n.Prevzeti)
             .OrderByDescending(n => n.Id)
             .FirstOrDefaultAsync(ct);
 
@@ -104,7 +113,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
     /// <summary>Nároky čekající u lodi. Pro kapitána a majitele.</summary>
     public Task<List<NarokDto>> CekajiciAsync(int lodId, CancellationToken ct) =>
         db.Naroky
-            .Where(n => n.LodId == lodId && n.RozhodnutoV == null)
+            .Where(n => n.LodId == lodId && n.RozhodnutoV == null && !n.Prevzeti)
             .OrderBy(n => n.PodanV)
             .Select(n => new NarokDto(n.Id, n.Uzivatel!.Zobrazovane, n.Poznamka, n.PodanV))
             .ToListAsync(ct);
@@ -127,7 +136,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
         int lodId, int narokId, bool prijmout, Guid kdo, CancellationToken ct)
     {
         var narok = await db.Naroky
-            .FirstOrDefaultAsync(n => n.Id == narokId && n.LodId == lodId, ct);
+            .FirstOrDefaultAsync(n => n.Id == narokId && n.LodId == lodId && !n.Prevzeti, ct);
         if (narok is null) return "Takový nárok u lodi není.";
         if (narok.RozhodnutoV is not null) return "O tomhle nároku už je rozhodnuto.";
 

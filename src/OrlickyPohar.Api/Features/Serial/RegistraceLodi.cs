@@ -27,8 +27,8 @@ public record RegistraceLodiDto(int Prihlaska, string Lod, string Kategorie, Sta
 /// <para>
 /// <b>Jen nová loď.</b> Loď, která už v evidenci je, se tu nezakládá ani
 /// nepřebírá: kdo by napsal cizí název, nesmí se tím k lodi dostat.
-/// Převzetí známé lodi je zvláštní cesta, u které rozhodčí vidí, komu loď
-/// dosud patřila.
+/// Převzetí známé lodi je zvláštní cesta (<see cref="PrevzetiLodi"/>),
+/// u které rozhodčí vidí, komu loď dosud patřila.
 /// </para>
 /// <para>
 /// <b>Osoba se nehledá podle jména.</b> Import i formulář u regaty párují
@@ -53,7 +53,7 @@ public static class RegistraceLodi
             .WithSummary("Přihlásí do ročníku novou loď přihlášeného kapitána")
             .WithDescription(
                 "Založí loď s přihlášeným jako majitelem a celoroční přihlášku ve stavu čeká. " +
-                "Loď, která už v evidenci je, odmítne — tu převezme rozhodčí. Schvaluje rozhodčí " +
+                "Loď, která už v evidenci je, odmítne — o tu se žádá převzetím. Schvaluje rozhodčí " +
                 "nebo pořadatel celého ročníku v přihláškách ročníku.");
     }
 
@@ -102,8 +102,8 @@ public static class RegistraceLodi
         // přesná shoda. Podobné názvy hlídá web nabídkou „nemyslíš tuhle
         // loď?" ještě před odesláním.
         if (await db.Lode.AnyAsync(l => l.Nazev == nazev, ct))
-            return (null, $"Loď {nazev} už v evidenci je. Jestli je tvoje, napiš to rozhodčímu "
-                          + "— převezme ji na tvůj účet. Jestli jde o jinou loď se stejným jménem, "
+            return (null, $"Loď {nazev} už v evidenci je. Jestli je tvoje, požádej o její převzetí "
+                          + "— rozhodčí ji předá na tvůj účet. Jestli jde o jinou loď se stejným jménem, "
                           + "odliš ji v názvu, třeba číslem plachty.");
 
         var ucet = await db.Uzivatele.FirstAsync(u => u.Id == uzivatelId, ct);

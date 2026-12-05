@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import {
   CHCE_DUVOD,
   prepniPrihlasku,
+  rozhodniPrevzeti,
   vyndejPrihlasku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
@@ -40,4 +41,17 @@ export async function vyndejPrihlaskuAkce(formular: FormData) {
   const prihlaska = Number(formular.get("prihlaska") ?? 0);
 
   zpet(serie, prihlaska, await vyndejPrihlasku(serie, prihlaska), "vyndano");
+}
+
+export async function rozhodniPrevzetiAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const prihlaska = Number(formular.get("prihlaska") ?? 0);
+  const prijmout = formular.get("prijmout") === "1";
+
+  zpet(
+    serie,
+    prihlaska,
+    await rozhodniPrevzeti(serie, prihlaska, prijmout),
+    prijmout ? "predano" : "nepredano",
+  );
 }

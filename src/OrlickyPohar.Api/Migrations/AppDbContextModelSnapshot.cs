@@ -878,6 +878,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("Prevzeti")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Prijat")
                         .HasColumnType("boolean");
 

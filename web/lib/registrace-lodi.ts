@@ -26,8 +26,11 @@ export function rocnikSkoncil(zavody: { stav: string }[]): boolean {
 /** Cookie s vyplněnou lodí na dobu přihlášení nového účtu. */
 export const COOKIE_REGISTRACE = "op_reg";
 
-/** Co se z formuláře nese přes přihlášení, než se loď pošle do API. */
-export type RozdelanaRegistrace = { serie: string; lod: RegistraceLodiVstup };
+/**
+ * Co se z formuláře nese přes přihlášení, než se loď pošle do API.
+ * `prevzeti` = loď už v poháru jela a kapitán o ni žádá (`PrevzetiLodi.cs`).
+ */
+export type RozdelanaRegistrace = { serie: string; lod: RegistraceLodiVstup; prevzeti?: boolean };
 
 /** Hodnoty lodi z formuláře, oříznuté. Kontrolu dělá API. */
 export function lodZFormulare(f: FormData): RegistraceLodiVstup {
@@ -51,6 +54,7 @@ export function lodZFormulare(f: FormData): RegistraceLodiVstup {
 export async function zaregistrujLod(
   serie: string,
   lod: RegistraceLodiVstup,
+  prevzeti = false,
 ): Promise<string | null> {
   const t = await tokenZeSezeni();
   if (!t) return "Přihlášení vypršelo. Přihlas se a odešli loď znovu.";
@@ -60,10 +64,22 @@ export async function zaregistrujLod(
     const ja = await fetch(`${API}/ja`, { headers: hlavicky, cache: "no-store" });
     if (ja.status === 401) return "Přihlášení vypršelo. Přihlas se a odešli loď znovu.";
 
-    const odpoved = await fetch(`${API}/ja/serie/${encodeURIComponent(serie)}/prihlaska`, {
+    // Převzetí známé lodi jde jinými dveřmi: nezakládá loď, jen žádá
+    // rozhodčího, ať ji předá na tenhle účet.
+    const cesta = prevzeti ? "prevzeti" : "prihlaska";
+    const telo = prevzeti
+      ? {
+          jmeno: lod.jmeno,
+          prijmeni: lod.prijmeni,
+          telefon: lod.telefon,
+          lod: lod.lod,
+          kategorie: lod.kategorie,
+        }
+      : lod;
+    const odpoved = await fetch(`${API}/ja/serie/${encodeURIComponent(serie)}/${cesta}`, {
       method: "POST",
       headers: { ...hlavicky, "content-type": "application/json" },
-      body: JSON.stringify(lod),
+      body: JSON.stringify(telo),
       cache: "no-store",
     });
     if (odpoved.ok) return null;

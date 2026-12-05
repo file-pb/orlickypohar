@@ -11,7 +11,7 @@ import {
   type PrihlaskaRocniku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
-import { prepniPrihlaskuAkce, vyndejPrihlaskuAkce } from "./akce";
+import { prepniPrihlaskuAkce, rozhodniPrevzetiAkce, vyndejPrihlaskuAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
 export const dynamic = "force-dynamic";
@@ -29,6 +29,8 @@ const HOTOVO: Record<string, string> = {
   Odmitnuta: "Přihláška je odmítnutá.",
   Deaktivovana: "Loď je deaktivovaná. Z pořadí zmizela, výsledky zůstaly uložené.",
   vyndano: "Loď je vyndaná z poháru. Loď sama zůstala, jen už v ročníku není.",
+  predano: "Loď je předaná na účet žadatele. Je teď její majitel.",
+  nepredano: "Převzetí je zamítnuté. Loď zůstala, komu patřila.",
 };
 
 /** Skupiny na obrazovce v pořadí, v jakém je posílá server. */
@@ -257,6 +259,35 @@ function Radek({ p, serie, rozhodci }: { p: PrihlaskaRocniku; serie: string; roz
       {/* Loď z registrace patří účtu. Nepotvrzený e-mail znamená, že účet
           mohl založit kdokoliv na cizí adresu — rozhodčí to při schválení
           potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
+      {/* Žádost o převzetí lodi, která už v poháru jela (PrevzetiLodi.cs).
+          Rozhodčí vidí dosavadního majitele nahoře v řádku a žadatele tady. */}
+      {p.prevzeti && (
+        <div className="hlaska" role="status">
+          <p style={{ margin: 0 }}>
+            <b>{p.prevzeti.kdo}</b> žádá o převzetí lodi ({p.prevzeti.email ?? "bez e-mailu"}
+            {p.prevzeti.emailOvereno === true && ", e-mail potvrzený"}
+            {p.prevzeti.emailOvereno === false && ", e-mail zatím nepotvrzený"}
+            ). Dosavadní majitel: {p.majitel}.
+          </p>
+          {p.prevzeti.poznamka && <p className="poznamka">„{p.prevzeti.poznamka}“</p>}
+          <div className="stavy">
+            <form action={rozhodniPrevzetiAkce}>
+              {skryte}
+              <input type="hidden" name="prijmout" value="1" />
+              <button type="submit" className="tlacitko">
+                Předat loď žadateli
+              </button>
+            </form>
+            <form action={rozhodniPrevzetiAkce}>
+              {skryte}
+              <input type="hidden" name="prijmout" value="0" />
+              <button type="submit" className="tlacitko druhotne">
+                Zamítnout
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
       {p.ucet && (
         <p className="poznamka">
           Účet {p.ucet.email ?? "bez e-mailu"}

@@ -465,7 +465,24 @@ Potom účty a schvalování:
    - Ověřeno lokálně proti mocku: registrace přihlášeného, odmítnutí známé
      lodi, chybějící kategorie, dotyk-webu. **Neověřeno:** založení účtu,
      protože to znamená účet v produkčním Zitadelu.
-   - Chybí: odkaz na registraci odjinud (Miloš pošle adresu přímo, cesta A),
-     u přihlášky ve správě vidět, jestli je e-mail potvrzený, převzetí
-     známé lodi, „nemyslíš tuhle loď?“ před odesláním.
+   - **Doplněno 5. 12. 2026:**
+     - odkaz na registraci z kalendáře a z Lodí ročníku, dokud ročník
+       neskončil (`7174372a`);
+     - ve správě přihlášek u lodi z registrace účet majitele a jestli má
+       potvrzený e-mail; API si `email_verified` ukládá při každém
+       přihlášení (`cce07246`);
+     - „nemyslíš tuhle loď?“ před založením účtu: podobné jméno, číslo
+       plachty i přesná shoda; dál jen s potvrzením „moje loď je jiná“
+       (`53c18626`);
+     - **převzetí známé lodi** (`PrevzetiLodi.cs`): u podobné lodi tlačítko
+       *Je moje, požádat o převzetí*. Vznikne nárok s příznakem `Prevzeti`
+       a, když loď v ročníku ještě není, přihláška, která čeká. Rozhoduje
+       rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku
+       (*Předat loď žadateli* / *Zamítnout*); přijetí změní majitele lodi
+       na osobu žadatele a dá mu vazbu Majitel. Loď, jejíž majitel už účet
+       má, se takhle nepřebírá — připojí žadatele sám. Kapitánova fronta
+       nároků převzetí nevidí.
+   - Pozor: opakovaný import ročníku přepíše majitele lodi podle souboru
+     (`ImportHandler`, `l.Majitel = majitel`), tedy i po převzetí
+     a registraci.
 5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).

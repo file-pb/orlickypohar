@@ -39,6 +39,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params;
   const f = await request.formData();
   const lod = lodZFormulare(f);
+  // Tlačítko „je moje" u podobné lodi: žádost o převzetí místo nové lodi.
+  const prevzit = String(f.get("prevzit") ?? "").trim();
+  if (prevzit) lod.lod = prevzit;
+  const hotovo = prevzit ? "prevzeti" : "1";
   const email = String(f.get("email") ?? "").trim();
   const heslo = String(f.get("heslo") ?? "");
   const heslo2 = String(f.get("heslo2") ?? "");
@@ -46,7 +50,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const presmeruj = (kam: string | URL) => NextResponse.redirect(kam, 303);
   const zpet = (chyba: string, navic: Record<string, string> = {}) => {
     // Vyplněné se vrací do formuláře, heslo nikdy.
-    const q = new URLSearchParams({ ...(chyba ? { chyba } : {}), email, ...navic });
+    // Seznam podobných lodí zůstane i po chybě, ať jde převzetí zkusit znovu.
+    const podobne = String(f.get("podobne") ?? "");
+    const q = new URLSearchParams({
+      ...(chyba ? { chyba } : {}),
+      email,
+      ...(podobne ? { podobne } : {}),
+      ...navic,
+    });
     for (const [k, v] of Object.entries(lod)) if (v) q.set(k, String(v));
     return presmeruj(naWebu(`/serie/${encodeURIComponent(slug)}/registrace?${q}`));
   };
@@ -59,16 +70,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   // je nejspíš „FAR STAR III", která už v poháru jela, a druhá loď by
   // rozpůlila její body (`podobne-lode.ts`). Kdo potvrdí, že je to jiná
   // loď, projde dál.
-  if (!f.get("jinaLod")) {
-    const podobne = podobneLode(lod.lod, lod.cisloPlachty, await napoveda(slug, { vse: true }));
+  if (!prevzit && !f.get("jinaLod")) {
+    const vsechny = await napoveda(slug, { vse: true });
+    // Přesně stejné jméno podobnost vynechává (je to tatáž loď) — tady
+    // patří na začátek: loď už je v evidenci a jde jen převzít.
+    const podobne = [
+      ...vsechny.filter((l) => l.lod === lod.lod),
+      ...podobneLode(lod.lod, lod.cisloPlachty, vsechny),
+    ];
     if (podobne.length > 0) return zpet("", { podobne: podobne.map((l) => l.lod).join("\n") });
   }
 
   if (await tokenZeSezeni()) {
-    const chyba = await zaregistrujLod(slug, lod);
+    const chyba = await zaregistrujLod(slug, lod, !!prevzit);
+    const q = new URLSearchParams({ hotovo, lod: lod.lod });
     return chyba
       ? zpet(chyba)
-      : presmeruj(naWebu(`/serie/${encodeURIComponent(slug)}/registrace?hotovo=1`));
+      : presmeruj(naWebu(`/serie/${encodeURIComponent(slug)}/registrace?${q}`));
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -102,7 +120,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
           presmeruj(naWebu(`/prihlaseni?kam=${encodeURIComponent(dokonceni)}`));
 
   odpoved.cookies.set(COOKIE_TOK, tok, COOKIE);
-  const rozdelana: RozdelanaRegistrace = { serie: slug, lod };
+  const rozdelana: RozdelanaRegistrace = { serie: slug, lod, prevzeti: !!prevzit };
   odpoved.cookies.set(COOKIE_REGISTRACE, JSON.stringify(rozdelana), COOKIE);
   return odpoved;
 }

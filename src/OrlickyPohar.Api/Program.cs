@@ -257,6 +257,7 @@ try
     {
         app.MapJa();
         app.MapRegistraceLodi();
+        app.MapPrevzetiLodi();
         // Bez ověřeného přihlášení nemá udělování rolí komu roli dát: účet
         // vzniká až prvním přihlášením. Nenakonfigurovaný poskytovatel proto
         // administrativní endpointy neregistruje vůbec, ani pro bootstrap.

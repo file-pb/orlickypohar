@@ -53,4 +53,9 @@ neptám:
   a odskok jsou dole. Kdyby se u vás stavělo jinak, pořadí se přehodí.
 - Loď vyloučená uprostřed regaty si odjeté rozjížďky v bodování nechá
   a dál se počítá mezi přihlášené.
+- Loď, která už v poháru jela, si kapitán z webu sám nezaloží znovu.
+  Požádá o její převzetí a ty (nebo pořadatel celého ročníku) mu ji
+  v přihláškách ročníku předáš, nebo zamítneš. Vidíš u toho, komu loď
+  dosud patřila a jestli má žadatel potvrzený e-mail. Výsledky z minulých
+  let zůstávají u lodi.
 ```
