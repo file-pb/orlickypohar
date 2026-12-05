@@ -26,7 +26,7 @@ type Parametry = {
 
 const HOTOVO: Record<string, string> = {
   Schvalena: "Loď je v poháru. Do pořadí se počítá od teď.",
-  KDoplneni: "Přihláška je vrácená k doplnění. Kapitán uvidí důvod.",
+  KDoplneni: "Přihláška je vrácená k doplnění. Kapitán ji zatím v aplikaci nevidí — řekni mu to sám (e-mail je u lodi).",
   Odmitnuta: "Přihláška je odmítnutá.",
   Deaktivovana: "Loď je deaktivovaná. Z pořadí zmizela, výsledky zůstaly uložené.",
   vyndano: "Loď je vyndaná z poháru. Loď sama zůstala, jen už v ročníku není.",
@@ -74,7 +74,7 @@ function ukon(z: StavPrihlasky, na: StavPrihlasky, lod: string) {
     case "KDoplneni":
       return {
         napis: `Vrátit ${lod} k doplnění`,
-        veta: "Kapitán uvidí důvod a přihlášku opraví. Do té doby loď v poháru nejede.",
+        veta: "Kapitán vrácení ani důvod zatím v aplikaci nevidí — řekni mu to sám. Do té doby loď v poháru nejede.",
         potvrdit: true,
       };
     case "Odmitnuta":
@@ -337,7 +337,7 @@ function Radek({
                 )}
               {(duvod || na === "Deaktivovana") && (
                 <label>
-                  {duvod ? "Důvod (uvidí ho kapitán)" : "Důvod (nepovinný)"}
+                  {duvod ? "Důvod (pro záznam; kapitánovi ho zatím řekni sám)" : "Důvod (nepovinný)"}
                   <textarea name="duvod" maxLength={500} required={duvod} rows={2} />
                 </label>
               )}
