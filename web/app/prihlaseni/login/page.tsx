@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { napovedaJmena, platnaZadost, prihlaseniJinde } from "@/lib/prihlaseni-heslem";
-import { prihlasAkce } from "./akce";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Přihlášení" };
@@ -43,7 +42,7 @@ export default async function Prihlaseni({
           {chyba}
         </p>
       )}
-      <form action={prihlasAkce} className="formular prihlaseni-heslem">
+      <form action="/prihlaseni/login/odeslat" method="post" className="formular prihlaseni-heslem">
         <input type="hidden" name="authRequest" value={authRequest} />
         <label>
           E-mail nebo uživatelské jméno
