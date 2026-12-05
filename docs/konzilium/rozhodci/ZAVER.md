@@ -159,8 +159,8 @@ v komisi (5-jachting ustoupil od stran a pravidla jako povinných).
 3. **Uznání výsledků, protestní lhůta** (hlas H5, **8 : 0**): lhůta pro celý
    závodní den — 2 h od dojezdu poslední lodi poslední rozjížďky dne nebo
    od AP nad A; zkracuje se jednou za den.
-4. **Kapitán, bod 4–5:** předání podle bodu 4 výš (posádka zůstává
-   s podmínkou; všechny klíče pryč).
+4. **Kapitán, bod 4–5:** předání podle bodu 4 výš — loď bez posádky,
+   všechny vazby a klíče jiných účtů pryč (rozhodl Filip).
 
 ## Co čeká na Filipa
 1. **Rozprava a appka:** smí appka otevřít den sama prvním vyzývacím
