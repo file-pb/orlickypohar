@@ -347,19 +347,21 @@ C. **Nová loď v klubovně se zprovozní celá u stolu**, včetně appky
    a ověření, že poloha chodí. Moje doporučení odložit účet na doma Filip
    odmítl. Řešení je průvodce *Nová loď u stolu* výš.
 
-**Pořád otevřené**, z předchozího zadání:
+**Rozhodnuto 5. 12. 2026** (dřív *Pořád otevřené*):
 
-1. **Host na jednu regatu.** Loď, která přijede jednou a do poháru nechce.
-   Doporučuju: zapíše ji pořadatel ve správě, jako dnes
-   (`PrihlaskyEndpoints.cs`, *„Přihlásí loď na regatu — z ročníku, nebo
-   novou"*), a **veřejný formulář bez účtu zmizí** — jinak zůstane zadní
-   dvířka, kterými se zahlásí kdokoliv.
-2. **Nový ročník:** schvalovat lodi znovu, nebo loňské pustit samy?
-   Doporučuju pustit samy a nechat rozhodčímu jen blokování — kapitána, se
-   kterým loni souhlasil, letos zná taky.
-3. **Kategorie:** smí ji kapitán zvolit sám, nebo ji určuje rozhodčí při
-   schválení? Doporučuju: kapitán navrhne, rozhodčí potvrdí — přeřazení
-   už existuje (`KategorieLodi.cs`).
+1. **Host na jednu regatu** zapisuje pořadatel ve správě, jako dosud.
+   **Veřejný formulář bez účtu zmizel** — z webu i z API
+   (`VerejnaPrihlaskaEndpoints` je pryč). Na regatu se loď přihlašuje
+   z účtu kapitána (`PrihlaskaKapitana.cs`).
+2. **Nový ročník: bez schválení se do něj nedostane žádná loď.** Moje
+   doporučení pustit loňské samy Filip odmítl: *„defaultně je přijmout do
+   nového ročníku bez schválení nechci"*. Kapitán loď z minulých let
+   přihlásí na stránce registrace jedním klepnutím s loňskou kategorií
+   (`ObnovaPrihlasky.cs`) a přihláška čeká na rozhodčího.
+3. **Kategorie:** kapitán navrhne, rozhodčí při schválení **potvrdí, nebo
+   změní** — výběr kategorie stojí přímo u *Schválit* v přihláškách
+   ročníku (`ZmenaPrihlaskyVstup.Kategorie`). Schválenou loď dál přeřazuje
+   správce v Lodích a kapitánech.
 
 ## Mimo rozsah
 
@@ -492,4 +494,7 @@ Potom účty a schvalování:
    - Pozor: opakovaný import ročníku přepíše majitele lodi podle souboru
      (`ImportHandler`, `l.Majitel = majitel`), tedy i po převzetí
      a registraci.
-5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1).
+5. Odstranit veřejný formulář bez účtu (podle rozhodnutí 1). **Hotovo
+   5. 12. 2026.** Mazání požadavku ve správě už nemaže schválenou
+   přihlášku do ročníku ani loď navázanou na účet — dřív by se smazáním
+   požadavku od kapitána ztratila celoroční přihláška, u nové lodi i loď.

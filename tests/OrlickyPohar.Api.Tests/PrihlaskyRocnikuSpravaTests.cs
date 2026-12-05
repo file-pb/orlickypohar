@@ -160,11 +160,12 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
     }
 
     /// <summary>
-    /// Loď z veřejného formuláře do poháru teprve žádá. Pořadatel ji
-    /// potvrzením na regatu schválí i do poháru — jedním úkonem.
+    /// Nová loď z registrace do poháru teprve žádá. Pořadatel ji zapsáním
+    /// na regatu schválí i do poháru — jedním úkonem. (Do 5. 12. 2026
+    /// přicházela z veřejného formuláře, ten zmizel.)
     /// </summary>
     [Fact]
-    public async Task Nova_lod_z_formulare_ceka_a_potvrzeni_na_regate_ji_schvali()
+    public async Task Nova_lod_z_registrace_ceka_a_zapis_na_regate_ji_schvali()
     {
         var slug = "rocnik-formular";
         await Nahraj(Rocnik(slug));
@@ -177,13 +178,15 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
         zavod.Stav = StavZavodu.Vypsany;
         await k.Db.SaveChangesAsync();
 
+        // Nová loď z registrace kapitána čeká (RegistraceLodi.cs).
         var nazev = $"Kachna {slug}";
-        var (ucastId, chyba) = await prihlasky.VerejnaAsync(zavod.Id, new VerejnaPrihlaskaVstup(
-            nazev, new KapitanVstup("Eva", "Malá", "eva@priklad.cz"),
-            Souhlas: true, ZobrazenoV: DateTimeOffset.UtcNow.AddMinutes(-1)), default);
-        Assert.Null(chyba);
+        var kapitan = fixture.KlientJako($"kachna-{Guid.NewGuid():N}", "Eva Malá", "eva@priklad.cz");
+        (await kapitan.GetAsync("/ja")).EnsureSuccessStatusCode();
+        var registrace = await kapitan.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska",
+            new RegistraceLodiVstup("Eva", "Malá", null, nazev, "Race"), Json);
+        Assert.True(registrace.IsSuccessStatusCode, await registrace.Content.ReadAsStringAsync());
+        var prihlaskaId = (await registrace.Content.ReadFromJsonAsync<RegistraceLodiDto>(Json))!.Prihlaska;
 
-        var prihlaskaId = await k.Db.Ucasti.Where(u => u.Id == ucastId).Select(u => u.PrihlaskaId).SingleAsync();
         var fronta = await k.Sprava.SeznamAsync(k.SerieId, Kdo.Poradatel, default);
         Assert.Equal(1, fronta.Ceka);
         Assert.Equal(StavPrihlasky.Ceka, fronta.Lode[0].Stav);
@@ -196,7 +199,9 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
         Assert.Contains(rocnik!.Prihlasky, p => p.Lod.StartsWith("Alfa"));
         Assert.DoesNotContain(rocnik.Prihlasky, p => p.Lod == nazev);
 
-        Assert.Null((await prihlasky.PrepniAsync(zavod.Id, prihlaskaId, StavUcasti.Potvrzena, default)).Chyba);
+        // Pořadatel ji zapíše na regatu jako potvrzenou — tím ji schválí i do poháru.
+        Assert.Null((await prihlasky.PrihlasAsync(
+            zavod.Id, new(PrihlaskaId: prihlaskaId, Potvrzeno: true), default)).Chyba);
 
         var stav = await k.Db.Prihlasky.AsNoTracking()
             .Where(p => p.Id == prihlaskaId)

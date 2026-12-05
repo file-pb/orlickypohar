@@ -105,7 +105,8 @@ export const prepniPrihlasku = (
   prihlaska: number,
   stav: StavPrihlasky,
   duvod: string | null,
-) => zapis(`${KOREN(serie)}/${prihlaska}/stav`, "PUT", { stav, duvod });
+  kategorie: string | null = null,
+) => zapis(`${KOREN(serie)}/${prihlaska}/stav`, "PUT", { stav, duvod, kategorie });
 
 /**
  * Vyndá loď z ročníku úplně — přihláška i účasti na regatách zmizí, loď

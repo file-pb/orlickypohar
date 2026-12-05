@@ -45,7 +45,12 @@ public record UcetMajiteleDto(string? Email, bool? EmailOvereno);
 public record PrihlaskyRocnikuDto(PrihlaskyRocniku.Kdo Role, int Ceka, int KDoplneni, List<PrihlaskaRocnikuDto> Lode);
 
 /// <summary>Nový stav lodi v ročníku. Důvod je povinný u vrácení a odmítnutí.</summary>
-public record ZmenaPrihlaskyVstup(StavPrihlasky Stav, string? Duvod);
+/// <param name="Kategorie">
+/// Jen při schválení: kategorie, ve které loď pojede. Kapitán ji navrhl,
+/// rozhodčí ji schválením potvrdí, nebo změní (Filip, 5. 12. 2026).
+/// Prázdná nechá navrženou.
+/// </param>
+public record ZmenaPrihlaskyVstup(StavPrihlasky Stav, string? Duvod, string? Kategorie = null);
 
 /// <summary>
 /// Schvalování, deaktivace a vyndání lodi z ročníku. Pravidla jsou
@@ -84,6 +89,23 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
             if (PrihlaskyRocniku.ProcNejdeDuvod(vstup.Stav, vstup.Duvod) is { } chybaDuvodu)
                 return (null, chybaDuvodu);
 
+            // Kategorie navržená kapitánem se potvrzuje, nebo mění schválením.
+            // Jindy se loď přeřazuje u správce (Lodě a kapitáni), protože
+            // přeřazení schválené lodi přepočítá body celé kategorii.
+            int? novaKategorie = null;
+            if (!string.IsNullOrWhiteSpace(vstup.Kategorie))
+            {
+                if (vstup.Stav != StavPrihlasky.Schvalena
+                    || prihlaska.Stav is not (StavPrihlasky.Ceka or StavPrihlasky.KDoplneni))
+                    return (null, "Kategorii jde potvrdit nebo změnit při schválení. "
+                                  + "Schválenou loď přeřadí správce v Lodích a kapitánech.");
+                var nazev = vstup.Kategorie.Trim();
+                novaKategorie = await db.Kategorie
+                    .Where(k => k.SerieId == serieId && k.Nazev == nazev)
+                    .Select(k => (int?)k.Id).FirstOrDefaultAsync(ct);
+                if (novaKategorie is null) return (null, $"Kategorie {nazev} v ročníku není.");
+            }
+
             var puvodni = prihlaska.Stav;
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
@@ -104,6 +126,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
 
             PrihlaskyRocniku.Zmen(prihlaska, vstup.Stav, cas.GetUtcNow(), uzivatel,
                 kdo == PrihlaskyRocniku.Kdo.Rozhodci, vstup.Duvod);
+            if (novaKategorie is { } kategorieId) prihlaska.KategorieId = kategorieId;
 
             if (uznane.Count > 0)
             {

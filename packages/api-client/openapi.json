@@ -578,55 +578,6 @@
                 }
             }
         },
-        "/serie/{serie}/zavody/{zavod}/prihlasky": {
-            "post": {
-                "tags": [
-                    "P\u0159ihl\u00e1\u0161ky"
-                ],
-                "summary": "P\u0159ihl\u00e1s\u00ed lo\u010f na regatu z ve\u0159ejn\u00e9ho formul\u00e1\u0159e",
-                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed. Vznik\u00e1 po\u017eadavek, kter\u00fd po\u0159adatel zap\u00ed\u0161e, vr\u00e1t\u00ed k dopln\u011bn\u00ed, nebo odm\u00edtne; na webu lo\u010f do t\u00e9 doby nen\u00ed. Vy\u017eaduje kontakt a souhlas.",
-                "parameters": [
-                    {
-                        "name": "serie",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "zavod",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/VerejnaPrihlaskaVstup"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PrijataPrihlaskaDto"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/ja": {
             "get": {
                 "tags": [
@@ -862,6 +813,79 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PrijataPrihlaskaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ja/serie/{serie}/obnova": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Vyp\u00ed\u0161e lodi p\u0159ihl\u00e1\u0161en\u00e9ho z d\u0159\u00edv\u011bj\u0161ka, kter\u00e9 v ro\u010dn\u00edku je\u0161t\u011b nejsou",
+                "description": "Majitel nebo kapit\u00e1n. U ka\u017ed\u00e9 lodi kategorie, kterou jela naposledy.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LodKObnoveDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "P\u0159ihl\u00e1s\u00ed do ro\u010dn\u00edku lo\u010f z d\u0159\u00edv\u011bj\u0161ka",
+                "description": "Majitel nebo kapit\u00e1n lodi. P\u0159ihl\u00e1\u0161ka \u010dek\u00e1 na schv\u00e1len\u00ed rozhod\u010d\u00edm nebo po\u0159adatelem cel\u00e9ho ro\u010dn\u00edku \u2014 do nov\u00e9ho ro\u010dn\u00edku se bez schv\u00e1len\u00ed nedostane \u017e\u00e1dn\u00e1 lo\u010f.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ObnovaPrihlaskyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RegistraceLodiDto"
                                 }
                             }
                         }
@@ -10084,39 +10108,6 @@
                 }
             },
             "JsonElement": {},
-            "KapitanVstup": {
-                "required": [
-                    "jmeno",
-                    "prijmeni"
-                ],
-                "type": "object",
-                "properties": {
-                    "jmeno": {
-                        "type": "string"
-                    },
-                    "prijmeni": {
-                        "type": "string"
-                    },
-                    "email": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "telefon": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "cisloCsj": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    }
-                }
-            },
             "KategorieDto": {
                 "required": [
                     "nazev",
@@ -10729,6 +10720,44 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "LodKObnoveDto": {
+                "required": [
+                    "lodId",
+                    "lod",
+                    "cisloPlachty",
+                    "kategorie",
+                    "naposledyRok"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "naposledyRok": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -11606,6 +11635,24 @@
                     "doSerie": {
                         "type": "boolean",
                         "default": true
+                    }
+                }
+            },
+            "ObnovaPrihlaskyVstup": {
+                "required": [
+                    "lodId"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -14963,7 +15010,8 @@
                     "KDoplneni",
                     "Odmitnuta",
                     "Nedostavila",
-                    "Vyloucena"
+                    "Vyloucena",
+                    null
                 ]
             },
             "StavUcastiVstup": {
@@ -16152,80 +16200,6 @@
                                 "$ref": "#/components/schemas/DruhZnaceni"
                             }
                         ]
-                    }
-                }
-            },
-            "VerejnaPrihlaskaVstup": {
-                "required": [
-                    "lod",
-                    "kapitan"
-                ],
-                "type": "object",
-                "properties": {
-                    "lod": {
-                        "type": "string"
-                    },
-                    "kapitan": {
-                        "$ref": "#/components/schemas/KapitanVstup"
-                    },
-                    "cisloPlachty": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "typ": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "kategorie": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "majitelJmeno": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "majitelPrijmeni": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "posadka": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "poznamka": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "souhlas": {
-                        "type": "boolean",
-                        "default": false
-                    },
-                    "past": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    },
-                    "zobrazenoV": {
-                        "type": [
-                            "null",
-                            "string"
-                        ],
-                        "format": "date-time"
                     }
                 }
             },
@@ -18446,6 +18420,12 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -18720,10 +18700,10 @@
             "name": "Lod\u011b"
         },
         {
-            "name": "P\u0159ihl\u00e1\u0161ky"
+            "name": "Identita"
         },
         {
-            "name": "Identita"
+            "name": "P\u0159ihl\u00e1\u0161ky"
         },
         {
             "name": "ZpravyEndpoints"

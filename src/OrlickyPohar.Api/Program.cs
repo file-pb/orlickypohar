@@ -252,13 +252,13 @@ try
     app.MapVydaniAppky();
     app.MapPublikaceAppky();
     app.MapNapovedu();
-    app.MapVerejnePrihlasky();
     if (identita)
     {
         app.MapJa();
         app.MapRegistraceLodi();
         app.MapPrevzetiLodi();
         app.MapPrihlaskaKapitana();
+        app.MapObnovaPrihlasky();
         // Bez ověřeného přihlášení nemá udělování rolí komu roli dát: účet
         // vzniká až prvním přihlášením. Nenakonfigurovaný poskytovatel proto
         // administrativní endpointy neregistruje vůbec, ani pro bootstrap.

@@ -725,52 +725,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/serie/{serie}/zavody/{zavod}/prihlasky": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Přihlásí loď na regatu z veřejného formuláře
-         * @description Bez přihlášení. Vzniká požadavek, který pořadatel zapíše, vrátí k doplnění, nebo odmítne; na webu loď do té doby není. Vyžaduje kontakt a souhlas.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    serie: string;
-                    zavod: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["VerejnaPrihlaskaVstup"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PrijataPrihlaskaDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/ja": {
         parameters: {
             query?: never;
@@ -1033,6 +987,76 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PrijataPrihlaskaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/serie/{serie}/obnova": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše lodi přihlášeného z dřívějška, které v ročníku ještě nejsou
+         * @description Majitel nebo kapitán. U každé lodi kategorie, kterou jela naposledy.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LodKObnoveDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Přihlásí do ročníku loď z dřívějška
+         * @description Majitel nebo kapitán lodi. Přihláška čeká na schválení rozhodčím nebo pořadatelem celého ročníku — do nového ročníku se bez schválení nedostane žádná loď.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObnovaPrihlaskyVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistraceLodiDto"];
                     };
                 };
             };
@@ -8841,13 +8865,6 @@ export interface components {
             kdePomaha?: null | components["schemas"]["KdePomahaDto"][];
         };
         JsonElement: unknown;
-        KapitanVstup: {
-            jmeno: string;
-            prijmeni: string;
-            email?: null | string;
-            telefon?: null | string;
-            cisloCsj?: null | string;
-        };
         KategorieDto: {
             nazev: string;
             /** Format: int32 */
@@ -8994,6 +9011,15 @@ export interface components {
             rocnik: null | components["schemas"]["StavPrihlasky"];
             regata: null | components["schemas"]["StavUcasti"];
             procNe: null | string;
+        };
+        LodKObnoveDto: {
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            cisloPlachty: null | string;
+            kategorie: null | string;
+            /** Format: int32 */
+            naposledyRok: null | number;
         };
         LodNaZastavceDto: {
             /** Format: int32 */
@@ -9216,6 +9242,11 @@ export interface components {
         NovaRozjizdkaVstup: {
             /** @default true */
             doSerie: boolean;
+        };
+        ObnovaPrihlaskyVstup: {
+            /** Format: int32 */
+            lodId: number;
+            kategorie?: null | string;
         };
         ObrazekDto: {
             nahled: string;
@@ -10066,7 +10097,7 @@ export interface components {
         /** @enum {unknown} */
         StavTrati: "Rozestaveno" | "Hotovo" | "Prijato" | "Prestavba";
         /** @enum {unknown} */
-        StavUcasti: "Prihlasena" | "Potvrzena" | "Zrusena" | "Pozadavek" | "KDoplneni" | "Odmitnuta" | "Nedostavila" | "Vyloucena";
+        StavUcasti: "Prihlasena" | "Potvrzena" | "Zrusena" | "Pozadavek" | "KDoplneni" | "Odmitnuta" | "Nedostavila" | "Vyloucena" | null;
         StavUcastiVstup: {
             stav: components["schemas"]["StavUcasti"];
             duvod?: null | string;
@@ -10370,22 +10401,6 @@ export interface components {
             barva?: null | components["schemas"]["BarvaBoje"];
             tvar?: null | components["schemas"]["TvarBoje"];
             znaceni?: null | components["schemas"]["DruhZnaceni"];
-        };
-        VerejnaPrihlaskaVstup: {
-            lod: string;
-            kapitan: components["schemas"]["KapitanVstup"];
-            cisloPlachty?: null | string;
-            typ?: null | string;
-            kategorie?: null | string;
-            majitelJmeno?: null | string;
-            majitelPrijmeni?: null | string;
-            posadka?: null | string;
-            poznamka?: null | string;
-            /** @default false */
-            souhlas: boolean;
-            past?: null | string;
-            /** Format: date-time */
-            zobrazenoV?: null | string;
         };
         VerejnaTratDto: {
             prestavba: boolean;
@@ -10978,6 +10993,7 @@ export interface components {
         ZmenaPrihlaskyVstup: {
             stav: components["schemas"]["StavPrihlasky"];
             duvod: null | string;
+            kategorie?: null | string;
         };
         ZmenaRoleDto: {
             kdo: string;

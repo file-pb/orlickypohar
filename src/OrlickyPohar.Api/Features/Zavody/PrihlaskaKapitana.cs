@@ -7,6 +7,9 @@ using System.Security.Claims;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
+/// <summary>Co se posílá zpátky na web: přihláška přijata, čeká na pořadatele.</summary>
+public record PrijataPrihlaskaDto(string Zavod, string Lod, StavUcasti Stav);
+
 /// <summary>Kapitán přihlašuje svou loď na regatu z účtu.</summary>
 public record PrihlaskaKapitanaVstup(int LodId, string? Posadka = null, string? Poznamka = null, bool Souhlas = false);
 
@@ -28,6 +31,12 @@ public record LodKapitanaNaRegatuDto(
 /// pozná (<see cref="LodNaZastavceDto.ZUctuKapitana"/>).
 /// </para>
 /// <para>
+/// <b>Jediná cesta na regatu z webu</b> (Filip, 5. 12. 2026). Veřejný
+/// formulář bez účtu zmizel: byla to zadní dvířka, kterými se zahlásil
+/// kdokoliv. Host na jednu regatu se domluví s pořadatelem a ten ho zapíše
+/// ve správě (<see cref="PrihlaskySprava.PrihlasAsync"/>).
+/// </para>
+/// <para>
 /// <b>Smí majitel nebo kapitán lodi</b>, a jen loď <b>schválenou do
 /// poháru</b>: dokud rozhodčí kapitána neschválil, nesmí nic jiného než
 /// vidět, jak jeho přihláška stojí.
@@ -35,6 +44,8 @@ public record LodKapitanaNaRegatuDto(
 /// </summary>
 public static class PrihlaskaKapitana
 {
+    public const int PosadkaNejvic = 400;
+    public const int PoznamkaNejvic = 1000;
     public const string Ceka = "Přihláška na regatu už čeká, až ji pořadatel potvrdí.";
     public const string BezPrava = "K téhle lodi nemáš právo kapitána. Přihlásí ji její majitel nebo kapitán.";
 

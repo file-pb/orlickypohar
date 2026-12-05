@@ -36,7 +36,9 @@ public class PrevzetiLodiTests(PostgresFixture fixture)
             var odpoved = await klient.PostAsJsonAsync("/import/serie", new SerieVstup(
                 Slug: slug, Nazev: $"Pohár {slug}", Rok: 2027,
                 Kategorie: [new("Race", 1), new("Nad7m", 2)],
-                Osoby: sLodi ? [new("novak", "Jan", "Novák")] : [],
+                // Příjmení se základem slugu: import páruje osoby jménem napříč
+                // ročníky a testy by si jinak sdílely jednoho Jana Nováka.
+                Osoby: sLodi ? [new("novak", "Jan", $"Novák {zaklad}")] : [],
                 Lode: sLodi ? [new("a", lod, null, null, "novak")] : [],
                 Prihlasky: sLodi ? [new("a", "Race")] : [],
                 Zavody: []), Json);
@@ -96,7 +98,7 @@ public class PrevzetiLodiTests(PostgresFixture fixture)
             var radek = (await scope.ServiceProvider.GetRequiredService<PrihlaskyRocnikuSprava>()
                 .SeznamAsync(serieId, PrihlaskyRocniku.Kdo.Rozhodci, default)).Lode.Single();
             Assert.Equal("Kormidluju ji od 2019", radek.Prevzeti!.Poznamka);
-            Assert.Equal("Jan Novák", radek.Majitel);
+            Assert.StartsWith("Jan Novák", radek.Majitel);
         }
 
         Assert.Equal(PrevzetiLodi.UzZadas,
@@ -156,5 +158,46 @@ public class PrevzetiLodiTests(PostgresFixture fixture)
         var odpoved = await klient.PostAsJsonAsync(
             $"/sprava/serie/{letos}/prihlasky/{dto!.Prihlaska}/prevzeti", new RozhodnutiPrevzetiVstup(true), Json);
         Assert.Equal(HttpStatusCode.Forbidden, odpoved.StatusCode);
+    }
+
+    /// <summary>
+    /// Obnova v novém ročníku (`ObnovaPrihlasky.cs`): loď z loňska jde
+    /// přihlásit klepnutím s loňskou kategorií, ale <b>čeká na schválení</b>
+    /// (Filip, 5. 12. 2026) — bez něj se do nového ročníku nedostane.
+    /// </summary>
+    [Fact]
+    public async Task Obnova_v_novem_rocniku_ceka_na_schvaleni()
+    {
+        var (letos, lod) = await RocnikyAsync();
+        var (klient, ja) = await UcetAsync();
+        int lodId;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var l = await db.Lode.SingleAsync(x => x.Nazev == lod);
+            lodId = l.Id;
+            await db.Osoby.Where(o => o.Id == l.MajitelId).ExecuteUpdateAsync(s => s.SetProperty(o => o.UserId, ja));
+        }
+
+        var nabidka = await klient.GetFromJsonAsync<List<LodKObnoveDto>>($"/ja/serie/{letos}/obnova", Json);
+        var moje = Assert.Single(nabidka!);
+        Assert.Equal((lodId, "Race"), (moje.LodId, moje.Kategorie));
+
+        var odpoved = await klient.PostAsJsonAsync($"/ja/serie/{letos}/obnova", new ObnovaPrihlaskyVstup(lodId), Json);
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+        var dto = await odpoved.Content.ReadFromJsonAsync<RegistraceLodiDto>(Json);
+        Assert.Equal((StavPrihlasky.Ceka, "Race"), (dto!.Stav, dto.Kategorie));
+
+        Assert.Empty((await klient.GetFromJsonAsync<List<LodKObnoveDto>>($"/ja/serie/{letos}/obnova", Json))!);
+
+        // Cizí účet loď obnovit nesmí.
+        var (cizi, _) = await UcetAsync();
+        var (letos2, lod2) = await RocnikyAsync();
+        int lod2Id;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+            lod2Id = await scope.ServiceProvider.GetRequiredService<AppDbContext>()
+                .Lode.Where(x => x.Nazev == lod2).Select(x => x.Id).SingleAsync();
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await cizi.PostAsJsonAsync($"/ja/serie/{letos2}/obnova", new ObnovaPrihlaskyVstup(lod2Id), Json)).StatusCode);
     }
 }

@@ -868,7 +868,10 @@ function Podrobnosti({ serie, zavod, lod }: { serie: string; zavod: string; lod:
             <li key={i}>
               {cas(z.kdy)} · {z.kdo ?? "z webu"}
               {z.rozhodci && " (rozhodčí)"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
-              {STAVY_UCASTI[z.na].stitek}
+              {/* `na` je v kontraktu nulovatelné jen proto, že .NET dá
+                  výčtu tvar podle první nulovatelné vlastnosti; změna stavu
+                  ho má vždycky. */}
+              {z.na && STAVY_UCASTI[z.na].stitek}
               {z.duvod && ` — ${z.duvod}`}
             </li>
           ))}

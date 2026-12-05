@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { nactiSerii, ApiNedostupne } from "@/lib/api";
 import { nactiJa } from "@/lib/ja";
+import { lodeKObnove } from "@/lib/registrace-lodi";
 import { prihlasovaniJde } from "@/lib/oidc";
 import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
@@ -118,6 +119,9 @@ export default async function Registrace({ params, searchParams }: Parametry) {
   }
 
   const kategorie = rocnik.kategorie.map((k) => k.nazev);
+  // Lodě z minulých let, které tu ještě nejsou: přihlásí se klepnutím
+  // s loňskou kategorií a čekají na schválení (ObnovaPrihlasky.cs).
+  const kObnove = ja ? await lodeKObnove(slug) : [];
   // Lodě, které se zadané podobají (`odeslat`). Formulář se pak odešle
   // jen s potvrzením, že jde o jinou loď.
   const podobne = q.podobne ? q.podobne.split("\n").filter(Boolean) : [];
@@ -161,6 +165,46 @@ export default async function Registrace({ params, searchParams }: Parametry) {
             odešli ho znovu.
           </p>
         </div>
+      )}
+      {kObnove.length > 0 && (
+        <>
+          <h2>Tvoje lodě z minulých let</h2>
+          <p className="poznamka">
+            Přihlásíš je jedním klepnutím. Přihláška počká, až ji rozhodčí schválí a kategorii
+            potvrdí, nebo změní.
+          </p>
+          {kObnove.map((l) => (
+            <form
+              key={l.lodId}
+              action={`/serie/${slug}/registrace/obnova`}
+              method="post"
+              className="formular"
+            >
+              <input type="hidden" name="lodId" value={l.lodId} />
+              <input type="hidden" name="lod" value={l.lod} />
+              <p style={{ margin: 0 }}>
+                <b>{l.lod}</b>
+                {l.cisloPlachty && ` · ${l.cisloPlachty}`}
+                {l.naposledyRok && ` · naposledy ${l.naposledyRok}`}
+              </p>
+              <label>
+                Kategorie
+                <select name="kategorie" required defaultValue={l.kategorie ?? ""}>
+                  <option value="" disabled>
+                    Vyber kategorii
+                  </option>
+                  {kategorie.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit">Přihlásit {l.lod} do ročníku</button>
+            </form>
+          ))}
+          <h2>Nová loď</h2>
+        </>
       )}
       <p>
         Loď se do poháru registruje jednou za ročník. Přihlášku schvaluje rozhodčí — do té doby čeká

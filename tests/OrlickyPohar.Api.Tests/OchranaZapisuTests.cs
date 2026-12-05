@@ -33,9 +33,8 @@ public class OchranaZapisuTests(PostgresFixture fx)
     /// </summary>
     private static readonly Dictionary<string, string> VedomeVerejne = new()
     {
-        ["POST /serie/{serie}/zavody/{zavod}/prihlasky/"] =
-            "veřejná přihláška lodi na zastávku — posádka se hlásí bez účtu "
-            + "(Features/Zavody/VerejnaPrihlaskaEndpoints.cs)",
+        // Veřejná přihláška lodi na zastávku tu stála do 5. 12. 2026. Filip
+        // ji zrušil: na regatu se přihlašuje z účtu kapitána (PrihlaskaKapitana).
         ["POST /klice/uplatnit/"] =
             "uplatnění pozvánky za mobilní klíč k lodi — pozvánka sama je tím "
             + "oprávněním a posádka v tu chvíli ještě nic nemá. Smysl celého "

@@ -5,6 +5,7 @@ import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { Vypadek } from "@/app/vypadek";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { okamzik } from "@/app/datum";
+import { nactiSerii } from "@/lib/api";
 import {
   NAZEV_STAVU,
   nactiPrihlaskyRocniku,
@@ -159,6 +160,9 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
   }
 
   const podleStavu = (s: StavPrihlasky) => data.lode.filter((l) => l.stav === s);
+  // Kategorie ročníku k výběru při schválení. Když se nenačtou, schvaluje
+  // se v navržené kategorii a výběr se nenabídne.
+  const kategorie = (await nactiSerii(serie).catch(() => null))?.kategorie.map((k) => k.nazev) ?? [];
   const rozhodci = data.role === "Rozhodci";
 
   return (
@@ -214,7 +218,7 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
               ) : (
                 <ul className="seznam prihlasky-rocniku">
                   {lode.map((l) => (
-                    <Radek key={l.id} p={l} serie={serie} rozhodci={rozhodci} />
+                    <Radek key={l.id} p={l} serie={serie} rozhodci={rozhodci} kategorie={kategorie} />
                   ))}
                 </ul>
               )}
@@ -227,7 +231,17 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
 }
 
 /** Jedna loď, její stav a úkony, které server nabídl. */
-function Radek({ p, serie, rozhodci }: { p: PrihlaskaRocniku; serie: string; rozhodci: boolean }) {
+function Radek({
+  p,
+  serie,
+  rozhodci,
+  kategorie,
+}: {
+  p: PrihlaskaRocniku;
+  serie: string;
+  rozhodci: boolean;
+  kategorie: string[];
+}) {
   const skryte = (
     <>
       <input type="hidden" name="serie" value={serie} />
@@ -305,6 +319,22 @@ function Radek({ p, serie, rozhodci }: { p: PrihlaskaRocniku; serie: string; roz
             <>
               {skryte}
               <input type="hidden" name="stav" value={na} />
+              {/* Kategorii kapitán navrhl; schválením ji rozhodčí potvrdí,
+                  nebo změní (Filip, 5. 12. 2026). */}
+              {na === "Schvalena" &&
+                (p.stav === "Ceka" || p.stav === "KDoplneni") &&
+                kategorie.length > 1 && (
+                  <label>
+                    Kategorie (navrhl kapitán)
+                    <select name="kategorie" defaultValue={p.kategorie}>
+                      {kategorie.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               {(duvod || na === "Deaktivovana") && (
                 <label>
                   {duvod ? "Důvod (uvidí ho kapitán)" : "Důvod (nepovinný)"}

@@ -162,4 +162,35 @@ public class RegistraceLodiTests(PostgresFixture fixture)
         (await overeny.GetAsync("/ja")).EnsureSuccessStatusCode();
         Assert.Equal(new UcetMajiteleDto(email, true), (await SeznamAsync()).Single(l => l.Lod == nazev).Ucet);
     }
+
+    [Fact]
+    public async Task Rozhodci_kategorii_pri_schvaleni_potvrdi_nebo_zmeni()
+    {
+        var slug = await RocnikAsync();
+        var klient = await KapitanAsync();
+        var nazev = $"Nová {Guid.NewGuid():N}"[..20];
+        var dto = await (await klient.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska", Vstup(nazev, "Nad7m"), Json))
+            .Content.ReadFromJsonAsync<RegistraceLodiDto>(Json);
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var sprava = scope.ServiceProvider.GetRequiredService<PrihlaskyRocnikuSprava>();
+        var serieId = await db.Serie.Where(s => s.Slug == slug).Select(s => s.Id).SingleAsync();
+        var rozhodci = await db.Uzivatele.Select(u => u.Id).FirstAsync();
+
+        // Neznámá kategorie neprojde a nic se nezmění.
+        var (_, chyba) = await sprava.PrepniAsync(serieId, dto!.Prihlaska,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.Schvalena, null, "Neexistuje"), PrihlaskyRocniku.Kdo.Rozhodci, rozhodci, default);
+        Assert.NotNull(chyba);
+
+        var (lod, chyba2) = await sprava.PrepniAsync(serieId, dto.Prihlaska,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.Schvalena, null, "Race"), PrihlaskyRocniku.Kdo.Rozhodci, rozhodci, default);
+        Assert.Null(chyba2);
+        Assert.Equal((StavPrihlasky.Schvalena, "Race"), (lod!.Stav, lod.Kategorie));
+
+        // Schválenou loď takhle přeřadit nejde — to je práce správce.
+        var (_, chyba3) = await sprava.PrepniAsync(serieId, dto.Prihlaska,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.Deaktivovana, null, "Nad7m"), PrihlaskyRocniku.Kdo.Rozhodci, rozhodci, default);
+        Assert.NotNull(chyba3);
+    }
 }

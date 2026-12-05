@@ -95,3 +95,54 @@ export async function zaregistrujLod(
     return "API se nedaří zavolat. Zkus to prosím za chvíli.";
   }
 }
+
+export type LodKObnove = components["schemas"]["LodKObnoveDto"];
+
+/**
+ * Lodě přihlášeného z minulých let, které v ročníku ještě nejsou
+ * (`ObnovaPrihlasky.cs`). Bez přihlášení nebo při výpadku prázdné.
+ */
+export async function lodeKObnove(serie: string): Promise<LodKObnove[]> {
+  const t = await tokenZeSezeni();
+  if (!t) return [];
+  try {
+    const odpoved = await fetch(`${API}/ja/serie/${encodeURIComponent(serie)}/obnova`, {
+      headers: { authorization: `Bearer ${t}`, accept: "application/json" },
+      cache: "no-store",
+    });
+    return odpoved.ok ? ((await odpoved.json()) as LodKObnove[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Přihlásí loď z minulých let do ročníku. Přihláška čeká na schválení —
+ * do nového ročníku se bez něj nedostane nic (Filip, 5. 12. 2026).
+ */
+export async function obnovLod(serie: string, lodId: number, kategorie: string | null): Promise<string | null> {
+  const t = await tokenZeSezeni();
+  if (!t) return "Přihlášení vypršelo. Přihlas se a zkus to znovu.";
+  try {
+    const odpoved = await fetch(`${API}/ja/serie/${encodeURIComponent(serie)}/obnova`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${t}`,
+        accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ lodId, kategorie }),
+      cache: "no-store",
+    });
+    if (odpoved.ok) return null;
+    try {
+      const telo = (await odpoved.json()) as { error?: string };
+      if (telo.error) return telo.error;
+    } catch {
+      // Tělo bez JSON.
+    }
+    return `API odpovědělo ${odpoved.status}.`;
+  } catch {
+    return "API se nedaří zavolat. Zkus to prosím za chvíli.";
+  }
+}

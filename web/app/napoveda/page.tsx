@@ -92,25 +92,20 @@ export default function Napoveda() {
 
       <h2 id="prihlasit-lod">Jak přihlásit loď na regatu</h2>
       <p>
-        <b>Z webu, bez účtu a bez hesla.</b> Na stránce regaty je formulář
-        přihlášky — vyplní se loď, kategorie a kontakt na kormidelníka.
-        Přihlásit se dá <b>až od chvíle, kdy je regata vypsaná</b>; do té doby
-        formulář není z čeho otevřít.
+        <b>Z účtu kapitána.</b> Loď se nejdřív jednou za ročník{" "}
+        <b>zaregistruje do poháru</b> (odkaz je u kalendáře ročníku) a rozhodčí ji schválí.
+        Loď, která už v poháru jela, se nezakládá znovu — při registraci se o ni požádá
+        a rozhodčí ji předá na tvůj účet.
       </p>
       <p>
-        Odeslaná přihláška <b>není hned ve startovní listině</b>. Čeká ve frontě
-        u pořadatele, a až ji zapíše, objeví se loď veřejně. Když něco chybí,
-        vrátí ji k doplnění.
+        Na každou regatu pak stačí na její stránce klepnout <b>Přihlásit loď</b>, vybrat
+        svou loď a potvrdit souhlas s pravidly. Přihlásit se dá <b>až od chvíle, kdy je
+        regata vypsaná</b>. Přihláška <b>není hned ve startovní listině</b>: pořadatel ji
+        potvrdí jedním klepnutím a teprve pak je loď vidět veřejně.
       </p>
       <p className="poznamka">
-        Loď nemusí v ročníku existovat předem — zakládá se právě touhle
-        přihláškou. Druhá cesta je pořadatel u registrace (<i>Nová loď, která
-        v ročníku ještě není</i>), třetí je import loňských dat.
-      </p>
-      <p className="poznamka">
-        <b>E-mail na přihlášce není jen kontakt.</b> Až se jeho majitel poprvé
-        přihlásí na web, aplikace ho podle něj sama spáruje s lodí — proto tam
-        patří adresa toho, kdo má loď spravovat, ne sdílená schránka klubu.
+        <b>Host na jednu regatu</b>, který do poháru nechce, se domluví s pořadatelem —
+        ten ho zapíše sám. Veřejný formulář bez účtu od prosince 2026 není.
       </p>
 
       <h2 id="moje-lod">Jak se dostat ke své lodi</h2>

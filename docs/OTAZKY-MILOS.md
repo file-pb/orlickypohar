@@ -58,4 +58,11 @@ neptám:
   v přihláškách ročníku předáš, nebo zamítneš. Vidíš u toho, komu loď
   dosud patřila a jestli má žadatel potvrzený e-mail. Výsledky z minulých
   let zůstávají u lodi.
+- Veřejný formulář přihlášky bez účtu zmizel. Na regatu se loď přihlašuje
+  z účtu kapitána a ty nebo pořadatel přihlášku jedním klepnutím
+  potvrdíte. Hosta, který přijede jednou a do poháru nechce, zapíše
+  pořadatel sám.
+- Do nového ročníku se loď bez schválení nedostane. Kapitán loňskou loď
+  přihlásí klepnutím s loňskou kategorií a ty ji schválíš.
+- Kategorii navrhuje kapitán; při schválení ji potvrdíš, nebo změníš.
 ```

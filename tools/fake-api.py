@@ -4809,73 +4809,6 @@ class H(BaseHTTPRequestHandler):
 
         return self.odpoved(clanek_radek(c))
 
-    def verejna_prihlaska(self, zavod):
-        """Veřejný formulář: vzniká požadavek, na webu loď zatím není.
-
-        Bez přihlášení — `self.zastavka` by ho vyžadovala."""
-        z = next((z for z in D["zavody"] if z["slug"] == zavod), None)
-        if not z:
-            return self.send_error(404)
-        if (chyba := proc_nejde_prihlasit(z["stav"], z["druh"])):
-            return self.chyba(400, chyba)
-
-        v = self.telo_zadosti()
-        kapitan = v.get("kapitan") or {}
-        if (v.get("past") or "").strip():
-            return self.chyba(400, "Přihlášku se nepodařilo přijmout. Zkus to prosím znovu.")
-        if not (v.get("lod") or "").strip():
-            return self.chyba(400, "Napiš jméno lodi.")
-        if not (kapitan.get("jmeno") or "").strip() or not (kapitan.get("prijmeni") or "").strip():
-            return self.chyba(400, "Vyplň jméno i příjmení kapitána.")
-        if not (kapitan.get("email") or "").strip() and not (kapitan.get("telefon") or "").strip():
-            return self.chyba(400, "Vyplň e-mail nebo telefon, ať se ti pořadatel může ozvat.")
-        # Znění souhlasu je od 28. 10. 2026 o pravidlech a vlastním
-        # nebezpečí, ne jen o zveřejnění (nález R9). Pravda je v
-        # `Features/Zavody/Souhlas.cs`.
-        if not v.get("souhlas"):
-            return self.chyba(400, "Potvrď souhlas s pravidly závodu, s účastí na "
-                                   "vlastní nebezpečí, se zveřejněním lodi ve "
-                                   "startovní listině a se zaznamenáváním polohy "
-                                   "během závodního dne.")
-
-        nazev = v["lod"].strip()
-        klic = bez_diakritiky_slug(nazev)
-        if klic not in LODE:
-            LODE[klic] = {"klic": klic, "nazev": nazev, "cisloPlachty": v.get("cisloPlachty"),
-                          "typ": v.get("typ"), "majitel": next(iter(OSOBY))}
-            KAT[klic] = (v.get("kategorie") or D["kategorie"][0]["nazev"])
-            KAT_PORADI.setdefault(KAT[klic], 99)
-            D["prihlasky"].append({"lod": klic, "kategorie": KAT[klic]})
-            PRIHLASKA_ID[klic] = max(PRIHLASKA_ID.values()) + 1
-            LOD_PODLE_ID[PRIHLASKA_ID[klic]] = klic
-
-        u = next((u for u in z["ucasti"] if u["lod"] == klic), None)
-        if u and u["stav"] in VEREJNE_UCASTI:
-            return self.chyba(400, f"Loď {nazev} už je na zastávku přihlášená. "
-                                   "Se změnou se ozvi pořadateli.")
-        from datetime import datetime, timezone
-        ted = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        if not u:
-            u = {"lod": klic, "kormidelnik": None}
-            z["ucasti"].append(u)
-        u.update({"stav": "Pozadavek", "duvod": None, "posadka": v.get("posadka"),
-                  "kapitan": f'{kapitan["jmeno"].strip()} {kapitan["prijmeni"].strip()}',
-                  "email": kapitan.get("email"), "telefon": kapitan.get("telefon"),
-                  "poznamka": v.get("poznamka"), "podanoV": ted,
-                  "souhlasV": ted, "souhlasVerze": 2})
-        u.setdefault("historie", []).append(
-            {"ze": None, "na": "Pozadavek", "kdy": ted, "kdo": None, "duvod": None})
-
-        return self.odpoved({"zavod": z["nazev"], "lod": nazev, "stav": "Pozadavek"}, 201)
-
-    # --- Kapitánství -------------------------------------------------------
-    # Pravidla opsaná z `Features/Lode/Kapitanstvi.cs`, ze stejného důvodu
-    # jako bodování: pravda leží tam a hlídají ji testy, tohle je jen proto,
-    # aby šla obrazovka vidět na stroji bez databáze.
-
-    POSLEDNI_ODPOVEDNY = ("Tohle je poslední kapitán lodi. Nejdřív urči jiného, "
-                          "pak tohohle odeber.")
-
     def _lod_nebo_404(self, lod_id):
         if not self.headers.get("authorization"):
             self.send_error(401)
@@ -5867,6 +5800,10 @@ class H(BaseHTTPRequestHandler):
             return self.zaregistruj_lod(m.group(1))
         if re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
             return self.prihlas_z_uctu()
+        if re.match(r'^/ja/serie/[^/]+/obnova$', cesta):
+            vstup = self.telo_zadosti() or {}
+            return self.odpoved({"prihlaska": 9997, "lod": "Loňská Vlnka",
+                                 "kategorie": vstup.get("kategorie") or "", "stav": "Ceka"}, kod=201)
         if (m := re.match(r'^/ja/serie/([^/]+)/prevzeti$', cesta)):
             return self.pozadej_o_prevzeti(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/prihlasky/(\d+)/prevzeti$', cesta)):
@@ -6019,8 +5956,6 @@ class H(BaseHTTPRequestHandler):
         if cesta == '/sprava/web/opravneni':
             return self.udel_na_webu()
 
-        if (m := re.match(rf'^/serie/{D["slug"]}/zavody/([a-z0-9-]+)/prihlasky$', cesta)):
-            return self.verejna_prihlaska(m.group(1))
 
         if cesta != f'/sprava/serie/{D["slug"]}/opravneni':
             return self.send_error(404)
@@ -7362,6 +7297,13 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.moje_lode()
+        elif re.match(r'^/ja/serie/[^/]+/obnova$', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            # Loď z minulých let k obnově (`ObnovaPrihlasky.cs`): jedna,
+            # ať je v registraci vidět, jak se přihlašuje klepnutím.
+            return self.odpoved([{"lodId": 900, "lod": "Loňská Vlnka", "cisloPlachty": "CZE 77",
+                                  "kategorie": D["kategorie"][0]["nazev"], "naposledyRok": 2025}])
         elif re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
             if not self.headers.get("authorization"):
                 return self.send_error(401)

@@ -28,12 +28,13 @@ export async function prepniPrihlaskuAkce(formular: FormData) {
   const prihlaska = Number(formular.get("prihlaska") ?? 0);
   const stav = String(formular.get("stav") ?? "") as StavPrihlasky;
   const duvod = String(formular.get("duvod") ?? "").trim() || null;
+  const kategorie = String(formular.get("kategorie") ?? "").trim() || null;
 
   if (!STAVY.includes(stav)) zpet(serie, prihlaska, "Neznámý stav přihlášky.", "");
   if (CHCE_DUVOD.includes(stav) && !duvod)
     zpet(serie, prihlaska, "Napiš důvod — kapitán ho uvidí a podle něj se zařídí.", "");
 
-  zpet(serie, prihlaska, await prepniPrihlasku(serie, prihlaska, stav, duvod), stav);
+  zpet(serie, prihlaska, await prepniPrihlasku(serie, prihlaska, stav, duvod, kategorie), stav);
 }
 
 export async function vyndejPrihlaskuAkce(formular: FormData) {

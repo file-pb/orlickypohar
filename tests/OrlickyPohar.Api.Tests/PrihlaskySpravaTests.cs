@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Tests;
@@ -141,17 +142,6 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
         Assert.Null((await k.Sprava.PrepniAsync(
             k.ZavodId, k.Bora, StavUcasti.Potvrzena, default,
             role: Prihlasky.Kdo.Rozhodci)).Chyba);
-
-        // --- Veřejný formulář se zavře taky (R39) ----------------------
-        // Hláška se porovnává celá: `ProcNejde` běží dřív a vrátila by
-        // chybu taky — test by pak prošel, aniž by se zámku vůbec dotkl.
-        var zvenku = await k.Sprava.VerejnaAsync(
-            k.ZavodId,
-            new("Pozdní Jana", new("Jana", "Pozdní", Email: "jana@example.com"), Souhlas: true),
-            default);
-        Assert.Equal(
-            "Rozprava už proběhla a přihlašování je zavřené. Ozvi se rozhodčímu přímo na place.",
-            zvenku.Chyba);
     }
 
     /// <summary>
@@ -427,99 +417,72 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
             zmeny.Select(z => ((StavUcasti?)z.Ze, z.Na, z.Duvod)));
     }
 
-    [Fact]
-    public async Task Verejna_prihlaska_je_pozadavek_a_ulozi_kontakt_kapitana()
+    /// <summary>
+    /// Kapitán Bóry s účtem pošle požadavek na zastávku (`PrihlaskaKapitana`).
+    /// Vrací e-mail jeho účtu. Účet se k lodi váže vazbou kapitána, ne přes
+    /// osobu: osoby se mezi ročníky téhle třídy sdílejí podle jména.
+    /// </summary>
+    private async Task<string> KapitanPodaAsync(string slug, string? poznamka = null)
     {
-        var slug = "prihlasky-verejny-formular";
-        await Nahraj(Rocnik(slug));
+        var subjekt = $"kapitan-{Guid.NewGuid():N}";
+        var email = $"{subjekt}@example.test";
+        var klient = fixture.KlientJako(subjekt, "Petr Svoboda", email);
+        (await klient.GetAsync("/ja")).EnsureSuccessStatusCode();
 
-        var klient = fixture.CreateClient();
-        var vstup = new VerejnaPrihlaskaVstup(
-            "Kachna",
-            new KapitanVstup("Eva", "Malá", "eva@priklad.cz", "777 123 456"),
-            CisloPlachty: "CZE 99",
-            Kategorie: "Pod7m",
-            Posadka: "Eva a Petr",
-            Poznamka: "Přijedeme v pátek večer.",
-            Souhlas: true,
-            ZobrazenoV: DateTimeOffset.UtcNow.AddMinutes(-1));
+        int lodId;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var ja = await db.Vazby.Where(v => v.Subject == subjekt).Select(v => v.UzivatelId).SingleAsync();
+            lodId = await db.Lode.Where(l => l.Nazev == $"Bóra {slug}").Select(l => l.Id).SingleAsync();
+            db.VazbyKLodim.Add(new OrlickyPohar.Api.Features.Lode.VazbaKLodi
+            {
+                LodId = lodId, UzivatelId = ja, Role = OrlickyPohar.Api.Features.Lode.RoleKLodi.Kapitan,
+                Puvod = OrlickyPohar.Api.Features.Lode.PuvodVazby.Rucne, VzniklaV = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
 
-        var odpoved = await klient.PostAsJsonAsync($"/serie/{slug}/zavody/zahajeni/prihlasky", vstup, Json);
-        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
-
-        // Na webu požadavek není — tam patří, až ho pořadatel zapíše.
-        Assert.DoesNotContain((await VerejneAsync(slug)).Lode, l => l.Lod == "Kachna");
-
-        await using var scope = fixture.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var ucast = await db.Ucasti
-            .Include(u => u.Kormidelnik)
-            .Include(u => u.Prihlaska!).ThenInclude(p => p.Lod)
-            .Include(u => u.Zmeny)
-            .SingleAsync(u => u.Prihlaska!.Lod!.Nazev == "Kachna");
-
-        Assert.Equal(StavUcasti.Pozadavek, ucast.Stav);
-        Assert.Equal(("eva@priklad.cz", "777 123 456"), (ucast.KontaktEmail, ucast.KontaktTelefon));
-        Assert.Equal("Eva Malá", $"{ucast.Kormidelnik!.Jmeno} {ucast.Kormidelnik.Prijmeni}");
-        Assert.NotNull(ucast.PodanoV);
-        Assert.Equal(StavUcasti.Pozadavek, Assert.Single(ucast.Zmeny).Na);
-
-        var kontakt = await db.Set<OrlickyPohar.Api.Features.Lode.KontaktOsoby>()
-            .SingleAsync(k => k.OsobaId == ucast.KormidelnikId);
-        Assert.Equal(("eva@priklad.cz", "777 123 456", ucast.Id), (kontakt.Email, kontakt.Telefon, kontakt.UcastId));
-
-        // Druhá přihláška téže lodi, dokud čeká, projde znovu; po zapsání ne.
-        Assert.Equal(HttpStatusCode.Created,
-            (await klient.PostAsJsonAsync($"/serie/{slug}/zavody/zahajeni/prihlasky", vstup, Json)).StatusCode);
-
-        var k = await KontextAsync(scope, slug);
-        var kachna = await db.Prihlasky.Where(p => p.Lod!.Nazev == "Kachna").Select(p => p.Id).SingleAsync();
-        Assert.Null((await k.Sprava.PrepniAsync(k.ZavodId, kachna, StavUcasti.Prihlasena, default)).Chyba);
-
-        var odmitnuto = await klient.PostAsJsonAsync($"/serie/{slug}/zavody/zahajeni/prihlasky", vstup, Json);
-        Assert.Equal(HttpStatusCode.BadRequest, odmitnuto.StatusCode);
+        var odpoved = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(lodId, null, poznamka, Souhlas: true), Json);
+        Assert.True(odpoved.StatusCode == HttpStatusCode.Created, await odpoved.Content.ReadAsStringAsync());
+        return email;
     }
 
     [Fact]
-    public async Task Poradatel_vidi_kontakt_a_historii_zapise_startovne_a_smaze_spam_i_s_lodi()
+    public async Task Poradatel_vidi_kontakt_a_historii_zapise_startovne_a_smaze_pozadavek()
     {
         var slug = "prihlasky-sprava-kontakty";
         await Nahraj(Rocnik(slug));
-
-        var klient = fixture.CreateClient();
-        var vstup = new VerejnaPrihlaskaVstup(
-            "Spamova lod", new KapitanVstup("Spam", "Robot", "spam@example.com"),
-            Kategorie: "Race", Poznamka: "Kupte si hodinky.", Souhlas: true);
-        Assert.Equal(HttpStatusCode.Created,
-            (await klient.PostAsJsonAsync($"/serie/{slug}/zavody/zahajeni/prihlasky", vstup, Json)).StatusCode);
+        var email = await KapitanPodaAsync(slug, "Přijedeme v pátek.");
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var k = await KontextAsync(scope, slug);
 
         var prehled = await k.Sprava.PrehledAsync(k.ZavodId, poradatel: true, default);
-        var spam = prehled.Lode.Single(l => l.Lod == "Spamova lod");
+        var bora = prehled.Lode.Single(l => l.PrihlaskaId == k.Bora);
 
-        Assert.Equal(("Spam Robot", "spam@example.com", "Kupte si hodinky."), (spam.Kapitan, spam.Email, spam.Poznamka));
-        Assert.NotNull(spam.PodanoV);
-        Assert.True(spam.SmiSmazat);
-        var zmena = Assert.Single(spam.Historie!);
-        Assert.Null(zmena.Kdo); // z webu
+        Assert.Equal((email, "Přijedeme v pátek."), (bora.Email, bora.Poznamka));
+        Assert.True(bora.ZUctuKapitana);
+        Assert.NotNull(bora.PodanoV);
+        Assert.True(bora.SmiSmazat);
+        var zmena = Assert.Single(bora.Historie!);
+        Assert.Equal("Petr Svoboda", zmena.Kdo); // z účtu, ne „z webu"
 
         // Startovné u zapsané lodi.
         var (anicka, chyba) = await k.Sprava.StartovneAsync(k.ZavodId, k.Anicka, new(true, "hotově"), default);
         Assert.Null(chyba);
         Assert.Equal((true, "hotově"), (anicka!.Zaplaceno, anicka.StartovnePoznamka));
 
-        // Zapsanou loď smazat nejde, spam ano — i s lodí a kapitánem.
+        // Zapsanou loď smazat nejde, požadavek ano — ale schválená přihláška
+        // do ročníku i loď zůstanou, mizí jen přihláška na regatu.
         Assert.NotNull((await k.Sprava.SmazAsync(k.ZavodId, k.Anicka, default)).Chyba);
-        Assert.Null((await k.Sprava.SmazAsync(k.ZavodId, spam.PrihlaskaId, default)).Chyba);
+        Assert.Null((await k.Sprava.SmazAsync(k.ZavodId, k.Bora, default)).Chyba);
 
         k.Db.ChangeTracker.Clear();
-        Assert.False(await k.Db.Lode.AnyAsync(l => l.Nazev == "Spamova lod"));
-        Assert.False(await k.Db.Osoby.AnyAsync(o => o.Jmeno == "Spam" && o.Prijmeni == "Robot"));
-        Assert.False(await k.Db.Set<OrlickyPohar.Api.Features.Lode.KontaktOsoby>()
-            .AnyAsync(x => x.Email == "spam@example.com"));
+        Assert.False(await k.Db.Ucasti.AnyAsync(u => u.ZavodId == k.ZavodId && u.PrihlaskaId == k.Bora));
+        Assert.True(await k.Db.Prihlasky.AnyAsync(p => p.Id == k.Bora && p.Stav == StavPrihlasky.Schvalena));
+        Assert.True(await k.Db.Lode.AnyAsync(l => l.Nazev == $"Bóra {slug}"));
     }
 
     [Fact]
@@ -527,12 +490,7 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
     {
         var slug = "prihlasky-uklid-kontaktu";
         await Nahraj(Rocnik(slug));
-
-        var vstup = new VerejnaPrihlaskaVstup(
-            "Stara lod", new KapitanVstup("Stary", "Kapitan", "stary@example.cz"),
-            Kategorie: "Race", Souhlas: true);
-        Assert.Equal(HttpStatusCode.Created, (await fixture.CreateClient()
-            .PostAsJsonAsync($"/serie/{slug}/zavody/zahajeni/prihlasky", vstup, Json)).StatusCode);
+        var email = await KapitanPodaAsync(slug);
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -540,18 +498,15 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
         // Během následující sezóny (2027) kontakt ze zastávky 2026 zůstává.
         await OrlickyPohar.Api.Features.Lode.UklidKontaktu.UklidAsync(
             db, new DateTimeOffset(2027, 11, 1, 0, 0, 0, TimeSpan.Zero), default);
-        Assert.True(await db.Ucasti.AnyAsync(u => u.KontaktEmail == "stary@example.cz"));
+        Assert.True(await db.Ucasti.AnyAsync(u => u.KontaktEmail == email));
 
-        // Po jejím konci zmizí z přihlášky i z historie osoby.
+        // Po jejím konci zmizí z přihlášky.
         await OrlickyPohar.Api.Features.Lode.UklidKontaktu.UklidAsync(
             db, new DateTimeOffset(2028, 1, 2, 0, 0, 0, TimeSpan.Zero), default);
-
-        Assert.False(await db.Ucasti.AnyAsync(u => u.KontaktEmail == "stary@example.cz"));
-        Assert.False(await db.Set<OrlickyPohar.Api.Features.Lode.KontaktOsoby>()
-            .AnyAsync(k => k.Email == "stary@example.cz"));
+        Assert.False(await db.Ucasti.AnyAsync(u => u.KontaktEmail == email));
 
         // Přihláška sama zůstává — maže se kontakt, ne historie závodu.
-        Assert.True(await db.Ucasti.AnyAsync(u => u.Prihlaska!.Lod!.Nazev == "Stara lod"));
+        Assert.True(await db.Ucasti.AnyAsync(u => u.Prihlaska!.Lod!.Nazev == $"Bóra {slug}"));
     }
 
     /// <summary>
