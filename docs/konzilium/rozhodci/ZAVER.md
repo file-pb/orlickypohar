@@ -116,7 +116,7 @@ klepnutí (jako konec dne). `window.confirm` v cílové obrazovce nahradit
 potvrzením v obrazovce — systémový dialog zastaví překreslování hodin
 u odložení a odvolání startu (1-ergonomie; nikdo neměřil, při stavbě
 ověřit). Nesouhlas: 3-ux, 8-pr (nechat, web je záloha appky).
-Odpočet a cíl výchozí světle (2-design, ověří Filip venku).
+Odpočet a cíl výchozí světle (2-design; potvrdil Filip 5. 12.).
 
 ### 9. Slovník stavů napříč rolemi
 **Shoda + hlas H1 (α 7 : 1).**
@@ -168,8 +168,10 @@ v komisi (5-jachting ustoupil od stran a pravidla jako povinných).
 ## Co čeká na Filipa
 1. ~~Smí appka otevřít den sama?~~ **Rozhodnuto:** ne sama — upozorní
    rozhodčího, po jeho potvrzení se den otevře a znamení zazní (bod 6).
-2. **Tmavý režim na vodních obrazovkách** výchozím vypnout?
-3. **Správce jedná a zapisuje se jako rozhodčí** — záměr? (9-rizika)
+2. ~~Tmavý režim na vodě?~~ **Rozhodnuto:** odpočet, cíl a ostatní
+   obrazovky na vodě jsou výchozí světle (Filip 5. 12.).
+3. ~~Správce jako rozhodčí?~~ **Rozhodnuto:** ano, záměr (Filip 5. 12.);
+   zápis „rozhodl rozhodčí“ u správce zůstává.
 4. **Pořadí:** krok 0 hned; pak Co teď + hledání (body 1–2) — nepotřebují
    změnu modelu.
 
