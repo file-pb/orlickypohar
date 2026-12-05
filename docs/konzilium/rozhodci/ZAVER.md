@@ -95,8 +95,11 @@ pořadatele na regatu dnes loď rovnou schválí i do poháru
 ### 6. Otevřít závodní den
 **Shoda.** Úkon se jmenuje *Otevřít závodní den* (rozprava je jen jeden
 z důvodů; druhý den regaty se nekoná). Jediné plné tlačítko stránky,
-karta v Co teď. Appka ho spustí sama prvním vyzývacím znamením, když ho
-nikdo neotevřel. *Uzavřít závodní den* za druhé klepnutí s větou
+karta v Co teď. **Appka ho sama neotevře (rozhodl Filip 5. 12. 2026):**
+když rozhodčí spouští první vyzývací znamení a den není otevřený, appka ho
+upozorní; teprve když to odmávne (potvrdí), den se otevře a znamení zazní.
+Potvrzení je v telefonu a nečeká na server — otevření dne jde do fronty
+k odeslání (odpočet nesmí čekat na server, `OPONENTURA-ROZHODCI.md:525`). *Uzavřít závodní den* za druhé klepnutí s větou
 o následku (telefony přestanou posílat polohu; nové otevření založí další
 den).
 
@@ -163,8 +166,8 @@ v komisi (5-jachting ustoupil od stran a pravidla jako povinných).
    všechny vazby a klíče jiných účtů pryč (rozhodl Filip).
 
 ## Co čeká na Filipa
-1. **Rozprava a appka:** smí appka otevřít den sama prvním vyzývacím
-   znamením? (Konzilium jednomyslně ano.)
+1. ~~Smí appka otevřít den sama?~~ **Rozhodnuto:** ne sama — upozorní
+   rozhodčího, po jeho potvrzení se den otevře a znamení zazní (bod 6).
 2. **Tmavý režim na vodních obrazovkách** výchozím vypnout?
 3. **Správce jedná a zapisuje se jako rozhodčí** — záměr? (9-rizika)
 4. **Pořadí:** krok 0 hned; pak Co teď + hledání (body 1–2) — nepotřebují
