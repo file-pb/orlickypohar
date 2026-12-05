@@ -42,6 +42,7 @@ import { podminkyPrijeti } from '@/lib/stavba/prijeti';
 import { posliUkony, zaradPoradi } from '@/lib/stavba/ukony';
 import { cekajici as cekajiciUkony } from '@/lib/outbox';
 import { jePouzePomocnik } from '@/lib/role';
+import { nahled } from '@/lib/nahled';
 import {
   predpisRadky,
   dvoukonec,
@@ -548,6 +549,9 @@ export default function StavbaTrati() {
           pomocnik={jePouzePomocnik(ja ?? null, slug, zavod)}
           posun={posunStavu}
           prestavba={odemkni}
+          znameni={nahled.znameni}
+          bezSignalu={nahled.bezSignalu}
+          dalsi={nahled.dalsi ? (zavodData.cisloRozjizdky ?? 1) + 1 : null}
           keStartu={() =>
             router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
           }

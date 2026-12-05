@@ -19,7 +19,7 @@ import type { Ja } from './api';
 import { kdeStavi, kdeVeli, veliNekde } from './role';
 
 /** Čím se dlaždice pozná v testu i v `key`. */
-export type KlicDlazdice = 'velim' | 'stavim' | 'zavod' | 'sledovani';
+export type KlicDlazdice = 'velim' | 'pomaham' | 'stavim' | 'zavod' | 'sledovani';
 
 export type Dlazdice = {
   klic: KlicDlazdice;
@@ -82,6 +82,19 @@ export function dlazdice({ ja, dnes }: Stav): Dlazdice[] {
         : kde.serie
           ? `/serie/${kde.serie}`
           : '/rocniky',
+    });
+  }
+
+  // <b>Pomocník jde rovnou do cíle</b> (R26, závěr druhého konzilia
+  // rozhodčího): API mu posílá `kdePomaha`, a dokud to rozcestník
+  // nečetl, nabídl mu jen stavbu — do cíle se nedostal vůbec.
+  const pomaha = (ja?.kdePomaha ?? [])[0];
+  if (pomaha && !veliNekde(ja)) {
+    d.push({
+      klic: 'pomaham',
+      nazev: 'Zapisovat dojezdy',
+      kontext: 'pomáháš v cíli',
+      cil: `/serie/${pomaha.serie}/zavody/${pomaha.zavod}/cil`,
     });
   }
 

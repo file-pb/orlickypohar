@@ -26,6 +26,8 @@ import {
   type ZapisRozjizdky,
 } from '@/lib/api';
 import { barvaTridy } from '@/lib/tridy';
+import { mojeOpravneni } from '@/lib/opravneni';
+import { jePouzePomocnik } from '@/lib/role';
 import {
   klepni,
   nactiRozepsany,
@@ -213,6 +215,12 @@ function Zapisovani({
   const [revize, setRevize] = useState(rozepsany?.revize ?? zapis.revize);
   const [stav, setStav] = useState<Ukladani>('ulozeno');
   const [vybrane, setVybrane] = useState<Misto | null>(null);
+  // <b>RET z cíle</b> (R26, závěr druhého konzilia rozhodčího): loď, která
+  // odstoupí, se podrží na dlaždici. Čas je chvíle zápisu, ne dojezdu.
+  const [ret, setRet] = useState<Record<number, string>>({});
+  const [retNabidka, setRetNabidka] = useState<number | null>(null);
+  const { data: ja } = useData(mojeOpravneni);
+  const pomocnik = jePouzePomocnik(ja ?? null, serie, zavod);
   const [ukoncuje, setUkoncuje] = useState(false);
 
   // Co je prokazatelně na serveru. Porovnáním s tímhle se pozná, jestli
@@ -275,7 +283,9 @@ function Zapisovani({
   // jednou. Co nedoletí, zkusí se znovu — u cíle signál bývá, ale
   // „bývá" není „je".
   useEffect(() => {
-    const sada = radky(mista, lode);
+    const sada = radky(mista, lode).map((r) =>
+      ret[r.prihlaskaId] && r.poradiVCili === null ? { ...r, kod: 'Ret' as const } : r,
+    );
     const otisk = JSON.stringify(sada);
     if (otisk === ulozeno.current) {
       setStav('ulozeno');
@@ -334,9 +344,11 @@ function Zapisovani({
       clearTimeout(odklad);
       if (znovu) clearTimeout(znovu);
     };
-  }, [mista, lode, revize, serie, zavod, zapis.cislo]);
+  }, [mista, lode, revize, serie, zavod, zapis.cislo, ret]);
 
-  const zbyvajici = zbyva(lode, mista);
+  const zbyvajici = zbyva(lode, mista).filter((l) => !ret[l.prihlaskaId]);
+  const odstoupily = lode.filter((l) => ret[l.prihlaskaId]);
+  const vRetNabidka = retNabidka === null ? null : lode.find((l) => l.prihlaskaId === retNabidka);
   const posledni = mista[mista.length - 1];
   const rady = skupiny(mista);
   const kNabidnuti = navrhyKZobrazeni(navrhy, mista, tedProNavrhy).filter(
@@ -425,6 +437,7 @@ function Zapisovani({
               <Pressable
                 key={l.prihlaskaId}
                 onPress={() => zmen(klepni(mista, l.prihlaskaId, Date.now()))}
+                onLongPress={() => setRetNabidka(l.prihlaskaId)}
                 accessibilityRole="button"
                 accessibilityLabel={[l.lod, l.cisloPlachty, l.kategorie]
                   .filter(Boolean)
@@ -453,7 +466,31 @@ function Zapisovani({
         </View>
       )}
 
-      {mista.length > 0 || kNabidnuti.length > 0 ? (
+      {vRetNabidka ? (
+        <View style={[s.retNabidka, { borderColor: t.stavZruseny, backgroundColor: t.papir }]}>
+          <Text style={[s.poslednText, { color: t.text }]}>{vRetNabidka.lod} odstoupila?</Text>
+          <Text style={{ color: t.tlumeny, marginTop: 2 }}>Zapíše se RET. Vrátit to jde v seznamu dole.</Text>
+          <View style={s.retTlacitka}>
+            <Pressable
+              onPress={() => setRetNabidka(null)}
+              style={({ pressed }) => [s.vratit, s.retTlacitko, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[s.vratitText, { color: t.text }]}>Zpět</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setRet((p) => ({ ...p, [vRetNabidka.prihlaskaId]: new Date().toISOString() }));
+                setRetNabidka(null);
+              }}
+              style={({ pressed }) => [s.vratit, s.retTlacitko, { borderColor: t.stavZruseny, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[s.vratitText, { color: t.stavZruseny }]}>Zapsat RET</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : zbyvajici.length > 0 ? (
+        <Text style={[s.retNapoveda, { color: t.tlumeny }]}>Odstoupila? Podrž její dlaždici.</Text>
+      ) : null}
+
+      {mista.length > 0 || kNabidnuti.length > 0 || odstoupily.length > 0 ? (
         <View style={s.poradi}>
           {rady.map((sk, i) => (
             <View
@@ -569,6 +606,25 @@ function Zapisovani({
               </Pressable>
             </View>
           ))}
+
+          {odstoupily.map((l) => (
+            <View key={l.prihlaskaId} style={[s.mistoRadek, { borderColor: t.linka }]}>
+              <Text style={[s.mistoCislo, { color: t.tlumeny }]}>—</Text>
+              <View style={s.mistoJmena}>
+                <Text style={[s.navrhLod, { color: t.text }]} numberOfLines={1}>
+                  {l.lod}{'  '}
+                  <Text style={{ color: t.stavZruseny, fontWeight: '800' }}>RET</Text>
+                  {'  '}
+                  <Text style={{ color: t.tlumeny, fontWeight: '400' }}>{hodiny(ret[l.prihlaskaId])}</Text>
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setRet(({ [l.prihlaskaId]: _, ...zbytek }) => zbytek)}
+                style={({ pressed }) => [s.odmitnout, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={[s.beruText, { color: t.tlumeny }]}>Vrátit</Text>
+              </Pressable>
+            </View>
+          ))}
         </View>
       ) : procNe ? (
         /* <b>Prázdno se vysvětlí jen tady</b> — když není zapsané nic
@@ -583,14 +639,23 @@ function Zapisovani({
         <Prazdno text={procNe} />
       ) : null}
 
-      <Pressable
-        onPress={() => setUkoncuje(true)}
-        style={({ pressed }) => [
-          s.ukoncit,
-          { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
-        ]}>
-        <Text style={[s.ukoncitText, { color: t.text }]}>Ukončit rozjížďku</Text>
-      </Pressable>
+      {/* <b>Pomocník rozjížďku neukončuje</b> (R26): ukončení je
+          rozhodnutí, ne zápis — a pomocník o trati ani o rozjížďce
+          nerozhoduje (rozhodnutí 10 druhého konzilia). */}
+      {pomocnik ? (
+        <Text style={[s.retNapoveda, { color: t.tlumeny, marginTop: 18 }]}>
+          Rozjížďku ukončí rozhodčí. Tvoje dojezdy uvidí u sebe, jakmile odejdou.
+        </Text>
+      ) : (
+        <Pressable
+          onPress={() => setUkoncuje(true)}
+          style={({ pressed }) => [
+            s.ukoncit,
+            { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+          ]}>
+          <Text style={[s.ukoncitText, { color: t.text }]}>Ukončit rozjížďku</Text>
+        </Pressable>
+      )}
 
       <OpravaMista
         misto={vybrane}
@@ -937,6 +1002,10 @@ const s = StyleSheet.create({
   // Dlaždice jsou velké schválně: klepe se za jízdy, jednou rukou a bez
   // dívání (nahrávka 21 — v druhé ruce je houkačka).
   dlazdice: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  retNapoveda: { fontSize: 13, marginTop: 8 },
+  retNabidka: { borderWidth: 2, borderRadius: 12, padding: 12, marginTop: 12 },
+  retTlacitka: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  retTlacitko: { flex: 1, alignItems: 'center' },
   // Tři sloupce místo dvou — ušetřilo je zrušení řádky s kategorií.
   // Výška 64 je pořád o polovinu nad mezí terče (44 pt) a na houpající
   // se lodi se do ní trefí palec.

@@ -791,3 +791,16 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
 
   return Promise.resolve(odpoved(200, {}));
 }
+
+/**
+ * <b>Náhledová větev:</b> ukázka z pohledu pomocníka (R26). Odebere
+ * velení a dá příznak pomocníka u téže regaty — tak, jak ho posílá API
+ * (`JaDto.kdePomaha`).
+ */
+export function ukazkaJakoPomocnik(): void {
+  const ja = stav?.['/ja'] as S['JaDto'] | undefined;
+  const kde = (ja?.opravneni ?? []).find((o) => o.zavod);
+  if (!ja || !kde?.zavod) return;
+  ja.kdePomaha = [{ serie: kde.serie, zavod: kde.zavod }];
+  ja.opravneni = [];
+}

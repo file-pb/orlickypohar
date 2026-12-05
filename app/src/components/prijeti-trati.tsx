@@ -25,6 +25,9 @@ export function PrijetiTrati({
   posun,
   prestavba,
   keStartu,
+  znameni = null,
+  bezSignalu = false,
+  dalsi = null,
 }: {
   trat: TratSpravy;
   podminky: Podminka[];
@@ -34,6 +37,12 @@ export function PrijetiTrati({
   posun: (krok: 'hotovo' | 'prijeti' | 'vraceni', duvod?: string) => void;
   prestavba: () => void;
   keStartu: () => void;
+  /** Čas vyzývacího znamení, když už padlo — trať se pak měnit nesmí (E1). */
+  znameni?: string | null;
+  /** Přijetí nejde frontou (bod 7 závěru), bez signálu je neaktivní. */
+  bezSignalu?: boolean;
+  /** Další rozjížďka, která zatím trať nemá (R22). */
+  dalsi?: number | null;
 }) {
   const t = useTheme();
   const faze = fazePrijeti(trat);
@@ -41,6 +50,7 @@ export function PrijetiTrati({
   const [duvod, setDuvod] = useState<string>(DUVODY_VRACENI[0]);
   const [vlastni, setVlastni] = useState('');
   const [prestavuje, setPrestavuje] = useState(false);
+  const [dalsiStejne, setDalsiStejne] = useState(false);
 
   const stitek = {
     stavi: { text: 'Staví se', barva: t.tlumeny },
@@ -56,15 +66,17 @@ export function PrijetiTrati({
     barva = t.voda,
     obrys = false,
     label,
+    vypnuto = false,
   }: {
     text: string;
     onPress: () => void;
     barva?: string;
     obrys?: boolean;
     label?: string;
+    vypnuto?: boolean;
   }) => (
     <Pressable
-      disabled={posila}
+      disabled={posila || vypnuto}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label ?? text}
@@ -73,7 +85,7 @@ export function PrijetiTrati({
         obrys
           ? { borderWidth: 1.5, borderColor: barva, backgroundColor: 'transparent' }
           : { backgroundColor: barva },
-        { opacity: posila ? 0.5 : pressed ? 0.7 : 1 },
+        { opacity: posila || vypnuto ? 0.4 : pressed ? 0.7 : 1 },
       ]}>
       <Text style={[s.tlacitkoText, { color: obrys ? barva : '#fff' }]}>{text}</Text>
     </Pressable>
@@ -97,7 +109,45 @@ export function PrijetiTrati({
             barva={t.stavVypsany}
             onPress={keStartu}
           />
-          {trat.smiPrestavet && !pomocnik ? (
+          {dalsi && trat.smiPrestavet && !pomocnik ? (
+            /* <b>Přestavba a přiřazení na jednom místě</b> (R22): mezi
+               rozjížďkami rozhodčí neřeší „trať", ale „jak pojede další".
+               Stejně = klon na týchž bójích, přijatý rovnou; přestavět =
+               klon otevřený ke stavbě. Odjetá trať zůstává, jak se jela. */
+            <View style={[s.dalsi, { borderTopColor: t.linka }]}>
+              <Text style={[s.sekce, { color: t.tlumeny }]}>{dalsi}. ROZJÍŽĎKA</Text>
+              {dalsiStejne ? (
+                <Text style={[s.veta, { color: t.text }]}>
+                  ✓ {dalsi}. rozjížďka pojede tuhle trať. Je rovnou přijatá — stejné bóje, nic se nepípá.
+                </Text>
+              ) : prestavuje ? (
+                <>
+                  <Text style={[s.veta, { color: t.tlumeny }]}>
+                    Vznikne kopie na týchž bójích a otevře se ke stavbě — přesuneš jen to, co se
+                    mění. Trať, podle které se už jelo, zůstane, jak byla.
+                  </Text>
+                  <View style={s.dvojice}>
+                    <View style={{ flex: 1 }}>
+                      <Tlacitko text="Zpět" obrys barva={t.text} onPress={() => setPrestavuje(false)} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Tlacitko text="Přestavět" obrys barva={t.vystraha} onPress={prestavba} />
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={[s.veta, { color: t.tlumeny }]}>
+                    Zatím trať nemá. Pojede se stejně, nebo se přestaví?
+                  </Text>
+                  <Tlacitko text={`Jet stejně i ve ${dalsi}. rozjížďce`} obrys barva={t.voda} onPress={() => setDalsiStejne(true)} />
+                  <View style={{ marginTop: 10 }}>
+                    <Tlacitko text={`Přestavět pro ${dalsi}. rozjížďku…`} obrys barva={t.text} onPress={() => setPrestavuje(true)} />
+                  </View>
+                </>
+              )}
+            </View>
+          ) : trat.smiPrestavet && !pomocnik ? (
             prestavuje ? (
               <View style={{ marginTop: 10 }}>
                 <Text style={[s.veta, { color: t.tlumeny }]}>
@@ -199,14 +249,38 @@ export function PrijetiTrati({
 
           {faze === 'ceka' ? (
             trat.smiPrijmout && !pomocnik ? (
-              <View style={s.dvojice}>
-                <View style={{ flex: 1 }}>
-                  <Tlacitko text="Vrátit…" obrys barva={t.text} onPress={() => setVraci(true)} label="Vrátit staviteli s důvodem" />
+              znameni ? (
+                /* <b>E1</b> (bod 7 závěru, 8 : 0): po vyzývacím znamení
+                   se trať pro rozjížďku měnit nesmí (ZPJ 27.1). Obrazovka
+                   to řekne větou, ne odmítnutím od serveru. */
+                <View style={[s.duvod, { backgroundColor: t.zvyrazneni, borderColor: t.vystraha }]}>
+                  <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>
+                    Po vyzývacím znamení ({znameni}) se trať pro {trat.cisloRozjizdky ?? 2}. rozjížďku
+                    měnit nesmí.
+                  </Text>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Tlacitko text="Přijmout trať" barva={t.stavVypsany} onPress={() => posun('prijeti')} />
-                </View>
-              </View>
+              ) : (
+                /* <b>Vrátit… pod Přijmout</b> (závěr, drobnosti): hlavní
+                   úkon přes celou šířku, vrácení pod ním, ne vedle —
+                   vedle se do něj na vodě strefuje palec. */
+                <>
+                  <Tlacitko
+                    text="Přijmout trať"
+                    barva={t.stavVypsany}
+                    vypnuto={bezSignalu}
+                    onPress={() => posun('prijeti')}
+                  />
+                  {bezSignalu ? (
+                    <Text style={[s.veta, { color: t.tlumeny, marginTop: 8, marginBottom: 0 }]}>
+                      Bez signálu přijmout nejde. Přijetí se nedává do fronty — pozdě doručené by
+                      z platné trati udělalo důvod k nápravě. Přijmi ji, až chytíš signál.
+                    </Text>
+                  ) : null}
+                  <View style={{ marginTop: 10 }}>
+                    <Tlacitko text="Vrátit…" obrys barva={t.text} onPress={() => setVraci(true)} label="Vrátit staviteli s důvodem" />
+                  </View>
+                </>
+              )
             ) : (
               <Text style={[s.veta, { color: t.tlumeny }]}>
                 Hotovo je nahlášené. Trať teď prohlíží rozhodčí — přijme ji, nebo vrátí s důvodem.
@@ -238,6 +312,8 @@ const s = StyleSheet.create({
   tlacitko: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   tlacitkoText: { fontSize: 17, fontWeight: '700' },
   dvojice: { flexDirection: 'row', gap: 10 },
+  dalsi: { borderTopWidth: 1, marginTop: 14, paddingTop: 12 },
+  sekce: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 },
   cipy: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
   cip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   pole: { borderWidth: 1.5, borderRadius: 10, padding: 10, fontSize: 16, marginBottom: 8 },
