@@ -57,9 +57,9 @@ public static class PublikaceAppkyEndpoints
             .WithDescription(
                 "Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis vydání. " +
                 "Idempotentní podle platformy, kanálu, otisku a aktualizace: opakované " +
-                "odeslání téhož nic nezdvojí a čas prvního zápisu zůstane. Podle toho, " +
-                "co přišlo naposledy, pozná přehled flotily, jestli telefon jede na " +
-                "nejnovější aktualizaci.");
+                "odeslání téhož nic nezdvojí a čas prvního zápisu zůstane, posune se jen " +
+                "čas, kdy byla aktualizace v kanálu viděna naposledy. Podle něj pozná " +
+                "přehled flotily, co kanál vydává teď, i po ručním návratu kanálu.");
     }
 
     /// <summary>
@@ -166,12 +166,11 @@ public static class PublikaceAppkyEndpoints
     /// pětistovka znamenala červený krok nad publikací, která je v pořádku.
     /// </para>
     /// <para>
-    /// <b>Proto přehled flotily nespraví ani dorovnání po `eas update:delete`</b>
-    /// (kontrola 27. 11. 2026). Smazání vrátí do kanálu starší skupinu i s jejím
-    /// starým ID; CI ji pošle znovu, jenže řádek už existuje a čas zůstane, takže
-    /// <c>Vydano</c> (Flotila.cs) dál bere jako poslední tu smazanou. Napraví to
-    /// až údaj, kdy byla aktualizace v kanálu viděna naposledy — nový sloupec,
-    /// rozšiř a stáhni.
+    /// <b>Opakovaný zápis posune <see cref="PublikaceAppky.VidenoV"/></b>
+    /// (5. 12. 2026). Po <c>eas update:delete</c> vydává kanál zase starší
+    /// skupinu i s jejím starým ID; řádek už existuje, čas publikace zůstane,
+    /// ale „naposledy viděno" se posune a přehled flotily ji zase bere jako
+    /// poslední. Do 5. 12. tu zůstávala poslední ta smazaná.
     /// </para>
     /// </summary>
     public static async Task<ZapisPublikaceAppkyVysledek> UlozAsync(
@@ -185,6 +184,7 @@ public static class PublikaceAppkyEndpoints
         if (radek is not null)
         {
             radek.Commit = v.Commit ?? radek.Commit;
+            radek.VidenoV = ted.ToUniversalTime();
             await db.SaveChangesAsync(ct);
             return new ZapisPublikaceAppkyVysledek(false);
         }
@@ -197,6 +197,7 @@ public static class PublikaceAppkyEndpoints
             Aktualizace = aktualizace,
             Commit = v.Commit,
             PublikovanoV = ted.ToUniversalTime(),
+            VidenoV = ted.ToUniversalTime(),
         });
 
         try

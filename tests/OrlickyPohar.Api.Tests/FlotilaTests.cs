@@ -29,11 +29,12 @@ public class FlotilaTests
         };
 
     private static PublikaceAppky Publikace(Guid aktualizace, string otisk = NovyOtisk,
-        string kanal = "production", int hodin = 0, int id = 0, string? commit = null) =>
+        string kanal = "production", int hodin = 0, int id = 0, string? commit = null, int? videno = null) =>
         new()
         {
             Id = id, Platforma = "android", Kanal = kanal, Otisk = otisk, Aktualizace = aktualizace,
             Commit = commit, PublikovanoV = T0.AddHours(hodin),
+            VidenoV = videno is { } h ? T0.AddHours(h) : null,
         };
 
     private static VerzeAppky Verze(string otisk = NovyOtisk, Guid? aktualizace = null,
@@ -111,6 +112,30 @@ public class FlotilaTests
 
         var soucasne = new Vydano([], [Publikace(Posledni, hodin: 1, id: 7), Publikace(Starsi, hodin: 1, id: 3)]);
         Assert.Equal(Posledni, soucasne.PosledniPublikace("android", "production", NovyOtisk)!.Aktualizace);
+    }
+
+    /// <summary>
+    /// <b>Po <c>eas update:delete</c> vydává kanál zase starší aktualizaci</b>
+    /// a dorovnání ji pošle znovu: čas publikace zůstane, posune se „naposledy
+    /// viděno". Poslední je ta viděná naposledy, jinak by telefony na vrácené
+    /// verzi svítily jako pozadu. Řádek bez VidenoV (zapsaný před 5. 12. 2026)
+    /// se měří časem publikace.
+    /// </summary>
+    [Fact]
+    public void Posledni_publikace_je_ta_naposledy_videna_v_kanalu()
+    {
+        var poSmazani = new Vydano([],
+            [Publikace(Starsi, hodin: 1, id: 1, videno: 9), Publikace(Posledni, hodin: 2, id: 2, videno: 2)]);
+        Assert.Equal(Starsi, poSmazani.PosledniPublikace("android", "production", NovyOtisk)!.Aktualizace);
+        Assert.Equal(StavVerzeAppky.Aktualni, poSmazani.Stav(Verze(aktualizace: Starsi)));
+        Assert.Equal(StavVerzeAppky.StaraAktualizace, poSmazani.Stav(Verze(aktualizace: Posledni)));
+
+        var smisene = new Vydano([],
+            [Publikace(Starsi, hodin: 1, id: 1), Publikace(Posledni, hodin: 3, id: 2, videno: 4)]);
+        Assert.Equal(Posledni, smisene.PosledniPublikace("android", "production", NovyOtisk)!.Aktualizace);
+        var stareRadky = new Vydano([],
+            [Publikace(Starsi, hodin: 5, id: 1), Publikace(Posledni, hodin: 3, id: 2, videno: 4)]);
+        Assert.Equal(Starsi, stareRadky.PosledniPublikace("android", "production", NovyOtisk)!.Aktualizace);
     }
 
     [Fact]

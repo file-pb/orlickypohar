@@ -345,6 +345,42 @@ public class FlotilaSpravaTests(PostgresFixture fixture)
         Assert.True((await preview.Content.ReadFromJsonAsync<ZapisPublikaceAppkyVysledek>())!.Nove);
     }
 
+    /// <summary>
+    /// <b>Po <c>eas update:delete</c></b> vydává kanál zase starší aktualizaci
+    /// a dorovnání v CI ji pošle znovu. Řádek už existuje, čas publikace
+    /// zůstane — ale přehled flotily ji musí zase brát jako poslední.
+    /// </summary>
+    [Fact]
+    public async Task Znovu_poslana_starsi_publikace_je_zase_posledni()
+    {
+        var otisk = $"otisk-{Znacka()}";
+        var starsi = Guid.NewGuid();
+        var smazana = Guid.NewGuid();
+        using var c = SVydanim();
+
+        async Task ZapisAsync(Guid id) =>
+            (await c.PostAsJsonAsync("/appka/publikace",
+                new ZapisPublikaceAppky("android", "production", otisk, id.ToString(), null))).EnsureSuccessStatusCode();
+
+        async Task<Guid?> PosledniAsync() =>
+            (await VeScope(sp => FlotilaEndpoints.NactiVydanoAsync(
+                sp.GetRequiredService<AppDbContext>(), [otisk], CancellationToken.None)))
+            .PosledniPublikace("android", "production", otisk)?.Aktualizace;
+
+        await ZapisAsync(starsi);
+        await Task.Delay(20);
+        await ZapisAsync(smazana);
+        Assert.Equal(smazana, await PosledniAsync());
+
+        await Task.Delay(20);
+        await ZapisAsync(starsi);
+        Assert.Equal(starsi, await PosledniAsync());
+
+        var radek = await VeScope(sp => sp.GetRequiredService<AppDbContext>().PublikaceAppky.AsNoTracking()
+            .SingleAsync(p => p.Otisk == otisk && p.Aktualizace == starsi));
+        Assert.True(radek.VidenoV > radek.PublikovanoV);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("spatny")]

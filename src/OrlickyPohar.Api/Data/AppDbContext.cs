@@ -367,6 +367,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         publikace.HasIndex(x => new { x.Platforma, x.Kanal, x.Otisk, x.Aktualizace }).IsUnique();
         // Výpis pro správu jde od nejnovější.
         publikace.HasIndex(x => x.PublikovanoV);
+        // VidenoV je nullable schválně (rozšiř a stáhni): bez NOT NULL starý
+        // kontejner při výměně dál zapisuje; u starších řádků platí PublikovanoV.
 
         var fotka = b.Entity<Fotka>();
         fotka.Property(x => x.Id).ValueGeneratedNever();

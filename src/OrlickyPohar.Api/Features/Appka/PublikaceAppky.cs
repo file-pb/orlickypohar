@@ -23,9 +23,18 @@ namespace OrlickyPohar.Api.Features.Appka;
 /// ten si CI hledá podle historie gitu (<c>GET /appka/publikace</c>).
 /// </para>
 /// <para>
-/// <b>Nejnovější je ta zapsaná naposledy</b>, ne ta s „vyšším" identifikátorem
-/// — identifikátory jsou náhodné a pořadí nenesou. Opakovaný zápis čas
-/// prvního nechává, takže pozdní opakování starší publikaci neoživí.
+/// <b>Co kanál vydává teď, pozná přehled podle <see cref="VidenoV"/></b>
+/// (5. 12. 2026), ne podle času publikace — identifikátory jsou náhodné
+/// a pořadí nenesou. Opakovaný zápis čas prvního nechává, ale „naposledy
+/// viděno" posune: CI posílá jen to, co kanál právě vydává, takže po
+/// <c>eas update:delete</c> nebo <c>rollback</c> se vrácená aktualizace
+/// nejbližším dorovnáním zase stane poslední.
+/// </para>
+/// <para>
+/// <b>Pozdní opakování starého zápisu to nerozbije</b>, protože úloha
+/// <c>aktualizace-appky</c> běží jen na špici mainu a jedna naráz
+/// (vlastní skupina souběhu): čtení kanálu a zápis z jednoho běhu se
+/// s publikací jiného běhu nepřekryjí.
 /// </para>
 /// </summary>
 public class PublikaceAppky
@@ -49,4 +58,11 @@ public class PublikaceAppky
 
     /// <summary>Kdy přišel první zápis, v UTC.</summary>
     public DateTimeOffset PublikovanoV { get; set; }
+
+    /// <summary>
+    /// Kdy CI tuhle aktualizaci v kanálu vidělo naposledy, v UTC — poslední
+    /// zápis téhož, nový i opakovaný. <c>null</c> u řádků zapsaných dřív, než
+    /// sloupec vznikl; pak platí <see cref="PublikovanoV"/>.
+    /// </summary>
+    public DateTimeOffset? VidenoV { get; set; }
 }

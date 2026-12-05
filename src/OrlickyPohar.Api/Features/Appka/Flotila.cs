@@ -134,21 +134,20 @@ public sealed class Vydano
             .GroupBy(b => (b.Platforma, b.Otisk))
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // Poslední je ta zapsaná naposledy. Identifikátory jsou náhodné,
-        // pořadí nenesou; při shodě času rozhoduje pořadí zápisu.
+        // Poslední je ta, kterou CI v kanálu vidělo naposledy (VidenoV), ne
+        // ta publikovaná naposledy: po `eas update:delete` nebo `rollback`
+        // vydává kanál zase starší aktualizaci a dorovnání ji pošle znovu
+        // (5. 12. 2026; do té doby tu zůstávala poslední ta smazaná).
+        // Identifikátory pořadí nenesou; při shodě času rozhoduje pořadí zápisu.
         //
-        // Známá mez (kontrola 27. 11. 2026): po `eas update:delete` vydává
-        // kanál zase starší skupinu se starým ID, jenže ta tu má svůj původní
-        // čas — poslední tak zůstane ta smazaná a telefony na vrácené verzi
-        // vypadají jako pozadu. Totéž po návratu na vestavěný bundle, který se
-        // do API nezapisuje vůbec. Týká se to jen ručního zásahu do kanálu;
-        // spraví to až čas „naposledy viděno v kanálu" z dorovnání
-        // (PublikaceAppkyEndpoints.UlozAsync).
+        // Zbývající mez: návrat na vestavěný bundle (`roll-back-to-embedded`)
+        // žádné ID nemá, do API se nezapíše a poslední zůstane aktualizace
+        // před ním — telefony na vestavěném bundlu pak vypadají jako pozadu.
         _publikace = publikace
             .GroupBy(p => (p.Platforma, p.Kanal, p.Otisk))
             .ToDictionary(
                 g => g.Key,
-                g => g.OrderByDescending(p => p.PublikovanoV).ThenByDescending(p => p.Id).First());
+                g => g.OrderByDescending(p => p.VidenoV ?? p.PublikovanoV).ThenByDescending(p => p.Id).First());
     }
 
     /// <summary>Poslední vydané balíčky, jeden na platformu.</summary>
