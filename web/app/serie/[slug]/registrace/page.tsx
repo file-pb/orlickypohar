@@ -93,6 +93,9 @@ export default async function Registrace({ params, searchParams }: Parametry) {
   }
 
   const kategorie = rocnik.kategorie.map((k) => k.nazev);
+  // Lodě, které se zadané podobají (`odeslat`). Formulář se pak odešle
+  // jen s potvrzením, že jde o jinou loď.
+  const podobne = q.podobne ? q.podobne.split("\n").filter(Boolean) : [];
 
   return (
     <>
@@ -101,6 +104,23 @@ export default async function Registrace({ params, searchParams }: Parametry) {
         <p className="hlaska chyba" role="alert">
           {q.chyba}
         </p>
+      )}
+      {podobne.length > 0 && (
+        <div className="hlaska" role="status">
+          <p style={{ margin: 0 }}>
+            <b>Nemyslíš loď, která už v poháru jela?</b>
+          </p>
+          <ul style={{ margin: "0.4rem 0 0" }}>
+            {podobne.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <p className="poznamka" style={{ margin: "0.4rem 0 0" }}>
+            Jestli je to tvoje loď, nezakládej ji znovu — napiš rozhodčímu a převede ji na tvůj účet,
+            i s body z minulých let. Jestli je to jiná loď, potvrď to dole ve formuláři a odešli ho
+            znovu.
+          </p>
+        </div>
       )}
       <p>
         Loď se do poháru registruje jednou za ročník. Přihlášku schvaluje rozhodčí — do té doby čeká
@@ -221,6 +241,19 @@ export default async function Registrace({ params, searchParams }: Parametry) {
         <p className="poznamka">
           Loď jede celý ročník v jedné kategorii. Navrhni ji, rozhodčí ji při schválení potvrdí.
         </p>
+
+        {podobne.length > 0 && (
+          <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
+            <input
+              type="checkbox"
+              name="jinaLod"
+              value="1"
+              required
+              style={{ width: "auto", marginTop: "0.2rem" }}
+            />
+            <span>Moje loď je jiná než {podobne.join(", ")}.</span>
+          </label>
+        )}
 
         <button type="submit">
           {ja ? "Zaregistrovat loď" : "Založit účet a zaregistrovat loď"}

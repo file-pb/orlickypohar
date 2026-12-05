@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { COOKIE_TOK, naWebu, tokenZeSezeni, zacniPrihlaseni } from "@/lib/oidc";
+import { podobneLode } from "@/lib/podobne-lode";
+import { napoveda } from "@/lib/verejna-prihlaska";
 import { prihlasHeslem, zadostZAdresy, zalozUcet } from "@/lib/prihlaseni-heslem";
 import {
   COOKIE_REGISTRACE,
@@ -42,9 +44,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const heslo2 = String(f.get("heslo2") ?? "");
 
   const presmeruj = (kam: string | URL) => NextResponse.redirect(kam, 303);
-  const zpet = (chyba: string) => {
+  const zpet = (chyba: string, navic: Record<string, string> = {}) => {
     // Vyplněné se vrací do formuláře, heslo nikdy.
-    const q = new URLSearchParams({ chyba, email });
+    const q = new URLSearchParams({ ...(chyba ? { chyba } : {}), email, ...navic });
     for (const [k, v] of Object.entries(lod)) if (v) q.set(k, String(v));
     return presmeruj(naWebu(`/serie/${encodeURIComponent(slug)}/registrace?${q}`));
   };
@@ -52,6 +54,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!lod.jmeno || !lod.prijmeni) return zpet("Vyplň jméno i příjmení.");
   if (!lod.lod) return zpet("Vyplň název lodi.");
   if (!lod.kategorie) return zpet("Vyber kategorii.");
+
+  // <b>Nemyslíš tuhle loď?</b> Ještě před založením účtu: „Far Star 3"
+  // je nejspíš „FAR STAR III", která už v poháru jela, a druhá loď by
+  // rozpůlila její body (`podobne-lode.ts`). Kdo potvrdí, že je to jiná
+  // loď, projde dál.
+  if (!f.get("jinaLod")) {
+    const podobne = podobneLode(lod.lod, lod.cisloPlachty, await napoveda(slug, { vse: true }));
+    if (podobne.length > 0) return zpet("", { podobne: podobne.map((l) => l.lod).join("\n") });
+  }
 
   if (await tokenZeSezeni()) {
     const chyba = await zaregistrujLod(slug, lod);
