@@ -742,9 +742,7 @@ def poradi_serie():
                 return -1 if x[1] < y[1] else 1
         return 0
 
-    kategorie = []
-    for k in D["kategorie"]:
-        lode = {lod: b for (lod, kat), b in body.items() if kat == k["nazev"]}
+    def spocti(lode):
         skrty = {lod: skrtnute(b) for lod, b in lode.items()}
         soucty = {lod: sum(x[0] for x in b if x) for lod, b in lode.items()}
         po_skrtu = {lod: sum(x[0] for i, x in enumerate(b) if x and i not in skrty[lod])
@@ -759,8 +757,16 @@ def poradi_serie():
             return {lod: i + 1 for i, lod in enumerate(
                 sorted(lode, key=functools.cmp_to_key(porovnej)))}
 
-        podle_bodu = serad(soucty, False)
-        podle_skrtu = serad(po_skrtu, True)
+        return skrty, soucty, po_skrtu, serad(soucty, False), serad(po_skrtu, True)
+
+    kategorie = []
+    for k in D["kategorie"]:
+        lode = {lod: b for (lod, kat), b in body.items() if kat == k["nazev"]}
+        skrty, soucty, po_skrtu, podle_bodu, podle_skrtu = spocti(lode)
+        # Pořadí před poslední zastávkou, jako `SerieBodovani.PoradiPredPosledni`:
+        # tentýž výpočet nad zkrácenými řadami, žádný druhý vzorec na škrty.
+        pred = (spocti({lod: b[:-1] for lod, b in lode.items() if any(b[:-1])})[4]
+                if len(zastavky) >= 2 else {})
 
         kategorie.append({"kategorie": k["nazev"], "lode": [
             {"lod": nazvy(lod),
@@ -770,7 +776,8 @@ def poradi_serie():
              "bodyPoSkrtu": po_skrtu[lod], "poradiPoSkrtu": podle_skrtu[lod],
              "skrtnuto": (soucty[lod] - po_skrtu[lod]) if skrty[lod] else None,
              "kody": [x[2] if x else None for x in b],
-             "skrtnute": sorted(skrty[lod])}
+             "skrtnute": sorted(skrty[lod]),
+             "poradiPred": pred.get(lod)}
             for lod, b in sorted(lode.items(), key=lambda x: podle_skrtu[x[0]])]})
 
     return {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"],
@@ -780,7 +787,8 @@ def poradi_serie():
                           # se počítá z živých rozjížděk.
                           "uznani": uznani_verejne(next(x for x in D["zavody"] if x["slug"] == z["slug"]))}
                          for z in zastavky],
-            "kategorie": kategorie}
+            "kategorie": kategorie,
+            "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None}
 
 
 def clanek_shrnuti(c):

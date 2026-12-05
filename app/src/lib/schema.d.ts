@@ -579,7 +579,7 @@ export interface paths {
         put?: never;
         /**
          * Zápis publikované aktualizace appky z CI
-         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis vydání. Idempotentní podle platformy, kanálu, otisku a aktualizace: opakované odeslání téhož nic nezdvojí a čas prvního zápisu zůstane. Podle toho, co přišlo naposledy, pozná přehled flotily, jestli telefon jede na nejnovější aktualizaci.
+         * @description Chráněno tokenem v hlavičce X-Vydani-Token, stejným jako zápis vydání. Idempotentní podle platformy, kanálu, otisku a aktualizace: opakované odeslání téhož nic nezdvojí a čas prvního zápisu zůstane, posune se jen čas, kdy byla aktualizace v kanálu viděna naposledy. Podle něj pozná přehled flotily, co kanál vydává teď, i po ručním návratu kanálu.
          */
         post: {
             parameters: {
@@ -9148,6 +9148,8 @@ export interface components {
             skrtnuto: null | number;
             kody: string[];
             skrtnute: number[];
+            /** Format: int32 */
+            poradiPred?: null | number;
         };
         PoradiSerieDto: {
             slug: string;
@@ -9161,6 +9163,7 @@ export interface components {
              * @default 1
              */
             verzePravidel: number;
+            predZastavkou?: null | string;
         };
         PosledniBalicekDto: {
             platforma: string;

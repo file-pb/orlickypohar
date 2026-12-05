@@ -37,7 +37,11 @@ public record PoradiLodiDto(
     int PoradiPoSkrtu,
     int? Skrtnuto,
     IReadOnlyList<string?> Kody,
-    IReadOnlyList<int> Skrtnute);
+    IReadOnlyList<int> Skrtnute,
+    // Pořadí po škrtu před poslední zastávkou (5. 12. 2026), aditivně. Prázdné
+    // u první zastávky a u lodi, která tehdy v pořadí nebyla. Obsahuje i škrt,
+    // který poslední zastávkou naskočil — je to posun v pořadí, ne za jízdu.
+    int? PoradiPred = null);
 
 public record PoradiKategorieDto(string Kategorie, IReadOnlyList<PoradiLodiDto> Lode);
 
@@ -48,7 +52,10 @@ public record PoradiSerieDto(
     // Verze bodovacích pravidel, podle které je tabulka spočítaná. Aditivně:
     // bez ní se pořadí nedá zkontrolovat a po opravě pravidel by nešlo
     // poznat, podle čeho se vyhlašovalo.
-    int VerzePravidel = 1);
+    int VerzePravidel = 1,
+    // Zastávka, proti které se měří `PoradiPred` — poslední ve `Zastavky`.
+    // Prázdné, dokud není s čím srovnávat.
+    string? PredZastavkou = null);
 
 /// <summary>
 /// Průběžné pořadí seriálu, po kategoriích. Do poháru se boduje vždy uvnitř
@@ -222,6 +229,12 @@ public static class PoradiEndpoints
                     lode.Select(x => new LodVSerii(x.Key.Lod, [.. x.Value.Where(b => b is not null).Select(b => b!)])),
                     serie.PocetSkrtu);
 
+                // Stejný výpočet nad řadami bez poslední zastávky, ne druhý
+                // vzorec na škrty (`SerieBodovani.PoradiPredPosledni`).
+                var pred = SerieBodovani.PoradiPredPosledni(
+                    lode.Select(x => (x.Key.Lod, (IReadOnlyList<BodyZeZastavky?>)x.Value)),
+                    serie.PocetSkrtu);
+
                 return new PoradiKategorieDto(kat,
                 [
                     .. spocteno.Select(p =>
@@ -238,7 +251,8 @@ public static class PoradiEndpoints
                             [.. rada.Select(b => b?.Body)],
                             p.Body, p.Poradi, p.BodyPoSkrtu, p.PoradiPoSkrtu, p.Skrtnuto,
                             [.. rada.Select(b => b?.Kod)],
-                            [.. p.Skrtnute.Select(i => obsazene[i])]);
+                            [.. p.Skrtnute.Select(i => obsazene[i])],
+                            pred.TryGetValue(p.Lod, out var predtim) ? predtim : null);
                     }),
                 ]);
             })
@@ -253,6 +267,7 @@ public static class PoradiEndpoints
         return TypedResults.Ok(new PoradiSerieDto(
             serie.Slug, serie.Nazev, serie.Rok,
             hlavicky,
-            poradi, serie.VerzePravidel));
+            poradi, serie.VerzePravidel,
+            zastavky.Count >= 2 ? zastavky[^1].Zavod.Slug : null));
     }
 }

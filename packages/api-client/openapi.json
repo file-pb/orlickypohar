@@ -462,7 +462,7 @@
                     "Appka"
                 ],
                 "summary": "Z\u00e1pis publikovan\u00e9 aktualizace appky z CI",
-                "description": "Chr\u00e1n\u011bno tokenem v hlavi\u010dce X-Vydani-Token, stejn\u00fdm jako z\u00e1pis vyd\u00e1n\u00ed. Idempotentn\u00ed podle platformy, kan\u00e1lu, otisku a aktualizace: opakovan\u00e9 odesl\u00e1n\u00ed t\u00e9ho\u017e nic nezdvoj\u00ed a \u010das prvn\u00edho z\u00e1pisu z\u016fstane. Podle toho, co p\u0159i\u0161lo naposledy, pozn\u00e1 p\u0159ehled flotily, jestli telefon jede na nejnov\u011bj\u0161\u00ed aktualizaci.",
+                "description": "Chr\u00e1n\u011bno tokenem v hlavi\u010dce X-Vydani-Token, stejn\u00fdm jako z\u00e1pis vyd\u00e1n\u00ed. Idempotentn\u00ed podle platformy, kan\u00e1lu, otisku a aktualizace: opakovan\u00e9 odesl\u00e1n\u00ed t\u00e9ho\u017e nic nezdvoj\u00ed a \u010das prvn\u00edho z\u00e1pisu z\u016fstane, posune se jen \u010das, kdy byla aktualizace v kan\u00e1lu vid\u011bna naposledy. Podle n\u011bj pozn\u00e1 p\u0159ehled flotily, co kan\u00e1l vyd\u00e1v\u00e1 te\u010f, i po ru\u010dn\u00edm n\u00e1vratu kan\u00e1lu.",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -12254,6 +12254,13 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    "poradiPred": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -12293,6 +12300,12 @@
                         "type": "integer",
                         "format": "int32",
                         "default": 1
+                    },
+                    "predZastavkou": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

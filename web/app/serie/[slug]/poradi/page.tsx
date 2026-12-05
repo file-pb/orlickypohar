@@ -45,6 +45,8 @@ export default async function Poradi({ params, searchParams }: Parametry) {
   // Taby jen pro třídy, které v pořadí něco mají — prázdný tab je slepá ulička.
   const tridy = poradi.kategorie.filter((k) => k.lode.length > 0);
   const aktivni = vyberTridu(tridy.map((k) => k.kategorie), trida);
+  // Proti které regatě se posun měří. API ji vydá, až je s čím srovnávat.
+  const predZastavkou = poradi.zastavky.find((z) => z.slug === poradi.predZastavkou);
 
   return (
     // Pořadí je tady ve středu, takže do boků jdou novinky a plakát akce.
@@ -93,6 +95,13 @@ export default async function Poradi({ params, searchParams }: Parametry) {
             zastavky={poradi.zastavky}
             slug={slug}
           />
+          {predZastavkou && (
+            <p className="poznamka">
+              Šipka u lodi je posun v pořadí proti stavu před regatou{" "}
+              <b>{predZastavkou.nazev}</b>. Patří do něj i škrt, který tou regatou
+              přibyl, takže to není jen výsledek té jedné jízdy.
+            </p>
+          )}
         </>
       )}
 
@@ -147,6 +156,7 @@ function Tabulka({
               <tr key={l.lod}>
                 <td className="lod">
                   <span className="poradi-cislo">{l.poradiPoSkrtu}.</span> {l.lod}
+                  <Posun ted={l.poradiPoSkrtu} pred={l.poradiPred} />
                   {l.majitel && <div className="majitel">{l.majitel}</div>}
                 </td>
                 <td className="body">{body(l.bodyPoSkrtu)}</td>
@@ -188,4 +198,27 @@ const POPIS_KODU: Record<string, string> = {
 function zkratka(nazev: string) {
   const slova = nazev.split(" ").filter((s) => s.length > 2);
   return (slova.length > 1 ? slova.map((s) => s[0]).join("") : nazev.slice(0, 4)).toUpperCase();
+}
+
+/**
+ * <b>Posun v pořadí proti stavu před poslední regatou</b> (přenos poznatků
+ * z tabule, F6, 5. 12. 2026). Na prvních místech se celý rok skoro nic
+ * nemění; pohyb je uprostřed velké třídy, a ten bez šipky nikdo nenajde.
+ * Beze změny a u lodi, která tehdy v pořadí nebyla, nestojí nic.
+ */
+function Posun({ ted, pred }: { ted: number; pred?: number | null }) {
+  if (pred == null || pred === ted) return null;
+  const o = Math.abs(pred - ted);
+  const mist = o === 1 ? "místo" : o < 5 ? "místa" : "míst";
+  const vys = pred > ted;
+  return (
+    <span
+      className={`posun ${vys ? "posun-vys" : "posun-niz"}`}
+      title={`Před poslední regatou ${pred}.`}
+      aria-label={`o ${o} ${mist} ${vys ? "výš" : "níž"}, předtím ${pred}.`}
+    >
+      {vys ? "▲" : "▼"}
+      {o}
+    </span>
+  );
 }
