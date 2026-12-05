@@ -13,6 +13,7 @@ import { PoradiTrid } from "./poradi-tridy";
 import { PanylkyRozjizdek } from "./rozjizdky";
 import { MapaTrackeru } from "@/app/mapa-trackeru";
 import type { VerejnePolohy } from "@/lib/polohy";
+import { posunHodin } from "@/lib/hodiny-serveru";
 import { TRIDY, trida, useStopy } from "@/lib/stopy";
 import { JMENA, pole } from "@/app/nacrt/mapa/plavba";
 import type { ZaznamRozjizdky } from "@/lib/zaznam";
@@ -115,11 +116,11 @@ export function Obrazovka({
   /** Okamžik, od kterého mapa počítá čas. První došlá dávka ho určí. */
   const [odkdy, setOdkdy] = useState<number | null>(null);
   /**
-   * O kolik jdou hodiny serveru napřed proti prohlížeči. Stáří poloh se
-   * počítá od hodin (Filip, 5. 12. 2026), a hodiny televize v hospodě
-   * nikdo neseřizuje — počítá se proto serverovým časem z poslední dávky.
+   * O kolik jdou hodiny serveru napřed proti prohlížeči — stáří poloh se
+   * počítá od hodin. Smí jen růst, protože odpověď může být ze staré
+   * mikrocache (`lib/hodiny-serveru.ts`).
    */
-  const [posunHodin, setPosunHodin] = useState(0);
+  const [posun, setPosun] = useState<number | null>(null);
   /**
    * Fronta alertů doprostřed obrazovky. <b>Fronta, ne jeden</b>: v cíli
    * dojede několik lodí během jednoho obnovení, a překrýt je navzájem by
@@ -182,7 +183,7 @@ export function Obrazovka({
         if (!Array.isArray(nove?.lode)) return;
         setPolohy(nove);
         setOdkdy((o) => o ?? Date.parse(nove.ted));
-        setPosunHodin(Date.parse(nove.ted) - Date.now());
+        setPosun((p) => posunHodin(p, Date.parse(nove.ted), Date.now()));
       } catch {
         // Tabule drží, co má.
       }
@@ -682,7 +683,11 @@ export function Obrazovka({
              umlkne celé pole, údaj má růst, ne zamrznout (TABULE-DIVAK.md,
              nález 14; Filip, 5. 12. 2026). Jen u skutečných lodí — ukázka
              má vlastní vymyšlenou časovou osu. */
-          hodiny={zive === skutecne && odkdy !== null ? (ted + posunHodin - odkdy) / 1000 : undefined}
+          hodiny={
+            zive === skutecne && odkdy !== null && posun !== null
+              ? (ted + posun - odkdy) / 1000
+              : undefined
+          }
           odsazeni={odsazeni}
           onUdalost={zarad}
           onPoradi={setPoradiLodi}

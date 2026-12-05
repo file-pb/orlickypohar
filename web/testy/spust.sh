@@ -100,3 +100,9 @@ node --experimental-strip-types ./kroky-regaty.test.ts
 echo
 echo "== Podobné lodě =="
 node --experimental-strip-types ./podobne-lode.test.ts
+
+# Signál na tabuli od hodin serveru: stará odpověď z mikrocache nesmí
+# údaj vrátit ani zastavit (revize 44de3b79).
+echo
+echo "== Hodiny serveru =="
+node --experimental-strip-types ./hodiny-serveru.test.ts

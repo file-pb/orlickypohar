@@ -160,9 +160,16 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
     (1,6 × `--tv`, číslice 1 × `--tv`, první plná). Sloupec pořadí je na
     tabuli `max(1,6rem, 1,7 × --tv)`, aby se kroužek vešel i na 1920 px.
   Ověřeno: pečeť na 1600×900 s vynucenou jednou třídou (kroužek 25,6 px,
-  nepřesahuje znak třídy), se třemi třídami žádná. Signál od hodin
-  ověřený jen typy a čtením kódu: mock trať zkušební regaty do snímku
-  tabule nepustí, takže živé polohy na tabuli nejdou vyvolat.
+  nepřesahuje znak třídy), se třemi třídami žádná; na 1920 px má
+  nejdelší jméno v žebříčku po rozšíření sloupce rezervu 37 px.
+  **Revize téhož dne našla vadu a je opravená:** čas serveru chodí
+  i z mikrocache (běžně až 10 s stará odpověď, při výpadku webu nebo
+  API až 10 min), takže signál skákal zpátky a při výpadku nerostl.
+  Posun hodin teď smí jen růst (`web/lib/hodiny-serveru.ts`). Výpadek
+  simuluje `web/testy/hodiny-serveru.test.ts` (cache, výpadek API,
+  výpadek sítě televize); s původním chováním dva jeho testy padají.
+  Na živé tabuli to vidět nejde: mock trať zkušební regaty do snímku
+  tabule nepustí.
 
 - **5. 12. 2026 — dávka 2 *Režie tabule* dokončená**: vedoucí trojice
   připíchnutá, váha prvního řádku, nadpis nad body, `signál` a pečeti.
