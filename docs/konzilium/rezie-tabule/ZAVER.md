@@ -261,6 +261,157 @@ Rozhodnuto:
 
 ---
 
+## Rozhodnutí, která padla po konziliu
+
+Filip, 4. 12. 2026. Mění **S3** a zavírá otevřenou otázku 2. Důvod je jeho
+a je doménový: *„je to hobby regata, lodě mají různou výkonnost, takže souboje
+se odehrávají i uprostřed pole a napříč kategoriemi — pravidelní soupeři se
+potkávají na bojce, i když v pořadí spolu nefigurují."*
+
+### F1. Souboj se nevybírá podle pozice, ale podle toho, co mění
+
+**`SOUBOJ_DO_POZICE = 3` je špatné kritérium, ne špatně nastavená hodnota**
+(`rezie-tabule.ts:26`, filtr se uplatní na `:172`). Měří, *o kolikáté místo*
+jde, a to o hodnotě souboje neříká nic.
+
+Změřeno na 3. rozjížďce Izolepy (pořadí dojezdu z mocku, stav poháru ze
+**skutečného sešitu rozhodčího** `data/2026-poradi-rozhodci.json` po dvou
+zastávkách):
+
+| prohození | mění na zastávce | mění v poháru |
+|---|---|---|
+| 1. ↔ 2. SOCKA / HOGAN | nic | **nic** |
+| 2. ↔ 3. HOGAN / FAR STAR III | nic | **nic** |
+| 3. ↔ 4. FAR STAR III / DEPRESSO | nic | **nic** |
+| 13. ↔ 14. ROSE / MAMBA | 2 lodě | **3 lodě** (MAMBA je v poháru třetí) |
+| 18. ↔ 19. FAMILY LADY / THEA | 4 lodě | **9 lodí** |
+
+Všechna prohození do třetí pozice jsou na téhle rozjížďce **mezikategoriová**,
+takže na body nemají vliv žádný: Race lodě jsou rychlejší a obsadí čelo, takže
+dnešní filtr pustí přesně ty souboje, které nerozhodují o ničem, a zahodí ten
+na 18. místě, který přehází pohár devíti lodím. To není hraniční případ — je
+to důsledek toho, že se stupnice pozic a stupnice bodů protínají jen náhodou.
+
+**Místo filtru žebříček.** Kandidátem je každé prohození, které projde prahem
+blízkosti — `PRAH_PROHOZENI_S` 60 s a `ODSTUP_PROHOZENI_M` 120 m
+(`mapa-trackeru.tsx:111`, `:126`, uplatněné na `:797`). Režie jich za
+rozjížďku dostane řádově třicet a vybírá z nich ten, který mění nejvíc.
+
+**Filtr je na dvou místech, ne na jednom.** `SOUBOJ_DO_POZICE` škrtá souboj
+v plánu režie (`rezie-tabule.ts:172`) a podruhé u hoření žebříčku na tabuli
+(`mapa-trackeru.tsx:1224`). Opravit se musí obojí, jinak se záběr a zvýraznění
+řádku rozejdou.
+
+**Kapacita na to je už dnes.** Měřeno 26. 10. 2026: bez filtru 33 prohození za
+rozjížďku a tabule hořela 93 % času — ale to bylo při `FOCUS_SOUBOJE_S` 90.
+Při dnešních 40 s dává 33 × 40 = 1 320 s, tedy 41 % té rozjížďky, pod
+rozpočtem 43 % (a reálně méně, protože plán drží jen jeden záběr a prohození
+se překrývají). **Filtr podle pozice přestal být potřeba ve chvíli, kdy se
+focus zkrátil na 40 s, a nikdo to nepřepočítal.**
+
+### F2. Pět rovin sázky, pět přepínačů, všechny zapnuté
+
+Hodnota souboje se počítá ve pěti rovinách. Každá je přepínatelná na zastávce,
+výchozí stav je **zapnuto**:
+
+1. **poziční** — kdo koho předjel na vodě, bez dopadu na body
+2. **pořadí regaty v kategorii** — prohození mění body dnešní zastávky
+3. **celkové pořadí regaty** — tam, kde má zastávka `vyhodnoceni = CelePole`
+4. **pohár v kategorii** — prohození mění průběžné pořadí ročníku
+5. **celkový pohár**
+
+Roviny 2 a 4 potřebují pořadí série **před** dnešní zastávkou; to je otevřená
+otázka 2 a tímhle rozhodnutím **přestává být volitelná**. Bez ní umí tabule
+jen rovinu 1.
+
+### F3. Pás řekne, o co jde, a tag řekne, o kterou rovinu
+
+Dnes pás nese jen jména a `duvod`. Dostane druhou větu o sázce — *„a o třetí
+místo v poháru"* — a **tag s piktogramem**, aby šlo rovinu poznat bez čtení:
+poziční tlumeně, regata v `--pozor`, pohár nejsilněji. Pás zůstává v `--pozor`,
+barevný je jen tag; pět barev po celé obrazovce by zrušilo to, čím `--pozor`
+dnes je.
+
+### F4. Rank projde celé pole, ne vrch a spodek
+
+Rotace má dnes dvě zastávky (`mapa-trackeru.tsx:1268`,
+`scrollTo({ top: dolu ? preteceni : 0 })`): vrch seznamu, spodek, nic mezi tím.
+Pole jedné rozjížďky má **11 až 22 lodí** (změřeno na osmi zastávkách mocku;
+největší je Izolepa s 22, z toho Nad7m 12 — 37 je přihlášek do ročníku a na
+vodě naráz nejsou nikdy), do okna se jich vejde **asi devět**
+(`mapa-trackeru.tsx:1229`). Na Izolepě se tedy ukáže 18 z 22 a **čtyři lodě
+uprostřed nikdy** — a právě mezi nimi leží ten souboj z F1, který je
+osmnáctý.
+Okno jde **po stránkách** celým polem; při `TOCENI_MS` 18 s na stránku projde
+37 lodí za trojí průchod. Připíchnutá trojice z **S7** zůstává, protože body se
+počítají po kategoriích, ale **pod ní se pořadí čte podle vody**, ne po
+třídách: dvě lodě vedle sebe v tom seznamu jsou dvě lodě vedle sebe na vodě,
+což je přesně to, co S3 samo o sobě schová.
+
+### F5. Barva lodi se v jednom startovním poli opakuje
+
+Vyšlo to najevo, až když se pole nakreslilo celé. `PALETA` má šestnáct barev
+(`mapa-trackeru.tsx:77`) a přiřazuje se podle **indexu v seznamu lodí ročníku**
+(`:673` → `:101`, s modulem). Ročník 2026 má 37 přihlášek, takže na Izolepě,
+kde jelo 22 lodí, nese **sedm barev dvě nebo tři lodě**: SOCKA, JOY a FAMILY
+LADY jsou všechny `#ffa510`, MICHELLE, MODRÉ CAFE a LUNA `#e6194b`.
+
+Vadí to právě tam, kde na barvě všechno stojí: zvýrazněný řádek a stopa na
+mapě se spojují **jen** jí. Dvě opravy, obě malé a nutné obě: index brát
+z **pole rozjížďky**, ne z ročníku (22 místo 37), a paletu rozšířit nad největší
+startovní pole. Šestnáct nestačí ani po první opravě.
+
+### F6. Pohár se ukazuje celý, ne první tři — karusel tam, kde se nevejde
+
+Filip, 5. 12. 2026: *„u těch prvních míst jsou sice zajímavý, ale jsou poměrně
+pořád stejný, protože když si někdo koupí dražší, výkonnější loď, tak holt
+vyhrává… moje loď může být od dvanáctého do šestnáctého místa a pro mě je
+zajímavý, jestli jsem dosáhl spíš toho dvanáctého nebo třináctého — ale v rámci
+poháru budu celý rok koukat na první tři lodě a vůbec se nedozvím, jestli mě
+tahle regata posunula o jedno místo"*.
+
+**Změřeno na sešitu rozhodčího, pohár po Izolepě proti stavu po dvou
+zastávkách.** Kategorie nejsou stejně velké: Race 6 lodí, Pod7m 6, **Nad7m 25**.
+A pohyb je přesně tam, kde se neukazuje:
+
+| kategorie | lodí | změn v pořadí | největší posun |
+|---|---|---|---|
+| Race | 6 | **žádná** | — |
+| Pod7m | 6 | **žádná** | — |
+| Nad7m | 25 | 19 z 25 | FAMILY LADY **16. → 2.** |
+
+Tři řádky na kategorii tedy ukazují celé dvě třídy, ve kterých se nestalo nic,
+a z té jediné, kde se stalo všechno, schovají dvaadvacet lodí. M@rtina šla
+z devatenáctého na osmé, ROSE z třiadvacátého na dvanácté — a ani jedna z nich
+se na obrazovku nedostane.
+
+**Rozhodnutí.** Panel ukáže **celou kategorii, když se vejde**, a jde pořadím
+po stránkách, když ne. Karusel není ozdoba, je to odpověď na „nevejde se";
+proto na deskách točí jen Nad7m (devět řádků, tři stránky), zatímco Race
+a Pod7m stojí a nesou místo teček tiket **celá třída** — přesně kvůli tomu,
+co si `karusel.tsx:15–17` zapsal sám: *„jinak by čekal, že vidí všechno"*.
+Takt zůstává `PANEL_MS` 9 s, žádná nová konstanta. Plocha je táž, informace
+osmkrát větší.
+
+**Proč karusel z konce regaty zmizel.** Není to opomenutí kresby:
+`{zive.length > 0 && <Karusel …>}` (`obrazovka.tsx:759`). Karusel tříd je
+přišroubovaný k živé mapě, takže **zhasne v okamžiku, kdy regata skončí** —
+tedy právě tehdy, kdy je pohár to jediné, co ještě může divák zjistit. Je to
+týž mechanismus jako S1: o podobě rozhoduje technický příznak vysílání, ne stav
+závodu. Oprava je součástí S1, ne vedle něj.
+
+**Jedna past v té šipce, a není malá.** Počet škrtů není konstanta ročníku,
+nýbrž `skrtnout = Math.Min(pocetSkrtu, Math.Max(l.Zastavky.Count - 1, 0))`
+(`Serie.cs:127`). Po dvou zastávkách se tedy škrtá **jedna**, po třech **dvě** —
+a část posunu nepochází z dnešního závodu, ale z toho, že naskočil druhý škrt.
+FAMILY LADY: ze šestnáctého na druhé je **+11 za dnešní jízdu a +3 za druhý
+škrt**. Tabule proto u šipky nesmí tvrdit „dnes se posunula o čtrnáct míst";
+smí říct jen to, co je pravda — **posun v poháru proti stavu před regatou**.
+Jinak by si první zastávka, po které škrt naskočí, vyrobila dvacet falešných
+příběhů naráz.
+
+---
+
 ## Co se dělá bez sporu
 
 Nálezy podložené souborem a řádkem, které žádný obor nerozporoval. Řazeno
