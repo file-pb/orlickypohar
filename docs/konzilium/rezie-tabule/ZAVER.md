@@ -284,23 +284,35 @@ potkávají na bojce, i když v pořadí spolu nefigurují."*
 (`rezie-tabule.ts:26`, filtr se uplatní na `:172`). Měří, *o kolikáté místo*
 jde, a to o hodnotě souboje neříká nic.
 
-Změřeno na 3. rozjížďce Izolepy (pořadí dojezdu z mocku, stav poháru ze
-**skutečného sešitu rozhodčího** `data/2026-poradi-rozhodci.json` po dvou
-zastávkách):
+Změřeno na **2. rozjížďce Izolepy** — jediné z té zastávky, která jde do
+poháru (`doSerie`; první je *běh pro míčky z kopce*, třetí se taky nepočítá).
+Pořadí dojezdu z mocku, stav poháru ze **skutečného sešitu rozhodčího**
+`data/2026-poradi-rozhodci.json`. Pro každé ze zúčastněných jedenadvaceti
+prohození dvou sousedů na vodě je spočítané, kolika lodím se tím změní místo
+v poháru po Izolepě:
 
-| prohození | mění na zastávce | mění v poháru |
+| prohození na vodě | třídy | změní v poháru |
 |---|---|---|
-| 1. ↔ 2. SOCKA / HOGAN | nic | **nic** |
-| 2. ↔ 3. HOGAN / FAR STAR III | nic | **nic** |
-| 3. ↔ 4. FAR STAR III / DEPRESSO | nic | **nic** |
-| 13. ↔ 14. ROSE / MAMBA | 2 lodě | **3 lodě** (MAMBA je v poháru třetí) |
-| 18. ↔ 19. FAMILY LADY / THEA | 4 lodě | **9 lodí** |
+| 1. ↔ 2. LUNA / FAMILY LADY | Pod7m × Nad7m | **nic** |
+| 2. ↔ 3. FAMILY LADY / ČERVENÉ CAFE | Nad7m × Race | **nic** |
+| 3. ↔ 4. ČERVENÉ CAFE / JOY | Race × Pod7m | **nic** |
+| …a tak dál až po 16. ↔ 17. | vždy dvě různé | **nic** |
+| 17. ↔ 18. MICHELLE / MICINY | Nad7m × Nad7m | 2 lodě |
+| 18. ↔ 19. MICINY / AVENIR | Nad7m × Nad7m | 2 lodě |
+| **19. ↔ 20. AVENIR / HOGAN** | Nad7m × Nad7m | **4 lodě** |
 
-Všechna prohození do třetí pozice jsou na téhle rozjížďce **mezikategoriová**,
-takže na body nemají vliv žádný: Race lodě jsou rychlejší a obsadí čelo, takže
-dnešní filtr pustí přesně ty souboje, které nerozhodují o ničem, a zahodí ten
-na 18. místě, který přehází pohár devíti lodím. To není hraniční případ — je
-to důsledek toho, že se stupnice pozic a stupnice bodů protínají jen náhodou.
+**Šestnáct prohození v řadě od čela nemění vůbec nic**, protože pole se
+na špici tříd pravidelně střídá a prohodit dvě lodě z různých tříd neudělá
+s body nic. Jediná tři prohození, která v té rozjížďce vůbec něco změní, leží
+mezi sedmnáctým a dvacátým místem — tedy přesně tam, kam se dnešní filtr
+nepodívá. To není hraniční případ: je to důsledek toho, že se stupnice pozic
+a stupnice bodů protínají jen náhodou.
+
+*(Opraveno 5. 12. 2026. Původně tu stála tabulka ze 3. rozjížďky s tvrzením,
+že souboj o 18. místo přehází pohár devíti lodím. Ta rozjížďka má `doSerie`
+false, takže v ní neměnilo nic žádné prohození — viz F7. Závěr nálezu to
+nemění, jen ho zpřísňuje: na rozjížďce, která se počítá, je neúčinných
+šestnáct soubojů v řadě.)*
 
 **Místo filtru žebříček.** Kandidátem je každé prohození, které projde prahem
 blízkosti — `PRAH_PROHOZENI_S` 60 s a `ODSTUP_PROHOZENI_M` 120 m
@@ -428,6 +440,27 @@ FAMILY LADY: ze šestnáctého na druhé je **+11 za dnešní jízdu a +3 za dru
 smí říct jen to, co je pravda — **posun v poháru proti stavu před regatou**.
 Jinak by si první zastávka, po které škrt naskočí, vyrobila dvacet falešných
 příběhů naráz.
+
+### F7. Režie neví, která rozjížďka se počítá do poháru
+
+Vyšlo to najevo při opravě F1 a je to podmínka, bez které F1 nedává smysl.
+
+**Nález.** `doSerie` je v modelu i v datech, která na tabuli chodí
+(`web/lib/tabule.ts:43`, `:192`), ale režie ho nečte: v `rezie-tabule.ts` ani
+v `mapa-trackeru.tsx` se nevyskytuje. Jediné místo, kde se na tabuli projeví,
+je slovo *„mimo pohár"* v detailu karty (`tabule-udalosti.ts:174`).
+
+**Proč to vadí.** Izolepa má tři rozjížďky a do poháru jde **jedna**. První je
+podle poznámky v datech *„běh pro míčky z kopce — nejede se na vodě"*, třetí
+má `doSerie` false taky. Režie proto plánuje souboje stejně pečlivě v závodě,
+který rozhoduje ročník, jako v recesi s míčky — a sázka, kterou pás u souboje
+tvrdí (F2, roviny regata a pohár), je v těch dvou třetinách dne prostě
+nepravdivá.
+
+**Rozhodnutí.** Rovina sázky se řídí `doSerie`: v rozjížďce mimo pohár se
+roviny *regata* a *pohár* nenabízejí vůbec a zbude poziční souboj, který je
+tam pravdivý a divácky pořád dobrý. Je to tatáž myšlenka jako S1 o patro níž —
+o obsahu rozhoduje stav věci, ne to, co je po ruce.
 
 ---
 
