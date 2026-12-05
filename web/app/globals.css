@@ -2452,14 +2452,29 @@ body:has(.bez-partneru) .dlazdice-sekci > li { flex: none; min-width: 0; }
   line-height: 1.35;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s ease 0.3s;
+  /* <b>V klidu `display: none`, ne jen průhledná</b> (5. 12. 2026). Průhledná
+     bublina dál zabírá místo v layoutu, a u dlaždice v pravém sloupci, která
+     není `:last-child`, vyčnívala z `left: 0` o svých 17 rem za okraj — na
+     390 px šířky správy trati z toho bylo `scrollWidth` 451 a stránka se
+     dala posouvat do strany. `allow-discrete` drží bublinu zobrazenou, dokud
+     nedoběhne zhasínání (0,3 + 0,12 s), a `@starting-style` jí při rozsvícení
+     dá výchozí průhlednost, takže zpoždění i prolnutí zůstávají, jak byly. */
+  display: none;
+  transition: opacity 0.12s ease 0.3s, display 0.42s allow-discrete;
 }
 .dlazdice-sekci > li:last-child .bublina { left: auto; right: 0; }
 .dlazdice-sekci > li:hover .bublina,
-.dlazdice-sekci > li:focus-within .bublina { opacity: 1; }
+.dlazdice-sekci > li:focus-within .bublina {
+  display: block;
+  opacity: 1;
+  @starting-style { opacity: 0; }
+}
 /* Na dotykovém displeji není kurzor, kterým by se bublina vyvolala, a hover
    by na něm zůstal viset po klepnutí. */
 @media (hover: none) {
+  /* Selektor musí mít specificitu rozsvícení výš, jinak by po klepnutí
+     (`:hover`, `:focus-within`) vyhrálo jeho `display: block`. */
+  .dlazdice-sekci > li:is(:hover, :focus-within) .bublina,
   .dlazdice-sekci .bublina { display: none; }
 }
 .jmeno-uzke { display: none; }
