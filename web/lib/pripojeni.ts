@@ -58,7 +58,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Kód smí vystavit kapitán nebo majitel lodi.";
   if (odpoved.status === 404) return "Taková loď tu není.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return "Něco se nepovedlo na naší straně. Zkus to prosím za chvíli.";
 }
 
 async function zavolej<T>(
@@ -91,6 +91,11 @@ async function zavolej<T>(
 /** Lodě, ke kterým přihlášený patří, i s rolí. */
 export const mojeLode = () =>
   zavolej<components["schemas"]["MojeLodDto"][]>("/ja/lode");
+
+/** Stav lodí přihlášeného v aktuálním poháru (`GET /ja/pohar`). */
+export type MujPohar = components["schemas"]["MujPoharDto"];
+export type LodKapitana = components["schemas"]["LodKapitanaDto"];
+export const mujPohar = () => zavolej<MujPohar>("/ja/pohar");
 
 /** Vystaví kód k lodi. Smí kapitán nebo majitel. */
 export const vystavKod = (lod: number) =>

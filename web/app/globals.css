@@ -1635,6 +1635,8 @@ header.hlavicka .jen-uzke { display: none; }
 .stitek-prijeti.faze-vraceno { color: var(--vystraha); }
 .stitek-prijeti.faze-ceka { color: var(--text); }
 .stitek-prijeti.faze-prijato { color: var(--stav-vypsany); }
+.stitek-prijeti.faze-odmitnuto,
+.stitek-prijeti.faze-pozastaveno { color: var(--stav-zruseny); }
 .prijeti-trati .veta { color: var(--tlumeny); }
 .duvod-vraceni {
   padding: 0.6rem 0.8rem; border-radius: var(--r); border-left: 4px solid var(--vystraha);
@@ -2032,6 +2034,8 @@ th.vlevo, td.vlevo { text-align: left; }
   font: inherit; font-size: var(--pismo-popisek); cursor: pointer;
   padding: 0.3rem 0.65rem; border-radius: var(--r-stitek);
   border: 1px solid var(--linka); background: var(--pozadi); color: var(--tlumeny);
+  /* Dotykový cíl 44 px (WCAG 2.5.5, konzilium vstup kapitána bod 14). */
+  min-height: 44px;
 }
 .stavy button:hover { border-color: var(--voda); color: var(--voda); }
 
@@ -2251,6 +2255,7 @@ th.vlevo, td.vlevo { text-align: left; }
 .stavy details.s-duvodem > summary {
   cursor: pointer; list-style: none; font-size: var(--pismo-drobne); padding: 0.3rem 0.7rem;
   border: 1px solid var(--linka); border-radius: var(--r-stitek);
+  min-height: 44px; display: inline-flex; align-items: center;
 }
 .stavy details.s-duvodem > summary::-webkit-details-marker { display: none; }
 .stavy details.s-duvodem[open] form { display: grid; gap: 0.35rem; margin-top: 0.35rem; min-width: 14rem; }
@@ -7086,4 +7091,44 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 .prohlaseni > .poznamka { margin: 0 0 0.25rem; }
 .prohlaseni > blockquote {
   margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--linka);
+}
+
+/* <b>Moje lodě podle úkolů kapitána</b> (konzilium vstup kapitána, ZAVER
+   bod 1). Co teď je jediný plný úkon stránky; karta lodi nese štítek stavu,
+   od kdy, kdo rozhoduje a důvod doslova. */
+.co-ted-kapitana {
+  border: 2px solid var(--voda); border-radius: var(--r); background: var(--papir);
+  padding: 0.9rem 1rem; margin: 1rem 0; display: grid; gap: 0.5rem;
+}
+.co-ted-kapitana > * { margin: 0; }
+.co-ted-kapitana h2 { font-size: var(--pismo-nadpis); }
+.karty-lodi { list-style: none; padding: 0; display: grid; gap: 0.75rem; margin: 1rem 0; }
+.karta-lodi {
+  border: 1px solid var(--linka); border-radius: var(--r); background: var(--papir);
+  padding: 0.8rem 1rem; display: grid; gap: 0.45rem;
+}
+.karta-lodi > * { margin: 0; }
+.karta-lodi-hlava { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
+.karta-lodi-hlava .stitek { margin-left: 0; }
+.pridat-do-posadky { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.pridat-do-posadky .formular { margin-bottom: 0; }
+.pridat-do-posadky .poznamka { margin: 0; font-weight: 600; color: var(--text); }
+.formular > button.druhotne {
+  background: transparent; color: var(--voda); box-shadow: inset 0 0 0 1px var(--voda);
+}
+details.vyjimky { display: inline-block; margin-left: 0.4rem; }
+details.vyjimky > summary { cursor: pointer; color: var(--voda); min-height: 44px; display: inline-flex; align-items: center; }
+details.vyjimky[open] { display: grid; gap: 0.4rem; margin: 0.4rem 0 0; }
+
+/* Odkaz v poznámce se nepozná jen barvou (WCAG 1.4.1, ZAVER bod 14). */
+.poznamka a { text-decoration: underline; }
+
+/* Past na skripty v přihlášce do poháru: člověk ji nevidí, čtečka ji
+   přeskočí (aria-hidden), skript ji vyplní (ZAVER bod 14). */
+.past { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* Tlačítko, které vypadá jako odkaz — „Přihlas se“ v přihlášce nese
+   vyplněnou loď s sebou, takže to musí být odeslání formuláře. */
+button.odkaz {
+  font: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--voda); text-decoration: underline;
 }

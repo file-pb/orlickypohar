@@ -107,4 +107,32 @@ zkus('v textech webu a appky nezbylo „podepsat" ani „ověřit"', () => {
   assert.deepEqual(nalezy, []);
 });
 
+/**
+ * <b>Slovník kapitána</b> (konzilium vstup kapitána, 5. 12. 2026, ZAVER
+ * bod 6). Loď se do poháru <i>přihlašuje</i>, ne registruje; píše se rok,
+ * ne „ročník“; u regaty ji pořadatel <i>zapíše</i>, ne „potvrdí“; a stav
+ * „Požadavek“ je slovo z modelu, ne z obrazovky. Slova drží jedno místo
+ * `web/lib/slovnik-kapitana.ts`.
+ */
+const ZAKAZANE_KAPITAN = [
+  /(?<!\p{L})[Zz]aregistr/u,
+  /do ročníku/u,
+  /(?<!\p{L})Požadavek/u,
+  /přihlášku potvrdí/u,
+];
+
+zkus('v textech pro kapitána nezbylo „zaregistrovat“, „do ročníku“, „Požadavek“ ani „přihlášku potvrdí“', () => {
+  const nalezy: string[] = [];
+  for (const kde of KDE)
+    for (const soubor of soubory(join(KOREN, kde))) {
+      const rel = relative(KOREN, soubor);
+      if (VYJIMKY[rel]) continue;
+      const radky = bezKomentaru(readFileSync(soubor, 'utf8')).split('\n');
+      radky.forEach((r, n) => {
+        if (ZAKAZANE_KAPITAN.some((z) => z.test(r))) nalezy.push(`${rel}:${n + 1}: ${r.trim().slice(0, 100)}`);
+      });
+    }
+  assert.deepEqual(nalezy, []);
+});
+
 console.log(`\n${prosly} prošlo`);
