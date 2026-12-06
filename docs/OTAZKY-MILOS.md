@@ -67,7 +67,8 @@ neptám:
 - Kategorii navrhuje kapitán; při schválení ji potvrdíš, nebo změníš.
 - Výsledky rozjížďky smíš po dojezdu opravovat sám, a to přímo — posunout
   loď o místo, změnit kód — stejně jako na cílové obrazovce, dokud není
-  regata uznaná. Opravou potvrzené rozjížďky se potvrzení zruší a potvrdíš
-  ji znovu; stará verze zůstane v historii. Po uznání už jen vrácením
+  regata uznaná. Opravou zamčeného zápisu se zámek zruší a znovu ho
+  zamkne uznání regaty; předchozí sada zůstane ve snímcích zápisu. Po
+  uznání už jen vrácením
   k revizi s důvodem. (Filip, 6. 12. 2026)
 ```
