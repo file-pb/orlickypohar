@@ -281,7 +281,6 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
       },
       {
         nazev: "Zápis výsledků",
-        // Pustit ven od 27. 10. 2026 rozhodčí smí (`Workflow.KdoSmiPublikovat`);
         // *Potvrzeno* zůstalo správci (`Workflow.KdoSmi`), a to se sem nepíše —
         // je to archivní zámek, ne krok, kvůli kterému se na obrazovku chodí.
         popis: "Uznat výsledky regat, zapsat rozhodnutí protestu, opravit zápis.",
@@ -457,7 +456,6 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
       {
         nazev: "Rozjížďky",
         kratky: "rozjížďky",
-        // Pustit ven od 27. 10. 2026 rozhodčí smí (`Workflow.KdoSmiPublikovat`);
         // *Potvrzeno* zůstalo správci (`Workflow.KdoSmi`), a to se sem nepíše —
         // je to archivní zámek, ne krok, kvůli kterému se na obrazovku chodí.
         popis: "Uznat výsledky regat, zapsat rozhodnutí protestu, opravit zápis.",

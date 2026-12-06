@@ -248,7 +248,13 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         var pribude = ucast is null || !Vypocet.PrihlasenaDoZavodu.Contains(ucast.Stav);
 
         if (pribude && !vstup.Potvrzeno
-            && await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId && r.Publikovano, ct))
+            // Venku je i dojetá bez publikace, jako předběžná (Z2) —
+            // rozepsané `Uznani.Venku`, aby se dotaz přeložil do SQL.
+            && await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId
+                                                && (r.Publikovano
+                                                    || (r.StavVysledku != StavVysledku.Eliminovano
+                                                        && (r.Stav == StavRozjizdky.Dokoncena
+                                                            || r.Zavod!.ProcesniDej))), ct))
             return (null, false,
                 "Výsledky téhle regaty jsou venku. Přidáním lodi se změní počet přihlášených, "
                 + "ze kterého se počítají body za kódy a za neúčast v seriálu — i lodím, "

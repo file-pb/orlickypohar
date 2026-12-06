@@ -230,3 +230,9 @@ TEST_DB=":memory:" "${NODE[@]}" ./outbox.test.ts
 echo
 echo "== Houpání na vodě =="
 "${NODE[@]}" ./houpani.test.ts
+
+# Předběžné, nebo uznané: pořadí je venku hned po dojezdu (Z2) a pruh
+# mluví týmiž slovy jako web. Věta rozhodčího jen u neuznaných (Z4).
+echo
+echo "== Pruh uznání =="
+"${NODE[@]}" ./uznani-pruh.test.ts

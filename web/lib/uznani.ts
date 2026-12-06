@@ -92,3 +92,10 @@ export const uznej = (serie: string, zavod: string, otisk: RevizeRozjizdky[], du
 /** Vezme uznání zpět. Důvod je povinný. */
 export const vezmiZpet = (serie: string, zavod: string, duvod: string) =>
   posli(adresa(serie, zavod, "/zpet"), { duvod });
+
+/**
+ * Věta pro veřejnost u předběžných výsledků (revize průchodů, Z4).
+ * Prázdná ji smaže. Žádná zpráva s ní neodchází.
+ */
+export const zapisPoznamku = (serie: string, zavod: string, poznamka: string) =>
+  posli(adresa(serie, zavod, "/poznamka"), { poznamka });

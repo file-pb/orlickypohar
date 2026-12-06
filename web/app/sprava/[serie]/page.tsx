@@ -310,24 +310,8 @@ function coTeď(
     });
   }
 
-  // 4. Podepsané, a přesto ne venku. Publikace pořád není stav — ale od
-  //    27. 10. 2026 ji dělá rozhodčí (`Workflow.KdoSmiPublikovat`), protože
-  //    správce u vody nebývá a čísla pak čekala, až si někdo doma otevře
-  //    notebook (`docs/AUDIT-OBSAZENI.md`, nález O3).
-  for (const z of zastavky.filter((z) => z.kPublikaci.length > 0)) {
-    if (!smi(udelena, { role: "Rozhodci", serie })) continue;
-    ukoly.push({
-      nazev: `Pustit ven — ${z.nazev}`,
-      popis:
-        z.kPublikaci.length === 1
-          ? `${z.kPublikaci[0]}. rozjížďka je zapsaná, a nikdo ji neuvidí.`
-          : `${z.kPublikaci.length} zapsaných rozjížděk nikdo neuvidí.`,
-      // Tahle jediná zůstává na seznamu i u jedné: pouští se po dávkách
-      // a tlačítko „Pustit ven" je právě tam.
-      kam: kam(z.zavod),
-      role: "Rozhodci",
-    });
-  }
+  // „Pustit ven" tu stávalo. Od revize průchodů (Z2, 6. 12. 2026) je
+  // dojetá rozjížďka venku sama jako předběžná a ručně se nepouští.
 
   return ukoly;
 }

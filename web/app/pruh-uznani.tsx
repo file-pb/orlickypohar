@@ -12,16 +12,20 @@ import { pruhUznani, type UznaniVerejne } from "@/lib/uznani-pruh";
 export function PruhUznani({
   uznani,
   kde = "verejne",
+  poznamka,
 }: {
   uznani: UznaniVerejne | null | undefined;
   kde?: "verejne" | "sprava";
+  /** Věta rozhodčího k předběžným výsledkům (Z4). U uznaných se neukáže. */
+  poznamka?: string | null;
 }) {
-  const p = pruhUznani(uznani, kde);
+  const p = pruhUznani(uznani, kde, poznamka);
   return (
     <div className={`pruh-uznani ${p.druh}`} role="status">
       <b>{p.titulek}</b>
       <span className="radek">{p.radek}</span>
       {p.oprava && <span className="radek oprava">{p.oprava}</span>}
+      {p.poznamka && <span className="radek poznamka-rozhodciho">{p.poznamka}</span>}
     </div>
   );
 }

@@ -32,6 +32,17 @@ zkus('bez uznání jsou výsledky předběžné', () => {
   assert.equal(p.oprava, null);
 });
 
+zkus('věta rozhodčího je v pruhu předběžných i v opravě, u uznaných ne (Z4)', () => {
+  const veta = 'Uznání čekám do neděle, kontroluji papírový zápis.';
+  assert.equal(pruhUznani(null, 'verejne', veta).poznamka, veta);
+  assert.equal(pruhUznani(vOprave, 'verejne', veta).poznamka, veta);
+  // S uznáním zmizí, i kdyby ji klient ještě měl.
+  assert.equal(pruhUznani(uznana, 'verejne', veta).poznamka, null);
+  // Prázdná a chybějící věta řádek nedělá.
+  assert.equal(pruhUznani(null, 'verejne', '   ').poznamka, null);
+  assert.equal(pruhUznani(null).poznamka, null);
+});
+
 zkus('uznané říkají kdo a kdy, v pražském čase', () => {
   const p = pruhUznani(uznana);
   assert.equal(p.druh, 'uznane');

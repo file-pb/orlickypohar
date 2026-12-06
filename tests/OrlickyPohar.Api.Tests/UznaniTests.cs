@@ -216,7 +216,6 @@ public class UznaniTests
     [InlineData(UkonNadRegatou.PrevzetiNavrhu, false)]
     [InlineData(UkonNadRegatou.PrechodStavu, false)]
     [InlineData(UkonNadRegatou.DoSerie, false)]
-    [InlineData(UkonNadRegatou.StazeniPublikace, false)]
     [InlineData(UkonNadRegatou.OhlaseniRozjizdky, false)]
     [InlineData(UkonNadRegatou.StartRozjizdky, false)]
     [InlineData(UkonNadRegatou.ZkraceniLhuty, false)]
@@ -226,7 +225,6 @@ public class UznaniTests
     [InlineData(UkonNadRegatou.ImportBezOpravy, false)]
     [InlineData(UkonNadRegatou.DeaktivaceLodi, true)]
     [InlineData(UkonNadRegatou.Automat, true)]
-    [InlineData(UkonNadRegatou.Publikace, true)]
     [InlineData(UkonNadRegatou.ImportOprava, true)]
     public void Uznana_regata_odmitne_vsechno_co_hybe_cisly(UkonNadRegatou ukon, bool projde)
     {

@@ -286,7 +286,10 @@ public class KonecDneSprava(
 
     /// <summary>
     /// Má regata dojetou započítanou rozjížďku s lodí v cíli — a je
-    /// některá taková venku?
+    /// některá taková venku? <b>Dojetá je venku vždycky</b>, jako předběžná
+    /// (<see cref="Uznani.Venku"/>); od revize průchodů (Z2, 6. 12. 2026)
+    /// ji nikdo ručně nepouští, takže ptát se na <c>Publikovano</c> by
+    /// regatu koncem dne neuzavřelo nikdy.
     /// </summary>
     private async Task<(bool Dojeta, bool Verejna)> DojeteAsync(int zavodId, CancellationToken ct)
     {
@@ -297,9 +300,8 @@ public class KonecDneSprava(
                         && r.StavVysledku != StavVysledku.Eliminovano
                         && db.Vysledky.Any(v => v.RozjizdkaId == r.Id
                                                 && (v.PoradiVCili != null || v.DojezdV != null)))
-            .Select(r => r.Publikovano)
-            .ToListAsync(ct);
-        return (dojete.Count > 0, dojete.Any(p => p));
+            .AnyAsync(ct);
+        return (dojete, dojete);
     }
 
     /// <summary>

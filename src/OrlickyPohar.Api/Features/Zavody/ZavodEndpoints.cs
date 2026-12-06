@@ -146,7 +146,11 @@ public record ZavodDetailDto(
     // <b>Uznání výsledků</b> (konzilium 4. 12. 2026). Veřejně dva stavy:
     // předběžné a uznané. `null` znamená, že regata uznaná nikdy nebyla —
     // čísla jsou předběžná. Aditivně, na konci.
-    UznaniVerejneDto? Uznani = null);
+    UznaniVerejneDto? Uznani = null,
+    // <b>Věta rozhodčího k předběžným výsledkům</b> (revize průchodů, Z4):
+    // „Uznání čekám do neděle, kontroluji papírový zápis." Jen dokud
+    // regata uznaná není; patří do pruhu „předběžné". Aditivně, na konci.
+    string? PoznamkaUznani = null);
 
 /// <summary>
 /// Stav uznání regaty pro veřejnou stránku a tabuli. Jeden zdroj pro
@@ -326,7 +330,7 @@ public static class ZavodEndpoints
                 z.Serie.VerzePravidel,
                 z.DelkaProceduryMin,
                 z.KonecDneV, z.KonecDneDuvod, z.KonecDneRegataKonci,
-                z.VysledkyUznanoV, z.SnimekUznani, z.SnimekUznaniV,
+                z.VysledkyUznanoV, z.SnimekUznani, z.SnimekUznaniV, z.PoznamkaUznani,
                 Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct);
@@ -390,9 +394,10 @@ public static class ZavodEndpoints
         // a čekat, jak to dopadne.
         //
         // <b>Dojetá rozjížďka je venku sama, jako předběžná</b> (ZAVER,
-        // bod 6, 4. 12. 2026). Ruční publikace dál funguje — starší klienti
-        // a ruční puštění ven před dojetím. Rozepsané `Uznani.Venku`, aby se
-        // dotaz přeložil do SQL.
+        // bod 6, 4. 12. 2026; ruční publikace zrušená revizí průchodů, Z2,
+        // 6. 12. 2026). `Publikovano` se tu čte dál, aby nezmizelo, co
+        // někdo dřív pustil ven ručně, a nastavuje ho uznání. Rozepsané
+        // `Uznani.Venku`, aby se dotaz přeložil do SQL.
         var radky = await db.Vysledky
             .Where(v => v.Rozjizdka!.ZavodId == zavod.Id
                         && (v.Rozjizdka.Publikovano
@@ -576,7 +581,8 @@ public static class ZavodEndpoints
             DelkaProceduryMin: zavod.DelkaProceduryMin,
             KonecDne: konecDne,
             Uznani: await UznaniAsync(db, zavod.Id, zavod.VysledkyUznanoV, zavod.Uznal,
-                zavod.SnimekUznaniV, zavod.SnimekUznani, ct)));
+                zavod.SnimekUznaniV, zavod.SnimekUznani, ct),
+            PoznamkaUznani: zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null));
     }
 
     /// <summary>

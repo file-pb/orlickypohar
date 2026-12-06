@@ -265,13 +265,11 @@ public static class KonecDne
     /// <b>Uzavřít regatu jako odjetou?</b> Jen když končí, je vypsaná a je
     /// z ní venku aspoň jedna započítaná rozjížďka s lodí v cíli.
     /// <para>
-    /// <b>Ne hned při konci dne</b> (oponentura, 28. 11. 2026): průběžné
-    /// pořadí bere každou odjetou regatu a z ní jen publikované rozjížďky,
-    /// takže odjetá regata bez venku vydaných výsledků by celému ročníku
-    /// ukázala sloupec DNC a přepočítané škrty — večer po regatě, dokud
-    /// běží protestní lhůta. Proto se uzavírá se svými prvními výsledky
-    /// (<c>VysledkySprava.PublikujAsync</c>). Nepřijdou-li, platí dál
-    /// dvoudenní automat (<see cref="Uzavirani"/>).
+    /// <b>Ne bez výsledků</b> (oponentura, 28. 11. 2026): odjetá regata
+    /// bez venku vydaných výsledků by celému ročníku ukázala sloupec DNC.
+    /// Dojetá rozjížďka je od revize průchodů (Z2, 6. 12. 2026) venku
+    /// sama jako předběžná, takže „venku" tu znamená „dojela". Nedojede-li
+    /// žádná, platí dál dvoudenní automat (<see cref="Uzavirani"/>).
     /// </para>
     /// <para>
     /// <b>Rozjížďka bez lodi v cíli se nepočítá</b> — tak vypadá právě den,
@@ -340,7 +338,7 @@ public static class KonecDne
             casti.Add(stav == StavZavodu.Odjety
                 ? "Regata je odjetá."
                 : maDojetou
-                    ? "Odjetá bude, až budou venku výsledky první rozjížďky."
+                    ? "Odjetá bude uznáním výsledků."
                     : "Žádná rozjížďka nemá loď v cíli — o zrušení nebo náhradním termínu rozhodne rozhodčí na webu.");
 
         return string.Join(" ", casti);

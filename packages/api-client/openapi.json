@@ -4458,65 +4458,6 @@
                 }
             }
         },
-        "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/publikace": {
-            "post": {
-                "tags": [
-                    "Spr\u00e1va"
-                ],
-                "summary": "Pust\u00ed v\u00fdsledky rozj\u00ed\u017e\u010fky na ve\u0159ejn\u00fd web, nebo je st\u00e1hne",
-                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku. Publikace nen\u00ed stav: potvrzen\u00fd v\u00fdsledek sm\u00ed z\u016fstat neve\u0159ejn\u00fd a publikovan\u00fd se sm\u00ed vr\u00e1tit k revizi. Zve\u0159ejn\u011bn\u00ed samotn\u00e9 regaty je jin\u00e1 cesta a pat\u0159\u00ed spr\u00e1vci \u2014 u nezve\u0159ejn\u011bn\u00e9 regaty ve\u0159ejnost neuvid\u00ed ani pu\u0161t\u011bn\u00e9 v\u00fdsledky.",
-                "parameters": [
-                    {
-                        "name": "serie",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "zavod",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "cislo",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/PublikaceVysledkuVstup"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/RozjizdkaSpravaRadek"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/sprava/serie/{serie}/vysledky/{zavod}/uznani": {
             "get": {
                 "tags": [
@@ -4633,6 +4574,55 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/VzetiUznaniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UznaniRegatyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/vysledky/{zavod}/uznani/poznamka": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Zap\u00ed\u0161e, zm\u011bn\u00ed nebo sma\u017ee v\u011btu pro ve\u0159ejnost u p\u0159edb\u011b\u017en\u00fdch v\u00fdsledk\u016f",
+                "description": "Tat\u00e1\u017e pr\u00e1va jako uzn\u00e1n\u00ed. Nepovinn\u00e1 v\u011bta bez jmen (\u201eUzn\u00e1n\u00ed \u010dek\u00e1m do ned\u011ble\u2026\u201c), uk\u00e1\u017ee se v pruhu p\u0159edb\u011b\u017en\u00fdch v\u00fdsledk\u016f. Pr\u00e1zdn\u00e1 ji sma\u017ee, uzn\u00e1n\u00ed ji sma\u017ee samo. \u017d\u00e1dn\u00e1 zpr\u00e1va s n\u00ed neodch\u00e1z\u00ed. Uznan\u00e1 regata ji odm\u00edtne.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PoznamkaUznaniVstup"
                             }
                         }
                     },
@@ -12792,6 +12782,20 @@
                     }
                 }
             },
+            "PoznamkaUznaniVstup": {
+                "required": [
+                    "poznamka"
+                ],
+                "type": "object",
+                "properties": {
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "PozvaniVstup": {
                 "required": [
                     "jmeno"
@@ -13878,17 +13882,6 @@
                 }
             },
             "PublikaceVstup": {
-                "required": [
-                    "publikovano"
-                ],
-                "type": "object",
-                "properties": {
-                    "publikovano": {
-                        "type": "boolean"
-                    }
-                }
-            },
-            "PublikaceVysledkuVstup": {
                 "required": [
                     "publikovano"
                 ],
@@ -15958,6 +15951,12 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -17937,6 +17936,12 @@
                             {
                                 "$ref": "#/components/schemas/UznaniVerejneDto"
                             }
+                        ]
+                    },
+                    "poznamkaUznani": {
+                        "type": [
+                            "null",
+                            "string"
                         ]
                     }
                 }

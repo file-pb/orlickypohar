@@ -25,6 +25,11 @@ export type Pruh = {
   radek: string;
   /** Řádek o opravě po vzetí uznání zpět, nebo `null`. */
   oprava: string | null;
+  /**
+   * Věta rozhodčího pro veřejnost („Uznání čekám do neděle…", Z4), nebo
+   * `null`. Jen u neuznaných výsledků — s uznáním zmizí.
+   */
+  poznamka: string | null;
 };
 
 const ZONA = "Europe/Prague";
@@ -84,8 +89,10 @@ export function radekOpravy(u: UznaniVerejne | null | undefined): string | null 
 export function pruhUznani(
   u: UznaniVerejne | null | undefined,
   kde: "verejne" | "sprava" = "verejne",
+  poznamkaRozhodciho?: string | null,
 ): Pruh {
   const oprava = radekOpravy(u);
+  const poznamka = u?.uznano ? null : poznamkaRozhodciho?.trim() || null;
 
   if (u?.uznano)
     return {
@@ -96,6 +103,7 @@ export function pruhUznani(
         u.uznanoV ? (u.uznal ? `, ${kdyUznano(u.uznanoV)}` : ` ${kdyUznano(u.uznanoV)}`) : "",
       ].join(""),
       oprava: null,
+      poznamka: null,
     };
 
   if (oprava && kde === "verejne")
@@ -104,6 +112,7 @@ export function pruhUznani(
       titulek: "Uznané výsledky se opravují",
       radek: "Čísla níž jsou naposled uznaná. Oprava se ukáže, až ji rozhodčí znovu uzná.",
       oprava,
+      poznamka,
     };
 
   return {
@@ -111,6 +120,7 @@ export function pruhUznani(
     titulek: "Předběžné výsledky",
     radek: "Po protestech se ještě mohou změnit.",
     oprava,
+    poznamka,
   };
 }
 

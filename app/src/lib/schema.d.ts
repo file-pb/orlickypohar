@@ -4631,53 +4631,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/publikace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pustí výsledky rozjížďky na veřejný web, nebo je stáhne
-         * @description Rozhodčí ročníku. Publikace není stav: potvrzený výsledek smí zůstat neveřejný a publikovaný se smí vrátit k revizi. Zveřejnění samotné regaty je jiná cesta a patří správci — u nezveřejněné regaty veřejnost neuvidí ani puštěné výsledky.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    serie: string;
-                    zavod: string;
-                    cislo: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PublikaceVysledkuVstup"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RozjizdkaSpravaRadek"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/sprava/serie/{serie}/vysledky/{zavod}/uznani": {
         parameters: {
             query?: never;
@@ -4776,6 +4729,52 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["VzetiUznaniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UznaniRegatyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/uznani/poznamka": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zapíše, změní nebo smaže větu pro veřejnost u předběžných výsledků
+         * @description Tatáž práva jako uznání. Nepovinná věta bez jmen („Uznání čekám do neděle…“), ukáže se v pruhu předběžných výsledků. Prázdná ji smaže, uznání ji smaže samo. Žádná zpráva s ní neodchází. Uznaná regata ji odmítne.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PoznamkaUznaniVstup"];
                 };
             };
             responses: {
@@ -9525,6 +9524,9 @@ export interface components {
             smer?: null | components["schemas"]["SvetovaStrana"];
             druhStartu?: null | components["schemas"]["DruhStartu"];
         };
+        PoznamkaUznaniVstup: {
+            poznamka: null | string;
+        };
         PozvaniVstup: {
             jmeno: null | string;
         };
@@ -9791,9 +9793,6 @@ export interface components {
             publikovanoV: string;
         };
         PublikaceVstup: {
-            publikovano: boolean;
-        };
-        PublikaceVysledkuVstup: {
             publikovano: boolean;
         };
         /** @enum {unknown} */
@@ -10346,6 +10345,7 @@ export interface components {
             vzatoZpetV: null | string;
             duvodVzetiZpet: null | string;
             opravuje: number[];
+            poznamka?: null | string;
         };
         UznaniVerejneDto: {
             uznano: boolean;
@@ -10861,6 +10861,7 @@ export interface components {
             delkaProceduryMin: number;
             konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
             uznani?: null | components["schemas"]["UznaniVerejneDto"];
+            poznamkaUznani?: null | string;
         };
         ZavodnikDto: {
             serie: string;

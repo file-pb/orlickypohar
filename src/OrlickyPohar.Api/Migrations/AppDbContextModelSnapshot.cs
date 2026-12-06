@@ -2538,6 +2538,10 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("PosunDoSerie")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PoznamkaUznani")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<bool>("ProcesniDej")
                         .HasColumnType("boolean");
 

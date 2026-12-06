@@ -150,14 +150,6 @@ function prubeh(z: ZastavkaVysledky, udelena: Udelena[], serie: string): React.R
       </span>
     );
 
-  if (z.kPublikaci.length > 0)
-    return (
-      <span className="ceka">
-        {z.kPublikaci.length} zapsaných a ještě ne venku ·{" "}
-        {jsemRozhodci ? "pustíš ven ty" : "pustí ven rozhodčí"}
-      </span>
-    );
-
   if (z.publikovanych > 0)
     return (
       <span className="klid">

@@ -394,6 +394,7 @@ def uznani_sprava(z):
         "vzatoZpetV": None if uznana(z) else u.get("vzatoZpetV"),
         "duvodVzetiZpet": None if uznana(z) else u.get("duvodVzetiZpet"),
         "opravuje": oprav,
+        "poznamka": None if uznana(z) else z.get("poznamkaUznani"),
     }
 
 # Snímek druhého zapisovatele u poslední odjeté regaty: dvě lodě prohozené
@@ -2926,10 +2927,10 @@ def rozjizdka_radek(r, zavod=None):
             "doSerie": r["doSerie"], "stavVysledku": r["stavVysledku"],
             "publikovano": r["publikovano"], "duvodRevize": r.get("duvodRevize"),
             "duvodZruseni": r.get("duvodZruseni"),
-            # Ven pouští rozhodčí ročníku (`Workflow.KdoSmiPublikovat`,
-            # Filip 27. 10. 2026); správce ho pokrývá, tak se neptáme zvlášť.
             "pocetVysledku": len(r.get("vysledky", [])),
-            "smiPublikovat": smi("Rozhodci"),
+            # Ruční publikace skončila (Z2) — pole zůstává kvůli starším
+            # klientům a je vždycky false, jako v API.
+            "smiPublikovat": False,
             # Přeskakovat smí jen správce — proto se mu posílá i do `proc_nejde`.
             "mozneStavy": [s for s in VSECHNY_VYSLEDKY
                            if s != r["stavVysledku"]
@@ -3606,16 +3607,12 @@ def role_pro_cestu(metoda, cesta):
         # pořadatel na cizí regatě doopravdy vidí.
         if metoda == "GET":
             return (NAHLED, None)
-        # Výsledky ven pouští **rozhodčí** ročníku, ne správce
-        # (`Workflow.KdoSmiPublikovat`, Filip 27. 10. 2026). Zveřejnění
-        # samotné regaty je jiná cesta a zůstalo správci.
-        if zbytek.endswith("/publikace"):
-            return ("Rozhodci", None)
         if zbytek.endswith("/stav") or zbytek.endswith("/pohar"):
             return None
         # Uznání si práva hlídá samo: rozhodčí ročníku, nebo pořadatel
         # s přepínačem regaty (`Uznani.Smi`).
-        if zbytek.endswith("/uznani") or zbytek.endswith("/uznani/zpet"):
+        if (zbytek.endswith("/uznani") or zbytek.endswith("/uznani/zpet")
+                or zbytek.endswith("/uznani/poznamka")):
             return None
         # Jedeme do přístavu dává pořadatel té regaty, nebo rozhodčí
         # ročníku (`KonecDne.Smi`) — na vodě ho vyhlašuje právě rozhodčí,
@@ -3845,7 +3842,9 @@ def dojete_rozjizdky(z):
               and r.get("stavVysledku") != "Eliminovano"
               and any(v.get("poradiVCili") is not None or v.get("dojezdV")
                       for v in r.get("vysledky", []))]
-    return bool(dojete), any(r.get("publikovano") for r in dojete)
+    # Dojetá je venku vždycky, jako předběžná — ruční publikace od revize
+    # průchodů (Z2, 6. 12. 2026) není.
+    return bool(dojete), bool(dojete)
 
 
 def _cisla_rozjizdek(cisla):
@@ -3874,7 +3873,7 @@ def veta_konce_dne(regata_konci, odlozene, vyrazene, zbylo, okno_do, stav, ma_do
     if regata_konci:
         casti.append(
             "Regata je odjetá." if stav == "Odjety"
-            else "Odjetá bude, až budou venku výsledky první rozjížďky." if ma_dojetou
+            else "Odjetá bude uznáním výsledků." if ma_dojetou
             else ("Žádná rozjížďka nemá loď v cíli — o zrušení nebo náhradním termínu "
                   "rozhodne rozhodčí na webu."))
     return " ".join(casti)
@@ -3965,8 +3964,8 @@ def ukonci_den_regaty(z, vstup, ted=None):
         okno["tvrdyKonec"] = _iso(min(ted + timedelta(minutes=KONEC_DNE_REZERVA_MIN),
                                       _cas(okno["tvrdyKonec"])))
 
-    # Odjetá je regata až se svými prvními výsledky venku, jinak by průběžné
-    # pořadí ukázalo sloupec DNC (`KonecDne.MaSeRegataUzavrit`).
+    # Odjetá je regata až s dojetou rozjížďkou, která je venku sama jako
+    # předběžná (`KonecDne.MaSeRegataUzavrit`, Z2).
     ma_dojetou, ma_venku = dojete_rozjizdky(z)
     if z["stav"] == "Vypsany" and regata_konci and ma_venku:
         z["stav"] = "Odjety"
@@ -5847,12 +5846,14 @@ class H(BaseHTTPRequestHandler):
             VYSLEDKY_VENKU[0] = bool(self.telo_zadosti().get("verejne"))
             return self.odpoved(rocnik_dto())
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
-                          r'/rozjizdky/(\d+)/(stav|publikace|pohar)$', cesta)):
+                          r'/rozjizdky/(\d+)/(stav|pohar)$', cesta)):
             return self.workflow(m.group(1), int(m.group(2)), m.group(3))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani$', cesta)):
             return self.uznej(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani/zpet$', cesta)):
             return self.vezmi_uznani_zpet(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani/poznamka$', cesta)):
+            return self.poznamka_uznani(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/rozjizdky$', cesta)):
             return self.pridej_rozjizdku(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/velitel$', cesta)):
@@ -6121,8 +6122,28 @@ class H(BaseHTTPRequestHandler):
         u["historie"].append({"udalost": "Uznano", "kdy": _iso_utc(ted), "kdo": ja,
                               "duvod": f"Lhůta zkrácena: {duvod}" if duvod else None})
         z["stav"] = "Odjety"
+        # Věta „uznání čekám do…" s uznáním zmizí (Z4).
+        z.pop("poznamkaUznani", None)
         PUSH_UZNANI.append((z["nazev"], "Opravené výsledky jsou znovu uznané." if opakovane
                             else "Výsledky jsou uznané. Počítají se do poháru."))
+        return self.odpoved(uznani_sprava(z))
+
+    def poznamka_uznani(self, slug):
+        """`UznaniSprava.PoznamkaAsync`: věta pro veřejnost, prázdná ji smaže (Z4)."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or (z.get("poradatelUznava") and smi_ted("Organizator", slug))):
+            return self.chyba(403, "Uznat výsledky smí rozhodčí ročníku.")
+        if uznana(z):
+            return self.chyba(400, "Regata je uznaná. Věta pro veřejnost patří k předběžným výsledkům.")
+        veta = (self.telo_zadosti().get("poznamka") or "").strip()
+        if len(veta) > 200:
+            return self.chyba(400, "Věta je delší než 200 znaků.")
+        if veta:
+            z["poznamkaUznani"] = veta
+        else:
+            z.pop("poznamkaUznani", None)
         return self.odpoved(uznani_sprava(z))
 
     def vezmi_uznani_zpet(self, slug):
@@ -6155,17 +6176,8 @@ class H(BaseHTTPRequestHandler):
         vstup = self.telo_zadosti()
         muze = smi_ted
 
-        if co in ("publikace", "pohar") and uznana(z) and not (
-                co == "publikace" and vstup.get("publikovano")):
+        if co == "pohar" and uznana(z):
             return self.chyba(400, RECIT_UZNANI)
-
-        if co == "publikace":
-            # Ven pouští rozhodčí ročníku (`Workflow.KdoSmiPublikovat`,
-            # Filip 27. 10. 2026); správce ho pokrývá.
-            if not muze("Rozhodci"):
-                return self.chyba(403, "Pouštět výsledky ven smí rozhodčí ročníku.")
-            r["publikovano"] = bool(vstup.get("publikovano"))
-            return self.odpoved(rozjizdka_radek(r, zavod))
 
         if co == "pohar":
             # Dokud jsou čísla rozepsaná, rozhoduje pořadatel; po podpisu rozhodčí.
@@ -7560,7 +7572,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send_error(401)
             telo = [{"zavod": z["slug"], "nazev": z["nazev"], "datum": z["datum"],
                      "stav": z["stav"], "pocetRozjizdek": len(z["rozjizdky"]),
-                     "publikovanych": sum(1 for r in z["rozjizdky"] if r["publikovano"]),
+                     # Venku je i dojetá bez publikace (Z2), jako v API.
+                     "publikovanych": sum(1 for r in z["rozjizdky"] if venku(z, r)),
                      # <b>Čísla rozjížděk, ne počty</b> — rozcestník z nich
                      # pouští rovnou do té, co čeká, když je jediná.
                      # Vzestupně, ať dlaždice bere nejnižší nedodělanou.
@@ -7568,13 +7581,11 @@ class H(BaseHTTPRequestHandler):
                                        if r["stavVysledku"] == "KRevizi"),
                      # Na koho se čeká. Podpis rozhodčího je na stavu zápisu,
                      # ne na publikaci: veřejná rozjížďka může čekat zrovna tak.
-                     # Schválená sem od 27. 10. 2026 nepatří — podepsaná je
-                     # a čeká na vypuštění ven, tedy o řádek níž.
+                     # Schválená sem od 27. 10. 2026 nepatří — podepsaná je.
                      "kPodpisu": sorted(r["cislo"] for r in z["rozjizdky"]
                                         if r["stavVysledku"] == "Navrzeno"),
-                     "kPublikaci": sorted(r["cislo"] for r in z["rozjizdky"]
-                                          if r["stavVysledku"] in ("Schvaleno", "Potvrzeno")
-                                          and not r["publikovano"])}
+                     # Ruční publikace skončila (Z2): vždycky prázdné.
+                     "kPublikaci": []}
                     for z in sorted((z for z in D["zavody"] if z["druh"] == "Pohar"),
                                     key=lambda z: z["poradi"])]
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)$', cesta)):
@@ -7785,6 +7796,7 @@ class H(BaseHTTPRequestHandler):
                     "konecDne": konec_dne_verejny(z["slug"]),
                     "druh": z["druh"],
                     "uznani": uznani_verejne(z),
+                    "poznamkaUznani": None if uznana(z) else z.get("poznamkaUznani"),
                     "medailonek": poradatel_zastavky(z),
                     "rozjizdky": [{
                         "cislo": r["cislo"], "startV": r["startV"],

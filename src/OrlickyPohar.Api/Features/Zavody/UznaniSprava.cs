@@ -57,6 +57,7 @@ public record LhutaUznaniDto(
 /// <param name="JdeUznatSeZkracenim">Drží jen běžící lhůta — „Uznat a zkrátit lhůtu" s <see cref="PredvyplnenyDuvod"/>.</param>
 /// <param name="Otisk">Revize rozjížděk, jak je souhrn ukazuje. Pošli je beze změny v <see cref="UznaniVstup.Otisk"/>.</param>
 /// <param name="SnimekV">Kdy byla regata naposled uznaná — „v poháru zatím platí uznané z…".</param>
+/// <param name="Poznamka">Věta pro veřejnost, dokud regata uznaná není (<see cref="Zavod.PoznamkaUznani"/>).</param>
 public record UznaniRegatyDto(
     string Zavod,
     string ZavodNazev,
@@ -75,7 +76,9 @@ public record UznaniRegatyDto(
     IReadOnlyList<ZaznamUznaniDto> Historie,
     DateTimeOffset? VzatoZpetV,
     string? DuvodVzetiZpet,
-    IReadOnlyList<int> Opravuje);
+    IReadOnlyList<int> Opravuje,
+    // Aditivně, na konci.
+    string? Poznamka = null);
 
 /// <summary>
 /// Uznání. <c>Otisk</c> jsou revize ze souhrnu; <c>DuvodZkraceni</c> zkrátí
@@ -85,6 +88,9 @@ public record UznaniVstup(IReadOnlyList<RevizeRozjizdkyDto> Otisk, string? Duvod
 
 /// <summary>Vzetí uznání zpět. Důvod je povinný.</summary>
 public record VzetiUznaniVstup(string? Duvod);
+
+/// <summary>Věta pro veřejnost u předběžných výsledků. Prázdná ji smaže.</summary>
+public record PoznamkaUznaniVstup(string? Poznamka);
 
 /// <summary>Jak dopadl pokus o uznání.</summary>
 public record VysledekUznani(
@@ -181,6 +187,8 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
 
         zavod.VysledkyUznanoV = ted;
         zavod.UznalId = kdo;
+        // Věta „uznání čekám do…" s uznáním zmizí (Z4) — splnila se.
+        zavod.PoznamkaUznani = null;
         zavod.SnimekUznani = Uznani.Uloz(await SnimekAsync(db, rozjizdky, ct));
         zavod.SnimekUznaniV = ted;
         // Fixace lhůty: oprava po vzetí zpět ji znovu nespustí (ZAVER, bod 5).
@@ -197,8 +205,9 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
         });
 
         // <b>Jeden push, jen při přechodu na uznáno</b>, v téže transakci
-        // (outbox, vzor `VysledkySprava.PublikujAsync`). Zámek drží druhé
-        // uznání venku, takže dvakrát neodejde.
+        // (outbox). Je to jediný push výsledků: předběžné po rozjížďkách
+        // jdou ven samy a bez zprávy (revize průchodů, Z2). Zámek drží
+        // druhé uznání venku, takže dvakrát neodejde.
         var serie = await db.Serie.Where(s => s.Id == zavod.SerieId).Select(s => s.Slug).FirstAsync(ct);
         upozorneni.Zarad(
             Upozorneni.Odbery.Serie(serie),
@@ -233,6 +242,28 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
             ZavodId = zavod.Id, Udalost = UdalostUznani.VzatoZpet, Kdy = cas.GetUtcNow(), KdoId = kdo,
             Duvod = duvod!.Trim(),
         });
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return null;
+    }
+
+    /// <summary>
+    /// Zapíše, změní nebo smaže větu pro veřejnost (Z4). <b>Žádná zpráva
+    /// ven s ní neodchází</b> a do historie uznání se nepíše — není to
+    /// rozhodnutí, jen vysvětlení, proč se čeká.
+    /// </summary>
+    public async Task<string?> PoznamkaAsync(int zavodId, string? poznamka, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId, ct);
+        await db.Entry(zavod).ReloadAsync(ct);
+
+        if (Uznani.ProcNejdePoznamka(zavod.VysledkyUznanoV is not null, poznamka) is { } chyba) return chyba;
+
+        zavod.PoznamkaUznani = string.IsNullOrWhiteSpace(poznamka) ? null : poznamka.Trim();
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -375,7 +406,8 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
             Uznani.PredvyplnenyDuvod(ted),
             [.. historie.Select(h => new ZaznamUznaniDto(h.Udalost, h.Kdy, h.Kdo, h.Duvod))],
             vzato?.Kdy, vzato?.Duvod,
-            opravuje);
+            opravuje,
+            zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null);
     }
 
     /// <summary>

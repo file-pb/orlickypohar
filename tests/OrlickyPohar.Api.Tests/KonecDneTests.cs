@@ -278,7 +278,7 @@ public class KonecDneTests
         Assert.Contains("Rozjížďka 3 zůstala otevřená", regata);
         Assert.Contains("o zrušení nebo náhradním termínu", regata);
 
-        Assert.Contains("až budou venku výsledky",
+        Assert.Contains("Odjetá bude uznáním výsledků.",
             KonecDne.Veta(true, [], [], [], null, StavZavodu.Vypsany, maDojetou: true));
         Assert.Contains("Regata je odjetá",
             KonecDne.Veta(true, [], [], [], null, StavZavodu.Odjety, maDojetou: true));

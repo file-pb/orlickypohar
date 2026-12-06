@@ -68,8 +68,8 @@ export function OdberUpozorneni({ slug }: { slug: string }) {
         </Text>
         <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>
           {zapnuto
-            ? 'Dáme vědět, až budou venku výsledky rozjížďky.'
-            : 'Výsledky rozjížděk, jakmile je pořadatel pustí ven.'}
+            ? 'Dáme vědět, až rozhodčí uzná výsledky regaty.'
+            : 'Uznané výsledky regat, jedna zpráva za regatu.'}
         </Text>
       </Pressable>
       {chyba ? (

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Baterie } from '@/components/baterie';
 import { Odpocet } from '@/components/odpocet';
+import { PruhUznani } from '@/components/pruh-uznani';
 import {
   Akce,
   Chyba,
@@ -719,6 +720,12 @@ export default function Zastavka() {
             naVratit={vratit}
             vetaKonce={vetaKonce}
           />
+
+          {/* Předběžné, nebo uznané (Z2): pořadí je venku hned po dojezdu
+              a kapitán musí poznat, že se ještě může změnit. */}
+          {!uVody && !data.vysledkySkryte && data.poradi.length > 0 ? (
+            <PruhUznani uznani={data.uznani} poznamka={data.poznamkaUznani} />
+          ) : null}
 
           {uVody ? null : data.vysledkySkryte ? (
             // Ročník, u kterého se výsledky jednotlivých regat veřejně
