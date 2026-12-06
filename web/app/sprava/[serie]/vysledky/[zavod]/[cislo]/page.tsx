@@ -306,6 +306,16 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
         ulozeno={Boolean(zpravy.stav && zpravy.stav !== "protest" && !zpravy.chyba)}
       />
 
+      {/* Rozhodčí opravuje podepsanou rozjížďku až do uznání (Filip,
+          6. 12. 2026; `Zapis.RozhodciOpravuje`). Uložení podpis zruší —
+          musí to být vidět dřív, než klepne. */}
+      {zapis.smiZapisovat && (zapis.stavVysledku === "Schvaleno" || zapis.stavVysledku === "Potvrzeno") && (
+        <p className="hlaska" role="status">
+          Rozjížďka je podepsaná, regata ještě uznaná není — opravit ji můžeš.
+          Uložením se podpis zruší a znovu ji podepíše uznání regaty; předchozí
+          sada zůstane ve snímcích zápisu.
+        </p>
+      )}
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
           Důvod bývá stav regaty nebo stav zápisu; obojí se řeší na stránce
           regaty, respektive v kalendáři. */}

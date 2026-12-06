@@ -40,6 +40,22 @@ public static class Zapis
         stav is StavVysledku.Navrzeno or StavVysledku.KRevizi;
 
     /// <summary>
+    /// <b>Podepsanou rozjížďku opraví rozhodčí sám, dokud regata není
+    /// uznaná</b> (Filip, 6. 12. 2026: oprava dojezdů po regatě „přímo do
+    /// uznání“, R34 druhého konzilia rozhodčího).
+    /// <para>
+    /// Podpis tím neplatí pro něco jiného, než co podepisoval: uložení ho
+    /// <b>zruší</b> a rozjížďka se vrátí do návrhu (<c>ZapisSprava.UlozAsync</c>).
+    /// Znovu ji podepíše uznání regaty, které otevřené rozjížďky zamyká
+    /// samo. Předchozí sada zůstává ve snímcích zápisu. Uznanou regatu
+    /// hlídá <c>Uznani.ProcNejdeUkon</c> před tímhle pravidlem — po uznání
+    /// zbývá jen vrácení k revizi s důvodem.
+    /// </para>
+    /// </summary>
+    public static bool RozhodciOpravuje(StavVysledku stav) =>
+        stav is StavVysledku.Schvaleno or StavVysledku.Potvrzeno;
+
+    /// <summary>
     /// Proč na zastávku zatím nejde zapisovat — nebo <c>null</c>.
     /// <para>
     /// <b>Zapisuje se od vypsání, ne až po odjetí.</b> Pořadatel píše
@@ -185,11 +201,12 @@ public static class Zapis
         start is { } s && dojezd >= s ? dojezd - s : null;
 
     /// <summary>Proč rozjížďku nejde přepsat — nebo <c>null</c>.</summary>
-    public static string? ProcNejdePrepsat(StavZavodu zavod, StavVysledku vysledky)
+    public static string? ProcNejdePrepsat(
+        StavZavodu zavod, StavVysledku vysledky, bool rozhodci = false)
     {
         if (ProcNejdeNaZavod(zavod) is { } chyba) return chyba;
 
-        return Otevreny(vysledky)
+        return Otevreny(vysledky) || (rozhodci && RozhodciOpravuje(vysledky))
             ? null
             : $"Výsledky jsou ve stavu „{Workflow.Nazev(vysledky)}“ a dál se nepřepisují. "
               + "Když je v nich chyba, musí je rozhodčí vrátit k revizi.";

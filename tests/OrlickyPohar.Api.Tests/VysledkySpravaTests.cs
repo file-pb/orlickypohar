@@ -450,6 +450,55 @@ public class VysledkySpravaTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// Podepsanou rozjížďku opraví rozhodčí sám, dokud regata není uznaná
+    /// (Filip, 6. 12. 2026), a uložení podpis zruší. Pořadatel ne.
+    /// </summary>
+    [Fact]
+    public async Task Rozhodci_opravi_podepsanou_rozjizdku_a_podpis_se_zrusi()
+    {
+        var slug = "zapis-oprava-rozhodci";
+        await Nahraj(Rocnik(slug));
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var (db, zapis, rozjizdka, prihlasky) = await OtevrenaAsync(scope, slug);
+        rozjizdka.StavVysledku = StavVysledku.Potvrzeno;
+        await db.SaveChangesAsync();
+
+        ZapisRadekVstup[] prohozeno = [new(prihlasky[1], PoradiVCili: 1), new(prihlasky[0], PoradiVCili: 2)];
+
+        // Pořadatel podepsaná čísla nepřepíše.
+        Assert.NotNull((await zapis.UlozAsync(rozjizdka, prohozeno, default, revize: rozjizdka.Revize)).Chyba);
+
+        Assert.Null((await zapis.UlozAsync(
+            rozjizdka, prohozeno, default, revize: rozjizdka.Revize, rozhodci: true)).Chyba);
+
+        var po = await db.Rozjizdky.AsNoTracking().FirstAsync(r => r.Id == rozjizdka.Id);
+        Assert.Equal(StavVysledku.Navrzeno, po.StavVysledku);
+        Assert.Equal(1, await db.Vysledky.AsNoTracking()
+            .Where(v => v.RozjizdkaId == rozjizdka.Id && v.Ucast!.PrihlaskaId == prihlasky[1])
+            .Select(v => v.PoradiVCili).FirstAsync());
+    }
+
+    [Fact]
+    public async Task Po_uznani_neopravi_podepsanou_rozjizdku_ani_rozhodci()
+    {
+        var slug = "zapis-oprava-uznana";
+        await Nahraj(Rocnik(slug));
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var (db, zapis, rozjizdka, prihlasky) = await OtevrenaAsync(scope, slug);
+        rozjizdka.StavVysledku = StavVysledku.Potvrzeno;
+        (await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId)).VysledkyUznanoV = DateTimeOffset.UnixEpoch;
+        await db.SaveChangesAsync();
+
+        Assert.NotNull((await zapis.UlozAsync(
+            rozjizdka, [new(prihlasky[1], PoradiVCili: 1), new(prihlasky[0], PoradiVCili: 2)],
+            default, revize: rozjizdka.Revize, rozhodci: true)).Chyba);
+        Assert.Equal(StavVysledku.Potvrzeno,
+            (await db.Rozjizdky.AsNoTracking().FirstAsync(r => r.Id == rozjizdka.Id)).StavVysledku);
+    }
+
+    /// <summary>
     /// Odhlášená loď rozjížďku nedrží: na vodě není, takže se na ni nečeká.
     /// </summary>
     [Fact]

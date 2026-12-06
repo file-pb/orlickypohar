@@ -166,12 +166,14 @@ public class ZapisSprava(
     Upozorneni.UpozorneniSprava upozorneni, Upozorneni.Pobidka pobidka)
 {
     private const string NeniPoradatel =
-        "Výsledky zapisuje pořadatel regaty. Rozhodčí je ověřuje, ale nemění.";
+        "Výsledky zapisuje pořadatel regaty a rozhodčí ročníku.";
 
     public async Task<ZapisRozjizdkyDto> NactiAsync(
         Rozjizdka rozjizdka, bool poradatel, CancellationToken ct,
         /// <summary>Kdo se dívá — kvůli tomu, jestli velí (nález R19).</summary>
-        Guid? kdo = null)
+        Guid? kdo = null,
+        /// <summary>Rozhodčí ročníku — opraví i podepsanou rozjížďku (<see cref="Zapis.RozhodciOpravuje"/>).</summary>
+        bool rozhodci = false)
     {
         var zavod = await db.Zavody
             .Where(z => z.Id == rozjizdka.ZavodId)
@@ -204,7 +206,9 @@ public class ZapisSprava(
             ? await db.Fotky.FirstOrDefaultAsync(f => f.Id == fotkaId, ct)
             : null;
 
-        var procNelze = poradatel ? Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) : NeniPoradatel;
+        var procNelze = poradatel
+            ? Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku, rozhodci)
+            : NeniPoradatel;
 
         // Po kategoriích jako výsledková tabulka, uvnitř podle jména: zápis
         // se opisuje z papíru z cíle a loď se hledá očima podle názvu.
@@ -270,7 +274,7 @@ public class ZapisSprava(
     /// </summary>
     public async Task<VysledekUlozeni> UlozAsync(
         Rozjizdka rozjizdka, IReadOnlyList<ZapisRadekVstup> radky, CancellationToken ct,
-        Guid? kdo = null, int? revize = null)
+        Guid? kdo = null, int? revize = null, bool rozhodci = false)
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
 
@@ -290,8 +294,11 @@ public class ZapisSprava(
         if (Uznani.ProcNejdeUkon(UkonNadRegatou.ZapisSady, zavod.VysledkyUznanoV is not null) is { } uznana)
             return new VysledekUlozeni(uznana);
 
-        if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno)
+        if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku, rozhodci) is { } zamceno)
             return new VysledekUlozeni(zamceno);
+
+        // Oprava podepsané rozjížďky rozhodčím: podpis se níž zruší.
+        var rusiPodpis = !Zapis.Otevreny(rozjizdka.StavVysledku);
 
         // Sada bez revize se neukládá. Není to „tak tedy bez kontroly":
         // uložení maže lodě, které v sadě nejsou, takže sada odeslaná
@@ -387,6 +394,10 @@ public class ZapisSprava(
             Zapis.Odstartovala(rozjizdka.StartV, cas.GetUtcNow()),
             ucasti.Values.Select(u => (u.Stav, sVysledkem.Contains(u.PrihlaskaId))),
             rozjizdka.KonecV is not null);
+
+        // <b>Podpis neplatí pro změněná čísla</b> (Zapis.RozhodciOpravuje):
+        // rozjížďka se vrací do návrhu a podepíše ji znovu uznání regaty.
+        if (rusiPodpis) rozjizdka.StavVysledku = StavVysledku.Navrzeno;
 
         // Nová podoba sady. Klient, který vyšel ze staré, už neprojde.
         rozjizdka.Revize++;
