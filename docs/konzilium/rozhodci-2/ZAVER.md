@@ -118,6 +118,11 @@ Hlasování v kole 3: **A2 8 : 0**. 3-ux v kole 3 ustoupil od výjimky,
 prvním na témže místě (1). *AP nad A* a *Jedeme do přístavu* jsou jeden
 úkon (1, 5).
 
+> **Změněno 6. 12. 2026 (revize průchodů, Z3):** doplněk „druhý úkon se
+> nabídne hned po prvním“ neplatí. Pro rozhodčího je konec dne jediný
+> úkon, *Jedeme do přístavu*; záznam poloh skončí sám po 90 minutách.
+> *Uzavřít závodní den* zůstává jen pořadateli na webu.
+
 ### 3. Odklad před startem, zrušení po startu, vlajka se nepředvybírá
 
 Shoda všech v kole 2 (S8):
@@ -290,8 +295,9 @@ Navíc z kol 2 a 3:
 - Přípravná vlajka (R39) smí být předvybraná P. Pravidlo „nepředvybírat“
   platí jen pro AP a N, které ruší.
 - Do tabulky zpráv přibude řádek „Y · pokyn v appce“ (R41).
-- Řádek „Uznání odloženo na {datum}“ se po tom datu změní na „Uznání se
-  zpozdilo · rozhodčí {jméno}“ (R44).
+- ~~Řádek „Uznání odloženo na {datum}“ se po tom datu změní na „Uznání se
+  zpozdilo · rozhodčí {jméno}“ (R44).~~ *Neplatí od 6. 12. 2026 (Z4):*
+  odklad uznání je jen nepovinná věta v pruhu *předběžné*.
 - Pilulky *zrušená · odmítnutá · vyloučená · zamítnutá* dostanou šedou
   „mimo hru“, ne červenou.
 - Vyloučení lodi jde vrátit (`Prihlasky.cs:120`). Potvrzení je proto
@@ -300,6 +306,27 @@ Navíc z kol 2 a 3:
 - Projednávaná žádost o nápravu blokuje uznání.
 - Ročník po potvrzení správcem je *uzavřený* a žádost o převzetí lodi
   *zamítnutá*. Obě slova jdou do slovníku.
+
+### Rozhodl Filip 6. 12. 2026 (revize průchodů)
+
+Podklad je `REVIZE-PRUCHODU.md`, zadání `ZADANI-ZJEDNODUSENI.md`. Koncept
+tohoto závěru platí dál, zjednodušení jen ubírá.
+
+- **Z1 — procedura za jízdy jen v appce.** Web startovní proceduru,
+  převzetí velení, vlajky C a M ani zkrácení neovládá; stav jen ukazuje
+  i se stářím údaje a dál zapisuje dojezdy. Velitelský čas je jeden.
+- **Z2 — *Pustit ven* a *Skrýt* pryč.** Rozjížďka je po dojezdu veřejná
+  jako *předběžná* bez úkonu rozhodčího; push odchází až při uznání.
+- **Z3 — konec dne je jeden úkon** (*Jedeme do přístavu*), viz bod 2.
+- **Z4 — „Uznám zítra“ jen jako poznámka** v bloku uznání, bez panelu
+  s termínem a bez řádku „Uznání se zpozdilo“ (R44).
+- **Z5 — jeden způsob opravy.** Na vodě *Vzít zpět* u trestu, OCS,
+  přípravné vlajky a *Jedeme do přístavu* (záznam s časem, ne smazání);
+  po regatě oprava přímo do uznání, po uznání *Vzít uznání zpět…*.
+- **Z6 — úklid historie trati dělá server** 30 dní po uznání, doklad
+  (bod 10) zůstává; konec sezóny potvrzuje správce.
+- Scénáře jiných rolí (R14, R33, R35, R37, R52, R53) zůstávají na plátně
+  a jsou označené rolí, která je dělá. Zúžení plátna Filip zamítl.
 
 ## Co čeká na Miloše
 
