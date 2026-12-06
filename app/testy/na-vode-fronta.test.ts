@@ -94,6 +94,37 @@ testy.push(['vzatý zpět trest zmizí z pruhu, v seznamu zůstane s časem', as
   vypniUkazku();
 }]);
 
+testy.push(['vykonání jedním klepnutím jde vrátit a trest se vrátí do pruhu', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  await ulozTrest(k.serie, k.zavod, k.cislo, k.lode[0], 'Otacka360');
+  const tresty = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  const novy = tresty.at(-1);
+  assert.ok(novy);
+  const vPruhu = (ceka: ReturnType<typeof cekajiciNaVode>, z = tresty) =>
+    Boolean(trestyDoPruhu(z, ceka)?.some((t) => t.id === novy.id && t.vykonanoV === null));
+
+  // Klepnutí: vykonáno, bez signálu — pruh ho schová hned.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'vykonano', trest: novy.id }, 1000);
+  assert.ok(!vPruhu(cekajiciNaVode(k.serie, k.zavod, k.cislo)), 'čekající vykonání nechalo trest v pruhu');
+  // Vrátit: platí poslední klepnutí, trest je zpátky.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'vykonanoZpet', trest: novy.id }, 2000);
+  assert.equal(cekajiciNaVode(k.serie, k.zavod, k.cislo).length, 2);
+  assert.ok(vPruhu(cekajiciNaVode(k.serie, k.zavod, k.cislo)), 'po Vrátit trest v pruhu chybí');
+
+  // Odejde v pořadí klepnutí; trest zase platí.
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  const po = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.ok(vPruhu([], po), 'po odeslání Vrátit trest v pruhu chybí');
+
+  // Loď ho pak opravdu odkrouží — znovu klepnutí, znovu pryč.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'vykonano', trest: novy.id }, 3000);
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  const nakonec = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.ok(!vPruhu([], nakonec), 'odkroužený trest zůstal v pruhu');
+  vypniUkazku();
+}]);
+
 testy.push(['odmítnuté odčinění se z fronty vyhodí a vrátí větu', async () => {
   const k = await ukazka();
   vyprazdni();

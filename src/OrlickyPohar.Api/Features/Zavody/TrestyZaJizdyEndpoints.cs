@@ -42,6 +42,14 @@ public static class TrestyZaJizdyEndpoints
                 + "život\"*. Dokud to nikdo nezapíše, zůstává `vykonanoV` prázdné, "
                 + "a to **neznamená, že loď trest nevykonala**.");
 
+        g.MapPost("/{trest:int}/vykonan/zpet", VezmiVykonaniZpetAsync)
+            .WithSummary("Rozhodčí vezme zpět vykonání trestu")
+            .WithDescription(
+                "Klepl na čip jiné lodi a hned na *Vrátit*. **Záznam, ne smazání**: "
+                + "`vykonanoV` se vyprázdní, trest zase platí, a v `vykonaniVzatoZpetV` "
+                + "s `vzateVykonaniV` zůstane, co se vzalo. Platí čas klepnutí z telefonu "
+                + "(`vzatoZpetV` v těle), do konce dne uložení. Opakované volání nic nezmění.");
+
         g.MapPost("/{trest:int}/zpet", VezmiZpetAsync)
             .WithSummary("Rozhodčí vezme trest zpět")
             .WithDescription(
@@ -66,6 +74,20 @@ public static class TrestyZaJizdyEndpoints
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
         var chyba = await sprava.VezmiZpetAsync(
+            rozsah.ZavodId.Value, cislo, trest, vstup?.VzatoZpetV, uzivatel, ct);
+        return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
+    }
+
+    private static async Task<IResult> VezmiVykonaniZpetAsync(
+        string serie, string zavod, int cislo, int trest, ZpetVstup? vstup,
+        ClaimsPrincipal kdo, Rozsahy rozsahy, TrestyZaJizdySprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
+
+        var chyba = await sprava.VezmiVykonaniZpetAsync(
             rozsah.ZavodId.Value, cislo, trest, vstup?.VzatoZpetV, uzivatel, ct);
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }

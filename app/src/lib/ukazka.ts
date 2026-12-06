@@ -562,23 +562,26 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
 
   // Tresty za jízdy mají vlastní cestu (`/zastavky/…`, ne `/vysledky/…`)
   // a vlastní úložiště, takže se obslouí dřív než sníměk.
-  const mt = /\/rozjizdky\/(\d+)\/tresty(?:\/(\d+)\/vykonan|\/(\d+)(\/zpet)?)?$/.exec(c);
+  const mt = /\/rozjizdky\/(\d+)\/tresty(?:\/(\d+)\/vykonan(\/zpet)?|\/(\d+)(\/zpet)?)?$/.exec(c);
   if (mt) {
     const cislo = Number(mt[1]);
     const moje = () => tresty.filter((x) => x.cislo === cislo).map((x) => x.trest);
 
     if (metoda === 'GET') return Promise.resolve(odpoved(200, moje()));
 
+    // Vykonání a jeho Vrátit (6. 12. 2026) — čas klepnutí z fronty.
     if (mt[2]) {
       const t = tresty.find((x) => x.trest.id === Number(mt[2]));
-      if (t) t.trest.vykonanoV = new Date().toISOString();
-      return Promise.resolve(odpoved(200, t?.trest ?? {}));
+      if (t && mt[3]) t.trest.vykonanoV = null;
+      else if (t && !t.trest.vykonanoV)
+        t.trest.vykonanoV = (telo.vykonanoV as string) ?? new Date().toISOString();
+      return Promise.resolve(odpoved(204));
     }
 
     // <b>Vzetí zpět je záznam, ne smazání</b> (Z5) — i v ukázce: trest
     // zůstane v seznamu s časem a pruh ho skryje.
-    if (mt[3] && (metoda === 'DELETE' || mt[4])) {
-      const t = tresty.find((x) => x.trest.id === Number(mt[3]));
+    if (mt[4] && (metoda === 'DELETE' || mt[5])) {
+      const t = tresty.find((x) => x.trest.id === Number(mt[4]));
       if (t && !t.trest.vzatoZpetV)
         t.trest.vzatoZpetV = (telo.vzatoZpetV as string) ?? new Date().toISOString();
       return Promise.resolve(odpoved(204));

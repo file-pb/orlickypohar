@@ -2200,11 +2200,20 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<Guid>("UlozilId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("VykonaniVzalZpetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VykonaniVzatoZpetV")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("VykonanoV")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("VzalZpetId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("VzateVykonaniV")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("VzatoZpetV")
                         .HasColumnType("timestamp with time zone");
@@ -2217,6 +2226,8 @@ namespace OrlickyPohar.Api.Migrations
                     b.HasIndex("UcastId");
 
                     b.HasIndex("UlozilId");
+
+                    b.HasIndex("VykonaniVzalZpetId");
 
                     b.HasIndex("VzalZpetId");
 
@@ -3490,6 +3501,11 @@ namespace OrlickyPohar.Api.Migrations
                         .HasForeignKey("UlozilId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
+                        .WithMany()
+                        .HasForeignKey("VykonaniVzalZpetId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
                         .WithMany()

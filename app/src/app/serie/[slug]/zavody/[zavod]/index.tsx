@@ -31,7 +31,6 @@ import {
   type ZapisLod,
   ohlasRozjizdku,
   nactiTresty,
-  oznacTrestVykonan,
   ulozTrest,
   zrusRozjizdku,
   vratKonecDne,
@@ -266,16 +265,6 @@ export default function Zastavka() {
       if (id) clearInterval(id);
     };
   }, [uVody, obnovTise]);
-
-  const zapisVykonani = async (trest: number) => {
-    if (cisloVPanelu === null) return;
-    try {
-      await oznacTrestVykonan(slug, zavod, cisloVPanelu, trest);
-      obnovTresty();
-    } catch {
-      setChybaStartu('Nepovedlo se zapsat vykonání trestu — zkus to znovu.');
-    }
-  };
 
   // <b>Zadání úkonu nečeká na odpověď.</b> Zapíše se do fronty a odpočet
   // se rozjede hned; odesílá se vedle (efekt níž). Dřív se čekalo na
@@ -738,7 +727,8 @@ export default function Zastavka() {
             }
             naVzitZpetOcs={veliNekde(ja ?? null) ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
             naVzitZpetTrest={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
-            naVykonano={veliNekde(ja ?? null) ? zapisVykonani : undefined}
+            naVykonano={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'vykonano', trest }) : undefined}
+            naVratVykonani={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'vykonanoZpet', trest }) : undefined}
             naZruseni={veliNekde(ja ?? null) ? setRuseni : undefined}
             naCil={
               veliNekde(ja ?? null)

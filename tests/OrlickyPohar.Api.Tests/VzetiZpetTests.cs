@@ -204,4 +204,57 @@ public class VzetiZpetTests(PostgresFixture fixture)
         Assert.NotNull(v.Chyba);
         Assert.Empty(await ocs.SeznamAsync(zavod.Id, 1, default));
     }
+
+    [Fact]
+    public async Task Vykonani_jde_vratit_zustane_v_zaznamu_a_trest_zase_plati()
+    {
+        var (db, tresty, _, _) = Sluzby();
+        var (zavod, r, kdo, a, _) = await RegataAsync(db, StavRozjizdky.Probiha);
+        db.TrestyZaJizdy.Add(new TrestZaJizdy
+        {
+            RozjizdkaId = r.Id, UcastId = a.Ucast, Druh = DruhTrestu.Otacka360,
+            UlozenoV = Ted.AddMinutes(-20), UlozilId = kdo,
+        });
+        await db.SaveChangesAsync();
+        var id = (await tresty.SeznamAsync(zavod.Id, 1, default)).Single().Id;
+
+        // Klepnutí na jinou loď: vykonáno v -10, Vrátit v -9.
+        Assert.Null(await tresty.VykonanAsync(zavod.Id, 1, id, Ted.AddMinutes(-10), default));
+        // Fronta pošle vykonání znovu: platí první čas.
+        Assert.Null(await tresty.VykonanAsync(zavod.Id, 1, id, Ted.AddMinutes(-9.5), default));
+        Assert.Equal(Ted.AddMinutes(-10), (await tresty.SeznamAsync(zavod.Id, 1, default)).Single().VykonanoV);
+
+        Assert.Null(await tresty.VezmiVykonaniZpetAsync(zavod.Id, 1, id, Ted.AddMinutes(-9), kdo, default));
+        var po = Assert.Single(await tresty.SeznamAsync(zavod.Id, 1, default));
+        Assert.Null(po.VykonanoV);
+        Assert.Null(po.VzatoZpetV);
+        Assert.Equal(Ted.AddMinutes(-9), po.VykonaniVzatoZpetV);
+        Assert.Equal(Ted.AddMinutes(-10), po.VzateVykonaniV);
+
+        // Opožděná kopie prvního vykonání (čas před Vrátit) trest znovu nevykoná.
+        Assert.Null(await tresty.VykonanAsync(zavod.Id, 1, id, Ted.AddMinutes(-10), default));
+        Assert.Null((await tresty.SeznamAsync(zavod.Id, 1, default)).Single().VykonanoV);
+
+        // Loď trest pak opravdu odkrouží.
+        Assert.Null(await tresty.VykonanAsync(zavod.Id, 1, id, Ted.AddMinutes(-2), default));
+        Assert.Equal(Ted.AddMinutes(-2), (await tresty.SeznamAsync(zavod.Id, 1, default)).Single().VykonanoV);
+    }
+
+    [Fact]
+    public async Task Vykonani_nejde_vratit_druhy_den()
+    {
+        var (db, tresty, _, cas) = Sluzby();
+        var (zavod, r, kdo, a, _) = await RegataAsync(db);
+        db.TrestyZaJizdy.Add(new TrestZaJizdy
+        {
+            RozjizdkaId = r.Id, UcastId = a.Ucast, Druh = DruhTrestu.Otacka720,
+            UlozenoV = Ted.AddMinutes(-20), VykonanoV = Ted.AddMinutes(-15), UlozilId = kdo,
+        });
+        await db.SaveChangesAsync();
+        var id = (await tresty.SeznamAsync(zavod.Id, 1, default)).Single().Id;
+
+        cas.Ted = Ted.AddHours(18);
+        Assert.Contains("do konce dne", await tresty.VezmiVykonaniZpetAsync(zavod.Id, 1, id, null, kdo, default));
+        Assert.Equal(Ted.AddMinutes(-15), (await tresty.SeznamAsync(zavod.Id, 1, default)).Single().VykonanoV);
+    }
 }

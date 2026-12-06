@@ -5105,6 +5105,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/vykonan/zpet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rozhodčí vezme zpět vykonání trestu
+         * @description Klepl na čip jiné lodi a hned na *Vrátit*. **Záznam, ne smazání**: `vykonanoV` se vyprázdní, trest zase platí, a v `vykonaniVzatoZpetV` s `vzateVykonaniV` zůstane, co se vzalo. Platí čas klepnutí z telefonu (`vzatoZpetV` v těle), do konce dne uložení. Opakované volání nic nezmění.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                    trest: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ZpetVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/zpet": {
         parameters: {
             query?: never;
@@ -10395,6 +10441,10 @@ export interface components {
             vykonanoV: null | string;
             /** Format: date-time */
             vzatoZpetV?: null | string;
+            /** Format: date-time */
+            vykonaniVzatoZpetV?: null | string;
+            /** Format: date-time */
+            vzateVykonaniV?: null | string;
         };
         TrestVstup: {
             /** Format: int32 */

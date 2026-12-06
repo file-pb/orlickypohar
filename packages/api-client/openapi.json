@@ -5058,6 +5058,74 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/vykonan/zpet": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Rozhod\u010d\u00ed vezme zp\u011bt vykon\u00e1n\u00ed trestu",
+                "description": "Klepl na \u010dip jin\u00e9 lodi a hned na *Vr\u00e1tit*. **Z\u00e1znam, ne smaz\u00e1n\u00ed**: `vykonanoV` se vypr\u00e1zdn\u00ed, trest zase plat\u00ed, a v `vykonaniVzatoZpetV` s `vzateVykonaniV` z\u016fstane, co se vzalo. Plat\u00ed \u010das klepnut\u00ed z telefonu (`vzatoZpetV` v t\u011ble), do konce dne ulo\u017een\u00ed. Opakovan\u00e9 vol\u00e1n\u00ed nic nezm\u011bn\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "trest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/ZpetVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/zpet": {
             "post": {
                 "tags": [
@@ -15728,6 +15796,20 @@
                         "format": "date-time"
                     },
                     "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "vykonaniVzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "vzateVykonaniV": {
                         "type": [
                             "null",
                             "string"

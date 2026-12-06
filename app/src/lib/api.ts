@@ -433,16 +433,39 @@ export const nactiTresty = (serie: string, zavod: string, cislo: number) =>
  * (nález R41). Dokud to nikdo nezapíše, zůstává `vykonanoV` prázdné,
  * a to <b>neznamená, že loď trest nevykonala</b>: znamená to, že se na
  * to rozhodčí ještě nedostal.
+ *
+ * Od 6. 12. 2026 jde frontou (`na-vode-fronta.ts`) s <b>časem klepnutí</b>:
+ * Vykonáno je jedno klepnutí a jeho *Vrátit* musí dojít v pořadí za ním.
  */
 export async function oznacTrestVykonan(
   serie: string,
   zavod: string,
   cislo: number,
   trest: number,
+  vykonanoV?: string,
 ) {
   const v = await posliZaSebe<unknown>(
     `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/tresty/${trest}/vykonan`,
-    {},
+    vykonanoV ? { vykonanoV } : {},
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
+ * <b>Vezme zpět vykonání</b> — rozhodčí klepl na čip jiné lodi a hned na
+ * *Vrátit*. Trest zase platí; na serveru zůstane, co se vzalo zpět.
+ */
+export async function vezmiVykonaniZpet(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  trest: number,
+  vzatoZpetV: string,
+) {
+  const v = await posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/tresty/${trest}/vykonan/zpet`,
+    { vzatoZpetV },
   );
   if (v === null) throw new Error('neprihlasen');
   return v;

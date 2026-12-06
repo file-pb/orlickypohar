@@ -97,4 +97,19 @@ public class TrestZaJizdy
     public DateTimeOffset? VzatoZpetV { get; set; }
 
     public Guid? VzalZpetId { get; set; }
+
+    /// <summary>
+    /// Kdy rozhodčí <b>vzal zpět vykonání</b> — klepl na čip jiné lodi a hned
+    /// na <i>Vrátit</i> (6. 12. 2026: Vykonáno je na jedno klepnutí, takže
+    /// omyl musí jít vrátit). <see cref="VykonanoV"/> se tím vyprázdní a trest
+    /// zase platí; <b>co bylo vzato zpět, zůstává</b> v
+    /// <see cref="VzateVykonaniV"/>, aby komise večer viděla obojí.
+    /// Drží se poslední vzetí zpět.
+    /// </summary>
+    public DateTimeOffset? VykonaniVzatoZpetV { get; set; }
+
+    /// <summary>Čas vykonání, které rozhodčí vzal zpět.</summary>
+    public DateTimeOffset? VzateVykonaniV { get; set; }
+
+    public Guid? VykonaniVzalZpetId { get; set; }
 }

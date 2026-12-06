@@ -3,8 +3,10 @@ import {
   type TrestZaJizdy,
   type UkonPredcasnehoStartu,
   odcinilPredcasnyStart,
+  oznacTrestVykonan,
   vezmiPredcasnyStartZpet,
   vezmiTrestZpet,
+  vezmiVykonaniZpet,
 } from './api';
 import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
 
@@ -13,7 +15,11 @@ import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
  * na lodi, signál zrovna není, a úkon se nesmí ztratit — ani se poslat
  * s časem, kdy telefon chytil síť. Proto `outbox.ts` a čas klepnutí.
  *
- * <b>Jeden druh pro všechny tři úkony</b>: odejdou v tom pořadí, v jakém
+ * <b>Vykonání trestu a jeho Vrátit</b> jdou touž frontou (6. 12. 2026:
+ * Vykonáno je jedno klepnutí). Bez signálu se neztratí a Vrátit nedojde
+ * dřív než vykonání, které vrací.
+ *
+ * <b>Jeden druh pro všechny úkony</b>: odejdou v tom pořadí, v jakém
  * rozhodčí klepl. Odčinění a jeho vzetí zpět musí dojít v pořadí, jinak by
  * server vzal zpět něco, o čem ještě neví.
  *
@@ -27,7 +33,9 @@ export const DRUH_NA_VODE = 'na-vode';
 export type UkonNaVode =
   | { co: 'trestZpet'; trest: number }
   | { co: 'ocsZpet'; ukon: number }
-  | { co: 'odcineni'; prihlaska: number };
+  | { co: 'odcineni'; prihlaska: number }
+  | { co: 'vykonano'; trest: number }
+  | { co: 'vykonanoZpet'; trest: number };
 
 type Telo = UkonNaVode & {
   serie: string;
@@ -43,14 +51,20 @@ const POPIS: Record<UkonNaVode['co'], string> = {
   trestZpet: 'Vzetí trestu zpět',
   ocsZpet: 'Vzetí zpět u předčasného startu',
   odcineni: 'Odčinění předčasného startu',
+  vykonano: 'Vykonání trestu',
+  vykonanoZpet: 'Vrácení vykonání trestu',
 };
 
 const cil = (u: UkonNaVode) =>
-  u.co === 'trestZpet' ? u.trest : u.co === 'ocsZpet' ? u.ukon : u.prihlaska;
+  u.co === 'ocsZpet' ? u.ukon : u.co === 'odcineni' ? u.prihlaska : u.trest;
+
+/** Úkony, které se u téhož záznamu smí opakovat — klíč nese i čas. */
+const opakovatelny = (u: UkonNaVode) => u.co === 'odcineni' || u.co === 'vykonano' || u.co === 'vykonanoZpet';
 
 /**
  * Zařadí úkon. Vzetí zpět téhož záznamu je jedno — druhé klepnutí nic
- * nepřidá. Odčinění nese i čas: po vzetí zpět může loď odčinit znovu.
+ * nepřidá. Odčinění, vykonání a jeho vrácení nesou i čas: po vrácení může
+ * loď trest odkroužit znovu.
  */
 export function zaradNaVode(
   serie: string,
@@ -60,7 +74,7 @@ export function zaradNaVode(
   kdy: number = Date.now(),
 ): void {
   const telo: Telo = { ...ukon, serie, zavod, cislo, kdy: new Date(kdy).toISOString() };
-  const klic = `${serie}/${zavod}/${cislo}/${ukon.co}/${cil(ukon)}${ukon.co === 'odcineni' ? `/${kdy}` : ''}`;
+  const klic = `${serie}/${zavod}/${cislo}/${ukon.co}/${cil(ukon)}${opakovatelny(ukon) ? `/${kdy}` : ''}`;
   zarad(DRUH_NA_VODE, klic, POPIS[ukon.co], telo);
 }
 
@@ -88,6 +102,10 @@ function posli(t: Telo): Promise<unknown> {
       return vezmiPredcasnyStartZpet(t.serie, t.zavod, t.cislo, t.ukon, t.kdy);
     case 'odcineni':
       return odcinilPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy);
+    case 'vykonano':
+      return oznacTrestVykonan(t.serie, t.zavod, t.cislo, t.trest, t.kdy);
+    case 'vykonanoZpet':
+      return vezmiVykonaniZpet(t.serie, t.zavod, t.cislo, t.trest, t.kdy);
   }
 }
 
@@ -169,12 +187,23 @@ export function predcasneDoPruhu(
   return [...lode.values()].map((l) => ({ ...l, ceka: ceklo.has(l.prihlaskaId) }));
 }
 
-/** Tresty pro pruh: vzaté zpět pryč, i ty, jejichž vzetí zpět čeká ve frontě. */
+/**
+ * Tresty pro pruh: vzaté zpět pryč, i ty, jejichž vzetí zpět čeká ve frontě.
+ * Vykonání a Vrátit, které čekají, se započítají hned — platí poslední
+ * klepnutí u trestu, jako by prošlo.
+ */
 export function trestyDoPruhu(
   tresty: TrestZaJizdy[] | undefined,
   ceka: CekajiciNaVode[],
 ): TrestZaJizdy[] | undefined {
   if (!tresty) return undefined;
   const vzate = new Set(ceka.flatMap((c) => (c.co === 'trestZpet' ? [c.trest] : [])));
-  return tresty.filter((x) => !x.vzatoZpetV && !vzate.has(x.id));
+  const vykonani = new Map<number, string | null>();
+  for (const c of ceka) {
+    if (c.co === 'vykonano') vykonani.set(c.trest, c.kdy);
+    else if (c.co === 'vykonanoZpet') vykonani.set(c.trest, null);
+  }
+  return tresty
+    .filter((x) => !x.vzatoZpetV && !vzate.has(x.id))
+    .map((x) => (vykonani.has(x.id) ? { ...x, vykonanoV: vykonani.get(x.id) ?? null } : x));
 }

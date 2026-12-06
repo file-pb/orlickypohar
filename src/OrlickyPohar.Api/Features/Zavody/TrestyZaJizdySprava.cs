@@ -18,7 +18,13 @@ public record TrestDto(
     /// Kdy ho rozhodčí vzal zpět — omyl, ne náprava. <c>null</c> = platí.
     /// Vzatý zpět trest v seznamu zůstává (Z5, ZAVER P1).
     /// </summary>
-    DateTimeOffset? VzatoZpetV = null);
+    DateTimeOffset? VzatoZpetV = null,
+    /// <summary>
+    /// Kdy rozhodčí vzal zpět vykonání (klepnutí na jinou loď).
+    /// <c>VykonanoV</c> je pak prázdné; <c>VzateVykonaniV</c> říká, co se vzalo.
+    /// </summary>
+    DateTimeOffset? VykonaniVzatoZpetV = null,
+    DateTimeOffset? VzateVykonaniV = null);
 
 /// <summary>Co rozhodčí lodi ukládá za jízdy (ZPJ 44.2).</summary>
 public record TrestVstup(
@@ -45,7 +51,9 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
                 t.Druh == DruhTrestu.Otacka360 ? 1 : 2,
                 t.UlozenoV,
                 t.VykonanoV,
-                t.VzatoZpetV))
+                t.VzatoZpetV,
+                t.VykonaniVzatoZpetV,
+                t.VzateVykonaniV))
             .ToListAsync(ct);
 
     /// <summary>
@@ -146,6 +154,12 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
     /// <summary>
     /// Zapíše, že loď trest odkroužila. <b>Zapisuje rozhodčí, ne posádka</b>
     /// (nález R34): *„abychom jim nekomplikovali život."*
+    ///
+    /// <para>
+    /// <b>Opakovaný zápis nic nezmění</b>, platí první čas — appka ho od
+    /// 6. 12. 2026 posílá frontou s časem klepnutí a fronta posílá znovu,
+    /// když neví, jestli to poprvé prošlo.
+    /// </para>
     /// </summary>
     public async Task<string?> VykonanAsync(
         int zavodId, int cislo, int trest, DateTimeOffset? kdy, CancellationToken ct)
@@ -158,8 +172,52 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
         if (zaznam is null) return "Takový trest u téhle rozjížďky není.";
         if (zaznam.VzatoZpetV is not null) return "Trest je vzatý zpět, není co vykonat.";
 
+        if (zaznam.VykonanoV is not null) return null;
+
         var (vykonano, _) = Spolecne.CasKlienta.Kdy(kdy, cas.GetUtcNow());
-        zaznam.VykonanoV = vykonano;
+        // Vykonání, které přijde z fronty s časem před vzetím zpět předchozího
+        // vykonání, je to samé, už vzaté zpět — ne nové.
+        if (zaznam.VykonaniVzatoZpetV is { } vzato && vykonano <= vzato) return null;
+        zaznam.VykonanoV = (vykonano < zaznam.UlozenoV ? zaznam.UlozenoV : vykonano).ToUniversalTime();
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    /// <summary>
+    /// <b>Vezme zpět vykonání</b> — rozhodčí klepl na čip jiné lodi. Vrací text
+    /// chyby, nebo <c>null</c>.
+    ///
+    /// <para>
+    /// <b>Proč to existuje.</b> Od 6. 12. 2026 zapíše <i>Vykonáno</i> jedno
+    /// klepnutí (Filip: jedno klepnutí, vzetí zpět na podržení). Vykonaný
+    /// trest z pruhu zmizí, takže omyl by bez tohohle nešel vrátit.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Záznam, ne smazání</b>, a <b>tatáž mez jako u vzetí trestu zpět</b>:
+    /// do pražské půlnoci po uložení, podle času klepnutí. Není-li co vzít
+    /// zpět (nevykonáno, trest vzatý zpět, nebo vykonání zapsané až po tomhle
+    /// klepnutí), nic se nezmění — fronta posílá znovu.
+    /// </para>
+    /// </summary>
+    public async Task<string?> VezmiVykonaniZpetAsync(
+        int zavodId, int cislo, int trest, DateTimeOffset? kdy, Guid kdo, CancellationToken ct)
+    {
+        var zaznam = await db.TrestyZaJizdy
+            .FirstOrDefaultAsync(
+                t => t.Id == trest && t.Rozjizdka!.ZavodId == zavodId
+                     && t.Rozjizdka.Cislo == cislo, ct);
+        if (zaznam is null) return "Takový trest u téhle rozjížďky není.";
+        if (zaznam.VykonanoV is not { } vykonano || zaznam.VzatoZpetV is not null) return null;
+
+        var (klepnuto, _) = Spolecne.CasKlienta.Kdy(kdy, cas.GetUtcNow());
+        if (ProcNejdeVzitZpet(zaznam.UlozenoV, klepnuto) is { } pozde) return pozde;
+        if (klepnuto < vykonano) return null;
+
+        zaznam.VzateVykonaniV = vykonano;
+        zaznam.VykonaniVzatoZpetV = klepnuto.ToUniversalTime();
+        zaznam.VykonaniVzalZpetId = kdo;
+        zaznam.VykonanoV = null;
         await db.SaveChangesAsync(ct);
         return null;
     }

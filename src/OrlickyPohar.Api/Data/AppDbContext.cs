@@ -502,6 +502,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         trest.HasIndex(x => new { x.RozjizdkaId, x.UlozenoV });
         trest.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.VzalZpetId)
             .OnDelete(DeleteBehavior.Restrict);
+        trest.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.VykonaniVzalZpetId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Předčasné starty (Z5): záznam jako trest — rozjížďka ho odnese,
         // přihláška ani uživatel ne.
