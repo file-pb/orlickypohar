@@ -1817,11 +1817,12 @@ function TrestyNaTrati({
 }
 
 /**
- * Jak dlouho zůstane po klepnutí na trest čip s *Vrátit*. Osm vteřin
- * stačí na „to byla jiná loď“; déle by pruh držel trest, který už
- * neplatí, i po tom, co se rozhodčí dívá na trať.
+ * Jak dlouho zůstane po klepnutí na trest čip s *Vrátit*. Deset vteřin
+ * (Filip 6. 12. 2026: osm bylo málo, *„10 vteřin. To už stačí"*) — déle
+ * by pruh držel trest, který už neplatí, i po tom, co se rozhodčí dívá
+ * na trať.
  */
-const VRATIT_MS = 8000;
+const VRATIT_MS = 10_000;
 
 /** Čas úkonu podle hodin telefonu, jak ho rozhodčí viděl. */
 const hhmmss = (iso: string) =>
