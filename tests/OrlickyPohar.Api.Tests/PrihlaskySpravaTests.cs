@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Zavody;
 
@@ -261,6 +262,66 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
 
         Assert.Equal(1, await k.Db.Lode.CountAsync(l => l.Nazev == $"Cassiopeia {slug}"));
         Assert.Equal(3, await k.Db.Prihlasky.CountAsync(p => p.Serie!.Slug == slug));
+    }
+
+    /// <summary>
+    /// <b>Host se nepáruje jménem na osobu s účtem</b> (konzilium vstup
+    /// kapitána, ZAVER bod 14). Jmenovec s účtem by se stal majitelem lodi
+    /// hosta a směl ji přihlašovat i vydávat k ní klíče.
+    /// </summary>
+    [Fact]
+    public async Task Host_se_neparuje_jmenem_na_osobu_s_uctem()
+    {
+        var slug = "prihlasky-jmenovec";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        var sUctem = new Osoba { Jmeno = "Petr", Prijmeni = $"Jmenovec{slug}", UserId = Guid.NewGuid() };
+        k.Db.Osoby.Add(sUctem);
+        await k.Db.SaveChangesAsync();
+
+        var (_, chyba) = (await k.Sprava.PrihlasAsync(k.ZavodId, new PrihlaseniVstup(
+            NovaLod: new($"Host {slug}", "Pod7m", "Petr", $"Jmenovec{slug}", null), Potvrzeno: true), default)) is var v
+            ? (v.Lod, v.Chyba) : default;
+        Assert.Null(chyba);
+
+        var lod = await k.Db.Lode.SingleAsync(l => l.Nazev == $"Host {slug}");
+        Assert.NotEqual(sUctem.Id, lod.MajitelId);
+    }
+
+    /// <summary>
+    /// <b>Smazání požadavku nemaže odmítnutí s historií</b> (ZAVER bod 14):
+    /// jinak se odmítnutý přihlásí znovu a nikdo neví, že už jednou ne.
+    /// </summary>
+    [Fact]
+    public async Task Smazani_pozadavku_nesmaze_odmitnuti_s_historii()
+    {
+        var slug = "prihlasky-odmitnuti";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        Assert.Null((await k.Sprava.PrihlasAsync(k.ZavodId, new PrihlaseniVstup(
+            NovaLod: new($"Odmítnutá {slug}", "Pod7m", "Ota", "Odmítnutý", null), Potvrzeno: true), default)).Chyba);
+
+        var prihlaska = await k.Db.Prihlasky.SingleAsync(p => p.Lod!.Nazev == $"Odmítnutá {slug}");
+        prihlaska.Stav = StavPrihlasky.Odmitnuta;
+        k.Db.Add(new ZmenaPrihlasky
+        {
+            PrihlaskaId = prihlaska.Id, Ze = StavPrihlasky.Ceka, Na = StavPrihlasky.Odmitnuta,
+            Kdy = DateTimeOffset.UtcNow, Rozhodci = true, Duvod = "Loď na Orlíku nejezdí.",
+        });
+        var ucast = await k.Db.Ucasti.SingleAsync(u => u.PrihlaskaId == prihlaska.Id);
+        ucast.Stav = StavUcasti.Odmitnuta;
+        await k.Db.SaveChangesAsync();
+
+        Assert.Null((await k.Sprava.SmazAsync(k.ZavodId, prihlaska.Id, default)).Chyba);
+
+        k.Db.ChangeTracker.Clear();
+        Assert.False(await k.Db.Ucasti.AnyAsync(u => u.PrihlaskaId == prihlaska.Id));
+        Assert.True(await k.Db.Prihlasky.AnyAsync(p => p.Id == prihlaska.Id && p.Stav == StavPrihlasky.Odmitnuta));
+        Assert.True(await k.Db.Set<ZmenaPrihlasky>().AnyAsync(z => z.PrihlaskaId == prihlaska.Id));
     }
 
     [Fact]

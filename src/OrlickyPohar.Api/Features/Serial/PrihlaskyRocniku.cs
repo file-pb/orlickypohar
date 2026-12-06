@@ -98,6 +98,10 @@ public static class PrihlaskyRocniku
     /// </summary>
     public static string? ProcNejdeVyndat(bool maVysledky) => maVysledky ? MaVysledky : null;
 
+    /// <summary>Odmítnutá loď se nevyndává — odmítnutí i s důvodem zůstává (ZAVER bod 14).</summary>
+    public const string OdmitnutaZustava =
+        "Odmítnutá loď v poháru není a odmítnutí i s důvodem zůstává. Vyndávat ji netřeba.";
+
     /// <summary>
     /// Může loď v tomhle stavu na regatu? Deaktivovaná ne, dokud ji někdo
     /// vědomě neaktivuje: přihlášením na regatu by se vrátila potichu.

@@ -538,8 +538,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         db.Ucasti.Remove(ucast);
         await db.SaveChangesAsync(ct);
 
-        if (prihlaska.Stav is StavPrihlasky.Ceka or StavPrihlasky.Odmitnuta or StavPrihlasky.KDoplneni
-            && !await db.Ucasti.AnyAsync(u => u.PrihlaskaId == prihlaska.Id, ct))
+        // <b>Přihláška s historií zůstává</b> (ZAVER bod 14): kdo a proč loď
+        // odmítl nebo vrátil, se smazáním požadavku ztratit nesmí — jinak
+        // se odmítnutý přihlásí znovu a nikdo neví, že už jednou ne.
+        if (prihlaska.Stav is StavPrihlasky.Ceka or StavPrihlasky.KDoplneni
+            && !await db.Ucasti.AnyAsync(u => u.PrihlaskaId == prihlaska.Id, ct)
+            && !await db.Set<ZmenaPrihlasky>().AnyAsync(z => z.PrihlaskaId == prihlaska.Id, ct))
         {
             db.Prihlasky.Remove(prihlaska);
             await db.SaveChangesAsync(ct);
@@ -617,7 +621,11 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             var jmeno = v.MajitelJmeno.Trim();
             var prijmeni = v.MajitelPrijmeni.Trim();
 
-            var majitel = await db.Osoby.FirstOrDefaultAsync(o => o.Jmeno == jmeno && o.Prijmeni == prijmeni, ct)
+            // <b>Jménem jen na osobu bez účtu</b> (konzilium vstup kapitána,
+            // ZAVER bod 14): jmenovec s účtem by se stal majitelem lodi hosta,
+            // směl ji přihlašovat a vydávat k ní klíče.
+            var majitel = await db.Osoby.FirstOrDefaultAsync(
+                              o => o.Jmeno == jmeno && o.Prijmeni == prijmeni && o.UserId == null, ct)
                           ?? db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
 
             lod = db.Lode.Add(new Lod

@@ -261,4 +261,24 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
         // Loď sama zůstává — patří i jiným ročníkům a visí na ní kapitán.
         Assert.True(await k.Db.Lode.AnyAsync(l => l.Nazev == $"Dé {slug}"));
     }
+
+    /// <summary>Odmítnutí se nevyndává — zůstává i s důvodem (ZAVER bod 14).</summary>
+    [Fact]
+    public async Task Odmitnutou_lod_vyndat_nejde()
+    {
+        var slug = "rocnik-vyndat-odmitnutou";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        var de = await k.Db.Prihlasky.SingleAsync(p => p.Id == k.Lode["Dé"]);
+        de.Stav = StavPrihlasky.Odmitnuta;
+        await k.Db.SaveChangesAsync();
+
+        Assert.Equal(PrihlaskyRocniku.OdmitnutaZustava,
+            (await k.Sprava.VyndejAsync(k.SerieId, de.Id, Kdo.Rozhodci, k.Ucet, default)).Chyba);
+        Assert.True(await k.Db.Prihlasky.AnyAsync(p => p.Id == de.Id));
+        // Správa vyndání odmítnuté ani nenabídne.
+        Assert.False((await k.Sprava.JednaAsync(k.SerieId, de.Id, Kdo.Rozhodci, default))!.SmiVyndat);
+    }
 }

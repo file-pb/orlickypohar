@@ -151,7 +151,11 @@ public record ImportVysledek(
     // snímek a zapíše řádek do historie uznání. Aditivně, na konci.
     IReadOnlyList<string>? PrepsaneUznane = null,
     // Nové regaty, které import rovnou uznal (odjeté kolo poháru).
-    IReadOnlyList<string>? NoveUznane = null);
+    IReadOnlyList<string>? NoveUznane = null,
+    // Lodě, kterým soubor chtěl změnit majitele, ale majitele s účtem
+    // potvrdila registrace nebo převzetí. Import ho nepřepíše (konzilium
+    // vstup kapitána, ZAVER bod 14) a hlásí je tady.
+    IReadOnlyList<string>? ZachovaniMajitele = null);
 
 public record ImportPocty(int Nove, int Aktualizovane, int Smazane = 0);
 

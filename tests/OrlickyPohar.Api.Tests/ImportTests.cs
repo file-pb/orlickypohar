@@ -5,7 +5,9 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Tests;
@@ -105,6 +107,46 @@ public class ImportTests(PostgresFixture fixture)
 
         Assert.Equal(1, await db.Zavody.CountAsync(z => z.SerieId == serie.Id));
         Assert.Equal(2, await db.Prihlasky.CountAsync(p => p.SerieId == serie.Id));
+    }
+
+    /// <summary>
+    /// <b>Import nepřepíše majitele potvrzeného registrací nebo převzetím</b>
+    /// (konzilium vstup kapitána, ZAVER bod 14) a loď nahlásí.
+    /// </summary>
+    [Fact]
+    public async Task Import_neprepise_majitele_z_registrace()
+    {
+        const string slug = "import-majitel-z-registrace";
+        await Posli(Rocnik(slug));
+
+        int lodId, novyMajitel;
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var ucet = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Nová Majitelka" };
+            var osoba = new Osoba { Jmeno = "Nová", Prijmeni = "Majitelka", UserId = ucet.Id };
+            db.Uzivatele.Add(ucet);
+            db.Osoby.Add(osoba);
+            await db.SaveChangesAsync();
+            var lod = await db.Lode.SingleAsync(l => l.Nazev == $"Anička {slug}");
+            lod.MajitelId = osoba.Id;
+            db.VazbyKLodim.Add(new VazbaKLodi
+            {
+                LodId = lod.Id, UzivatelId = ucet.Id, Role = RoleKLodi.Majitel,
+                Puvod = PuvodVazby.Narok, VzniklaV = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync();
+            (lodId, novyMajitel) = (lod.Id, osoba.Id);
+        }
+
+        var druhy = await Posli(Rocnik(slug));
+        Assert.Equal([$"Anička {slug}"], druhy.ZachovaniMajitele);
+
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(novyMajitel, (await db.Lode.SingleAsync(l => l.Id == lodId)).MajitelId);
+        }
     }
 
     [Fact]

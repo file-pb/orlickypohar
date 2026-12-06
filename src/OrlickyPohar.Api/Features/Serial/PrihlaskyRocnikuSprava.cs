@@ -180,6 +180,11 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                          || await db.UkonyPredcasnehoStartu.AnyAsync(u => u.PrihlaskaId == prihlaska.Id, ct);
         if (PrihlaskyRocniku.ProcNejdeVyndat(maVysledky) is { } chyba) return (false, chyba);
 
+        // Odmítnutí je záznam rozhodčího i s důvodem (ZAVER bod 14). Loď
+        // v poháru není, vyndávat ji netřeba, a smazáním by se ztratilo,
+        // kdo a proč ji nepřijal.
+        if (prihlaska.Stav == StavPrihlasky.Odmitnuta) return (false, PrihlaskyRocniku.OdmitnutaZustava);
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         var ucasti = db.Ucasti.Where(u => u.PrihlaskaId == prihlaska.Id);
@@ -266,7 +271,9 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         r.Id, r.LodId, r.Lod, r.CisloPlachty, r.Typ, r.Kategorie, r.Majitel, r.Stav,
                         r.Posledni?.Duvod, r.Posledni?.Kdy, rozhodl, r.MaVysledky,
                         PrihlaskyRocniku.Nabidka(r.Stav, kdo, rozhodl),
-                        !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
+                        // Odmítnutá se nevyndává (ZAVER bod 14).
+                        !r.MaVysledky && r.Stav != StavPrihlasky.Odmitnuta
+                        && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
                         r.Ucet, r.Prevzeti, r.Telefon);
                 }),
         ];

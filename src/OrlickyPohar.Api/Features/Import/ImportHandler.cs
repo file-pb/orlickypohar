@@ -72,7 +72,8 @@ internal static class ImportHandler
             serie.Slug,
             osoby.Pocty, lode.Pocty, prihlasky.Pocty with { Smazane = odesle },
             zavody.Zavody, zavody.Ucasti, zavody.Rozjizdky, zavody.Vysledky, clanky,
-            zavody.PrepsaneUznane, zavody.NoveUznane);
+            zavody.PrepsaneUznane, zavody.NoveUznane,
+            lode.Zachovani.Count > 0 ? lode.Zachovani : null);
     }
 
     /// <summary>
@@ -216,12 +217,23 @@ internal static class ImportHandler
         return (mapa, new ImportPocty(nove, nalezene));
     }
 
-    private static async Task<(Dictionary<string, Lod> Mapa, ImportPocty Pocty)> SlaďLode(
+    private static async Task<(Dictionary<string, Lod> Mapa, ImportPocty Pocty, List<string> Zachovani)> SlaďLode(
         AppDbContext db, SerieVstup vstup, Dictionary<string, Osoba> osoby, CancellationToken ct)
     {
         var nazvy = vstup.Lode.Select(l => l.Nazev).Distinct().ToList();
         var existujici = await db.Lode.Where(l => nazvy.Contains(l.Nazev)).ToListAsync(ct);
         var podleNazvu = existujici.ToDictionary(l => l.Nazev);
+
+        // <b>Majitel s účtem z registrace nebo převzetí</b> je rozhodnutí
+        // rozhodčího (ZAVER bod 14). Soubor ho nepřepíše — jinak má loď dva
+        // „majitele“: osobu ze souboru a účet z vazby.
+        var idExistujicich = existujici.Select(l => l.Id).ToList();
+        var potvrzenyMajitel = (await db.VazbyKLodim
+                .Where(v => idExistujicich.Contains(v.LodId) && v.Role == RoleKLodi.Majitel
+                            && (v.Puvod == PuvodVazby.Registrace || v.Puvod == PuvodVazby.Narok))
+                .Select(v => v.LodId).ToListAsync(ct))
+            .ToHashSet();
+        var zachovani = new List<string>();
 
         var mapa = new Dictionary<string, Lod>();
         int nove = 0, upravene = 0;
@@ -235,7 +247,8 @@ internal static class ImportHandler
             {
                 l.CisloPlachty = v.CisloPlachty;
                 l.Typ = v.Typ;
-                l.Majitel = majitel;
+                if (!potvrzenyMajitel.Contains(l.Id)) l.Majitel = majitel;
+                else if (l.MajitelId != majitel.Id) zachovani.Add(l.Nazev);
                 upravene++;
             }
             else
@@ -250,7 +263,7 @@ internal static class ImportHandler
         }
 
         await db.SaveChangesAsync(ct);
-        return (mapa, new ImportPocty(nove, upravene));
+        return (mapa, new ImportPocty(nove, upravene), zachovani);
     }
 
     private static async Task<(Dictionary<string, Prihlaska> Mapa, ImportPocty Pocty)> SlaďPrihlasky(
