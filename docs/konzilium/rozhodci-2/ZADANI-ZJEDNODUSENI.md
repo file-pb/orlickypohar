@@ -151,13 +151,12 @@ Dá se postavit spolu se Z2.
     a koncem odjeté rozjížďky.
   - Výčet dnes vrací `UklidDto` (`Boje/BojeEndpoints.cs:28`).
   - Ruční tlačítka *Zahodit je* a *Zahodit záznam* rozhodčímu zmizí.
-- **Otevřené:** lhůta, po které se zahazuje. Revize navrhla 30 dní po
-  uznání jako odhad, protože chyba po uznání (R13) přijde třeba za
-  týden. Potvrdí Filip.
+- **Lhůta:** zahazuje se 30 dní po uznání (Filip, 6. 12. 2026). Chyba
+  po uznání (R13) tak má na doklady čas.
 - **Konec sezóny (R47):**
   - Nestaví se jako průchod rozhodčího. Ročník potvrzuje správce, jako
     dnes rozjížďky (`Workflow.cs:108-116`).
   - Rozhodčí dostane v *Co teď* kartu „všechno uznané“.
 - **Hotovo, když:**
-  - po lhůtě zmizí zahoditelná historie a doklad zůstane;
+  - 30 dní po uznání zmizí zahoditelná historie a doklad zůstane;
   - test hlídá, že se doklad nezahodí.
