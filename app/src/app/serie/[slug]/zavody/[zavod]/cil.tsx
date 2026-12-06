@@ -94,7 +94,13 @@ const STARI_MS = 5000;
 type Ukladani = 'ulozeno' | 'ukladam' | 'ceka' | 'konflikt';
 
 export default function CilovaObrazovka() {
-  const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
+  const { slug, zavod, cislo } = useLocalSearchParams<{
+    slug: string;
+    zavod: string;
+    /** Oprava odjeté rozjížďky (R34) — bez čísla je to cíl té, co jede. */
+    cislo?: string;
+  }>();
+  const oprava = cislo ? Number(cislo) : null;
   const t = useTheme();
   const router = useRouter();
   // Která rozjížďka se tu právě ukončila — prázdná cílovka po ní má říct,
@@ -109,8 +115,8 @@ export default function CilovaObrazovka() {
   useKeepAwake('cil');
 
   const { data: zapis, chyba, nacita, obnov } = useData(
-    () => nactiZapisBeziciRozjizdky(slug, zavod),
-    [slug, zavod],
+    () => (oprava ? nactiZapis(slug, zavod, oprava) : nactiZapisBeziciRozjizdky(slug, zavod)),
+    [slug, zavod, oprava],
   );
 
   return (
@@ -125,6 +131,12 @@ export default function CilovaObrazovka() {
               s rozjížďkou zmizí — a rozhodčí stál na prázdné obrazovce,
               zatímco rozhodnutí „další rozjížďka, nebo do přístavu“ je
               na panelu. Nejčastější konec dne je právě tenhle. */}
+          {dojela !== null ? (
+            <Akce
+              text={`Opravit dojezdy ${dojela}. rozjížďky`}
+              onPress={() => router.push(`/serie/${slug}/zavody/${zavod}/cil?cislo=${dojela}`)}
+            />
+          ) : null}
           <Prazdno
             text={
               dojela !== null
@@ -148,6 +160,7 @@ export default function CilovaObrazovka() {
           t={t}
           obnov={obnov}
           naDokonceni={setDojela}
+          oprava={oprava !== null}
         />
       ) : null}
     </ScrollView>
@@ -182,6 +195,7 @@ function Zapisovani({
   t,
   obnov,
   naDokonceni,
+  oprava = false,
 }: {
   zapis: ZapisRozjizdky;
   serie: string;
@@ -191,6 +205,11 @@ function Zapisovani({
   obnov: () => void;
   /** Rozjížďka se ukončila; prázdná cílovka to pak řekne. */
   naDokonceni?: (cislo: number) => void;
+  /**
+   * Oprava odjeté rozjížďky (R34): tentýž seznam pořadí, ale bez dlaždic,
+   * posledního klepnutí a ukončení — nikdo už nedojíždí.
+   */
+  oprava?: boolean;
 }) {
   const router = useRouter();
   // Lodě, které projedou během cesty zpátky na cílovku, by neměly čas —
@@ -385,10 +404,10 @@ function Zapisovani({
           style={({ pressed }) => [s.zpet, { opacity: pressed ? 0.6 : 1 }]}>
           <Text style={[s.hlavickaNadpis, { color: t.text }]} numberOfLines={1}>
             <Text style={{ color: t.voda }}>‹ </Text>
-            {zapis.cislo}. rozjížďka — cíl
+            {zapis.cislo}. rozjížďka — {oprava ? 'oprava dojezdů' : 'cíl'}
           </Text>
         </Pressable>
-        <Jede startV={zapis.startV ?? null} t={t} />
+        {oprava ? null : <Jede startV={zapis.startV ?? null} t={t} />}
       </View>
 
       <View style={s.radekStavu}>
@@ -400,7 +419,14 @@ function Zapisovani({
 
       {/* Poslední klepnutí a vrácení hned u sebe: překlep se opravuje
           vteřinu po tom, co se stane, ne v seznamu o kus níž. */}
-      {posledni ? (
+      {oprava ? (
+        <Text style={[s.retNapoveda, { color: t.tlumeny }]}>
+          Posuň loď šipkou, klepnutím na jméno ji smažeš nebo spojíš do shody.
+          Ukládá se hned. Potvrzenou rozjížďku tím vrátíš k potvrzení.
+        </Text>
+      ) : null}
+
+      {!oprava && posledni ? (
         <View style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
           <Text style={[s.poslednText, { color: t.text }]}>
             {posledni.poradi}. {jmeno(lode, posledni.prihlaskaId)}
@@ -415,7 +441,7 @@ function Zapisovani({
         </View>
       ) : null}
 
-      {zbyvajici.length === 0 ? (
+      {oprava ? null : zbyvajici.length === 0 ? (
         <Prazdno text="Všechny lodě mají dojezd. Rozjížďku ukonči, až budeš chtít." />
       ) : (
         /* <b>Kategorie barevným okrajem, ne řádkou textu</b> (Filip,
@@ -642,7 +668,7 @@ function Zapisovani({
       {/* <b>Pomocník rozjížďku neukončuje</b> (R26): ukončení je
           rozhodnutí, ne zápis — a pomocník o trati ani o rozjížďce
           nerozhoduje (rozhodnutí 10 druhého konzilia). */}
-      {pomocnik ? (
+      {oprava ? null : pomocnik ? (
         <Text style={[s.retNapoveda, { color: t.tlumeny, marginTop: 18 }]}>
           Rozjížďku ukončí rozhodčí. Tvoje dojezdy uvidí u sebe, jakmile odejdou.
         </Text>

@@ -720,6 +720,33 @@ export default function Zastavka() {
             vetaKonce={vetaKonce}
           />
 
+          {/* <b>Oprava dojezdů po ukončení</b> (R34, Filip 6. 12. 2026):
+              tentýž cíl, jen pro odjetou rozjížďku a bez dlaždic. Smí se
+              až do uznání regaty; potom jen vrácením k revizi na webu. */}
+          {uVody && data.stav !== 'Potvrzeny' &&
+          (data.rozjizdky ?? []).some((r) => r.stav === 'Dokoncena') ? (
+            <View style={{ marginTop: 16 }}>
+              <Sekce>Opravit dojezdy</Sekce>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {(data.rozjizdky ?? [])
+                  .filter((r) => r.stav === 'Dokoncena')
+                  .map((r) => (
+                    <Pressable
+                      key={r.cislo}
+                      onPress={() => router.push(`/serie/${slug}/zavody/${zavod}/cil?cislo=${r.cislo}`)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({
+                        minHeight: 48, paddingHorizontal: 16, justifyContent: 'center',
+                        borderWidth: 1.5, borderColor: t.linka, borderRadius: 10,
+                        backgroundColor: t.papir, opacity: pressed ? 0.6 : 1,
+                      })}>
+                      <Text style={{ color: t.text, fontWeight: '700' }}>{r.cislo}. rozjížďka</Text>
+                    </Pressable>
+                  ))}
+              </View>
+            </View>
+          ) : null}
+
           {uVody ? null : data.vysledkySkryte ? (
             // Ročník, u kterého se výsledky jednotlivých regat veřejně
             // neukazují. Bez téhle věty vypadá odjetá regata jako ta, co se
