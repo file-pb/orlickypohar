@@ -428,9 +428,9 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           zruší — musí to být vidět dřív, než klepne. */}
       {zapis.smiZapisovat && (zapis.stavVysledku === "Schvaleno" || zapis.stavVysledku === "Potvrzeno") && (
         <p className="hlaska" role="status">
-          Rozjížďka je podepsaná, regata ještě uznaná není — opravit ji můžeš.
-          Uložením se podpis zruší a znovu ji podepíše uznání regaty; předchozí
-          sada zůstane ve snímcích zápisu.
+          Zápis je zamčený, regata ještě uznaná není — jako rozhodčí ho opravit
+          můžeš. Uložením se zámek zruší a znovu ho zamkne uznání regaty;
+          předchozí sada zůstane ve snímcích zápisu.
         </p>
       )}
       {zapis.procNelze && (
