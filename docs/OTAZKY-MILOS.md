@@ -65,4 +65,9 @@ neptám:
 - Do nového ročníku se loď bez schválení nedostane. Kapitán loňskou loď
   přihlásí klepnutím s loňskou kategorií a ty ji schválíš.
 - Kategorii navrhuje kapitán; při schválení ji potvrdíš, nebo změníš.
+- Výsledky rozjížďky smíš po dojezdu opravovat sám, a to přímo — posunout
+  loď o místo, změnit kód — stejně jako na cílové obrazovce, dokud není
+  regata uznaná. Opravou potvrzené rozjížďky se potvrzení zruší a potvrdíš
+  ji znovu; stará verze zůstane v historii. Po uznání už jen vrácením
+  k revizi s důvodem. (Filip, 6. 12. 2026)
 ```
