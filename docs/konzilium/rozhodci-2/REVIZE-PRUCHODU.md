@@ -147,9 +147,11 @@ Zkratky:
 
 ## Krok 2 — návrhy na zjednodušení
 
+Všech pět návrhů Filip 6. 12. potvrdil.
+
 Seřazeno podle toho, kolik ubere z učení.
 
-### 1. Jeden vzorec opravy: „Vzít zpět“ na zapsaném úkonu, „opravit“ ve výsledcích — **ANO**
+### 1. Jeden vzorec opravy: „Vzít zpět“ na zapsaném úkonu, „opravit“ ve výsledcích — **ANO**, potvrdil Filip 6. 12.
 
 - **Co:** dnes je oprava sedmero různých míst a slov:
   - trest omylem (R25);
@@ -191,7 +193,7 @@ Seřazeno podle toho, kolik ubere z učení.
   vykonán · přepsán · vzat zpět*). Proto: jedno místo, dva druhy záznamu.
 - **Vůči ZAVER:** v souladu.
 
-### 2. Úklid a konec sezóny udělá nástroj nebo správce, ne rozhodčí — **ANO**
+### 2. Úklid a konec sezóny udělá nástroj nebo správce, ne rozhodčí — **ANO**, potvrdil Filip 6. 12.
 
 - **Co:**
   - **R34, úklid:** server po uznání sám zahodí to, co ZAVER označil za
