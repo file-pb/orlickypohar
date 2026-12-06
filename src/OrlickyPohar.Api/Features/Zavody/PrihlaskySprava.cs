@@ -521,7 +521,11 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         if (role == Prihlasky.Kdo.Poradatel && await RozhodlRozhodciAsync(ucast.Id, ct))
             return (false, Prihlasky.RozhodlRozhodci);
 
-        var maVysledky = await db.Vysledky.AnyAsync(v => v.UcastId == ucast.Id, ct);
+        // Předčasný start (Z5) je záznam rozhodčího; vzatý zpět výsledek
+        // nemá, ale přihlášku pod sebou drží (cizí klíč Restrict).
+        var maVysledky = await db.Vysledky.AnyAsync(v => v.UcastId == ucast.Id, ct)
+                         || await db.UkonyPredcasnehoStartu.AnyAsync(
+                             u => u.PrihlaskaId == prihlaskaId && u.Rozjizdka!.ZavodId == zavodId, ct);
         if (!Prihlasky.SmiSmazat(ucast.Stav, maVysledky))
             return (false, "Smazat jde jen požadavek, vrácenou nebo odmítnutou přihlášku bez výsledků. "
                            + "Zapsanou loď odhlas.");

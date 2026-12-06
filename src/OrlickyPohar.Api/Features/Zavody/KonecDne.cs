@@ -232,7 +232,7 @@ public static class KonecDne
     /// <summary>Proč už konec dne vrátit nejde — nebo <c>null</c>.</summary>
     public static string? ProcNejdeVratit(DateTimeOffset v, DateTimeOffset ted) =>
         ted > VratitDo(v)
-            ? $"Konec dne z {Vypsani.CasVPraze(v)} už vrátit nejde — vrací se jen do čtvrt hodiny, "
+            ? $"Konec dne z {Vypsani.CasVPraze(v)} už vzít zpět nejde — bere se zpět jen do čtvrt hodiny, "
               + "než lodě odjedou. Pokračovat se dá novou rozpravou."
             : null;
 
@@ -250,7 +250,7 @@ public static class KonecDne
 
         var co = regataKonci ? "Regata skončila" : "Pro dnešek je konec";
         var dal = ted <= VratitDo(konec)
-            ? $"Vrátit to jde do {Vypsani.CasVPraze(VratitDo(konec))}."
+            ? $"Vzít zpět to jde do {Vypsani.CasVPraze(VratitDo(konec))}."
             : regataKonci
                 ? "Pokračovat se dá jen novou rozpravou."
                 : "Další start až s rozpravou dalšího závodního dne.";

@@ -25,6 +25,8 @@ export type Zamek =
   | 'cekajici-ukon'
   // Jedeme do přístavu, který ještě neodešel — dosílá ho jen obrazovka regaty.
   | 'konec-dne'
+  // Vzít zpět a odčinění z pruhu, které ještě neodešly (`na-vode-fronta.ts`).
+  | 'na-vode'
   | 'cil'
   | 'stavba'
   | 'simulace'
@@ -127,6 +129,8 @@ export function popisPrekazky(p: Prekazka): string {
       return 'čeká neodeslaný úkon startu';
     case 'konec-dne':
       return 'čeká neodeslaný konec dne';
+    case 'na-vode':
+      return 'čeká neodeslané vzetí zpět nebo odčinění';
     case 'cil':
       return 'je otevřený zápis v cíli';
     case 'stavba':

@@ -263,6 +263,7 @@ type TrestUkazky = {
   otacek: number;
   ulozenoV: string;
   vykonanoV: string | null;
+  vzatoZpetV?: string | null;
 };
 
 let tresty: { cislo: number; trest: TrestUkazky }[] = [];
@@ -274,9 +275,15 @@ let tresty: { cislo: number; trest: TrestUkazky }[] = [];
 let vyrazeneKoncem: number[] = [];
 let dalsiTrestId = 1;
 
+/** Předčasné starty v ukázce (Z5): úkony s časem, jako na serveru. */
+let predcasne: { cislo: number; ukon: S['UkonPredcasnehoStartuDto'] }[] = [];
+let dalsiOcsId = 1;
+
 function nachystejTresty(data: Record<string, unknown>): void {
   tresty = [];
   dalsiTrestId = 1;
+  predcasne = [];
+  dalsiOcsId = 1;
 
   const ja = data['/ja'] as S['JaDto'] | undefined;
   const kde = (ja?.opravneni ?? []).find((o) => o.zavod);
@@ -379,7 +386,7 @@ function konecDneUkazky(
     vyrazeneKoncem = [];
     z.konecDne = null;
     if (dnes) dnes.konecDne = null;
-    return odpoved(200, { vraceno: true, veta: 'Konec dne je vrácený. Pojede se dál.' });
+    return odpoved(200, { vraceno: true, veta: 'Konec dne je vzatý zpět. Pojede se dál.' });
   }
 
   const ted = Date.now();
@@ -555,7 +562,7 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
 
   // Tresty za jízdy mají vlastní cestu (`/zastavky/…`, ne `/vysledky/…`)
   // a vlastní úložiště, takže se obslouí dřív než sníměk.
-  const mt = /\/rozjizdky\/(\d+)\/tresty(?:\/(\d+)\/vykonan|\/(\d+))?$/.exec(c);
+  const mt = /\/rozjizdky\/(\d+)\/tresty(?:\/(\d+)\/vykonan|\/(\d+)(\/zpet)?)?$/.exec(c);
   if (mt) {
     const cislo = Number(mt[1]);
     const moje = () => tresty.filter((x) => x.cislo === cislo).map((x) => x.trest);
@@ -568,8 +575,12 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
       return Promise.resolve(odpoved(200, t?.trest ?? {}));
     }
 
-    if (mt[3] && metoda === 'DELETE') {
-      tresty = tresty.filter((x) => x.trest.id !== Number(mt[3]));
+    // <b>Vzetí zpět je záznam, ne smazání</b> (Z5) — i v ukázce: trest
+    // zůstane v seznamu s časem a pruh ho skryje.
+    if (mt[3] && (metoda === 'DELETE' || mt[4])) {
+      const t = tresty.find((x) => x.trest.id === Number(mt[3]));
+      if (t && !t.trest.vzatoZpetV)
+        t.trest.vzatoZpetV = (telo.vzatoZpetV as string) ?? new Date().toISOString();
       return Promise.resolve(odpoved(204));
     }
 
@@ -587,6 +598,64 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
         vykonanoV: null,
       };
       tresty.push({ cislo, trest: novy });
+      return Promise.resolve(odpoved(200, novy));
+    }
+  }
+
+  // <b>Předčasné starty</b> (Z5): OCS a odčinění jako úkony, vzetí zpět jako
+  // čas. Kód ve výsledcích rozjížďky se odvodí z posledního platného úkonu,
+  // jako na serveru (`PredcasneStartySprava`).
+  const mp = /\/rozjizdky\/(\d+)\/predcasne-starty(?:\/(\d+)\/zpet)?$/.exec(c);
+  if (mp) {
+    const cislo = Number(mp[1]);
+    const moje = () => predcasne.filter((x) => x.cislo === cislo).map((x) => x.ukon);
+    if (metoda === 'GET') return Promise.resolve(odpoved(200, moje()));
+
+    const zz = regata(c);
+    const rr = zz?.rozjizdky.find((x) => x.cislo === cislo);
+    const promitni = (prihlaska: number) => {
+      const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
+      if (!l || !rr || !zz) return;
+      const plati = moje().filter((u) => u.prihlaskaId === prihlaska && !u.vzatoZpetV).at(-1);
+      const uz = rr.vysledky.find((x) => x.lod === l.lod);
+      if (plati?.druh === 'Ocs') {
+        const novy = {
+          lod: l.lod, kategorie: l.kategorie, kormidelnik: null, poradiVCili: null,
+          casSekundy: uz?.casSekundy ?? null, kod: 'Ocs' as S['VysledekDto']['kod'],
+        };
+        if (uz) Object.assign(uz, novy);
+        else rr.vysledky.push(novy);
+      } else if (uz?.kod === 'Ocs') {
+        rr.vysledky = rr.vysledky.filter((x) => x !== uz);
+      }
+    };
+
+    if (mp[2]) {
+      const u = predcasne.find((x) => x.ukon.id === Number(mp[2]));
+      if (u && !u.ukon.vzatoZpetV) {
+        u.ukon.vzatoZpetV = (telo.vzatoZpetV as string) ?? new Date().toISOString();
+        promitni(u.ukon.prihlaskaId);
+      }
+      return Promise.resolve(odpoved(204));
+    }
+
+    if (metoda === 'POST') {
+      const prihlaska = Number(telo.prihlaska ?? 0);
+      const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
+      const druh = (telo.druh as S['DruhPredcasnehoStartu']) ?? 'Ocs';
+      const plati = moje().filter((u) => u.prihlaskaId === prihlaska && !u.vzatoZpetV).at(-1);
+      if (druh === 'Odcineni' && plati?.druh !== 'Ocs')
+        return Promise.resolve(odpoved(400, { error: 'Ta loď v téhle rozjížďce OCS nemá, není co odčinit.' }));
+      const novy: S['UkonPredcasnehoStartuDto'] = {
+        id: dalsiOcsId++,
+        prihlaskaId: prihlaska,
+        lod: l?.lod ?? 'Lo\u010f',
+        druh,
+        kdyV: (telo.kdyV as string) ?? new Date().toISOString(),
+        vzatoZpetV: null,
+      };
+      predcasne.push({ cislo, ukon: novy });
+      promitni(prihlaska);
       return Promise.resolve(odpoved(200, novy));
     }
   }

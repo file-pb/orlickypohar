@@ -5105,6 +5105,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/zpet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rozhodčí vezme trest zpět
+         * @description Oprava omylu, **záznam, ne smazání**: trest zůstane v seznamu s časem `vzatoZpetV`. Platí čas klepnutí z telefonu (`vzatoZpetV` v těle), i po ukončení rozjížďky, do konce dne uložení. Opakované volání nic nezmění.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                    trest: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ZpetVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}": {
         parameters: {
             query?: never;
@@ -5116,8 +5162,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Rozhodčí trest odvolá
-         * @description Jen dokud se rozjížďka jede. Po dojetí je to doklad.
+         * Rozhodčí vezme trest zpět (čas požadavku)
+         * @description Totéž co `POST …/{trest}/zpet` bez času z telefonu. Trest se nemaže.
          */
         delete: {
             parameters: {
@@ -5142,6 +5188,126 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/predcasne-starty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * OCS a odčinění v téhle rozjížďce, i vzaté zpět
+         * @description Organizátor regaty, nebo rozhodčí ročníku. V pořadí klepnutí. Vzatý zpět úkon má `vzatoZpetV` (omyl); odčinění je vlastní řádek s druhem `Odcineni` (náprava).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UkonPredcasnehoStartuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Rozhodčí zapíše lodi OCS, nebo že předčasný start odčinila
+         * @description Jen rozhodčí ročníku. Podle času klepnutí (`kdyV`), i po ukončení rozjížďky, do uznání regaty. Kód OCS ve výsledku se odvodí z posledního platného úkonu a zapíše touž cestou jako cílová obrazovka. Souběh s jiným zápisem vrací 409 — zkusit znovu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PredcasnyStartVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UkonPredcasnehoStartuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/predcasne-starty/{ukon}/zpet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rozhodčí vezme OCS nebo odčinění zpět
+         * @description Oprava omylu, **záznam, ne smazání**: úkon zůstane v seznamu s `vzatoZpetV`. Platí čas klepnutí, do konce dne úkonu. Opakované volání nic nezmění.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                    ukon: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ZpetVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8756,6 +8922,8 @@ export interface components {
         /** @enum {unknown} */
         DruhIdentityFlotily: "ucet" | "lod" | "zarizeni";
         /** @enum {unknown} */
+        DruhPredcasnehoStartu: "Ocs" | "Odcineni";
+        /** @enum {unknown} */
         DruhProcedury: "Spustit" | "Odlozit" | "Odvolat" | "OpakovacDolu";
         /** @enum {unknown} */
         DruhStartu: "PevnaLinie" | "OtevirajiciSeBrana" | null;
@@ -9562,6 +9730,13 @@ export interface components {
             /** Format: int32 */
             trestZfpProcent: number;
         };
+        PredcasnyStartVstup: {
+            /** Format: int32 */
+            prihlaska: number;
+            druh: components["schemas"]["DruhPredcasnehoStartu"];
+            /** Format: date-time */
+            kdyV?: null | string;
+        };
         PrehledClankuDto: {
             serie: string;
             serieNazev: string;
@@ -10218,6 +10393,8 @@ export interface components {
             ulozenoV: string;
             /** Format: date-time */
             vykonanoV: null | string;
+            /** Format: date-time */
+            vzatoZpetV?: null | string;
         };
         TrestVstup: {
             /** Format: int32 */
@@ -10297,6 +10474,18 @@ export interface components {
             poznamka: null | string;
             /** Format: date-time */
             vyhlasenoV: string;
+        };
+        UkonPredcasnehoStartuDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            prihlaskaId: number;
+            lod: string;
+            druh: components["schemas"]["DruhPredcasnehoStartu"];
+            /** Format: date-time */
+            kdyV: string;
+            /** Format: date-time */
+            vzatoZpetV: null | string;
         };
         UkonVstup: {
             druh: components["schemas"]["DruhUkonu"];
@@ -11029,6 +11218,10 @@ export interface components {
         };
         ZnakVstup: {
             znak: null | string;
+        };
+        ZpetVstup: {
+            /** Format: date-time */
+            vzatoZpetV?: null | string;
         };
         ZpravaDto: {
             /** Format: int32 */

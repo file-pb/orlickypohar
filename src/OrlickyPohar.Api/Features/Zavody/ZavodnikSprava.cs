@@ -230,7 +230,8 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             return new StavLodiDto(VetaKodu(kod), v.DojezdV);
 
         var trest = await db.TrestyZaJizdy
-            .Where(t => t.RozjizdkaId == rozjizdkaId && t.UcastId == ucastId)
+            // Vzatý zpět trest se posádce nepočítá (Z5): byl to omyl.
+            .Where(t => t.RozjizdkaId == rozjizdkaId && t.UcastId == ucastId && t.VzatoZpetV == null)
             .OrderBy(t => t.VykonanoV != null).ThenByDescending(t => t.UlozenoV)
             .Select(t => new { t.Druh, t.UlozenoV, t.VykonanoV })
             .FirstOrDefaultAsync(ct);

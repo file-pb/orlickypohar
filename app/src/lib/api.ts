@@ -449,6 +449,29 @@ export async function oznacTrestVykonan(
 }
 
 /**
+ * <b>Vezme trest zpět</b> (Z5, ZAVER P1) — omyl, ne náprava.
+ *
+ * <b>Záznam, ne smazání:</b> trest zůstane na serveru s časem vzetí zpět
+ * a komise ho večer uvidí. <b>Posílá se čas klepnutí</b> a jde to frontou
+ * (`na-vode-fronta.ts`): server ho přijme i po ukončení rozjížďky, do
+ * konce dne.
+ */
+export async function vezmiTrestZpet(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  trest: number,
+  vzatoZpetV: string,
+) {
+  const v = await posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/tresty/${trest}/zpet`,
+    { vzatoZpetV },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
  * <b>Trať rozjížďky, veřejně.</b> Appka ji čte touž cestou jako web a
  * tabule — žádný zvláštní endpoint pro telefon: trať, kterou vidí
  * rozhodčí, musí být tatáž, podle které pluje pole.
@@ -698,71 +721,79 @@ export async function odvolejUkon(
 }
 
 /**
- * <b>Předčasný start: zapíše lodi OCS</b> (nález R35, ZPJ 29.1).
- *
- * <b>Proč to jde přes zápis výsledků, a ne přes vlastní úkon.</b> OCS
- * není krok procedury jako odložení nebo odvolání — je to <b>kód
- * výsledku</b> jedné lodi, tedy totéž, co se jinak zapisuje v cíli.
- * Server pro něj žádný zvláštní endpoint nemá a nemá ho mít: kdyby měl,
- * existovaly by dvě cesty, jak loď dostane kód, a rozešly by se.
- *
- * <b>Posílá se celá sada, ne jeden řádek</b> — to je smlouva
- * `ulozVysledky`: co v sadě není, výsledek nemá. Proto se zápis napřed
- * načte a změní se v něm jediná loď.
- *
- * <b>Zapisuje se OCS, ne DSQ</b> (rozhodnuto 29. 10. 2026): tak to
- * žádají pravidla. *„Kdyžtak se to změní"* je pak jeden řádek.
+ * <b>Co rozhodčí u předčasných startů zapsal</b> (Z5, R40): OCS a odčinění,
+ * každé s časem klepnutí, i vzaté zpět. Kód OCS ve výsledku z toho
+ * odvozuje server.
  */
-export async function zapisPredcasnyStart(
+export type UkonPredcasnehoStartu = S['UkonPredcasnehoStartuDto'];
+
+export const nactiPredcasneStarty = (serie: string, zavod: string, cislo: number) =>
+  nactiZaSebe<UkonPredcasnehoStartu[]>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/predcasne-starty`,
+  );
+
+async function predcasnyStart(
   serie: string,
   zavod: string,
   cislo: number,
-  prihlaskaId: number,
+  prihlaska: number,
+  druh: S['DruhPredcasnehoStartu'],
+  kdyV: string,
 ) {
-  const zapis = await nactiZapis(serie, zavod, cislo);
-  if (zapis === null) throw new Error('neprihlasen');
-
-  // Loď s předčasným startem nemá pořadí: kód pořadí nahrazuje a server
-  // by sadu s obojím odmítl (`Zapis.ProcNejdeUlozit`).
-  const radky: ZapisRadekVstup[] = zapis.lode.map((l) =>
-    l.prihlaskaId === prihlaskaId
-      ? { prihlaskaId: l.prihlaskaId, poradiVCili: null, kod: 'Ocs', dojezdV: null }
-      : {
-          prihlaskaId: l.prihlaskaId,
-          poradiVCili: l.poradiVCili ?? null,
-          kod: l.kod ?? null,
-          dojezdV: null,
-        },
+  const v = await posliZaSebe<UkonPredcasnehoStartu>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/predcasne-starty`,
+    { prihlaska, druh, kdyV },
   );
-
-  return ulozVysledky(serie, zavod, cislo, radky, zapis.revize);
+  if (v === null) throw new Error('neprihlasen');
+  return v;
 }
 
 /**
- * <b>Loď předčasný start odčinila</b> — kód se smaže (nález R35:
- * *„dlaždice OCS → loď → odčinila / neodčinila"*).
+ * <b>Předčasný start: zapíše lodi OCS</b> (nález R35, ZPJ 29.1).
  *
- * Vrácení se posílá touž cestou jako zápis, celou sadou: zápis výsledků
- * je jeden dokument s revizí a dvě cesty k témuž by se rozešly. Loď se
- * hledá podle `prihlaskaId`, ne podle jména — jména se v poli opakují.
+ * <b>Od 6. 12. 2026 jako úkon, ne celou sadou</b> (Z5). Dřív appka
+ * načetla zápis, změnila v něm jednu loď a poslala sadu zpátky — a po
+ * odčinění nebo omylu v záznamu nezbylo nic. Teď je OCS řádek s časem
+ * a kód ve výsledku z něj zapíše server touž cestou jako cílová obrazovka,
+ * takže loď kód pořád dostává jedinou cestou.
+ *
+ * <b>Zapisuje se OCS, ne DSQ</b> (rozhodnuto 29. 10. 2026): tak to
+ * žádají pravidla.
  */
-export async function odcinilPredcasnyStart(
+export const zapisPredcasnyStart = (serie: string, zavod: string, cislo: number, prihlaskaId: number) =>
+  predcasnyStart(serie, zavod, cislo, prihlaskaId, 'Ocs', new Date().toISOString());
+
+/**
+ * <b>Loď předčasný start odčinila</b> — vrátila se za čáru (R40). Je to
+ * <b>náprava, ne omyl</b>, a proto vlastní záznam, ne vzetí OCS zpět:
+ * komise večer musí poznat jedno od druhého. Jde frontou s časem klepnutí
+ * (`na-vode-fronta.ts`).
+ */
+export const odcinilPredcasnyStart = (
   serie: string,
   zavod: string,
   cislo: number,
   prihlaskaId: number,
+  kdyV: string,
+) => predcasnyStart(serie, zavod, cislo, prihlaskaId, 'Odcineni', kdyV);
+
+/**
+ * <b>Vezme OCS nebo odčinění zpět</b> — omyl. Záznam zůstane s časem, kód
+ * ve výsledku server odvodí znovu. Frontou, s časem klepnutí.
+ */
+export async function vezmiPredcasnyStartZpet(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: number,
+  vzatoZpetV: string,
 ) {
-  const zapis = await nactiZapis(serie, zavod, cislo);
-  if (zapis === null) throw new Error('neprihlasen');
-
-  const radky: ZapisRadekVstup[] = zapis.lode.map((l) => ({
-    prihlaskaId: l.prihlaskaId,
-    poradiVCili: l.poradiVCili ?? null,
-    kod: l.prihlaskaId === prihlaskaId ? null : (l.kod ?? null),
-    dojezdV: null,
-  }));
-
-  return ulozVysledky(serie, zavod, cislo, radky, zapis.revize);
+  const v = await posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/predcasne-starty/${ukon}/zpet`,
+    { vzatoZpetV },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
 }
 
 /**

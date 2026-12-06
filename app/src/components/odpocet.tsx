@@ -27,6 +27,7 @@ import {
   type KonecDne,
 } from '@/lib/konec-dne';
 import type { TrestZaJizdy } from '@/lib/api';
+import type { OcsVPruhu } from '@/lib/na-vode-fronta';
 import { PO_ODVOLANI_S } from '@/lib/cekajici-start';
 import { useDirigent } from '@/lib/dirigent';
 import { casRozpravy } from '@/lib/start';
@@ -90,7 +91,10 @@ export function Odpocet({
   naTrest,
   tresty,
   ocs,
+  cekaNaVode,
   naOdcineniOcs,
+  naVzitZpetOcs,
+  naVzitZpetTrest,
   naVykonano,
   naZruseni,
   naCasStartu,
@@ -187,10 +191,16 @@ export function Odpocet({
   naTrest?: (cislo: number, druh: 'Otacka360' | 'Otacka720') => void;
   /** Co rozhodčí v téhle rozjížďce uložil a ještě neodkliknul. */
   tresty?: TrestZaJizdy[];
-  /** Lodě, které v téhle rozjížďce mají zapsaný OCS. */
-  ocs?: { prihlaskaId: number; lod: string }[];
-  /** Loď předčasný start odčinila — kód se smaže (R35). */
+  /** Předčasné starty v téhle rozjížďce: OCS a odčiněné (Z5). */
+  ocs?: OcsVPruhu[];
+  /** Kolik vzetí zpět a odčinění ještě čeká ve frontě. */
+  cekaNaVode?: number;
+  /** Loď se vrátila a start odčinila (R40) — náprava, jiný záznam než vzetí zpět. */
   naOdcineniOcs?: (prihlaskaId: number) => void | Promise<void>;
+  /** Vezme OCS nebo odčinění zpět — omyl (Z5). */
+  naVzitZpetOcs?: (ukon: number) => void | Promise<void>;
+  /** Vezme trest zpět — omyl (Z5). */
+  naVzitZpetTrest?: (trest: number) => void | Promise<void>;
   /** Rozhodčí zapisuje, že loď otáčku odkroužila. */
   naVykonano?: (trest: number) => void | Promise<void>;
   /** Zrušení rozjížďky s důvodem (ZPJ 32.1). */
@@ -561,9 +571,12 @@ export function Odpocet({
         t={t}
         tresty={tresty}
         ocs={ocs}
+        cekaNaVode={cekaNaVode}
         ted={ted}
         naVykonano={naVykonano}
         naOdcineniOcs={naOdcineniOcs}
+        naVzitZpetOcs={naVzitZpetOcs}
+        naVzitZpetTrest={naVzitZpetTrest}
       />
 
       <Preskok doStartuS={doStartu} delkaS={delkaS} />
@@ -688,7 +701,8 @@ type KartaKonce = {
 /**
  * <b>Pro dnešek konec.</b> Stojí na místě panelu, dokud konec dne platí.
  *
- * <b>Vrátit jde jen čtvrt hodiny</b> — AP nad A pravidla vzít zpět neumějí
+ * <b>Vzít zpět jde jen čtvrt hodiny</b> (Z5: dřív „Vrátit — omylem“; tatáž
+ * slova jako u trestu a OCS) — AP nad A pravidla vzít zpět neumějí
  * a start po něm by lodím, které už odjely, dal DNC. Je to oprava omylu,
  * ne změna názoru. Konec, který ještě visí ve frontě, se vrací zahozením
  * a jde to kdykoliv: server o něm neví.
@@ -717,7 +731,7 @@ function KonecDneKarta({
 
   const vrat = () =>
     Alert.alert(
-      'Vrátit konec dne?',
+      'Vzít konec dne zpět?',
       konec.ceka
         ? 'Konec dne se ještě neodeslal, takže se zahodí. Jestli mezitím odešel, vezme se zpět na serveru.'
         : (konec.regataKonci
@@ -725,9 +739,9 @@ function KonecDneKarta({
             : 'Dnes se pojede dál.') +
           ' Lodě, které už jedou do přístavu, by měly nárok na nápravu.',
       [
-        { text: 'Zpět', style: 'cancel' },
+        { text: 'Zpět, nechat konec', style: 'cancel' },
         {
-          text: 'Vrátit',
+          text: 'Ano, vzít zpět',
           style: 'destructive',
           onPress: async () => {
             if (vraci || !naVratit) return;
@@ -769,7 +783,7 @@ function KonecDneKarta({
 
       {muzeVratit ? (
         <View style={s.doPristavu}>
-          <Akce text="Vrátit — omylem" onPress={vrat} pracuje={vraci} barva={t.stavZruseny} />
+          <Akce text="Vzít zpět" onPress={vrat} pracuje={vraci} barva={t.stavZruseny} />
         </View>
       ) : null}
     </View>
@@ -1567,7 +1581,7 @@ function Odstartovano({
 
 /**
  * <b>Tresty na trati.</b> Co rozhodčí uložil a ještě neodkliknul, jako
- * čipy po lodích — klepnutím se zapíše, že loď otáčku odkroužila.
+ * čipy po lodích.
  *
  * <b>Proč to musí být vidět pořád.</b> Na poháře se vlajky nevyvěšují
  * a trest se sděluje megafonem (nálezy R15, R16), takže tenhle zápis je
@@ -1577,32 +1591,115 @@ function Odstartovano({
  * otáčku dluží. Pravidlo pro ni žádnou lhůtu nemá, ale rozhodčí podle
  * toho pozná, jestli ji nepřehlédl.
  *
- * <b>Odkroužené mizí.</b> Pruh je seznam toho, co zbývá; doklad o celé
- * rozjížďce vede API, ne obrazovka.
+ * <b>Klepnutí na čip nabídne, co s ním</b> (Z5, maketa R25-A-Oprava):
+ * u trestu *Vykonáno* nebo *Vzít zpět…*, u OCS *Vrátila se* nebo *Vzít
+ * zpět…*, u odčiněné lodi *Vzít zpět…*. Do 6. 12. 2026 čip rovnou zapsal
+ * vykonání nebo odčinění — bez cesty zpět, a omyl nešel vzít zpět vůbec.
+ * Vzetí zpět je záznam: na serveru zůstane úkon i jeho vzetí zpět s časem.
+ *
+ * <b>Odkroužené a vzaté zpět mizí.</b> Pruh je seznam toho, co platí;
+ * doklad o celé rozjížďce vede API, ne obrazovka. Odčiněná loď zůstává,
+ * aby šlo vzít zpět i odčinění — klepl-li rozhodčí na jinou loď.
  */
 function TrestyNaTrati({
   t,
   tresty,
   ocs,
+  cekaNaVode = 0,
   ted,
   naVykonano,
   naOdcineniOcs,
+  naVzitZpetOcs,
+  naVzitZpetTrest,
 }: {
   t: Barvy;
   tresty?: TrestZaJizdy[];
-  ocs?: { prihlaskaId: number; lod: string }[];
+  ocs?: OcsVPruhu[];
+  cekaNaVode?: number;
   ted: number;
   naVykonano?: (trest: number) => void | Promise<void>;
   naOdcineniOcs?: (prihlaskaId: number) => void | Promise<void>;
+  naVzitZpetOcs?: (ukon: number) => void | Promise<void>;
+  naVzitZpetTrest?: (trest: number) => void | Promise<void>;
 }) {
   const [posila, setPosila] = useState<number | null>(null);
-  const [posilaOcs, setPosilaOcs] = useState<number | null>(null);
   const zbyva = (tresty ?? []).filter((x) => x.vykonanoV === null);
   const predcasne = ocs ?? [];
 
-  if (zbyva.length === 0 && predcasne.length === 0) return null;
+  if (zbyva.length === 0 && predcasne.length === 0 && cekaNaVode === 0) return null;
 
   const naVyplni = pismoNaVyplni(t, t.text);
+  const ovlada = Boolean(naVykonano || naOdcineniOcs || naVzitZpetOcs || naVzitZpetTrest);
+
+  // Druhé klepnutí u vzetí zpět (maketa R25-A-VzitZpet): co zmizí a co
+  // zůstane v záznamu.
+  const potvrdZpet = (otazka: string, veta: string, nechat: string, ano: string, proved: () => void) =>
+    Alert.alert(otazka, veta, [
+      { text: nechat, style: 'cancel' },
+      { text: ano, style: 'destructive', onPress: proved },
+    ]);
+
+  const nabidniTrest = (x: TrestZaJizdy) => {
+    const stupnu = x.otacek * 360;
+    const zpet = () =>
+      potvrdZpet(
+        `Vzít zpět trest ${stupnu}° — ${x.lod}?`,
+        `Trest zmizí z pruhu a posádce se nepočítá. V záznamu zůstane: uložen ${hhmmss(x.ulozenoV)}, ` +
+          'vzat zpět teď — komise večer uvidí obojí.',
+        'Zpět, nechat trest',
+        'Ano, vzít trest zpět',
+        () => void naVzitZpetTrest?.(x.id),
+      );
+    Alert.alert(`${x.lod} · ${stupnu}°`, `Uložen ${hhmmss(x.ulozenoV)}.`, [
+      ...(naVykonano
+        ? [{
+            text: `Vykonáno — ${x.lod} se otočila`,
+            onPress: async () => {
+              if (posila !== null) return;
+              setPosila(x.id);
+              try {
+                await naVykonano(x.id);
+              } finally {
+                setPosila(null);
+              }
+            },
+          }]
+        : []),
+      ...(naVzitZpetTrest ? [{ text: 'Vzít trest zpět…', style: 'destructive' as const, onPress: zpet }] : []),
+      { text: 'Zpět, nechat trest', style: 'cancel' as const },
+    ]);
+  };
+
+  const nabidniOcs = (x: OcsVPruhu) => {
+    if (x.ceka || x.ukon === null) return;
+    const ukon = x.ukon;
+    if (x.stav === 'odcinila') {
+      potvrdZpet(
+        `Vzít zpět odčinění — ${x.lod}?`,
+        `Lodi znovu platí OCS. V záznamu zůstane odčinění z ${hhmmss(x.kdyV)} i jeho vzetí zpět.`,
+        'Zpět, nechat odčinění',
+        'Ano, vzít odčinění zpět',
+        () => void naVzitZpetOcs?.(ukon),
+      );
+      return;
+    }
+    const zpet = () =>
+      potvrdZpet(
+        `Vzít zpět OCS — ${x.lod}?`,
+        `Zapsaný omylem: OCS se lodi nepočítá. V záznamu zůstane OCS z ${hhmmss(x.kdyV)} ` +
+          'i jeho vzetí zpět. Loď, která se vrátila za čáru, neber zpět — ta start odčinila.',
+        'Zpět, nechat OCS',
+        'Ano, vzít OCS zpět',
+        () => void naVzitZpetOcs?.(ukon),
+      );
+    Alert.alert(`${x.lod} · OCS`, `Předčasný start ${hhmmss(x.kdyV)}.`, [
+      ...(naOdcineniOcs
+        ? [{ text: `${x.lod} se vrátila a odstartovala`, onPress: () => void naOdcineniOcs(x.prihlaskaId) }]
+        : []),
+      ...(naVzitZpetOcs ? [{ text: 'Vzít OCS zpět…', style: 'destructive' as const, onPress: zpet }] : []),
+      { text: 'Zpět, nechat OCS', style: 'cancel' as const },
+    ]);
+  };
 
   return (
     <View style={[s.naTrati, { backgroundColor: t.text }]}>
@@ -1617,9 +1714,14 @@ function TrestyNaTrati({
         <Text style={[s.skupina, { color: naVyplni }]}>
           {predcasne.length === 0 ? 'TRESTY NA TRATI' : 'ZAPSÁNO'}
         </Text>
-        {naVykonano ? (
+        {/* Fronta, která mlčí, vypadá jako hotová věc (P2). */}
+        {cekaNaVode > 0 ? (
           <Text style={[s.naTratiNapoveda, { color: sPruhlednosti(naVyplni, 0.72) }]}>
-            klepnutím odčiněno
+            čeká na odeslání ({cekaNaVode})
+          </Text>
+        ) : ovlada ? (
+          <Text style={[s.naTratiNapoveda, { color: sPruhlednosti(naVyplni, 0.72) }]}>
+            klepni na loď
           </Text>
         ) : null}
       </View>
@@ -1631,47 +1733,35 @@ function TrestyNaTrati({
         {predcasne.map((x) => (
           <Pressable
             key={`ocs-${x.prihlaskaId}`}
-            disabled={!naOdcineniOcs || posilaOcs !== null}
-            onPress={async () => {
-              if (!naOdcineniOcs || posilaOcs !== null) return;
-              setPosilaOcs(x.prihlaskaId);
-              try {
-                await naOdcineniOcs(x.prihlaskaId);
-              } finally {
-                setPosilaOcs(null);
-              }
-            }}
+            disabled={!ovlada || x.ceka || x.ukon === null}
+            onPress={() => nabidniOcs(x)}
             accessibilityRole="button"
-            accessibilityLabel={`${x.lod}, předčasný start — zapsat, že odčinila`}
+            accessibilityLabel={
+              x.stav === 'ocs'
+                ? `${x.lod}, předčasný start — vrátila se, nebo vzít zpět`
+                : `${x.lod}, odčinila předčasný start — vzít zpět`
+            }
             style={({ pressed }) => [
               s.naTratiCip,
               {
                 backgroundColor: sPruhlednosti(naVyplni, 0.12),
-                borderColor: sPruhlednosti(t.stavZruseny, 0.9),
-                opacity: pressed || posilaOcs === x.prihlaskaId ? 0.6 : 1,
+                borderColor: sPruhlednosti(x.stav === 'ocs' ? t.stavZruseny : naVyplni, x.stav === 'ocs' ? 0.9 : 0.26),
+                opacity: pressed || x.ceka ? 0.6 : 1,
               },
             ]}>
             <Text style={[s.naTratiLod, { color: naVyplni }]}>{x.lod}</Text>
             <Text style={[s.naTratiCas, { color: sPruhlednosti(naVyplni, 0.78) }]}>
-              OCS · předčasný start
+              {x.stav === 'ocs' ? 'OCS · předčasný start' : `odčinila · ${hhmm(x.kdyV)}`}
             </Text>
           </Pressable>
         ))}
         {zbyva.map((x) => (
           <Pressable
             key={x.id}
-            disabled={!naVykonano || posila !== null}
-            onPress={async () => {
-              if (!naVykonano || posila !== null) return;
-              setPosila(x.id);
-              try {
-                await naVykonano(x.id);
-              } finally {
-                setPosila(null);
-              }
-            }}
+            disabled={!ovlada || posila !== null}
+            onPress={() => nabidniTrest(x)}
             accessibilityRole="button"
-            accessibilityLabel={`${x.lod}, trest ${x.otacek * 360} stupňů — zapsat jako vykonaný`}
+            accessibilityLabel={`${x.lod}, trest ${x.otacek * 360} stupňů — vykonáno, nebo vzít zpět`}
             style={({ pressed }) => [
               s.naTratiCip,
               {
@@ -1690,6 +1780,12 @@ function TrestyNaTrati({
     </View>
   );
 }
+
+/** Čas úkonu podle hodin telefonu, jak ho rozhodčí viděl. */
+const hhmmss = (iso: string) =>
+  new Date(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** Po startu: počítá se nahoru a panel zeslábne — už se nic nehlídá. */
 function Jede({ stav, t }: { stav: Extract<StavStartu, { druh: 'jede' }>; t: Barvy }) {

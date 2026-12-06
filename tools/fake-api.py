@@ -3985,10 +3985,10 @@ def vrat_konec_dne_regaty(z, ted=None):
     slug = z["slug"]
     k = KONEC_DNE.get(slug)
     if not konec_dne_plati(k, slug, ted):
-        return {"vraceno": False, "veta": "Konec dne neplatí, není co vracet."}, None
+        return {"vraceno": False, "veta": "Konec dne neplatí, není co brát zpět."}, None
     v = _cas(k["v"])
     if ted > v + timedelta(minutes=KONEC_DNE_VRACENI_MIN):
-        return None, (f"Konec dne z {cas_v_praze(v)} už vrátit nejde — vrací se jen do čtvrt "
+        return None, (f"Konec dne z {cas_v_praze(v)} už vzít zpět nejde — bere se zpět jen do čtvrt "
                       "hodiny, než lodě odjedou. Pokračovat se dá novou rozpravou.")
 
     vracene = []
@@ -4011,11 +4011,11 @@ def vrat_konec_dne_regaty(z, ted=None):
 
     del KONEC_DNE[slug]
     if not vracene:
-        veta = "Konec dne je vrácený. Pojede se dál."
+        veta = "Konec dne je vzatý zpět. Pojede se dál."
     elif len(vracene) == 1:
-        veta = f"Konec dne je vrácený, rozjížďka {vracene[0]} je zpátky v programu."
+        veta = f"Konec dne je vzatý zpět, rozjížďka {vracene[0]} je zpátky v programu."
     else:
-        veta = (f"Konec dne je vrácený, rozjížďky {', '.join(map(str, vracene))} "
+        veta = (f"Konec dne je vzatý zpět, rozjížďky {', '.join(map(str, vracene))} "
                 "jsou zpátky v programu.")
     return {"vraceno": True, "veta": veta}, None
 

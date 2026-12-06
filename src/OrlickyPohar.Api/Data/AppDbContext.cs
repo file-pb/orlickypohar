@@ -40,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// </summary>
     public DbSet<UkonZaJizdy> UkonyZaJizdy => Set<UkonZaJizdy>();
     public DbSet<TrestZaJizdy> TrestyZaJizdy => Set<TrestZaJizdy>();
+    public DbSet<UkonPredcasnehoStartu> UkonyPredcasnehoStartu => Set<UkonPredcasnehoStartu>();
     public DbSet<Vysledek> Vysledky => Set<Vysledek>();
     public DbSet<ZapisNavrh> ZapisyNavrhu => Set<ZapisNavrh>();
     public DbSet<Clanek> Clanky => Set<Clanek>();
@@ -499,6 +500,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Restrict);
         // Čte se „co platí pro tuhle rozjížďku, v pořadí uložení".
         trest.HasIndex(x => new { x.RozjizdkaId, x.UlozenoV });
+        trest.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.VzalZpetId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Předčasné starty (Z5): záznam jako trest — rozjížďka ho odnese,
+        // přihláška ani uživatel ne.
+        var ocs = b.Entity<UkonPredcasnehoStartu>();
+        ocs.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        ocs.HasOne(x => x.Prihlaska).WithMany().HasForeignKey(x => x.PrihlaskaId)
+            .OnDelete(DeleteBehavior.Restrict);
+        ocs.HasOne(x => x.Zapsal).WithMany().HasForeignKey(x => x.ZapsalId)
+            .OnDelete(DeleteBehavior.Restrict);
+        ocs.HasOne<Uzivatel>().WithMany().HasForeignKey(x => x.VzalZpetId)
+            .OnDelete(DeleteBehavior.Restrict);
+        ocs.HasIndex(x => new { x.RozjizdkaId, x.PrihlaskaId, x.KdyV });
 
         var vysledek = b.Entity<Vysledek>();
         vysledek.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)

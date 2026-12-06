@@ -5058,13 +5058,13 @@
                 }
             }
         },
-        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}": {
-            "delete": {
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}/zpet": {
+            "post": {
                 "tags": [
                     "Spr\u00e1va"
                 ],
-                "summary": "Rozhod\u010d\u00ed trest odvol\u00e1",
-                "description": "Jen dokud se rozj\u00ed\u017e\u010fka jede. Po dojet\u00ed je to doklad.",
+                "summary": "Rozhod\u010d\u00ed vezme trest zp\u011bt",
+                "description": "Oprava omylu, **z\u00e1znam, ne smaz\u00e1n\u00ed**: trest z\u016fstane v seznamu s \u010dasem `vzatoZpetV`. Plat\u00ed \u010das klepnut\u00ed z telefonu (`vzatoZpetV` v t\u011ble), i po ukon\u010den\u00ed rozj\u00ed\u017e\u010fky, do konce dne ulo\u017een\u00ed. Opakovan\u00e9 vol\u00e1n\u00ed nic nezm\u011bn\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -5103,6 +5103,251 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/ZpetVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/tresty/{trest}": {
+            "delete": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Rozhod\u010d\u00ed vezme trest zp\u011bt (\u010das po\u017eadavku)",
+                "description": "Tot\u00e9\u017e co `POST \u2026/{trest}/zpet` bez \u010dasu z telefonu. Trest se nema\u017ee.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "trest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/predcasne-starty": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "OCS a od\u010din\u011bn\u00ed v t\u00e9hle rozj\u00ed\u017e\u010fce, i vzat\u00e9 zp\u011bt",
+                "description": "Organiz\u00e1tor regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku. V po\u0159ad\u00ed klepnut\u00ed. Vzat\u00fd zp\u011bt \u00fakon m\u00e1 `vzatoZpetV` (omyl); od\u010din\u011bn\u00ed je vlastn\u00ed \u0159\u00e1dek s druhem `Odcineni` (n\u00e1prava).",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UkonPredcasnehoStartuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Rozhod\u010d\u00ed zap\u00ed\u0161e lodi OCS, nebo \u017ee p\u0159ed\u010dasn\u00fd start od\u010dinila",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Podle \u010dasu klepnut\u00ed (`kdyV`), i po ukon\u010den\u00ed rozj\u00ed\u017e\u010fky, do uzn\u00e1n\u00ed regaty. K\u00f3d OCS ve v\u00fdsledku se odvod\u00ed z posledn\u00edho platn\u00e9ho \u00fakonu a zap\u00ed\u0161e tou\u017e cestou jako c\u00edlov\u00e1 obrazovka. Soub\u011bh s jin\u00fdm z\u00e1pisem vrac\u00ed 409 \u2014 zkusit znovu.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PredcasnyStartVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UkonPredcasnehoStartuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/predcasne-starty/{ukon}/zpet": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Rozhod\u010d\u00ed vezme OCS nebo od\u010din\u011bn\u00ed zp\u011bt",
+                "description": "Oprava omylu, **z\u00e1znam, ne smaz\u00e1n\u00ed**: \u00fakon z\u016fstane v seznamu s `vzatoZpetV`. Plat\u00ed \u010das klepnut\u00ed, do konce dne \u00fakonu. Opakovan\u00e9 vol\u00e1n\u00ed nic nezm\u011bn\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "ukon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/ZpetVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -9683,6 +9928,12 @@
                     "zarizeni"
                 ]
             },
+            "DruhPredcasnehoStartu": {
+                "enum": [
+                    "Ocs",
+                    "Odcineni"
+                ]
+            },
             "DruhProcedury": {
                 "enum": [
                     "Spustit",
@@ -12904,6 +13155,29 @@
                     }
                 }
             },
+            "PredcasnyStartVstup": {
+                "required": [
+                    "prihlaska",
+                    "druh"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaska": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "druh": {
+                        "$ref": "#/components/schemas/DruhPredcasnehoStartu"
+                    },
+                    "kdyV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
             "PrehledClankuDto": {
                 "required": [
                     "serie",
@@ -15452,6 +15726,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -15751,6 +16032,44 @@
                     },
                     "vyhlasenoV": {
                         "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "UkonPredcasnehoStartuDto": {
+                "required": [
+                    "id",
+                    "prihlaskaId",
+                    "lod",
+                    "druh",
+                    "kdyV",
+                    "vzatoZpetV"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "druh": {
+                        "$ref": "#/components/schemas/DruhPredcasnehoStartu"
+                    },
+                    "kdyV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
                         "format": "date-time"
                     }
                 }
@@ -18601,6 +18920,18 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "ZpetVstup": {
+                "type": "object",
+                "properties": {
+                    "vzatoZpetV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },

@@ -173,7 +173,9 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
         // Trest za jízdu je doklad téhož druhu jako výsledek a účast pod ním
         // smazat nejde (AppDbContext, `trest.HasOne(x => x.Ucast)`, Restrict).
         var maVysledky = await db.Vysledky.AnyAsync(v => v.Ucast!.PrihlaskaId == prihlaska.Id, ct)
-                         || await db.TrestyZaJizdy.AnyAsync(t => t.Ucast!.PrihlaskaId == prihlaska.Id, ct);
+                         || await db.TrestyZaJizdy.AnyAsync(t => t.Ucast!.PrihlaskaId == prihlaska.Id, ct)
+                         // Předčasný start (Z5) je záznam rozhodčího téhož druhu.
+                         || await db.UkonyPredcasnehoStartu.AnyAsync(u => u.PrihlaskaId == prihlaska.Id, ct);
         if (PrihlaskyRocniku.ProcNejdeVyndat(maVysledky) is { } chyba) return (false, chyba);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -236,7 +238,8 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                     .Select(z => new { z.Duvod, z.Kdy, z.Rozhodci })
                     .FirstOrDefault(),
                 MaVysledky = db.Vysledky.Any(v => v.Ucast!.PrihlaskaId == p.Id)
-                             || db.TrestyZaJizdy.Any(t => t.Ucast!.PrihlaskaId == p.Id),
+                             || db.TrestyZaJizdy.Any(t => t.Ucast!.PrihlaskaId == p.Id)
+                             || db.UkonyPredcasnehoStartu.Any(u => u.PrihlaskaId == p.Id),
             })
             .ToListAsync(ct);
 

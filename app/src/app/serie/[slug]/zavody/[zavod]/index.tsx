@@ -27,7 +27,7 @@ import {
   prevezmiVeleni,
   nactiZavod,
   nactiZapis,
-  odcinilPredcasnyStart,
+  nactiPredcasneStarty,
   type ZapisLod,
   ohlasRozjizdku,
   nactiTresty,
@@ -76,6 +76,14 @@ import {
   type CekajiciKonec,
   type VysledekOdeslani,
 } from '@/lib/konec-dne-fronta';
+import {
+  cekajiciNaVode,
+  posliNaVode,
+  predcasneDoPruhu,
+  trestyDoPruhu,
+  zaradNaVode,
+  type CekajiciNaVode,
+} from '@/lib/na-vode-fronta';
 
 /**
  * Jak často se zkouší odeslat podržený úkon. Deset vteřin: na vodě signál
@@ -576,41 +584,68 @@ export default function Zastavka() {
   };
 
   // <b>Zapsaný předčasný start musí být vidět</b> (Filip, 8. 11. 2026:
-  // *„dám OCS, vyberu loď, a neobjeví se mi ve výpisu trestů"*). OCS se
-  // zapisuje jako kód výsledku, ne jako úkon s vlastní tabulkou, takže
-  // po klepnutí nebylo kde se o něm přesvědčit — a zápis, který není
-  // vidět, se na vodě udělá podruhé.
+  // *„dám OCS, vyberu loď, a neobjeví se mi ve výpisu trestů"*) — zápis,
+  // který není vidět, se na vodě udělá podruhé.
   //
-  // Čte se ze <b>zápisu</b> rozjížďky, ne z veřejného detailu: ten nese
-  // jméno lodi, ale ne přihlášku, a odčinění se adresuje přihláškou —
-  // dvě lodě téhož jména v jednom ročníku nejsou nic divného. Ptá se
-  // jen velitel, stejně jako na tresty.
-  const { data: zapisVPanelu, obnov: obnovZapisPanelu } = useData(
+  // <b>Od 6. 12. 2026 ze záznamu úkonů</b> (Z5), ne z kódu v zápisu
+  // výsledků: kód neřekne, kdy OCS padl, ani jestli ho loď odčinila, nebo
+  // ho rozhodčí vzal zpět. Ptá se jen velitel, stejně jako na tresty.
+  const { data: predcasneVPanelu, obnov: obnovZapisPanelu } = useData(
     () =>
       cisloVPanelu === null || !veliNekde(ja ?? null)
         ? Promise.resolve(null)
-        : nactiZapis(slug, zavod, cisloVPanelu),
+        : nactiPredcasneStarty(slug, zavod, cisloVPanelu),
     [slug, zavod, cisloVPanelu, veliNekde(ja ?? null)],
   );
 
-  const ocsVPanelu = (zapisVPanelu?.lode ?? [])
-    .filter((l) => l.kod === 'Ocs')
-    .map((l) => ({ prihlaskaId: l.prihlaskaId, lod: l.lod }));
+  // <b>Vzít zpět a odčinění, které ještě neodešly</b> (`na-vode-fronta.ts`).
+  // Čtou se z fronty, takže přežijí i zabití appky; pruh je ukazuje hned,
+  // jako by prošly, a pod nadpisem stojí, že ještě čekají.
+  const [cekaVRegate, setCekaVRegate] = useState<CekajiciNaVode[]>(() => cekajiciNaVode(slug, zavod));
+  useEffect(() => {
+    setCekaVRegate(cekajiciNaVode(slug, zavod));
+  }, [slug, zavod]);
+  useZamekRestartu('na-vode', cekaVRegate.length > 0);
+  const cekaNaVode = cekaVRegate.filter((c) => c.cislo === cisloVPanelu);
 
-  const odcinOcs = async (prihlaskaId: number) => {
+  const posilaNaVode = useRef(false);
+  useEffect(() => {
+    if (cekaVRegate.length === 0) return;
+    let zivy = true;
+    const zkus = async () => {
+      if (posilaNaVode.current) return;
+      posilaNaVode.current = true;
+      try {
+        const v = await posliNaVode();
+        if (!zivy) return;
+        if (v.co === 'odmitnuto') setChybaStartu(v.proc);
+        if (v.kolik > 0 || v.co === 'odmitnuto') {
+          setCekaVRegate(cekajiciNaVode(slug, zavod));
+          obnov();
+          obnovTresty();
+          obnovZapisPanelu();
+        }
+      } finally {
+        posilaNaVode.current = false;
+      }
+    };
+    void zkus();
+    const id = setInterval(() => void zkus(), POKUS_MS);
+    return () => {
+      zivy = false;
+      clearInterval(id);
+    };
+  }, [cekaVRegate.length, slug, zavod, obnov, obnovTresty, obnovZapisPanelu]);
+
+  const naVodu = (co: Parameters<typeof zaradNaVode>[3]) => {
     if (cisloVPanelu === null) return;
-    try {
-      await odcinilPredcasnyStart(slug, zavod, cisloVPanelu, prihlaskaId);
-      obnov();
-      obnovZapisPanelu();
-    } catch (e) {
-      setChybaStartu(
-        e instanceof OdmitnutoServerem
-          ? (e.duvod ?? 'Server zápis odmítl.')
-          : 'Nepovedlo se zapsat — zkus to znovu.',
-      );
-    }
+    zaradNaVode(slug, zavod, cisloVPanelu, co);
+    setCekaVRegate(cekajiciNaVode(slug, zavod));
+    setChybaStartu(null);
   };
+
+  const ocsVPanelu = predcasneDoPruhu(predcasneVPanelu ?? [], cekaNaVode);
+  const trestyVPanelu = trestyDoPruhu(tresty ?? undefined, cekaNaVode);
 
   // Odložení a odvolání jdou do téže fronty jako spuštění.
   const ukon = veliNekde(ja ?? null)
@@ -695,9 +730,14 @@ export default function Zastavka() {
             naCasStartu={zapisCasStartu}
             naPredcasnyStart={veliNekde(ja ?? null) ? (c) => otevriVyber(c, 'Ocs') : undefined}
             naTrest={veliNekde(ja ?? null) ? otevriVyber : undefined}
-            tresty={tresty ?? undefined}
+            tresty={trestyVPanelu}
             ocs={ocsVPanelu}
-            naOdcineniOcs={veliNekde(ja ?? null) ? odcinOcs : undefined}
+            cekaNaVode={cekaNaVode.length}
+            naOdcineniOcs={
+              veliNekde(ja ?? null) ? (prihlaska) => naVodu({ co: 'odcineni', prihlaska }) : undefined
+            }
+            naVzitZpetOcs={veliNekde(ja ?? null) ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
+            naVzitZpetTrest={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
             naVykonano={veliNekde(ja ?? null) ? zapisVykonani : undefined}
             naZruseni={veliNekde(ja ?? null) ? setRuseni : undefined}
             naCil={
@@ -813,7 +853,7 @@ export default function Zastavka() {
           </Text>
           <Text style={{ color: t.tlumeny, paddingHorizontal: 16, paddingBottom: 8 }}>
             {vyber?.ukon === 'Ocs'
-              ? 'Zapíše se OCS. Opravit se to dá v zápisu výsledků.'
+              ? 'Zapíše se OCS. Omyl vezmeš zpět klepnutím na loď v pruhu pod panelem.'
               : `Zapíše se ${vyber?.ukon === 'Otacka360' ? 'jedna otáčka' : 'dvě otáčky'}. Pořadí to nemění.`}
           </Text>
 

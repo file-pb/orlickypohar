@@ -13,7 +13,12 @@ public record TrestDto(
     int Otacek,
     DateTimeOffset UlozenoV,
     /// <summary><c>null</c> znamená „nikdo nezapsal", ne „nevykonala".</summary>
-    DateTimeOffset? VykonanoV);
+    DateTimeOffset? VykonanoV,
+    /// <summary>
+    /// Kdy ho rozhodčí vzal zpět — omyl, ne náprava. <c>null</c> = platí.
+    /// Vzatý zpět trest v seznamu zůstává (Z5, ZAVER P1).
+    /// </summary>
+    DateTimeOffset? VzatoZpetV = null);
 
 /// <summary>Co rozhodčí lodi ukládá za jízdy (ZPJ 44.2).</summary>
 public record TrestVstup(
@@ -39,7 +44,8 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
                 t.Druh,
                 t.Druh == DruhTrestu.Otacka360 ? 1 : 2,
                 t.UlozenoV,
-                t.VykonanoV))
+                t.VykonanoV,
+                t.VzatoZpetV))
             .ToListAsync(ct);
 
     /// <summary>
@@ -87,23 +93,55 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
     }
 
     /// <summary>
-    /// Odvolá trest. <b>Jen dokud se jede</b>: po dojetí je to doklad.
+    /// <b>Vezme trest zpět</b> (Z5, ZAVER P1). Vrací text chyby, nebo <c>null</c>.
+    ///
+    /// <para>
+    /// <b>Záznam, ne smazání.</b> Do 6. 12. 2026 tu stál <c>Remove</c>
+    /// a jen dokud se jelo — trest, který rozhodčí omylem dal jiné lodi,
+    /// pak buď zmizel beze stopy, nebo po dojetí nešel opravit vůbec.
+    /// Komise večer potřebuje obojí: že byl uložen, i že byl vzat zpět.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Podle času klepnutí, i po ukončení rozjížďky, do konce dne.</b>
+    /// Vzetí zpět jde z telefonu frontou, takže dorazí klidně až po
+    /// dojetí; rozhoduje, kdy rozhodčí klepl, ne kdy telefon chytil signál.
+    /// Hranice je pražská půlnoc po uložení trestu — druhý den je to
+    /// protest, ne oprava omylu.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Opakované vzetí zpět nic nezmění</b> — fronta posílá znovu právě
+    /// tehdy, když neví, jestli to poprvé prošlo. Platí první čas.
+    /// </para>
     /// </summary>
-    public async Task<string?> OdvolejAsync(int zavodId, int cislo, int trest, CancellationToken ct)
+    public async Task<string?> VezmiZpetAsync(
+        int zavodId, int cislo, int trest, DateTimeOffset? kdy, Guid kdo, CancellationToken ct)
     {
         var zaznam = await db.TrestyZaJizdy
-            .Include(t => t.Rozjizdka)
             .FirstOrDefaultAsync(
                 t => t.Id == trest && t.Rozjizdka!.ZavodId == zavodId
                      && t.Rozjizdka.Cislo == cislo, ct);
         if (zaznam is null) return "Takový trest u téhle rozjížďky není.";
-        if (zaznam.Rozjizdka!.Stav != StavRozjizdky.Probiha)
-            return "Rozjížďka se nejede. Co se uložilo na trati, se zpětně nemaže.";
+        if (zaznam.VzatoZpetV is not null) return null;
 
-        db.TrestyZaJizdy.Remove(zaznam);
+        var (klepnuto, _) = Spolecne.CasKlienta.Kdy(kdy, cas.GetUtcNow());
+        if (ProcNejdeVzitZpet(zaznam.UlozenoV, klepnuto) is { } pozde) return pozde;
+
+        zaznam.VzatoZpetV = (klepnuto < zaznam.UlozenoV ? zaznam.UlozenoV : klepnuto).ToUniversalTime();
+        zaznam.VzalZpetId = kdo;
         await db.SaveChangesAsync(ct);
         return null;
     }
+
+    /// <summary>
+    /// <b>Do konce dne</b> úkonu — pražská půlnoc po něm. Společné pro trest
+    /// i předčasný start (<see cref="PredcasneStartySprava"/>).
+    /// </summary>
+    public static string? ProcNejdeVzitZpet(DateTimeOffset ulozeno, DateTimeOffset klepnuto) =>
+        klepnuto >= Spolecne.Praha.PulnocPo(ulozeno)
+            ? "Vzít zpět jde jen do konce dne, kdy se to zapsalo. Teď už je to věc protestu."
+            : null;
 
     /// <summary>
     /// Zapíše, že loď trest odkroužila. <b>Zapisuje rozhodčí, ne posádka</b>
@@ -118,6 +156,7 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
                 t => t.Id == trest && t.Rozjizdka!.ZavodId == zavodId
                      && t.Rozjizdka.Cislo == cislo, ct);
         if (zaznam is null) return "Takový trest u téhle rozjížďky není.";
+        if (zaznam.VzatoZpetV is not null) return "Trest je vzatý zpět, není co vykonat.";
 
         var (vykonano, _) = Spolecne.CasKlienta.Kdy(kdy, cas.GetUtcNow());
         zaznam.VykonanoV = vykonano;

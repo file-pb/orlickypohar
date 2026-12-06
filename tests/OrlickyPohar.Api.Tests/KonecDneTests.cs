@@ -224,7 +224,7 @@ public class KonecDneTests
     public void Odmitnuti_startu_rika_jak_dal()
     {
         var chvili = Odpoledne.AddMinutes(5);
-        Assert.Contains("Vrátit to jde do",
+        Assert.Contains("Vzít zpět to jde do",
             KonecDne.ProcNejdeStartovat(Odpoledne, false, null, chvili, chvili));
         var pozde = Odpoledne.AddMinutes(40);
         Assert.Contains("rozpravou",

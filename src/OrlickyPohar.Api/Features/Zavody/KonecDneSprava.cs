@@ -192,7 +192,7 @@ public class KonecDneSprava(
             || !KonecDne.Plati(v, zavod.KonecDneRegataKonci, posledniRozprava, ted))
         {
             await transakce.CommitAsync(ct);
-            return (new KonecDneVraceniDto(false, "Konec dne neplatí, není co vracet."), null);
+            return (new KonecDneVraceniDto(false, "Konec dne neplatí, není co brát zpět."), null);
         }
 
         if (KonecDne.ProcNejdeVratit(v, ted) is { } pozde) return (null, pozde);
@@ -229,9 +229,9 @@ public class KonecDneSprava(
             true,
             vracene.Count switch
             {
-                0 => "Konec dne je vrácený. Pojede se dál.",
-                1 => $"Konec dne je vrácený, rozjížďka {vracene[0]} je zpátky v programu.",
-                _ => $"Konec dne je vrácený, rozjížďky {string.Join(", ", vracene)} jsou zpátky v programu.",
+                0 => "Konec dne je vzatý zpět. Pojede se dál.",
+                1 => $"Konec dne je vzatý zpět, rozjížďka {vracene[0]} je zpátky v programu.",
+                _ => $"Konec dne je vzatý zpět, rozjížďky {string.Join(", ", vracene)} jsou zpátky v programu.",
             }), null);
     }
 

@@ -87,4 +87,14 @@ public class TrestZaJizdy
 
     public Guid UlozilId { get; set; }
     public Uzivatel? Ulozil { get; set; }
+
+    /// <summary>
+    /// Kdy ho rozhodčí <b>vzal zpět</b> (Z5, ZAVER P1), čas klepnutí z telefonu.
+    /// <c>null</c> = platí. <b>Vzetí zpět je záznam, ne smazání</b>: trest
+    /// zůstane v seznamu s oběma časy, aby komise večer viděla, že byl
+    /// uložen omylem — na rozdíl od trestu, který loď odkroužila.
+    /// </summary>
+    public DateTimeOffset? VzatoZpetV { get; set; }
+
+    public Guid? VzalZpetId { get; set; }
 }

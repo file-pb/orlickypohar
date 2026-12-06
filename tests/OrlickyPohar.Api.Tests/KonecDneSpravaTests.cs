@@ -459,7 +459,7 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         var (vraceni, chyba) = await konec.VratAsync(zavod.Id, kdo, default);
 
         Assert.Null(vraceni);
-        Assert.Contains("už vrátit nejde", chyba);
+        Assert.Contains("už vzít zpět nejde", chyba);
         await db.Entry(zavod).ReloadAsync();
         Assert.Equal(Ted, zavod.KonecDneV);
     }

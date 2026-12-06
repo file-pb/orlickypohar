@@ -175,6 +175,10 @@ echo "== Fronta konce dne =="
 TEST_DB=":memory:" "${NODE[@]}" ./konec-dne-fronta.test.ts
 
 echo
+echo "== Vzít zpět a odčinění z pruhu =="
+TEST_DB=":memory:" "${NODE[@]}" ./na-vode-fronta.test.ts
+
+echo
 echo "== Mapka pro výběr bodu =="
 "${NODE[@]}" ./mapa.test.ts
 

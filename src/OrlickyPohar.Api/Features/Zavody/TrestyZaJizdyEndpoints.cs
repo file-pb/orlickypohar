@@ -42,9 +42,32 @@ public static class TrestyZaJizdyEndpoints
                 + "život\"*. Dokud to nikdo nezapíše, zůstává `vykonanoV` prázdné, "
                 + "a to **neznamená, že loď trest nevykonala**.");
 
+        g.MapPost("/{trest:int}/zpet", VezmiZpetAsync)
+            .WithSummary("Rozhodčí vezme trest zpět")
+            .WithDescription(
+                "Oprava omylu, **záznam, ne smazání**: trest zůstane v seznamu s časem "
+                + "`vzatoZpetV`. Platí čas klepnutí z telefonu (`vzatoZpetV` v těle), "
+                + "i po ukončení rozjížďky, do konce dne uložení. Opakované volání nic nezmění.");
+
+        // Stará cesta zůstává kvůli kontraktu (změny API jen aditivně), ale
+        // už nemaže: znamená totéž co `/zpet` s časem požadavku.
         g.MapDelete("/{trest:int}", OdvolejAsync)
-            .WithSummary("Rozhodčí trest odvolá")
-            .WithDescription("Jen dokud se rozjížďka jede. Po dojetí je to doklad.");
+            .WithSummary("Rozhodčí vezme trest zpět (čas požadavku)")
+            .WithDescription("Totéž co `POST …/{trest}/zpet` bez času z telefonu. Trest se nemaže.");
+    }
+
+    private static async Task<IResult> VezmiZpetAsync(
+        string serie, string zavod, int cislo, int trest, ZpetVstup? vstup,
+        ClaimsPrincipal kdo, Rozsahy rozsahy, TrestyZaJizdySprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
+
+        var chyba = await sprava.VezmiZpetAsync(
+            rozsah.ZavodId.Value, cislo, trest, vstup?.VzatoZpetV, uzivatel, ct);
+        return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }
 
     private static async Task<IResult> SeznamAsync(
@@ -91,8 +114,9 @@ public static class TrestyZaJizdyEndpoints
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
         if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
-        var chyba = await sprava.OdvolejAsync(rozsah.ZavodId.Value, cislo, trest, ct);
+        var chyba = await sprava.VezmiZpetAsync(rozsah.ZavodId.Value, cislo, trest, null, uzivatel, ct);
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }
 
@@ -109,3 +133,9 @@ public static class TrestyZaJizdyEndpoints
 
 /// <summary>Kdy loď trest odkroužila. Bez těla platí okamžik požadavku.</summary>
 public record VykonanVstup(DateTimeOffset? VykonanoV = null);
+
+/// <summary>
+/// Kdy rozhodčí klepl na <i>Vzít zpět</i>. Bez těla platí okamžik požadavku
+/// — z fronty ale přijde vždycky, protože rozhoduje klepnutí, ne doručení.
+/// </summary>
+public record ZpetVstup(DateTimeOffset? VzatoZpetV = null);
