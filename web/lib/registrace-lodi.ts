@@ -11,17 +11,7 @@ const API = process.env.API_URL ?? "http://localhost:8080";
 
 export type RegistraceLodiVstup = components["schemas"]["RegistraceLodiVstup"];
 
-/**
- * Ročník, do kterého už nemá smysl loď registrovat: má regaty a žádná
- * z nich není před sebou (všechny odjeté, potvrzené nebo zrušené). Ročník
- * bez regat se teprve chystá, takže registrace jde.
- */
-export function rocnikSkoncil(zavody: { stav: string }[]): boolean {
-  return (
-    zavody.length > 0 &&
-    zavody.every((z) => z.stav === "Odjety" || z.stav === "Potvrzeny" || z.stav === "Zruseny")
-  );
-}
+export { rocnikSkoncil, vyzvaKPrihlasce, type Vyzva } from "./vyzva";
 
 /** Cookie s vyplněnou lodí na dobu přihlášení nového účtu. */
 export const COOKIE_REGISTRACE = "op_reg";

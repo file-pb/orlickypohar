@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const registrace = `/serie/${encodeURIComponent(slug)}/prihlaska`;
+  const formular = `/serie/${encodeURIComponent(slug)}/prihlaska`;
   const jar = await cookies();
 
   let rozdelana: RozdelanaRegistrace | null = null;
@@ -31,7 +31,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
 
   // Bez rozdělané lodi (vypršela, nebo sem člověk přišel odjinud) se jen
   // ukáže formulář — přihlášený ho vyplní znovu.
-  if (!rozdelana || rozdelana.serie !== slug) return NextResponse.redirect(naWebu(registrace), 303);
+  if (!rozdelana || rozdelana.serie !== slug) return NextResponse.redirect(naWebu(formular), 303);
 
   const chyba = await prihlasLodDoPoharu(slug, rozdelana.lod, rozdelana.prevzeti);
   const q = new URLSearchParams(
@@ -41,7 +41,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   );
   if (!chyba && rozdelana.zavod) q.set("zavod", rozdelana.zavod);
 
-  const odpoved = NextResponse.redirect(naWebu(`${registrace}?${q}`), 303);
+  const odpoved = NextResponse.redirect(naWebu(`${formular}?${q}`), 303);
   odpoved.cookies.delete({ name: COOKIE_REGISTRACE, path: "/" });
   // Po chybě se formulář vyplní z cookie, ne z adresy (ZAVER bod 14).
   if (chyba) {

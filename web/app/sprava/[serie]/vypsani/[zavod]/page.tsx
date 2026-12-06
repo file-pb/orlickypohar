@@ -142,7 +142,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
             name="startovne"
             maxLength={200}
             defaultValue={z.startovne ?? ""}
-            placeholder="450 Kč za loď, platí se při registraci"
+            placeholder="450 Kč za loď, platí se u zápisu"
           />
         </label>
 

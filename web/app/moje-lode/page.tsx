@@ -128,9 +128,25 @@ export default async function MojeLode({ searchParams }: Parametry) {
       <Boky>
         <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Moje lodě" }]} />
         <h1>Moje lodě</h1>
+        {/* Tři cesty místo „musíš se přihlásit“ (konzilium vstup
+            návštěvníka, G6): kdo sem přišel bez účtu, má vědět, kudy dál. */}
         <p className="prazdno">
-          Na svoje lodě se musíš <Link href="/prihlaseni?kam=/moje-lode">přihlásit</Link>.
+          Svoje lodě uvidíš po <Link href="/prihlaseni?kam=/moje-lode">přihlášení</Link>.
         </p>
+        <ul className="seznam-cest">
+          <li>
+            Účet nemáš a máš loď? <Link href="/prihlaska">Přihlásit loď do poháru</Link> — účet
+            vznikne s přihláškou.
+          </li>
+          <li>
+            Jedeš v posádce? <Link href="/pripojeni">Přidat se do posádky</Link> s kódem od
+            kapitána.
+          </li>
+          <li>
+            Fandíš? Účet nepotřebuješ — <Link href="/">kalendář, výsledky i mapa</Link> jsou bez
+            přihlášení.
+          </li>
+        </ul>
       </Boky>
     );
 

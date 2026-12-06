@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prihlasovaniJde } from "@/lib/oidc";
-import { nactiSerie } from "@/lib/api";
+import { nactiSerie, nactiSerii } from "@/lib/api";
+import { vyzvaKPrihlasce } from "@/lib/registrace-lodi";
+import { dnesVPraze } from "@/lib/terminy";
 import { maSezeni, nactiJa } from "@/lib/ja";
 import { prava } from "@/lib/co-smim";
 import { OdkazJinam } from "@/app/odkaz-jinam";
@@ -14,11 +16,22 @@ import { cookies } from "next/headers";
 import { COOKIE_REZIM, jeRezim } from "@/lib/rezim";
 import { Profil } from "@/app/profil";
 import { Partneri } from "@/app/partneri";
+import { OdkazUcet } from "@/app/odkaz-ucet";
+import { OBRAZEK_NAHLEDU } from "@/lib/nahled";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Orlický pohár", template: "%s — Orlický pohár" },
   description: "Seriál závodů plachetnic na Orlické přehradě.",
+  // Absolutní adresy pro náhled odkazu (`og:image`). Bez WEB_URL (vývoj)
+  // je Next složí z localhostu, a to nevadí.
+  metadataBase: process.env.WEB_URL ? new URL(process.env.WEB_URL) : undefined,
+  openGraph: {
+    siteName: "Orlický pohár",
+    locale: "cs_CZ",
+    type: "website",
+    images: OBRAZEK_NAHLEDU,
+  },
   // Bez tohohle odkazu čtečka kanál nenajde jinak než tím, že ho někdo
   // pošle adresou. Vydává jen náš vlastní obsah, viz app/rss.xml/route.ts.
   alternates: { types: { "application/rss+xml": [{ url: "/rss.xml", title: "Orlický pohár" }] } },
@@ -57,6 +70,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
   // Výpadek API hlavičku shodit nesmí, odkazy se jen vynechají.
   const serie = await nactiSerie().catch(() => undefined);
   const rocnik = serie?.[0];
+  // Přijímá nejnovější rok přihlášky lodí? Jen pro první položku menu;
+  // detail má minutovou cache, výpadek položku jen schová.
+  const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
+  const prihlasky = Boolean(detail && vyzvaKPrihlasce(detail.zavody, dnesVPraze()) !== "skoncil");
   // Ručně zvolený vzhled. Bez cookie `undefined` a web se řídí systémem.
   const ulozeny = (await cookies()).get(COOKIE_REZIM)?.value;
   const rezim = jeRezim(ulozeny) ? ulozeny : undefined;
@@ -108,14 +125,14 @@ export default async function Layout({ children }: { children: React.ReactNode }
                 </>
               )}
               <PrepinacRezimu />
-              <Menu rocnik={rocnik} rucniRezim={Boolean(rezim)} />
+              <Menu rocnik={rocnik} prihlasky={prihlasky} rucniRezim={Boolean(rezim)} />
               {/* Přihlášení se nabízí, jen když je nastavené. Odkaz na
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&
                 (sezeni ? (
                   <Profil ja={ja} duvod={duvod} />
                 ) : (
-                  <Link href="/prihlaseni">Přihlásit</Link>
+                  <OdkazUcet />
                 ))}
             </nav>
           </div>

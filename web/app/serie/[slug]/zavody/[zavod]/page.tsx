@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { nactiClanky, nactiZavod } from "@/lib/api";
+import { nahled } from "@/lib/nahled";
+import { datum } from "@/app/datum";
 import { Vypadek } from "@/app/vypadek";
 import { VypisNovinek } from "@/app/novinky";
 import { Boky } from "@/app/boky";
@@ -19,7 +21,9 @@ export async function generateMetadata({ params }: Parametry) {
   const { slug, zavod } = await params;
   try {
     const z = await nactiZavod(slug, zavod);
-    return { title: z?.nazev ?? "Regata" };
+    if (!z) return { title: "Regata" };
+    // Popis z dat, ať náhled odkazu nikdy neslibuje víc než stránka (G10).
+    return nahled(z.nazev, `${z.nazev}, ${datum(z.datum)} — regata Orlického poháru na Orlické přehradě.`);
   } catch {
     return { title: "Regata" };
   }

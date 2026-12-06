@@ -1,6 +1,7 @@
 import { ZavriMimo } from "@/app/zavri-mimo";
 import { Domu } from "@/app/domu";
 import { OdkazJinam } from "@/app/odkaz-jinam";
+import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 
 /**
  * Kebab (⋮) v hlavičce. Na očích zůstává jen značka a profil, zbytek webu
@@ -15,9 +16,12 @@ import { OdkazJinam } from "@/app/odkaz-jinam";
  */
 export function Menu({
   rocnik,
+  prihlasky,
   rucniRezim,
 }: {
   rocnik?: { slug: string; rok: number };
+  /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
+  prihlasky?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
 }) {
@@ -39,8 +43,13 @@ export function Menu({
             která je přitom vidět. Skupiny jsou tři a vejdou se celé. */}
 
         <strong className="skupina">Závodím</strong>
+        {/* Přihláška lodi první (konzilium vstup návštěvníka, G2): je to
+            jediný vstup nového kapitána a z hlavičky jinak nevede. */}
+        {rocnik && prihlasky && (
+          <OdkazJinam href="/prihlaska">{prihlasitLodDoPoharu(rocnik.rok)}</OdkazJinam>
+        )}
         <OdkazJinam href="/moje-lode">Moje lodě</OdkazJinam>
-        <OdkazJinam href="/pripojeni">Připojit se k lodi</OdkazJinam>
+        <OdkazJinam href="/pripojeni">Přidat se do posádky</OdkazJinam>
         {/* Appka je tu, ne u fandění: záznam trasy a upozornění na start
             jsou pro toho, kdo jede. Divákovi stačí web. */}
         <OdkazJinam href="/appka">Appka do telefonu</OdkazJinam>

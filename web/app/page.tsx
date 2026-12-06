@@ -13,6 +13,9 @@ import { denAMesic } from "@/app/datum";
 import { VypisNovinek } from "@/app/novinky";
 import { Boky, BokKalendar } from "@/app/boky";
 import { PoradiRadky } from "@/app/karusel-poradi";
+import { vyzvaKPrihlasce, type Vyzva } from "@/lib/registrace-lodi";
+import { dnesVPraze } from "@/lib/terminy";
+import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu.
 export const dynamic = "force-dynamic";
@@ -66,6 +69,8 @@ export default async function Rozcestnik({
   // Odkud obsah je, když ho nový ročník ještě nemá. Musí být vidět u něj —
   // loňské pořadí bez popisku by tvrdilo, že se letos jezdilo.
   let poradiZ: SerieShrnuti | undefined;
+  // Výzva kapitánům pod živou větou — podle stavu roku (ZAVER bod 3).
+  let vyzva: Vyzva | null = null;
   let novinkyZ: SerieShrnuti | undefined;
   if (aktualni) {
     try {
@@ -81,6 +86,7 @@ export default async function Rozcestnik({
       poradiZ = poradi.nahrada;
       tridy = poradi.data?.kategorie.filter((k) => k.lode.length > 0) ?? [];
       if (detail) {
+        vyzva = vyzvaKPrihlasce(detail.zavody, dnesVPraze());
         const cekaji = detail.zavody.filter((z) => z.stav === "Planovany" || z.stav === "Vypsany");
         stav = {
           odjeto: detail.zavody.filter((z) => z.stav === "Odjety").length,
@@ -173,6 +179,28 @@ export default async function Rozcestnik({
                   )}
                 </span>
               )}
+            </p>
+          )}
+          {/* <b>Cesta kapitána na úvodu</b> (konzilium vstup návštěvníka,
+              7. 12. 2026, ZAVER bod 3). Jedno obrysové tlačítko, ne řádek
+              cest: fanouška vede živá věta nad ním a pořadí hned pod fotkou.
+              Výrazné jen do první regaty, potom odkaz, v den regaty nic —
+              ten den patří úvod mapě. Po sezóně věta, kdy se otevře další rok. */}
+          {aktualni && vyzva === "vyrazna" && (
+            <p className="hero-vyzva">
+              <Link className="tlacitko druhotne" href="/prihlaska">
+                {prihlasitLodDoPoharu(aktualni.rok)}
+              </Link>
+            </p>
+          )}
+          {aktualni && vyzva === "druhotna" && (
+            <p className="hero-vyzva druhotna">
+              <Link href="/prihlaska">{prihlasitLodDoPoharu(aktualni.rok)}</Link>
+            </p>
+          )}
+          {aktualni && vyzva === "skoncil" && (
+            <p className="hero-vyzva druhotna">
+              Přihlášky do poháru {aktualni.rok + 1} se otevřou, až bude vypsaný.
             </p>
           )}
           {/* Tlačítka Ročník a Průběžné pořadí jsou v hlavičce na každé

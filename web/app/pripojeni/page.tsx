@@ -4,13 +4,14 @@ import { Drobecky } from "@/app/drobecky";
 import { nactiSerie } from "@/lib/api";
 import { lodeKVyberu } from "@/lib/pripojeni";
 import { rozepsany } from "@/lib/kod-v-cookie";
+import { maSezeni } from "@/lib/ja";
 import { pozadejAkce, pripojAkce } from "./akce";
 import { KodZKotvy } from "./kod-z-kotvy";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Připojení k lodi" };
+export const metadata = { title: "Přidat se do posádky" };
 
 type Parametry = {
   searchParams: Promise<{ kod?: string; chyba?: string; zadost?: string }>;
@@ -37,14 +38,24 @@ export default async function Pripojeni({ searchParams }: Parametry) {
   // opsání kódu na něm nezávisí.
   const rocniky = (await nactiSerie().catch(() => null)) ?? [];
   const { lode } = await lodeKVyberu(rocniky);
+  // Bez účtu se kód uplatnit nedá a žádost bez účtu nejde podat. Účet zatím
+  // vzniká jen s přihláškou lodi (konzilium vstup návštěvníka, ZAVER bod 4:
+  // účet z kapitánova kódu přijde, až budou limity a úklid).
+  const prihlasen = await maSezeni();
 
   return (
     <Boky>
-      <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Připojení k lodi" }]} />
-      <h1>Připojení k lodi</h1>
-      <p className="podtitulek">
-        Kód dostaneš od pořadatele při registraci, nebo od kapitána lodi.
-      </p>
+      <span className="formular-bez-list" hidden />
+      <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
+      <h1>Přidat se do posádky</h1>
+      <p className="podtitulek">Kód ti dá kapitán lodi.</p>
+      {!prihlasen && (
+        <p className="poznamka">
+          Kód se uplatní s účtem — máš-li ho, po odeslání se přihlásíš. Účet zatím vzniká jen
+          s přihláškou lodi. Jedeš jen jako posádka? Kapitán ti v Mých lodích může poslat odkaz do
+          telefonu, který poveze polohu; účet k tomu nepotřebuješ.
+        </p>
+      )}
 
       {chyba && (
         <p className="hlaska chyba" role="alert">
@@ -53,7 +64,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       )}
       {zadost === "podana" && (
         <p className="hlaska" role="status">
-          Žádost je podaná. Teď ji musí potvrdit kapitán lodi — do té doby
+          Žádost je podaná. Teď ji musí přijmout kapitán lodi — do té doby
           k lodi nepatříš.
         </p>
       )}
@@ -73,7 +84,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
             required
           />
         </label>
-        <button type="submit">Připojit se k lodi</button>
+        <button type="submit">Přidat se do posádky</button>
         <KodZKotvy pole="kod" />
       </form>
 
@@ -94,11 +105,11 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       {/* Třetí cesta: kdo kód nemá, požádá a kapitán potvrdí. Nestojí to
           nic předem — pořadatel nemusí nic rozdávat (plán, *Jak se
           z přihlášení stane kormidelník*). */}
-      {lode.length > 0 && (
+      {prihlasen && lode.length > 0 && (
         <>
           <h2>Kód nemáš?</h2>
           <p>
-            Vyber loď, se kterou jedeš. Žádost uvidí její kapitán a potvrdí ji;
+            Vyber loď, se kterou jedeš. Žádost uvidí její kapitán a přijme ji;
             do té doby k lodi nepatříš.
           </p>
           <form action={pozadejAkce} className="formular">

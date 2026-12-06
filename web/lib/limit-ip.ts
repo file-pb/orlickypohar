@@ -16,8 +16,18 @@ const NEJVIC = 10;
 
 const pokusy = new Map<string, number[]>();
 
-/** Adresa klienta za reverzní proxy: první položka `x-forwarded-for`. */
+/**
+ * Adresa klienta: `cf-connecting-ip`, stejně jako Traefik a nginx.
+ *
+ * Dřív tu byla první položka `x-forwarded-for`, jenže tu píše klient:
+ * Cloudflare jeho hlavičku nechá a svou adresu připojí za ni, Traefik věří
+ * rozsahům Cloudflaru a nechá ji taky. Skript s vymyšlenou hlavičkou tak
+ * limit obcházel (konzilium vstup návštěvníka, 9-rizika kolo 3, ε).
+ * `cf-connecting-ip` nastavuje Cloudflare sám a přepíše, co poslal klient.
+ */
 export function ipZPozadavku(request: Request): string {
+  const cf = request.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
   const pres = request.headers.get("x-forwarded-for");
   if (pres) return pres.split(",")[0].trim();
   return request.headers.get("x-real-ip") ?? "neznama";

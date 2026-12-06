@@ -272,7 +272,7 @@ export async function zalozUcet(u: {
   overeniUrl: string;
 }): Promise<{ id: string } | { chyba: string }> {
   const t = await token();
-  if (!t) return { chyba: "Registrace teď nejde, přihlašování není nastavené. Zkus to později." };
+  if (!t) return { chyba: "Účet teď založit nejde, přihlašování není nastavené. Zkus to později." };
 
   try {
     const { userId } = await volej<{ userId: string }>(t, "/v2/users/human", "POST", {

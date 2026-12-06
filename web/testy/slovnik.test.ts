@@ -135,4 +135,36 @@ zkus('v textech pro kapitána nezbylo „zaregistrovat“, „do ročníku“, �
   assert.deepEqual(nalezy, []);
 });
 
+/**
+ * <b>Účet × loď</b> (konzilium vstup návštěvníka, 7. 12. 2026, ZAVER
+ * bod 1). Slovo „registrace“ na obrazovce není a holé „Přihlásit“ bez
+ * předmětu taky ne. Jen web: appka zatím vlastní texty o účtu nemá.
+ *
+ * „registrac“ se hledá jen jako slovo: ne za lomítkem (cesta, import),
+ * ne s velkým písmenem dál (`RegistraceLodiVstup`), ne jako klíč (`Registrace:`
+ * je hodnota z API) a ne jako třída (`registrace-lodi`).
+ */
+const ZAKAZANE_UCET = [/(?<![\p{L}/_.\-])[Rr]egistrac(?!\p{L}*[-:A-Z])/u, />\s*Přihlásit\s*</u];
+const VYJIMKY_UCET: Record<string, string> = {
+  // Právní znění souhlasu, verzované v `Souhlas.cs` a hlídané
+  // `tools/kontrola-souhlasu.py`; mění se jen novou verzí souhlasu.
+  'web/app/serie/[slug]/zavody/[zavod]/prihlaska/page.tsx': 'znění souhlasu',
+  // Pořadatelova tabulka přihlášek: tlačítko stojí v řádku lodi a předmět
+  // nese řádek.
+  'web/app/sprava/[serie]/prihlasky/[zavod]/page.tsx': 'řádek lodi',
+};
+
+zkus('na webu nezbylo „registrace“ ani holé „Přihlásit“', () => {
+  const nalezy: string[] = [];
+  for (const soubor of [...soubory(join(KOREN, 'web/app')), ...soubory(join(KOREN, 'web/lib'))]) {
+    const rel = relative(KOREN, soubor);
+    if (VYJIMKY[rel] || VYJIMKY_UCET[rel]) continue;
+    const radky = bezKomentaru(readFileSync(soubor, 'utf8')).split('\n');
+    radky.forEach((r, n) => {
+      if (ZAKAZANE_UCET.some((z) => z.test(r))) nalezy.push(`${rel}:${n + 1}: ${r.trim().slice(0, 100)}`);
+    });
+  }
+  assert.deepEqual(nalezy, []);
+});
+
 console.log(`\n${prosly} prošlo`);

@@ -139,8 +139,15 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
       <>
         {hlava}
         <p className="prazdno">
-          {stav === "odmitnut" ? "Přihlášení vypršelo. " : "Na přihlášky ročníku se musíš "}
-          <Link href="/prihlaseni">{stav === "odmitnut" ? "Přihlas se znovu" : "přihlásit"}</Link>.
+          {stav === "odmitnut" ? (
+            <>
+              Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+            </>
+          ) : (
+            <>
+              Přihlášky uvidíš po <Link href="/prihlaseni">přihlášení</Link>.
+            </>
+          )}
         </p>
       </>
     );

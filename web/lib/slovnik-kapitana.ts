@@ -12,7 +12,15 @@
  * - u regaty pořadatel loď <b>zapíše</b>, ne „potvrdí“ (potvrzuje se jen
  *   prezence a e-mail);
  * - rok místo „ročníku“;
- * - rozhodčí přihlášku <b>posoudí</b>, kategorii <b>potvrdí, nebo změní</b>.
+ * - rozhodčí přihlášku <b>posoudí</b>, kategorii <b>potvrdí, nebo změní</b>;
+ * - <b>účet je podstatné jméno, loď sloveso s předmětem</b> (konzilium
+ *   vstup návštěvníka, 7. 12. 2026, ZAVER bod 1): jachtař čte „přihlásit
+ *   (se)“ jako přihlášku do závodu, takže účet se jmenuje *účet* nebo
+ *   *přihlášení*, loď se vždycky *přihlašuje do poháru / na regatu* a holé
+ *   „Přihlásit“ bez předmětu se na obrazovce nepíše. Sloveso „přihlásit se“
+ *   jen tam, kde je na obrazovce pole hesla;
+ * - slovo „registrace“ na obrazovce není: u svazu znamená licenci, u stolu
+ *   na regatě je to <b>zápis</b>.
  */
 
 /** Jméno soutěže. Jediné místo, kde by se měnilo na „série“. */
@@ -20,6 +28,9 @@ export const POHAR = "pohár";
 
 /** „pohár 2027“ ve 2. pádě: „do poháru 2027“. */
 export const doPoharu = (rok: number | string) => `do poháru ${rok}`;
+
+/** Vstup k účtu v hlavičce — podstatné jméno, ne „Přihlásit“ (viz výš). */
+export const UCET = "Účet";
 
 /** Podstatné jméno vstupu do soutěže. */
 export const prihlaskaDoPoharu = (rok: number | string) => `přihláška do poháru ${rok}`;

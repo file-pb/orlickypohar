@@ -12,6 +12,10 @@ echo "== Slovník zastaralých slov =="
 node --experimental-strip-types ./slovnik.test.ts
 
 echo
+echo "== Výzva kapitánům na úvodu =="
+node --experimental-strip-types ./vyzva.test.ts
+
+echo
 echo "== Pořadí na vodě =="
 node --experimental-strip-types ./poradi.test.ts
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { nahled, regat } from "@/lib/nahled";
 import { nactiSerii, ApiNedostupne } from "@/lib/api";
 import { nactiJa } from "@/lib/ja";
 import { mujPohar } from "@/lib/pripojeni";
@@ -33,7 +34,13 @@ export async function generateMetadata({ params }: Parametry) {
   const { slug } = await params;
   try {
     const r = await nactiSerii(slug);
-    return { title: r ? `Přihláška do poháru ${r.rok}` : "Přihláška do poháru" };
+    if (!r) return { title: "Přihláška do poháru" };
+    // Titulek je totéž znění jako tlačítko a výzva (ZAVER bod 3, G10).
+    const pocet = r.zavody.filter((z) => z.stav !== "Zruseny").length;
+    return nahled(
+      prihlasitLodDoPoharu(r.rok),
+      `Orlický pohár ${r.rok}: ${regat(pocet)} na Orlické přehradě. Přihlášku lodi posoudí rozhodčí, startovné se platí až u zápisu na regatě.`,
+    );
   } catch {
     return { title: "Přihláška do poháru" };
   }
@@ -216,7 +223,25 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 
   return (
     <>
+      {/* Lišty partnerů a počasí tu nejsou (konzilium vstup návštěvníka,
+          ZAVER bod 9): formulář je dlouhý a pás zakrýval odeslání. */}
+      <span className="formular-bez-list" hidden />
       {hlava}
+      {/* Co přihláška znamená (ZAVER G11; pravdu potvrdil 5-jachting). */}
+      <p className="poznamka">
+        Přihláškou do poháru nic neplatíš. Startovné se platí na každé regatě u zápisu. Nemusíš
+        jet všechny regaty; vynechaná se počítá jako neúčast. Licenci svazu nepotřebuješ, jede
+        se podle závodních pravidel a na vlastní nebezpečí.
+      </p>
+      {!ja && (
+        <p className="poznamka">
+          Už máš účet?{" "}
+          <Link href={`/prihlaseni?kam=${encodeURIComponent(`/serie/${slug}/prihlaska`)}`}>
+            Přihlas se
+          </Link>{" "}
+          a loď přihlásíš ze svého účtu.
+        </p>
+      )}
       {q.chyba && (
         <p className="hlaska chyba" role="alert">
           {q.chyba}
@@ -398,9 +423,16 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           </>
         )}
 
+        {/* V nápisu je úkon, účet je věta pod ním (konzilium vstup
+            návštěvníka, jedno znění všude: ZAVER bod 3). */}
         <button type="submit" name="akce" value="odeslat">
-          {ja ? prihlasitLodDoPoharu(rocnik.rok) : "Založit účet a přihlásit loď"}
+          {prihlasitLodDoPoharu(rocnik.rok)}
         </button>
+        {!ja && (
+          <p className="poznamka" style={{ margin: 0 }}>
+            S přihláškou ti vznikne účet, se kterým loď uvidíš v Mých lodích.
+          </p>
+        )}
         {!ja && (
           <p className="poznamka" style={{ margin: 0 }}>
             Už máš účet?{" "}

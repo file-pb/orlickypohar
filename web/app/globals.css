@@ -1053,14 +1053,12 @@ td.cislo { font-variant-numeric: tabular-nums; }
   padding: 0.6rem 1.1rem; border-radius: var(--r); font-weight: 600;
 }
 .tlacitko:hover { text-decoration: none; opacity: 0.9; }
-/* Přihlášení: cesta pro toho, kdo účet ještě nemá — oddělená čarou,
-   aby se nepletla s formulářem nad ní. */
-.bez-uctu {
-  margin: 1.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--linka);
-  display: grid; gap: 0.6rem; justify-items: start;
-}
-.bez-uctu p, .bez-uctu h2 { margin: 0; }
-.bez-uctu h2 { font-size: var(--pismo-nadpis); }
+/* Přihlášení: rozcestník nad formulářem a věta, proč tu člověk je
+   (konzilium vstup návštěvníka, 7. 12. 2026, ZAVER bod 2). Text, ne
+   rámeček — plná plocha je na stránce jen Přihlásit se. */
+.rozcestnik-uctu { margin: 0 0 1rem; color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.rozcestnik-uctu b { color: var(--text); font-weight: 600; }
+.proc-tu-jsi { margin: 0 0 0.75rem; font-weight: 600; }
 /* Tlačítko dědí písmo stránky. Bez toho bere systémové 13,33 px a jiné
    písmo než text kolem (konzilium nad revizí webu, kontrast; 6. 12. 2026). */
 button { font: inherit; }
@@ -7144,3 +7142,25 @@ button.odkaz {
   font: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   color: var(--voda); text-decoration: underline;
 }
+
+/* <b>Formuláře bez lišt</b> (konzilium vstup návštěvníka, ZAVER bod 9).
+   Na přihlášení, přihlášce lodi a připojení k lodi pás partnerů ani lišta
+   počasí nejsou: překrývaly odesílací tlačítko (z cesty bez účtu bylo nad
+   pásem vidět 12 pt ze 45) a ubíraly okno, když se píše. Kotvu staví
+   stránka formuláře; na `--paticka` visí i tlačítko „nahoru“. */
+body:has(.formular-bez-list) { --paticka: 0rem; padding-bottom: 0; }
+body:has(.formular-bez-list) .partneri,
+body:has(.formular-bez-list) .paticka-pocasi { display: none; }
+
+/* Výzva kapitánům pod živou větou úvodu (ZAVER bod 3). Bílý obrys na
+   závoji: modrý `--voda` by na tmavé fotce nebyl vidět. Druhotná podoba
+   je odkaz, aby nesoupeřila s živou větou. */
+.hero-vyzva { margin-top: 0.75rem !important; }
+.hero-vyzva .tlacitko.druhotne {
+  color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.92);
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.hero-vyzva.druhotna { font-size: var(--pismo-drobne); }
+.hero-vyzva.druhotna a { color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
+/* Tři cesty nepřihlášeného v Mých lodích (konzilium vstup návštěvníka, G6). */
+.seznam-cest { padding-left: 1.1rem; display: grid; gap: 0.4rem; }

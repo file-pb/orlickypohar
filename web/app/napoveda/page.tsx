@@ -100,7 +100,7 @@ export default function Napoveda() {
       </p>
       <p>
         Na každou regatu pak stačí na její stránce klepnout <b>Přihlásit loď</b>, vybrat
-        svou loď a potvrdit souhlas s pravidly. Přihlásit se dá <b>až od chvíle, kdy je
+        svou loď a potvrdit souhlas s pravidly. Přihlásit loď na regatu jde <b>až od chvíle, kdy je
         regata vypsaná</b>. Přihláška <b>není hned ve startovní listině</b>: pořadatel ji
         zapíše jedním klepnutím a teprve pak je loď vidět veřejně.
       </p>
@@ -119,7 +119,7 @@ export default function Napoveda() {
         <li>
           <b>Připojovací kód.</b> Šest znaků s platností čtvrt hodiny, také jako
           QR. Vystaví ho kapitán nebo majitel lodi v{" "}
-          <Link href="/moje-lode">Mých lodích</Link>, u registrace i pořadatel
+          <Link href="/moje-lode">Mých lodích</Link>, u zápisu i pořadatel
           regaty. Zadává se na <Link href="/pripojeni">Připojení k lodi</Link>.
         </li>
         <li>
@@ -263,7 +263,7 @@ export default function Napoveda() {
       <h2 id="prihlasky">Přihlášky lodí</h2>
       <p>
         Přihlášky vede <b>pořadatel regaty</b>. Zapisuje je z fronty z webu,
-        přihlašuje lodě od stolu registrace, potvrzuje prezenci, vrací
+        přihlašuje lodě u stolu při zápisu, potvrzuje prezenci, vrací
         k doplnění a značí nedostavení. <b>Vyloučit loď ze závodu smí jen
         rozhodčí</b> — je to rozhodnutí o výsledku, ne o evidenci.
       </p>
