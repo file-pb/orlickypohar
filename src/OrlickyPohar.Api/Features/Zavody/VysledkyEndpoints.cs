@@ -623,7 +623,8 @@ public static class VysledkyEndpoints
         // které server odmítne — a to je u cíle ta nejhorší chvíle.
         return Results.Ok(await zapis.NactiAsync(
             rozjizdka, await SmiZapsatVysledkyAsync(kdo, rozsahy, pomocnici, db, rozsah, ct), ct,
-            await rozsahy.UzivatelIdAsync(kdo, ct)));
+            await rozsahy.UzivatelIdAsync(kdo, ct),
+            rozhodci: await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)));
     }
 
     private static async Task<IResult> UlozAsync(
@@ -640,8 +641,9 @@ public static class VysledkyEndpoints
             return Results.Forbid();
 
         var ktery = await rozsahy.UzivatelIdAsync(kdo, ct);
+        var rozhodci = await JeRozhodciAsync(kdo, rozsahy, rozsah, ct);
         var vysledek = await zapis.UlozAsync(
-            rozjizdka, vstup.Radky, ct, ktery, vstup.Revize);
+            rozjizdka, vstup.Radky, ct, ktery, vstup.Revize, rozhodci);
 
         // Doklad k zápisu. Až po úspěchu a jen tehdy, když appka okolnosti
         // poslala — web je neposílá a dokládat „někdo u počítače" nemá cenu.
@@ -662,13 +664,13 @@ public static class VysledkyEndpoints
                 new
                 {
                     error = vysledek.Chyba,
-                    zapis = await zapis.NactiAsync(rozjizdka, poradatel: true, ct),
+                    zapis = await zapis.NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: rozhodci),
                 },
                 statusCode: StatusCodes.Status409Conflict);
 
         if (vysledek.Chyba is { } chyba) return Results.BadRequest(new { error = chyba });
 
-        return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct));
+        return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: rozhodci));
     }
 
     private static async Task<IResult> NavrhyAsync(
@@ -886,6 +888,14 @@ public static class VysledkyEndpoints
     /// druhý klient.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// Je rozhodčí ročníku — opraví i podepsanou rozjížďku, dokud regata
+    /// není uznaná (<see cref="Zapis.RozhodciOpravuje"/>).
+    /// </summary>
+    private static Task<bool> JeRozhodciAsync(
+        ClaimsPrincipal kdo, Rozsahy rozsahy, Rozsahy.Rozsah rozsah, CancellationToken ct) =>
+        rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
+
     private static async Task<bool> SmiZapsatVysledkyAsync(
         ClaimsPrincipal kdo, Rozsahy rozsahy, PomocniciSprava pomocnici, AppDbContext db,
         Rozsahy.Rozsah rozsah, CancellationToken ct)
@@ -987,7 +997,9 @@ public static class VysledkyEndpoints
                     _ => Rozhodci,
                 },
                 MozneStavy: mozne,
-                SmiZapisovat: UVody(zavodId) && Zapis.Otevreny(r.StavVysledku),
+                SmiZapisovat: UVody(zavodId)
+                              && (Zapis.Otevreny(r.StavVysledku)
+                                  || (Rozhodci && Zapis.RozhodciOpravuje(r.StavVysledku))),
                 SmiDoPoharu: Workflow.KdoSmiDoSerie(r.StavVysledku) switch
                 {
                     Role.Organizator => organizator

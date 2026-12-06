@@ -422,7 +422,8 @@ function Zapisovani({
       {oprava ? (
         <Text style={[s.retNapoveda, { color: t.tlumeny }]}>
           Posuň loď šipkou, klepnutím na jméno ji smažeš nebo spojíš do shody.
-          Ukládá se hned. Potvrzenou rozjížďku tím vrátíš k potvrzení.
+          Ukládá se hned. U podepsané rozjížďky se tím podpis zruší a znovu ji
+          podepíše uznání regaty.
         </Text>
       ) : null}
 

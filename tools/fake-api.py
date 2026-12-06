@@ -3023,10 +3023,14 @@ def proc_nejde_na_zavod(stav, druh="Pohar"):
     return "Závod ještě není vypsaný. Výsledky se zapisují od vypsání."
 
 
-def proc_nejde_prepsat(z, r):
+def proc_nejde_prepsat(z, r, rozhodci=False):
     if (chyba := proc_nejde_na_zavod(z["stav"], z["druh"])):
         return chyba
     if r["stavVysledku"] in OTEVRENY:
+        return None
+    # `Zapis.RozhodciOpravuje`: podepsanou rozjížďku opraví rozhodčí sám,
+    # dokud regata není uznaná (Filip, 6. 12. 2026). Uznání hlídá volající.
+    if rozhodci and r["stavVysledku"] in ("Schvaleno", "Potvrzeno"):
         return None
     return (f'Výsledky jsou ve stavu „{NAZVY_VYSLEDKU[r["stavVysledku"]]}“ '
             "a dál se nepřepisují. Když je v nich chyba, musí je rozhodčí vrátit k revizi.")
@@ -3158,19 +3162,21 @@ def prihlasky_dto(z):
 
 
 def zapis_dto(z, r):
-    chyba = proc_nejde_prepsat(z, r)
+    rozhodci = smi_ted("Rozhodci")
+    chyba = proc_nejde_prepsat(z, r, rozhodci)
     podle_lodi = {v["lod"]: v for v in r["vysledky"]}
     ucasti = {u["lod"]: u for u in z["ucasti"]}
     lode = sorted(D["prihlasky"], key=lambda p: (KAT_PORADI[p["kategorie"]], nazvy(p["lod"])))
     return {"serie": D["slug"], "serieNazev": D["nazev"], "zavod": z["slug"],
             "zavodNazev": z["nazev"], "stavZavodu": z["stav"], "cislo": r["cislo"],
             "stavVysledku": r["stavVysledku"], "duvodRevize": r.get("duvodRevize"),
-            # Zapisuje pořadatel. Rozhodčí čísla podepisuje, nesahá do nich —
-            # na tom stojí scénář D4, takže důvod musí být vidět na obrazovce.
-            "smiZapisovat": chyba is None and smi_ted("Organizator", z["slug"]),
-            "procNelze": chyba or (None if smi_ted("Organizator", z["slug"]) else
-                                   "Zápis vede pořadatel regaty. Rozhodčí výsledky "
-                                   "podepisuje, ale do čísel nesahá."),
+            # Zapisuje pořadatel i rozhodčí ročníku, jako v API
+            # (`SmiZapsatVysledkyAsync`); rozhodčí navíc opraví podepsanou
+            # rozjížďku do uznání. Scénář D4 („rozhodčí do čísel nesahá")
+            # Filip 6. 12. 2026 změnil.
+            "smiZapisovat": chyba is None and (smi_ted("Organizator", z["slug"]) or rozhodci),
+            "procNelze": chyba or (None if smi_ted("Organizator", z["slug"]) or rozhodci else
+                                   "Výsledky zapisuje pořadatel regaty a rozhodčí ročníku."),
             "lode": [{"prihlaskaId": PRIHLASKA_ID[p["lod"]], "lod": nazvy(p["lod"]),
                       "cisloPlachty": LODE[p["lod"]].get("cisloPlachty"),
                       "kategorie": p["kategorie"],
@@ -3613,6 +3619,11 @@ def role_pro_cestu(metoda, cesta):
         # Rozjížďku ohlásí pořadatel té regaty, nebo rozhodčí ročníku
         # (`Workflow.SmiOhlasitRozjizdku`, 3. 12. 2026); pomocník ne.
         if zbytek.endswith("/rozjizdky") and metoda == "POST":
+            return (NAHLED, zavod)
+        # Sadu výsledků uloží pořadatel té regaty i rozhodčí ročníku
+        # (`SmiZapsatVysledkyAsync`); hlídá to `uloz_zapis`, protože role
+        # `Rozhodci` pořadatele nepokrývá.
+        if re.search(r'/rozjizdky/\d+/vysledky$', zbytek):
             return (NAHLED, zavod)
         return ("Organizator", zavod)
 
@@ -6213,8 +6224,13 @@ class H(BaseHTTPRequestHandler):
             return None
         if uznana(z):
             return self.chyba(400, RECIT_UZNANI)
-        if (chyba := proc_nejde_prepsat(z, r)):
+        rozhodci = smi_ted("Rozhodci")
+        if not (rozhodci or smi_ted("Organizator", z["slug"])):
+            return self.chyba(403, "Na tohle nemáš v ročníku roli.")
+        if (chyba := proc_nejde_prepsat(z, r, rozhodci)):
             return self.chyba(400, chyba)
+        # Oprava podepsané rozjížďky rozhodčím podpis zruší (níž).
+        rusi_podpis = r["stavVysledku"] not in OTEVRENY
 
         # Kontrola revize jako v `Zapis.ProcNejdeUlozitRevizi`: kdo pošle
         # starší podobu sady, neprojde — uložení maže, co v sadě není.
@@ -6258,6 +6274,8 @@ class H(BaseHTTPRequestHandler):
 
         # Nová podoba sady — klient, který vyšel ze staré, už neprojde.
         r["revize"] = r.get("revize", 0) + 1
+        if rusi_podpis:
+            r["stavVysledku"] = "Navrzeno"
 
         for lod in (v["lod"] for v in r["vysledky"]):
             u = next((u for u in z["ucasti"] if u["lod"] == lod), None)

@@ -116,6 +116,7 @@ export async function zapisAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const cislo = Number(formular.get("cislo") ?? 0);
+  const nahled = String(formular.get("nahled") ?? "") || undefined;
 
   const radky = radkyZFormulare(formular);
 
@@ -136,7 +137,7 @@ export async function zapisAkce(formular: FormData) {
   const chyba = await ulozZapis(serie, zavod, cislo, radky, revize);
 
   redirect(
-    kam(serie, zavod, cislo, chyba ? { chyba, navrh: zakoduj(radky) } : { stav: "ulozeno" }),
+    kam(serie, zavod, cislo, chyba ? { chyba, navrh: zakoduj(radky), nahled } : { stav: "ulozeno", nahled }),
   );
 }
 

@@ -34,6 +34,25 @@ public class ZapisTests
     }
 
     [Theory]
+    [InlineData(StavVysledku.Schvaleno)]
+    [InlineData(StavVysledku.Potvrzeno)]
+    public void Podepsanou_rozjizdku_opravi_rozhodci(StavVysledku stav)
+    {
+        // Filip, 6. 12. 2026: rozhodčí opravuje dojezdy přímo až do uznání.
+        // Uznanou regatu hlídá Uznani dřív, než se sem uložení dostane.
+        Assert.True(Zapis.RozhodciOpravuje(stav));
+        Assert.Null(Zapis.ProcNejdePrepsat(StavZavodu.Odjety, stav, rozhodci: true));
+    }
+
+    [Fact]
+    public void Zrusenou_rozjizdku_neopravi_ani_rozhodci()
+    {
+        // Eliminace není podpis čísel, ale rozhodnutí, že se nejela.
+        Assert.False(Zapis.RozhodciOpravuje(StavVysledku.Eliminovano));
+        Assert.NotNull(Zapis.ProcNejdePrepsat(StavZavodu.Odjety, StavVysledku.Eliminovano, rozhodci: true));
+    }
+
+    [Theory]
     [InlineData(StavZavodu.Vypsany)]
     [InlineData(StavZavodu.Odjety)]
     public void Zapisuje_se_od_vypsani(StavZavodu stav)

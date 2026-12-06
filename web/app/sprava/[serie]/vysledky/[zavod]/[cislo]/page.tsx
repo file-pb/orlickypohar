@@ -30,8 +30,7 @@ type Parametry = {
     prohozeno?: string;
     /**
      * Náhled R34 (větev `navrh/rozhodci-trat-cil`): `cil` ukáže pořadí jako
-     * na cílové obrazovce, `rozhodci` pustí rozhodčího k úpravě až do
-     * uznání regaty (Filip, 6. 12. 2026). Do produkce nepatří.
+     * na cílové obrazovce. Do produkce nepatří.
      */
     nahled?: string;
   }>;
@@ -119,8 +118,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
   const navrh = rozkoduj(zpravy.navrh);
   const nahled = new Set((zpravy.nahled ?? "").split(","));
   const jakoCil = nahled.has("cil");
-  // Náhled: rozhodčí upravuje až do uznání regaty, i potvrzenou rozjížďku.
-  const smi = zapis.smiZapisovat || nahled.has("rozhodci");
+  const smi = zapis.smiZapisovat;
   /** Pořadí, které má řádek teď — z rozepsaného zápisu, jinak z uloženého. */
   const ted = (l: ZapisLod) => (navrh ? navrh.get(l.prihlaskaId) : l)?.poradiVCili ?? null;
 
@@ -425,14 +423,17 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
           Důvod bývá stav regaty nebo stav zápisu; obojí se řeší na stránce
           regaty, respektive v kalendáři. */}
-      {nahled.has("rozhodci") && zapis.stavVysledku === "Potvrzeno" && (
+      {/* <b>Rozhodčí opravuje podepsanou rozjížďku až do uznání</b>
+          (Filip, 6. 12. 2026; `Zapis.RozhodciOpravuje`). Uložení podpis
+          zruší — musí to být vidět dřív, než klepne. */}
+      {zapis.smiZapisovat && (zapis.stavVysledku === "Schvaleno" || zapis.stavVysledku === "Potvrzeno") && (
         <p className="hlaska" role="status">
-          Rozjížďka je potvrzená, regata ještě uznaná není — upravit ji můžeš.
-          Uložením se potvrzení zruší a rozjížďku potvrdíš znovu; stará verze
-          zůstane v historii zápisu.
+          Rozjížďka je podepsaná, regata ještě uznaná není — opravit ji můžeš.
+          Uložením se podpis zruší a znovu ji podepíše uznání regaty; předchozí
+          sada zůstane ve snímcích zápisu.
         </p>
       )}
-      {zapis.procNelze && !nahled.has("rozhodci") && (
+      {zapis.procNelze && (
         <p className="hlaska" role="status">
           {zapis.procNelze}{" "}
           <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Stránka regaty</Link> ·{" "}
