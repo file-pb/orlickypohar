@@ -33,9 +33,13 @@ export function normalizujJmeno(jmeno: string): string {
     .join(" ");
 }
 
-/** Číslo plachty bez mezer a pomlček: „CZE 434" = „cze-434". */
+/**
+ * Číslo plachty bez mezer, pomlček a předpony země: „CZE 434" = „cze-434"
+ * = „434". Předponu kapitán píše, jak ho napadne, a „434“ proti
+ * „CZE 434“ je pořád tatáž plachta (konzilium vstup kapitána, ZAVER bod 14).
+ */
 export function normalizujPlachtu(plachta: string | null | undefined): string {
-  return (plachta ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return (plachta ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^[A-Z]{2,3}(?=\d)/, "");
 }
 
 /**

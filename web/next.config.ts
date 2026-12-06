@@ -9,6 +9,21 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "16mb" },
   },
+  // Přihláška do poháru měla adresu „registrace“ (konzilium vstup kapitána,
+  // ZAVER bod 2): stará adresa i odkazy z výzev vedou dál. 308 zachová POST,
+  // kdyby někdo měl otevřený starý formulář. `/registrace/overeni` (odkaz
+  // z e-mailu) zůstává, přesměrovává se jen samotné `/registrace`.
+  async redirects() {
+    return [
+      { source: "/registrace", destination: "/prihlaska", permanent: true },
+      { source: "/serie/:slug/registrace", destination: "/serie/:slug/prihlaska", permanent: true },
+      {
+        source: "/serie/:slug/registrace/:cesta*",
+        destination: "/serie/:slug/prihlaska/:cesta*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

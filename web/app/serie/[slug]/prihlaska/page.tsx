@@ -1,33 +1,59 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { nactiSerii, ApiNedostupne } from "@/lib/api";
 import { nactiJa } from "@/lib/ja";
-import { lodeKObnove } from "@/lib/registrace-lodi";
+import { mujPohar } from "@/lib/pripojeni";
+import {
+  COOKIE_FORMULAR,
+  jmenoZUctu,
+  lodeKObnove,
+  nactiRozepsanou,
+  rocnikSkoncil,
+} from "@/lib/registrace-lodi";
 import { prihlasovaniJde } from "@/lib/oidc";
+import {
+  VETA_KATEGORIE,
+  VETA_NIC_NEMUSIS,
+  VETA_VYSLEDKY,
+  prihlaskaDoPoharu,
+  prihlasitLodDoPoharu,
+} from "@/lib/slovnik-kapitana";
 import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Registrace lodi do poháru" };
 
 type Parametry = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 };
 
+export async function generateMetadata({ params }: Parametry) {
+  const { slug } = await params;
+  try {
+    const r = await nactiSerii(slug);
+    return { title: r ? `Přihláška do poháru ${r.rok}` : "Přihláška do poháru" };
+  } catch {
+    return { title: "Přihláška do poháru" };
+  }
+}
+
 /**
- * <b>Registrace lodi do ročníku</b> — dveře „přímo do poháru" z
- * `VSTUP-LODI.md`: kapitán se zaregistruje sám, třeba na lednovou výzvu,
- * a loď je v poháru dřív, než začne první regata. Jeden formulář: o sobě,
- * přístup, o lodi. Odesláním vznikne účet a přihláška, která čeká na
- * schválení rozhodčím.
+ * <b>Přihláška lodi do poháru</b> — dveře „přímo do poháru“ z
+ * `VSTUP-LODI.md`, uspořádané podle konzilia vstup kapitána (5. 12. 2026,
+ * ZAVER bod 2):
  *
- * Přihlášený vyplňuje jen sebe a loď — účet už má.
+ * - <b>loď nahoře</b>, o tobě dole; přihlášený jméno nevyplňuje;
+ * - při podobné lodi <b>samostatná obrazovka</b> jen s rozhodnutím, pole
+ *   čekají v httpOnly cookie, hesla se píšou až potom;
+ * - loď, která už čeká, se ukáže, místo aby člověk narazil na „už v evidenci“;
+ * - příchod z regaty (`?zavod=`) se nese a konec ji nabídne;
+ * - <b>do pošty</b> se o e-mailu nemluví (ZAVER bod 13).
  *
- * <b>Jen nová loď.</b> Loď, která už v poháru jela, se tu nezakládá; tu
- * kapitánovi převede rozhodčí (API to odmítne s vysvětlením).
+ * Dřív `/serie/{slug}/registrace`; stará adresa přesměrovává sem.
  */
-export default async function Registrace({ params, searchParams }: Parametry) {
+export default async function Prihlaska({ params, searchParams }: Parametry) {
   const { slug } = await params;
   const q = await searchParams;
 
@@ -35,12 +61,15 @@ export default async function Registrace({ params, searchParams }: Parametry) {
   try {
     rocnik = await nactiSerii(slug);
   } catch (e) {
-    if (e instanceof ApiNedostupne) return <Vypadek co="Registrace" />;
+    if (e instanceof ApiNedostupne) return <Vypadek co="Přihláška do poháru" />;
     throw e;
   }
   if (!rocnik) notFound();
 
   const { ja } = await nactiJa();
+  const r = nactiRozepsanou((await cookies()).get(COOKIE_FORMULAR)?.value, slug);
+  const zavodSlug = q.zavod ?? r?.zavod;
+  const regata = zavodSlug ? rocnik.zavody.find((z) => z.slug === zavodSlug) : undefined;
 
   const hlava = (
     <>
@@ -48,59 +77,53 @@ export default async function Registrace({ params, searchParams }: Parametry) {
         cesta={[
           { text: "Domů", kam: "/" },
           { text: rocnik.nazev, kam: `/serie/${slug}` },
-          { text: "Registrace lodi" },
+          { text: "Přihláška do poháru" },
         ]}
       />
-      <h1>Registrace lodi do poháru</h1>
-      <p className="podtitulek">{rocnik.nazev}</p>
+      <h1>Přihláška do poháru {rocnik.rok}</h1>
     </>
   );
 
-  if (q.hotovo === "prevzeti") {
+  if (q.hotovo) {
+    const prevzeti = q.hotovo === "prevzeti";
     return (
       <>
         {hlava}
         <p className="hlaska" role="status">
-          Žádost o převzetí lodi {q.lod} odešla. Rozhodčí ji předá na tvůj účet, jakmile si ji
-          projde.
+          {prevzeti
+            ? `Žádost o převzetí lodi ${q.lod} odešla. Předání lodi i ${prihlaskaDoPoharu(rocnik.rok)} posoudí rozhodčí.`
+            : `${q.lod ?? "Loď"} čeká na rozhodčího. ${VETA_NIC_NEMUSIS}`}
         </p>
         <p>
-          Loď je přihlášená do ročníku a čeká na schválení. Výsledky z minulých let zůstávají u lodi
-          — převzetím nic nezmizí. Jestli ti přišel e-mail s odkazem k potvrzení adresy, otevři ho:
-          rozhodčí pak ví, že účet je opravdu tvůj.
+          {prevzeti && <>{VETA_VYSLEDKY} </>}
+          Rozhodčí ti může zavolat, než přihlášku posoudí. Do té doby loď ve výsledcích není. Kde
+          přihláška je, uvidíš v Mých lodích.
         </p>
+        {regata && (
+          <p>
+            Až rozhodčí loď přijme, přihlásíš ji na{" "}
+            <Link href={`/serie/${slug}/zavody/${regata.slug}/prihlaska`}>{regata.nazev}</Link>.
+          </p>
+        )}
         <p className="hero-odkazy">
-          <Link className="tlacitko" href="/appka">
-            Stáhnout appku
-          </Link>
-          <Link className="tlacitko druhotne" href="/moje-lode">
+          <Link className="tlacitko" href="/moje-lode">
             Moje lodě
+          </Link>
+          <Link className="tlacitko druhotne" href="/appka">
+            Stáhnout appku
           </Link>
         </p>
       </>
     );
   }
 
-  if (q.hotovo) {
+  if (rocnikSkoncil(rocnik.zavody)) {
     return (
       <>
         {hlava}
-        <p className="hlaska" role="status">
-          Čekáš na schválení. Loď je přihlášená do ročníku a rozhodčí ji schválí, jakmile si ji
-          projde.
-        </p>
-        <p>
-          Jestli ti přišel e-mail s odkazem k potvrzení adresy, otevři ho — rozhodčí pak ví, že účet
-          je opravdu tvůj. Do schválení se loď ve výsledcích neukazuje.
-        </p>
-        <p>Na regatách se poloha lodi posílá z appky. Stáhni si ji a přihlas se stejným účtem.</p>
-        <p className="hero-odkazy">
-          <Link className="tlacitko" href="/appka">
-            Stáhnout appku
-          </Link>
-          <Link className="tlacitko druhotne" href="/moje-lode">
-            Moje lodě
-          </Link>
+        <p className="prazdno">
+          Pohár {rocnik.rok} skončil. Přihlášky do poháru {rocnik.rok + 1} se otevřou, až bude nový
+          rok vypsaný — výzva pak bude na úvodní stránce.
         </p>
       </>
     );
@@ -111,20 +134,77 @@ export default async function Registrace({ params, searchParams }: Parametry) {
       <>
         {hlava}
         <p className="prazdno">
-          Registrace teď nejde, přihlašování není nastavené. Loď na regatu přihlásíš u konkrétní
-          regaty v <Link href={`/serie/${slug}`}>kalendáři ročníku</Link>.
+          Přihláška teď nejde, přihlašování není nastavené. Loď na regatu přihlásíš u konkrétní
+          regaty v <Link href={`/serie/${slug}`}>kalendáři</Link>.
         </p>
+      </>
+    );
+  }
+
+  // <b>Mezikrok: je to tvoje loď?</b> Jen rozhodnutí, nic dalšího.
+  if (q.krok === "shoda") {
+    const podobne = r?.podobne ?? [];
+    if (!r || podobne.length === 0)
+      return (
+        <>
+          {hlava}
+          <p className="hlaska" role="status">
+            {ja ? "Účet máš, loď vyplň znovu." : "Formulář vypršel, vyplň ho prosím znovu."}
+          </p>
+          <p>
+            <Link className="tlacitko" href={`/serie/${slug}/prihlaska`}>
+              Vyplnit znovu
+            </Link>
+          </p>
+        </>
+      );
+    return (
+      <>
+        {hlava}
+        <h2>Je to tvoje loď?</h2>
+        <p>
+          V poháru už jela loď s podobným jménem jako <b>{r.lod.lod}</b>. Jestli je to tvoje,
+          nezakládej ji znovu — rozhodčí ti ji předá. {VETA_VYSLEDKY}
+        </p>
+        {podobne.map((l) => (
+          <form
+            key={l}
+            action={`/serie/${slug}/prihlaska/odeslat`}
+            method="post"
+            className="formular"
+          >
+            <input type="hidden" name="akce" value="rozhodnuti" />
+            <input type="hidden" name="rozhodnuti" value={l} />
+            <p style={{ margin: 0 }}>
+              <b>{l}</b>
+            </p>
+            <button type="submit">Je moje, požádat o převzetí</button>
+          </form>
+        ))}
+        <form action={`/serie/${slug}/prihlaska/odeslat`} method="post" className="formular">
+          <input type="hidden" name="akce" value="rozhodnuti" />
+          <input type="hidden" name="rozhodnuti" value="jina" />
+          <button type="submit" className="druhotne">
+            Moje loď je jiná
+          </button>
+        </form>
       </>
     );
   }
 
   const kategorie = rocnik.kategorie.map((k) => k.nazev);
   // Lodě z minulých let, které tu ještě nejsou: přihlásí se klepnutím
-  // s loňskou kategorií a čekají na schválení (ObnovaPrihlasky.cs).
+  // s loňskou kategorií (ObnovaPrihlasky.cs).
   const kObnove = ja ? await lodeKObnove(slug) : [];
-  // Lodě, které se zadané podobají (`odeslat`). Formulář se pak odešle
-  // jen s potvrzením, že jde o jinou loď.
-  const podobne = q.podobne ? q.podobne.split("\n").filter(Boolean) : [];
+  // Lodě, které už v tomhle roce čekají — ať se člověk nevrací a nenaráží
+  // na „už v evidenci“.
+  const pohar = ja ? (await mujPohar()).data : undefined;
+  const cekajici =
+    pohar?.rocnik?.slug === slug
+      ? pohar.lode.filter((l) => l.stav === "Ceka" || l.stav === "KDoplneni").map((l) => l.nazev)
+      : [];
+  const zUctu = ja ? jmenoZUctu(ja.zobrazovane) : null;
+  const v = r?.lod;
 
   return (
     <>
@@ -134,49 +214,27 @@ export default async function Registrace({ params, searchParams }: Parametry) {
           {q.chyba}
         </p>
       )}
-      {podobne.length > 0 && (
-        <div className="hlaska" role="status">
-          <p style={{ margin: 0 }}>
-            <b>Nemyslíš loď, která už v poháru jela?</b>
-          </p>
-          <ul style={{ margin: "0.4rem 0 0" }}>
-            {podobne.map((l) => (
-              <li key={l}>
-                {l}{" "}
-                {/* Tlačítko patří k formuláři níž (atribut form), aby s ním
-                    odešlo jméno, kontakt i kategorie. Bez kontroly polí:
-                    potvrzení „jiná loď" tu nedává smysl, zbytek hlídá server. */}
-                <button
-                  type="submit"
-                  form="registrace-lodi"
-                  name="prevzit"
-                  value={l}
-                  formNoValidate
-                  className="tlacitko druhotne"
-                >
-                  Je moje, požádat o převzetí
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="poznamka" style={{ margin: "0.4rem 0 0" }}>
-            Jestli je to tvoje loď, nezakládej ji znovu — požádej o převzetí a rozhodčí ji předá na
-            tvůj účet, i s body z minulých let. Jestli je to jiná loď, potvrď to dole ve formuláři a
-            odešli ho znovu.
-          </p>
-        </div>
+      {q.krok === "heslo" && !q.chyba && (
+        <p className="hlaska" role="status">
+          Zbývá založit účet: vyplň heslo a odešli.
+        </p>
+      )}
+      {cekajici.length > 0 && (
+        <p className="hlaska" role="status">
+          {cekajici.join(", ")} už {cekajici.length > 1 ? "čekají" : "čeká"} na rozhodčího →{" "}
+          <Link href="/moje-lode">Moje lodě</Link>
+        </p>
       )}
       {kObnove.length > 0 && (
         <>
           <h2>Tvoje lodě z minulých let</h2>
           <p className="poznamka">
-            Přihlásíš je jedním klepnutím. Přihláška počká, až ji rozhodčí schválí a kategorii
-            potvrdí, nebo změní.
+            Přihlásíš je jedním klepnutím. Kategorii rozhodčí potvrdí, nebo změní.
           </p>
           {kObnove.map((l) => (
             <form
               key={l.lodId}
-              action={`/serie/${slug}/registrace/obnova`}
+              action={`/serie/${slug}/prihlaska/obnova`}
               method="post"
               className="formular"
             >
@@ -200,62 +258,95 @@ export default async function Registrace({ params, searchParams }: Parametry) {
                   ))}
                 </select>
               </label>
-              <button type="submit">Přihlásit {l.lod} do ročníku</button>
+              <button type="submit">{prihlasitLodDoPoharu(rocnik.rok, l.lod)}</button>
             </form>
           ))}
           <h2>Nová loď</h2>
         </>
       )}
-      <p>
-        Loď se do poháru registruje jednou za ročník. Přihlášku schvaluje rozhodčí — do té doby čeká
-        a ve výsledcích není.{" "}
-        {ja ? (
-          <>Registruješ ji jako {ja.zobrazovane}.</>
-        ) : (
-          <>
-            Už máš účet? <Link href={`/prihlaseni?kam=/serie/${slug}/registrace`}>Přihlas se</Link>{" "}
-            a vyplníš jen loď.
-          </>
-        )}
-      </p>
 
       <form
-        id="registrace-lodi"
-        action={`/serie/${slug}/registrace/odeslat`}
+        id="prihlaska-lodi"
+        action={`/serie/${slug}/prihlaska/odeslat`}
         method="post"
         className="formular registrace-lodi"
       >
-        {q.podobne && <input type="hidden" name="podobne" value={q.podobne} />}
+        {zavodSlug && <input type="hidden" name="zavod" value={zavodSlug} />}
+        {/* Past na skripty: člověk pole nevidí, čtečka ho přeskočí. */}
+        <label className="past" aria-hidden="true">
+          Web
+          <input name="web" tabIndex={-1} autoComplete="off" />
+        </label>
+
+        <h2>Loď</h2>
+        <p className="poznamka" style={{ margin: 0 }}>
+          Koupil jsi loď, která už pohár jela? Napiš její jméno, poznáme ji.
+        </p>
+        <label>
+          Název lodi
+          <input name="lod" required maxLength={120} defaultValue={v?.lod} />
+        </label>
+        <label>
+          Číslo plachty (nepovinné)
+          <input name="cisloPlachty" maxLength={20} defaultValue={v?.cisloPlachty ?? undefined} />
+        </label>
+        <label>
+          Typ lodi (nepovinný)
+          <input name="typ" maxLength={80} defaultValue={v?.typ ?? undefined} />
+        </label>
+        <label>
+          Kategorie
+          <select name="kategorie" required defaultValue={v?.kategorie ?? ""}>
+            <option value="" disabled>
+              Vyber kategorii
+            </option>
+            {kategorie.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="poznamka" style={{ margin: 0 }}>
+          Loď jede celý rok v jedné kategorii. {VETA_KATEGORIE}
+        </p>
+
         <h2>O tobě</h2>
+        {ja && <p style={{ margin: 0 }}>Přihlašuješ ji jako {ja.zobrazovane}.</p>}
+        {!zUctu && (
+          <>
+            <label>
+              Jméno
+              <input
+                name="jmeno"
+                required
+                maxLength={80}
+                autoComplete="given-name"
+                defaultValue={v?.jmeno}
+              />
+            </label>
+            <label>
+              Příjmení
+              <input
+                name="prijmeni"
+                required
+                maxLength={80}
+                autoComplete="family-name"
+                defaultValue={v?.prijmeni}
+              />
+            </label>
+          </>
+        )}
         <label>
-          Jméno
-          <input
-            name="jmeno"
-            required
-            maxLength={80}
-            autoComplete="given-name"
-            defaultValue={q.jmeno}
-          />
-        </label>
-        <label>
-          Příjmení
-          <input
-            name="prijmeni"
-            required
-            maxLength={80}
-            autoComplete="family-name"
-            defaultValue={q.prijmeni}
-          />
-        </label>
-        <label>
-          Telefon (nepovinný, pro rozhodčího)
+          Telefon (nepovinný)
           <input
             name="telefon"
             type="tel"
             maxLength={30}
             autoComplete="tel"
-            defaultValue={q.telefon}
+            defaultValue={v?.telefon ?? undefined}
           />
+          <span className="poznamka">Rozhodčí ti může zavolat, než přihlášku posoudí.</span>
         </label>
 
         {!ja && (
@@ -269,7 +360,7 @@ export default async function Registrace({ params, searchParams }: Parametry) {
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
-                defaultValue={q.email}
+                defaultValue={r?.email}
               />
             </label>
             <label>
@@ -280,9 +371,10 @@ export default async function Registrace({ params, searchParams }: Parametry) {
                 required
                 minLength={8}
                 autoComplete="new-password"
+                autoFocus={q.krok === "heslo"}
               />
             </label>
-            <p className="poznamka">
+            <p className="poznamka" style={{ margin: 0 }}>
               Aspoň 8 znaků, velké i malé písmeno, číslice a zvláštní znak.
             </p>
             <label>
@@ -298,57 +390,19 @@ export default async function Registrace({ params, searchParams }: Parametry) {
           </>
         )}
 
-        <h2>Loď</h2>
-        <label>
-          Název lodi
-          <input name="lod" required maxLength={120} defaultValue={q.lod} />
-        </label>
-        <label>
-          Číslo plachty (nepovinné)
-          <input name="cisloPlachty" maxLength={20} defaultValue={q.cisloPlachty} />
-        </label>
-        <label>
-          Typ lodi (nepovinný)
-          <input name="typ" maxLength={80} defaultValue={q.typ} />
-        </label>
-        <label>
-          Kategorie
-          <select name="kategorie" required defaultValue={q.kategorie ?? ""}>
-            <option value="" disabled>
-              Vyber kategorii
-            </option>
-            {kategorie.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="poznamka">
-          Loď jede celý ročník v jedné kategorii. Navrhni ji, rozhodčí ji při schválení potvrdí.
-        </p>
-
-        {podobne.length > 0 && (
-          <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
-            <input
-              type="checkbox"
-              name="jinaLod"
-              value="1"
-              required
-              style={{ width: "auto", marginTop: "0.2rem" }}
-            />
-            <span>Moje loď je jiná než {podobne.join(", ")}.</span>
-          </label>
-        )}
-
-        <button type="submit">
-          {ja ? "Zaregistrovat loď" : "Založit účet a zaregistrovat loď"}
+        <button type="submit" name="akce" value="odeslat">
+          {ja ? prihlasitLodDoPoharu(rocnik.rok) : "Založit účet a přihlásit loď"}
         </button>
+        {!ja && (
+          <p className="poznamka" style={{ margin: 0 }}>
+            Už máš účet?{" "}
+            <button type="submit" name="akce" value="prihlasit" formNoValidate className="odkaz">
+              Přihlas se
+            </button>{" "}
+            — vyplněná loď počká.
+          </p>
+        )}
       </form>
-      <p className="poznamka">
-        Loď už v poháru jela? Napiš její název, jak ho znáš — formulář ji nabídne k převzetí
-        a rozhodčí ji předá na tvůj účet.
-      </p>
     </>
   );
 }

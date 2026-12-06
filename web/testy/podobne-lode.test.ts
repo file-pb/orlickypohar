@@ -50,4 +50,8 @@ zkus('krátké číslo plachty nepáruje naslepo', () => {
   assert.deepEqual(podobneLode('Vlnka', '1', lode), []);
 });
 
+zkus('číslo plachty bez předpony země je tatáž plachta', () => {
+  assert.deepEqual(podobneLode('Hvězda', '434', lode).map((l) => l.lod), ['FAR STAR III']);
+});
+
 console.log(`\n  ${prosly} v pořádku`);

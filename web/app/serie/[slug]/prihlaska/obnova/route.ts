@@ -18,5 +18,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     String(f.get("kategorie") ?? "").trim() || null,
   );
   const q = new URLSearchParams(chyba ? { chyba } : { hotovo: "1", lod });
-  return NextResponse.redirect(naWebu(`/serie/${encodeURIComponent(slug)}/registrace?${q}`), 303);
+  return NextResponse.redirect(naWebu(`/serie/${encodeURIComponent(slug)}/prihlaska?${q}`), 303);
 }

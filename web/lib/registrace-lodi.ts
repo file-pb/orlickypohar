@@ -30,7 +30,49 @@ export const COOKIE_REGISTRACE = "op_reg";
  * Co se z formuláře nese přes přihlášení, než se loď pošle do API.
  * `prevzeti` = loď už v poháru jela a kapitán o ni žádá (`PrevzetiLodi.cs`).
  */
-export type RozdelanaRegistrace = { serie: string; lod: RegistraceLodiVstup; prevzeti?: boolean };
+export type RozdelanaRegistrace = {
+  serie: string;
+  lod: RegistraceLodiVstup;
+  prevzeti?: boolean;
+  /** Regata, ze které člověk přišel (`?zavod=`); konec mu ji nabídne. */
+  zavod?: string;
+};
+
+/**
+ * <b>Rozepsaný formulář přihlášky</b> — v httpOnly cookie, ne v adrese
+ * (konzilium vstup kapitána, ZAVER bod 2 a 14: osobní údaje do adresy
+ * nepatří). Drží vyplněná pole přes mezikrok „je to tvoje loď?“, přes
+ * chybu i přes přihlášení. Heslo nikdy.
+ */
+export const COOKIE_FORMULAR = "op_prihlaska";
+
+export type RozepsanaPrihlaska = {
+  serie: string;
+  lod: RegistraceLodiVstup;
+  email?: string;
+  zavod?: string;
+  /** Podobné lodi z evidence, nad kterými se rozhoduje v mezikroku. */
+  podobne?: string[];
+  /** Rozhodnutí z mezikroku: „jina“, nebo jméno lodi k převzetí. */
+  rozhodnuti?: string;
+};
+
+export function nactiRozepsanou(surova: string | undefined, serie: string): RozepsanaPrihlaska | null {
+  if (!surova) return null;
+  try {
+    const r = JSON.parse(surova) as RozepsanaPrihlaska;
+    return r.serie === serie ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Jméno a příjmení z účtu: poslední slovo je příjmení. */
+export function jmenoZUctu(zobrazovane: string): { jmeno: string; prijmeni: string } | null {
+  const casti = zobrazovane.trim().split(/\s+/);
+  if (casti.length < 2) return null;
+  return { jmeno: casti.slice(0, -1).join(" "), prijmeni: casti[casti.length - 1] };
+}
 
 /** Hodnoty lodi z formuláře, oříznuté. Kontrolu dělá API. */
 export function lodZFormulare(f: FormData): RegistraceLodiVstup {
@@ -51,7 +93,7 @@ export function lodZFormulare(f: FormData): RegistraceLodiVstup {
  * prvním dotazem a hned po přihlášení ještě nemusí existovat.
  * Vrací chybu k zobrazení, nebo `null`.
  */
-export async function zaregistrujLod(
+export async function prihlasLodDoPoharu(
   serie: string,
   lod: RegistraceLodiVstup,
   prevzeti = false,
@@ -83,16 +125,16 @@ export async function zaregistrujLod(
       cache: "no-store",
     });
     if (odpoved.ok) return null;
-    if (odpoved.status === 404) return "Tenhle ročník se teď registrovat nedá.";
+    if (odpoved.status === 404) return "Do tohohle poháru se teď přihlásit nedá.";
     try {
       const telo = (await odpoved.json()) as { error?: string };
       if (telo.error) return telo.error;
     } catch {
       // Tělo bez JSON — viz stav níž.
     }
-    return `API odpovědělo ${odpoved.status}.`;
+    return "Něco se nepovedlo na naší straně. Zkus to prosím za chvíli.";
   } catch {
-    return "API se nedaří zavolat. Zkus to prosím za chvíli.";
+    return "Server teď neodpovídá. Zkus to prosím za chvíli.";
   }
 }
 
@@ -141,8 +183,8 @@ export async function obnovLod(serie: string, lodId: number, kategorie: string |
     } catch {
       // Tělo bez JSON.
     }
-    return `API odpovědělo ${odpoved.status}.`;
+    return "Něco se nepovedlo na naší straně. Zkus to prosím za chvíli.";
   } catch {
-    return "API se nedaří zavolat. Zkus to prosím za chvíli.";
+    return "Server teď neodpovídá. Zkus to prosím za chvíli.";
   }
 }

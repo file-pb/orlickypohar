@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { naWebu } from "@/lib/oidc";
-import { COOKIE_REGISTRACE, zaregistrujLod, type RozdelanaRegistrace } from "@/lib/registrace-lodi";
+import {
+  COOKIE_FORMULAR,
+  COOKIE_REGISTRACE,
+  prihlasLodDoPoharu,
+  type RozdelanaRegistrace,
+  type RozepsanaPrihlaska,
+} from "@/lib/registrace-lodi";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const registrace = `/serie/${encodeURIComponent(slug)}/registrace`;
+  const registrace = `/serie/${encodeURIComponent(slug)}/prihlaska`;
   const jar = await cookies();
 
   let rozdelana: RozdelanaRegistrace | null = null;
@@ -27,15 +33,22 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   // ukáže formulář — přihlášený ho vyplní znovu.
   if (!rozdelana || rozdelana.serie !== slug) return NextResponse.redirect(naWebu(registrace), 303);
 
-  const chyba = await zaregistrujLod(slug, rozdelana.lod, rozdelana.prevzeti);
+  const chyba = await prihlasLodDoPoharu(slug, rozdelana.lod, rozdelana.prevzeti);
   const q = new URLSearchParams(
     chyba
       ? { chyba }
       : { hotovo: rozdelana.prevzeti ? "prevzeti" : "1", lod: rozdelana.lod.lod },
   );
-  if (chyba) for (const [k, v] of Object.entries(rozdelana.lod)) if (v) q.set(k, String(v));
+  if (!chyba && rozdelana.zavod) q.set("zavod", rozdelana.zavod);
 
   const odpoved = NextResponse.redirect(naWebu(`${registrace}?${q}`), 303);
   odpoved.cookies.delete({ name: COOKIE_REGISTRACE, path: "/" });
+  // Po chybě se formulář vyplní z cookie, ne z adresy (ZAVER bod 14).
+  if (chyba) {
+    const r: RozepsanaPrihlaska = { serie: slug, lod: rozdelana.lod, zavod: rozdelana.zavod };
+    odpoved.cookies.set(COOKIE_FORMULAR, JSON.stringify(r), {
+      httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 1800,
+    });
+  }
   return odpoved;
 }
