@@ -118,6 +118,9 @@ function pripravSchema(d: SQLite.SQLiteDatabase) {
   // Baterie přibyla 28. 10. 2026; trasy zapsané dřív ji nemají a null je
   // správná odpověď — server si drží poslední nenulovou.
   doplnSloupec(d, 'bod', 'baterie', 'INTEGER');
+  // Konec okna regaty na hodinách telefonu (Z3, 6. 12. 2026). Null znamená,
+  // že ho server zatím neřekl — pak záznam končí jen rukou posádky.
+  doplnSloupec(d, 'zaznam', 'konec_okna', 'INTEGER');
 }
 
 /**

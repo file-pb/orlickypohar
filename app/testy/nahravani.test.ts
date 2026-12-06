@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import * as Trezor from 'expo-secure-store';
 
 import {
-  bezicZaznam, kolikCeka, prehled, smazZaznam, ukonciZaznam, zalozZaznam, zapisBody, zaznam,
+  bezicZaznam, kolikCeka, prehled, smazZaznam, ukonciPoOkne, ukonciZaznam, zalozZaznam, zapisBody,
+  zaznam,
 } from '../src/lib/tracker/zaznam.ts';
 import {
   dokonciNahraniAsync, nahrajAsync, stavNahravani, zkusZiveAsync, ZIVE_MS,
@@ -30,6 +31,8 @@ function falesnyServer() {
     zalozeni: 0, davky: 0, dokonceno: false, selziPo: Number.POSITIVE_INFINITY,
     /** Server odmítá zakládat trasu, protože neběží okno regaty. */
     mimoOkno: false,
+    /** Za kolik ms končí okno trasy (`oknoKonciZaMs`); `null` = starší server. */
+    konciZaMs: null as number | null,
     /** Čím se poslední požadavek prokázal. Tím se měří, že jde klíč, ne token. */
     klice: [] as (string | undefined)[],
   };
@@ -55,7 +58,10 @@ function falesnyServer() {
       }
       if (!trasy.has(t.lokalniId)) trasy.set(t.lokalniId, new Set());
       const body = trasy.get(t.lokalniId)!;
-      return odpoved({ lokalniId: t.lokalniId, posledniBod: body.size ? Math.max(...body) : null });
+      return odpoved({
+        lokalniId: t.lokalniId, posledniBod: body.size ? Math.max(...body) : null,
+        oknoKonciZaMs: stav.konciZaMs,
+      });
     }
 
     const mBody = cesta.match(/^\/trasy\/([^/]+)\/body$/);
@@ -75,6 +81,7 @@ function falesnyServer() {
         prijato,
         preskoceno: prichozi.length - prijato,
         posledniBod: body.size ? Math.max(...body) : null,
+        oknoKonciZaMs: stav.konciZaMs,
       });
     }
 
@@ -302,6 +309,39 @@ await zkus('ukončený záznam se živě už neodesílá', async () => {
   assert.equal(v.odeslano, 0);
   assert.equal(kolikCeka(id), 10);
   smazZaznam(id);
+});
+
+await zkus('po konci okna záznam skončí sám a ostříhá, co přišlo po něm (Z3)', async () => {
+  const id = trasaSBody(10); // body po 5 s od T0
+  const { stav } = falesnyServer();
+  // Po „Jedeme do přístavu“: server řekne, že okno končí za 90 minut.
+  stav.konciZaMs = 90 * 60_000;
+  await nahrajAsync(id);
+  const konec = zaznam(id)!.konec_okna!;
+  assert.ok(Math.abs(konec - (Date.now() + 90 * 60_000)) < 5000, 'konec okna se přepočte na hodiny telefonu');
+
+  // Před koncem okna se nic neděje.
+  assert.equal(ukonciPoOkne(id, konec - 1), false);
+  assert.equal(zaznam(id)!.stav, 'bezi');
+
+  // Bod nahraný po konci okna (cesta domů) se smaže, záznam skončí.
+  zapisBody(id, [{ sirka: 49.6, delka: 14.2, casGps: konec + 60_000, presnost: 6 }]);
+  assert.equal(ukonciPoOkne(id, konec), true);
+  const z = zaznam(id)!;
+  assert.equal(z.stav, 'ukonceny');
+  assert.equal(z.konec, konec);
+  assert.equal(kolikCeka(id), 0, 'bod po konci okna nesmí zůstat ve frontě');
+  assert.equal(ukonciPoOkne(id, konec + 1), false, 'podruhé už není co ukončit');
+  smazZaznam(id);
+});
+
+await zkus('starší server konec okna neřekne a záznam běží dál', async () => {
+  const id = trasaSBody(5);
+  falesnyServer();
+  await nahrajAsync(id);
+  assert.equal(zaznam(id)!.konec_okna, null);
+  assert.equal(ukonciPoOkne(id, Date.now() + 48 * 3600_000), false);
+  ukonciZaznam(id); smazZaznam(id);
 });
 
 console.log(`\n${prosly} kontrol prošlo`);

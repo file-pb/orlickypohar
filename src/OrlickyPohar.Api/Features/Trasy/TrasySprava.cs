@@ -48,13 +48,19 @@ public record TrasaDto(
     long? PosunMs,
     bool Dokoncena,
     long? PosledniBod,
-    int? ZavodId = null);
+    int? ZavodId = null,
+    long? OknoKonciZaMs = null);
 
 /// <summary>
 /// Kolik bodů z dávky bylo nových. Telefon podle toho pozná, že se dávka
 /// přijala — a že opakované poslání nic nezdvojilo.
 /// </summary>
-public record DavkaDto(int Prijato, int Preskoceno, long? PosledniBod);
+/// <param name="OknoKonciZaMs">
+/// Za kolik milisekund od odpovědi končí okno, do kterého trasa patří;
+/// nula nebo záporné číslo znamená, že už skončilo. <c>null</c>, když trasa
+/// okno nemá. Viz <see cref="TrasySprava.KonciZaMs"/>.
+/// </param>
+public record DavkaDto(int Prijato, int Preskoceno, long? PosledniBod, long? OknoKonciZaMs = null);
 
 /// <summary>
 /// Nahrávání tras z telefonu.
@@ -195,7 +201,7 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
             .Where(b => b.TrasaId == trasa.Id)
             .MaxAsync(b => (long?)b.LokalniId, ct);
 
-        return new DavkaDto(nove.Count, body.Count - nove.Count, posledni);
+        return new DavkaDto(nove.Count, body.Count - nove.Count, posledni, await KonciZaMsAsync(trasa, ct));
     }
 
     /// <summary>
@@ -235,6 +241,34 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
 
         return new TrasaDto(
             t.LokalniId, t.LodNazev, t.RegataNazev, t.Zdroj, t.Zacatek, t.Konec,
-            pocet, t.PosunMs, t.Dokoncena, posledni, t.ZavodId);
+            pocet, t.PosunMs, t.Dokoncena, posledni, t.ZavodId, await KonciZaMsAsync(t, ct));
     }
+
+    private async Task<long?> KonciZaMsAsync(Trasa t, CancellationToken ct)
+    {
+        if (t.OknoId is not { } oknoId) return null;
+        var okno = await db.Okna.FirstOrDefaultAsync(o => o.Id == oknoId, ct);
+        return okno is null ? null : KonciZaMs(okno, cas.GetUtcNow());
+    }
+
+    /// <summary>
+    /// <b>Kdy má telefon přestat zaznamenávat</b> — za kolik milisekund
+    /// končí okno trasy (Z3, 6. 12. 2026).
+    /// <para>
+    /// Okno končí samo: tvrdým koncem z rozpravy, dřív po <i>Jedeme do
+    /// přístavu</i> (<see cref="OrlickyPohar.Api.Features.Zavody.KonecDne.RezervaNaNavrat"/>), nebo
+    /// uzavřením na webu. Server ale body do už založené trasy bere dál —
+    /// doposlat se musí dát i večer z hospody — a podle času bodu je
+    /// odmítnout nemůže, protože hodiny telefonu se rozcházejí
+    /// (<see cref="Trasa.PosunMs"/>). Skončit proto musí záznam v telefonu.
+    /// </para>
+    /// <para>
+    /// <b>Relativně, ne jako okamžik</b>: telefon si konec přepočte na své
+    /// hodiny k okamžiku odpovědi, takže rozjeté hodiny nevadí. Chodí
+    /// s každou odpovědí, takže zkrácení okna se telefon dozví s první
+    /// dávkou po něm, a pamatuje si ho i bez signálu.
+    /// </para>
+    /// </summary>
+    public static long KonciZaMs(OknoRegaty okno, DateTimeOffset ted) =>
+        (long)(okno.Konec - ted).TotalMilliseconds;
 }

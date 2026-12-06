@@ -30,6 +30,11 @@ export type Zaznam = {
   posledni_pokus: number;
   /** Proč poslední pokus nevyšel, nebo `null`, když vyšel. */
   potiz: Potiz | null;
+  /**
+   * Kdy končí okno regaty, na hodinách telefonu. `null`, dokud ho server
+   * neřekl. Viz {@link ukonciPoOkne}.
+   */
+  konec_okna: number | null;
 };
 
 /**
@@ -213,6 +218,35 @@ export function ostrihej(id: string, do_: number): number {
   const r = d.runSync('DELETE FROM bod WHERE zaznam_id = ? AND cas_gps > ?', [id, do_]);
   d.runSync('UPDATE zaznam SET ostrihano_do = ? WHERE id = ?', [do_, id]);
   return r.changes;
+}
+
+/**
+ * Zapíše konec okna, jak ho server řekl v poslední odpovědi: za kolik
+ * milisekund od teď. Přepočet na hodiny telefonu tady, k okamžiku odpovědi,
+ * takže rozjeté hodiny telefonu nevadí.
+ */
+export function zapisKonecOkna(id: string, konciZaMs: number, ted: number = Date.now()) {
+  databaze().runSync('UPDATE zaznam SET konec_okna = ? WHERE id = ?', [ted + konciZaMs, id]);
+}
+
+/**
+ * <b>Záznam skončí s oknem regaty, bez klepnutí</b> (Z3, 6. 12. 2026).
+ *
+ * Po „Jedeme do přístavu“ server okno zkrátí na 90 minut a telefon se to
+ * dozví s první dávkou. Server body do už založené trasy bere dál —
+ * doposlat se musí dát i večer — takže skončit musí telefon: ostříhá, co
+ * nahrál po konci okna (soukromí, viz {@link ostrihej}), a záznam ukončí.
+ * Konec si pamatuje, takže to platí i bez signálu.
+ *
+ * Synchronně, protože to volá úloha na pozadí před prvním `await`. Vrací,
+ * jestli záznam právě ukončila.
+ */
+export function ukonciPoOkne(id: string, ted: number = Date.now()): boolean {
+  const z = zaznam(id);
+  if (!z || z.stav === 'ukonceny' || z.konec_okna == null || ted < z.konec_okna) return false;
+  ostrihej(id, z.konec_okna);
+  ukonciZaznam(id, z.konec_okna);
+  return true;
 }
 
 export function smazZaznam(id: string) {
