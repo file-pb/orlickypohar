@@ -191,6 +191,12 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
         </p>
       )}
 
+      {/* Do pošty (ZAVER bod 13): jedna věta nad frontou místo štítku
+          u každé lodi. Až pošta poběží, věta zmizí a schválení bude
+          chtít potvrzený e-mail. */}
+      <p className="hlaska" role="note">
+        Pošta zatím nechodí. Schval toho, koho znáš nebo komu jsi zavolal.
+      </p>
       <p className="poznamka">
         Do pořadí se počítá jen loď v poháru. Vyndat z poháru jde jen loď bez výsledků a trestů; tu,
         která už jela, dostane z pořadí deaktivace.{" "}
@@ -302,6 +308,11 @@ function Radek({
           </div>
         </div>
       )}
+      {p.telefon && (
+        <p className="poznamka">
+          Telefon: <a href={`tel:${p.telefon.replace(/\s+/g, "")}`}>{p.telefon}</a>
+        </p>
+      )}
       {p.ucet && (
         <p className="poznamka">
           Účet {p.ucet.email ?? "bez e-mailu"}
@@ -312,9 +323,13 @@ function Radek({
       )}
       {zamceno && <p className="poznamka">O téhle lodi rozhodl rozhodčí. Změnit to může jen on.</p>}
       <div className="stavy">
-        {p.moznosti.map((na) => {
+        {/* <b>Vrátit k doplnění se nenabízí</b>, dokud kapitán nemá kde
+            přihlášku opravit (konzilium vstup kapitána, ZAVER bod 3): důvod
+            by uviděl, ale poslat znovu nemá jak, a loď by zůstala viset.
+            Server přechod dál zná — vrátí se s obrazovkou opravy. */}
+        {p.moznosti.filter((na) => na !== "KDoplneni").map((na) => {
           const u = ukon(p.stav, na, p.lod);
-          const duvod = na === "KDoplneni" || na === "Odmitnuta";
+          const duvod = na === "Odmitnuta";
           const pole = (
             <>
               {skryte}
@@ -337,14 +352,13 @@ function Radek({
                 )}
               {(duvod || na === "Deaktivovana") && (
                 <label>
-                  {duvod ? "Důvod (pro záznam; kapitánovi ho zatím řekni sám)" : "Důvod (nepovinný)"}
+                  {duvod ? "Důvod (kapitán ho uvidí doslova v Mých lodích)" : "Důvod (nepovinný)"}
                   <textarea name="duvod" maxLength={500} required={duvod} rows={2} />
                 </label>
               )}
             </>
           );
 
-          // Vrácení k doplnění je vratné a nic nebere, proto bez červené.
           return u.potvrdit ? (
             <DruheKlepnuti
               key={na}
@@ -352,7 +366,7 @@ function Radek({
               veta={u.veta}
               tlacitko={u.napis}
               akce={prepniPrihlaskuAkce}
-              nebezpecne={na !== "KDoplneni"}
+              nebezpecne
             >
               {pole}
             </DruheKlepnuti>

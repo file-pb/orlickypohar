@@ -75,7 +75,7 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
       {!rocnikSkoncil(serie.zavody) && (
         <p className="poznamka">
           Tvoje loď tu chybí?{" "}
-          <Link href={`/serie/${serie.slug}/registrace`}>Zaregistruj ji do ročníku</Link>.
+          <Link href={`/serie/${serie.slug}/prihlaska`}>Přihlásit loď do poháru {serie.rok}</Link>.
         </p>
       )}
 

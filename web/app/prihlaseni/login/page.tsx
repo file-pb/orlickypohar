@@ -78,6 +78,13 @@ export default async function Prihlaseni({
         </a>
         .
       </p>
+      {/* Do pošty (konzilium vstup kapitána, ZAVER bod 13): odkaz na nové
+          heslo e-mailem nedorazí. Kontakt na rozhodčího sem přibude, až
+          Filip rozhodne čí (ZAVER „Co čeká na Filipa“ 1). */}
+      <p className="poznamka">
+        Zapomněl jsi heslo? Odkaz e-mailem zatím nechodí. Napiš rozhodčímu poháru — pozná tě, nebo ti
+        zavolá, a nové heslo ti předá na telefon z přihlášky.
+      </p>
     </>
   );
 }

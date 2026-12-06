@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prihlasitNaRegatu } from "@/lib/slovnik-kapitana";
 import { notFound } from "next/navigation";
 import { nactiZavod, ApiNedostupne } from "@/lib/api";
 import { Drobecky } from "@/app/drobecky";
@@ -131,8 +132,11 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                 Přihlásit se
               </Link>
             )}
-            <Link className="tlacitko druhotne" href={`/serie/${slug}/registrace`}>
-              Zaregistrovat loď do poháru
+            <Link
+              className="tlacitko druhotne"
+              href={`/serie/${slug}/prihlaska?zavod=${encodeURIComponent(zavodSlug)}`}
+            >
+              Přihlásit loď do poháru
             </Link>
           </p>
         </>
@@ -140,9 +144,11 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 
       {ja && mojeLode.length === 0 && (
         <p className="prazdno">
-          K tvému účtu zatím nepatří žádná loď. Novou loď{" "}
-          <Link href={`/serie/${slug}/registrace`}>zaregistruj do poháru</Link>; loď, která už
-          v poháru jela, tam najdeš a požádáš o její převzetí.
+          K tvému účtu zatím nepatří žádná loď.{" "}
+          <Link href={`/serie/${slug}/prihlaska?zavod=${encodeURIComponent(zavodSlug)}`}>
+            Přihlas ji do poháru
+          </Link>
+          ; loď, která už v poháru jela, tam napíšeš jménem a požádáš o její převzetí.
         </p>
       )}
 
@@ -164,7 +170,7 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                 <p style={{ margin: 0 }}>
                   <b>{l.lod}</b>
                   {l.cisloPlachty && ` · ${l.cisloPlachty}`} — v poháru, stačí přihlásit. Pořadatel
-                  přihlášku potvrdí.
+                  ji zapíše do startovní listiny.
                 </p>
                 <label>
                   Posádka
@@ -175,12 +181,16 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                   <textarea name="poznamka" rows={2} maxLength={1000} />
                 </label>
                 <SouhlasPravidel serie={slug} zavod={zavodSlug} />
-                <button type="submit">Přihlásit {l.lod}</button>
+                <button type="submit">{prihlasitNaRegatu(l.lod, zavod.nazev)}</button>
               </form>
             ),
           )}
           <p className="poznamka">
-            Loď tu nemáš? <Link href={`/serie/${slug}/registrace`}>Zaregistruj ji do poháru</Link>.
+            Loď tu nemáš?{" "}
+            <Link href={`/serie/${slug}/prihlaska?zavod=${encodeURIComponent(zavodSlug)}`}>
+              Přihlas ji do poháru
+            </Link>
+            .
           </p>
         </>
       )}

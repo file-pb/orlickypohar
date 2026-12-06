@@ -287,7 +287,7 @@ export async function zalozUcet(u: {
       // Poskytovatel vrací anglické zprávy; ty dvě, na které člověk umí
       // reagovat, překládáme. Ostatní jdou do logu.
       if (e.status === 409 || /already exists|AlreadyExists|taken/i.test(e.telo))
-        return { chyba: "Účet s tímhle e-mailem už existuje. Přihlas se a loď zaregistruj potom." };
+        return { chyba: "Účet s tímhle e-mailem už existuje. Přihlas se a loď přihlas potom." };
       if (/password|Password|complexity/i.test(e.telo))
         return {
           chyba:

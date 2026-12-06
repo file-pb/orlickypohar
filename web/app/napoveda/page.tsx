@@ -92,16 +92,17 @@ export default function Napoveda() {
 
       <h2 id="prihlasit-lod">Jak přihlásit loď na regatu</h2>
       <p>
-        <b>Z účtu kapitána.</b> Loď se nejdřív jednou za ročník{" "}
-        <b>zaregistruje do poháru</b> (odkaz je u kalendáře ročníku) a rozhodčí ji schválí.
-        Loď, která už v poháru jela, se nezakládá znovu — při registraci se o ni požádá
-        a rozhodčí ji předá na tvůj účet.
+        <b>Z účtu kapitána.</b> Loď se nejdřív jednou za rok{" "}
+        <b>přihlásí do poháru</b> (<Link href="/prihlaska">přihláška do poháru</Link>, odkaz je
+        i u kalendáře) a rozhodčí přihlášku posoudí. Loď, která už v poháru jela, se nezakládá
+        znovu — v přihlášce se napíše její jméno, požádá se o převzetí a rozhodčí ji předá na
+        tvůj účet. Kde přihláška je, ukazují <Link href="/moje-lode">Moje lodě</Link>.
       </p>
       <p>
         Na každou regatu pak stačí na její stránce klepnout <b>Přihlásit loď</b>, vybrat
         svou loď a potvrdit souhlas s pravidly. Přihlásit se dá <b>až od chvíle, kdy je
         regata vypsaná</b>. Přihláška <b>není hned ve startovní listině</b>: pořadatel ji
-        potvrdí jedním klepnutím a teprve pak je loď vidět veřejně.
+        zapíše jedním klepnutím a teprve pak je loď vidět veřejně.
       </p>
       <p className="poznamka">
         <b>Host na jednu regatu</b>, který do poháru nechce, se domluví s pořadatelem —
@@ -267,8 +268,8 @@ export default function Napoveda() {
         rozhodčí</b> — je to rozhodnutí o výsledku, ne o evidenci.
       </p>
       <p className="poznamka">
-        Přihlášením do ročníku se loď stává jeho účastníkem v kategorii, kterou
-        vybereš. Za regaty, na kterých nebyla, dostane body za neúčast — jak se
+        Přihláškou do poháru se loď stává jeho účastníkem v kategorii, kterou
+        vybereš a rozhodčí potvrdí, nebo změní. Za regaty, na kterých nebyla, dostane body za neúčast — jak se
         to počítá, je v <Link href="/pravidla">pravidlech bodování</Link>.
       </p>
 

@@ -47,8 +47,8 @@ export const STAVY_UCASTI: Record<StavUcasti, { stitek: string; tlacitko: string
     popis: "Loď předem odřekla. Na webu ji nikdo neuvidí.",
   },
   Pozadavek: {
-    stitek: "požadavek",
-    tlacitko: "Požadavek",
+    stitek: "čeká na zapsání",
+    tlacitko: "Čeká na zapsání",
     popis: "Přihláška z webu, kterou ještě nikdo neviděl. Na webu není.",
   },
   KDoplneni: {

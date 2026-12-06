@@ -78,7 +78,7 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
       {!rocnikSkoncil(serie.zavody) && (
         <p className="poznamka">
           Chceš jet pohár?{" "}
-          <Link href={`/serie/${serie.slug}/registrace`}>Zaregistruj loď do ročníku</Link>.
+          <Link href={`/serie/${serie.slug}/prihlaska`}>Přihlásit loď do poháru {serie.rok}</Link>.
         </p>
       )}
 

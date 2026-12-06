@@ -29,7 +29,7 @@ export const PUVOD: Record<S["PuvodVazby"], string> = {
   Kod: "připojovací kód",
   Narok: "žádost potvrzená kapitánem",
   Rucne: "určil správce",
-  Registrace: "loď sám zaregistroval",
+  Registrace: "loď sám přihlásil do poháru",
 };
 
 async function hlaska(odpoved: Response) {
