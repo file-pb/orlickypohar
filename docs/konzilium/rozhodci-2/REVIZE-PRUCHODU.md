@@ -210,8 +210,7 @@ Seřazeno podle toho, kolik ubere z učení.
   rozhodčí k němu nic nepřidá.
 - **Ztratí se:** ruční kontrola před zahozením.
 - **Riziko:** chyba po uznání (R13) přijde třeba týden po regatě. Doklad
-  ale zůstává, maže se jen zbytek. Zahazovat až po lhůtě, například
-  30 dní po uznání *(o)*.
+  ale zůstává, maže se jen zbytek. Zahazuje se 30 dní po uznání (Filip, 6. 12.).
 - **Vůči ZAVER:** v souladu. Bod 10 „zahodit kdykoli“ dovoluje i „zahodí
   sám“.
 
