@@ -318,6 +318,11 @@ tohoto závěru platí dál, zjednodušení jen ubírá.
 - **Z2 — *Pustit ven* a *Skrýt* pryč.** Rozjížďka je po dojezdu veřejná
   jako *předběžná* bez úkonu rozhodčího; push odchází až při uznání.
 - **Z3 — konec dne je jeden úkon** (*Jedeme do přístavu*), viz bod 2.
+  Telefon bez signálu od *Jedeme do přístavu* se o zkráceném okně
+  nedozví a záznam poloh mu skončí až s původním oknem. Filip to přijal
+  jako mezní stav: kapitán vidí, že do přístavu jede sám, a zjistí si
+  proč. Proti tomu stojí víc evidovaných telefonů na lodi; technicky se
+  to dál neřeší.
 - **Z4 — „Uznám zítra“ jen jako poznámka** v bloku uznání, bez panelu
   s termínem a bez řádku „Uznání se zpozdilo“ (R44).
 - **Z5 — jeden způsob opravy.** Na vodě *Vzít zpět* u trestu, OCS,
