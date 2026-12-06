@@ -194,15 +194,21 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 }
 
 /**
- * Zaškrtávátko souhlasu. Stojí ve vlastní funkci, protože ho mají dva
- * formuláře — veřejný i přihláška z účtu kapitána — a znění musí být
- * jedno (hlídá ho `tools/kontrola-souhlasu.py` v tomhle souboru).
+ * Prohlášení, se kterým kapitán odesláním přihlášky souhlasí. Znění musí
+ * sedět se `Souhlas.Zneni` v API — hlídá to `tools/kontrola-souhlasu.py`
+ * v tomhle souboru.
  */
 function SouhlasPravidel({ serie, zavod }: { serie: string; zavod: string }) {
   return (
-      <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
-        <input name="souhlas" type="checkbox" required style={{ width: "auto", marginTop: "0.2rem" }} />
-        <span>
+    <div className="prohlaseni">
+      {/* <b>Zaškrtávátko zmizelo 6. 12. 2026</b> (Filip, konzilium nad
+          revizí webu, bod 4: *„Zrušit i zaškrtávátko"*). Souhlas dává
+          odeslání přihlášky: prohlášení stojí celé nad tlačítkem a skryté
+          pole ho pošle s formulářem, takže API dál ukládá čas i verzi
+          znění. Věta o pravidlech stojí navíc ve vypsání (J1.2(12)). */}
+      <input type="hidden" name="souhlas" value="on" />
+      <p className="poznamka">Odesláním přihlášky kapitán prohlašuje:</p>
+      <blockquote>
           Souhlasím s tím, že budu vázán Závodními pravidly jachtingu a všemi
           dalšími pravidly, která řídí tento závod, a že se závodu účastním{" "}
           <b>na vlastní nebezpečí</b>. Beru na vědomí, že loď bude ve startovní
@@ -235,7 +241,7 @@ function SouhlasPravidel({ serie, zavod }: { serie: string; zavod: string }) {
             Vypsání závodu
           </Link>{" "}
           · <Link href="/osobni-udaje">co se s údaji děje</Link>.
-        </span>
-      </label>
+      </blockquote>
+    </div>
   );
 }

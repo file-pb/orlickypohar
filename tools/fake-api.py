@@ -2894,6 +2894,12 @@ def vypsani_dto(z):
         ("J1.2(6)", "Lhůta pro změny bodování (ZPJ 90.3(e))", None),
         ("J1.3(8)", "Odepření práva na odvolání (ZPJ 70.3)", None),
     ]
+    # Opsané z `Vypsani.UcastiSouhlasi` (Filip, 5. 12. 2026): souhlas
+    # s pravidly dává účast, takže věta stojí ve vypsání vždycky.
+    body.insert(2, ("J1.2(12)", "Souhlas s pravidly a vlastní nebezpečí",
+        "Účastí v závodě závodník souhlasí s tím, že bude vázán Závodními "
+        "pravidly jachtingu a všemi dalšími pravidly, která řídí tento závod, "
+        "a že se závodu účastní na vlastní nebezpečí."))
     return {
         "nazev": z["nazev"],
         "serieNazev": D["nazev"],

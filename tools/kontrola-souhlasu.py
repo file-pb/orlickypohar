@@ -7,12 +7,13 @@ se k přihlášce i s číslem verze, aby šlo dohledat, s čím kdo souhlasil.
 Jenže **vidět** ho musí závodník na webu, a tam stojí v JSX — jako text
 s `<b>` a odkazy, ne jako řetězec z API. Dvě kopie téhož právního textu jsou
 přesně ta věc, která se rozejde potichu: kdo přidá větu do `Souhlas.cs`,
-nezmění tím, co má člověk před očima, když klepne na zaškrtávátko.
+nezmění tím, co má člověk před očima, když přihlášku odešle.
 
 Kontroluje se dvojí:
 
-  1. VEŘEJNÝ FORMULÁŘ — `Souhlas.Zneni` proti textu u zaškrtávátka
-     v `prihlaska/page.tsx`. Web smí na konci přidat odkazy (vypsání,
+  1. PŘIHLÁŠKA Z ÚČTU — `Souhlas.Zneni` proti prohlášení nad tlačítkem
+     v `prihlaska/page.tsx` (zaškrtávátko tam bylo do 6. 12. 2026; souhlas
+     dává odeslání a skryté pole `souhlas`). Web smí na konci přidat odkazy (vypsání,
      osobní údaje), takže se porovnává začátek: co je v C#, musí na webu
      stát slovo za slovem a ve stejném pořadí.
   2. ZÁPIS POŘADATELEM — `Souhlas.ZaKapitana` proti popiskům
@@ -23,7 +24,7 @@ Kontroluje se dvojí:
     python3 tools/kontrola-souhlasu.py
 
 Návratový kód 0 = projde, 1 = rozchod, 2 = kontrola nemá co měřit
-(přejmenovaný soubor, zmizelé zaškrtávátko). Ten třetí je tu proto, aby se
+(přejmenovaný soubor, zmizelé prohlášení). Ten třetí je tu proto, aby se
 kontrola nedala utišit smazáním vstupu.
 """
 from __future__ import annotations
@@ -93,13 +94,19 @@ def main() -> int:
     spadlo = False
     print("Znění souhlasu: C# proti webu")
 
-    # 1. Veřejný formulář.
-    # Od konce značky `<input …/>`, ne od jejího jména: atributy nejsou text.
-    blok = vysek(FORMULAR.read_text(encoding="utf-8"), 'name="souhlas"', "</span>")
-    if blok is None or ">" not in blok:
-        print("  ! ve formuláři přihlášky nenalezeno zaškrtávátko souhlasu")
+    # 1. Přihláška z účtu kapitána.
+    # Skryté pole `souhlas` posílá souhlas s odesláním; text, se kterým se
+    # souhlasí, je v `<blockquote>` za ním. Bez pole by API přihlášku
+    # odmítlo, bez textu by se souhlasilo s ničím — chybí-li jedno, není
+    # co měřit.
+    formular = FORMULAR.read_text(encoding="utf-8")
+    if 'type="hidden" name="souhlas" value="on"' not in formular:
+        print("  ! ve formuláři přihlášky nenalezeno skryté pole souhlasu")
         return 2
-    blok = blok.split(">", 1)[1]
+    blok = vysek(formular, "<blockquote>", "</blockquote>")
+    if blok is None:
+        print("  ! ve formuláři přihlášky nenalezeno prohlášení")
+        return 2
     # Odkazy na konci jsou navíc — porovnává se, co má C#.
     na_webu = z_jsx(blok.split("<Link")[0])
     if na_webu.startswith(zneni):

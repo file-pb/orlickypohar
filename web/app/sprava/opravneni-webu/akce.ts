@@ -19,7 +19,20 @@ export async function udelNaWebuAkce(formular: FormData) {
   redirect(chyba ? kam({ chyba }) : kam({ stav: "udeleno", email }));
 }
 
+/**
+ * Odebrání s cestou zpátky: e-mail a role jdou do hlášky, aby z ní šlo
+ * roli jedním klepnutím vrátit (konzilium nad revizí webu, bod 7; Filip
+ * 5. 12. 2026). Bez e-mailu se vrátit nedá — role se uděluje e-mailu.
+ */
 export async function odeberZWebuAkce(formular: FormData) {
   const chyba = await odeberZWebu(Number(formular.get("id")));
-  redirect(chyba ? kam({ chyba }) : kam({ stav: "odebrano", kdo: String(formular.get("kdo") ?? "") }));
+  if (chyba) redirect(kam({ chyba }));
+  redirect(
+    kam({
+      stav: "odebrano",
+      kdo: String(formular.get("kdo") ?? ""),
+      email: String(formular.get("email") ?? "") || undefined,
+      role: String(formular.get("role") ?? "") || undefined,
+    }),
+  );
 }

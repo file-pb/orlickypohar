@@ -14,6 +14,7 @@ import {
   type Ucet,
   type ZastavkaVolba,
 } from "@/lib/sprava";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { udelAkce, odeberAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -144,7 +145,22 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
           )}
         </p>
       ) : (
-        zprava && <p className="hlaska hotovo">{zprava}</p>
+        zprava && (
+          <div className="hlaska hotovo" role="status">
+            <p>{zprava}</p>
+            {/* Omyl se vrací tam, kde vznikl (bod 7). Bez e-mailu nejde:
+                role se uděluje e-mailu. */}
+            {zpravy.stav === "odebrano" && zpravy.email && zpravy.role && (
+              <form action={udelAkce} className="vratit">
+                <input type="hidden" name="serie" value={prehled.serie} />
+                <input type="hidden" name="email" value={zpravy.email} />
+                <input type="hidden" name="role" value={zpravy.role} />
+                {zpravy.zavod && <input type="hidden" name="zavod" value={zpravy.zavod} />}
+                <button type="submit">Vrátit roli</button>
+              </form>
+            )}
+          </div>
+        )
       )}
 
       <form className="udeleni" action={udelAkce}>
@@ -268,12 +284,15 @@ function hotovo(
   z: { stav?: string; email?: string; role?: Role; zavod?: string; kdo?: string },
   prehled: Prehled,
 ) {
-  if (z.stav === "odebrano") return `Oprávnění ${z.kdo} odebráno.`;
-  if (z.stav !== "udeleno" || !z.email || !z.role) return null;
-
   const kde = z.zavod
     ? prehled.zastavky.find((x) => x.slug === z.zavod)?.nazev ?? z.zavod
     : null;
+
+  if (z.stav === "odebrano")
+    return z.role
+      ? `${z.kdo} už nemá roli ${nazevRole(z.role)} ${kde ? `na regatě ${kde}` : "na celý ročník"}.`
+      : `Oprávnění ${z.kdo} odebráno.`;
+  if (z.stav !== "udeleno" || !z.email || !z.role) return null;
 
   return kde
     ? `${z.email} má roli ${nazevRole(z.role)} na regatě ${kde}.`
@@ -313,7 +332,6 @@ function Skupina({
               <tr>
                 <th className="lod">Kdo</th>
                 <th className="vlevo">Role</th>
-                <th />
               </tr>
             </thead>
             <tbody>
@@ -323,17 +341,30 @@ function Skupina({
                     {r.zobrazovane}
                     {r.email && <div className="majitel">{r.email}</div>}
                   </td>
-                  <td className="vlevo">{nazevRole(r.role)}</td>
-                  <td>
+                  {/* Odebrání pod jménem role, ne ve vlastním sloupci: rozbalená
+                      věta potřebuje šířku a třetí sloupec ji na telefonu
+                      nemá (375 px, ořízlo se to). */}
+                  <td className="vlevo">
+                    {nazevRole(r.role)}
+                    {/* Druhé klepnutí (bod 7, Filip 5. 12. 2026): odebrání
+                        nenechává stopu, takže omyl nikdo nedohledá — proto
+                        věta s předmětem a „Vrátit roli" v hlášce. */}
                     {smiOdebrat(r) && (
-                      <form action={odeberAkce}>
+                      <DruheKlepnuti
+                        shrnuti="Odebrat…"
+                        veta={`${r.zobrazovane} přijde o roli ${nazevRole(r.role)} ${
+                          r.zavod ? `na regatě ${nadpis}` : "na celý ročník"
+                        }. Vrátit ji půjde hned z hlášky nahoře.`}
+                        tlacitko={`Opravdu odebrat roli ${nazevRole(r.role)} – ${r.zobrazovane}`}
+                        akce={odeberAkce}
+                      >
                         <input type="hidden" name="serie" value={serie} />
                         <input type="hidden" name="id" value={r.id} />
                         <input type="hidden" name="kdo" value={r.zobrazovane} />
-                        <button type="submit" className="odebrat">
-                          Odebrat
-                        </button>
-                      </form>
+                        <input type="hidden" name="role" value={r.role} />
+                        {r.zavod && <input type="hidden" name="zavod" value={r.zavod} />}
+                        {r.email && <input type="hidden" name="email" value={r.email} />}
+                      </DruheKlepnuti>
                     )}
                   </td>
                 </tr>

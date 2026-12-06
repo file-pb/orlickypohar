@@ -919,12 +919,25 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
    Červená až na hover a focus. Trvale červený štítek by vypadal jako stav
    („tahle role je špatně"), kdežto on jen maže. */
 .role-stitky { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-button.stitek-role {
-  margin-left: 0; cursor: pointer; background: none; font-family: inherit;
+.stitek-role {
+  display: inline-block; margin-left: 0; cursor: pointer; background: none; font-family: inherit;
   padding: 0.3rem 0.6rem; line-height: 1.2;
 }
-button.stitek-role:hover,
-button.stitek-role:focus-visible { color: var(--stav-zruseny); border-color: currentColor; }
+/* Od 5. 12. 2026 je štítek záhlavím druhého klepnutí (bod 7): klepnutí
+   rozbalí větu následku a tlačítko s předmětem. Záhlaví je bez šipky
+   a v barvě textu — štítek není úkon v červeném, jen ho otevírá. */
+details.role-stitek > summary { list-style: none; color: var(--text); font-size: inherit; }
+details.role-stitek > summary::-webkit-details-marker { display: none; }
+details.role-stitek > summary:hover .stitek-role,
+details.role-stitek > summary:focus-visible .stitek-role,
+details.role-stitek[open] .stitek-role { color: var(--stav-zruseny); border-color: currentColor; }
+/* Rozbalené druhé klepnutí v buňce tabulky: buňky mají `nowrap`, takže
+   by věta následku utekla za okraj. Zalomí se a tlačítko taky. */
+td details.druhe-klepnuti[open],
+td details.druhe-klepnuti[open] button { white-space: normal; }
+/* „Vrátit roli" v hlášce po odebrání: tlačítko pod větou, ne vedle ní. */
+.hlaska > p { margin: 0; }
+.hlaska .vratit { margin-top: 0.5rem; }
 /* Kód k připojení na lodi: velký, s mezerou po trojicích, ať se dá opsat
    z obrazovky přes půl mola. QR vedle něj je SVG vykreslené na serveru. */
 .kod-velky {
@@ -6815,7 +6828,7 @@ body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod)
 
   /* Štítek role je na dotyk cíl, ne jen popisek — 2,2 rem je minimum,
      pod kterým se do něj na telefonu trefuje palcem na dvakrát. */
-  button.stitek-role { min-height: 2.2rem; padding: 0.45rem 0.75rem; font-size: var(--pismo-popisek); }
+  .stitek-role { padding: 0.45rem 0.75rem; font-size: var(--pismo-popisek); }
 
   /* Hlavní krok je na dotyku cíl jako každý jiný: s výplní 0,5 rem a
      patnáctibodovým písmem vycházel na 42 pt (změřeno na 375 px). */
@@ -7047,4 +7060,12 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
    jakmile měřila i regatu s trasami (Izolepa, 4. 12. 2026). */
 @media (pointer: coarse) {
   .nacrt-prepinac { display: inline-flex; align-items: center; min-height: var(--dotyk); }
+}
+
+/* Prohlášení nad tlačítkem přihlášky: souhlas dává odeslání, ne zaškrtnutí
+   (Filip, 6. 12. 2026). Text je odsazený čárou, aby bylo vidět, co přesně
+   se tlačítkem potvrzuje. */
+.prohlaseni > .poznamka { margin: 0 0 0.25rem; }
+.prohlaseni > blockquote {
+  margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--linka);
 }

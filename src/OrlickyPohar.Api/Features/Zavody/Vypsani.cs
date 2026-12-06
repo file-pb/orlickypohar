@@ -118,6 +118,21 @@ public static class Vypsani
         + "pravidlech jachtingu (ZPJ) 2025–2028.";
 
     /// <summary>
+    /// <b>Souhlas s pravidly účastí</b> (Filip, 27. 11. a 5. 12. 2026,
+    /// konzilium nad revizí webu, bod 4). Souhlas je podmínkou startu, ale
+    /// stačí, že se napíše: kdo se závodu účastní, s pravidly souhlasí.
+    /// Proto stojí ve vypsání, podle kterého se člověk rozhoduje, jestli
+    /// pojede — a správa už lodím bez zaškrtnutého souhlasu nic nepočítá.
+    /// Jak se pravidla a vlastní nebezpečí sbírají ve veřejné přihlášce,
+    /// drží <see cref="Souhlas"/>. <b>Nemění se podle dat</b>, stejně jako
+    /// <see cref="PodleZpj"/>.
+    /// </summary>
+    public const string UcastiSouhlasi =
+        "Účastí v závodě závodník souhlasí s tím, že bude vázán Závodními "
+        + "pravidly jachtingu a všemi dalšími pravidly, která řídí tento závod, "
+        + "a že se závodu účastní na vlastní nebezpečí.";
+
+    /// <summary>
     /// Že je to návrh z dat, a ne podepsaný dokument. Stojí to v dokumentu,
     /// protože úkon uznání vypsání rozhodčím aplikace nezná (R1).
     /// </summary>
@@ -166,6 +181,7 @@ public static class Vypsani
         {
             new("J1.1(1)", "Název, místo, datum a pořadatel", Zahlavi(v)),
             new("J1.1(2)", "Podle kterých pravidel se jede", PodleZpj),
+            new("J1.2(12)", "Souhlas s pravidly a vlastní nebezpečí", UcastiSouhlasi),
             new("J1.1(3)", "Další dokumenty, které závod řídí", Dokumenty(v)),
             new("J1.1(4)", "Závodící třídy a podmínky přihlášení", Tridy(v)),
             new("J1.1(5)", "Přihlášky, uzávěrka a startovné", Prihlasky(v)),

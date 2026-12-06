@@ -295,6 +295,20 @@ public class VypsaniTests
     }
 
     /// <summary>
+    /// Souhlas s pravidly dává účast, ne branka (Filip, 27. 11. a 5. 12. 2026):
+    /// věta tedy musí ve vypsání stát vždycky, i u regaty bez jediného údaje.
+    /// </summary>
+    [Fact]
+    public void Vypsani_rika_ze_ucasti_zavodnik_souhlasi_s_pravidly()
+    {
+        var d = Vypsani.Sestav(Vstup());
+
+        Assert.Equal(Vypsani.UcastiSouhlasi, Text(d, "J1.2(12)"));
+        Assert.StartsWith("Účastí v závodě závodník souhlasí", Vypsani.UcastiSouhlasi);
+        Assert.DoesNotContain("Souhlas s pravidly a vlastní nebezpečí", d.Chybi);
+    }
+
+    /// <summary>
     /// Co pohár nevyhlašuje, dokument říká naplno (Filip, 22. 11. 2026).
     /// Do té doby ty dva body stály mezi chybějícími, takže dokument
     /// tvrdil, že se na ně čeká.

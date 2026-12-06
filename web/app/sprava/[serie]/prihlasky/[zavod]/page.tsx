@@ -160,9 +160,6 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   // mezi zapsanými.
   const cekaji = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "ceka");
   const prihlasene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "jede");
-  // Jen z lodí, které na regatě jedou: u čekající přihlášky souhlas ještě
-  // chybět smí, protože se teprve vyřizuje.
-  const bezSouhlasu = prihlasene.filter((l) => !l.souhlasV);
   const zrusene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "mimo");
   const volne = prehled.lode.filter((l) => !l.stav);
 
@@ -284,30 +281,11 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Výsledky regaty →</Link>
       </p>
 
-      {/* <b>Které lodě nemají souhlas s pravidly</b> (nález R9 oponentury
-          rozhodčího, 28. 10. 2026). U poháru, který pořadatelsky ofiko
-          není, je souhlas jediná vazba závodníka na pravidla — a loď
-          zapsaná pořadatelem nebo navezená importem ho nemá žádnou,
-          protože se u těch cest nevynucuje (zapsat loď domluvenou
-          telefonem na startu musí jít i tak).
-          <b>Prázdno je tedy informace, ne chybějící údaj</b>, a rozhodčí
-          ji má vidět na jednom místě, ne po lodích. Je to tatáž otázka
-          jako u telefonů v bodu 11 návodu — *„hlásí se celé pole?"* — jen
-          o patro níž, a sedí na ni tentýž vzorec: vypsat dole ty, u kterých
-          něco chybí. */}
-      {bezSouhlasu.length > 0 && (
-        <p className="poznamka">
-          <b>
-            Bez souhlasu s pravidly: {bezSouhlasu.length} z {prihlasene.length}
-          </b>{" "}
-          — {bezSouhlasu.map((l) => l.lod).join(", ")}
-          {". "}
-          Souhlas dává kapitán ve veřejné přihlášce; u lodí zapsaných
-          pořadatelem nebo navezených importem se nevynucuje a zaznamenat ho
-          jde při přihlášení.
-        </p>
-      )}
-
+      {/* Výčet „Bez souhlasu s pravidly: N z M" tu stál od 28. 10. 2026
+          (nález R9). Zmizel 5. 12. 2026 (Filip, konzilium nad revizí webu,
+          bod 4): souhlas dává účast a stojí to ve vypsání regaty, takže
+          loď bez zaškrtnutí není vada, se kterou by rozhodčí měl co dělat.
+          Jestli kapitán souhlas zaškrtl, je dál v Podrobnostech lodi. */}
       {cekaji.length > 0 && (
         <>
           <h2>Čekají na vyřízení</h2>

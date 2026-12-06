@@ -47,6 +47,18 @@ export async function odeberAkce(formular: FormData) {
   const kdo = String(formular.get("kdo") ?? "");
 
   const chyba = await odeber(serie, id);
+  if (chyba) redirect(kam(serie, { chyba }));
 
-  redirect(chyba ? kam(serie, { chyba }) : kam(serie, { stav: "odebrano", kdo }));
+  // E-mail, role a regata jdou do hlášky kvůli „Vrátit roli" (konzilium nad
+  // revizí webu, bod 7; Filip 5. 12. 2026): omyl se vrací jedním klepnutím,
+  // ne novým vyplněním formuláře.
+  redirect(
+    kam(serie, {
+      stav: "odebrano",
+      kdo,
+      email: String(formular.get("email") ?? "") || undefined,
+      role: String(formular.get("role") ?? "") || undefined,
+      zavod: String(formular.get("zavod") ?? "") || undefined,
+    }),
+  );
 }

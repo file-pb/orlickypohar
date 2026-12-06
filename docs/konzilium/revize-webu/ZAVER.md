@@ -445,21 +445,44 @@ který ji zavírá.
 2. ~~Co je slíbeno partnerům?~~ **Zodpovězeno 27. 11.:** zatím nic, pás je
    návrh. Platí tedy výchozí z bodu 10: na telefonu se nepřipíná a na konci
    úvodu stojí blok log.
-3. **Bod 7 přepisuje bod 15 z konzilia 12. 11.** Filip 27. 11.: „nevím,
-   přibliž mi to" — **čeká na rozhodnutí.**
-4. ~~Je souhlas s pravidly podmínkou startu?~~ **Zodpovězeno 27. 11.:** ano,
-   ale větou „účastí závodník souhlasí", ne brankou. **Zbývá dořešit:** kde
-   ta věta stojí (návrh: ve vypsání regaty a u veřejné přihlášky) a jestli
-   výčet „Bez souhlasu: N z M" na přihláškách zmizí celý — s touhle větou
-   už neříká nic, co by rozhodčí potřeboval.
-5. **Pouštějí se výsledky ven nepodepsané?** Pokud ano, je řádek
-   „předběžné" první v řadě oprav.
-6. **Mají všechny lodě číslo na plachtě?** Jinak listina nese poznávací znak.
-7. **Kdy jde web ven s ostrými daty a pod jakou adresou?** (8)
-8. **Za jak dlouho umíš ze zálohy vrátit jednu smazanou přihlášku?** (9)
-9. **Zapisuje proxy adresy správy i s dotazem do logu?** Připojovací kód
-   k lodi se nese v adrese (9).
+3. ~~Bod 7 přepisuje bod 15 z konzilia 12. 11.~~ **Zodpovězeno 5. 12.:**
+   varianta a — klepnutí na štítek rozbalí potvrzení s větou „Opravdu odebrat
+   roli <role> – <jméno>?", odebere až druhé klepnutí, po odebrání „Vrátit
+   roli". Stejně jako ostatní nevratné úkony (`druhe-klepnuti.tsx`).
+   Postaveno 5. 12. na obou obrazovkách oprávnění.
+4. ~~Je souhlas s pravidly podmínkou startu?~~ **Zodpovězeno 27. 11. a 5. 12.:**
+   ano, větou „účastí závodník souhlasí", ne brankou. Věta stojí ve vypsání
+   regaty a u veřejné přihlášky; výčet „Bez souhlasu: N z M" na přihláškách
+   **zmizí celý**. Postaveno 5. 12.: věta je bod J1.2(12) vypsání
+   (`Vypsani.UcastiSouhlasi`), výčet je pryč. Zaškrtávátko v přihlášce
+   na regatu (od 5. 12. jen z účtu kapitána) Filip 6. 12. zrušil taky („Zrušit i zaškrtávátko"). Jeho znění
+   (`Souhlas.ZneniV3`) ale nese i zaznamenávání polohy a potvrzení VMP,
+   technického průkazu a pojištění, které věta o pravidlech nepokrývá —
+   proto text nezmizel: stojí celý nad tlačítkem jako „Odesláním přihlášky
+   kapitán prohlašuje:" a souhlas dává odeslání (skryté pole). API, verze
+   znění i záznam času se nezměnily; `tools/kontrola-souhlasu.py` hlídá
+   prohlášení místo zaškrtávátka a chybějící pole hlásí jako „není co
+   měřit".
+5. ~~Pouštějí se výsledky ven nepodepsané?~~ **Zodpovězeno 5. 12.:** ano —
+   štítek „předběžné / konečné" je první v řadě oprav.
+6. ~~Mají všechny lodě číslo na plachtě?~~ **Zodpovězeno 5. 12.:** ne, proto
+   listina nese řádek s popisem a fotku. Hotové, nic se nestaví.
+7. **Kdy jde web ven s ostrými daty a pod jakou adresou?** (8) Filip 5. 12.:
+   „zatím nevím". Dokud web nikdo nešíří, `noindex` na ukázkovém ročníku
+   nespěchá; jakmile ano, je to první krok.
+8. ~~Za jak dlouho umíš ze zálohy vrátit jednu smazanou přihlášku?~~
+   **Zjištěno 5. 12. (platform `docs/PROVOZ.md`, `runbooks/RESTORE.md`):**
+   záloha jednou za noc, drží se 90 dní; jedna přihláška se vrací ručně
+   obnovou do dočasného Postgresu a přenesením řádku (čtvrt hodiny, neměřeno).
+   Co vznikne a smaže se týž den, se nevrátí — druhé klepnutí u mazání proto
+   zůstává.
+9. ~~Zapisuje proxy adresy i s dotazem do logu?~~ **Zjištěno 5. 12.:** ano,
+   Traefik `accessLog: {}` (platform `stack/traefik/traefik.yml:88`) píše cestu
+   i s dotazem. Připojovací kód jde v adrese (`web/app/pripojeni/page.tsx:14`,
+   přes `kam=` z `web/app/pripojeni/akce.ts:19`). Za 72 h v logu žádný, log
+   rotuje 3 × 10 MB. Dluh: kód poslat formulářem, ne v adrese.
 10. **Kdo kromě tebe letos správu použil a kvůli čemu ti volal?** (7)
+    Přeformulováno 5. 12., čeká na odpověď.
 
 ## Co čeká na Miloše
 

@@ -30,10 +30,15 @@ export function DruheKlepnuti({
   akce,
   nebezpecne = true,
   otevreno = false,
+  trida,
+  popisek,
   children,
 }: {
-  /** Záhlaví rozbalovače — sloveso úkonu s trojtečkou, „Odebrat fotku…". */
-  shrnuti: string;
+  /**
+   * Záhlaví rozbalovače — sloveso úkonu s trojtečkou, „Odebrat fotku…".
+   * U role je to sám štítek role: klepne se na to, co se odebírá.
+   */
+  shrnuti: ReactNode;
   /** Co se stane, celou větou. */
   veta: ReactNode;
   /** Nápis potvrzujícího tlačítka i s předmětem. */
@@ -42,11 +47,18 @@ export function DruheKlepnuti({
   nebezpecne?: boolean;
   /** Rozbalené hned — po odmítnutí, ať rozepsaný úkon nezmizí z očí. */
   otevreno?: boolean;
+  /** Třída navíc pro rozbalovač, kde záhlaví vypadá jinak (štítek role). */
+  trida?: string;
+  /** Jméno záhlaví pro odečítač, když samo záhlaví úkon neřekne. */
+  popisek?: string;
   children?: ReactNode;
 }) {
   return (
-    <details className={`druhe-klepnuti${nebezpecne ? " nebezpecne" : ""}`} open={otevreno || undefined}>
-      <summary>{shrnuti}</summary>
+    <details
+      className={`druhe-klepnuti${nebezpecne ? " nebezpecne" : ""}${trida ? ` ${trida}` : ""}`}
+      open={otevreno || undefined}
+    >
+      <summary aria-label={popisek}>{shrnuti}</summary>
       <form action={akce}>
         {children}
         <p className="poznamka">{veta}</p>

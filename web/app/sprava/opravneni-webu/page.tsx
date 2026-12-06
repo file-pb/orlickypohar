@@ -1,5 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { ROLE_WEBU, nactiPrehledWebu, type Radek } from "@/lib/sprava";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Oprávnění na celý web — správa" };
 
 type Parametry = {
-  searchParams: Promise<{ chyba?: string; stav?: string; email?: string; kdo?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; email?: string; kdo?: string; role?: string }>;
 };
 
 const nazev = (role: string) => ROLE_WEBU.find((r) => r.role === role)?.nazev ?? role;
@@ -87,9 +88,21 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
         </p>
       )}
       {zpravy.stav === "odebrano" && (
-        <p className="hlaska hotovo" role="status">
-          Role odebrána{zpravy.kdo ? ` (${zpravy.kdo})` : ""}.
-        </p>
+        <div className="hlaska hotovo" role="status">
+          <p>
+            {zpravy.role ? `Role ${nazev(zpravy.role)} odebrána` : "Role odebrána"}
+            {zpravy.kdo ? ` (${zpravy.kdo})` : ""}.
+          </p>
+          {/* Omyl se vrací tam, kde vznikl — jedním klepnutím, bez
+              vyplňování e-mailu znovu (bod 7). */}
+          {zpravy.email && zpravy.role && (
+            <form action={udelNaWebuAkce} className="vratit">
+              <input type="hidden" name="email" value={zpravy.email} />
+              <input type="hidden" name="role" value={zpravy.role} />
+              <button type="submit">Vrátit roli</button>
+            </form>
+          )}
+        </div>
       )}
 
       <h2>Udělit roli</h2>
@@ -134,31 +147,34 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
                     {clovek.zobrazovane}
                     {clovek.email && <div className="majitel">{clovek.email}</div>}
                   </td>
-                  {/* <b>Odebírá se klepnutím na roli</b> (konzilium, bod 15).
-                      Sloupec s tlačítkem „Odebrat" zmizel: u člověka se
-                      dvěma rolemi nešlo z řádku poznat, kterou z nich to
-                      tlačítko sundá — a sundalo by obě, protože každá měla
-                      vlastní řádek.
+                  {/* <b>Klepnutí na roli rozbalí potvrzení</b> (konzilium nad
+                      revizí webu, bod 7; Filip 5. 12. 2026 — přepisuje bod 15
+                      z 12. 11.). Štítek měl 35 px a 6 px od sousedního, takže
+                      se odebíralo omylem, a odebrání nenechává stopu.
 
-                      Štítek je `button`, ne odkaz: odebrání je zápis a
-                      vlastní formulář kolem každého z nich drží tu stránku
-                      bez javascriptu. Jméno pro odečítač nese celou větu,
-                      protože samotné „Správce webu ×" neřekne, co se stane
-                      ani komu. */}
+                      Po řádku za člověka zůstává: u dvou rolí musí být vidět,
+                      kterou se odebírá, a každá má vlastní rozbalovač. */}
                   <td>
                     <div className="role-stitky">
                       {clovek.role.map((o) => (
-                        <form key={o.id} action={odeberZWebuAkce}>
+                        <DruheKlepnuti
+                          key={o.id}
+                          trida="role-stitek"
+                          popisek={`Odebrat roli ${nazev(o.role)} — ${clovek.zobrazovane}`}
+                          shrnuti={
+                            <span className="stitek stitek-role">
+                              {nazev(o.role)} <span aria-hidden="true">×</span>
+                            </span>
+                          }
+                          veta={`${clovek.zobrazovane} přijde o roli ${nazev(o.role)} na celém webu. Vrátit ji půjde hned z hlášky nahoře.`}
+                          tlacitko={`Opravdu odebrat roli ${nazev(o.role)} – ${clovek.zobrazovane}`}
+                          akce={odeberZWebuAkce}
+                        >
                           <input type="hidden" name="id" value={o.id} />
                           <input type="hidden" name="kdo" value={clovek.zobrazovane} />
-                          <button
-                            type="submit"
-                            className="stitek stitek-role"
-                            aria-label={`Odebrat roli ${nazev(o.role)} — ${clovek.zobrazovane}`}
-                          >
-                            {nazev(o.role)} <span aria-hidden="true">×</span>
-                          </button>
-                        </form>
+                          <input type="hidden" name="role" value={o.role} />
+                          {clovek.email && <input type="hidden" name="email" value={clovek.email} />}
+                        </DruheKlepnuti>
                       ))}
                     </div>
                   </td>
@@ -169,10 +185,8 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
         </div>
       )}
       {prehled.opravneni.length > 0 && (
-        /* Znění od 4-jazyk. Stojí pod tabulkou, protože štítek s křížkem je
-           sice obvyklý vzor, ale tady je za ním nevratný zápis — a tahle
-           obrazovka se otevírá párkrát do roka. */
-        <p className="poznamka">Klepnutím na roli ji odebereš.</p>
+        /* Znění od 4-jazyk, upravené na druhé klepnutí (bod 7). */
+        <p className="poznamka">Klepnutím na roli se nabídne její odebrání.</p>
       )}
     </>
   );
