@@ -261,8 +261,8 @@ export async function prihlasHeslem(
  *
  * <b>E-mail zůstává neověřený</b> a poskytovatel pošle kód s odkazem na
  * `/registrace/overeni`. Do ověření se účet s cizími loděmi nepáruje
- * (API, `/ja`). Poskytovatel e-mail pošle, jen když má nastavený SMTP;
- * bez něj účet vznikne a kód nepřijde.
+ * (API, `/ja`). Poskytovatel e-mail pošle, jen když má nastavený SMTP —
+ * od 7. 12. 2026 ho má (schránka poháru u Zoneru).
  */
 export async function zalozUcet(u: {
   jmeno: string;
@@ -277,7 +277,9 @@ export async function zalozUcet(u: {
   try {
     const { userId } = await volej<{ userId: string }>(t, "/v2/users/human", "POST", {
       username: u.email,
-      profile: { givenName: u.jmeno, familyName: u.prijmeni },
+      // Jazyk účtu řídí, v jaké řeči přijde ověřovací mail a obrazovky
+      // poskytovatele; bez něj se bere výchozí jazyk instance (anglicky).
+      profile: { givenName: u.jmeno, familyName: u.prijmeni, preferredLanguage: "cs" },
       email: { email: u.email, sendCode: { urlTemplate: u.overeniUrl } },
       password: { password: u.heslo, changeRequired: false },
     });

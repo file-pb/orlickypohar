@@ -99,6 +99,14 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           Rozhodčí ti může zavolat, než přihlášku posoudí. Do té doby loď ve výsledcích není. Kde
           přihláška je, uvidíš v Mých lodích.
         </p>
+        {/* `ucet=novy` přidává jen dokončení registrace nového kapitána:
+            jen tomu poskytovatel poslal kód k potvrzení e-mailu. */}
+        {q.ucet === "novy" && (
+          <p>
+            Na tvůj e-mail přišel odkaz k potvrzení. Klepni na něj — rozhodčí pak u přihlášky
+            vidí, že účet je opravdu tvůj. Nevidíš ho? Mrkni do spamu.
+          </p>
+        )}
         {regata && (
           <p>
             Až rozhodčí loď přijme, přihlásíš ji na{" "}

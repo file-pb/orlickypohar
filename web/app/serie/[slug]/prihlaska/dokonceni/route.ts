@@ -37,7 +37,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   const q = new URLSearchParams(
     chyba
       ? { chyba }
-      : { hotovo: rozdelana.prevzeti ? "prevzeti" : "1", lod: rozdelana.lod.lod },
+      : { hotovo: rozdelana.prevzeti ? "prevzeti" : "1", lod: rozdelana.lod.lod, ucet: "novy" },
   );
   if (!chyba && rozdelana.zavod) q.set("zavod", rozdelana.zavod);
 

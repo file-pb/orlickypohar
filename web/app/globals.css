@@ -1053,6 +1053,14 @@ td.cislo { font-variant-numeric: tabular-nums; }
   padding: 0.6rem 1.1rem; border-radius: var(--r); font-weight: 600;
 }
 .tlacitko:hover { text-decoration: none; opacity: 0.9; }
+/* Přihlášení: cesta pro toho, kdo účet ještě nemá — oddělená čarou,
+   aby se nepletla s formulářem nad ní. */
+.bez-uctu {
+  margin: 1.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--linka);
+  display: grid; gap: 0.6rem; justify-items: start;
+}
+.bez-uctu p, .bez-uctu h2 { margin: 0; }
+.bez-uctu h2 { font-size: var(--pismo-nadpis); }
 /* Tlačítko dědí písmo stránky. Bez toho bere systémové 13,33 px a jiné
    písmo než text kolem (konzilium nad revizí webu, kontrast; 6. 12. 2026). */
 button { font: inherit; }

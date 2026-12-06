@@ -69,22 +69,35 @@ export default async function Prihlaseni({
         </label>
         <button type="submit">Přihlásit se</button>
       </form>
+      {/* Pošta z poskytovatele identity chodí od 7. 12. 2026 (SMTP přes
+          schránku poháru u Zoneru), takže obnova hesla e-mailem funguje. */}
       <p className="poznamka">
         Zapomenuté heslo, přístupový klíč nebo dvoufázové přihlášení:{" "}
         {/* Ve stejném okně, ne v novém: je to pokračování téhož přihlášení
             a návrat s kódem musí přijít sem, ne do druhé záložky. */}
         <a href={prihlaseniJinde(authRequest, predvyplneno || undefined)}>
-          přihlásit se na stránce účtů
+          pokračuj na stránce účtů
         </a>
-        .
+        . Odkaz na nové heslo ti přijde e-mailem.
       </p>
-      {/* Do pošty (konzilium vstup kapitána, ZAVER bod 13): odkaz na nové
-          heslo e-mailem nedorazí. Kontakt na rozhodčího sem přibude, až
-          Filip rozhodne čí (ZAVER „Co čeká na Filipa“ 1). */}
-      <p className="poznamka">
-        Zapomněl jsi heslo? Odkaz e-mailem zatím nechodí. Napiš rozhodčímu poháru — pozná tě, nebo ti
-        zavolá, a nové heslo ti předá na telefon z přihlášky.
-      </p>
+      {/* Kdo účet nemá, přišel sem nejčastěji tlačítkem Přihlásit v hlavičce.
+          Účet se zakládá jen spolu s přihláškou lodi, kterou posoudí rozhodčí —
+          fanoušek ho nepotřebuje, a nemá si ho proto zakládat (Filip,
+          7. 12. 2026: ať se neregistrují lidé, kteří nakonec loď nemají).
+          `/prihlaska` přesměruje na nejnovější ročník. */}
+      <div className="bez-uctu">
+        <h2>Ještě nemáš účet?</h2>
+        <p>
+          <b>Fandíš?</b> Účet nepotřebuješ — kalendář, výsledky, pořadí i živou mapu z regaty
+          uvidíš bez přihlášení.
+        </p>
+        <p>
+          <b>Máš loď a chceš jet pohár?</b> Účet založíš spolu s přihláškou lodi.
+        </p>
+        <Link className="tlacitko druhotne" href="/prihlaska">
+          Přihlásit loď a založit účet
+        </Link>
+      </div>
     </>
   );
 }
