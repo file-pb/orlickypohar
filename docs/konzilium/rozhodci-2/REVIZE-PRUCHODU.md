@@ -22,7 +22,7 @@ Analýza, ne stavba. Kód, makety ani plátno se neměnily. Zdroj je
   (R39 je součástí R09, proto 12 + 1 + 5 + 30 + 6 = 54.)
 - **Po návrzích níž: 16 naučených průchodů, 4 vzorce a 28 k nalezení.**
   Počet naučených klesne jen mírně. Hlavní zisk je jinde:
-  - plátno se zúží z 54 na 46 scénářů;
+  - plátno zůstane celé, scénáře jiných rolí se jen označí;
   - sedm různých postupů opravy splyne do dvou pravidel;
   - dva úkony, které by se jinak staly, se nepostaví.
 - **Koncept se drží.** Žádný návrh nesahá na stavitele trati, panel
@@ -149,24 +149,7 @@ Zkratky:
 
 Seřazeno podle toho, kolik ubere z učení.
 
-### 1. Plátno ukazuje jen průchody rozhodčího — **ANO**
-
-- **Co:** R14, R33, R37, R52, R53 a R35 přesunout z plátna rozhodčího do
-  přejímacích testů a pohledů jiných rolí. Těch šest scénářů nemá
-  rozhodčího jako aktéra, nebo nemá žádný jeho úkon.
-- **Ubere z učení:** šest „průchodů“ z 54, a hlavně je to přesně ta šíře,
-  která Filipovi dělá dojem složitosti. Rozhodčí v nich neklepne nic,
-  R37 rozhodne server (`SCENARE-DOPLNEK-A.md`, R37: „Server seřadí úkony
-  podle času klepnutí“).
-- **Ztratí se:** nic. Scénáře zůstanou jako ověření slibů P1–P3.
-- **Riziko:** že se na ně při stavbě zapomene. Dají se přepsat na testy,
-  pak se nezapomene.
-- **Vůči ZAVER:** formálně proti oddílu *Doplní se 18 scénářů*, kde jsou
-  R37, R52 a R53 vyžádané. Obsah se zachová, mění se jen to, kam patří.
-  ZAVER je chtěl kvůli „druhé straně slibu“ (7-psycholog), a té test
-  poslouží líp než tabule.
-
-### 2. Jeden vzorec opravy: „Vzít zpět“ na zapsaném úkonu, „opravit“ ve výsledcích — **ANO**
+### 1. Jeden vzorec opravy: „Vzít zpět“ na zapsaném úkonu, „opravit“ ve výsledcích — **ANO**
 
 - **Co:** dnes je oprava sedmero různých míst a slov:
   - trest omylem (R25);
@@ -182,6 +165,14 @@ Seřazeno podle toho, kolik ubere z učení.
     místě, kde se klepl, se záznamem a časem;
   - **po regatě:** do uznání se výsledky opravují přímo, po uznání jen
     přes *Vzít uznání zpět…* s důvodem.
+- **Jak to vypadá:**
+  - *Na vodě:* rozhodčí klepne 720° na Lunu 1 místo Luny 2. V témže okně
+    trestů má u řádku Luny 1 *Vzít zpět*. Trest zůstane v záznamu jako
+    *vzat zpět · 11:42* a rozhodčí klepne znovu na Lunu 2.
+  - Stejné tlačítko na stejném místě má OCS (vedle něj *Vrátila se*, což
+    je jiný záznam), zvolená přípravná vlajka i *Jedeme do přístavu*.
+  - *Večer:* v zápisu výsledků prohodí dvě lodě přímo, jako na cílové
+    obrazovce. Po uznání to jde jen přes *Vzít uznání zpět…* s důvodem.
 - **Ubere z učení:** R40 přestane být samostatný reflex (5 → 4) a R25 se nemusí hledat. Ze sedmi
   postupů opravy zbudou dvě pravidla.
 - **Doklady, že to už zčásti platí:**
@@ -200,7 +191,7 @@ Seřazeno podle toho, kolik ubere z učení.
   vykonán · přepsán · vzat zpět*). Proto: jedno místo, dva druhy záznamu.
 - **Vůči ZAVER:** v souladu.
 
-### 3. Úklid a konec sezóny udělá nástroj nebo správce, ne rozhodčí — **ANO**
+### 2. Úklid a konec sezóny udělá nástroj nebo správce, ne rozhodčí — **ANO**
 
 - **Co:**
   - **R34, úklid:** server po uznání sám zahodí to, co ZAVER označil za
@@ -222,7 +213,7 @@ Seřazeno podle toho, kolik ubere z učení.
 - **Vůči ZAVER:** v souladu. Bod 10 „zahodit kdykoli“ dovoluje i „zahodí
   sám“.
 
-### 4. Konec dne je pro rozhodčího jeden úkon — **ANO**, částečně proti bodu 2
+### 3. Konec dne je pro rozhodčího jeden úkon — **ANO**, potvrdil Filip 6. 12. (částečně proti bodu 2)
 
 - **Co:** rozhodčí klepne jen *Jedeme do přístavu*. *Uzavřít závodní den*
   se mu po něm nenabízí. Okno se zavře samo na konci rezervy a na webu
@@ -248,7 +239,7 @@ Seřazeno podle toho, kolik ubere z učení.
   udělat oba. Rezerva 90 min existuje právě proto, aby se nemuselo
   zavírat ručně.
 
-### 5. *Pustit ven* zrušit, „Uznám zítra“ jen jako poznámka v bloku uznání — R31 **ANO**, R44 **ANO s výhradou**
+### 4. *Pustit ven* zrušit, „Uznám zítra“ jen jako poznámka v bloku uznání — **ANO**, potvrdil Filip 6. 12.
 
 - **Co:**
   - Rozjížďka je po dojezdu veřejná jako *předběžná*, sama, bez pushe.
@@ -269,7 +260,7 @@ Seřazeno podle toho, kolik ubere z učení.
   *předběžné* („Po protestech se ještě mohou změnit“, R44) to vysvětluje
   sám.
 - **Riziko:** u R31: kapitán uvidí chybné pořadí a zavolá. Řeší se to
-  opravou podle návrhu 2, ne skrytím. U R44: termín se nehlídá.
+  opravou podle návrhu 1, ne skrytím. U R44: termín se nehlídá.
 - **Vůči ZAVER:** R31 je v souladu se závěrem uznání. R44 jde **proti
   moderátorskému rozhodnutí** („Řádek ‚Uznání odloženo na {datum}‘ se po
   tom datu změní na ‚Uznání se zpozdilo · rozhodčí {jméno}‘“).
@@ -277,7 +268,7 @@ Seřazeno podle toho, kolik ubere z učení.
   způsobí uplynulý termín (Otevřené v R44). Bez termínu ta nepravda
   nevznikne a celé hlídání odpadne.
 
-### 6. Procedura za jízdy jen v appce, webová cílová obrazovka jen dojezdy — **ANO s výhradou**
+### 5. Procedura za jízdy jen v appce, web ji jen ukazuje — **ANO**, potvrdil Filip 6. 12.
 
 - **Co:** dnes jsou na vodu dvě konzole. Webová cílová obrazovka umí
   proceduru, převzetí velení, C a M i zkrácení:
@@ -285,19 +276,31 @@ Seřazeno podle toho, kolik ubere z učení.
   - `cil.tsx:574`;
   - rozsah podle SCENARE R9 `cil.tsx:563-737`, `prvky.tsx:227-263,857-899`.
 
-  Na webu by z nich zůstalo jen čtení stavu a zápis dojezdů.
+  Na webu zůstane jen informativní zobrazení stavu a zápis dojezdů.
 - **Ubere z učení:** druhou variantu R09, R23 a R24 se čtyřmi
   `window.confirm` místo druhého klepnutí. Ubere i stavbu: P2 (fronta
   podle času klepnutí) a bod 1 (troubí jen startovní člun po potvrzení
   serverem) by se jinak musely postavit dvakrát.
-- **Ztratí se:** velení z telefonu bez appky.
-- **Riziko:** pomocník nebo druhý rozhodčí bez nainstalované appky nemůže
-  převzít velení. Je to tedy otázka pro Filipa, jestli takový člověk na
-  člunu bývá. ZAVER ráno počítá s appkou (R20).
+- **Proč:** appka je velitelský čas. Hodiny vznikají v telefonu hlavního
+  startéra a drží i bez spojení. Start s webovými hodinami se v praxi už
+  jednou pokazil výpadkem spojení (Filip, 27. 10. 2026,
+  `docs/OPONENTURA-ROZHODCI.md`, střípek 14). Webová procedura by byla
+  druhý zdroj času, který výpadek rozbije.
+- **Ztratí se:** velení z telefonu bez appky, a to je záměr.
+- **Riziko:** kdo na člunu nemá appku, velení nepřevezme. To je
+  v pořádku: velí jen ten, kdo drží velitelský čas, a ZAVER ráno s appkou
+  počítá (R20).
 - **Hranice:** appka zůstává nedotčená a dojezdy na webu taky. Mizí jen
   procedurální tlačítka webu.
-- **Vůči ZAVER:** ZAVER to nerozhodl. SCENARE R9 web jen popsal jako
-  opravu inventury.
+- **Vůči ZAVER:** v souladu s rozhodnutím o velitelském čase
+  (`OPONENTURA-ROZHODCI.md`, potvrzeno 27. 10. 2026). Druhý běh konzilia
+  to neotvíral, SCENARE R9 web jen popsal.
+
+### Zamítnuto: zúžit plátno
+
+Návrh přesunout šest scénářů, které nedělá rozhodčí (R14, R33, R35, R37,
+R52, R53), z plátna do testů Filip 6. 12. zamítl, zužovat ho netřeba. Nic
+se neschovává: stačí je na plátně označit, kdo je dělá.
 
 ## Co je dobré a nesahat na to
 
@@ -320,6 +323,7 @@ Seřazeno podle toho, kolik ubere z učení.
 
 Drží. Složitost plátna dělá šířka výjimek a tří zařízení, ne hloubka
 práce. Rozhodčí se naučí 12 průchodů na každý závod a čtyři vzorce. Návrhy
-1–6 jsou úpravy uvnitř závěru, takže **třetí konzilium netřeba**.
-Přehodnotit stačí dvě dílčí rozhodnutí: druhý úkon konce dne (bod 2)
-a hlídaný řádek odloženého uznání (moderátor, R44).
+1–5 jsou úpravy uvnitř závěru, takže **třetí konzilium netřeba**.
+Přehodnotit se mají jen dvě dílčí rozhodnutí: druhý úkon konce dne
+(bod 2) a hlídaný řádek odloženého uznání (moderátor, R44). Obě
+přehodnocení Filip 6. 12. potvrdil.
