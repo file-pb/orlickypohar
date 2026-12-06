@@ -93,18 +93,21 @@ export async function presunAkce(smer: "nahoru" | "dolu", id: number, formular: 
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const cislo = Number(formular.get("cislo") ?? 0);
+  // Náhled R34 (větev navrh/rozhodci-trat-cil) se nese přes posun.
+  const nahled = String(formular.get("nahled") ?? "") || undefined;
 
   const radky = radkyZFormulare(formular);
   const posun = prohodVRade(radky, id, smer);
 
   // Mimo řadu, na kraji, nebo nesmyslný vstup: vrátí se, co přišlo.
   // Chybová hláška by tu byla k ničemu — obrazovka tu šipku nenabídla.
-  if (!posun) redirect(kam(serie, zavod, cislo, { navrh: zakoduj(radky) }));
+  if (!posun) redirect(kam(serie, zavod, cislo, { navrh: zakoduj(radky), nahled }));
 
   redirect(
     kam(serie, zavod, cislo, {
       navrh: zakoduj(posun.radky),
       prohozeno: posun.prohozeno.join("-"),
+      nahled,
     }),
   );
 }

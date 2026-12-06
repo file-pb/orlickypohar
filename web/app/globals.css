@@ -7054,3 +7054,30 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 @media (pointer: coarse) {
   .nacrt-prepinac { display: inline-flex; align-items: center; min-height: var(--dotyk); }
 }
+
+/* Náhled R34: pořadí v zápisu jako na cílové obrazovce appky. */
+.poradi-cil { display: grid; gap: 0.6rem; max-width: 44rem; }
+.poradi-cil h2, .poradi-cil h3 { margin: 0.4rem 0 0; }
+.poradi-cil h3 { font-size: var(--pismo-popisek); text-transform: uppercase; letter-spacing: 0.06em; color: var(--tlumeny); }
+.poradi-cil .mista, .poradi-cil .bez-mista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.poradi-cil .misto {
+  display: grid; grid-template-columns: 2.4rem 1fr auto auto; align-items: center; gap: 0.6rem;
+  min-height: 52px; padding: 0.3rem 0.6rem; border: 1.5px solid var(--linka); border-radius: var(--r);
+}
+.poradi-cil .misto.shoda { border-color: var(--voda); }
+.poradi-cil .misto-cislo { color: var(--tlumeny); font-weight: 700; font-variant-numeric: tabular-nums; }
+.poradi-cil .misto-jmena { display: grid; gap: 0.1rem; min-width: 0; }
+.poradi-cil .misto-lod { font-weight: 700; }
+.poradi-cil .shoda-veta { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.poradi-cil .misto-cas { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
+.poradi-cil .presun { display: flex; gap: 0.3rem; }
+.poradi-cil .presun button {
+  width: 44px; height: 44px; font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  border: 1.5px solid var(--linka); border-radius: var(--r); background: transparent; color: var(--text);
+}
+.poradi-cil .presun button:disabled { opacity: 0.3; cursor: default; }
+.poradi-cil .bez-mista li {
+  display: grid; grid-template-columns: 1fr auto 6rem; align-items: center; gap: 0.6rem;
+  min-height: 52px; padding: 0.3rem 0.6rem; border: 1.5px dashed var(--linka); border-radius: var(--r);
+}
+.poradi-cil select, .poradi-cil input[type="number"] { font: inherit; min-height: 44px; }

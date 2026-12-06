@@ -28,6 +28,12 @@ type Parametry = {
     navrh?: string;
     /** `id-id` dvojice, kterou právě prohodila šipka. */
     prohozeno?: string;
+    /**
+     * Náhled R34 (větev `navrh/rozhodci-trat-cil`): `cil` ukáže pořadí jako
+     * na cílové obrazovce, `rozhodci` pustí rozhodčího k úpravě až do
+     * uznání regaty (Filip, 6. 12. 2026). Do produkce nepatří.
+     */
+    nahled?: string;
   }>;
 };
 
@@ -111,6 +117,10 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
     );
 
   const navrh = rozkoduj(zpravy.navrh);
+  const nahled = new Set((zpravy.nahled ?? "").split(","));
+  const jakoCil = nahled.has("cil");
+  // Náhled: rozhodčí upravuje až do uznání regaty, i potvrzenou rozjížďku.
+  const smi = zapis.smiZapisovat || nahled.has("rozhodci");
   /** Pořadí, které má řádek teď — z rozepsaného zápisu, jinak z uloženého. */
   const ted = (l: ZapisLod) => (navrh ? navrh.get(l.prihlaskaId) : l)?.poradiVCili ?? null;
 
@@ -183,7 +193,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
                   inputMode="numeric"
                   aria-label={`Pořadí v cíli — ${l.lod}`}
                   defaultValue={hodnota?.poradiVCili ?? ""}
-                  disabled={!zapis.smiZapisovat}
+                  disabled={!smi}
                 />
                 {/* <b>Přesun řádkem</b> (Filip, postřeh 13):
                     posunout loď o místo výš znamenalo přepsat
@@ -192,7 +202,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
                     nic neukládá, jen prohodí dvě čísla a vrátí
                     formulář rozepsaný. Lodě bez pořadí šipky
                     nemají: nejsou v řadě, kterou by posouvaly. */}
-                {zapis.smiZapisovat && kraje.has(l.prihlaskaId) && (
+                {smi && kraje.has(l.prihlaskaId) && (
                   <span className="presun">
                     <button
                       type="submit"
@@ -221,7 +231,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
                 name={`kod-${l.prihlaskaId}`}
                 aria-label={`Kód — ${l.lod}`}
                 defaultValue={hodnota?.kod ?? ""}
-                disabled={!zapis.smiZapisovat}
+                disabled={!smi}
               >
                 <option value="">—</option>
                 {(Object.keys(KODY) as KodVysledku[]).map((k) => (
@@ -240,6 +250,112 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       </table>
     </div>
   );
+
+  /**
+   * Pořadí tak, jak ho rozhodčí zná z cílové obrazovky (`app/…/cil.tsx`):
+   * řádky v pořadí dojezdu, shoda na jedné řádce, šipky na řádce. Lodě bez
+   * místa stojí pod tím s kódem. Pole jsou tatáž jako v tabulce, takže
+   * šipky i uložení jdou týmiž akcemi.
+   */
+  const poradiJakoVCili = (lode: ZapisLod[]) => {
+    const hodnota = (l: ZapisLod) => (navrh ? navrh.get(l.prihlaskaId) : l);
+    const sMistem = lode
+      .filter((l) => hodnota(l)?.poradiVCili != null)
+      .sort((a, b) => hodnota(a)!.poradiVCili! - hodnota(b)!.poradiVCili!);
+    const rady: ZapisLod[][] = [];
+    for (const l of sMistem) {
+      const posledni = rady.at(-1);
+      if (posledni && hodnota(posledni[0])!.poradiVCili === hodnota(l)!.poradiVCili) posledni.push(l);
+      else rady.push([l]);
+    }
+    const bezMista = lode.filter((l) => hodnota(l)?.poradiVCili == null);
+    const kod = (l: ZapisLod) => (
+      <select
+        name={`kod-${l.prihlaskaId}`}
+        aria-label={`Kód — ${l.lod}`}
+        defaultValue={hodnota(l)?.kod ?? ""}
+        disabled={!smi}
+      >
+        <option value="">—</option>
+        {(Object.keys(KODY) as KodVysledku[]).map((k) => (
+          <option key={k} value={k} title={KODY[k]}>
+            {k.toUpperCase()}
+          </option>
+        ))}
+      </select>
+    );
+    return (
+      <div className="poradi-cil">
+        <h2>Pořadí v cíli</h2>
+        <ol className="mista">
+          {rady.map((rada) => {
+            const prvni = rada[0];
+            return (
+              <li key={prvni.prihlaskaId} className={rada.length > 1 ? "misto shoda" : "misto"}>
+                <span className="misto-cislo">{hodnota(prvni)!.poradiVCili}.</span>
+                <span className="misto-jmena">
+                  {rada.map((l) => (
+                    <span key={l.prihlaskaId} className="misto-lod">
+                      {l.lod}
+                      <input type="hidden" name={`poradi-${l.prihlaskaId}`} value={hodnota(l)!.poradiVCili!} />
+                    </span>
+                  ))}
+                  {rada.length > 1 && <span className="shoda-veta">dojely spolu · body se dělí (A7)</span>}
+                </span>
+                <span className="misto-cas">{cas(prvni.casSekundy)}</span>
+                {smi && (
+                  <span className="presun">
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "nahoru", prvni.prihlaskaId)}
+                      disabled={kraje.get(prvni.prihlaskaId)?.prvni}
+                      aria-label={`O místo nahoru — ${prvni.lod}`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="submit"
+                      formAction={presunAkce.bind(null, "dolu", prvni.prihlaskaId)}
+                      disabled={kraje.get(prvni.prihlaskaId)?.posledni}
+                      aria-label={`O místo níž — ${prvni.lod}`}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                )}
+                {rada.map((l) => (
+                  <input key={l.prihlaskaId} type="hidden" name={`kod-${l.prihlaskaId}`} value={hodnota(l)?.kod ?? ""} />
+                ))}
+              </li>
+            );
+          })}
+        </ol>
+        {bezMista.length > 0 && (
+          <>
+            <h3>Bez místa v cíli</h3>
+            <ul className="bez-mista">
+              {bezMista.map((l) => (
+                <li key={l.prihlaskaId}>
+                  <span className="misto-lod">{l.lod}</span>
+                  {kod(l)}
+                  <input
+                    type="number"
+                    name={`poradi-${l.prihlaskaId}`}
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="místo"
+                    aria-label={`Místo v cíli — ${l.lod}`}
+                    disabled={!smi}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -309,7 +425,14 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
           Důvod bývá stav regaty nebo stav zápisu; obojí se řeší na stránce
           regaty, respektive v kalendáři. */}
-      {zapis.procNelze && (
+      {nahled.has("rozhodci") && zapis.stavVysledku === "Potvrzeno" && (
+        <p className="hlaska" role="status">
+          Rozjížďka je potvrzená, regata ještě uznaná není — upravit ji můžeš.
+          Uložením se potvrzení zruší a rozjížďku potvrdíš znovu; stará verze
+          zůstane v historii zápisu.
+        </p>
+      )}
+      {zapis.procNelze && !nahled.has("rozhodci") && (
         <p className="hlaska" role="status">
           {zapis.procNelze}{" "}
           <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Stránka regaty</Link> ·{" "}
@@ -334,8 +457,9 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           {/* Podoba sady, ze které tenhle formulář vyšel. Když mezitím uloží
               někdo jiný, API uložení odmítne a rozepsaný zápis zůstane. */}
           <input type="hidden" name="revize" value={zapis.revize} />
+          {zpravy.nahled && <input type="hidden" name="nahled" value={zpravy.nahled} />}
 
-          {tabulka(listina)}
+          {jakoCil ? poradiJakoVCili(listina) : tabulka(listina)}
 
           {/* <b>Lodě mimo listinu</b> (konzilium nad revizí webu, 27. 11.
               2026, bod 5). Zápis nabízel celý ročník, protože účast kdysi
@@ -357,7 +481,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
             </details>
           )}
 
-          {zapis.smiZapisovat && (
+          {smi && (
             <div className="zapis-akce">
               <button type="submit">Uložit zápis</button>
               <p className="poznamka">
