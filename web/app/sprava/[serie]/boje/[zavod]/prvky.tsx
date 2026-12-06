@@ -28,11 +28,7 @@ import {
   odeberPrvekAkce,
   presunPrvekAkce,
   upravPrvekAkce,
-  odvolejUkonAkce,
-  vyhlasUkonAkce,
-  zkratTratAkce,
   zopakujPrvekAkce,
-  zrusZkraceniAkce,
 } from "./akce";
 
 /**
@@ -67,7 +63,6 @@ export function PrvkyTrati({
   boje,
   zamceno,
   tratId,
-  smiZkratit,
   zkraceniU,
   otevrit,
   rozjizdka,
@@ -81,25 +76,26 @@ export function PrvkyTrati({
   otevritPoradi?: boolean;
   boje: Boje[];
   zamceno: boolean;
-  /** Trať, které prvky patří. Potřebné pro zkrácení. */
+  /** Trať, které prvky patří. */
   tratId?: number;
-  /** Smí přihlášený zkracovat? Rozhodne server, obrazovka jen nenabízí. */
-  smiZkratit?: boolean;
-  /** Prvek, u kterého je teď cíl. */
+  /** Prvek, u kterého je teď cíl — zkrácení vyhlášené z appky. */
   zkraceniU?: number | null;
   /** Který detail má být po návratu z akce rozbalený. */
   otevrit?: number;
   /**
-   * Číslo rozjížďky, které trať patří. Bez něj se úkony za jízdy
-   * nevyhlašují — platí pro rozjížďku, ne pro závod.
+   * Číslo rozjížďky, které trať patří. Úkony za jízdy platí pro
+   * rozjížďku, ne pro závod, takže bez ní není co ukázat.
    */
   rozjizdka?: number | null;
   /** Co už komise v téhle rozjížďce vyhlásila. `null` je výpadek. */
   ukony?: Ukon[] | null;
 }) {
-  // Vyhlašovat se smí za týchž podmínek jako zkracovat: rozhodčí a běžící
-  // rozjížďka. Obrazovka to jen nenabízí; rozhoduje server.
-  const smiVyhlasit = Boolean(smiZkratit && rozjizdka);
+  // <b>Za jízdy web jen ukazuje</b> (Z1, Filip 6. 12. 2026). Zkrácení
+  // a vlajky C a M vyhlašuje rozhodčí v appce: start s webovými hodinami
+  // se už jednou pokazil výpadkem spojení a web nesmí být druhý zdroj
+  // toho, co platí na vodě. Stránka je serverová, takže stav je z chvíle
+  // načtení — a to se u něj píše.
+  const nacteno = new Date().toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague" });
   // <b>Řádka = věc ve vodě</b> (varianta A z appky, Filip, 4. 12. 2026).
   // Start a cíl na týchž bójích a otočná objížděná dvakrát jsou jedna
   // řádka; akce zůstávají na prvku, takže detail řádky ukáže každý její
@@ -209,31 +205,8 @@ export function PrvkyTrati({
                             posledni={i === prvky.length - 1}
                           />
 
-                          {/* Zkrácení je úkon rozhodčího za jízdy, ne úprava
-                              předpisu — proto je <b>mimo</b> panel úprav a nabízí
-                              se i na zamčené trati. Tlačítko na prvku, u kterého
-                              má být cíl; u posledního ne, tam cíl je. */}
-                          {smiVyhlasit && (
-                            <UkonyPrvku
-                              serie={serie}
-                              zavod={zavod}
-                              rozjizdka={rozjizdka!}
-                              tratId={tratId}
-                              prvek={p.id}
-                              ukony={(ukony ?? []).filter((u) => u.prvekId === p.id)}
-                            />
-                          )}
-
-                          {smiZkratit && tratId && i < prvky.length - 1 && (
-                            <form action={zkratTratAkce} className="formular radkove zkratit">
-                              <input type="hidden" name="serie" value={serie} />
-                              <input type="hidden" name="zavod" value={zavod} />
-                              <input type="hidden" name="trat" value={tratId} />
-                              <input type="hidden" name="prvek" value={p.id} />
-                              <button type="submit">
-                                {zkraceniU === p.id ? "Zkráceno tady" : "Zkrátit sem"}
-                              </button>
-                            </form>
+                          {rozjizdka && (ukony ?? []).some((u) => u.prvekId === p.id) && (
+                            <UkonyPrvku ukony={(ukony ?? []).filter((u) => u.prvekId === p.id)} />
                           )}
                         </div>
                       );
@@ -254,13 +227,11 @@ export function PrvkyTrati({
         zamceno={zamceno}
       />
 
-      {zkraceniU && tratId && smiZkratit && (
-        <form action={zrusZkraceniAkce} className="formular radkove">
-          <input type="hidden" name="serie" value={serie} />
-          <input type="hidden" name="zavod" value={zavod} />
-          <input type="hidden" name="trat" value={tratId} />
-          <button type="submit">Zrušit zkrácení — jede se celá</button>
-        </form>
+      {rozjizdka && (
+        <p className="poznamka">
+          Zkrácení a vlajky C a M vyhlašuje rozhodčí v appce. Tady je stav
+          z {nacteno}; novější ukáže znovu načtená stránka.
+        </p>
       )}
 
       {ukony === null && (
@@ -812,92 +783,30 @@ const NAZVY_DELKY: Record<string, string> = {
 };
 
 /**
- * Co komise vyhlašuje u jednoho prvku za jízdy — a co už vyhlásila.
+ * Co komise u jednoho prvku vyhlásila za jízdy — jen ke čtení.
  *
  * <b>Trať se tím nemění</b> (Filip, 28. 10. 2026). Je to rozhodnutí nad
- * přijatou tratí, které platí pro rozjížďku, co se zrovna jede, a proto
- * stojí vedle zkrácení: tytéž meze, týž okamžik, týž člověk.
+ * přijatou tratí, které platí pro rozjížďku, co se zrovna jede. Vyhlašuje
+ * a odvolává se v appce rozhodčího (Z1, 6. 12. 2026); web jen ukazuje.
  */
-function UkonyPrvku({
-  serie,
-  zavod,
-  rozjizdka,
-  tratId,
-  prvek,
-  ukony,
-}: {
-  serie: string;
-  zavod: string;
-  rozjizdka: number;
-  tratId?: number;
-  prvek: number;
-  ukony: Ukon[];
-}) {
+function UkonyPrvku({ ukony }: { ukony: Ukon[] }) {
   return (
     <div className="ukony-prvku">
-      {ukony.length > 0 && (
-        <ul className="ukony-vyhlasene">
-          {ukony.map((u) => (
-            <li key={u.id}>
-              <span className="ukon-vlajka" aria-hidden="true">
-                {u.vlajka}
-              </span>
-              <span>
-                {NAZVY_UKONU[u.druh] ?? u.druh}
-                {u.kurz !== null && u.kurz !== undefined && <> — kurz {u.kurz}°</>}
-                {u.delka !== "Beze" && <> — {NAZVY_DELKY[u.delka] ?? u.delka}</>}
-                {u.poznamka && <> — {u.poznamka}</>}
-              </span>
-              <form action={odvolejUkonAkce} className="formular radkove">
-                <input type="hidden" name="serie" value={serie} />
-                <input type="hidden" name="zavod" value={zavod} />
-                <input type="hidden" name="rozjizdka" value={rozjizdka} />
-                {tratId && <input type="hidden" name="trat" value={tratId} />}
-                <input type="hidden" name="ukon" value={u.id} />
-                <button type="submit">Odvolat</button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Dva formuláře, ne jeden s přepínačem: každý úkon se vyhlašuje
-          jiným znamením a chce jiné údaje, a na vodě se klepe jednou. */}
-      <form action={vyhlasUkonAkce} className="formular radkove ukon-zmena">
-        <input type="hidden" name="serie" value={serie} />
-        <input type="hidden" name="zavod" value={zavod} />
-        <input type="hidden" name="rozjizdka" value={rozjizdka} />
-        <input type="hidden" name="prvek" value={prvek} />
-        {tratId && <input type="hidden" name="trat" value={tratId} />}
-        <input type="hidden" name="druh" value="ZmenaUseku" />
-        <label>
-          kurz
-          <input type="number" name="kurz" min={0} max={359} inputMode="numeric" />
-        </label>
-        <label>
-          délka
-          <select name="delka" defaultValue="Beze">
-            <option value="Beze">beze změny</option>
-            <option value="Prodlouzeno">delší</option>
-            <option value="Zkraceno">kratší</option>
-          </select>
-        </label>
-        <button type="submit">Změnit úsek (C)</button>
-      </form>
-
-      <form action={vyhlasUkonAkce} className="formular radkove ukon-znacka">
-        <input type="hidden" name="serie" value={serie} />
-        <input type="hidden" name="zavod" value={zavod} />
-        <input type="hidden" name="rozjizdka" value={rozjizdka} />
-        <input type="hidden" name="prvek" value={prvek} />
-        {tratId && <input type="hidden" name="trat" value={tratId} />}
-        <input type="hidden" name="druh" value="ChybejiciZnacka" />
-        <label>
-          čím
-          <input type="text" name="poznamka" maxLength={200} placeholder="doprovodný člun" />
-        </label>
-        <button type="submit">Značka chybí (M)</button>
-      </form>
+      <ul className="ukony-vyhlasene">
+        {ukony.map((u) => (
+          <li key={u.id}>
+            <span className="ukon-vlajka" aria-hidden="true">
+              {u.vlajka}
+            </span>
+            <span>
+              {NAZVY_UKONU[u.druh] ?? u.druh}
+              {u.kurz !== null && u.kurz !== undefined && <> — kurz {u.kurz}°</>}
+              {u.delka !== "Beze" && <> — {NAZVY_DELKY[u.delka] ?? u.delka}</>}
+              {u.poznamka && <> — {u.poznamka}</>}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

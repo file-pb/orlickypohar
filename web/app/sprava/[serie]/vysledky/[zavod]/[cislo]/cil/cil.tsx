@@ -15,27 +15,13 @@ import {
 import type { KodVysledku, ZapisLod, ZapisRadek, ZapisRozjizdky } from "@/lib/vysledky";
 import {
   klicKonceptu,
-  klicStartu,
   precti,
-  prectiStart,
   rozdily,
   zahod,
-  zahodStart,
   zapamatuj,
-  zapamatujStart,
-  type CekajiciStart,
   type Koncept,
 } from "../koncept";
-import {
-  konecAkce,
-  odstartujAkce,
-  prevezmiVeleniAkce,
-  proceduraAkce,
-  pridejLodAkce,
-  ulozCilAkce,
-  znakAkce,
-} from "./akce";
-import type { DruhProcedury } from "@/lib/vysledky";
+import { konecAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
 
 /**
  * Klepací část cílové obrazovky.
@@ -62,6 +48,13 @@ import type { DruhProcedury } from "@/lib/vysledky";
  * Neuložený stav leží v úložišti prohlížeče, takže přežije i zhasnutou
  * kartu nebo vybitý telefon, a odešle se sám, jakmile je spojení zpátky.
  * Je to pojistka: u cíle signál bývá.
+ *
+ * <b>Start a velení tu jen stojí, neovládají se</b> (Z1, Filip 6. 12.
+ * 2026). Startovní proceduru, převzetí velení, vlajky i zkrácení dělá
+ * rozhodčí v appce. Start s webovými hodinami se už jednou pokazil
+ * výpadkem spojení (střípek 14 v `docs/OPONENTURA-ROZHODCI.md`) a web
+ * nesmí být druhý zdroj času. Obrazovka ukazuje, co server vydal při
+ * načtení, a píše u toho, jak je ten údaj starý.
  */
 
 /** Kódy, které se dávají po dojezdu (PLAN.md). DNC a RDG patří k papíru. */
@@ -81,6 +74,7 @@ export function Cil({
   zapis,
   popisyKodu,
   otisk,
+  nacteno,
 }: {
   serie: string;
   zavod: string;
@@ -89,6 +83,8 @@ export function Cil({
   popisyKodu: Record<KodVysledku, string>;
   /** Otisk uloženého zápisu — podle něj se pozná zastaralá záloha. */
   otisk: string;
+  /** Kdy server zápis vydal (ISO). Stáří stavu startu a velení. */
+  nacteno: string;
 }) {
   // Lodě přidané na vodě. Mají přednost před tím, co přišlo ze serveru:
   // loď ročníku, kterou pořadatel přihlásil tady, je už na regatě.
@@ -110,7 +106,8 @@ export function Cil({
     ),
   );
 
-  const [start, setStart] = useState<string | null>(zapis.startV ?? null);
+  // Start zapisuje appka hlavního startéra; obrazovka ho jen čte.
+  const start = zapis.startV ?? null;
   // Zastavená časomíra. `null` znamená, že běží — podle toho se počítá čas
   // na liště (Filip, 20. 10. 2026: *„lodě bez cíle dopíšeme, ale čas už
   // zastav"*).
@@ -128,14 +125,8 @@ export function Cil({
   const [konflikt, setKonflikt] = useState(false);
   // Koncept z telefonu, který se k tomuhle zápisu nehodí — viz `../koncept`.
   const [cizi, setCizi] = useState<Koncept | null>(null);
-  // Start, který se neodeslal, a zkouší to dál sám (nález R19, 28. 10. 2026).
-  const [cekaStart, setCekaStart] = useState<CekajiciStart | null>(null);
-  // Neodeslaný start z telefonu, který se neshoduje s tím na serveru:
-  // přepsat cizí čas potichu se nesmí, rozhoduje o tom člověk.
-  const [ciziStart, setCiziStart] = useState<CekajiciStart | null>(null);
 
   const klic = klicKonceptu(serie, zavod, zapis.cislo);
-  const klicS = klicStartu(serie, zavod, zapis.cislo);
 
   // Nejnovější stav pro ukládání. Stav Reactu by ve smyčce níž byl ten
   // z doby, kdy ukládání začalo.
@@ -234,11 +225,11 @@ export function Cil({
 
   // Neuložené klepnutí nesmí zmizet s omylem zavřenou kartou.
   useEffect(() => {
-    if (ukladani === "ulozeno" && !cekaStart) return;
+    if (ukladani === "ulozeno") return;
     const varuj = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", varuj);
     return () => window.removeEventListener("beforeunload", varuj);
-  }, [ukladani, cekaStart]);
+  }, [ukladani]);
 
   // Stav se bere z vlastností jen při připojení. Tlačítko Zpět ale umí
   // stránku obnovit z mezipaměti routeru, se zápisem z doby, kdy se odešlo
@@ -249,9 +240,9 @@ export function Cil({
   useEffect(() => router.refresh(), [router]);
 
   useDisplejSviti();
-  // Tiká jen dokud čas běží. Po zastavení se drží naměřený — hodiny, co
-  // běží dál, by říkaly, že se pořád jede.
-  const ted = useTed(start != null && konec == null);
+  // Tiká pořád: i po zastavení času stárne údaj o startu a velení, a to
+  // má být vidět. Lišta po zastavení drží naměřený čas sama (`konec`).
+  const ted = useTed(true);
 
   /**
    * <b>Plánovaný start: čas, kdy se jet má</b> (nález K6, 28. 10. 2026).
@@ -260,10 +251,6 @@ export function Cil({
    * mezi plánované by lišta hlásila jako konec jízdy.
    */
   const planovany = start != null && zapis.stav === "Planovana" && Date.parse(start) > ted;
-
-  // Délka procedury té regaty; pětka v ZPJ 26 má hvězdičku (nález R12).
-  // Starší API pole neposílá — pak platí pět, jako dřív.
-  const delkaProcedury = zapis.delkaProceduryMin ?? 5;
 
   // Čím se koncept z telefonu liší od toho, co leží na serveru. Počítá se
   // z podoby, se kterou se stránka otevřela — `key` stránky se při změně
@@ -299,178 +286,6 @@ export function Cil({
   // shoda mění obě řady naráz a rozejít se nesmí (K7).
   const cisla = cislaMist(dojeti);
   const cislaKategorii = cislaVKategoriich(dojeti, (id) => lode.get(id)!.kategorie);
-
-  /**
-   * Odešle start, který leží v telefonu. Vrací se k tomu sám, dokud
-   * neprojde — viz {@link odstartuj}.
-   */
-  const posliStart = useCallback(async (cekajici: CekajiciStart) => {
-    try {
-      const { chyba } = await odstartujAkce(serie, zavod, zapis.cislo, cekajici.v);
-      if (chyba) {
-        setChyba(`Start ${hodiny(cekajici.v)} čeká v telefonu: ${chyba}`);
-        return;
-      }
-      setCekaStart(null);
-      setChyba(null);
-      zahodStart(klicS);
-    } catch {
-      setChyba(
-        `Start ${hodiny(cekajici.v)} je zapsaný v telefonu a odešle se sám, `
-          + "až bude signál. Kartu nezavírej.");
-    }
-  }, [serie, zavod, zapis.cislo, klicS]);
-
-  /**
-   * Zapíše start. <b>Bez času znamená „teď"</b>, s časem ten zadaný —
-   * oprava startu je skoro vždycky „startovalo se před minutou a já
-   * klepl pozdě" a přepsat ho na teď ji zhoršuje: posune start dopředu
-   * a lodím, co už dojely, čas zkrátí nebo zahodí (testovací session,
-   * 16. 10. 2026). Server konkrétní čas přijímá a dojezdy přepočítá.
-   *
-   * <b>Klepnutí se nezahazuje</b> (nález R19 oponentury rozhodčího,
-   * 28. 10. 2026). Filip, 27. 10. 2026: *„Stalo se nám, že při startu
-   * z webovými hodinami došlo k přerušení spojení a to pokazilo start
-   * a renomé."* Dřív se tu při selhání vrátil předchozí stav a obrazovka
-   * řekla *„zkus to znovu"* — jenže ten okamžik už uplynul. Teď čas jde
-   * nejdřív do telefonu a odesílá se, dokud neprojde; stejně jako dojezdy
-   * od 23. 9. 2026.
-   *
-   * <b>Vrací se i odmítnutí ze serveru</b>, ne jen výpadek: když rozjížďka
-   * nemá přijatou trať, opakování po jejím přijetí uloží ten původní čas —
-   * kdežto zahodit ho znamená vymyslet si nový.
-   */
-  const odstartuj = async (kdy?: string) => {
-    if (start && !planovany && !kdy
-        && !window.confirm("Start už je zapsaný. Přepsat ho na teď? Časy dojetých se přepočítají."))
-      return;
-    const v = kdy ?? new Date().toISOString();
-    const cekajici = { v, kdy: Date.now() };
-    setStart(v);
-    // Nový start je opakování startu: zastavený čas padá i tady, aby lišta
-    // nezůstala viset na „dojeto" u rozjížďky, co se zrovna rozjela znovu.
-    setKonec(null);
-    // Nejdřív do telefonu, pak na server — jako u klepnutí v cíli.
-    setCekaStart(cekajici);
-    zapamatujStart(klicS, cekajici);
-    await posliStart(cekajici);
-  };
-
-  /**
-   * Plánovaný čas startu (nález K6, 28. 10. 2026; nález 7
-   * v `docs/TABULE-DIVAK.md`). Miloš Zvonař, 27. 10. 2026: *„v rozpravě
-   * na konci setneme, kdy asi bude startovní procedura"*. Server z času
-   * v budoucnu rozjížďku nerozjede, takže tabule od něj umí odpočítávat.
-   */
-  const naplanuj = (hhmmss: string) => {
-    const [h, m, se] = hhmmss.split(":").map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return;
-    const kdy = new Date(start ?? Date.now());
-    kdy.setHours(h, m, se || 0, 0);
-    if (kdy.getTime() <= Date.now())
-      return setChyba("Plánovaný start musí být v budoucnu. Startuje se tlačítkem Start.");
-    setChyba(null);
-    void odstartuj(kdy.toISOString());
-  };
-
-  /**
-   * <b>Převzetí velení startu</b> (nález R19, rozhodnuto Filipem
-   * 28. 10. 2026). Slave o velení **aktivně požádá** a nikdy si ho
-   * nevezme sám; server je autorita a starý hlavní se o ztrátě dozví při
-   * připojení, takže dva hlavní v datech nevzniknou.
-   *
-   * <b>Jde to kdykoliv, i uprostřed odpočtu.</b> Hlavní spadlý do vody
-   * tři minuty před startem je přesně ten případ, kvůli kterému to
-   * vzniklo — zakázat převzetí během procedury by znamenalo zakázat
-   * záchranu tam, kde je potřeba nejvíc.
-   */
-  const prevezmiVeleni = async () => {
-    if (!window.confirm(
-      "Převzít velení startu? Dosavadní hlavní startér ho ztratí a zůstane "
-        + "z toho zápis, kdo a kdy ho převzal.")) return;
-    try {
-      const { chyba } = await prevezmiVeleniAkce(serie, zavod);
-      if (chyba) return setChyba(chyba);
-      setChyba(null);
-      router.refresh();
-    } catch {
-      setChyba("Velení se nepodařilo převzít. Zkus to znovu.");
-    }
-  };
-
-  /**
-   * <b>Startovní procedura</b> (nálezy R5 a R12, 28. 10. 2026). Rozhodčí
-   * ji vyjmenoval jako *„5 minut výzva · 4 minuty Přípravné znamení ·
-   * 1 minuta do startu · Start"* — doslova ZPJ 26 — a aplikace z té
-   * tabulky znala jediný řádek, ten poslední.
-   *
-   * <b>Znamení dává člověk, aplikace drží čas</b> (nález R15): závodníci
-   * na vodě nevidí startérův telefon, takže vizuální znamení z obrazovky
-   * nebude. Tlačítka tu jsou proto, aby bylo kam zapsat, co se stalo.
-   *
-   * <b>Odložit a odvolat nejsou totéž</b> a server to hlídá: před startem
-   * se odkládá (ZPJ 27.3, nový čas volný), po startu se všeobecně odvolává
-   * (ZPJ 29.2).
-   *
-   * <b>Odvolání je krok, ne výsledek</b> (8. 11. 2026). Vyvěsí první
-   * opakovač a tím to zatím končí: nový start padne *„jednu minutu poté,
-   * co je první opakovač svěšen"*, a jak dlouho visí, pravidlo neurčuje —
-   * drží ho komise, dokud se pole nevrátí za čáru. Svěšení je proto
-   * samostatný úkon (<code>OpakovacDolu</code>) a teprve z něj vyjde čas.
-   */
-  const proved = async (druh: DruhProcedury, otazka?: string) => {
-    if (otazka && !window.confirm(otazka)) return;
-    try {
-      const { chyba } = await proceduraAkce(serie, zavod, zapis.cislo, druh);
-      if (chyba) return setChyba(chyba);
-      setChyba(null);
-      // Nový čas počítá server z pravidel, takže ho obrazovka musí
-      // přečíst, ne si ho domyslet — jinak by u odvolání ukazovala jiný
-      // čas než ten, který platí.
-      router.refresh();
-    } catch {
-      setChyba("Nepodařilo se to uložit. Zkus to znovu.");
-    }
-  };
-
-  /**
-   * <b>Neodeslaný start se vrací sám</b> (nález R19, 28. 10. 2026) —
-   * stejným taktem jako sada dojezdů: hned, jak se telefon chytí sítě,
-   * a jinak co půl minuty. Bez toho by čekal na další klepnutí, a to po
-   * startu nepřijde: startér dál drží jen stopky.
-   */
-  useEffect(() => {
-    if (!cekaStart) return;
-
-    const zkus = () => void posliStart(cekaStart);
-    window.addEventListener("online", zkus);
-    const casovac = window.setInterval(zkus, 30_000);
-
-    return () => {
-      window.removeEventListener("online", zkus);
-      window.clearInterval(casovac);
-    };
-  }, [cekaStart, posliStart]);
-
-  /**
-   * Start, který v telefonu zůstal z minula. Když server žádný nemá,
-   * obrazovka ho vezme za svůj a odešle; když má tentýž, je to doručená
-   * kopie a padá. Jiný čas na serveru <b>nepřepisuje</b> — mezitím mohl
-   * startovat druhý telefon a rozhodnout o tom má člověk.
-   */
-  useEffect(() => {
-    const ulozeny = prectiStart(klicS);
-    if (!ulozeny) return;
-
-    if (zapis.startV === ulozeny.v) return zahodStart(klicS);
-    if (zapis.startV) return setCiziStart(ulozeny);
-
-    setStart(ulozeny.v);
-    setCekaStart(ulozeny);
-    // Jen při připojení, jako u konceptu sady: `key` stránky se při změně
-    // zápisu vymění a obrazovka začne znovu z čerstvého stavu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   /**
    * Zastaví časomíru, nebo ji pustí znovu.
@@ -546,105 +361,43 @@ export function Cil({
     <div className="cil">
       {/* <b>Čí hodiny platí</b> (nález R19, rozhodnuto 28. 10. 2026).
           Filip: *„Velitelský čas je ale jeden, je v rukách hlavního
-          startéra a nesmí být závislý."* Startér u druhého bodu čáry
-          zapisuje dojezdy dál — co nesmí, je přepsat start, který už
-          velitel zapsal. Stojí to nad lištou, protože než se na start
-          klepne, musí být jasné, jestli ten čas bude platit. */}
+          startéra a nesmí být závislý."* Od Z1 (6. 12. 2026) se velení
+          bere jen v appce; tady se ukazuje, kdo ho má, slovy appky. */}
       <p className="poznamka" role="status">
         {zapis.veliS ? (
           <>
-            <b>Velíš startu</b> téhle regaty — tvůj čas platí.
+            <b>Velíš ty</b> — start zapisuješ v appce.
           </>
         ) : zapis.velitel != null ? (
           <>
-            Velení startu má <b>{zapis.velitel}</b>, takže jeho start nepřepíšeš.{" "}
-            <button type="button" className="maly" onClick={() => void prevezmiVeleni()}>
-              Přebírám velení
-            </button>
+            Velí <b>{zapis.velitel}</b>.
           </>
         ) : (
-          <>
-            {/* <b>Bez velitele se regata chová jako dřív</b>: start zapíše
-                každý, kdo smí zapisovat. Velení je nástroj pro den, kdy
-                jsou startéři dva — a vzít si ho musí jít i prvnímu, jinak
-                by se k němu nikdo nedostal. Bere se u mola, ne v okamžiku
-                startu (odsouhlaseno Filipem 27. 10. 2026). */}
-            Startu zatím nikdo nevelí, takže čas smí zapsat každý, kdo zapisuje.{" "}
-            <button type="button" className="maly" onClick={() => void prevezmiVeleni()}>
-              Převzít velení
-            </button>
-          </>
-        )}
+          <>Startu zatím nikdo nevelí.</>
+        )}{" "}
+        Start, procedura a velení se ovládají v appce rozhodčího.{" "}
+        <span className="cil-stari">
+          Stav z {hodiny(nacteno)}
+          {ted - Date.parse(nacteno) >= 60_000 && <> · před {stari(nacteno, ted)}</>}
+        </span>{" "}
+        <button type="button" className="maly" onClick={() => router.refresh()}>
+          Načíst znovu
+        </button>
       </p>
       <div className="cil-lista" role="status" aria-live="polite">
         <div className="cil-start">
-          {/* <b>Tři stavy, ne dva</b> (nález K6, 28. 10. 2026): dokud byl
-              zapsaný čas startu totéž co odstartování, stačilo „má start,
-              nebo nemá". Plánovaný start je mezi tím — čas je zapsaný,
-              ale rozjížďka se ještě nejede, a lišta má odpočítávat, ne
-              hlásit uplynulý čas jízdy. */}
-          {/* <b>Visí první opakovač</b> — stav mezi všeobecným odvoláním
-              a novým startem (ZPJ 29.2, 8. 11. 2026). Má přednost přede
-              všemi ostatními podobami lišty: žádný čas startu
-              neexistuje, protože nový běží teprve od svěšení opakovače,
-              a dokud visí, server každý jiný úkon odmítne. Bez téhle
-              větve by lišta po odvolání nabízela „Spustit proceduru"
-              a odvolaná rozjížďka by vypadala jako ta, které nikdo
-              nenastavil čas. */}
+          {/* <b>Tři stavy, ne dva</b> (nález K6, 28. 10. 2026), plus
+              visící opakovač (ZPJ 29.2, 8. 11. 2026), který má přednost:
+              nový čas startu neexistuje, dokud opakovač nesvěsí. */}
           {zapis.opakovacOd ? (
-            <>
-              <span>
-                Visí první opakovač · <b className="cil-cas">nahoře {trvani(zapis.opakovacOd, ted)}</b>
-              </span>
-              <button
-                type="button"
-                className="cil-startuj"
-                onClick={() =>
-                  void proved(
-                    "OpakovacDolu",
-                    "První opakovač dolů? Od téhle chvíle běží minuta do vyzývacího "
-                      + `znamení a pak ${delkaProcedury} min procedura.`,
-                  )
-                }
-              >
-                Opakovač dolů
-              </button>
-              <span className="cil-poznamka">
-                Nech ho nahoře, dokud se pole nevrátí za startovní čáru — minuta
-                se měří od svěšení, ne od odvolání.
-              </span>
-            </>
+            <span>
+              Visí první opakovač · <b className="cil-cas">nahoře {trvani(zapis.opakovacOd, ted)}</b>
+            </span>
           ) : planovany && start ? (
-            <>
-              <span>
-                Plánovaný start {hodiny(start)} ·{" "}
-                <b className="cil-cas">za {doStartu(start, ted)}</b>
-              </span>
-              <button type="button" className="cil-startuj" onClick={() => odstartuj()}>
-                Start
-              </button>
-              {/* <b>Odložení před startem</b> — ZPJ 27.3, vlajka AP:
-                  odkládá se *„z jakékoli příčiny"* a nový čas je volný,
-                  takže se po něm zadává znovu. */}
-              <button
-                type="button"
-                className="maly"
-                onClick={() =>
-                  void proved("Odlozit", "Odložit start? Čas se smaže a zadáš nový.")
-                }
-              >
-                Odložit
-              </button>
-              <label className="cil-cas-startu">
-                <span className="skryte">Plánovaný čas startu</span>
-                <input
-                  type="time"
-                  step={1}
-                  defaultValue={hodiny(start)}
-                  onChange={(e) => naplanuj(e.target.value)}
-                />
-              </label>
-            </>
+            <span>
+              Plánovaný start {hodiny(start)} ·{" "}
+              <b className="cil-cas">za {doStartu(start, ted)}</b>
+            </span>
           ) : start ? (
             <>
               <span>
@@ -652,8 +405,6 @@ export function Cil({
                 {/* Po zastavení drží lišta naměřený čas, ne běžící. */}
                 <b className="cil-cas">{trvani(start, konec ? Date.parse(konec) : ted)}</b>
                 {konec && <span className="stitek dojeto"> dojeto {hodiny(konec)}</span>}
-                {/* Že se start opakoval, bylo do 28. 10. 2026 nikde —
-                    nový start jen přepsal čas (nález R5, ZPJ 36). */}
                 {(zapis.opakovanychStartu ?? 0) > 0 && (
                   <>
                     {" "}
@@ -664,12 +415,9 @@ export function Cil({
               {/* <b>Zastavit čas, než je papír dopsaný</b> (Filip, 20. 10.
                   2026: *„hodilo by se mít možnost zastavit časomíru a říci,
                   že rozjížďka je odjetá… lodě bez cíle dopíšeme, ale čas už
-                  zastav"*). Do té doby se rozjížďka uzavřela sama, teprve až
-                  měla každá loď dojezd nebo kód — tedy až po dopsání, což je
-                  na vodě obráceně.
-
-                  Puštění zpátky je pod potvrzením: vrací rozjížďku mezi
-                  jedoucí a to se omylem klepnout nemá. */}
+                  zastav"*). Patří k cíli, ne ke startu, takže zůstává
+                  i po Z1. Puštění zpátky je pod potvrzením: vrací
+                  rozjížďku mezi jedoucí a to se omylem klepnout nemá. */}
               {konec ? (
                 <button type="button" className="maly" onClick={() => void prepniKonec(false)}>
                   Pustit znovu
@@ -683,110 +431,15 @@ export function Cil({
                   Zastavit čas
                 </button>
               )}
-              <button type="button" className="maly" onClick={() => odstartuj()}>
-                Přepsat na teď
-              </button>
-              {/* <b>Všeobecné odvolání po startu</b> — ZPJ 29.2, první
-                  opakovač. Na rozdíl od odložení tu <b>nový čas volný
-                  není</b>: vyzývací znamení padne minutu po spuštění
-                  opakovače a od něj běží celá procedura. Pod potvrzením,
-                  protože to vrací celé pole zpátky na start. */}
-              <button
-                type="button"
-                className="maly"
-                onClick={() =>
-                  void proved(
-                    "Odvolat",
-                    "Všeobecné odvolání? Vyvěsí se první opakovač a pole se vrátí "
-                      + "na start. Nový čas zatím žádný nebude — běží teprve od chvíle, "
-                      + "kdy opakovač svěsíš.",
-                  )
-                }
-              >
-                Odvolat start
-              </button>
-              {/* Pole s časem vedle tlačítka: celá cesta na serveru už
-                  existuje, chybělo jen kam ten čas napsat. */}
-              <label className="cil-cas-startu">
-                <span className="skryte">Čas startu</span>
-                <input
-                  type="time"
-                  step={1}
-                  defaultValue={hodiny(start)}
-                  onChange={(e) => {
-                    const [h, m, se] = e.target.value.split(":").map(Number);
-                    if (Number.isNaN(h) || Number.isNaN(m)) return;
-                    const kdy = new Date(start);
-                    kdy.setHours(h, m, se || 0, 0);
-                    void odstartuj(kdy.toISOString());
-                  }}
-                />
-              </label>
             </>
           ) : (
-            <>
-              <button type="button" className="cil-startuj" onClick={() => odstartuj()}>
-                Start
-              </button>
-              {/* <b>Jedno tlačítko, jak si rozhodčí přál</b> (nález R12).
-                  Spuštěním se zapíše plánovaný start za tolik minut,
-                  kolik má regata nastaveno — pětka v ZPJ 26 má
-                  hvězdičku, takže je to parametr, ne konstanta. */}
-              <button type="button" className="maly" onClick={() => void proved("Spustit")}>
-                Spustit proceduru ({delkaProcedury} min)
-              </button>
-              {/* Čas z rozpravy, kdy se jet **má** (nález K6; Miloš
-                  Zvonař, 27. 10. 2026: *„v rozpravě na konci setneme,
-                  kdy asi bude startovní procedura"*). Tabule z něj
-                  odpočítává — `web/lib/rozjizdky-tabule.ts`. */}
-              <label className="cil-cas-startu">
-                <span className="skryte">Plánovaný čas startu</span>
-                <input type="time" step={1} onChange={(e) => naplanuj(e.target.value)} />
-              </label>
-            </>
+            <span>Start zatím není zapsaný.</span>
           )}
         </div>
         <span className={`cil-ulozeno ${ukladani}`}>
           {ukladani === "ukladam" ? "ukládám…" : ukladani === "chyba" ? "neuloženo" : "uloženo"}
         </span>
       </div>
-
-      {/* <b>Neodeslaný start z minula, na který server nepřistoupil</b>
-          (nález R19, 28. 10. 2026). Server už čas startu má a je jiný —
-          mohl startovat druhý telefon. Přepsat ho potichu by znamenalo
-          vzít startérovi jeho čas bez zmínky; velitelský čas (čí hodiny
-          platí) je rozhodnutí, které projekt ještě neudělal
-          (`docs/OPONENTURA-ROZHODCI.md`, R19, fáze 3.2). */}
-      {ciziStart && (
-        <div className="hlaska chyba" role="alert">
-          <p>
-            V telefonu leží neodeslaný start {hodiny(ciziStart.v)}, ale v zápisu je už start{" "}
-            {start ? hodiny(start) : "jiný"} — mohl ho zapsat druhý telefon.
-          </p>
-          <p>
-            <button
-              type="button"
-              className="maly"
-              onClick={() => {
-                setCiziStart(null);
-                void odstartuj(ciziStart.v);
-              }}
-            >
-              Odeslat start z telefonu a přepsat zapsaný
-            </button>{" "}
-            <button
-              type="button"
-              className="maly"
-              onClick={() => {
-                zahodStart(klicS);
-                setCiziStart(null);
-              }}
-            >
-              Nechat zapsaný start
-            </button>
-          </p>
-        </div>
-      )}
 
       {/* Co by odeslání konceptu udělalo, se musí dát přečíst předtím, než
           se na to klepne. „Přesto odeslat" samo o sobě neříká, že přepíše
@@ -874,7 +527,7 @@ export function Cil({
       {!start && (
         <p className="poznamka">
           Start platí pro všechny kategorie. Bez něj jde dojezd zapsat taky,
-          čas od startu se dopočítá, až se start zapíše.
+          čas od startu se dopočítá, až ho hlavní startér zapíše v appce.
         </p>
       )}
 
@@ -1192,6 +845,13 @@ function trvani(start: string, konec: number) {
  */
 function doStartu(start: string, ted: number) {
   return trvani(new Date(ted).toISOString(), Date.parse(start));
+}
+
+/** Stáří údaje slovy: „3 min", „1 h 20 min". */
+function stari(iso: string, ted: number) {
+  const minuty = Math.floor((ted - Date.parse(iso)) / 60_000);
+  if (minuty < 60) return `${minuty} min`;
+  return `${Math.floor(minuty / 60)} h ${minuty % 60} min`;
 }
 
 /** Aktuální čas po sekundách, jen když je co odpočítávat. */

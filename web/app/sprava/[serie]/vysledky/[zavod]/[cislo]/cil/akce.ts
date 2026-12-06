@@ -4,11 +4,7 @@ import { prihlas } from "@/lib/prihlasky";
 import {
   konecRozjizdky,
   nastavZnak,
-  odstartuj,
-  prevezmiVeleni,
-  procedura,
   ulozCil,
-  type DruhProcedury,
   type ZapisLod,
   type ZapisRadek,
 } from "@/lib/vysledky";
@@ -67,50 +63,9 @@ export async function konecAkce(
   return { chyba: "chyba" in vysledek ? vysledek.chyba : null };
 }
 
-export async function odstartujAkce(
-  serie: string,
-  zavod: string,
-  cislo: number,
-  startV: string,
-): Promise<{ chyba: string | null }> {
-  if (!platne(cislo)) return { chyba: "Neplatné číslo rozjížďky." };
-  if (Number.isNaN(Date.parse(startV))) return { chyba: "Neplatný čas startu." };
-
-  const vysledek = await odstartuj(serie, zavod, cislo, startV);
-  return { chyba: "chyba" in vysledek ? vysledek.chyba : null };
-}
-
-/**
- * Startovní procedura: spustit odpočet, odložit start (ZPJ 27.3), nebo
- * všeobecně odvolat (ZPJ 29.2). Nálezy R5 a R12, 28. 10. 2026.
- *
- * <b>Čas se neposílá</b> — počítá si ho server z pravidel a z délky
- * procedury regaty.
- */
-export async function proceduraAkce(
-  serie: string,
-  zavod: string,
-  cislo: number,
-  druh: DruhProcedury,
-): Promise<{ chyba: string | null }> {
-  if (!platne(cislo)) return { chyba: "Neplatné číslo rozjížďky." };
-
-  const vysledek = await procedura(serie, zavod, cislo, druh);
-  return { chyba: "chyba" in vysledek ? vysledek.chyba : null };
-}
-
-/**
- * Převzetí velení startu (nález R19, rozhodnuto 28. 10. 2026). Slave
- * o něj požádá; server je autorita a starý hlavní se to dozví při
- * připojení, takže dva hlavní v datech nevzniknou.
- */
-export async function prevezmiVeleniAkce(
-  serie: string,
-  zavod: string,
-): Promise<{ chyba: string | null }> {
-  const vysledek = await prevezmiVeleni(serie, zavod);
-  return { chyba: "chyba" in vysledek ? vysledek.chyba : null };
-}
+// Start, startovní procedura a převzetí velení tu nejsou schválně (Z1,
+// Filip 6. 12. 2026): ovládají se jen v appce rozhodčího. Serverová akce
+// je zvenku volatelný endpoint, takže by nestačilo schovat tlačítko.
 
 export async function znakAkce(
   serie: string,

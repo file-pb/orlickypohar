@@ -27,6 +27,9 @@ export default async function CilovaObrazovka({ params }: Parametry) {
   if (!Number.isInteger(cisloRozjizdky) || cisloRozjizdky < 1) notFound();
 
   const { stav, data: zapis } = await nactiZapis(serie, zavod, cisloRozjizdky);
+  // Kdy server zápis vydal. Stav startu a velení je na webu jen
+  // informativní (Z1), takže se u něj píše, jak je starý.
+  const nacteno = new Date().toISOString();
 
   if (stav === "vypadek") return <Vypadek />;
   if (stav === "neni") notFound();
@@ -113,6 +116,7 @@ export default async function CilovaObrazovka({ params }: Parametry) {
           zapis={zapis}
           popisyKodu={KODY}
           otisk={otisk(zapis)}
+          nacteno={nacteno}
         />
       )}
 

@@ -106,3 +106,9 @@ node --experimental-strip-types ./podobne-lode.test.ts
 echo
 echo "== Hodiny serveru =="
 node --experimental-strip-types ./hodiny-serveru.test.ts
+
+# Procedura za jízdy jen v appce (Z1, 6. 12. 2026). Web nesmí sestavit
+# adresu startu, procedury, velení ani zkrácení a úkony C a M jen čte.
+echo
+echo "== Za jízdy jen appka =="
+node --experimental-strip-types ./za-jizdy.test.ts

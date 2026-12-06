@@ -359,7 +359,6 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
             boje={trat}
             zamceno={stavTrati.trat?.stav === "Prijato"}
             tratId={stavTrati.trat?.id}
-            smiZkratit={stavTrati.trat?.smiZkratit ?? false}
             zkraceniU={stavTrati.trat?.zkracenoUPrvkuId ?? null}
             otevrit={otevreny}
             rozjizdka={stavTrati.trat?.cisloRozjizdky ?? null}
