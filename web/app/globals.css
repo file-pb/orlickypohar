@@ -6976,6 +6976,8 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 .pruh-uznani b { color: var(--text); }
 .pruh-uznani .radek { color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .pruh-uznani .radek.oprava { color: var(--text); }
+/* Věta rozhodčího k předběžným (Z4) — jeho slova, ne stav: kurzívou. */
+.pruh-uznani .radek.poznamka-rozhodciho { color: var(--text); font-style: italic; }
 .pruh-uznani.predbezne { border: 2px dashed var(--tlumeny); }
 .pruh-uznani.uznane {
   border: 2px solid var(--voda);
@@ -7001,6 +7003,13 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 .blok-uznani .ok { color: var(--stav-vypsany); font-weight: 700; }
 .blok-uznani .ne { color: var(--stav-zruseny); font-weight: 700; }
 .blok-uznani .ceka { color: var(--vystraha); font-weight: 700; }
+/* Věta pro veřejnost (Z4): pod podmínkami, tišší než „Uznat". */
+.poznamka-uznani {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-end;
+  margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--linka);
+}
+.poznamka-uznani label { display: grid; gap: 0.25rem; flex: 1 1 100%; font-size: var(--pismo-drobne); }
+.poznamka-uznani .poznamka { flex: 1 1 100%; margin: 0; }
 /* Jediné plné tlačítko stránky (bod 15 revize webu). */
 .uznani .uznat {
   display: flex; align-items: center; justify-content: center;

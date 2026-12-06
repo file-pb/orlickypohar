@@ -170,6 +170,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // „1 day 02:00:00").
         zavod.Property(x => x.SnimekUznani).HasColumnType("jsonb");
         zavod.Property(x => x.LhutaRegatyDuvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
+        zavod.Property(x => x.PoznamkaUznani).HasMaxLength(Features.Zavody.Uznani.PoznamkaNejvic);
 
         var zaznamUznani = b.Entity<ZaznamUznani>();
         zaznamUznani.ToTable("HistorieUznani");

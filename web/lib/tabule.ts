@@ -114,6 +114,8 @@ export type Snimek = {
    * potvrzeno". `null` = předběžné.
    */
   uznani: ZavodDetail["uznani"] | null;
+  /** Věta rozhodčího k předběžným výsledkům (Z4), do pruhu. */
+  poznamkaUznani: string | null;
   /**
    * Značky trati pro mapu. <b>Prázdné, dokud trať není</b> — tabule pak
    * jede po trati ukázkové plavby a napíše to u sebe.
@@ -183,6 +185,7 @@ export function snimekZavodu(
     oknoDo: detail.oknoDo ?? null,
     konecDne: detail.konecDne ?? null,
     uznani: detail.uznani ?? null,
+    poznamkaUznani: detail.poznamkaUznani ?? null,
     znacky: znackyZTrati(trat),
     trat: trat
       ? {

@@ -3,7 +3,7 @@ import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { PruhUznani } from "@/app/pruh-uznani";
 import type { PodminkaUznani, UznaniRegaty } from "@/lib/uznani";
 import { rozjizdkyVetou } from "@/lib/uznani-pruh";
-import { uznejAkce, vezmiZpetAkce } from "../akce";
+import { poznamkaAkce, uznejAkce, vezmiZpetAkce } from "../akce";
 
 /**
  * <b>Blok „Uznání"</b> nad kartami rozjížděk (konzilium 4. 12. 2026,
@@ -17,6 +17,10 @@ import { uznejAkce, vezmiZpetAkce } from "../akce";
  *    a „Uznat a zkrátit lhůtu", když lhůta běží;
  * 4. <b>uznáno</b> — žádné plné tlačítko, obrysový rozbalovač „Vzít uznání zpět…";
  * 5. <b>v opravě</b> — podmínky znovu, se řádkem o opravě v pruhu.
+ *
+ * Dokud regata uznaná není, nese blok i <b>větu pro veřejnost</b>
+ * (revize průchodů, Z4): „Uznání čekám do neděle…". Žádný panel
+ * s termínem a žádná zpráva ven — jen věta v pruhu „předběžné".
  *
  * Podmínky, lhůtu, souhrn i otisk počítá server. Tady se nic nepočítá,
  * jen ukazuje — druhý výpočet v prohlížeči by se s pravidlem rozešel.
@@ -53,7 +57,7 @@ export function BlokUznani({
 
   return (
     <section className="uznani" id="uznani" aria-labelledby="uznani-nadpis">
-      <PruhUznani uznani={verejne} kde="sprava" />
+      <PruhUznani uznani={verejne} kde="sprava" poznamka={uznani.poznamka} />
 
       <div className="blok-uznani">
         <h2 id="uznani-nadpis">Uznání výsledků</h2>
@@ -121,10 +125,48 @@ export function BlokUznani({
                   : "Uznat půjde, až budou splněné všechny podmínky výše."}
               </p>
             )}
+
+            {uznani.smiUznat && (
+              <Poznamka serie={serie} zavod={zavod} poznamka={uznani.poznamka ?? null} />
+            )}
           </>
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * <b>Věta pro veřejnost</b> (Z4): nepovinná, bez jmen, ukáže se v pruhu
+ * „předběžné" na webu i v appce. Uložit, změnit, smazat; s uznáním zmizí
+ * sama. Nic se s ní neposílá.
+ */
+function Poznamka({ serie, zavod, poznamka }: { serie: string; zavod: string; poznamka: string | null }) {
+  return (
+    <form action={poznamkaAkce} className="poznamka-uznani">
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <label>
+        Věta pro veřejnost (nepovinná)
+        <input
+          type="text"
+          name="poznamka"
+          maxLength={200}
+          defaultValue={poznamka ?? ""}
+          placeholder="Uznání čekám do neděle, kontroluji papírový zápis."
+        />
+      </label>
+      <p className="poznamka">
+        Ukáže se nad předběžnými výsledky na webu i v appce. Bez jmen. Nikam se neposílá a s uznáním
+        zmizí.
+      </p>
+      <button type="submit">{poznamka ? "Změnit větu" : "Uložit větu"}</button>
+      {poznamka && (
+        <button type="submit" name="smazat" value="ano">
+          Smazat větu
+        </button>
+      )}
+    </form>
   );
 }
 

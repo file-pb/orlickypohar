@@ -69,8 +69,6 @@ public enum UkonNadRegatou
     /// <summary>Přechod stavu výsledků — ten má vlastní funkci s cílovým stavem, viz <see cref="Uznani.ProcNejdePrechod"/>.</summary>
     PrechodStavu,
     DoSerie,
-    StazeniPublikace,
-    Publikace,
     OhlaseniRozjizdky,
     StartRozjizdky,
     ZkraceniLhuty,
@@ -119,6 +117,13 @@ public static class Uznani
 
     public const string PushPrvni = "Výsledky jsou uznané. Počítají se do poháru.";
     public const string PushZnovu = "Opravené výsledky jsou znovu uznané.";
+
+    /// <summary>
+    /// <b>Věta pro veřejnost v bloku uznání</b> (revize průchodů, Z4,
+    /// 6. 12. 2026) — „Uznání čekám do neděle, kontroluji papírový zápis."
+    /// Krátká: ukazuje se v pruhu „předběžné" na webu i v appce.
+    /// </summary>
+    public const int PoznamkaNejvic = 200;
 
     public const string DuvodZpetChybi =
         "Napiš, proč se uznání bere zpět. Důvod se uloží do historie regaty.";
@@ -307,8 +312,8 @@ public static class Uznani
     /// odmítnutí, nebo <c>null</c>, když úkon projde. Neuznaná regata
     /// nedrží nic.
     /// <para>
-    /// Projde deaktivace lodi (zapíše se do historie), automat, který
-    /// regatu zavírá, a publikace — rozjížďky uznané regaty venku už jsou.
+    /// Projde deaktivace lodi (zapíše se do historie) a automat, který
+    /// regatu zavírá.
     /// Import v režimu opravy projde: přepíše snímek a zapíše to do historie.
     /// </para>
     /// </summary>
@@ -319,7 +324,6 @@ public static class Uznani
             {
                 UkonNadRegatou.DeaktivaceLodi
                     or UkonNadRegatou.Automat
-                    or UkonNadRegatou.Publikace
                     or UkonNadRegatou.ImportOprava => null,
                 _ => RegataJeUznana,
             };
@@ -337,6 +341,17 @@ public static class Uznani
         !uznana ? "Regata uznaná není, není co brát zpět."
         : string.IsNullOrWhiteSpace(duvod) ? DuvodZpetChybi
         : duvod.Trim().Length > DuvodNejvic ? $"Důvod je delší než {DuvodNejvic} znaků."
+        : null;
+
+    /// <summary>
+    /// Proč větu pro veřejnost nejde zapsat — nebo <c>null</c>. Prázdná je
+    /// smazání, ne chyba. <b>Uznaná regata ji odmítne</b>: s uznáním věta
+    /// zmizela a pruh „uznané" ji neukazuje, takže by se zapsala naprázdno.
+    /// </summary>
+    public static string? ProcNejdePoznamka(bool uznana, string? poznamka) =>
+        uznana ? "Regata je uznaná. Věta pro veřejnost patří k předběžným výsledkům."
+        : poznamka is not null && poznamka.Trim().Length > PoznamkaNejvic
+            ? $"Věta je delší než {PoznamkaNejvic} znaků."
         : null;
 
     /// <summary>

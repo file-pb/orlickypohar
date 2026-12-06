@@ -85,26 +85,22 @@ public record PrehledVysledkuDto(
 /// </param>
 /// <param name="KPodpisu">
 /// Čísla těch, co čekají na podpis rozhodčího: zapsané nebo ověřené.
-/// Publikace do toho nemluví — veřejná rozjížďka může na podpis čekat
-/// zrovna tak.
+/// Veřejná rozjížďka může na podpis čekat zrovna tak.
 /// <para>
-/// <b>Schválené sem od 27. 10. 2026 nepatří.</b> Dokud pouštěl ven správce,
-/// znamenalo „ještě ne potvrzené“ taky „ještě nehotové“ a schválená
-/// rozjížďka tu seděla správně. Jenže větu o ní četl rozhodčí — „čeká na
-/// tvůj podpis“ u čísel, která sám před chvílí podepsal. Teď je schválená
-/// rozjížďka v <paramref name="KPublikaci"/>, kde na něj doopravdy čeká.
+/// <b>Schválené sem od 27. 10. 2026 nepatří</b> — větu o ní četl
+/// rozhodčí, „čeká na tvůj podpis“ u čísel, která sám před chvílí
+/// podepsal.
 /// </para>
 /// </param>
+/// <param name="Publikovanych">
+/// Kolik rozjížděk je venku — publikovaných ručně dřív, dojetých jako
+/// předběžné, nebo platných u regaty s procesním dějem. Tatáž podmínka
+/// jako veřejné čtení (<see cref="Uznani.Venku"/>).
+/// </param>
 /// <param name="KPublikaci">
-/// Čísla podepsaných, které přesto nejsou venku: schválené nebo potvrzené.
-/// Od 27. 10. 2026 je pouští <b>rozhodčí</b>
-/// (<see cref="Workflow.KdoSmiPublikovat"/>).
-/// <para>
-/// <b>Co tím zůstalo bez upomínky:</b> schválená rozjížďka, která už venku
-/// je a čeká jen na správcovo <c>Potvrzeno</c>. Je to archivní zámek
-/// („konečné, dál se needituje“), ne práce, kvůli které se někam spěchá —
-/// a správce ji na obrazovce výsledků vidí.
-/// </para>
+/// <b>Vždycky prázdné</b> (revize průchodů, Z2, 6. 12. 2026). Ruční
+/// publikace skončila — dojetá rozjížďka je venku sama — a pole zůstává
+/// jen kvůli starším klientům.
 /// </param>
 public record ZastavkaVysledkyDto(
     string Zavod,
@@ -152,18 +148,17 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
             .Select(z => new ZastavkaVysledkyDto(
                 z.Slug, z.Nazev, z.Datum, z.Stav,
                 z.Rozjizdky.Count,
-                z.Rozjizdky.Count(r => r.Publikovano),
+                // Rozepsané `Uznani.Venku`, aby se dotaz přeložil do SQL.
+                z.Rozjizdky.Count(r => r.Publikovano
+                                       || (r.StavVysledku != StavVysledku.Eliminovano
+                                           && (r.Stav == StavRozjizdky.Dokoncena || z.ProcesniDej))),
                 z.Rozjizdky
                     .Where(r => r.StavVysledku == StavVysledku.KRevizi)
                     .OrderBy(r => r.Cislo).Select(r => r.Cislo).ToList(),
                 z.Rozjizdky
                     .Where(r => r.StavVysledku == StavVysledku.Navrzeno)
                     .OrderBy(r => r.Cislo).Select(r => r.Cislo).ToList(),
-                z.Rozjizdky
-                    .Where(r => (r.StavVysledku == StavVysledku.Schvaleno
-                                 || r.StavVysledku == StavVysledku.Potvrzeno)
-                                && !r.Publikovano)
-                    .OrderBy(r => r.Cislo).Select(r => r.Cislo).ToList()))
+                new List<int>()))
             .ToListAsync(ct);
 
     /// <summary>
@@ -370,99 +365,6 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
             Zapis.Odstartovala(rozjizdka.StartV, cas.GetUtcNow()),
             lode.Select(u => (u.Stav, sVysledkem.Contains(u.Id))),
             rozjizdka.KonecV is not null);
-    }
-
-    /// <summary>
-    /// Pustí výsledky ven, nebo je stáhne. <b>Publikace není stav</b>:
-    /// potvrzený výsledek smí zůstat neveřejný a publikovaný se smí vrátit
-    /// k revizi, aniž by se publikace ztratila.
-    /// </summary>
-    /// <remarks>
-    /// Vrací větu odmítnutí, nebo <c>null</c>. Uznaná regata stažení odmítne
-    /// (ZAVER, bod 4); puštění ven projde — rozjížďky uznané regaty venku
-    /// už jsou, takže nic nezmění.
-    /// </remarks>
-    public async Task<string?> PublikujAsync(
-        Rozjizdka rozjizdka, bool publikovano, CancellationToken ct,
-        Upozorneni.UpozorneniSprava? upozorneni = null)
-    {
-        await using var transakce = await db.Database.BeginTransactionAsync(ct);
-        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
-        await db.Entry(rozjizdka).ReloadAsync(ct);
-
-        if (Uznani.ProcNejdeUkon(
-                publikovano ? UkonNadRegatou.Publikace : UkonNadRegatou.StazeniPublikace,
-                await ZamekRegaty.UznanaAsync(db, rozjizdka.ZavodId, ct)) is { } uznana)
-            return uznana;
-
-        var pousti = publikovano && !rozjizdka.Publikovano;
-        rozjizdka.Publikovano = publikovano;
-
-        // <b>Upozornění se zařazuje do téže transakce jako publikace.</b>
-        // To je celý smysl outboxu: buď se uloží „je venku" i úkol zprávu
-        // poslat, nebo nic. Poslat rovnou odsud by znamenalo, že při pádu
-        // uložení odejde zpráva o něčem, co venku není — a naopak při pádu
-        // odesílání se nikdo nedozví, že výsledky jsou.
-        //
-        // <b>Jen při puštění ven, ne při stažení</b>, a jen když ještě
-        // venku nebyla: opakovaná publikace téže rozjížďky by poslala
-        // „výsledky jsou venku" podruhé.
-        if (pousti && upozorneni is not null)
-        {
-            var zavod = await db.Zavody
-                .Where(z => z.Id == rozjizdka.ZavodId)
-                .Select(z => new { z.Slug, z.Nazev, Serie = z.Serie!.Slug })
-                .FirstAsync(ct);
-
-            // <b>Posílá se na odběr ročníku, ne regaty.</b> Appka se hlásí
-            // k ročníku (`serie:<slug>`) — divák chce vědět o sezóně, ne
-            // vypisovat devět regat zvlášť, a nově vypsaná regata by mu
-            // jinak utekla. Odběr regaty (`Odbery.Zavod`) zůstává
-            // připravený pro chvíli, kdy si o jednu regatu někdo řekne;
-            // dokud se k němu nikdo nehlásí, zpráva na něj nikam nedojde.
-            //
-            // Změřeno 26. 10. 2026: tohle tu bylo obráceně, takže se
-            // zařazovalo na `zavod:<slug>`, kdežto telefony se hlásily na
-            // `serie:<slug>` — a `TokenyAsync` hledá odběr jako celou
-            // položku, takže zpráva neodešla **nikomu**. Celý řetěz byl
-            // hotový a nespojený.
-            upozorneni.Zarad(
-                Upozorneni.Odbery.Serie(zavod.Serie),
-                zavod.Nazev,
-                $"Výsledky {rozjizdka.Cislo}. rozjížďky jsou venku.",
-                $"/serie/{zavod.Serie}/zavody/{zavod.Slug}/vysledky");
-        }
-
-        if (pousti) await UzavriKoncemRegatyAsync(rozjizdka, ct);
-
-        await db.SaveChangesAsync(ct);
-        await transakce.CommitAsync(ct);
-        return null;
-    }
-
-    /// <summary>
-    /// <b>Regata, kterou rozhodčí ukončil, se uzavře se svými prvními
-    /// výsledky</b> (<see cref="KonecDne.MaSeRegataUzavrit"/>). Ne dřív:
-    /// odjetá regata bez veřejných výsledků by v průběžném pořadí ukázala
-    /// všem lodím DNC. Zapisuje se v téže transakci jako publikace.
-    /// </summary>
-    private async Task UzavriKoncemRegatyAsync(Rozjizdka rozjizdka, CancellationToken ct)
-    {
-        var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
-        if (zavod is not { Stav: StavZavodu.Vypsany, KonecDneRegataKonci: true }) return;
-
-        var ted = cas.GetUtcNow();
-        if (!KonecDne.Plati(zavod.KonecDneV, regataKonci: true,
-                await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), ted)) return;
-
-        var dojeta = rozjizdka is { DoSerie: true, Stav: StavRozjizdky.Dokoncena }
-                     && rozjizdka.StavVysledku != StavVysledku.Eliminovano
-                     && await db.Vysledky.AnyAsync(
-                         v => v.RozjizdkaId == rozjizdka.Id && (v.PoradiVCili != null || v.DojezdV != null), ct);
-        if (!KonecDne.MaSeRegataUzavrit(zavod.Stav, zavod.KonecDneRegataKonci, dojeta)) return;
-
-        zavod.Stav = StavZavodu.Odjety;
-        zavod.UzavrenoKoncemDneV = ted;
     }
 
     /// <summary>

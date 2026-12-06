@@ -4,13 +4,12 @@ import { redirect } from "next/navigation";
 import {
   prepniStav,
   pridejRozjizdku,
-  publikuj,
   zaradDoPoharu,
   zkratLhutu,
   type StavVysledku,
 } from "@/lib/vysledky";
 import { okamzikZMistniho } from "@/lib/cas-praha";
-import { uznej, vezmiZpet, type RevizeRozjizdky } from "@/lib/uznani";
+import { uznej, vezmiZpet, zapisPoznamku, type RevizeRozjizdky } from "@/lib/uznani";
 import { DUVOD_PROTESTU } from "@/lib/protest";
 import { klonujTrat, nactiTrate, odvazTrat, posunTrat, priradTrat, zalozDalsiTrat } from "@/lib/trat";
 
@@ -117,6 +116,20 @@ export async function vezmiZpetAkce(formular: FormData) {
 }
 
 /**
+ * Věta pro veřejnost u předběžných výsledků (Z4): zapsat, změnit, nebo
+ * smazat. Nepovinná, takže prázdné pole není chyba — je to smazání.
+ */
+export async function poznamkaAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const smazat = formular.get("smazat") === "ano";
+  const poznamka = smazat ? "" : String(formular.get("poznamka") ?? "").trim();
+
+  const { chyba } = await zapisPoznamku(serie, zavod, poznamka);
+  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: poznamka ? "poznamka" : "poznamkaSmazana" }));
+}
+
+/**
  * Zkrácení protestní lhůty. <b>Důvod je povinný</b> — bez něj je to
  * nedoložené zkrácení lhůty, kterou mají závodníci z pravidel
  * (ZPJ 60.3(b)), a právě proto se zapisuje kdo, kdy a proč.
@@ -171,23 +184,6 @@ export async function pridejRozjizdkuAkce(formular: FormData) {
 
   const zaklad = `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${vysledek.cislo}`;
   redirect(cil ? `${zaklad}/cil` : `${zaklad}?stav=nova`);
-}
-
-export async function publikaceAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const cislo = Number(formular.get("cislo") ?? 0);
-  const publikovano = String(formular.get("publikovano") ?? "") === "ano";
-
-  const chyba = await publikuj(serie, zavod, cislo, publikovano);
-
-  redirect(
-    kam(
-      serie,
-      zavod,
-      chyba ? { chyba } : { stav: publikovano ? "venku" : "stazeno", cislo: String(cislo) },
-    ),
-  );
 }
 
 export async function poharAkce(formular: FormData) {

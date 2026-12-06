@@ -646,6 +646,15 @@ public class Zavod
     public Guid? UznalId { get; set; }
 
     /// <summary>
+    /// <b>Věta pro veřejnost, dokud regata uznaná není</b> (revize průchodů,
+    /// Z4, 6. 12. 2026): „Uznání čekám do neděle, kontroluji papírový
+    /// zápis." Nepovinná, bez jmen, bez termínu a bez zprávy ven — ukáže
+    /// se jen v pruhu „předběžné". <b>Uznání ji smaže</b>, takže po
+    /// uznání ani po jeho vzetí zpět nevisí stará věta.
+    /// </summary>
+    public string? PoznamkaUznani { get; set; }
+
+    /// <summary>
     /// <b>Snímek výsledků v okamžiku posledního uznání</b> — jsonb, tvar
     /// je <see cref="SnimekUznani"/>. Jen vstupní řádky (pořadí v cíli, kód,
     /// dojezd, čas), ne body: body se počítají vždycky znovu stejnou funkcí.

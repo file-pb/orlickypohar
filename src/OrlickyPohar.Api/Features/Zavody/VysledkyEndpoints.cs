@@ -8,8 +8,6 @@ using OrlickyPohar.Api.Features.Sprava;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
-public record PublikaceVysledkuVstup(bool Publikovano);
-
 /// <summary>Start rozjížďky. Bez času platí okamžik požadavku.</summary>
 public record StartVstup(DateTimeOffset? StartV = null);
 
@@ -61,7 +59,7 @@ public record ZnakVstup(string? Znak);
 
 /// <summary>
 /// Workflow výsledků: navrženo → ověřeno → schváleno → potvrzeno, k tomu
-/// vrácení k revizi, eliminace a publikace. A zápis samotných čísel.
+/// vrácení k revizi a eliminace. A zápis samotných čísel.
 /// <para>
 /// <b>Stav se vede na rozjížďce, ne na jednotlivém výsledku.</b> Rozhodčí
 /// schvaluje sadu výsledků jako celek; stav na řádku by znamenal, že
@@ -249,14 +247,11 @@ public static class VysledkyEndpoints
                 "Dokud je zápis rozepsaný, smí pořadatel regaty; u podepsaných čísel rozhodčí " +
                 "ročníku. Výsledek regaty se nemění — ten se počítá ze všech odjetých rozjížděk.");
 
-        g.MapPost("/{zavod}/rozjizdky/{cislo:int}/publikace", PublikaceAsync)
-            .Produces<RozjizdkaSpravaRadek>()
-            .WithSummary("Pustí výsledky rozjížďky na veřejný web, nebo je stáhne")
-            .WithDescription(
-                "Rozhodčí ročníku. Publikace není stav: potvrzený výsledek smí " +
-                "zůstat neveřejný a publikovaný se smí vrátit k revizi. " +
-                "Zveřejnění samotné regaty je jiná cesta a patří správci — " +
-                "u nezveřejněné regaty veřejnost neuvidí ani puštěné výsledky.");
+        // <b>Publikace rozjížďky (`/publikace`) tu už není</b> (revize
+        // průchodů, Z2, 6. 12. 2026). Dojetá rozjížďka je venku sama jako
+        // předběžná a push výsledků odchází jen při uznání. Příznak
+        // `Publikovano` zůstává v datech: drží venku, co venku bylo, a uznání
+        // ho dál nastavuje.
 
         // <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
         // `docs/konzilium/uznani-vysledku/ZAVER.md`). Blok „Uznání" nad kartami
@@ -285,6 +280,28 @@ public static class VysledkyEndpoints
             .WithDescription(
                 "Tatáž práva jako uznání, povinný `duvod`. Pořadí poháru dál počítá z naposled "
                 + "uznaného snímku; rozjížďky zůstávají zapsané a oprava jde přes vrácení k revizi.");
+
+        g.MapPost("/{zavod}/uznani/poznamka", PoznamkaUznaniAsync)
+            .Produces<UznaniRegatyDto>()
+            .WithSummary("Zapíše, změní nebo smaže větu pro veřejnost u předběžných výsledků")
+            .WithDescription(
+                "Tatáž práva jako uznání. Nepovinná věta bez jmen („Uznání čekám do neděle…“), "
+                + "ukáže se v pruhu předběžných výsledků. Prázdná ji smaže, uznání ji smaže samo. "
+                + "Žádná zpráva s ní neodchází. Uznaná regata ji odmítne.");
+    }
+
+    private static async Task<IResult> PoznamkaUznaniAsync(
+        string serie, string zavod, PoznamkaUznaniVstup vstup, ClaimsPrincipal kdo, AppDbContext db,
+        Rozsahy rozsahy, UznaniSprava uznani, CancellationToken ct)
+    {
+        if (await RegataProUznaniAsync(serie, zavod, rozsahy, db, ct) is not { } rozsah)
+            return Results.NotFound();
+        if (!await SmiUznatAsync(kdo, rozsahy, db, rozsah, ct)) return Results.Forbid();
+
+        if (await uznani.PoznamkaAsync(rozsah.ZavodId!.Value, vstup.Poznamka, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
+
+        return Results.Ok(await uznani.PrehledAsync(rozsah.ZavodId.Value, true, ct));
     }
 
     private static async Task<IResult> UznaniAsync(
@@ -811,29 +828,6 @@ public static class VysledkyEndpoints
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
     }
 
-    private static async Task<IResult> PublikaceAsync(
-        string serie, string zavod, int cislo, PublikaceVysledkuVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, VysledkySprava sprava, Upozorneni.UpozorneniSprava upozorneni,
-        PomocniciSprava pomocnici, TimeProvider cas,
-        CancellationToken ct)
-    {
-        if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
-            return Results.NotFound();
-
-        var (rozsah, rozjizdka) = nalezena;
-
-        // Rozhodčí ročníku. Pravidlo i s důvodem bydlí ve `Workflow`, aby
-        // se na ně dalo zeptat bez databáze — a aby ho obrazovka počítala
-        // z téhož místa jako endpoint.
-        if (!await rozsahy.SmiAsync(
-                kdo, new Pozadavek(Workflow.KdoSmiPublikovat, rozsah.SerieId), ct))
-            return Results.Forbid();
-
-        if (await sprava.PublikujAsync(rozjizdka, vstup.Publikovano, ct, upozorneni) is { } chyba)
-            return Results.BadRequest(new { error = chyba });
-        return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
-    }
-
     /// <summary>
     /// <b>Kdo smí to, co se dělá u vody</b> — převzít velení, pustit
     /// proceduru, zapsat start, konec, dojezdy a papír (nález K8).
@@ -987,15 +981,11 @@ public static class VysledkyEndpoints
             // a obrazovka zápisu řekne sama, proč je jen ke čtení.
             return new RozjizdkaSpravaRadek(
                 r.Cislo, r.StartV, r.Stav, r.DoSerie, r.StavVysledku, r.Publikovano,
-                // Pouští ven rozhodčí (`Workflow.KdoSmiPublikovat`); správce
-                // ho pokrývá, takže se na něj ptát zvlášť nemusíme.
                 r.DuvodRevize, pocetVysledku,
-                SmiPublikovat: Workflow.KdoSmiPublikovat switch
-                {
-                    Role.Organizator => organizator,
-                    Role.Spravce => Spravce,
-                    _ => Rozhodci,
-                },
+                // Ruční publikace skončila (Z2): pole zůstává kvůli starším
+                // klientům a je vždycky `false`, ať nenabídnou tlačítko,
+                // za kterým už endpoint není.
+                SmiPublikovat: false,
                 MozneStavy: mozne,
                 SmiZapisovat: UVody(zavodId)
                               && (Zapis.Otevreny(r.StavVysledku)

@@ -537,15 +537,6 @@ export default function Napoveda() {
               <td>správce ročníku</td>
               <td>uzavřeno</td>
             </tr>
-            {/* Publikaci má od 27. 10. 2026 <b>rozhodčí</b>, ne správce
-                (`Workflow.KdoSmiPublikovat`): správce není ani v jedné z pěti
-                sestav, které k vodě jezdí, takže poslední krok po regatě
-                dělal někdo, kdo u ní nebyl. */}
-            <tr>
-              <td>Pustit ven a oznámit do telefonů</td>
-              <td>rozhodčí ročníku</td>
-              <td>veřejnost vidí výsledky a appka pošle zprávu</td>
-            </tr>
           </tbody>
         </table>
       </div>

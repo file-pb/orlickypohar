@@ -92,7 +92,7 @@ export function Vysledky({
           <p className="tabule-vysledky-stav">pořadí se počítá, rozhodčí ho zatím nezveřejnil</p>
         ) : (
           <>
-            <PruhUznani uznani={snimek.uznani} />
+            <PruhUznani uznani={snimek.uznani} poznamka={snimek.poznamkaUznani} />
             <p className="tabule-vysledky-stav">
               odjeto {odjete.length}{" "}
               {odjete.length === 1 ? "rozjížďka" : odjete.length < 5 ? "rozjížďky" : "rozjížděk"}

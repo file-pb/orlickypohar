@@ -209,7 +209,7 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
     // ---- konec regaty ---------------------------------------------------------
 
     [Fact]
-    public async Task Posledni_den_cekajici_vyradi_a_bez_verejnych_vysledku_neuzavre()
+    public async Task Posledni_den_cekajici_vyradi_a_s_dojetou_uzavre()
     {
         var (db, konec, _, _) = Sluzby();
         var (zavod, kdo, ucast) = await RegataAsync(db);
@@ -222,7 +222,7 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         Assert.Null(chyba);
         Assert.True(vysledek!.Konec.RegataKonci);
         Assert.Equal([2], vysledek.Vyrazene);
-        Assert.Contains("až budou venku výsledky", vysledek.Veta);
+        Assert.Contains("Regata je odjetá.", vysledek.Veta);
 
         await db.Entry(cekajici).ReloadAsync();
         await db.Entry(zavod).ReloadAsync();
@@ -230,10 +230,11 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         Assert.Equal(StavVysledku.Eliminovano, cekajici.StavVysledku);
         Assert.StartsWith("Nejela", cekajici.DuvodZruseni);
 
-        // Odjetá ne: pořadí by do zveřejnění ukázalo všem DNC.
-        Assert.Equal(StavZavodu.Vypsany, zavod.Stav);
+        // Odjetá hned: dojetá rozjížďka je venku sama jako předběžná (Z2)
+        // a pohár počítá jen uznané, takže DNC nikomu neukáže.
+        Assert.Equal(StavZavodu.Odjety, zavod.Stav);
         Assert.True(zavod.KonecDneRegataKonci);
-        Assert.Null(zavod.UzavrenoKoncemDneV);
+        Assert.Equal(Ted, zavod.UzavrenoKoncemDneV);
     }
 
     [Fact]
@@ -265,33 +266,25 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         Assert.Contains("o zrušení nebo náhradním termínu", vysledek.Veta);
     }
 
+    /// <summary>
+    /// <b>Dojetá rozjížďka je venku sama</b> (revize průchodů, Z2): ruční
+    /// publikace není, takže konec regaty ji nesmí čekat. Dřív se regata
+    /// uzavírala až s prvními puštěnými výsledky — bez publikace by se
+    /// koncem dne neuzavřela nikdy.
+    /// </summary>
     [Fact]
-    public async Task Prvni_zverejnene_vysledky_ukoncenou_regatu_uzavrou()
+    public async Task Dojeta_rozjizdka_bez_publikace_ukoncenou_regatu_uzavre()
     {
-        var (db, konec, vysledky, _) = Sluzby();
+        var (db, konec, _, _) = Sluzby();
         var (zavod, kdo, ucast) = await RegataAsync(db);
-        var dojeta = await RozjizdkaAsync(db, zavod, 1, StavRozjizdky.Dokoncena, Ted.AddHours(-3), dojela: ucast);
+        await RozjizdkaAsync(db, zavod, 1, StavRozjizdky.Dokoncena, Ted.AddHours(-3), dojela: ucast);
 
-        await konec.UkonciAsync(zavod.Id, kdo, new KonecDneVstup(), default);
-        await vysledky.PublikujAsync(dojeta, true, default);
+        var (vysledek, chyba) = await konec.UkonciAsync(zavod.Id, kdo, new KonecDneVstup(), default);
 
+        Assert.Null(chyba);
+        Assert.Equal(StavZavodu.Odjety, vysledek!.Stav);
         await db.Entry(zavod).ReloadAsync();
-        Assert.Equal(StavZavodu.Odjety, zavod.Stav);
         Assert.Equal(Ted, zavod.UzavrenoKoncemDneV);
-    }
-
-    [Fact]
-    public async Task Zverejneni_bez_konce_regaty_regatu_neuzavre()
-    {
-        // Sabotáž háčku v publikaci: bez konce regaty se nic nezavírá.
-        var (db, _, vysledky, _) = Sluzby();
-        var (zavod, _, ucast) = await RegataAsync(db);
-        var dojeta = await RozjizdkaAsync(db, zavod, 1, StavRozjizdky.Dokoncena, Ted.AddHours(-3), dojela: ucast);
-
-        await vysledky.PublikujAsync(dojeta, true, default);
-
-        await db.Entry(zavod).ReloadAsync();
-        Assert.Equal(StavZavodu.Vypsany, zavod.Stav);
     }
 
     // ---- co konec dne nepřejede --------------------------------------------------

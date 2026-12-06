@@ -297,7 +297,7 @@ public class UznaniSpravaTests(PostgresFixture fixture)
     // ---- zmrazení a vzetí zpět ---------------------------------------------------
 
     [Fact]
-    public async Task Uznana_regata_odmitne_zapis_revizi_ohlaseni_i_stazeni()
+    public async Task Uznana_regata_odmitne_zapis_revizi_ohlaseni_i_pohar()
     {
         var r = await RegataAsync();
         Assert.Equal(HttpStatusCode.OK, (await UznejAsync(r)).StatusCode);
@@ -313,7 +313,6 @@ public class UznaniSpravaTests(PostgresFixture fixture)
         await Odmitne(await klient.PostAsJsonAsync(Cesta(r, "/rozjizdky/1/stav"),
             new { stav = "KRevizi", duvod = "Protest." }));
         await Odmitne(await klient.PostAsJsonAsync(Cesta(r, "/rozjizdky"), new { doSerie = true }));
-        await Odmitne(await klient.PostAsJsonAsync(Cesta(r, "/rozjizdky/1/publikace"), new { publikovano = false }));
         await Odmitne(await klient.PostAsJsonAsync(Cesta(r, "/rozjizdky/1/pohar"), new { doSerie = false }));
         await Odmitne(await klient.PutAsJsonAsync(Cesta(r, "/rozjizdky/1/vysledky"),
             new { revize = 1, radky = new[] { new { prihlaskaId = r.Alfa, poradiVCili = 1 } } }));
@@ -480,6 +479,82 @@ public class UznaniSpravaTests(PostgresFixture fixture)
         Assert.NotNull(druha.PredbezneVyvesenoV);
         Assert.Equal(druha.Revize, druha.RevizePriVyveseni);
         Assert.Equal(0, await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Odeslani
+            .CountAsync(o => o.Odber == $"serie:{r.Serie}")));
+
+        // <b>Oprava se veřejně ukáže hned</b>, bez publikace (Z2): druhou
+        // rozjížďku teď vede Beta.
+        var poOprave = await DetailAsync(r);
+        Assert.StartsWith("Beta", poOprave.Rozjizdky.Single(x => x.Cislo == 2).Vysledky[0].Lod);
+    }
+
+    /// <summary>
+    /// <b>Ruční publikace s pushem není</b> (revize průchodů, Z2): endpoint
+    /// zmizel a karta ji nesmí nabídnout ani staršímu klientovi.
+    /// </summary>
+    [Fact]
+    public async Task Publikace_rozjizdky_neexistuje_a_neni_k_nabidce()
+    {
+        var r = await RegataAsync();
+        var klient = Klient(r.Rozhodci);
+
+        var odpoved = await klient.PostAsJsonAsync(Cesta(r, "/rozjizdky/1/publikace"), new { publikovano = true });
+        Assert.Contains(odpoved.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+
+        var prehled = await klient.GetFromJsonAsync<PrehledVysledkuDto>(Cesta(r), Json);
+        Assert.All(prehled!.Rozjizdky, x => Assert.False(x.SmiPublikovat));
+        Assert.Equal(0, await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Odeslani
+            .CountAsync(o => o.Odber == $"serie:{r.Serie}")));
+    }
+
+    // ---- věta pro veřejnost (Z4) ----------------------------------------------------
+
+    private async Task<HttpResponseMessage> PoznamkaAsync(Regata r, string? poznamka, string? kdo = null) =>
+        await Klient(kdo ?? r.Rozhodci).PostAsJsonAsync(
+            Cesta(r, "/uznani/poznamka"), new PoznamkaUznaniVstup(poznamka), Json);
+
+    [Fact]
+    public async Task Veta_pro_verejnost_jde_zapsat_zmenit_smazat_a_s_uznanim_zmizi()
+    {
+        var r = await RegataAsync();
+
+        // Zapsat: oříznutá, v bloku i veřejně.
+        var zapis = await PoznamkaAsync(r, "  Uznání čekám do neděle, kontroluji papírový zápis.  ");
+        Assert.Equal(HttpStatusCode.OK, zapis.StatusCode);
+        Assert.Equal("Uznání čekám do neděle, kontroluji papírový zápis.",
+            (await zapis.Content.ReadFromJsonAsync<UznaniRegatyDto>(Json))!.Poznamka);
+        Assert.Equal("Uznání čekám do neděle, kontroluji papírový zápis.", (await DetailAsync(r)).PoznamkaUznani);
+
+        // Změnit.
+        Assert.Equal(HttpStatusCode.OK, (await PoznamkaAsync(r, "Uznám v pondělí.")).StatusCode);
+        Assert.Equal("Uznám v pondělí.", (await BlokAsync(r)).Poznamka);
+        Assert.Equal("Uznám v pondělí.", (await DetailAsync(r)).PoznamkaUznani);
+
+        // Smazat prázdnou.
+        Assert.Equal(HttpStatusCode.OK, (await PoznamkaAsync(r, "  ")).StatusCode);
+        Assert.Null((await BlokAsync(r)).Poznamka);
+        Assert.Null((await DetailAsync(r)).PoznamkaUznani);
+
+        // Dlouhá neprojde, pořadatel bez přepínače nesmí.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await PoznamkaAsync(r, new string('a', Uznani.PoznamkaNejvic + 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PoznamkaAsync(r, "Zítra.", r.Poradatel)).StatusCode);
+
+        // Žádná zpráva s ní neodešla.
+        Assert.Equal(0, await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Odeslani
+            .CountAsync(o => o.Odber == $"serie:{r.Serie}")));
+
+        // S uznáním sama zmizí — i z dat, takže se po vzetí zpět nevrátí.
+        Assert.Equal(HttpStatusCode.OK, (await PoznamkaAsync(r, "Uznám v pondělí.")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UznejAsync(r)).StatusCode);
+        Assert.Null((await ZavodAsync(r)).PoznamkaUznani);
+        Assert.Null((await DetailAsync(r)).PoznamkaUznani);
+        Assert.Null((await BlokAsync(r)).Poznamka);
+
+        // Nad uznanou regatou se zapsat nedá.
+        Assert.Equal(HttpStatusCode.BadRequest, (await PoznamkaAsync(r, "Ještě něco.")).StatusCode);
+
+        // Jediná zpráva je ta z uznání.
+        Assert.Equal(1, await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Odeslani
             .CountAsync(o => o.Odber == $"serie:{r.Serie}")));
     }
 

@@ -438,17 +438,6 @@ export async function zaradDoPoharu(
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/pohar`), { doSerie });
 }
 
-export async function publikuj(
-  serie: string,
-  zavod: string,
-  cislo: number,
-  publikovano: boolean,
-): Promise<string | null> {
-  return zapis(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/publikace`), {
-    publikovano,
-  });
-}
-
 /**
  * Fotka papírového zápisu. Autora doplní API z přihlášeného a souhlas se
  * neptá — doklad z cíle se nikde nezveřejňuje.
