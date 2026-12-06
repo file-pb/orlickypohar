@@ -250,37 +250,6 @@ export async function seber(
   }
 }
 
-/**
- * Zahodí jeden záznam z historie bójí. Vrací text chyby, nebo `null`.
- *
- * <b>Rozsudek je na serveru</b>, ne tady: drží se záznam, na který ukazuje
- * prvek trati, a ten, který stál ve vodě při přijetí nějaké trati. Kdyby si
- * to obrazovka počítala sama, počítala by to podruhé — a nutně jinak.
- */
-export async function zahodZaznam(
-  serie: string,
-  zavod: string,
-  boje: number,
-): Promise<string | null> {
-  const t = await tokenZeSezeni();
-  if (!t) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
-
-  const c = cisloBoje(boje);
-  if (!c) return SPATNE_CISLO;
-
-  try {
-    const odpoved = await fetch(cestaBoje(serie, zavod, c), {
-      method: "DELETE",
-      headers: { authorization: `Bearer ${t}`, accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(CEKAT_MS),
-    });
-    return odpoved.ok ? null : await hlaska(odpoved);
-  } catch (e) {
-    return duvodSelhani(e);
-  }
-}
-
 /** Stejná hranice jako v API (`Nahravani.NejvicBajtu`). */
 export const FOTKA_NEJVIC_MB = 15;
 
@@ -352,9 +321,9 @@ export async function odeberFotku(
 }
 
 /**
- * Kolik záznamů historie je k zahození. <b>Nic nemaže</b> — obrazovka to
- * musí říct dřív, než se na něco klikne, protože mazání nejde vzít zpátky.
- * Při výpadku vrací <c>null</c> a obrazovka úklid prostě nenabídne.
+ * Kolik záznamů historie je k zahození. <b>Nic nemaže</b> — zahazuje je
+ * server sám 30 dní po uznání regaty (ZADANI-ZJEDNODUSENI, Z6); obrazovka
+ * to jen oznámí. Při výpadku vrací <c>null</c> a obrazovka nic neříká.
  */
 export async function nactiKUklizeni(serie: string, zavod: string): Promise<number | null> {
   const t = await tokenZeSezeni();
@@ -370,27 +339,5 @@ export async function nactiKUklizeni(serie: string, zavod: string): Promise<numb
     return ((await odpoved.json()) as { pocet: number }).pocet;
   } catch {
     return null;
-  }
-}
-
-/** Úklid historie. Vrací počet zahozených, nebo text chyby. */
-export async function uklidHistorii(
-  serie: string,
-  zavod: string,
-): Promise<number | string> {
-  const t = await tokenZeSezeni();
-  if (!t) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
-
-  try {
-    const odpoved = await fetch(`${cesta(serie, zavod)}/uklid`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${t}`, accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(CEKAT_MS),
-    });
-    if (!odpoved.ok) return await hlaska(odpoved);
-    return ((await odpoved.json()) as { pocet: number }).pocet;
-  } catch (e) {
-    return duvodSelhani(e);
   }
 }

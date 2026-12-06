@@ -106,3 +106,9 @@ node --experimental-strip-types ./podobne-lode.test.ts
 echo
 echo "== Hodiny serveru =="
 node --experimental-strip-types ./hodiny-serveru.test.ts
+
+# Karta „Všechno uznané" v Co teď rozhodčího (Z6, R47). Nesmí říct
+# „hotovo", dokud nějaká regata ročníku uznaná není.
+echo
+echo "== Všechno uznané =="
+node --experimental-strip-types ./vse-uznane.test.ts

@@ -9,6 +9,8 @@ import { nactiSady } from "@/lib/oponentura";
 import { nactiZastavky, type ZastavkaVysledky } from "@/lib/vysledky";
 import { nactiPrihlasky, skupinaStavu } from "@/lib/prihlasky";
 import { nactiPrihlaskyRocniku } from "@/lib/prihlasky-rocniku";
+import { nactiKalendar } from "@/lib/kalendar";
+import { vseUznane } from "@/lib/vse-uznane";
 import {
   jenSveZastavky,
   NAZVY_ROLI,
@@ -117,6 +119,8 @@ export default async function RozcestnikRocniku({
   const otazky = await ukolOponentury(udelena, serie);
   if (otazky) ukoly.push(otazky);
 
+  const uznanych = await uznanychRegat(udelena, serie);
+
   const nazevRocniku =
     (await nactiSerie().catch(() => []))?.find((s) => s.slug === serie)?.nazev ?? serie;
 
@@ -149,7 +153,11 @@ export default async function RozcestnikRocniku({
             závodní den nevydá `coTeď` nic, a to je většina roku — sedm regat
             z osmi je plánovaných. Prázdná obrazovka by na nejčastější cestě
             roku přidala klepnutí, které měla přestavba ušetřit. */}
-        {zavodnich === 0 && <NejblizsiRegata serie={serie} zastavky={mojeZastavky} />}
+        {uznanych !== null ? (
+          <VseUznane serie={serie} pocet={uznanych} />
+        ) : (
+          zavodnich === 0 && <NejblizsiRegata serie={serie} zastavky={mojeZastavky} />
+        )}
       </ul>
 
       <PataOkna serie={serie} />
@@ -380,6 +388,45 @@ async function ukolPrihlaskyRocniku(udelena: Udelena[], serie: string): Promise<
     kam: `/sprava/${encodeURIComponent(serie)}/prihlasky`,
     role: rozhodci ? "Rozhodci" : "Organizator",
   };
+}
+
+/**
+ * Kolik regat ročníku je uznaných, když jsou uznané všechny — jinak
+ * <c>null</c> (ZADANI-ZJEDNODUSENI, Z6; scénář R47). Jen pro rozhodčího:
+ * uznání je jeho práce a konec sezóny potvrzuje správce, ne on.
+ *
+ * Čte se kalendář, protože nese u každé regaty čas uznání. Výpadek kartu
+ * jen neukáže.
+ */
+async function uznanychRegat(udelena: Udelena[], serie: string): Promise<number | null> {
+  if (!smi(udelena, { role: "Rozhodci", serie })) return null;
+  const { stav, prehled } = await nactiKalendar(serie).catch(() => ({ stav: "vypadek", prehled: undefined }));
+  if (stav !== "ok" || !prehled) return null;
+  return vseUznane(prehled.zastavky);
+}
+
+/**
+ * <b>Všechno uznané</b> — fakt, ne úkol, proto bez rozkazovacího způsobu
+ * a se stylem karty nejbližší regaty. Stojí místo ní: když je uznané
+ * všechno, žádná další regata v ročníku není. Vede do Regat, kde je
+ * ročník pohromadě.
+ */
+function VseUznane({ serie, pocet }: { serie: string; pocet: number }) {
+  return (
+    <li>
+      <Link className="karta fakt" href={`/sprava/${encodeURIComponent(serie)}/regaty`}>
+        <div className="nazev">Všechno uznané</div>
+        <div className="detail">
+          {pocet === 1
+            ? "Jediná regata ročníku je uznaná."
+            : pocet < 5
+              ? `Všechny ${pocet} regaty ročníku jsou uznané.`
+              : `Všech ${pocet} regat ročníku je uznaných.`}{" "}
+          Konec sezóny potvrdí správce ročníku.
+        </div>
+      </Link>
+    </li>
+  );
 }
 
 /** „1 otázka · 2 otázky · 5 otázek" — číslovka řídí tvar, ne naopak. */

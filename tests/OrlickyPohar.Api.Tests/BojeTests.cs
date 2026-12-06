@@ -743,6 +743,81 @@ public class BojeTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// <b>Úklid po regatě dělá server</b> (ZADANI-ZJEDNODUSENI, Z6; Filip,
+    /// 6. 12. 2026): 30 dní po uznání zmizí historie trati mimo doklad,
+    /// doklad zůstane. Mazání nejde vzít zpátky, takže se měří hlavně
+    /// hranice: den před lhůtou nic, uznání vzaté zpět nic, lhůta běží
+    /// od posledního uznání a neuznaná regata se nezahazuje nikdy.
+    /// <para>
+    /// Uznání se nastavuje přímo na regatě: úloha čte jen
+    /// <c>VysledkyUznanoV</c>, které <c>UznaniSprava</c> při uznání nastaví
+    /// na „teď" a při vzetí zpět vynuluje. Termíny jsou daleko v budoucnu,
+    /// aby lhůtu nepřekročila regata jiného testu dřív než tahle.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Server_zahodi_historii_30_dni_po_uznani_a_doklad_necha()
+    {
+        var (db, boje, trate) = SluzbyITrat();
+        var (zavod, kdo) = await RegataAsync(db);
+        var (neuznana, _) = await RegataAsync(db);
+
+        OrlickyPohar.Api.Features.Boje.Boje Preklep(Zavod z) => new()
+        {
+            ZavodId = z.Id, Nazev = "překlep", Poradi = 1, Sirka = 49.5, Delka = 14.1,
+            PostavenaV = Ted, PostavilId = kdo.Id, NahrazenaV = Ted.AddMinutes(1),
+        };
+        var zbytecna = Preklep(zavod);
+        var ciziZbytecna = Preklep(neuznana);
+        db.Boje.AddRange(zbytecna, ciziZbytecna);
+        await db.SaveChangesAsync();
+
+        // Doklad: bóje stála ve vodě, když rozhodčí trať přijal.
+        var (doklad, _) = await boje.PipniAsync(zavod.Id, Bod("byla venku"), kdo.Id, default);
+        await DulezitaAsync(trate, zavod, kdo);
+        Assert.Null(await boje.SeberAsync(zavod.Id, doklad!.Id, default));
+
+        async Task<int[]> Zbylo(Zavod z) =>
+            await db.Boje.AsNoTracking().Where(b => b.ZavodId == z.Id)
+                .OrderBy(b => b.Id).Select(b => b.Id).ToArrayAsync();
+        async Task Uznej(DateTimeOffset? kdy)
+        {
+            zavod.VysledkyUznanoV = kdy;
+            neuznana.VysledkyUznanoV = null;
+            await db.SaveChangesAsync();
+        }
+        Task Uklid(DateTimeOffset ted) => UklidHistorieTrati.UklidAsync(db, boje, ted, default);
+
+        var obe = new[] { zbytecna.Id, doklad.Id }.Order().ToArray();
+        var uznano = new DateTimeOffset(2090, 3, 29, 23, 30, 0, TimeSpan.Zero);
+        await Uznej(uznano);
+
+        // Den — a sekundu — před lhůtou se nesmí zahodit nic.
+        await Uklid(uznano + UklidHistorieTrati.Lhuta - TimeSpan.FromSeconds(1));
+        Assert.Equal(obe, await Zbylo(zavod));
+
+        // Uznání vzaté zpět: lhůta neběží, ani dlouho po ní.
+        await Uznej(null);
+        await Uklid(uznano + TimeSpan.FromDays(90));
+        Assert.Equal(obe, await Zbylo(zavod));
+
+        // Znovu uznáno: počítá se od posledního uznání, ne od prvního.
+        var znovu = uznano + TimeSpan.FromDays(40);
+        await Uznej(znovu);
+        await Uklid(uznano + TimeSpan.FromDays(60));
+        Assert.Equal(obe, await Zbylo(zavod));
+
+        // Lhůta uplynula: zahoditelné zmizí, doklad zůstane.
+        await Uklid(znovu + UklidHistorieTrati.Lhuta);
+        Assert.Equal([doklad.Id], await Zbylo(zavod));
+
+        // Druhý běh na doklad nesáhne a neuznaná regata nepřijde o nic.
+        await Uklid(znovu + TimeSpan.FromDays(400));
+        Assert.Equal([doklad.Id], await Zbylo(zavod));
+        Assert.Equal([ciziZbytecna.Id], await Zbylo(neuznana));
+    }
+
+    /// <summary>
     /// Zahození jednoho záznamu historie (Filip, 12. 10. 2026: <i>„Historie
     /// bude mít možnost záznam smazat"</i>). Platí tentýž rozsudek jako
     /// u hromadného úklidu — měří se proto obojí: že zmizí, co je k ničemu,
