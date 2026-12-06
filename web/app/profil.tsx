@@ -1,6 +1,5 @@
 import type { Ja } from "@/lib/ja";
 import { polozkyWebu, prava } from "@/lib/co-smim";
-import { ucetUPoskytovatele } from "@/lib/oidc";
 import { ZavriMimo } from "@/app/zavri-mimo";
 import { OdkazJinam } from "@/app/odkaz-jinam";
 
@@ -121,14 +120,10 @@ export function Profil({ ja, duvod }: { ja: Ja | null; duvod: string | null }) {
 
             `polozkyWebu` se dál čte kvůli `maSpravu` — kdo má roli jen na
             celý web a v žádném ročníku, musí na Správu dojít taky. */}
-        {/* Účet spravuje poskytovatel, ne my: heslo naší aplikací neprojde
-            a změna e-mailu se ověřuje poštou. Odsud se tam jen odchází —
-            do nové karty, aby člověk nepřišel o rozdělanou stránku. */}
-        {ucetUPoskytovatele && (
-          <a href={ucetUPoskytovatele} target="_blank" rel="noopener noreferrer">
-            Účet a heslo ↗
-          </a>
-        )}
+        {/* <b>Heslo a e-mail jsou na stránce Můj účet</b> (Filip, 7. 12. 2026:
+            „proč je to takto zdvojené?“). Dvě položky „Můj účet“ a „Účet
+            a heslo“ se pod sebou četly jako totéž dvakrát; odkaz k
+            poskytovateli je teď oddíl na té stránce. */}
         {/* Formulář, ne odkaz. Odhlášení něco mění, takže se nesmí dát
             vyvolat pouhou návštěvou adresy — přednačtením, náhledem odkazu
             nebo firemní kontrolou, která si stránky prochází sama. */}

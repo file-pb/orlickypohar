@@ -5,6 +5,7 @@ import { Drobecky } from "@/app/drobecky";
 import { datumClanku, okamzik } from "@/app/datum";
 import { adresaNapojeni, mojeKlice, stavTelefonu, type KlicUctu } from "@/lib/klice-uctu";
 import { kodKOpsani } from "@/lib/kod-k-opsani";
+import { ucetUPoskytovatele } from "@/lib/oidc";
 import { vystavKodAkce, odeberKlicAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -115,6 +116,20 @@ export default async function MujUcet({ searchParams }: Parametry) {
             </li>
           ))}
         </ul>
+      )}
+      {/* Účet spravuje poskytovatel, ne my: heslo naší aplikací neprojde
+          a změna e-mailu se ověřuje poštou. Do nové karty, ať člověk
+          nepřijde o tuhle stránku. */}
+      {ucetUPoskytovatele && (
+        <>
+          <h2>Heslo a e-mail</h2>
+          <p>
+            Mění se na stránce účtů (zatím anglicky):{" "}
+            <a href={ucetUPoskytovatele} target="_blank" rel="noopener noreferrer">
+              změnit heslo nebo e-mail ↗
+            </a>
+          </p>
+        </>
       )}
     </Boky>
   );
