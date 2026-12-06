@@ -343,6 +343,40 @@ public class KliceTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// <b>Odmítnutý registrant telefony nepáruje</b> (konzilium vstup
+    /// kapitána, ZAVER bod 14). Loď si založil sám, rozhodčí ji nepřijal —
+    /// klíč by vozil polohu lodi, která v poháru není.
+    /// </summary>
+    [Fact]
+    public async Task Odmitnuty_registrant_klice_nevydava()
+    {
+        var (db, klice) = Sluzby();
+        var (_, lod) = await LodSKapitanemAsync(db);
+        var registrant = await ClenAsync(db, lod, RoleKLodi.Majitel);
+        var vazba = db.VazbyKLodim.Single(v => v.LodId == lod && v.UzivatelId == registrant);
+        vazba.Puvod = PuvodVazby.Registrace;
+        var serie = new Serie { Slug = $"odm-{Guid.NewGuid():N}"[..12], Nazev = "Odmítací", Rok = 2027 };
+        db.Serie.Add(serie);
+        await db.SaveChangesAsync();
+        var kategorie = new Kategorie { SerieId = serie.Id, Nazev = "Kajutové" };
+        db.Kategorie.Add(kategorie);
+        await db.SaveChangesAsync();
+        var prihlaska = new Prihlaska
+        {
+            SerieId = serie.Id, LodId = lod, KategorieId = kategorie.Id, Stav = StavPrihlasky.Odmitnuta,
+        };
+        db.Prihlasky.Add(prihlaska);
+        await db.SaveChangesAsync();
+
+        Assert.False(await klice.SmiVydavatAsync(lod, registrant, default));
+
+        // Přijatá loď páruje normálně.
+        prihlaska.Stav = StavPrihlasky.Schvalena;
+        await db.SaveChangesAsync();
+        Assert.True(await klice.SmiVydavatAsync(lod, registrant, default));
+    }
+
+    /// <summary>
     /// Vydat klíč smí víc lidí než ho vzít: odebrání a vypnutí sledování je
     /// zásah do cizího telefonu a za posádku odpovídá kapitán.
     /// </summary>

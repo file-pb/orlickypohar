@@ -28,7 +28,9 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Účet majitele lodi; <c>null</c>, když majitel účet nemá.</summary>
     UcetMajiteleDto? Ucet = null,
     /// <summary>Čekající žádost o převzetí lodi (<see cref="PrevzetiLodi"/>), nebo <c>null</c>.</summary>
-    PrevzetiDto? Prevzeti = null);
+    PrevzetiDto? Prevzeti = null,
+    /// <summary>Telefon z posledního kontaktu majitele, nebo <c>null</c>.</summary>
+    string? Telefon = null);
 
 /// <summary>
 /// Účet majitele lodi, jak ho vidí rozhodčí při schvalování. Nepotvrzený
@@ -221,6 +223,14 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 Kategorie = p.Kategorie!.Nazev,
                 KategoriePoradi = p.Kategorie.Poradi,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                // Telefon z posledního kontaktu majitele: do pošty je to
+                // jediná cesta, jak se rozhodčí kapitánovi ozve (konzilium
+                // vstup kapitána, ZAVER bod 13).
+                Telefon = p.Lod.Majitel.Kontakty
+                    .Where(k => k.Telefon != null)
+                    .OrderByDescending(k => k.ZadanoV).ThenByDescending(k => k.Id)
+                    .Select(k => k.Telefon)
+                    .FirstOrDefault(),
                 Prevzeti = db.Naroky
                     .Where(n => n.LodId == p.LodId && n.Prevzeti && n.RozhodnutoV == null)
                     .OrderBy(n => n.Id)
@@ -257,7 +267,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         r.Posledni?.Duvod, r.Posledni?.Kdy, rozhodl, r.MaVysledky,
                         PrihlaskyRocniku.Nabidka(r.Stav, kdo, rozhodl),
                         !r.MaVysledky && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
-                        r.Ucet, r.Prevzeti);
+                        r.Ucet, r.Prevzeti, r.Telefon);
                 }),
         ];
     }

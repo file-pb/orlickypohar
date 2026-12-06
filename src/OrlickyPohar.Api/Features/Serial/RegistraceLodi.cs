@@ -94,6 +94,8 @@ public static class RegistraceLodi
         var nazev = v.Lod.Trim();
         var nazevKategorie = v.Kategorie.Trim();
 
+        if (await ProcNejdeDalsiAsync(db, uzivatelId, ct) is { } strop) return (null, strop);
+
         var kategorie = await db.Kategorie.FirstOrDefaultAsync(
             k => k.SerieId == serieId && k.Nazev == nazevKategorie, ct);
         if (kategorie is null) return (null, $"Kategorie {nazevKategorie} v ročníku není.");
@@ -147,6 +149,26 @@ public static class RegistraceLodi
         await db.SaveChangesAsync(ct);
 
         return (new RegistraceLodiDto(prihlaska.Id, lod.Nazev, kategorie.Nazev, prihlaska.Stav), null);
+    }
+
+    /// <summary>
+    /// Kolik lodí smí jeden účet mít naráz u rozhodčího (antispam, konzilium
+    /// vstup kapitána, ZAVER bod 14). Tři stačí i majiteli, který kupuje
+    /// a prodává; skript, který formulář sype dokola, zastaví čtvrtá.
+    /// </summary>
+    public const int NejvicCekajicich = 3;
+
+    public const string MocCekajicich =
+        "Na rozhodčího už čekají tři tvoje lodě. Další přihlásíš, až o nich rozhodne.";
+
+    /// <summary>Čekající přihlášky lodí, které účet vlastní, plus jeho nevyřízená převzetí.</summary>
+    public static async Task<string?> ProcNejdeDalsiAsync(AppDbContext db, Guid uzivatelId, CancellationToken ct)
+    {
+        var cekaji = await db.Prihlasky.CountAsync(
+                p => p.Stav == StavPrihlasky.Ceka && p.Lod!.Majitel!.UserId == uzivatelId, ct)
+            + await db.Naroky.CountAsync(
+                n => n.UzivatelId == uzivatelId && n.Prevzeti && n.RozhodnutoV == null, ct);
+        return cekaji >= NejvicCekajicich ? MocCekajicich : null;
     }
 
     private static string? Prazdne(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

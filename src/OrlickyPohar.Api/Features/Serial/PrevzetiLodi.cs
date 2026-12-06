@@ -94,6 +94,8 @@ public static class PrevzetiLodi
         if (v.Poznamka?.Trim().Length > NarokySprava.PoznamkaNejvic)
             return (null, $"Poznámka má nejvýš {NarokySprava.PoznamkaNejvic} znaků.");
 
+        if (await RegistraceLodi.ProcNejdeDalsiAsync(db, uzivatelId, ct) is { } strop) return (null, strop);
+
         var nazev = (v.Lod ?? "").Trim();
         var lod = await db.Lode.Include(l => l.Majitel).FirstOrDefaultAsync(l => l.Nazev == nazev, ct);
         if (lod is null) return (null, $"Loď {nazev} v poháru neznáme.");

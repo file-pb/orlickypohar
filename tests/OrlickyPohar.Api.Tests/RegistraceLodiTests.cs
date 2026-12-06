@@ -59,6 +59,24 @@ public class RegistraceLodiTests(PostgresFixture fixture)
         new("Jan", "Novák", "+420 777 000 111", lod, kategorie, "CZE 7", "Bavaria 32");
 
     [Fact]
+    public async Task Ctvrta_cekajici_lod_na_jeden_ucet_neprojde()
+    {
+        var slug = await RocnikAsync();
+        var klient = await KapitanAsync();
+        for (var i = 0; i < RegistraceLodi.NejvicCekajicich; i++)
+        {
+            var ok = await klient.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska",
+                Vstup($"Strop {i} {Guid.NewGuid():N}"[..20]), Json);
+            Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+        }
+
+        var ctvrta = await klient.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska",
+            Vstup($"Strop X {Guid.NewGuid():N}"[..20]), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, ctvrta.StatusCode);
+        Assert.Contains("tři tvoje lodě", await ctvrta.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Nova_lod_ceka_na_schvaleni_a_patri_uctu()
     {
         var slug = await RocnikAsync();

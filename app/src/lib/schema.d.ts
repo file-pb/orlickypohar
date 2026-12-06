@@ -9376,6 +9376,8 @@ export interface components {
             podanV: string;
             ceka: boolean;
             prijat: boolean;
+            /** @default false */
+            prevzeti: boolean;
         };
         MujPoharDto: {
             rocnik: null | components["schemas"]["RocnikKapitanaDto"];
@@ -9963,6 +9965,7 @@ export interface components {
             smiVyndat: boolean;
             ucet?: null | components["schemas"]["UcetMajiteleDto"];
             prevzeti?: null | components["schemas"]["PrevzetiDto"];
+            telefon?: null | string;
         };
         PrihlaskaVstup: {
             lod: string;

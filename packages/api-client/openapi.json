@@ -11520,6 +11520,10 @@
                     },
                     "prijat": {
                         "type": "boolean"
+                    },
+                    "prevzeti": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -13913,6 +13917,12 @@
                             {
                                 "$ref": "#/components/schemas/PrevzetiDto"
                             }
+                        ]
+                    },
+                    "telefon": {
+                        "type": [
+                            "null",
+                            "string"
                         ]
                     }
                 }

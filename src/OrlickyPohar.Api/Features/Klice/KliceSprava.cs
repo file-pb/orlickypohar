@@ -60,7 +60,15 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
         db.VazbyKLodim.AnyAsync(
             v => v.LodId == lodId && v.UzivatelId == uzivatelId
                  && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan
-                     || v.Role == RoleKLodi.Posadka), ct);
+                     || v.Role == RoleKLodi.Posadka)
+                 // <b>Odmítnutý registrant telefony nepáruje</b> (konzilium
+                 // vstup kapitána, ZAVER bod 14): loď, kterou si založil sám
+                 // a rozhodčí ji do poháru nepřijal, nemá komu posílat polohu.
+                 // Jen u vazby z registrace — loď, která jela dřív, má historii.
+                 && !(v.Puvod == PuvodVazby.Registrace
+                      && db.Prihlasky.Any(p => p.LodId == lodId)
+                      && db.Prihlasky.Where(p => p.LodId == lodId)
+                          .All(p => p.Stav == Serial.StavPrihlasky.Odmitnuta)), ct);
 
     /// <summary>
     /// Kdo smí cizím klíčem hýbat — vypnout sledování nebo ho odebrat.

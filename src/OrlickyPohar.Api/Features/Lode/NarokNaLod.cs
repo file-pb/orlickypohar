@@ -60,7 +60,7 @@ public record NarokDto(
 /// <summary>Nárok, jak ho vidí žadatel: u které lodi stojí a jak dopadl.</summary>
 public record MujNarokDto(
     int Id, int LodId, string Lod, string? Poznamka, DateTimeOffset PodanV,
-    bool Ceka, bool Prijat);
+    bool Ceka, bool Prijat, bool Prevzeti = false);
 
 /// <summary>Co žadatel posílá.</summary>
 public record NarokVstup(int LodId, string? Poznamka);
@@ -125,7 +125,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
             .OrderByDescending(n => n.PodanV)
             .Select(n => new MujNarokDto(
                 n.Id, n.LodId, n.Lod!.Nazev, n.Poznamka, n.PodanV,
-                n.RozhodnutoV == null, n.Prijat))
+                n.RozhodnutoV == null, n.Prijat, n.Prevzeti))
             .ToListAsync(ct);
 
     /// <summary>
