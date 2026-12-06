@@ -969,6 +969,11 @@ export type Pozvanka = { id: number; kod: string; jmeno: string | null; platiDo:
 /** Lodě, ke kterým přihlášený patří — i s rolí, podle níž se pozná, kdo smí vydávat klíče. */
 export const nactiMojeLode = () => nactiZaSebe<MojeLod[]>('/ja/lode');
 
+/** Stav lodí přihlášeného v aktuálním poháru — tentýž, co ukazuje web v Mých lodích. */
+export type MujPohar = S['MujPoharDto'];
+export type LodKapitana = S['LodKapitanaDto'];
+export const nactiMujPohar = () => nactiZaSebe<MujPohar>('/ja/pohar');
+
 export const nactiKliceLodi = (lod: number) => nactiZaSebe<KlicLodi[]>(`/ja/lode/${lod}/klice`);
 
 /** Vytvoří pozvánku. <b>Kód se vrací jednou</b> — podruhé ho nikdo nezjistí. */

@@ -3,10 +3,22 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Akce, Karta, Nacitani, Nadpis, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
-import { nactiMojeLode, type MojeLod } from '@/lib/api';
+import { nactiMujPohar, type MujPohar } from '@/lib/api';
+import { datum } from '@/lib/datum';
+import {
+  VETA_NIC_NEMUSIS,
+  kdoRozhoduje,
+  stavNaRegate,
+  stitekStavu,
+} from '@/lib/slovnik-kapitana';
 
 /**
- * Lodě přihlášeného — odkud kapitán vydává klíče posádce.
+ * Lodě přihlášeného a jejich stav v poháru — tentýž, co ukazuje web
+ * v Mých lodích (`GET /ja/pohar`, konzilium vstup kapitána, ZAVER bod 1:
+ * „Appka ukáže tentýž stav“). Do 6. 12. 2026 tu stála jen role a kapitán
+ * se o svém schválení nedozvěděl nikde.
+ *
+ * Odtud kapitán i posádka párují telefony.
  *
  * <b>Vydávat smí každý, kdo je na lodi</b> — majitel, kapitán i posádka
  * (server to kontroluje v `KliceSprava.SmiVydavatAsync`). Fanoušek tu loď
@@ -15,14 +27,14 @@ import { nactiMojeLode, type MojeLod } from '@/lib/api';
  */
 export default function MojeLode() {
   const t = useTheme();
-  const [lode, setLode] = useState<MojeLod[] | null>(null);
+  const [pohar, setPohar] = useState<MujPohar | null>(null);
   const [nacita, setNacita] = useState(true);
   const [chyba, setChyba] = useState<string | null>(null);
 
   const nacti = useCallback(async () => {
     setNacita(true);
     try {
-      setLode(await nactiMojeLode());
+      setPohar(await nactiMujPohar());
       setChyba(null);
     } catch (e) {
       setChyba(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
@@ -42,11 +54,11 @@ export default function MojeLode() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Klíč posádce vydá kapitán i kdokoli z posádky">Moje lodě</Nadpis>
+      <Nadpis tlumene="Kde jsou tvoje lodě v poháru">Moje lodě</Nadpis>
 
       {nacita ? <Nacitani /> : null}
 
-      {!nacita && lode === null ? (
+      {!nacita && pohar === null ? (
         <Karta>
           <Text style={{ color: t.text }}>
             Nikdo není přihlášený. Lodě se načtou po přihlášení na obrazovce Účet.
@@ -54,26 +66,67 @@ export default function MojeLode() {
         </Karta>
       ) : null}
 
-      {lode?.length === 0 ? (
+      {pohar && pohar.lode.length === 0 && pohar.prevzeti.length === 0 ? (
         <Karta>
-          <Text style={{ color: t.text }}>Nejsi veden u žádné lodi.</Text>
+          <Text style={{ color: t.text }}>Zatím u tebe žádná loď není.</Text>
           <Text style={{ color: t.tlumeny, marginTop: 8 }}>
-            Vazba vzniká z přihlášky, kódem od pořadatele, nebo nárokem, který potvrdí kapitán.
+            Loď přihlásíš do poháru na webu. Jezdíš s někým? Nech si od kapitána ukázat kód.
           </Text>
         </Karta>
       ) : null}
 
-      {lode?.map((l) => (
-        <View key={l.lodId} style={{ marginBottom: 12 }}>
+      {pohar?.lode.map((l) => {
+        const rok = pohar.rocnik?.rok;
+        const kdo = kdoRozhoduje(pohar.rozhodci);
+        return (
+          <View key={l.lodId} style={{ marginBottom: 12 }}>
+            <Karta>
+              <Text style={{ color: t.text, fontWeight: '600', fontSize: 16 }}>{l.nazev}</Text>
+              <Text style={{ color: t.tlumeny, marginTop: 2 }}>
+                {l.cisloPlachty ? `${l.cisloPlachty} · ` : ''}
+                {popisRole(l.role)}
+              </Text>
+              {l.stav && rok ? (
+                <Text style={{ color: t.text, fontWeight: '700', marginTop: 6 }}>
+                  {stitekStavu(l.stav, rok)}
+                </Text>
+              ) : null}
+              {l.stav === 'Ceka' ? (
+                <Text style={{ color: t.tlumeny, marginTop: 4 }}>
+                  {l.odKdy ? `Od ${datum(l.odKdy)}. ` : ''}Rozhoduje {kdo}. {VETA_NIC_NEMUSIS}
+                </Text>
+              ) : null}
+              {l.stav === 'KDoplneni' || l.stav === 'Odmitnuta' || l.stav === 'Deaktivovana' ? (
+                <>
+                  {l.duvod ? (
+                    <Text style={{ color: t.text, marginTop: 4 }}>„{l.duvod}“</Text>
+                  ) : null}
+                  <Text style={{ color: t.tlumeny, marginTop: 4 }}>
+                    Rozhoduje {kdo} — ozvi se.
+                  </Text>
+                </>
+              ) : null}
+              {l.stav === 'Schvalena' && l.regata ? (
+                <Text style={{ color: t.tlumeny, marginTop: 4 }}>
+                  {l.regata.nazev} {datum(l.regata.datum)}: {stavNaRegate(l.regata.ucast)}
+                </Text>
+              ) : null}
+              {smiVydavat(l.role) ? (
+                <Akce text="Telefony posádky" href={`/lode/${l.lodId}`} />
+              ) : null}
+            </Karta>
+          </View>
+        );
+      })}
+
+      {pohar?.prevzeti.map((p) => (
+        <View key={p.lod} style={{ marginBottom: 12 }}>
           <Karta>
-            <Text style={{ color: t.text, fontWeight: '600', fontSize: 16 }}>{l.nazev}</Text>
-            <Text style={{ color: t.tlumeny, marginTop: 2 }}>
-              {l.cisloPlachty ? `${l.cisloPlachty} · ` : ''}
-              {popisRole(l.role)}
+            <Text style={{ color: t.text, fontWeight: '600', fontSize: 16 }}>{p.lod}</Text>
+            <Text style={{ color: t.text, fontWeight: '700', marginTop: 6 }}>čeká na rozhodčího</Text>
+            <Text style={{ color: t.tlumeny, marginTop: 4 }}>
+              Předání lodi od {datum(p.podanV)}. Rozhoduje {kdoRozhoduje(pohar.rozhodci)}.
             </Text>
-            {smiVydavat(l.role) ? (
-              <Akce text="Klíče posádky" href={`/lode/${l.lodId}`} />
-            ) : null}
           </Karta>
         </View>
       ))}
@@ -83,7 +136,7 @@ export default function MojeLode() {
       <Sekce>K čemu to je</Sekce>
       <Karta>
         <Text style={{ color: t.tlumeny }}>
-          Telefon posádky se k lodi páruje klíčem, ne účtem. Kapitán vydá pozvánku, posádka
+          Telefon posádky se k lodi páruje pozvánkou, ne účtem. Kapitán ji vystaví, posádka
           naskenuje QR a od té chvíle se její trasy posílají téhle lodi.
         </Text>
       </Karta>
