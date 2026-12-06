@@ -5,11 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Identita;
+using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Okna;
 using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Sprava;
+using OrlickyPohar.Api.Features.Tracker;
+using OrlickyPohar.Api.Features.Trasy;
 using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Tests;
@@ -114,6 +117,71 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
 
     private static Task<int> OkolnostiAsync(AppDbContext db, Zavod zavod, DruhRozhodnuti druh) =>
         db.OkolnostiRozhodnuti.CountAsync(o => o.ZavodId == zavod.Id && o.Druh == druh);
+
+    // ---- záznam poloh skončí sám (Z3) -------------------------------------------
+
+    /// <summary>
+    /// <b>Konec dne je pro rozhodčího jeden úkon</b> (Z3, 6. 12. 2026): po
+    /// <i>Jedeme do přístavu</i> skončí záznam poloh nejpozději za 90 minut
+    /// bez dalšího klepnutí — nikdo nemusí na webu uzavírat den. Měří se
+    /// celý řetěz: okno se zkrátí, telefon se to dozví s první dávkou,
+    /// v 90. minutě okno neběží, nová trasa nevznikne a telefon slyší, že
+    /// má skončit.
+    /// </summary>
+    [Fact]
+    public async Task Po_konci_dne_zaznam_poloh_skonci_sam_do_devadesati_minut()
+    {
+        var (db, konec, _, cas) = Sluzby();
+        var okna = new OknaSprava(db, cas, new NastaveniSprava(db, cas));
+        var trasy = new TrasySprava(db, cas, okna);
+        var (zavod, kdo, ucast) = await RegataAsync(db, datumKonce: Sobota.AddDays(1));
+        await OknoAsync(db, zavod, kdo, Ted.AddHours(8));
+
+        var lodId = await db.Ucasti.Where(u => u.Id == ucast).Select(u => u.Prihlaska!.LodId).SingleAsync();
+        var klic = new KlicLodi
+        {
+            LodId = lodId, Otisk = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            Jmeno = "Posádka", VydalUcetId = kdo, VydanV = Ted.AddDays(-1),
+        };
+        db.Klice.Add(klic);
+        await db.SaveChangesAsync();
+
+        static List<BodVstup> Bod(long id, DateTimeOffset kdy) =>
+            [new BodVstup(id, 49.5, 14.1, 6, null, null, null, kdy, kdy, false)];
+
+        // Za jízdy: okno má tvrdý konec z rozpravy a telefon ho zná.
+        var (trasa, chyba) = await trasy.ZalozAsync(
+            klic, new ZalozTrasuVstup("z3", "LUNA", null, ZdrojTrasy.Gps, Ted.AddHours(-1)), default);
+        Assert.Null(chyba);
+        Assert.Equal((long)TimeSpan.FromHours(8).TotalMilliseconds, trasa!.OknoKonciZaMs);
+
+        // Jedeme do přístavu — jediné klepnutí rozhodčího.
+        var (_, chybaKonce) = await konec.UkonciAsync(
+            zavod.Id, kdo, new KonecDneVstup(DuvodKonceDne.Pocasi), default);
+        Assert.Null(chybaKonce);
+
+        // První dávka po konci dne řekne telefonu nový konec: za 90 minut.
+        var davka = await trasy.PridejAsync(klic, "z3", Bod(1, Ted), default);
+        Assert.Equal((long)TimeSpan.FromMinutes(90).TotalMilliseconds, davka!.OknoKonciZaMs);
+
+        cas.Ted = Ted.AddMinutes(89);
+        Assert.NotNull(await okna.ProLodAsync(lodId, cas.Ted, default));
+
+        // V 90. minutě je konec, aniž kdo cokoli uzavřel.
+        cas.Ted = Ted.AddMinutes(90);
+        Assert.Null(await okna.ProLodAsync(lodId, cas.Ted, default));
+        Assert.Null(await okna.BeziciAsync(zavod.Id, cas.Ted, default));
+
+        var (nova, mimo) = await trasy.ZalozAsync(
+            klic, new ZalozTrasuVstup("z3-po", "LUNA", null, ZdrojTrasy.Gps, cas.Ted), default);
+        Assert.Null(nova);
+        Assert.Equal(TrasySprava.MimoOkno, mimo);
+
+        // Doposlat ze dne jde dál, ale telefon slyší, že záznam má skončit.
+        var pozde = await trasy.PridejAsync(klic, "z3", Bod(2, Ted.AddMinutes(30)), default);
+        Assert.Equal(1, pozde!.Prijato);
+        Assert.True(pozde.OknoKonciZaMs <= 0, $"okno mělo skončit, zbývá {pozde.OknoKonciZaMs} ms");
+    }
 
     // ---- pro dnešek ----------------------------------------------------------
 

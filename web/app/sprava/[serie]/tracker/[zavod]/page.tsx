@@ -139,7 +139,12 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
         <PanelTrackeru serie={serie} zavod={zavod} data={data} />
       )}
 
-      <ZavodniDen serie={serie} zavod={zavod} okna={okna.data ?? []} />
+      <ZavodniDen
+        serie={serie}
+        zavod={zavod}
+        okna={okna.data ?? []}
+        smiUzavrit={smi(udelena, { role: "Organizator", serie, zavod })}
+      />
       <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
       <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
       <TelefonyNaPalube serie={serie} zavod={zavod} pole={pole.data} />
@@ -180,7 +185,25 @@ function hotovo(stav: string) {
  * tak jako tak, jsou při ní všichni pohromadě a je dost dlouho před startem.
  * Bez ní server trasu nevezme a appka hlásí „čeká na rozpravu".
  */
-function ZavodniDen({ serie, zavod, okna }: { serie: string; zavod: string; okna: Okno[] }) {
+function ZavodniDen({
+  serie,
+  zavod,
+  okna,
+  smiUzavrit,
+}: {
+  serie: string;
+  zavod: string;
+  okna: Okno[];
+  /**
+   * <b>Uzavřít závodní den jen pořadatel</b> (Z3, 6. 12. 2026). Pro rozhodčího
+   * je konec dne jediný úkon, „Jedeme do přístavu“ v appce: okno se po něm
+   * samo zavře do 90 minut (`KonecDne.RezervaNaNavrat`). Pořadatel, který
+   * vidí, že jsou všichni v přístavu, ho smí zavřít dřív. Rozhodčímu, který
+   * je zároveň pořadatelem zastávky, tlačítko zůstává — ptá se na totéž
+   * jako jinde, na roli, ne na to, kdo zrovna klepe.
+   */
+  smiUzavrit: boolean;
+}) {
   const bezi = okna.find((o) => o.bezi);
 
   return (
@@ -197,14 +220,20 @@ function ZavodniDen({ serie, zavod, okna }: { serie: string; zavod: string; okna
             })}
             , tvrdý konec {datumClanku(bezi.tvrdyKonec)}.
           </p>
-          <form action={uzavriAkce} className="formular radkove">
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zavod} />
-            <button type="submit">Uzavřít závodní den</button>
-            <span className="poznamka">
-              Tím se přestane zaznamenávat. Doposlat už nahrané body jde i potom.
-            </span>
-          </form>
+          {smiUzavrit ? (
+            <form action={uzavriAkce} className="formular radkove">
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zavod} />
+              <button type="submit">Uzavřít závodní den</button>
+              <span className="poznamka">
+                Tím se přestane zaznamenávat. Doposlat už nahrané body jde i potom.
+              </span>
+            </form>
+          ) : (
+            <p className="poznamka">
+              Záznam skončí sám v tvrdém konci, po „Jedeme do přístavu“ nejpozději za 90 minut.
+            </p>
+          )}
         </>
       ) : (
         <>

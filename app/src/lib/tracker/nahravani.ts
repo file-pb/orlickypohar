@@ -20,6 +20,7 @@ import {
   kolikCeka,
   nahravaniHotovo,
   potvrzeno,
+  zapisKonecOkna,
   zapisPokus,
   zapisPotiz,
   zaznam,
@@ -74,8 +75,14 @@ export function stavNahravani(zaznamId: string): StavNahravani | null {
   };
 }
 
-type TrasaOdpoved = { lokalniId: string; posledniBod: number | null };
-type DavkaOdpoved = { prijato: number; preskoceno: number; posledniBod: number | null };
+/**
+ * `oknoKonciZaMs`: za kolik milisekund končí okno regaty, do kterého trasa
+ * patří (`TrasySprava.KonciZaMs`). Starší server ho neposílá.
+ */
+type TrasaOdpoved = { lokalniId: string; posledniBod: number | null; oknoKonciZaMs?: number | null };
+type DavkaOdpoved = {
+  prijato: number; preskoceno: number; posledniBod: number | null; oknoKonciZaMs?: number | null;
+};
 
 /** Založí trasu na serveru. Opakované volání druhou trasu nezaloží. */
 async function zalozAsync(z: Zaznam) {
@@ -118,6 +125,7 @@ export async function nahrajAsync(zaznamId: string): Promise<VysledekNahrani> {
   // Server může mít víc, než si telefon pamatuje — třeba když se ztratila
   // odpověď na poslední dávku. Hranici proto nejdřív srovnáme podle něj.
   if (zalozena.data.posledniBod != null) potvrzeno(zaznamId, zalozena.data.posledniBod);
+  if (zalozena.data.oknoKonciZaMs != null) zapisKonecOkna(zaznamId, zalozena.data.oknoKonciZaMs);
 
   let odeslano = 0;
   for (;;) {
@@ -134,6 +142,7 @@ export async function nahrajAsync(zaznamId: string): Promise<VysledekNahrani> {
 
     // Potvrzuje se podle odpovědi serveru, ne podle toho, co jsme poslali.
     if (odpoved.posledniBod != null) potvrzeno(zaznamId, odpoved.posledniBod);
+    if (odpoved.oknoKonciZaMs != null) zapisKonecOkna(zaznamId, odpoved.oknoKonciZaMs);
     odeslano += odpoved.prijato;
 
     // Pojistka proti nekonečné smyčce: když server nepotvrdil nic nového,

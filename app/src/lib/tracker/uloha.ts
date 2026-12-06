@@ -17,7 +17,7 @@ import * as TaskManager from 'expo-task-manager';
 
 import { baterieProcent, obnovBaterii } from './baterie';
 import { hlasim, ozviSeAsync, zacniKdyzJeCas } from './hlasim-se';
-import { zkusZiveAsync } from './nahravani';
+import { nahrajAsync, zkusZiveAsync } from './nahravani';
 import {
   SDELENI,
   SDELENI_STAVBA,
@@ -26,7 +26,7 @@ import {
   textSdeleni,
   type Sdeleni,
 } from './sdeleni';
-import { bezicZaznam, zapisBody } from './zaznam';
+import { bezicZaznam, ukonciPoOkne, zapisBody } from './zaznam';
 
 export const ULOHA = 'orlickypohar-zaznam-trasy';
 
@@ -91,6 +91,20 @@ TaskManager.defineTask<DataPolohy>(ULOHA, async ({ data, error }) => {
     })),
     INTERVAL_MS,
   );
+
+  // <b>Okno regaty skončilo</b> (Z3): po „Jedeme do přístavu“ nejpozději
+  // za 90 minut. Záznam se ukončí sám, ještě před prvním `await`, a co
+  // zbývá ze dne, se pošle hned — bez čekání na minutový takt živého
+  // kanálu, který ukončený záznam už neobsluhuje.
+  if (ukonciPoOkne(z.id)) {
+    try {
+      await nahrajAsync(z.id);
+    } catch (e) {
+      console.warn('[tracker] doposlání po konci okna selhalo', e);
+    }
+    await Location.stopLocationUpdatesAsync(ULOHA).catch(() => {});
+    return;
+  }
 
   // Až teď, když je dávka na disku.
   obnovBaterii();
