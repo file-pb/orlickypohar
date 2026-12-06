@@ -2829,10 +2829,14 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .bok-body { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .bok-seznam { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
 .bok-seznam a {
-  display: grid; grid-template-columns: 2.4rem 1fr; align-items: center;
+  display: grid; align-items: center;
   gap: 0.1rem 0.6rem; padding: 0.5rem 0.7rem; color: inherit;
   background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
 }
+/* Sloupec pro den má jen karta regaty. Novinka v boku dlaždici dne nemá,
+   a se dvěma sloupci se jí nadpis smáčkl do 2,4rem po slově na řádek
+   (Filip, 7. 12. 2026). */
+.bok-seznam a:has(> .bok-den) { grid-template-columns: 2.4rem 1fr; }
 /* Den jako na trhacím kalendáři: číslo nese váhu, měsíc je popisek pod ním.
    Oddělovač vpravo drží dvojici pohromadě, aby číslo nesplynulo se jménem. */
 .bok-den {
