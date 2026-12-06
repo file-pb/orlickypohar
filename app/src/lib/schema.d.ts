@@ -1067,6 +1067,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/pohar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vrátí stav lodí přihlášeného v aktuálním ročníku poháru
+         * @description Lodě přihlášeného s rolí, stavem přihlášky do poháru, od kdy, důvodem vrácení nebo odmítnutí a nejbližší regatou; k tomu čekající žádosti o převzetí a jména rozhodčích ročníku.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MujPoharDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/zpravy": {
         parameters: {
             query?: never;
@@ -9218,6 +9257,21 @@ export interface components {
             zmeny: components["schemas"]["ZmenaRoleDto"][];
             kategorie: components["schemas"]["KategorieSpravaDto"][];
         };
+        LodKapitanaDto: {
+            /** Format: int32 */
+            lodId: number;
+            nazev: string;
+            cisloPlachty: null | string;
+            role: components["schemas"]["RoleKLodi"];
+            stav: null | components["schemas"]["StavPrihlasky"];
+            /** Format: date-time */
+            odKdy: null | string;
+            duvod: null | string;
+            kategorie: null | string;
+            /** Format: int32 */
+            loniRok: null | number;
+            regata: null | components["schemas"]["RegataKapitanaDto"];
+        };
         LodKapitanaNaRegatuDto: {
             /** Format: int32 */
             lodId: number;
@@ -9322,6 +9376,12 @@ export interface components {
             podanV: string;
             ceka: boolean;
             prijat: boolean;
+        };
+        MujPoharDto: {
+            rocnik: null | components["schemas"]["RocnikKapitanaDto"];
+            rozhodci: string[];
+            lode: components["schemas"]["LodKapitanaDto"][];
+            prevzeti: components["schemas"]["PrevzetiKapitanaDto"][];
         };
         NahravkaDto: {
             /** Format: uuid */
@@ -9845,6 +9905,12 @@ export interface components {
             /** Format: date-time */
             podanV: string;
         };
+        PrevzetiKapitanaDto: {
+            lod: string;
+            /** Format: date-time */
+            podanV: string;
+            stav: null | components["schemas"]["StavPrihlasky"];
+        };
         PrevzetiLodiVstup: {
             jmeno: string;
             prijmeni: string;
@@ -10036,6 +10102,13 @@ export interface components {
             /** Format: int32 */
             zmenaHladinyCm: null | number;
         };
+        RegataKapitanaDto: {
+            slug: string;
+            nazev: string;
+            /** Format: date */
+            datum: string;
+            ucast: null | components["schemas"]["StavUcasti"];
+        };
         RegistraceLodiDto: {
             /** Format: int32 */
             prihlaska: number;
@@ -10057,6 +10130,12 @@ export interface components {
             cislo: number;
             /** Format: int32 */
             revize: number;
+        };
+        RocnikKapitanaDto: {
+            slug: string;
+            nazev: string;
+            /** Format: int32 */
+            rok: number;
         };
         /** @enum {unknown} */
         Role: "Ctenar" | "Editor" | "Rozhodci" | "Spravce" | "Organizator";

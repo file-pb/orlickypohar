@@ -893,6 +893,27 @@
                 }
             }
         },
+        "/ja/pohar": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Vr\u00e1t\u00ed stav lod\u00ed p\u0159ihl\u00e1\u0161en\u00e9ho v aktu\u00e1ln\u00edm ro\u010dn\u00edku poh\u00e1ru",
+                "description": "Lod\u011b p\u0159ihl\u00e1\u0161en\u00e9ho s rol\u00ed, stavem p\u0159ihl\u00e1\u0161ky do poh\u00e1ru, od kdy, d\u016fvodem vr\u00e1cen\u00ed nebo odm\u00edtnut\u00ed a nejbli\u017e\u0161\u00ed regatou; k tomu \u010dekaj\u00edc\u00ed \u017e\u00e1dosti o p\u0159evzet\u00ed a jm\u00e9na rozhod\u010d\u00edch ro\u010dn\u00edku.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MujPoharDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/serie/{serie}/zavody/{zavod}/zpravy": {
             "get": {
                 "tags": [
@@ -10987,6 +11008,85 @@
                     }
                 }
             },
+            "LodKapitanaDto": {
+                "required": [
+                    "lodId",
+                    "nazev",
+                    "cisloPlachty",
+                    "role",
+                    "stav",
+                    "odKdy",
+                    "duvod",
+                    "kategorie",
+                    "loniRok",
+                    "regata"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/RoleKLodi"
+                    },
+                    "stav": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavPrihlasky"
+                            }
+                        ]
+                    },
+                    "odKdy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "loniRok": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "regata": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RegataKapitanaDto"
+                            }
+                        ]
+                    }
+                }
+            },
             "LodKapitanaNaRegatuDto": {
                 "required": [
                     "lodId",
@@ -11420,6 +11520,45 @@
                     },
                     "prijat": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "MujPoharDto": {
+                "required": [
+                    "rocnik",
+                    "rozhodci",
+                    "lode",
+                    "prevzeti"
+                ],
+                "type": "object",
+                "properties": {
+                    "rocnik": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RocnikKapitanaDto"
+                            }
+                        ]
+                    },
+                    "rozhodci": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "lode": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LodKapitanaDto"
+                        }
+                    },
+                    "prevzeti": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrevzetiKapitanaDto"
+                        }
                     }
                 }
             },
@@ -13523,6 +13662,33 @@
                     }
                 }
             },
+            "PrevzetiKapitanaDto": {
+                "required": [
+                    "lod",
+                    "podanV",
+                    "stav"
+                ],
+                "type": "object",
+                "properties": {
+                    "lod": {
+                        "type": "string"
+                    },
+                    "podanV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "stav": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavPrihlasky"
+                            }
+                        ]
+                    }
+                }
+            },
             "PrevzetiLodiVstup": {
                 "required": [
                     "jmeno",
@@ -14310,6 +14476,37 @@
                     }
                 }
             },
+            "RegataKapitanaDto": {
+                "required": [
+                    "slug",
+                    "nazev",
+                    "datum",
+                    "ucast"
+                ],
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "datum": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ucast": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavUcasti"
+                            }
+                        ]
+                    }
+                }
+            },
             "RegistraceLodiDto": {
                 "required": [
                     "prihlaska",
@@ -14388,6 +14585,26 @@
                         "format": "int32"
                     },
                     "revize": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "RocnikKapitanaDto": {
+                "required": [
+                    "slug",
+                    "nazev",
+                    "rok"
+                ],
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "rok": {
                         "type": "integer",
                         "format": "int32"
                     }

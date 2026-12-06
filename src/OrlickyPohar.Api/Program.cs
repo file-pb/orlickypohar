@@ -264,6 +264,7 @@ try
         app.MapPrevzetiLodi();
         app.MapPrihlaskaKapitana();
         app.MapObnovaPrihlasky();
+        app.MapMujPohar();
         // Bez ověřeného přihlášení nemá udělování rolí komu roli dát: účet
         // vzniká až prvním přihlášením. Nenakonfigurovaný poskytovatel proto
         // administrativní endpointy neregistruje vůbec, ani pro bootstrap.
