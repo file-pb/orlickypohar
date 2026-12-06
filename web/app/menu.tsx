@@ -17,11 +17,14 @@ import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 export function Menu({
   rocnik,
   prihlasky,
+  prihlasen,
   rucniRezim,
 }: {
   rocnik?: { slug: string; rok: number };
   /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
   prihlasky?: boolean;
+  /** Má sezení — jen pak má smysl nabízet vlastní lodě. */
+  prihlasen?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
 }) {
@@ -48,7 +51,10 @@ export function Menu({
         {rocnik && prihlasky && (
           <OdkazJinam href="/prihlaska">{prihlasitLodDoPoharu(rocnik.rok)}</OdkazJinam>
         )}
-        <OdkazJinam href="/moje-lode">Moje lodě</OdkazJinam>
+        {/* <b>Moje lodě jen přihlášenému</b> (Filip, 7. 12. 2026). Nepřihlášený
+            by na nich našel jen výzvu k přihlášení; jeho cesta je přihláška
+            lodi výš nebo kód od kapitána níž. */}
+        {prihlasen && <OdkazJinam href="/moje-lode">Moje lodě</OdkazJinam>}
         <OdkazJinam href="/pripojeni">Přidat se do posádky</OdkazJinam>
         {/* Appka je tu, ne u fandění: záznam trasy a upozornění na start
             jsou pro toho, kdo jede. Divákovi stačí web. */}

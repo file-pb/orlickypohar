@@ -125,7 +125,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                 </>
               )}
               <PrepinacRezimu />
-              <Menu rocnik={rocnik} prihlasky={prihlasky} rucniRezim={Boolean(rezim)} />
+              <Menu rocnik={rocnik} prihlasky={prihlasky} prihlasen={sezeni} rucniRezim={Boolean(rezim)} />
               {/* Přihlášení se nabízí, jen když je nastavené. Odkaz na
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&
