@@ -13,6 +13,7 @@ import { nastavPomoc } from "@/lib/pomocnici";
 import { napoveda } from "@/lib/verejna-prihlaska";
 import { podobneLode } from "@/lib/podobne-lode";
 import { vystavKodPoradatel } from "@/lib/pripojeni";
+import { zapamatujVystaveny } from "@/lib/kod-v-cookie";
 
 /**
  * Zápisy z obrazovky přihlášek. Serverové akce, ne javascript v prohlížeči
@@ -189,7 +190,9 @@ export async function vystavKodAkce(formular: FormData) {
         : "Kód se nepovedlo vystavit.",
     }));
 
-  redirect(kam(serie, zavod, { kod: data.kod, kodLod: String(lod), doKdy: data.platiDo }));
+  // Kód do cookie, ne do adresy — adresa končí v logu proxy (`lib/kod-v-cookie.ts`).
+  await zapamatujVystaveny("sprava", { kod: data.kod, lod, doKdy: data.platiDo });
+  redirect(kam(serie, zavod, { kodLod: String(lod) }));
 }
 
 /**

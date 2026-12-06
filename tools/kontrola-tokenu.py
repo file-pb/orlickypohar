@@ -412,7 +412,14 @@ def kontrola_kontrast(css: str, mez: float = 4.5) -> tuple[list[str], list[str],
 #
 # Když deklarace ubude, kontrola spadne taky a řekne nové číslo — jinak by
 # se uvolněné místo dalo potichu zaplnit novou hodnotou mimo stupnici.
-DLUH = {"font-size": 56, "border-radius": 4}
+#
+# 6. 12. 2026 se převedlo 47 zbylých hodnot v `rem` (popisky 10,9–11,5 →
+# 12,8 px, ikonová tlačítka a kód u lodi → 19,2, velká čísla počasí
+# a nákladů → 28). Zůstává devět, a ty schválně: sedm v `em` drží poměr
+# k textu kolem (horní index kódu v pořadí, šipka „↗", štítek u nadpisu,
+# dvouřádkový nadpis okna) a dvě v px jsou jednotky souřadnic SVG grafů,
+# ne pixely obrazovky.
+DLUH = {"font-size": 9, "border-radius": 4}
 
 # Kolik kroků stupnice má. Šestý krok je rozhodnutí, ne oprava.
 KROKU = {"font-size": ("--pismo", 5), "border-radius": ("--r", 3)}

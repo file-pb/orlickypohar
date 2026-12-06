@@ -32,13 +32,13 @@ export async function ulozCilAkce(
   cislo: number,
   radky: ZapisRadek[],
   revize: number,
-): Promise<{ chyba: string | null; konflikt?: boolean; revize?: number }> {
+): Promise<{ chyba: string | null; konflikt?: boolean; vyprselo?: boolean; revize?: number }> {
   if (!platne(cislo)) return { chyba: "Neplatné číslo rozjížďky." };
 
   const vysledek = await ulozCil(serie, zavod, cislo, radky, revize);
 
   if ("chyba" in vysledek)
-    return { chyba: vysledek.chyba, konflikt: vysledek.konflikt };
+    return { chyba: vysledek.chyba, konflikt: vysledek.konflikt, vyprselo: vysledek.vyprselo };
 
   return { chyba: null, revize: vysledek.zapis.revize };
 }

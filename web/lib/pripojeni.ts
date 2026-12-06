@@ -37,10 +37,15 @@ export const NAZEV_ROLE_KOHO: Record<RoleKLodi, string> = {
   Fanousek: "fanouška",
 };
 
-/** Adresa, která se zabalí do QR. Otevře připojení i v obyčejném prohlížeči. */
+/**
+ * Adresa, která se zabalí do QR. Otevře připojení i v obyčejném prohlížeči.
+ * Kód stojí za `#`, ne v dotazu: kotvu prohlížeč serveru neposílá, takže
+ * nekončí v logu proxy (`lib/kod-v-cookie.ts`). Políčko z ní předvyplní
+ * `pripojeni/kod-z-kotvy.tsx`.
+ */
 export const adresaKodu = (kod: string) =>
   `${(process.env.WEB_URL ?? "https://orlickypohar.klihovka.cz").replace(/\/$/, "")}` +
-  `/pripojeni?kod=${encodeURIComponent(kod)}`;
+  `/pripojeni#kod=${encodeURIComponent(kod)}`;
 
 async function hlaska(odpoved: Response) {
   try {

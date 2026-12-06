@@ -15,6 +15,7 @@ import {
   type Narok,
   type Pripojeny,
 } from "@/lib/pripojeni";
+import { vystaveny as vystavenyKod } from "@/lib/kod-v-cookie";
 import { adresaKlice, kliceLodi, type Klic } from "@/lib/klice";
 import {
   odeberAkce,
@@ -33,8 +34,6 @@ export const metadata = { title: "Moje lodě" };
 type Parametry = {
   searchParams: Promise<{
     lod?: string;
-    kod?: string;
-    doKdy?: string;
     klic?: string;
     klicDoKdy?: string;
     chyba?: string;
@@ -49,11 +48,12 @@ type Parametry = {
  * nebo opíše — je to jeden řetězec ve dvou podobách (Filip, 4. 10. 2026).
  * QR se kreslí na serveru do SVG, takže stránka zůstává bez javascriptu.
  *
- * Kód stojí v adrese, ne v session: po vystavení se stránka načte znovu
- * a kapitán ho má na obrazovce, dokud ji nezavře.
+ * Kód stojí v krátké cookie, ne v adrese (`lib/kod-v-cookie.ts`, 6. 12.
+ * 2026): adresa končí v logu proxy. Kapitán ho má na obrazovce, dokud
+ * platí, i když stránku obnoví.
  */
 export default async function MojeLode({ searchParams }: Parametry) {
-  const { lod, kod, doKdy, klic, klicDoKdy, chyba, stav } = await searchParams;
+  const { lod, klic, klicDoKdy, chyba, stav } = await searchParams;
   const { stav: nacteno, data: lode } = await mojeLode();
 
   if (nacteno === "neprihlasen" || nacteno === "odmitnut")
@@ -108,6 +108,9 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   // QR se kreslí jako SVG přímo do stránky: žádný javascript, žádný další
   // požadavek na obrázek a funguje i v tmavém režimu.
+  const vystaveny = vybrana ? await vystavenyKod("moje", vybrana.lodId) : null;
+  const kod = vystaveny?.kod;
+  const doKdy = vystaveny?.doKdy;
   const qr = kod ? await QRCode.toString(adresaKodu(kod), { type: "svg", margin: 1 }) : null;
   const qrKlice = klic
     ? await QRCode.toString(adresaKlice(klic), { type: "svg", margin: 1 })
@@ -182,6 +185,15 @@ export default async function MojeLode({ searchParams }: Parametry) {
                 <>
                   {" · "}
                   <Link href={`/moje-lode?lod=${l.lodId}`}>posádka a kód →</Link>
+                </>
+              )}
+              {/* Posádka dřív odkaz neměla a k telefonům na palubě se
+                  nedostala jinak než adresou (konzilium nad revizí webu,
+                  3-ux; 6. 12. 2026). Fanoušek v detailu nic nemá. */}
+              {l.role === "Posadka" && (
+                <>
+                  {" · "}
+                  <Link href={`/moje-lode?lod=${l.lodId}`}>loď a telefony →</Link>
                 </>
               )}
             </li>

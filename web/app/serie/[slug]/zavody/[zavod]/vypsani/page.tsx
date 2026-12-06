@@ -90,20 +90,24 @@ export default async function VypsaniStranka({ params }: Parametry) {
           měly 28. 10. 2026 rozdělané jiné session a nový blok uprostřed
           cizí práce je past na konflikt — a dokument stejně nepotřebuje
           nic než nadpisy, odstavce a `.prazdno` na nevyplněný bod. */}
-      {vypsani.body.map((b) => (
-        <section key={b.bod}>
-          <h3>
-            {b.nadpis} ({b.bod})
-          </h3>
-          {/* Text přichází po odstavcích oddělených novým řádkem — je to
-              dokument, ne jedna věta, a zlomy v něm nesou členění. */}
-          {b.text ? (
-            b.text.split("\n").map((radek, i) => <p key={i}>{radek}</p>)
-          ) : (
-            <p className="prazdno">Není vyplněné.</p>
-          )}
-        </section>
-      ))}
+      {/* <b>Jen vyplněné oddíly</b> (konzilium nad revizí webu, *Opravy,
+          o kterých se nikdo nepřel*; 6. 12. 2026). Řada nadpisů s „Není
+          vyplněné." četla závodníkovi seznam práce pořadatele; co chybí,
+          říká jednou hláška nahoře. */}
+      {vypsani.body
+        .filter((b) => b.text)
+        .map((b) => (
+          <section key={b.bod}>
+            <h3>
+              {b.nadpis} ({b.bod})
+            </h3>
+            {/* Text přichází po odstavcích oddělených novým řádkem — je to
+                dokument, ne jedna věta, a zlomy v něm nesou členění. */}
+            {b.text!.split("\n").map((radek, i) => (
+              <p key={i}>{radek}</p>
+            ))}
+          </section>
+        ))}
 
       <p className="poznamka">
         Tohle vypsání sestavila aplikace z údajů o regatě. Vydává ho pořadatel

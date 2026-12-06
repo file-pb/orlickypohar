@@ -139,6 +139,11 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
         <PanelTrackeru serie={serie} zavod={zavod} data={data} />
       )}
 
+      {/* „Co je vidět" nad „Závodní den" (konzilium nad revizí webu, oddíl
+          *Opravy, o kterých se nikdo nepřel*; 6. 12. 2026): komu je trasa
+          vidět, je nastavení, které platí po celý den, okna dne jen jeho
+          část. */}
+      <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
       <ZavodniDen
         serie={serie}
         zavod={zavod}
@@ -146,7 +151,6 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
         smiUzavrit={smi(udelena, { role: "Organizator", serie, zavod })}
       />
       <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
-      <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
       <TelefonyNaPalube serie={serie} zavod={zavod} pole={pole.data} />
 
       <PataRegaty serie={serie} zavod={zavod} usek="tracker" hlaseni={zpravy.regata} />

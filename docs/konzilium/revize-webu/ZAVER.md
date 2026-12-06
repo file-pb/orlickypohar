@@ -409,6 +409,41 @@ K nim, bez námitky kteréhokoliv oboru:
 > zůstala pod mezí, proto 70. Sabotáž: bez závoje znovu 24 ze 48.
 > V CI běží v úloze `dotyk-webu`. **Vzhled neposouzen** — jestli fotka
 > nad pásem nezanikla, musí říct Filip.
+>
+> **Krok 2 je dokončený 6. 12. 2026.** Zbylých 47 velikostí v `rem` je na
+> stupnici (popisky 10,9–11,5 → 12,8 px, ikonová tlačítka a kód u lodi →
+> 19,2, velká čísla počasí a nákladů → 28); dluh v `kontrola-tokenu.py`
+> klesl z 56 na 9 — zbylých sedm v `em` drží poměr k textu kolem, dvě
+> v px jsou souřadnice SVG. **Stav nikdy modrý:** 14 stavových štítků
+> (odjeto, přijato, potvrzeno, publikováno, uznáno, čeká…) je v barvě
+> textu s plným okrajem; modrá v grafech vody a u startovní čáry zůstává,
+> tam znamená vodu. Na telefonu žádná ze 12 stránek nepřetéká. **Vzhled
+> neposouzen** — popisky na panelech počasí jsou o 1–2 px větší.
+>
+> **Nesporné opravy, 6. 12. 2026** (stav zjištěn v kódu, ne z paměti):
+> hotové A1 (nadpis okna se zalomí, dřív 396 px v 331), zrušená regata
+> mimo „z osmi", úvod po sezóně, „Co teď" bez „Teď nic nečeká" pod jiným
+> úkolem, „Co je vidět" nad „Závodní den", posádka má v Mých lodích odkaz
+> na loď, vypsání jen s vyplněnými oddíly, cíl při vypršeném přihlášení
+> neopakuje a nabídne přihlášení s návratem, slovo stupně výstrahy v barvě
+> textu (žlutá měla 1,92 : 1), `button` dědí písmo. Hotové už dřív:
+> přihlášky v „Co teď", `.tlacitko` s `--papir`, „předběžné / konečné",
+> cíle 44 px, automat a krok zpět.
+> **Nepostaveno, protože to přepisuje Filipovo výslovné rozhodnutí:**
+> položka menu mizí na vlastní stránce (Filip 22. 9.) a vodoznak na
+> úzkém okně jako proužek (Filip 12. 11.).
+> **Čeká na obsah nebo rozhodnutí:** `openGraph` a náhled výsledků
+> (jméno), kontakt a „O seriálu" (text), `noindex` (bod 7).
+> **Zbývá postavit** (od menšího): hranice pole 3 : 1, opravy v cíli
+> (šířka 44, mezera 8, ✕ mimo řadu, znak 16 px), „Tady jen čteš", tři
+> věcné chyby v pravidlech ročníku, podtržené odkazy v textu, přihláška
+> z účtu vrátí posádku a poznámku, nápověda podle role, jedna podoba
+> chyby, převzatá novinka, osobní údaje jako seznam, A3 (kód pod číslem),
+> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, jedna tabulka kódů,
+> stránka appky, „Smazané" u článků, číslo plachty na veřejné listině
+> (bod 6 tvrdí „hotové", veřejná listina ho ale nemá), nová regata se
+> třemi poli, A2 (rozcestník tabule), dojetá dlaždice v cíli zůstane.
+> Výřez fotek a dvě vady okem chtějí Filipův pohled.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
@@ -480,7 +515,11 @@ který ji zavírá.
    Traefik `accessLog: {}` (platform `stack/traefik/traefik.yml:88`) píše cestu
    i s dotazem. Připojovací kód jde v adrese (`web/app/pripojeni/page.tsx:14`,
    přes `kam=` z `web/app/pripojeni/akce.ts:19`). Za 72 h v logu žádný, log
-   rotuje 3 × 10 MB. Dluh: kód poslat formulářem, ne v adrese.
+   rotuje 3 × 10 MB. ~~Dluh: kód poslat formulářem, ne v adrese.~~
+   **Splaceno 6. 12.:** vystavený i rozepsaný kód jezdí v httpOnly cookie
+   po dobu platnosti (`web/lib/kod-v-cookie.ts`) a QR nese kód za `#`,
+   který prohlížeč serveru neposílá. Totéž by si zasloužil klíč k telefonu
+   (`?klic=` v Mých lodích) — ten v revizi nebyl.
 10. **Kdo kromě tebe letos správu použil a kvůli čemu ti volal?** (7)
     Přeformulováno 5. 12., čeká na odpověď.
 

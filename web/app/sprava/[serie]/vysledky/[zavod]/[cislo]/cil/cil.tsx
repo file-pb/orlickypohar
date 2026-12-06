@@ -123,6 +123,9 @@ export function Cil({
   // Rozjížďku uložil mezitím někdo jiný. Opakovat tutéž sadu nemá smysl,
   // dokud to člověk nerozhodne — a svoje klepnutí si obrazovka nechává.
   const [konflikt, setKonflikt] = useState(false);
+  // Přihlášení vypršelo. Stejně jako konflikt se neopakuje — čeká na
+  // člověka, ne na síť; klepnutí zatím drží telefon.
+  const [vyprselo, setVyprselo] = useState(false);
   // Koncept z telefonu, který se k tomuhle zápisu nehodí — viz `../koncept`.
   const [cizi, setCizi] = useState<Koncept | null>(null);
 
@@ -147,6 +150,7 @@ export function Cil({
 
     let hlaska: string | null = null;
     let kolize = false;
+    let odhlasen = false;
     do {
       znovu.current = false;
       const { dojeti, kody } = posledni.current;
@@ -155,17 +159,19 @@ export function Cil({
           serie, zavod, zapis.cislo, radky(dojeti, kody), revize.current);
         hlaska = vysledek.chyba;
         kolize = vysledek.konflikt === true;
+        odhlasen = vysledek.vyprselo === true;
         if (vysledek.revize !== undefined) revize.current = vysledek.revize;
       } catch {
         hlaska = "Spojení se nepodařilo.";
       }
       // Při konfliktu se neopakuje ani rozepsané klepnutí: poslalo by
       // tutéž starou revizi a skončilo by zase konfliktem.
-    } while (znovu.current && !kolize);
+    } while (znovu.current && !kolize && !odhlasen);
 
     bezi.current = false;
     setChyba(hlaska);
     setKonflikt(kolize);
+    setVyprselo(odhlasen);
     setUkladani(hlaska ? "chyba" : "ulozeno");
     // Uložené je na serveru; záloha v telefonu už nemá co chránit. Při
     // konfliktu zůstává — je to jediná kopie těch klepnutí.
@@ -211,7 +217,7 @@ export function Cil({
   // Konflikt se neopakuje: sada vychází ze starší podoby a každý další
   // pokus skončí stejně. Čeká na člověka, ne na síť.
   useEffect(() => {
-    if (ukladani !== "chyba" || konflikt) return;
+    if (ukladani !== "chyba" || konflikt || vyprselo) return;
 
     const zkus = () => void uloz();
     window.addEventListener("online", zkus);
@@ -221,7 +227,7 @@ export function Cil({
       window.removeEventListener("online", zkus);
       window.clearInterval(casovac);
     };
-  }, [ukladani, uloz]);
+  }, [ukladani, uloz, konflikt, vyprselo]);
 
   // Neuložené klepnutí nesmí zmizet s omylem zavřenou kartou.
   useEffect(() => {
@@ -504,7 +510,19 @@ export function Cil({
           {/* Konflikt je jiná situace než výpadek: opakovat tutéž sadu
               nepomůže, protože vychází ze starší podoby. Klepnutí zůstávají
               v telefonu a člověk rozhodne podle porovnání zápisů. */}
-          {konflikt ? (
+          {vyprselo ? (
+            <>
+              Klepnutí zůstávají v telefonu.{" "}
+              <a
+                href={`/prihlaseni?kam=${encodeURIComponent(
+                  `/sprava/${serie}/vysledky/${zavod}/${zapis.cislo}/cil`,
+                )}`}
+              >
+                Přihlásit se znovu
+              </a>{" "}
+              — po návratu se uloží samy.
+            </>
+          ) : konflikt ? (
             <>
               Tvoje klepnutí zůstávají v telefonu.{" "}
               <a href={`/sprava/${serie}/vysledky/${zavod}/${zapis.cislo}/porovnani`}>

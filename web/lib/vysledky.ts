@@ -287,13 +287,19 @@ export async function ulozCil(
   cislo: number,
   radky: ZapisRadek[],
   revize: number,
-): Promise<{ chyba: string; konflikt?: boolean } | { zapis: ZapisRozjizdky }> {
+): Promise<{ chyba: string; konflikt?: boolean; vyprselo?: boolean } | { zapis: ZapisRozjizdky }> {
+  const t = await token();
+  // Vypršené přihlášení se nespraví opakováním: cíl by co půl minuty
+  // posílal tutéž sadu a pokaždé dostal totéž (konzilium nad revizí webu,
+  // 3-ux; 6. 12. 2026). Obrazovka místo toho nabídne přihlášení.
+  if (!t) return { chyba: "Přihlášení vypršelo.", vyprselo: true };
   const odpoved = await posli(
     kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/vysledky`),
     { radky, revize },
     "PUT",
   );
   if (typeof odpoved === "string") return { chyba: odpoved };
+  if (odpoved.status === 401) return { chyba: "Přihlášení vypršelo.", vyprselo: true };
 
   // Konflikt není chyba v datech a nemá se opakovat: rozjížďku mezitím
   // uložil někdo jiný a dokud to člověk nerozhodne, posílat tutéž sadu

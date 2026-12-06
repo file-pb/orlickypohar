@@ -3,7 +3,9 @@ import { Boky } from "@/app/boky";
 import { Drobecky } from "@/app/drobecky";
 import { nactiSerie } from "@/lib/api";
 import { lodeKVyberu } from "@/lib/pripojeni";
+import { rozepsany } from "@/lib/kod-v-cookie";
 import { pozadejAkce, pripojAkce } from "./akce";
+import { KodZKotvy } from "./kod-z-kotvy";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -21,11 +23,15 @@ type Parametry = {
  * tady v prohlížeči; kdo kód dostal na papíře, opíše ho do políčka. Appka
  * dělá totéž přes vlastní čtečku.
  *
- * Kód z adresy se předvyplní, ale nic se neodesílá samo: připojení k lodi
- * je krok, který má člověk potvrdit, ne něco, co se stane otevřením odkazu.
+ * Kód se předvyplní, ale nic se neodesílá samo: připojení k lodi je krok,
+ * který má člověk potvrdit, ne něco, co se stane otevřením odkazu. Odkud
+ * se vezme: z kotvy QR (`#kod=`, čte ji `KodZKotvy`), z cookie po chybě
+ * nebo po přihlášení, a z `?kod=` jen kvůli starým odkazům — do adresy
+ * ho od 6. 12. 2026 nic nepíše (`lib/kod-v-cookie.ts`).
  */
 export default async function Pripojeni({ searchParams }: Parametry) {
-  const { kod, chyba, zadost } = await searchParams;
+  const { kod: zAdresy, chyba, zadost } = await searchParams;
+  const kod = zAdresy ?? (await rozepsany());
 
   // Lodě pro ty, kdo kód nemají. Výpadek API tenhle blok jen schová —
   // opsání kódu na něm nezávisí.
@@ -57,6 +63,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
           Kód
           <input
             type="text"
+            id="kod"
             name="kod"
             defaultValue={kod ?? ""}
             maxLength={16}
@@ -67,6 +74,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
           />
         </label>
         <button type="submit">Připojit se k lodi</button>
+        <KodZKotvy pole="kod" />
       </form>
 
       <p className="poznamka">

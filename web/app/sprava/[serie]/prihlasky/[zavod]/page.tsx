@@ -18,6 +18,7 @@ import {
 import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
 import QRCode from "qrcode";
 import { adresaKodu } from "@/lib/pripojeni";
+import { vystaveny as vystavenyKod } from "@/lib/kod-v-cookie";
 import {
   novaLodAkce,
   pomocAkce,
@@ -58,9 +59,8 @@ type Parametry = {
     prijmeni?: string;
     cisloPlachty?: string;
     typ?: string;
-    kod?: string;
+    /** Ke které lodi se vystavil kód; kód sám je v cookie. */
     kodLod?: string;
-    doKdy?: string;
     /** Zaškrtnutí pomocníka u startu a cíle (K8): co se stalo a komu. */
     pomoc?: string;
     kdoPomaha?: string;
@@ -87,13 +87,15 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   ]);
 
   // QR se kreslí na serveru do SVG — administrace zůstává bez javascriptu.
-  const vystaveny = zpravy.kod
+  // Kód sám v adrese není (`lib/kod-v-cookie.ts`); adresa říká jen, ke které lodi.
+  const zCookie = zpravy.kodLod ? await vystavenyKod("sprava", Number(zpravy.kodLod)) : null;
+  const vystaveny = zCookie
     ? {
-        kod: zpravy.kod,
+        kod: zCookie.kod,
         lod: zpravy.kodLod,
-        doKdy: zpravy.doKdy,
+        doKdy: zCookie.doKdy,
         // QR se kreslí na serveru do SVG — administrace zůstává bez javascriptu.
-        qr: await QRCode.toString(adresaKodu(zpravy.kod), { type: "svg", margin: 1 }),
+        qr: await QRCode.toString(adresaKodu(zCookie.kod), { type: "svg", margin: 1 }),
       }
     : undefined;
 

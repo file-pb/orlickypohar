@@ -156,7 +156,9 @@ export default async function RozcestnikRocniku({
         {uznanych !== null ? (
           <VseUznane serie={serie} pocet={uznanych} />
         ) : (
-          zavodnich === 0 && <NejblizsiRegata serie={serie} zastavky={mojeZastavky} />
+          zavodnich === 0 && (
+            <NejblizsiRegata serie={serie} zastavky={mojeZastavky} jineUkoly={ukoly.length > 0} />
+          )
         )}
       </ul>
 
@@ -431,9 +433,16 @@ const tvarOtazek = (n: number) => (n === 1 ? "otázka" : n < 5 ? "otázky" : "ot
 function NejblizsiRegata({
   serie,
   zastavky,
+  jineUkoly = false,
 }: {
   serie: string;
   zastavky: ZastavkaVysledky[];
+  /**
+   * Nad kartou stojí úkol jiného druhu (otázky, přihlášky ročníku). Pak
+   * „Teď nic nečeká" lže — nečeká jen nic na regatách (konzilium nad
+   * revizí webu, *„Co teď" si neprotiřečí*; 6. 12. 2026).
+   */
+  jineUkoly?: boolean;
 }) {
   const dnes = new Date().toISOString().slice(0, 10);
   const dalsi = zastavky
@@ -444,7 +453,8 @@ function NejblizsiRegata({
     return (
       <li>
         <p className="prazdno">
-          Teď nic nečeká a žádná další regata v ročníku není. Co je odjeté,
+          {jineUkoly ? "Na regatách nic nečeká" : "Teď nic nečeká"} a žádná
+          další regata v ročníku není. Co je odjeté,
           najdeš v <Link href={`/sprava/${encodeURIComponent(serie)}/regaty`}>Regatách</Link>.
         </p>
       </li>
@@ -460,7 +470,7 @@ function NejblizsiRegata({
           {dalsi.nazev} · {datum(dalsi.datum)} · {STAV_SLOVEM[dalsi.stav] ?? dalsi.stav}
         </div>
         <div className="nazev">Nejbližší regata</div>
-        <div className="detail">Teď nic nečeká.</div>
+        <div className="detail">{jineUkoly ? "Na regatách teď nic nečeká." : "Teď nic nečeká."}</div>
       </Link>
     </li>
   );

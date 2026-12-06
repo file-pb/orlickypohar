@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { odeberPripojeni, rozhodniNarok, vystavKod } from "@/lib/pripojeni";
+import { zapamatujVystaveny } from "@/lib/kod-v-cookie";
 import { odeberKlic, pozviKlicem, prepniSledovani, procNejde } from "@/lib/klice";
 
-/** Vystaví kód a vrátí se s ním v adrese — stránka ho pak ukáže i jako QR. */
+/** Vystaví kód a nechá ho v cookie, ne v adrese (`lib/kod-v-cookie.ts`); stránka ho ukáže i jako QR. */
 export async function vystavKodAkce(formular: FormData) {
   const lod = Number(formular.get("lod") ?? 0);
   const { stav, data } = await vystavKod(lod);
@@ -13,7 +14,8 @@ export async function vystavKodAkce(formular: FormData) {
   if (stav !== "ok" || !data)
     redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent("Kód se nepovedlo vystavit.")}`);
 
-  redirect(`/moje-lode?lod=${lod}&kod=${data.kod}&doKdy=${encodeURIComponent(data.platiDo)}`);
+  await zapamatujVystaveny("moje", { kod: data.kod, lod, doKdy: data.platiDo });
+  redirect(`/moje-lode?lod=${lod}`);
 }
 
 /** Odebere připojení k lodi. Posledního kapitána API odebrat nenechá. */

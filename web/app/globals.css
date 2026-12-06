@@ -645,7 +645,7 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 }
 .hero-kicker {
   display: flex; align-items: center; gap: 0.7rem;
-  font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em;
+  font-size: var(--pismo-popisek); font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em;
   color: rgba(255, 255, 255, 0.82) !important;
 }
 .hero-kicker::before { content: ""; width: 2.2rem; height: 2px; background: #c41e3a; flex: none; }
@@ -680,7 +680,7 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .tlacitko.druhotne { background: transparent; color: var(--voda); box-shadow: inset 0 0 0 1px var(--voda); }
 .kredit {
   position: absolute; right: 0.6rem; top: 0.5rem; margin: 0;
-  font-size: 0.7rem; color: rgba(255, 255, 255, 0.75);
+  font-size: var(--pismo-popisek); color: rgba(255, 255, 255, 0.75);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
@@ -718,12 +718,19 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .karta:hover { border-color: var(--voda); text-decoration: none; }
 .karta .nazev { font-weight: 600; }
 .karta .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); margin-top: 0.15rem; }
-/* Stav zastávky. Odjetá má výsledky, proto jediná nese barvu; zrušená se
-   drží v pozadí, ale nemizí — „nekonalo se" je taky informace. */
+/* Stav zastávky. Zrušená se drží v pozadí, ale nemizí — „nekonalo se"
+   je taky informace.
+
+   <b>Stav nikdy modrý</b> (konzilium nad revizí webu, bod 14; postaveno
+   6. 12. 2026). Modrá `--voda` znamená „dá se klepnout" a patří jen
+   odkazům a tlačítkům. Hotový stav (odjeto, přijato, potvrzeno,
+   publikováno, uznáno) je v barvě textu s plným okrajem; dřív byl modrý
+   a četl se jako odkaz, na který nejde klepnout. Modrá v grafech vodočtu
+   a počasí a u startovní čáry trati zůstává: tam znamená vodu, ne stav. */
 /* Barvy stavů musí být specifičtější než obecný `.stitek`, jinak je přebije
    jen tím, že stojí v souboru níž. */
 .stitek.stav { border-color: currentColor; }
-.stitek.stav-odjety { color: var(--voda); }
+.stitek.stav-odjety { color: var(--text); }
 .stitek.stav-vypsany { color: var(--stav-vypsany); }
 .stitek.stav-planovany { color: var(--tlumeny); }
 /* Potvrzený termín je jistota, ale ne pozvánka — proto barva textu, ne
@@ -731,14 +738,14 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .stitek.stav-potvrzeny { color: var(--text); }
 .stitek.stav-zruseny { color: var(--stav-zruseny); }
 /* Stav trati. Tytéž barvy jako u stavů zastávky, ať se to čte stejně:
-   tlumeně, co nikdo nevidí; vodní modrá, co je venku; červená, co se
+   tlumeně, co nikdo nevidí; barva textu, co je venku; červená, co se
    právě přestavuje a veřejně znamená „počkej". */
 .stitek.stav-rozestaveno { color: var(--tlumeny); }
 /* Stav telefonu ve flotile. Tytéž barvy jako stavy výš: zelená je v pořádku,
-   modrá se spraví sama (stažená aktualizace), červená potřebuje člověka —
+   barva textu se spraví sama (stažená aktualizace), červená potřebuje člověka —
    starý balíček z obchodu nebo nouzové spuštění. Bez hlášení tlumeně: neví se. */
 .stitek.stav-verze-aktualni { color: var(--stav-vypsany); }
-.stitek.stav-verze-stara-aktualizace { color: var(--voda); }
+.stitek.stav-verze-stara-aktualizace { color: var(--text); }
 .stitek.stav-verze-stary-balicek,
 .stitek.stav-verze-nouzove { color: var(--stav-zruseny); }
 .stitek.stav-verze-bez-hlaseni { color: var(--tlumeny); }
@@ -747,7 +754,7 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .tabulka-flotily td { white-space: nowrap; }
 .tabulka-flotily td:first-child { white-space: normal; min-width: 10rem; }
 .stitek.stav-hotovo { color: var(--stav-vypsany); }
-.stitek.stav-prijato { color: var(--voda); }
+.stitek.stav-prijato { color: var(--text); }
 .stitek.stav-prestavba { color: var(--stav-zruseny); }
 /* Vyvěšené verze směrnice. <b>Není to seznam karet</b>, ale záznamů pod
    sebou — a každý nese tři různé věci: soubor se štítky, kdo a kdy, a co se
@@ -809,7 +816,7 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
   /* Zákrys v rámečku: popis má mít za sebou barvu karty, ať vypadá jako
      vyříznutý z linky, ne jako nalepený na ni. */
   background: var(--papir); padding: 0 0.4rem;
-  font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: var(--pismo-popisek); letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--barva-stavu);
 }
 /* Zrušená karta má pozadí průhledné (viz výš), takže popis potřebuje barvu
@@ -820,7 +827,7 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
    zelená vypsaného závodu. Táž úvaha jako u štítku. */
 .karta.ram-stavu.stav-potvrzeny { --barva-stavu: var(--text); }
 .karta.ram-stavu.stav-vypsany { --barva-stavu: var(--stav-vypsany); }
-.karta.ram-stavu.stav-odjety { --barva-stavu: var(--voda); }
+.karta.ram-stavu.stav-odjety { --barva-stavu: var(--text); }
 .karta.ram-stavu.stav-zruseny { --barva-stavu: var(--stav-zruseny); }
 
 /* <b>Publikace je druhá osa, ne další barva.</b> Stav a zveřejnění jsou
@@ -941,13 +948,13 @@ td details.druhe-klepnuti[open] button { white-space: normal; }
 /* Kód k připojení na lodi: velký, s mezerou po trojicích, ať se dá opsat
    z obrazovky přes půl mola. QR vedle něj je SVG vykreslené na serveru. */
 .kod-velky {
-  font-size: 2rem; font-weight: 700; letter-spacing: 0.3em;
+  font-size: var(--pismo-titul); font-weight: 700; letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums; margin: 0.6rem 0 0.4rem;
 }
 .qr { width: min(14rem, 60vw); }
 /* Kód u lodi v přihláškách: menší než na „mých lodích", ať nerozhodí tabulku. */
 .kod-u-lodi { margin: 0.4rem 0 0; }
-.kod-u-lodi .kod-velky { font-size: 1.4rem; margin: 0.2rem 0; }
+.kod-u-lodi .kod-velky { font-size: var(--pismo-nadpis); margin: 0.2rem 0; }
 .kod-u-lodi .qr { width: min(9rem, 40vw); }
 .qr svg { width: 100%; height: auto; display: block; background: #fdfbf7; border-radius: var(--r); padding: 0.4rem; }
 
@@ -1006,7 +1013,7 @@ td.kod { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
 .posun { margin-left: 0.4rem; color: var(--tlumeny); font-size: var(--pismo-drobne); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .majitel { font-size: var(--pismo-popisek); color: var(--tlumeny); font-weight: 400; }
 /* Kód závodních pravidel u bodů: body platí, kód říká, odkud jsou. */
-.znacka { font-size: 0.7rem; color: var(--tlumeny); margin-left: 0.3rem; letter-spacing: 0.03em; }
+.znacka { font-size: var(--pismo-popisek); color: var(--tlumeny); margin-left: 0.3rem; letter-spacing: 0.03em; }
 td.skrtnuto { color: var(--tlumeny); text-decoration: line-through; }
 /* Kód u bodů v seriálu (DNC, DSQ): malý, aby nepřebil číslo. */
 .kod-serie { font-size: 0.6em; margin-left: 0.15em; color: var(--tlumeny); letter-spacing: 0.02em; }
@@ -1046,6 +1053,9 @@ td.cislo { font-variant-numeric: tabular-nums; }
   padding: 0.6rem 1.1rem; border-radius: var(--r); font-weight: 600;
 }
 .tlacitko:hover { text-decoration: none; opacity: 0.9; }
+/* Tlačítko dědí písmo stránky. Bez toho bere systémové 13,33 px a jiné
+   písmo než text kolem (konzilium nad revizí webu, kontrast; 6. 12. 2026). */
+button { font: inherit; }
 button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 .poznamka { color: var(--tlumeny); font-size: var(--pismo-drobne); margin-top: 0.75rem; }
@@ -1105,7 +1115,7 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   width: 2.75rem; height: 2.75rem;
   border: 1px solid var(--linka); border-radius: var(--r-stitek);
   background: color-mix(in srgb, var(--papir) 92%, transparent);
-  color: var(--tlumeny); font-size: 1.1rem; line-height: 1;
+  color: var(--tlumeny); font-size: var(--pismo-nadpis); line-height: 1;
   backdrop-filter: blur(6px);
 }
 .nahoru:hover { color: var(--voda); border-color: var(--voda); text-decoration: none; }
@@ -1150,7 +1160,7 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   display: grid; place-items: center;
   width: 2rem; height: 2rem; border-radius: var(--r-stitek);
   background: var(--zvyrazneni); border: 1px solid var(--linka);
-  color: var(--tlumeny); font-size: 0.7rem; font-weight: 600;
+  color: var(--tlumeny); font-size: var(--pismo-popisek); font-weight: 600;
   letter-spacing: 0.02em;
 }
 .profil > summary:hover .kruh { border-color: var(--voda); color: var(--voda); }
@@ -1210,7 +1220,7 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .menu > summary {
   list-style: none; cursor: pointer;
   display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--r-stitek);
-  color: var(--tlumeny); font-size: 1.3rem; line-height: 1; font-weight: 700;
+  color: var(--tlumeny); font-size: var(--pismo-nadpis); line-height: 1; font-weight: 700;
 }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu > summary:hover,
@@ -1235,7 +1245,7 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
    shora drží skupiny od sebe; u první by byl nadbytečný. */
 .menu .nabidka .skupina {
   padding: 0.5rem 0.6rem 0.15rem;
-  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+  font-size: var(--pismo-popisek); font-weight: 700; letter-spacing: 0.05em;
   text-transform: uppercase; color: var(--tlumeny);
 }
 .menu .nabidka .skupina:first-child { padding-top: 0.2rem; }
@@ -1623,7 +1633,7 @@ header.hlavicka .jen-uzke { display: none; }
 }
 .stitek-prijeti.faze-prestavba,
 .stitek-prijeti.faze-vraceno { color: var(--vystraha); }
-.stitek-prijeti.faze-ceka { color: var(--voda); }
+.stitek-prijeti.faze-ceka { color: var(--text); }
 .stitek-prijeti.faze-prijato { color: var(--stav-vypsany); }
 .prijeti-trati .veta { color: var(--tlumeny); }
 .duvod-vraceni {
@@ -1689,7 +1699,7 @@ header.hlavicka .jen-uzke { display: none; }
 }
 .boje-mimo .jine-boje > summary { font-weight: 400; font-size: var(--pismo-drobne); }
 .historie-boji { margin-top: 1.5rem; }
-.historie-boji > summary { font-size: 1.1rem; }
+.historie-boji > summary { font-size: var(--pismo-nadpis); }
 
 /* „Totéž jedou ještě…" u trati a u rozjížďky. <b>Malá a rozbalovací</b>
    (Filip, 15. 10. 2026): je to doplňující pohled, ne údaj, kvůli kterému
@@ -1751,9 +1761,9 @@ header.hlavicka .jen-uzke { display: none; }
   color: var(--voda); border-color: var(--voda); font-weight: 600;
   background: var(--zvyrazneni);
 }
-.zalozky-trati .stav { font-size: 0.72rem; font-weight: 400; color: var(--tlumeny); }
+.zalozky-trati .stav { font-size: var(--pismo-popisek); font-weight: 400; color: var(--tlumeny); }
 /* Plus je užší a vycentrované: je to akce, ne záložka. */
-.zalozky-trati button { font-size: 1.1rem; padding: 0.3rem 0.9rem; align-items: center; }
+.zalozky-trati button { font-size: var(--pismo-nadpis); padding: 0.3rem 0.9rem; align-items: center; }
 
 .detail-prvku { padding: 0 0 1rem; }
 
@@ -1834,7 +1844,7 @@ header.hlavicka .jen-uzke { display: none; }
    proměnnou, aby se „prázdná" dala udělat jedním místem místo osmi. */
 .lodka { vertical-align: -0.3em; margin-right: 0.4rem; flex: none; }
 .lodka-jede { color: var(--stav-vypsany); --lodka-vypln: 1; }
-.lodka-ceka { color: var(--voda); --lodka-vypln: 0; }
+.lodka-ceka { color: var(--text); --lodka-vypln: 0; }
 .lodka-vyloucena { color: var(--stav-zruseny); --lodka-vypln: 1; }
 .lodka-mimo { color: var(--tlumeny); --lodka-vypln: 0; }
 .lodka-bez { color: var(--linka); --lodka-vypln: 0; }
@@ -2004,7 +2014,7 @@ th.vlevo, td.vlevo { text-align: left; }
 .medailonek-foto img {
   display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r);
 }
-.medailonek-foto figcaption { color: var(--tlumeny); font-size: 0.72rem; margin-top: 0.3rem; }
+.medailonek-foto figcaption { color: var(--tlumeny); font-size: var(--pismo-popisek); margin-top: 0.3rem; }
 .medailonek-stitek {
   margin: 0; color: var(--tlumeny); font-size: var(--pismo-popisek); text-transform: uppercase; letter-spacing: 0.06em;
 }
@@ -2028,7 +2038,7 @@ th.vlevo, td.vlevo { text-align: left; }
 /* Stav zápisu výsledků. Potvrzené nese barvu (je hotové), rozepsané
    stupně jsou tlumené, vrácení a eliminace červené — obojí znamená
    „tohle teď neplatí", jen z jiného důvodu. */
-.stitek.vysledek-potvrzeno { color: var(--voda); border-color: currentColor; }
+.stitek.vysledek-potvrzeno { color: var(--text); border-color: currentColor; }
 .stitek.vysledek-schvaleno { color: var(--stav-vypsany); }
 .stitek.vysledek-overeno { color: var(--text); }
 .stitek.vysledek-navrzeno { color: var(--tlumeny); border-style: dashed; }
@@ -2161,7 +2171,7 @@ th.vlevo, td.vlevo { text-align: left; }
   background: var(--stav-vypsany); color: var(--papir) !important;
 }
 .cil-ulozeno { font-size: var(--pismo-popisek); color: var(--tlumeny); }
-.cil-ulozeno.ukladam { color: var(--voda); }
+.cil-ulozeno.ukladam { color: var(--text); }
 .cil-ulozeno.chyba { color: var(--stav-zruseny); font-weight: 600; }
 .cil h2 { font-size: var(--pismo); margin: 1.4rem 0 0.6rem; }
 .cil h3 {
@@ -2224,13 +2234,13 @@ th.vlevo, td.vlevo { text-align: left; }
 
 /* Stav lodi na zastávce. Potvrzená nese barvu jako potvrzené výsledky,
    přihlášená je čárkovaná jako návrh, zrušená červená. */
-.stitek.ucast-potvrzena { color: var(--voda); border-color: currentColor; }
+.stitek.ucast-potvrzena { color: var(--text); border-color: currentColor; }
 .stitek.ucast-prihlasena { color: var(--tlumeny); border-style: dashed; }
 .stitek.ucast-zrusena,
 .stitek.ucast-odmitnuta,
 .stitek.ucast-nedostavila { color: var(--stav-zruseny); border-color: currentColor; }
 .stitek.ucast-pozadavek,
-.stitek.ucast-kdoplneni { color: var(--akcent, var(--voda)); border-style: dashed; border-color: currentColor; }
+.stitek.ucast-kdoplneni { color: var(--text); border-style: dashed; border-color: currentColor; }
 /* Podrobnosti přihlášky v tabulce pořadatele: sbalené, rozbalí se klikem. */
 .podrobnosti-lodi { margin-top: 0.35rem; font-weight: 400; }
 .podrobnosti-lodi > summary { cursor: pointer; color: var(--voda); font-size: var(--pismo-popisek); }
@@ -2274,7 +2284,7 @@ th.vlevo, td.vlevo { text-align: left; }
    třídy (Filip, 22. 9. 2026). Pořadí celého pole není třída, tak nemá znak
    třídy — a stará značka se hodí právě sem. */
 .znak-celkem .logo-oblouk { fill: var(--znak-oblouk); }
-.stitek.kategorie-lodi { margin-left: 0.4rem; font-size: 0.7rem; }
+.stitek.kategorie-lodi { margin-left: 0.4rem; font-size: var(--pismo-popisek); }
 
 .znak-tridy {
   --znak: #12344e; --znak-oblouk: #12344e;
@@ -2628,6 +2638,11 @@ body:has(.vybrany-ukon) h1 {
 }
 /* Štítek stavu vedle názvu regaty se nesmí roztáhnout spolu s řádkem. */
 body:has(.vybrany-ukon) h1 > * { flex: none; }
+/* Jen samotný text nadpisu se smí zúžit a zalomit. S `flex: none` měl
+   šířku celé věty bez zalomení a na telefonu přetékal: „Orlický pohár
+   2026 (nanečisto) — Průběžné pořadí" 396 px v 331 (vada A1 auditu;
+   změřeno 6. 12. 2026). */
+body:has(.vybrany-ukon) h1 > .nadpis-ukonu { flex: 0 1 auto; }
 
 /* <b>Termín visí na konci lana</b> (Filip, 29. 10. 2026: „to datum konání
    můžeš dát do lana doprava, pod jen na mini, kde se nevejde"). Nadpis
@@ -2821,7 +2836,7 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 }
 .bok-den .cislo { font-size: var(--pismo-nadpis); font-weight: 700; font-variant-numeric: tabular-nums; }
 .bok-den .mesic {
-  font-size: 0.68rem; color: var(--tlumeny); text-transform: lowercase; letter-spacing: 0.02em;
+  font-size: var(--pismo-popisek); color: var(--tlumeny); text-transform: lowercase; letter-spacing: 0.02em;
 }
 .bok-co { display: grid; gap: 0.1rem; min-width: 0; }
 /* Text, který vidí jen čtečka obrazovky — datum celým jménem, protože
@@ -2869,12 +2884,12 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
    graf a dvě menší políčka s přítokem a odtokem. Stoupání modře jako
    voda, klesání červeně — nízká hladina je to, co jachtaře trápí. */
 .vodocet-hlava { display: flex; align-items: baseline; gap: 0.35rem; }
-.vodocet-sipka { align-self: center; font-size: 1.35rem; font-weight: 700; line-height: 1; }
+.vodocet-sipka { align-self: center; font-size: var(--pismo-nadpis); font-weight: 700; line-height: 1; }
 .vodocet-sipka.stoupa { color: var(--voda); }
 .vodocet-sipka.klesa { color: var(--stav-zruseny); }
 .vodocet-sipka.stoji { color: var(--tlumeny); }
 .vodocet-hladina {
-  font-size: 1.9rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+  font-size: var(--pismo-titul); font-weight: 700; line-height: 1; letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums; color: var(--text);
 }
 .vodocet-jednotka { font-size: var(--pismo-popisek); color: var(--tlumeny); }
@@ -2887,7 +2902,7 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 }
 .vodocet-rozsahy button {
   flex: 1 1 auto; min-width: 2.1rem; padding: 0.1rem 0.25rem;
-  font-size: 0.7rem; font-variant-numeric: tabular-nums;
+  font-size: var(--pismo-popisek); font-variant-numeric: tabular-nums;
   background: transparent; color: var(--tlumeny);
   border: 1px solid var(--linka); border-radius: var(--r-stitek); cursor: pointer;
 }
@@ -2940,14 +2955,14 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .vybuzeni .dilek[data-prumer] {
   box-shadow: inset 0 0 0 1px var(--text);
 }
-.vodocet-toky dt { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tlumeny); }
+.vodocet-toky dt { font-size: var(--pismo-popisek); text-transform: uppercase; letter-spacing: 0.05em; color: var(--tlumeny); }
 .vodocet-toky dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.vodocet-toky dd.vodocet-den { font-weight: 400; font-size: 0.72rem; color: var(--tlumeny); }
+.vodocet-toky dd.vodocet-den { font-weight: 400; font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .vodocet-bilance { margin: 0.55rem 0 0; font-size: var(--pismo-popisek); line-height: 1.45; }
 /* Vítr ze stanic ČHMÚ: šipka, kam fouká, rychlost, nárazy v barvě síly,
    průběh za 24 h a ostatní stanice po řádcích. */
 .vitr-hlava { display: flex; align-items: center; gap: 0.45rem; }
-.vitr-rychlost { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.vitr-rychlost { font-size: var(--pismo-titul); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .vitr-jednotka { font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .vitr-rukav { width: 2.1rem; height: 2.1rem; flex: none; }
 .vitr-rukav.velky { width: 4rem; height: 4rem; }
@@ -2975,11 +2990,11 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
   fill: none; stroke: var(--voda); stroke-width: 2;
   stroke-linejoin: round; vector-effect: non-scaling-stroke;
 }
-.vitr-graf-obal figcaption { margin-top: 0.2rem; font-size: 0.72rem; color: var(--tlumeny); }
+.vitr-graf-obal figcaption { margin-top: 0.2rem; font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .vitr-stanice { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
 .vitr-stanice li { display: flex; align-items: center; gap: 0.45rem; font-size: var(--pismo-popisek); }
 .vitr-stanice-nazev { flex: 1; min-width: 0; }
-.vitr-km { color: var(--tlumeny); font-size: 0.72rem; }
+.vitr-km { color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .vitr-strana { color: var(--tlumeny); font-size: var(--pismo-popisek); min-width: 2.2rem; }
 .vitr-stanice-hodnota { font-variant-numeric: tabular-nums; font-weight: 600; }
 /* Tlak pod stanicemi: hodnota na řádku s názvem, trend pod ní. */
@@ -2987,7 +3002,7 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.45rem;
   margin: 0.6rem 0 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--linka); font-size: var(--pismo-popisek);
 }
-.vitr-tlak-zmena { flex-basis: 100%; font-size: 0.72rem; color: var(--tlumeny); font-variant-numeric: tabular-nums; }
+.vitr-tlak-zmena { flex-basis: 100%; font-size: var(--pismo-popisek); color: var(--tlumeny); font-variant-numeric: tabular-nums; }
 
 /* Úvodník regaty na úvodu: stojí nad výpisem novinek a čte se jako první,
    takže perex nese plnou velikost písma, ne zmenšenou jako ve výpisu. */
@@ -2998,7 +3013,7 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .uvodnik-perex { margin: 0 0 0.5rem; }
 
 /* Štítek u článku ve správě — který z nich regatu uvádí. */
-.stitek.uvodnik-stitek { color: var(--voda); border-color: currentColor; }
+.stitek.uvodnik-stitek { color: var(--text); border-color: currentColor; }
 
 /* Průběh tlaku za 24 h. Nízký pruh přes celou šířku boku: čte se z něj
    tvar, ne hodnoty — ty stojí v číslech nad ním. `vector-effect` drží
@@ -3020,10 +3035,10 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .teplota-reka { font-size: var(--pismo-drobne); font-weight: 600; }
 .teplota-misto { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .teplota-hodnota { font-size: var(--pismo); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.teplota-zmena { font-size: 0.72rem; color: var(--tlumeny); }
+.teplota-zmena { font-size: var(--pismo-popisek); color: var(--tlumeny); }
 /* Nádrž ze satelitu nad přítoky: jedno velké číslo, pod ním dvě menší. */
 .nadrz-hlavni { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-.nadrz-hodnota { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nadrz-hodnota { font-size: var(--pismo-titul); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .teplota-vody ul.nadrz-dalsi { margin-top: 0.45rem; gap: 0.2rem; }
 .nadrz-dalsi li { display: flex; align-items: baseline; gap: 0.5rem; }
 .nadrz-dalsi .teplota-zmena { margin-left: auto; }
@@ -3036,12 +3051,12 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .nadrz-graf .tecka { fill: var(--voda); stroke: var(--papir); stroke-width: 1; }
 .nadrz-graf .mrizka { stroke: var(--linka); stroke-width: 1; }
 .nadrz-graf .osa { fill: var(--tlumeny); font-size: 9px; font-variant-numeric: tabular-nums; }
-.nadrz-legenda { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; font-size: 0.7rem; color: var(--tlumeny); }
+.nadrz-legenda { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .nadrz-legenda .znacka { display: inline-block; width: 0.9rem; height: 0; border-top: 2px solid var(--voda); }
 .nadrz-legenda .znacka.trhovky { border-top: 1.5px dashed var(--tlumeny); margin-left: 0.4rem; }
 .koupani ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
 .koupani li { display: flex; align-items: baseline; gap: 0.45rem; font-size: var(--pismo-popisek); line-height: 1.4; }
-.koupani-stupen { display: block; color: var(--tlumeny); font-size: 0.72rem; }
+.koupani-stupen { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .koupani-misto { font-weight: 600; }
 .koupani-tecka { width: 0.55rem; height: 0.55rem; border-radius: var(--r-stitek); flex: none; transform: translateY(0.05rem); }
 /* Barvy podle legendy hygieniků: zelená, žlutá, oranžová, červená, tmavě červená. */
@@ -3059,7 +3074,7 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
   display: inline-block; width: 1.05em; height: 0.8em; margin-left: 0.25em; vertical-align: -0.05em;
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
-.vodocet-pozn { color: var(--tlumeny); font-size: 0.72rem; }
+.vodocet-pozn { color: var(--tlumeny); font-size: var(--pismo-popisek); }
 
 /* Výstrahy ČHMÚ (Filip, 16. 9. 2026). Bez výstrahy klidná věta se zelenou
    tečkou; s výstrahou proužek v barvě stupně, jak je barví ČHMÚ. */
@@ -3079,12 +3094,15 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
 .vystraha.stupen-4 { --stupen: #d62e2e; }
 .vystraha-hlava { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.45rem; }
 .vystraha-hlava b { color: var(--text); font-size: var(--pismo-drobne); }
-.vystraha-stupen { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--stupen); }
+/* Slovo stupně v barvě textu: barvu stupně nese levá hrana. Žlutá #e5b50b
+   má na papíře 1,9 : 1 a slovo „žlutý" se v ní nedalo přečíst (konzilium
+   nad revizí webu, kontrast; 6. 12. 2026). */
+.vystraha-stupen { font-size: var(--pismo-popisek); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .vystraha-popis { color: var(--text); }
 .vystraha-cas { color: var(--tlumeny); font-size: var(--pismo-popisek); font-variant-numeric: tabular-nums; }
 /* Radar na příští hodinu pod výstrahami: věta, pás sedmi políček, poznámka. */
 .radar { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--linka); }
-.radar-nadpis { margin: 0 0 0.35rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tlumeny); }
+.radar-nadpis { margin: 0 0 0.35rem; font-size: var(--pismo-popisek); text-transform: uppercase; letter-spacing: 0.05em; color: var(--tlumeny); }
 .radar-zprava { margin: 0 0 0.5rem; font-size: var(--pismo-drobne); }
 .radar-klid { color: var(--tlumeny); }
 .radar-dest { font-weight: 600; color: var(--voda); }
@@ -3101,8 +3119,8 @@ body:has(.vybrany-ukon) .radek-nadpisu > .podtitulek { margin: 0.7px 0 0; }
   border: 1px solid var(--linka); background: var(--papir); opacity: 0.45;
 }
 .radar-policko.prsi { opacity: 1; }
-.radar-cas { font-size: 0.68rem; color: var(--tlumeny); font-variant-numeric: tabular-nums; }
-.radar-pozn { margin: 0.45rem 0 0; font-size: 0.72rem; color: var(--tlumeny); line-height: 1.4; }
+.radar-cas { font-size: var(--pismo-popisek); color: var(--tlumeny); font-variant-numeric: tabular-nums; }
+.radar-pozn { margin: 0.45rem 0 0; font-size: var(--pismo-popisek); color: var(--tlumeny); line-height: 1.4; }
 
 /* Doplňky pod obsahem tam, kde nejsou boky: vodočet, výstrahy a počasí
    u nejbližší akce vedle sebe, na telefonu pod sebou. S boky se schovají,
@@ -3646,7 +3664,7 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
 
 /* Stav článku jako štítek. Publikovaný nese barvu, protože jediný je
    venku; koncept a skryté jsou tlumené, smazané červené. */
-.stitek.clanek-publikovano { color: var(--voda); border-color: currentColor; }
+.stitek.clanek-publikovano { color: var(--text); border-color: currentColor; }
 .stitek.clanek-draft { color: var(--tlumeny); border-style: dashed; }
 .stitek.clanek-skryty { color: var(--tlumeny); }
 .stitek.clanek-smazano { color: var(--stav-zruseny); border-color: currentColor; }
@@ -3810,7 +3828,7 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
   background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
 }
 .naklady-souhrn .popis { font-size: var(--pismo-popisek); color: var(--tlumeny); }
-.naklady-souhrn b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.naklady-souhrn b { font-size: var(--pismo-titul); font-variant-numeric: tabular-nums; }
 /* Čísla pod sebou se čtou jen tehdy, když mají stejně široké číslice. */
 .naklady-souhrn + .skupina-opravneni table td:not(.vlevo),
 .naklady-souhrn ~ .skupina-opravneni table td:not(.vlevo) { font-variant-numeric: tabular-nums; }
@@ -3831,7 +3849,7 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
   .skupina-opravneni th,
   .skupina-opravneni td { padding: 0.5rem 0.4rem; }
   .skupina-opravneni table { font-size: var(--pismo-popisek); }
-  .poznamka-radku { font-size: 0.72rem; }
+  .poznamka-radku { font-size: var(--pismo-popisek); }
   /* Dlouhé názvy položek se na telefonu smějí zalomit. Nowrap patří
      číslům, ne textu — kvůli němu tabulka přetékala. */
   .skupina-opravneni td.vlevo { white-space: normal; }
@@ -3873,7 +3891,7 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
   opacity: 0.65; pointer-events: none;
 }
 .graf-dnu .prumer > span {
-  position: absolute; right: 0; top: -1.15rem; font-size: 0.7rem; color: var(--tlumeny);
+  position: absolute; right: 0; top: -1.15rem; font-size: var(--pismo-popisek); color: var(--tlumeny);
   background: var(--papir); padding: 0 0.25rem;
 }
 .graf-popisky {
@@ -4146,7 +4164,7 @@ body:has(.tabule) {
 .stav-rozjizdky-tabule .vlajka { height: calc(1.8 * var(--tv)); width: auto; flex: none; }
 .stav-rozjizdky-tabule.sviti-ceka { color: var(--pozor); }
 .stav-rozjizdky-tabule.sviti-jede { color: var(--stav-vypsany); }
-.stav-rozjizdky-tabule.sviti-dojeto { color: var(--voda); }
+.stav-rozjizdky-tabule.sviti-dojeto { color: var(--text); }
 .stav-rozjizdky-tabule.sviti-zruseno { color: var(--stav-zruseny); }
 
 /* Na tabuli taky jen prolnutí (viz `tabule-alert`). */
@@ -4852,7 +4870,7 @@ body:has(.tabule) {
   border-radius: var(--r);
   background: rgba(255, 255, 255, 0.92);
   color: #16181c;
-  font-size: 1.3rem;
+  font-size: var(--pismo-nadpis);
   line-height: 1;
   cursor: pointer;
 }
@@ -4950,7 +4968,7 @@ body:has(.tabule) {
   height: 2rem;
   margin: -0.3rem -0.4rem 0 0;
   border-radius: 50%;
-  font-size: 1.3rem;
+  font-size: var(--pismo-nadpis);
   line-height: 1;
   color: var(--tlumeny);
   cursor: pointer;
@@ -5371,7 +5389,7 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   background: none;
   color: var(--tlumeny);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--pismo-popisek);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -5421,7 +5439,7 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   margin-left: auto;
   border: 0;
   background: none;
-  font-size: 1.1rem;
+  font-size: var(--pismo-nadpis);
   line-height: 1;
   cursor: pointer;
   color: var(--tlumeny);
@@ -5434,7 +5452,7 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   margin: 0.4rem 0 0;
 }
 
-.nacrt-karta dt { font-size: 0.7rem; color: var(--tlumeny); }
+.nacrt-karta dt { font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .nacrt-karta dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 @media (width <= 900px) {
@@ -5472,7 +5490,7 @@ body:has(.tracker-strana) main.obal { max-width: none; }
 }
 
 .nacrt-souboj-pozice {
-  font-size: 0.7rem;
+  font-size: var(--pismo-popisek);
   color: var(--tlumeny);
   text-transform: lowercase;
 }
@@ -5629,7 +5647,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   padding: 0.15rem 0.6rem;
   border-radius: var(--r-stitek);
   background: rgb(0 0 0 / 35%);
-  font-size: 0.72rem;
+  font-size: var(--pismo-popisek);
   letter-spacing: 0.04em;
   color: #fff;
   opacity: 0.55;
@@ -5711,7 +5729,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   gap: 0.4rem;
   align-items: center;
   margin: 0 0 0.3rem;
-  font-size: 1.1rem;
+  font-size: var(--pismo-nadpis);
   color: var(--tlumeny);
 }
 
@@ -5723,7 +5741,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   left: 1.5rem;
   right: auto;
   top: 1.5rem;
-  font-size: 1.6rem;
+  font-size: var(--pismo-titul);
   padding: 0.8rem 1.2rem;
 }
 
@@ -5756,7 +5774,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   padding: 0.05rem 0.35rem;
   border: 1px solid currentColor;
   border-radius: var(--r-stitek);
-  font-size: 0.7rem;
+  font-size: var(--pismo-popisek);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -7040,7 +7058,7 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 .karta.sbalena { padding-block: 0.45rem; }
 .karta.sbalena .nazev { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
 .karta.sbalena .poznamka { margin: 0.25rem 0 0; }
-.stitek.uznany { color: var(--voda); border-color: currentColor; }
+.stitek.uznany { color: var(--text); border-color: currentColor; }
 .karta .krok-protest { margin: 0.6rem 0 0.2rem; }
 .karta .krok-protest > button {
   font: inherit; cursor: pointer; padding: 0.45rem 0.9rem; border-radius: var(--r);

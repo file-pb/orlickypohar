@@ -2,22 +2,27 @@
 
 import { redirect } from "next/navigation";
 import { pozadejOLod, pripoj } from "@/lib/pripojeni";
+import { zapamatujRozepsany, zapomenRozepsany } from "@/lib/kod-v-cookie";
 
 /**
  * Uplatnění kódu. Přihlášení se řeší přesměrováním, ne hláškou: kdo přišel
  * z QR a není přihlášený, má se nejdřív přihlásit a vrátit se sem s kódem.
+ *
+ * Kód se přes přesměrování nese v cookie, ne v adrese — adresa končí
+ * v logu proxy (`lib/kod-v-cookie.ts`).
  */
 export async function pripojAkce(formular: FormData) {
   const kod = String(formular.get("kod") ?? "").trim();
-  const kam = (zprava: Record<string, string>) =>
-    `/pripojeni?${new URLSearchParams({ kod, ...zprava })}`;
+  const kam = (zprava: Record<string, string>) => `/pripojeni?${new URLSearchParams(zprava)}`;
 
   if (!kod) redirect(kam({ chyba: "Zadej kód, který jsi dostal." }));
 
   const { pripojeni, chyba, neprihlasen } = await pripoj(kod);
-  if (neprihlasen)
-    redirect(`/prihlaseni?kam=${encodeURIComponent(`/pripojeni?kod=${kod}`)}`);
+  if (neprihlasen || chyba) await zapamatujRozepsany(kod);
+  if (neprihlasen) redirect(`/prihlaseni?kam=${encodeURIComponent("/pripojeni")}`);
   if (chyba) redirect(kam({ chyba }));
+
+  await zapomenRozepsany();
 
   redirect(`/moje-lode?lod=${pripojeni!.lodId}&stav=${pripojeni!.jizBylo ? "uz" : "nove"}`);
 }

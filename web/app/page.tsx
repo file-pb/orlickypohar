@@ -84,7 +84,9 @@ export default async function Rozcestnik({
         const cekaji = detail.zavody.filter((z) => z.stav === "Planovany" || z.stav === "Vypsany");
         stav = {
           odjeto: detail.zavody.filter((z) => z.stav === "Odjety").length,
-          celkem: detail.zavody.length,
+          // Zrušená regata se do „z osmi" nepočítá — nekonala se a nebude
+          // (konzilium nad revizí webu; 6. 12. 2026).
+          celkem: detail.zavody.filter((z) => z.stav !== "Zruseny").length,
           dalsi: cekaji[0] && `${cekaji[0].nazev}, ${denAMesic(cekaji[0].datum)}`,
           dalsiSlug: cekaji[0]?.slug,
           // Jen z letošního pořadí: „Vedou" o loňských vítězích by lhalo.
@@ -99,6 +101,8 @@ export default async function Rozcestnik({
       // Výpadek řeší blok níž; tahle věta se prostě neukáže.
     }
   }
+
+  const poSezone = Boolean(stav && !stav.dalsi && stav.odjeto > 0 && stav.odjeto === stav.celkem);
 
   return (
     <>
@@ -138,18 +142,26 @@ export default async function Rozcestnik({
               ročníku, vedou na pořadí, další na nadcházející regatu. Odkazy
               se nepodtrhávají, dokud na ně nenajede myš — věta má zůstat
               větou, ne řádkem modrých odkazů. */}
+          {/* <b>Po sezóně</b> (konzilium nad revizí webu; 6. 12. 2026): když
+              nic nečeká a odjeté je všechno, „Odjeto 8 z 8 · Vedou…" se
+              čte jako rozjetý ročník. Věta to řekne a pořadí je konečné
+              umístění, ne průběžné vedení. */}
           {stav && aktualni && (
             <p className="hero-zivot">
               {stav.odjeto > 0 && (
                 <span>
                   <Link href={`/serie/${aktualni.slug}`}>
-                    Odjeto {stav.odjeto} z {stav.celkem} regat
+                    {poSezone
+                      ? `Sezóna ${aktualni.rok} je odjetá, ${stav.odjeto} regat`
+                      : `Odjeto ${stav.odjeto} z ${stav.celkem} regat`}
                   </Link>
                 </span>
               )}
               {stav.vedou.length > 0 && (
                 <span>
-                  <Link href={`/serie/${aktualni.slug}/poradi`}>Vedou {stav.vedou.join(", ")}</Link>
+                  <Link href={`/serie/${aktualni.slug}/poradi`}>
+                    {poSezone ? "Na čele skončili" : "Vedou"} {stav.vedou.join(", ")}
+                  </Link>
                 </span>
               )}
               {stav.dalsi && (
