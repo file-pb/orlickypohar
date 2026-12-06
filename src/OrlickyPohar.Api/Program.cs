@@ -140,6 +140,10 @@ try
     // sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje — viz `Uzavirani`.
     if (builder.Configuration.GetValue<bool>("Zavody:Uzavirani"))
         builder.Services.AddHostedService<UzavreniRegat>();
+    // Historii trati mimo doklad zahodí server sám 30 dní po uznání regaty
+    // (Filip, 6. 12. 2026, Z6) — rozhodčí už žádné „Zahodit je" nemá.
+    if (builder.Configuration.GetValue<bool>("Boje:Uklid"))
+        builder.Services.AddHostedService<UklidHistorieTrati>();
     // Upozornění: zápis do outboxu, evidence zařízení a odesílání přes Expo.
     // Zápis do fronty běží vždycky — je to jen řádek v téže transakci jako
     // změna. Odesílá se jen tam, kde je to zapnuté: testy ani vývoj nemají

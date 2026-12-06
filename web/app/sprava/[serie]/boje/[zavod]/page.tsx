@@ -25,7 +25,6 @@ import { Stavba } from "./stavba";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { nactiUkony } from "@/lib/ukony";
 import { VyberTrati } from "./vyber-trati";
-import { uklidAkce, zahodZaznamAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -40,7 +39,6 @@ type Parametry = {
     chyba?: string;
     stav?: string;
     prenastav?: string;
-    uklizeno?: string;
     otevrit?: string;
     /** Kterou trať regaty obrazovka ukazuje. Bez ní tu nejnovější. */
     trat?: string;
@@ -150,13 +148,6 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
       {zpravy.stav === "fotka" && (
         <p className="hlaska" role="status">
           Fotka je u bóje. Uložila se přepočtená na web, originál nikam.
-        </p>
-      )}
-      {zpravy.uklizeno && (
-        <p className="hlaska" role="status">
-          {zpravy.uklizeno === "1"
-            ? "Zahodil se jeden záznam historie."
-            : `Zahodilo se ${zpravy.uklizeno} záznamů historie.`}
         </p>
       )}
       {zpravy.stav === "trat-prirazena" && (
@@ -427,28 +418,22 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                 trať přijal — tedy když už byly venku.
               </p>
 
-              {/* Úklid nabídne obrazovka jen tehdy, když je co uklidit,
-                  a vždycky řekne kolik. Mazání nejde vzít zpátky, takže
-                  tlačítko „ukliď" bez čísla by byl výstřel naslepo. */}
+              {/* <b>Úklid dělá server</b> (ZADANI-ZJEDNODUSENI, Z6): 30 dní
+                  po uznání regaty zahodí, na čem nic nevisí, a doklad nechá
+                  (`UklidHistorieTrati`). Ruční „Zahodit je" a „Zahodit
+                  záznam" zmizely — obrazovka jen řekne, co se stane. */}
               {kUklizeni !== null && kUklizeni > 0 && (
-                <form action={uklidAkce} className="formular radkove">
-                  <input type="hidden" name="serie" value={serie} />
-                  <input type="hidden" name="zavod" value={zavod} />
-                  <p className="poznamka">
-                    {kUklizeni === 1
-                      ? "Jeden záznam tu zůstal po překlepu nebo přestavbě a nic na něm nevisí."
-                      : `${kUklizeni} záznamů tu zůstalo po překlepech a přestavbách a nic na nich nevisí.`}{" "}
-                    <button type="submit">
-                      {kUklizeni === 1 ? "Zahodit ho" : "Zahodit je"}
-                    </button>{" "}
-                    Smaže se i s fotkami a nejde to vrátit.
-                  </p>
-                </form>
+                <p className="poznamka">
+                  {kUklizeni === 1
+                    ? "Jeden záznam tu zůstal po překlepu nebo přestavbě a nic na něm nevisí."
+                    : `${kUklizeni} záznamů tu zůstalo po překlepech a přestavbách a nic na nich nevisí.`}{" "}
+                  Server je zahodí sám 30 dní po uznání regaty.
+                </p>
               )}
               <ul className="seznam">
                 {byvale.map(({ boje, proc }) => (
                   <li key={boje.id}>
-                    <Byvsi boje={boje} proc={proc} serie={serie} zavod={zavod} />
+                    <Byvsi boje={boje} proc={proc} />
                   </li>
                 ))}
               </ul>
@@ -509,12 +494,7 @@ function naMapu(p: Prvek, boje: Boje[]): PrvekNaMape {
 
 
 /** Bóje, která už na trati nestojí. Sebrat ani přenastavit nejde. */
-function Byvsi({
-  boje,
-  proc,
-  serie,
-  zavod,
-}: Byvala & { serie: string; zavod: string }) {
+function Byvsi({ boje, proc }: Byvala) {
   return (
     <>
       <span className="stitek">{boje.poradi}.</span> <span>{boje.nazev}</span>{" "}
@@ -525,22 +505,6 @@ function Byvsi({
           historie se neupravuje. */}
       <Fotky boje={boje} />
 
-      {/* <b>Zahodit jeden záznam</b> (Filip, 12. 10. 2026: *„Historie bude
-          mít možnost záznam smazat"*). Vedle hromadného úklidu výš, který
-          bere všechno k ničemu naráz — tohle je na jeden konkrétní překlep.
-
-          Tlačítko je tu u každého záznamu, i u toho, na kterém něco visí:
-          rozsudek patří serveru a ten odpoví větou, proč ne. Schovat ho
-          podle `kUklizeni` by znamenalo počítat pravidlo podruhé
-          a obrazovka by si ho nutně spočítala jinak. */}
-      <form action={zahodZaznamAkce} className="formular radkove">
-        <input type="hidden" name="serie" value={serie} />
-        <input type="hidden" name="zavod" value={zavod} />
-        <input type="hidden" name="boje" value={boje.id} />
-        <button type="submit" className="maly nebezpecne">
-          Zahodit záznam
-        </button>
-      </form>
     </>
   );
 }

@@ -358,6 +358,12 @@ public class BojeSprava(
     /// </para>
     ///
     /// <para>
+    /// <b>Od 6. 12. 2026 kliká server</b> (Z6): web tlačítko nemá a volá to
+    /// <see cref="UklidHistorieTrati"/> 30 dní po uznání regaty. Endpoint
+    /// zůstal kvůli appkám v telefonech (změny API jen aditivní).
+    /// </para>
+    ///
+    /// <para>
     /// Vrací, kolik záznamů zmizelo. Záznamy, u kterých se nedají smazat
     /// fotky (vypnuté úložiště), zůstanou — stejně jako jinde.
     /// </para>

@@ -8,8 +8,6 @@ import {
   odeberFotku,
   pipni,
   seber,
-  uklidHistorii,
-  zahodZaznam,
   type BarvaBoje,
   type DruhZnaceni,
   type TvarBoje,
@@ -204,29 +202,6 @@ export async function seberAkce(formular: FormData) {
 
   const chyba = await seber(serie, zavod, boje);
   redirect(kam(chyba ? { chyba } : { stav: "sebrano" }));
-}
-
-/**
- * Zahodí jeden záznam z historie bójí (Filip, 12. 10. 2026: *„Historie
- * bude mít možnost záznam smazat"*).
- *
- * <b>Vedle hromadného úklidu, ne místo něj.</b> Úklid bere všechno,
- * na čem nic nevisí; tohle je na jeden konkrétní překlep, který člověk
- * vidí před sebou.
- *
- * <b>Proč se tu nehlídá, že na záznamu nic nevisí:</b> ten rozsudek má
- * server a vrací ho větou. Druhá kopie pravidla v obrazovce by se nutně
- * rozešla — jako se rozešlo pravidlo o směru u cíle.
- */
-export async function zahodZaznamAkce(formular: FormData) {
-  const { serie, zavod, kam } = zaklad(formular);
-
-  const boje = Number(formular.get("boje") ?? 0);
-  if (!Number.isInteger(boje) || boje <= 0)
-    redirect(kam({ chyba: "Který záznam se má zahodit?" }));
-
-  const chyba = await zahodZaznam(serie, zavod, boje);
-  redirect(kam(chyba ? { chyba } : { uklizeno: "1" }));
 }
 
 /**
@@ -432,25 +407,6 @@ export async function presunPrvekAkce(formular: FormData) {
   }
 
   redirect(kam(kamPo("prvekPresunut")));
-}
-
-/**
- * Úklid historie bójí (Filip, 10. 10. 2026: „vymaž tu historii bójí, ať
- * tam nestraší"). <b>Maže doopravdy</b>, takže se počet napíše zpátky do
- * hlášky — ať je vidět, co se stalo, a ne jen že se něco stalo.
- */
-export async function uklidAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const kam = (zprava: Record<string, string>) =>
-    `/sprava/${encodeURIComponent(serie)}/boje/${encodeURIComponent(zavod)}?${new URLSearchParams(zprava)}`;
-
-  const vysledek = await uklidHistorii(serie, zavod);
-  redirect(
-    typeof vysledek === "string"
-      ? kam({ chyba: vysledek })
-      : kam({ uklizeno: String(vysledek) }),
-  );
 }
 
 /** Přiřadí volnou trať rozjížďce. */
