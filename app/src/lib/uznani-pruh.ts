@@ -28,7 +28,7 @@ export function pruhUznani(
     return {
       druh: 'uznane',
       titulek: 'Uznané výsledky',
-      radek: u.uznal ? `Uznal ${u.uznal}` : 'Uznáno',
+      radek: u.uznal ? `Uznal ${u.uznal}` : '',
       poznamka: null,
     };
 

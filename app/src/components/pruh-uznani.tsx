@@ -29,7 +29,7 @@ export function PruhUznani({
         },
       ]}>
       <Text style={{ color: uznane ? t.voda : t.text, fontWeight: '700' }}>{p.titulek}</Text>
-      <Text style={{ color: t.tlumeny, fontSize: 13 }}>{p.radek}</Text>
+      {p.radek ? <Text style={{ color: t.tlumeny, fontSize: 13 }}>{p.radek}</Text> : null}
       {p.poznamka ? (
         <Text style={{ color: t.text, fontSize: 13, fontStyle: 'italic' }}>{p.poznamka}</Text>
       ) : null}
