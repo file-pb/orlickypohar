@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://orlickypohar-api.klihovka.cz/"
+            "url": "http://localhost/"
         }
     ],
     "paths": {
@@ -9628,6 +9628,13 @@
                             "integer"
                         ],
                         "format": "int64"
+                    },
+                    "oknoKonciZaMs": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int64"
                     }
                 }
             },
@@ -15232,6 +15239,13 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "oknoKonciZaMs": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int64"
                     }
                 }
             },

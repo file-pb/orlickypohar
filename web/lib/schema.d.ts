@@ -8739,6 +8739,8 @@ export interface components {
             preskoceno: number;
             /** Format: int64 */
             posledniBod: null | number;
+            /** Format: int64 */
+            oknoKonciZaMs?: null | number;
         };
         DenNakladu: {
             den: string;
@@ -10156,6 +10158,8 @@ export interface components {
             posledniBod: null | number;
             /** Format: int32 */
             zavodId?: null | number;
+            /** Format: int64 */
+            oknoKonciZaMs?: null | number;
         };
         TratDto: {
             /** Format: int32 */
