@@ -7490,7 +7490,7 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 }
 .tr-dl-st { background: var(--c); color: var(--papir); font-size: var(--pismo-popisek); font-weight: 700; padding: 2px 0; line-height: 1.3; }
 .tr-dl-cis { font-size: var(--pismo-titul); font-weight: 800; line-height: 1.05; color: var(--c); padding: 2px 0 1px; font-variant-numeric: tabular-nums; }
-.tr-dl-cis small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tlumeny); }
+.tr-dl-cis small { display: block; font-size: var(--pismo-popisek); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tlumeny); }
 .tr-dl-rz { font-size: var(--pismo-popisek); font-weight: 600; border-top: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 2px 0 3px; line-height: 1.2; }
 .tr-dl-rz.volna { color: var(--tlumeny); font-weight: 400; }
 .tr-dl.stavi, .tr-dl.prestavba { border-style: dashed; }
@@ -7518,6 +7518,19 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 .tr-radek.tah-na-tobe { outline: 2px solid color-mix(in srgb, var(--voda) 35%, transparent); }
 .tr-radek .tr-tah { grid-column: 1 / -1; padding: 6px 8px; }
 .tr-radek .tr-tah .rz-kdo { width: 30px; height: 30px; }
+/* „Další trať" jako poslední řádek, čárkovaně: místo pro trať, která ještě není. */
+.tr-plus { border: 1px dashed var(--linka); border-radius: var(--r); padding: 0 12px; }
+.tr-plus > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 56px;
+}
+.tr-plus > summary::-webkit-details-marker { display: none; }
+.tr-plus > summary > span:last-child { display: grid; }
+.tr-plus > summary small { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.tr-plus-z {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px dashed var(--linka); font-size: var(--pismo-nadpis); font-weight: 700; color: var(--voda);
+}
+.tr-plus[open] { padding-bottom: 12px; }
 
 .tr-tah {
   --c: var(--tlumeny); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center;
@@ -7547,7 +7560,7 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 .tr-kontrola { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tr-kontrola li {
   --c: var(--stav-vypsany); display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 10px 3px 4px;
-  border-radius: 999px; font-size: var(--pismo-drobne); background: color-mix(in srgb, var(--c) 10%, var(--papir));
+  border-radius: var(--r-stitek); font-size: var(--pismo-drobne); background: color-mix(in srgb, var(--c) 10%, var(--papir));
   border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
 }
 .tr-kontrola li.chybi { --c: var(--stav-zruseny); cursor: help; }
@@ -7593,7 +7606,8 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 
 /* rozhodnutí rozhodčího: za detailem, drží se u spodního okraje */
 .tr-rozhodnuti {
-  position: sticky; bottom: var(--paticka, 0rem); z-index: 5; margin-top: 8px; padding: 10px 12px; border-radius: var(--r) var(--r) 0 0;
+  position: sticky; bottom: var(--paticka, 0rem); z-index: 5; margin-top: 8px; padding: 10px 12px;
+  border-top-left-radius: var(--r); border-top-right-radius: var(--r);
   background: var(--papir); border: 1px solid var(--linka); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.12);
 }
 .tr-rh-t { margin: 0 0 6px; font-size: var(--pismo-popisek); color: var(--tlumeny); text-align: center; }
