@@ -331,34 +331,34 @@ rozpočtem 43 % (a reálně méně, protože plán drží jen jeden záběr a pr
 se překrývají). **Filtr podle pozice přestal být potřeba ve chvíli, kdy se
 focus zkrátil na 40 s, a nikdo to nepřepočítal.**
 
-### F2. Pět rovin sázky, pět přepínačů, všechny zapnuté
+### F2. Tři roviny sázky, tři přepínače, všechny zapnuté
 
-Hodnota souboje se počítá ve pěti rovinách. Každá je přepínatelná na zastávce,
-výchozí stav je **zapnuto**:
+Hodnota souboje se počítá ve **třech** rovinách. Každá je přepínatelná na
+zastávce, výchozí stav je **zapnuto**:
 
 1. **poziční** — kdo koho předjel na vodě, bez dopadu na body
 2. **pořadí regaty v kategorii** — prohození mění body dnešní zastávky
-3. **celkové pořadí regaty** — tam, kde má zastávka `vyhodnoceni = CelePole`
-4. **pohár v kategorii** — prohození mění průběžné pořadí ročníku
-5. **celkový pohár**
+3. **pohár v kategorii** — prohození mění průběžné pořadí ročníku
 
-Roviny 2 a 4 potřebují pořadí série **před** dnešní zastávkou; to je otevřená
+Roviny 2 a 3 potřebují pořadí série **před** dnešní zastávkou; to je otevřená
 otázka 2 a tímhle rozhodnutím **přestává být volitelná**. Bez ní umí tabule
 jen rovinu 1.
 
-**Doplněno 7. 12. 2026: dvě z těch pěti rovin nemají, z čeho se počítat.**
-Rovina 5 (celkový pohár) v modelu není a podle rozhodnutí v kódu být nemá —
-pořadí seriálu se vydává po kategoriích, protože „do poháru se boduje vždy
-uvnitř kategorie, i když se závod vyhodnocoval jako celé pole"
-(`PoradiEndpoints.cs:61–63`), takže seriál má tři pořadí, ne jedno. Rovina 3
-(celkové pořadí regaty) existuje jen na zastávce s `vyhodnoceni` `CelePole`
-nebo `Oboje` (`Zavod.cs:9,19`); Izolepa, nad kterou se desky kreslily, je
-`PoKategoriich` — stejně jako tři další z osmi zastávek mocku. Na Izolepě
-tedy nesou data **tři roviny z pěti**, ne pět, a dvě z pěti výchozích
-přepínačů zapínají rovinu, která tam nemá co ukázat.
+**Opraveno 7. 12. 2026 z pěti na tři: dvě roviny neměly, z čeho se počítat.**
+Konzilium zapsalo ještě *celkové pořadí regaty* a *celkový pohár*. Celkový
+pohár v modelu není a podle rozhodnutí v kódu být nemá — pořadí seriálu se
+vydává po kategoriích, protože „do poháru se boduje vždy uvnitř kategorie,
+i když se závod vyhodnocoval jako celé pole" (`PoradiEndpoints.cs:61–63`),
+takže seriál má tři pořadí, ne jedno. Celkové pořadí regaty existuje jen na
+zastávce s `vyhodnoceni` `CelePole` nebo `Oboje` (`Zavod.cs:9,19`); Izolepa,
+nad kterou se desky kreslily, je `PoKategoriich` — jako tři další z osmi
+zastávek mocku. Dva z pěti výchozích přepínačů by tedy zapínaly rovinu,
+která tam nemá co ukázat. Filip rozhodl zapsat tři.
 
-Rozhodnutí tím nepadá. Ponechat pět přepínačů a dvěma z nich nechat na
-takové zastávce zhasnuto, nebo F2 přepsat na tři — to je otázka na Filipa.
+**Co se tím vědomě ztrácí:** na čtyřech zastávkách z osmi (`Oboje`) celkové
+pořadí regaty data má a tabule ho neukáže. Je to ztráta, ne opomenutí —
+kdyby se hodila, přidá se jako čtvrtá rovina jen u těch zastávek. Celkový
+pohár by naopak znamenal změnu bodování, ne tabule.
 
 ### F3. Pás řekne, o co jde, a tag řekne, o kterou rovinu
 
