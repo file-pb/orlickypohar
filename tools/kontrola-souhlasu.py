@@ -118,17 +118,24 @@ def main() -> int:
         print(f"    web: {na_webu}")
 
     # 2. Zápis pořadatelem. Popisek je bez tečky na konci, text v C# s ní.
+    #
+    # Od karty přihlášek (7. 12. 2026) je viditelný popisek krátký a plné
+    # znění nese zaškrtávátko v `aria-label={SOUHLAS}` — konstanta stojí
+    # ve stejném souboru. Měří se proto každé zaškrtávátko `souhlas`:
+    # buď nese tu konstantu, nebo má znění přímo v `<label>` jako dřív.
+    # Zaškrtávátko bez jednoho i druhého je rozchod, ne „nic k měření".
     zdroj_spravy = SPRAVA.read_text(encoding="utf-8")
-    popisky = [
-        z_jsx(x).rstrip(".")
-        for x in re.findall(
-            # `(?!</?label)` drží hledání v jednom popisku — bez toho se
-            # nenalezená `</label>` dohledá o pět obrazovek dál.
-            r'name="souhlas" value="ano" />((?:(?!</?label).)*?)</label>',
-            zdroj_spravy,
-            re.DOTALL,
-        )
-    ]
+    m = re.search(r'const SOUHLAS\s*=\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+);', zdroj_spravy)
+    konstanta = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))) if m else None
+    popisky = []
+    for zaskrtavatko in re.finditer(r'<input type="checkbox" name="souhlas" value="ano"([^>]*)/>', zdroj_spravy):
+        if "aria-label={SOUHLAS}" in zaskrtavatko.group(1):
+            popisky.append((konstanta or "(konstanta SOUHLAS nenalezena)").rstrip("."))
+            continue
+        # `(?!</?label)` drží hledání v jednom popisku — bez toho se
+        # nenalezená `</label>` dohledá o pět obrazovek dál.
+        za = re.match(r'((?:(?!</?label).)*?)</label>', zdroj_spravy[zaskrtavatko.end():], re.DOTALL)
+        popisky.append(z_jsx(za.group(1)).rstrip(".") if za else "(zaškrtávátko bez popisku)")
     if not popisky:
         print("  ! ve správě přihlášek nenalezen popisek souhlasu")
         return 2
