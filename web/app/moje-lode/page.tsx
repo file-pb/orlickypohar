@@ -452,7 +452,7 @@ function KartaLodi({
           </p>
           {/* Plné tlačítko je v Co teď; na kartě odkaz (jedno plné na obrazovku). */}
           {l.stav === "KDoplneni" && smiPrihlasit(l) && (
-            <p>
+            <p className="poznamka">
               <Link href={`/moje-lode/oprava?lod=${l.lodId}`}>Doplnit přihlášku →</Link>
             </p>
           )}
@@ -467,14 +467,14 @@ function KartaLodi({
         <p className="poznamka">Naposledy v poháru {l.loniRok}.</p>
       )}
       {smiPrihlasit(l) && !vybrana && (
-        <p>
+        <p className="poznamka">
           <Link href={`/moje-lode?lod=${l.lodId}`}>Kdo se mnou jezdí →</Link>
         </p>
       )}
       {/* Posádka se k telefonům na palubě dřív dostala jen adresou
           (konzilium nad revizí webu, 3-ux; 6. 12. 2026). */}
       {l.role === "Posadka" && !vybrana && (
-        <p>
+        <p className="poznamka">
           <Link href={`/moje-lode?lod=${l.lodId}`}>Loď a telefony →</Link>
         </p>
       )}
