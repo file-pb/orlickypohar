@@ -7216,6 +7216,22 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-karta > .rz-fk { grid-area: fk; }
 .rz-karta > .rz-tah-sl { grid-area: tah; }
 .rz-karta > .rz-dalsi { grid-area: dal; }
+/* <b>Desky rozjížděk na telefonu</b> (Filip, 7. 12. 2026: „na mobilu se
+   desky jednotlivých rozjížděk slévají"). Na široké je drží od sebe osa
+   seznamu vlevo; pod 900 px ji nahrazuje pruh nahoře v barvě stavu —
+   stejné jako dlaždice s číslem —, výraznější obrys, stín a větší mezera. */
+@media (max-width: 899.98px) {
+  .rz-seznam > li { margin-bottom: 22px; }
+  .rz-seznam > li > .rz-karta:not(.rz-nova) {
+    --c: var(--tlumeny); margin-bottom: 0;
+    border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); border-top: 6px solid var(--c);
+    box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.55);
+  }
+  .rz-seznam > li > .rz-karta:has(> .rz-dl-odjeta) { --c: var(--stav-vypsany); }
+  .rz-seznam > li > .rz-karta:has(> .rz-dl-jede) { --c: var(--pozor); }
+  .rz-seznam > li > .rz-karta:has(> .rz-dl-zrus) { --c: var(--stav-zruseny); }
+  .rz-seznam > li > .rz-karta.vadna { border-left: 4px solid var(--stav-zruseny); }
+}
 @media (min-width: 900px) {
   .rz-seznam { border-left: 3px solid var(--linka); padding-left: 12px; }
   .rz-seznam > li > .rz-karta::before {
