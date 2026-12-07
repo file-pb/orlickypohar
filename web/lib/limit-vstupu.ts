@@ -81,7 +81,7 @@ export const CHYBY_KODU: Record<string, string> = {
 
 export async function zamluvKod(kod: string): Promise<{ zamluveni: Zamluveni } | { chyba: string; duvod?: string }> {
   const odpoved = await zavolej("/vstup/kod", { kod });
-  if (!odpoved?.ok) return { chyba: "Kód se teď ověřit nedá. Zkus to prosím za chvíli." };
+  if (!odpoved?.ok) return { chyba: "Kód se teď nedá zkontrolovat. Zkus to prosím za chvíli." };
   const v = (await odpoved.json()) as { zamluveni?: Zamluveni | null; chyba?: string | null };
   if (v.zamluveni) return { zamluveni: v.zamluveni };
   return { chyba: CHYBY_KODU[v.chyba ?? ""] ?? CHYBY_KODU.neplatny, duvod: v.chyba ?? undefined };
