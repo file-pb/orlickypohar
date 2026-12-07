@@ -176,12 +176,12 @@ const zavaznost = (r: RadekFlotily) => {
   return v ? ["rozbite", "obchod", "pozadu", "restart", "aktualni"].indexOf(v) : 9;
 };
 
+/**
+ * Commit jako text, ne odkaz: v řádku by byl terč 15 px a kontrola 44 px
+ * (`tools/dotyk-webu`) ho právem shodí. Celý hash je v `title`.
+ */
 function Commit({ sha }: { sha: string }) {
-  return (
-    <a href={`https://github.com/file-pb/orlickypohar/commit/${sha}`} target="_blank" rel="noopener noreferrer">
-      <code>{sha.slice(0, 7)}</code>
-    </a>
-  );
+  return <code title={sha}>{sha.slice(0, 7)}</code>;
 }
 
 function Radek({ r, publikace }: { r: RadekFlotily; publikace: Publikace[] }) {
@@ -248,17 +248,7 @@ function SeznamPublikaci({ publikace }: { publikace?: Publikace[] }) {
                     <code title={p.aktualizace}>{kratkeId(p.aktualizace)}</code>
                   </td>
                   <td className="vlevo">
-                    {p.commit ? (
-                      <a
-                        href={`https://github.com/file-pb/orlickypohar/commit/${p.commit}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <code>{p.commit.slice(0, 8)}</code>
-                      </a>
-                    ) : (
-                      "—"
-                    )}
+                    {p.commit ? <Commit sha={p.commit} /> : "—"}
                   </td>
                 </tr>
               ))}
