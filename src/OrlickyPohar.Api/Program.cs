@@ -265,6 +265,7 @@ try
         app.MapJa();
         app.MapRegistraceLodi();
         app.MapPrevzetiLodi();
+        app.MapPrejmenovaniLodi();
         app.MapPrihlaskaKapitana();
         app.MapObnovaPrihlasky();
         app.MapMujPohar();

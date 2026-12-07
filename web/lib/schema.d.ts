@@ -2809,6 +2809,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}/lod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Změní jméno a plachtu lodi
+         * @description Jen rozhodčí ročníku. Uzavřené ročníky si nechají dosavadní jméno a plachtu; běžící ročník nese nové celý. Jméno, které už má jiná loď, odmítne — lodě se neslučují.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrejmenovaniLodiVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskaRocnikuDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/opravneni": {
         parameters: {
             query?: never;
@@ -10245,6 +10291,10 @@ export interface components {
             smiZalozit: boolean;
             zastavky: components["schemas"]["ZastavkaRadek"][];
         };
+        PrejmenovaniLodiVstup: {
+            nazev: string;
+            cisloPlachty: null | string;
+        };
         PrevzatyClanekDto: {
             titulek: string;
             perex: null | string;
@@ -10328,6 +10378,7 @@ export interface components {
             prevzeti?: null | components["schemas"]["PrevzetiDto"];
             telefon?: null | string;
             predani?: null | components["schemas"]["PredaniDto"];
+            drive?: null | string[];
         };
         PrihlaskaVstup: {
             lod: string;

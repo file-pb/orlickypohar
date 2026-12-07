@@ -32,7 +32,9 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Telefon z posledního kontaktu majitele, nebo <c>null</c>.</summary>
     string? Telefon = null,
     /// <summary>Poslední předání lodi, které jde vrátit (jen rozhodčí), nebo <c>null</c>.</summary>
-    PredaniDto? Predani = null);
+    PredaniDto? Predani = null,
+    /// <summary>Dřívější jména lodi z uzavřených ročníků (ZAVER bod 11), nejnovější první.</summary>
+    IReadOnlyList<string>? Drive = null);
 
 /// <summary>Předání lodi rozhodčím: komu, od koho a kdy (ZAVER bod 4).</summary>
 public record PredaniDto(string Komu, string Od, DateTimeOffset Kdy);
@@ -273,6 +275,11 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         n.PredchoziMajitel!.Jmeno + " " + n.PredchoziMajitel.Prijmeni,
                         n.RozhodnutoV!.Value))
                     .FirstOrDefault(),
+                Drive = db.Prihlasky
+                    .Where(o => o.LodId == p.LodId && o.NazevLodi != null && o.NazevLodi != p.Lod.Nazev)
+                    .OrderByDescending(o => o.Serie!.Rok)
+                    .Select(o => o.NazevLodi!)
+                    .ToList(),
                 Ucet = db.Uzivatele
                     .Where(u => u.Id == p.Lod.Majitel.UserId)
                     .Select(u => new UcetMajiteleDto(u.Email, u.EmailOvereno))
@@ -305,7 +312,8 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         !r.MaVysledky && r.Stav != StavPrihlasky.Odmitnuta
                         && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
                         r.Ucet, r.Prevzeti, r.Telefon,
-                        kdo == PrihlaskyRocniku.Kdo.Rozhodci ? r.Predani : null);
+                        kdo == PrihlaskyRocniku.Kdo.Rozhodci ? r.Predani : null,
+                        r.Drive.Distinct().ToList());
                 }),
         ];
     }

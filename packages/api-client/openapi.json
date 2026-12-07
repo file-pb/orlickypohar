@@ -2283,6 +2283,57 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/prihlasky/{prihlaska}/lod": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Zm\u011bn\u00ed jm\u00e9no a plachtu lodi",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Uzav\u0159en\u00e9 ro\u010dn\u00edky si nechaj\u00ed dosavadn\u00ed jm\u00e9no a plachtu; b\u011b\u017e\u00edc\u00ed ro\u010dn\u00edk nese nov\u00e9 cel\u00fd. Jm\u00e9no, kter\u00e9 u\u017e m\u00e1 jin\u00e1 lo\u010f, odm\u00edtne \u2014 lod\u011b se neslu\u010duj\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrejmenovaniLodiVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrihlaskaRocnikuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/opravneni": {
             "get": {
                 "tags": [
@@ -14076,6 +14127,24 @@
                     }
                 }
             },
+            "PrejmenovaniLodiVstup": {
+                "required": [
+                    "nazev",
+                    "cisloPlachty"
+                ],
+                "type": "object",
+                "properties": {
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "PrevzatyClanekDto": {
                 "required": [
                     "titulek",
@@ -14449,6 +14518,15 @@
                                 "$ref": "#/components/schemas/PredaniDto"
                             }
                         ]
+                    },
+                    "drive": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },

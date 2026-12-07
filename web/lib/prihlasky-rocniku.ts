@@ -128,6 +128,10 @@ export const rozhodniPrevzeti = (
   kategorie?: string,
 ) => zapis(`${KOREN(serie)}/${prihlaska}/prevzeti`, "POST", { prijmout, schvalit, kategorie });
 
+/** Jméno a plachta lodi (jen rozhodčí, ZAVER bod 11). */
+export const prejmenujLod = (serie: string, prihlaska: number, nazev: string, cisloPlachty: string) =>
+  zapis(`${KOREN(serie)}/${prihlaska}/lod`, "PUT", { nazev, cisloPlachty: cisloPlachty || null });
+
 /** Vrátit poslední předání lodi (jen rozhodčí, ZAVER bod 4). */
 export const vratPredani = (serie: string, prihlaska: number) =>
   zapis(`${KOREN(serie)}/${prihlaska}/prevzeti/vratit`, "POST", {});

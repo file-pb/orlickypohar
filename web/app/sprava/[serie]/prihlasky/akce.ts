@@ -5,6 +5,7 @@ import {
   CHCE_DUVOD,
   prepniPrihlasku,
   rozhodniPrevzeti,
+  prejmenujLod,
   vratPredani,
   vyndejPrihlasku,
   type StavPrihlasky,
@@ -65,4 +66,13 @@ export async function vratPredaniAkce(formular: FormData) {
   const prihlaska = Number(formular.get("prihlaska") ?? 0);
 
   zpet(serie, prihlaska, await vratPredani(serie, prihlaska), "vraceno");
+}
+
+export async function prejmenujLodAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const prihlaska = Number(formular.get("prihlaska") ?? 0);
+  const nazev = String(formular.get("nazev") ?? "");
+  const plachta = String(formular.get("cisloPlachty") ?? "");
+
+  zpet(serie, prihlaska, await prejmenujLod(serie, prihlaska, nazev, plachta), "prejmenovano");
 }

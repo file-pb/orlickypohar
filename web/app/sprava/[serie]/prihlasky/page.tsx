@@ -12,7 +12,13 @@ import {
   type PrihlaskaRocniku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
-import { prepniPrihlaskuAkce, rozhodniPrevzetiAkce, vratPredaniAkce, vyndejPrihlaskuAkce } from "./akce";
+import {
+  prejmenujLodAkce,
+  prepniPrihlaskuAkce,
+  rozhodniPrevzetiAkce,
+  vratPredaniAkce,
+  vyndejPrihlaskuAkce,
+} from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
 export const dynamic = "force-dynamic";
@@ -34,6 +40,7 @@ const HOTOVO: Record<string, string> = {
   nepredano: "Převzetí je zamítnuté. Loď zůstala, komu patřila.",
   predanoSchvaleno: "Loď je předaná na účet žadatele a je v poháru.",
   vraceno: "Předání je vrácené. Loď patří zase předchozímu majiteli.",
+  prejmenovano: "Jméno a plachta jsou uložené. Minulé ročníky si nechaly ty dřívější.",
 };
 
 /** Skupiny na obrazovce v pořadí, v jakém je posílá server. */
@@ -280,6 +287,7 @@ function Radek({
       )}
       <span className="detail">
         {" "}
+        {(p.drive ?? []).length > 0 && `dříve ${(p.drive ?? []).join(", ")} · `}
         {p.majitel}
         {p.typ && `, ${p.typ}`}
         {p.zmeneno && ` · změněno ${okamzik(p.zmeneno)}`}
@@ -386,6 +394,29 @@ function Radek({
             </form>
           );
         })}
+
+        {/* Přejmenování a plachta (ZAVER bod 11): jen rozhodčí, bez
+            slučování. Minulé ročníky si jméno nechají (historie podle
+            ročníku), proto stačí obyčejné druhé klepnutí bez červené. */}
+        {rozhodci && (
+          <DruheKlepnuti
+            shrnuti="Jméno a plachta…"
+            veta="Loď ponese nové jméno a plachtu celý tenhle ročník, i ve výsledcích odjetých regat. Minulé ročníky si nechají jméno, pod kterým se jelo. Do sešitu ji pak zapiš novým jménem, jinak ji import založí znovu."
+            tlacitko="Uložit jméno a plachtu"
+            akce={prejmenujLodAkce}
+            nebezpecne={false}
+          >
+            {skryte}
+            <label>
+              Jméno lodi
+              <input name="nazev" defaultValue={p.lod} maxLength={120} required />
+            </label>
+            <label>
+              Číslo plachty
+              <input name="cisloPlachty" defaultValue={p.cisloPlachty ?? ""} maxLength={20} />
+            </label>
+          </DruheKlepnuti>
+        )}
 
         {p.smiVyndat ? (
           <DruheKlepnuti

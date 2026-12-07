@@ -3093,6 +3093,8 @@ def prihlaska_rocniku_dto(lod_id):
         "ucet": ucet_majitele(lod_id, st["stav"]),
         "prevzeti": PREVZETI.get(lod_id),
         "predani": PREDANI.get(lod_id),
+        # SENDY jela loni jako SANDY — rozhodčí ji přejmenoval (bod 11).
+        "drive": ["SANDY"] if LODE[klic]["nazev"] == "SENDY" else [],
     }
 
 
