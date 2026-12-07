@@ -43,7 +43,10 @@ export function VypisNovinek({
             );
 
         return (
-        <li key={c.slug} className={hlavni && i === 0 ? "hlavni" : undefined}>
+        <li
+          key={c.slug}
+          className={[hlavni && i === 0 && "hlavni", vnejsi && "prevzata"].filter(Boolean).join(" ") || undefined}
+        >
           <Karta>
             {/* Náhled je dekorace, ne informace — proto nenese popisek
                 a nesmí se tvářit, že je z toho závodu. U přejatého článku

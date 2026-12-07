@@ -115,6 +115,10 @@ export function Cil({
   // Shodu server nevydává jako příznak — vydává pořadí, a dvě stejná
   // čísla za sebou jsou ta shoda (K7). Řazení uvnitř shody řeší `zeZapisu`.
   const [dojeti, setDojeti] = useState<Dojezd[]>(() => zeZapisu(zapis.lode));
+  // Řádek pořadí, pod kterým je rozbalené „Zpátky na vodu" (1-ergonomie,
+  // kolo 1, nález 4). ✕ sedělo 4 px od „=" a palec mířící na opravu smazal
+  // dojezd i s časem, který se znovu nezměří — teď je až za klepnutím na jméno.
+  const [rozbaleny, setRozbaleny] = useState<number | null>(null);
   const [kody, setKody] = useState<Record<number, KodVysledku>>(() =>
     Object.fromEntries(zapis.lode.filter((l) => l.kod).map((l) => [l.prihlaskaId, l.kod!])),
   );
@@ -604,12 +608,17 @@ export function Cil({
                   <span className="cil-misto">
                     {cisla[i] === cisla[i - 1] ? "=" : `${cisla[i]}.`}
                   </span>
-                  <span className="cil-jmeno">
+                  <button
+                    type="button"
+                    className="cil-jmeno"
+                    aria-expanded={rozbaleny === d.id}
+                    onClick={() => setRozbaleny(rozbaleny === d.id ? null : d.id)}
+                  >
                     {l.lod}
                     <small>
                       {l.kategorie} {cislaKategorii[i]}.
                     </small>
-                  </span>
+                  </button>
                   <span className="cil-cas">{d.v && start ? trvani(start, Date.parse(d.v)) : ""}</span>
                   <span className="cil-opravy">
                     <button
@@ -644,14 +653,20 @@ export function Cil({
                     >
                       =
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`${l.lod} zpátky na vodu`}
-                      onClick={() => zmen(odeberMisto(dojeti, i), kody)}
-                    >
-                      ✕
-                    </button>
                   </span>
+                  {rozbaleny === d.id && (
+                    <span className="cil-zpet">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRozbaleny(null);
+                          zmen(odeberMisto(dojeti, i), kody);
+                        }}
+                      >
+                        ✕ {l.lod} zpátky na vodu
+                      </button>
+                    </span>
+                  )}
                 </li>
               );
             })}

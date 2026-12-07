@@ -434,11 +434,19 @@ K nim, bez námitky kteréhokoliv oboru:
 > úzkém okně jako proužek (Filip 12. 11.).
 > **Čeká na obsah nebo rozhodnutí:** `openGraph` a náhled výsledků
 > (jméno), kontakt a „O seriálu" (text), `noindex` (bod 7).
-> **Zbývá postavit** (od menšího): hranice pole 3 : 1, opravy v cíli
-> (šířka 44, mezera 8, ✕ mimo řadu, znak 16 px), „Tady jen čteš", tři
-> věcné chyby v pravidlech ročníku, podtržené odkazy v textu, přihláška
+> **Další várka 7. 12.:** hranice pole tokenem `--hranice-pole` (3,25 : 1
+> ve světlém, 3,42 : 1 v tmavém; dřív `--linka` 1,3 : 1), holé odkazy
+> v odstavci podtržené, opravy v cíli 44 px s mezerou 8 px a *✕* za
+> klepnutím na jméno lodi, znak na dlaždici 16 px, tabulka kódů v pravidlech
+> ročníku se sloupci *v rozjížďce* a *do poháru* (DNC do poháru bez „+ 1",
+> RDG určuje komise, ZFP pryč, přibyly DNF, DNS, OCS, RET, DNE) a převzatý
+> titulek na úvodu o stupeň tišší. **Nepostaveno:** převzatá novinka bez
+> fotky dál ukazuje vodoznak loga — ten si Filip výslovně vyžádal
+> (29. 10. 2026, `nahled-prevzateho.tsx`), konzilium ho chce pryč; čeká na
+> jeho slovo.
+> **Zbývá postavit** (od menšího): „Tady jen čteš", přihláška
 > z účtu vrátí posádku a poznámku, nápověda podle role, jedna podoba
-> chyby, převzatá novinka, osobní údaje jako seznam, A3 (kód pod číslem),
+> chyby, osobní údaje jako seznam, A3 (kód pod číslem),
 > návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, jedna tabulka kódů,
 > stránka appky, „Smazané" u článků, číslo plachty na veřejné listině
 > (bod 6 tvrdí „hotové", veřejná listina ho ale nemá), nová regata se

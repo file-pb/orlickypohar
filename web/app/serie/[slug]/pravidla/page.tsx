@@ -34,6 +34,16 @@ export async function generateMetadata({ params }: Parametry) {
  * nese — takže uzavřený ročník ukáže, podle čeho se vyhlašoval, ne podle
  * čeho by se počítal dnes.
  */
+/** Kódy, které stojí ve výsledcích rozjížďky a v rozjížďce se bodují
+ *  stejně: místo o jedno za přihlášenými (`Bodovani.cs`). */
+const KODY_ROZJIZDKY: [string, string][] = [
+  ["DNF", "Nedokončila"],
+  ["DNS", "Nestartovala"],
+  ["OCS", "Předčasný start"],
+  ["RET", "Odstoupila"],
+  ["DNE", "Diskvalifikace, kterou nejde vyškrtnout"],
+];
+
 export default async function PravidlaRocniku({ params }: Parametry) {
   const { slug } = await params;
 
@@ -48,6 +58,12 @@ export default async function PravidlaRocniku({ params }: Parametry) {
 
   const p = serie.pravidla;
   const odjetych = serie.zavody.filter((z) => z.stav === "Odjety").length;
+  const zaKod = (
+    <>
+      přihlášené lodě kategorie
+      {p.prirazkaZaKod !== 0 && <> + {p.prirazkaZaKod}</>}
+    </>
+  );
 
   return (
     <Boky vlevo="novinky" vpravo="akce" vpravoDoplnky={["vodocet"]}>
@@ -92,46 +108,59 @@ export default async function PravidlaRocniku({ params }: Parametry) {
       </p>
 
       <h2>Kódy místo umístění</h2>
+      {/* <b>Dva sloupce, protože jsou to dvě stupnice</b> (konzilium nad
+          revizí webu, 5-jachting kolo 1, nález 2; 7. 12. 2026). V rozjížďce
+          je kód místo o jedno za přihlášenými (`Bodovani.cs`, `zaTrest`),
+          do poháru jde regata umístěním v kategorii mínus jedna a neúčast
+          tolika body, kolik lodí bylo přihlášených — bez „+ 1"
+          (`Serie.cs`, `BodyDoSerie`). Dřív tu stálo „+ 1" u DNC do poháru,
+          RDG jako pevné pravidlo a ZFP, který pohár nevyhlašuje (R16). */}
       <p>
         Když loď nedojede nebo se nezúčastní, dostane místo umístění kód.
-        Co který znamená v bodech:
+        V rozjížďce se boduje podle něj, do poháru jde až umístění z celé
+        regaty:
       </p>
       <div className="tabulka-obal">
-        <table>
+        <table className="tabulka-kodu">
           <thead>
             <tr>
               <th style={{ textAlign: "left" }}>Kód</th>
               <th style={{ textAlign: "left" }}>Co to je</th>
-              <th style={{ textAlign: "left" }}>Body</th>
+              <th style={{ textAlign: "left" }}>V rozjížďce</th>
+              <th style={{ textAlign: "left" }}>Do poháru</th>
             </tr>
           </thead>
           <tbody>
+            {KODY_ROZJIZDKY.map(([kod, co]) => (
+              <tr key={kod}>
+                <td>{kod}</td>
+                <td>{co}</td>
+                <td>{zaKod}</td>
+                <td>umístěním v regatě</td>
+              </tr>
+            ))}
+            <tr>
+              <td>DSQ</td>
+              <td>Diskvalifikace</td>
+              <td>{zaKod}</td>
+              <td>{p.bodyZaDiskvalifikaci} bodů, když je v celé regatě</td>
+            </tr>
             <tr>
               <td>DNC</td>
               <td>Nezúčastnila se</td>
+              <td>{zaKod}</td>
               {/* Pevné číslo tu stát nesmí: u každé regaty je jiné, protože
                   vychází z počtu přihlášených v té kategorii (ZPJ A5.2). */}
-              <td>
-                počet přihlášených lodí v kategorii
-                {p.prirazkaZaKod !== 0 && <> + {p.prirazkaZaKod}</>}
-              </td>
-            </tr>
-            <tr>
-              <td>DSQ</td>
-              <td>Diskvalifikace v celé regatě</td>
-              <td>{p.bodyZaDiskvalifikaci}</td>
+              <td>přihlášené lodě kategorie</td>
             </tr>
             <tr>
               <td>RDG</td>
-              <td>Náprava od protestní komise</td>
+              <td>Náprava</td>
               <td>
-                o {p.prirazkaZaNapravu} hůř než poslední, kdo dojel
+                určí protestní komise; do té doby o {p.prirazkaZaNapravu} hůř
+                než poslední, kdo dojel
               </td>
-            </tr>
-            <tr>
-              <td>ZFP</td>
-              <td>Bodový trest</td>
-              <td>+{p.trestZfpProcent} % k bodům za nedokončila</td>
+              <td>umístěním v regatě</td>
             </tr>
           </tbody>
         </table>

@@ -4,6 +4,10 @@
   --text: #1a1d21;
   --tlumeny: #5d666f;
   --linka: #e2e0dc;
+  /* Okraj pole, do kterého se píše: 3 : 1 proti podkladu (WCAG 1.4.11).
+     `--linka` má 1,3 : 1 a pole s ní na slunci splývalo s papírem
+     (konzilium nad revizí webu; 7. 12. 2026). */
+  --hranice-pole: #878c93;
   --voda: #1f6f8b;
   --zvyrazneni: #f3f0ea;
   /* Stavy zastávky. Odjetá modrá jako odkazy (má výsledky), vypsaná zelená
@@ -165,6 +169,7 @@
     --text: #edeae5;
     --tlumeny: #9aa3ac;
     --linka: #2c3238;
+    --hranice-pole: #656d75;
     --voda: #6bb3cc;
     --zvyrazneni: #232830;
     --stav-vypsany: #58c98c;
@@ -212,6 +217,7 @@
   --text: #edeae5;
   --tlumeny: #9aa3ac;
   --linka: #2c3238;
+  --hranice-pole: #656d75;
   --voda: #6bb3cc;
   --zvyrazneni: #232830;
   --stav-vypsany: #58c98c;
@@ -310,6 +316,15 @@ body {
 
 a { color: var(--voda); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Odkaz uprostřed věty je podtržený: modrá proti černé textu má jen
+   1,03 : 1 jasu a bez čáry ho pozná jen ten, kdo barvy vidí (WCAG 1.4.1;
+   konzilium nad revizí webu, 7. 12. 2026). Jen holé odkazy v odstavci —
+   odkaz se třídou (tlačítko, karta, věta nad fotkou) si vzhled řídí sám. */
+:where(main p, main dd, main blockquote) a:not([class]) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
 
 .obal { max-width: var(--sirka); margin: 0 auto; padding: 0 1.25rem 4rem; }
 /* Míra řádku pro běžný text stránky. Tabulky, karty a mřížky zůstávají na
@@ -1005,6 +1020,10 @@ tr.kategorie td {
   text-align: left; position: sticky; left: 0;
 }
 td.kod { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
+/* Tabulka kódů v pravidlech ročníku je text, ne čísla: zalamuje se a čte
+   zleva, jinak byla na telefonu široká 1041 px (7. 12. 2026). */
+.tabulka-kodu td { white-space: normal; text-align: left; vertical-align: top; padding-inline: 0.5rem; hyphens: auto; }
+.tabulka-kodu td:first-child { white-space: nowrap; font-weight: 600; }
 /* Pořadí a majitel se vejdou do ukotveného sloupce s lodí, aby si na ně
    čtenář nemusel odscrollovat. */
 .poradi-cislo { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
@@ -1360,7 +1379,7 @@ header.hlavicka .jen-uzke { display: none; }
 .zmapy[open] > summary { margin-bottom: 0.75rem; }
 .zmapy textarea {
   width: 100%; font: inherit; padding: 0.45rem 0.6rem;
-  border: 1px solid var(--linka); border-radius: var(--r);
+  border: 1px solid var(--hranice-pole); border-radius: var(--r);
   background: var(--pozadi); color: var(--text);
 }
 .zmapy .tlacitka { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
@@ -1850,7 +1869,7 @@ header.hlavicka .jen-uzke { display: none; }
 .udeleni label > span { font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .udeleni input, .udeleni select {
   font: inherit; padding: 0.5rem 0.6rem; border-radius: var(--r);
-  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
 }
 .udeleni input:focus-visible, .udeleni select:focus-visible {
   outline: 2px solid var(--voda); outline-offset: 1px;
@@ -1899,7 +1918,7 @@ th.vlevo, td.vlevo { text-align: left; }
 .formular label { display: grid; gap: 0.3rem; font-size: var(--pismo-drobne); }
 .formular input, .formular select, .formular textarea {
   font: inherit; padding: 0.55rem 0.65rem; border-radius: var(--r);
-  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
   width: 100%;
 }
 .formular textarea { resize: vertical; line-height: 1.6; font-family: inherit; }
@@ -2047,7 +2066,7 @@ th.vlevo, td.vlevo { text-align: left; }
    nevypadala, že do nich jde psát. */
 .zapis td input, .zapis td select {
   font: inherit; padding: 0.3rem 0.45rem; border-radius: var(--r-pole);
-  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
 }
 .zapis td input { width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; }
 .zapis td select { width: 9.5rem; }
@@ -2156,22 +2175,36 @@ th.vlevo, td.vlevo { text-align: left; }
   border: 1px solid var(--linka); background: var(--papir);
   touch-action: manipulation;
 }
-.cil-lod small { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+/* Znak nebo číslo plachty je to, podle čeho zapisovatel loď hledá očima
+   — nejmenší písmo dlaždice nesmí být právě on (1-ergonomie, kolo 2:
+   16 px dá na 45 cm 14 úhlových minut, 12,8 px pod mez čtení). */
+.cil-lod small { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo); }
 .cil-lod:active { background: var(--zvyrazneni); border-color: var(--voda); }
 .cil-lod:focus-visible, .cil button:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
 .cil-nadpis { display: flex; gap: 0.75rem; align-items: baseline; justify-content: space-between; }
 .cil-poradi, .cil-kody ul, .cil-znaky ul { list-style: none; margin: 0; padding: 0; }
 .cil-poradi li, .cil-kody li, .cil-znaky li {
-  display: flex; gap: 0.6rem; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
   padding: 0.45rem 0; border-bottom: 1px solid var(--linka);
 }
 .cil-misto { min-width: 2rem; font-variant-numeric: tabular-nums; color: var(--tlumeny); }
 .cil-jmeno { flex: 1; min-width: 0; font-weight: 600; }
+/* Jméno v pořadí je tlačítko: rozbalí „Zpátky na vodu". Vypadá jako text,
+   cíl má ale plnou výšku řádku. */
+.cil-poradi button.cil-jmeno {
+  min-height: 2.75rem; padding: 0; text-align: left; color: inherit;
+  background: none; border: 0; cursor: pointer;
+}
+.cil-zpet { flex-basis: 100%; display: flex; justify-content: flex-end; }
+.cil-zpet button {
+  min-height: 2.75rem; padding: 0 0.9rem; border-radius: var(--r);
+  border: 1px solid var(--stav-zruseny); color: var(--stav-zruseny); background: var(--pozadi);
+}
 .cil-jmeno small { display: block; font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .cil-poradi .cil-cas { color: var(--tlumeny); font-size: var(--pismo-drobne); }
-.cil-opravy { display: flex; gap: 0.25rem; }
+.cil-opravy { display: flex; gap: 0.5rem; }
 .cil-opravy button, .cil-volby button {
-  min-width: 2.4rem; min-height: 2.4rem; border-radius: var(--r);
+  min-width: 2.75rem; min-height: 2.75rem; border-radius: var(--r);
   border: 1px solid var(--linka); background: var(--pozadi);
 }
 .cil-opravy button:disabled { opacity: 0.35; cursor: default; }
@@ -2187,7 +2220,7 @@ th.vlevo, td.vlevo { text-align: left; }
 .cil details .cil-lode { margin-top: 0.6rem; }
 .cil-znaky li input {
   flex: 1; min-width: 0; font: inherit; padding: 0.45rem 0.6rem; border-radius: var(--r);
-  border: 1px solid var(--linka); background: var(--pozadi); color: var(--text);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
 }
 .cil-znaky li .cil-jmeno { flex: 0 1 45%; }
 .cil-nova .formular { margin: 0.6rem 0 0; }
@@ -3722,6 +3755,9 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
   width: 100%; height: clamp(10rem, 22vw, 16rem);
 }
 .novinky-uvod .hlavni .nazev { font-size: var(--pismo-nadpis); }
+/* Převzatý titulek o stupeň tišší (10-grafik, kolo 1, nález 7d): ve
+   verzálkách a velkým písmem byl nejhlasitější text úvodu, přitom je cizí. */
+.novinky-uvod .hlavni.prevzata .nazev { font-size: var(--pismo); }
 @container (min-width: 52rem) {
   .s-boky-stred .seznam.novinky-uvod,
   .seznam.novinky-uvod {
