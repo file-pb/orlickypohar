@@ -738,11 +738,12 @@ export default function Napoveda() {
         </li>
         <li>
           <b>Zapsat posádku nebo kormidelníka ve správě.</b> Pořadatel je jen
-          vidí. Zapisuje je veřejná přihláška, nebo import.
+          vidí. Zapisuje je kapitán v přihlášce na regatu, nebo import.
         </li>
         <li>
-          <b>Změnit kategorii nebo majitele lodi.</b> Zapisují se při založení
-          lodi a dál je mění jen import.
+          <b>Změnit majitele lodi ručně.</b> Mění ho převzetí lodi, které
+          schvaluje rozhodčí, nebo import. Kategorii schválené lodi přeřadí
+          správce v Lodích a kapitánech.
         </li>
         <li>
           <b>Pozvat člověka rolí.</b> Role jde dát jen účtu, který už existuje

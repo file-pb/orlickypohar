@@ -14132,6 +14132,12 @@
                     "souhlas": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "kormidelnik": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

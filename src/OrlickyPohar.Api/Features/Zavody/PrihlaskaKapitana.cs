@@ -11,7 +11,12 @@ namespace OrlickyPohar.Api.Features.Zavody;
 public record PrijataPrihlaskaDto(string Zavod, string Lod, StavUcasti Stav);
 
 /// <summary>Kapitán přihlašuje svou loď na regatu z účtu.</summary>
-public record PrihlaskaKapitanaVstup(int LodId, string? Posadka = null, string? Poznamka = null, bool Souhlas = false);
+public record PrihlaskaKapitanaVstup(
+    int LodId, string? Posadka = null, string? Poznamka = null, bool Souhlas = false,
+    // Kdo bude kormidlovat, jménem a příjmením (konzilium vstup kapitána,
+    // ZAVER bod 10). Prázdné = přihlášený sám. Ve startovní listině
+    // a výsledcích regaty stojí kormidelník, v pořadí poháru majitel lodi.
+    string? Kormidelnik = null);
 
 /// <summary>
 /// Loď přihlášeného (majitel nebo kapitán), jak stojí vůči jedné regatě.
@@ -107,10 +112,10 @@ public static class PrihlaskaKapitana
     /// <summary>Proč loď v tomhle stavu ročníku na regatu přihlásit nejde.</summary>
     public static string? ProcNeRocnik(StavPrihlasky? stav) => stav switch
     {
-        null => "Loď v tomhle ročníku není. Zaregistruj ji do ročníku.",
+        null => "Loď v poháru letos není. Nejdřív ji přihlas do poháru.",
         StavPrihlasky.Schvalena => null,
         StavPrihlasky.Ceka => "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady.",
-        StavPrihlasky.KDoplneni => "Přihláška do poháru je vrácená k doplnění. Ozvi se rozhodčímu.",
+        StavPrihlasky.KDoplneni => "Přihláška do poháru je vrácená k doplnění. Doplň ji v Mých lodích.",
         StavPrihlasky.Odmitnuta => PrihlaskyRocniku.Odmitnuta,
         _ => "Loď teď v poháru startovat nemůže. Ozvi se rozhodčímu.",
     };

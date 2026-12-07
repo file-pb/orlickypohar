@@ -25,6 +25,7 @@ export async function prihlasZUctuAkce(formular: FormData) {
     posadka: text(formular, "posadka") ?? null,
     poznamka: text(formular, "poznamka") ?? null,
     souhlas: formular.get("souhlas") === "on",
+    kormidelnik: text(formular, "kormidelnik") ?? null,
   });
 
   redirect(chyba ? kam(serie, zavod, { chyba }) : kam(serie, zavod, { stav: "prijato", lod }));

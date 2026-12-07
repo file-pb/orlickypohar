@@ -10159,6 +10159,7 @@ export interface components {
             poznamka?: null | string;
             /** @default false */
             souhlas: boolean;
+            kormidelnik?: null | string;
         };
         PrihlaskaRocnikuDto: {
             /** Format: int32 */

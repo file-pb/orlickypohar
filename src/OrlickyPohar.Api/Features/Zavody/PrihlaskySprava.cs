@@ -447,11 +447,32 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             ucast.Stav = StavUcasti.Pozadavek;
         }
 
-        // Kormidelník je kapitán sám — jeho osoba z účtu, jinak majitel lodi.
+        // Kontakt je kapitán sám — jeho osoba z účtu, jinak majitel lodi.
         // Kontakt z účtu a z posledního známého telefonu; nic se nevyplňuje znovu.
         var osoba = await db.Osoby.FirstOrDefaultAsync(o => o.UserId == uzivatelId, ct) ?? lod.Majitel;
         var email = await db.Uzivatele.Where(u => u.Id == uzivatelId).Select(u => u.Email).FirstAsync(ct);
-        ucast.Kormidelnik = osoba;
+
+        // <b>Kormidelník</b> (konzilium vstup kapitána, ZAVER bod 10): bez
+        // pole by se do výsledků zapsala nepravda, když kormidluje syn.
+        // Jiné jméno je osoba <b>bez účtu</b> — nikdy párování jménem na
+        // osobu s účtem (9-rizika), jinak by se jmenovec přilepil na loď.
+        var kormidelnik = osoba;
+        var jinyKormidelnik = Prazdne(vstup.Kormidelnik);
+        if (jinyKormidelnik is not null
+            && !string.Equals(jinyKormidelnik, osoba is null ? null : $"{osoba.Jmeno} {osoba.Prijmeni}",
+                StringComparison.CurrentCultureIgnoreCase))
+        {
+            var mezera = jinyKormidelnik.LastIndexOf(' ');
+            if (mezera <= 0) return (null, "Kormidelníka napiš jménem i příjmením.");
+            var jmeno = jinyKormidelnik[..mezera].Trim();
+            var prijmeni = jinyKormidelnik[(mezera + 1)..].Trim();
+            if (jmeno.Length > 80 || prijmeni.Length > 80)
+                return (null, "Jméno i příjmení kormidelníka mají nejvýš 80 znaků.");
+            kormidelnik = await db.Osoby.FirstOrDefaultAsync(
+                              o => o.Jmeno == jmeno && o.Prijmeni == prijmeni && o.UserId == null, ct)
+                          ?? db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
+        }
+        ucast.Kormidelnik = kormidelnik;
         ucast.Posadka = Prazdne(vstup.Posadka);
         ucast.Poznamka = Prazdne(vstup.Poznamka);
         ucast.KontaktEmail = email;

@@ -172,6 +172,18 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                   {l.cisloPlachty && ` · ${l.cisloPlachty}`} — v poháru, stačí přihlásit. Pořadatel
                   ji zapíše do startovní listiny.
                 </p>
+                {/* Kormidelník (konzilium vstup kapitána, ZAVER bod 10):
+                    předvyplněný přihlášeným, takže v obvyklém případě
+                    žádné pole navíc. Kormidluje-li syn, přepíše se. */}
+                <label>
+                  Kormidelník
+                  <input
+                    name="kormidelnik"
+                    maxLength={161}
+                    defaultValue={ja?.zobrazovane ?? ""}
+                    autoComplete="name"
+                  />
+                </label>
                 <label>
                   Posádka
                   <input name="posadka" maxLength={400} placeholder="Kdo pojede s tebou" />

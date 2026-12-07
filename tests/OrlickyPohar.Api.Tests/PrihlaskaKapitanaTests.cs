@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Import;
 using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Zavody;
@@ -119,6 +120,44 @@ public class PrihlaskaKapitanaTests(PostgresFixture fixture)
         var znovu = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
             new PrihlaskaKapitanaVstup(bora, Souhlas: true), Json);
         Assert.Equal(PrihlaskaKapitana.Ceka, await ChybaAsync(znovu));
+    }
+
+    /// <summary>
+    /// <b>Kormidelník jako pole přihlášky</b> (konzilium vstup kapitána,
+    /// ZAVER bod 10): kormidluje-li syn, zapíše se syn — jako osoba bez účtu,
+    /// i když má jmenovec v poháru účet.
+    /// </summary>
+    [Fact]
+    public async Task Kormidelnik_jinym_jmenem_je_osoba_bez_uctu()
+    {
+        var slug = await RocnikAsync();
+        var (klient, _) = await UcetAsync("Bóra", slug);
+        var bora = await LodAsync($"Bóra {slug}");
+        var prijmeni = $"Syn{Guid.NewGuid():N}"[..12];
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Osoby.Add(new Osoba { Jmeno = "Tomáš", Prijmeni = prijmeni, UserId = Guid.NewGuid() });
+            await db.SaveChangesAsync();
+        }
+
+        var jednoSlovo = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(bora, Souhlas: true, Kormidelnik: "Tomáš"), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, jednoSlovo.StatusCode);
+
+        var odpoved = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(bora, Souhlas: true, Kormidelnik: $"Tomáš {prijmeni}"), Json);
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var kormidelnik = await db.Ucasti.Where(u => u.Prihlaska!.LodId == bora && u.Zavod!.Serie!.Slug == slug)
+                .Select(u => u.Kormidelnik!).SingleAsync();
+            Assert.Equal(("Tomáš", prijmeni), (kormidelnik.Jmeno, kormidelnik.Prijmeni));
+            Assert.Null(kormidelnik.UserId);
+        }
     }
 
     [Fact]
