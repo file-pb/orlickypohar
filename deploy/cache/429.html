@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chvilku strpení — Orlický pohár</title>
+<style>
+  :root { color-scheme: light dark; --pozadi: #f6f7f9; --text: #1b1f24; --tlumene: #4b5563; --akce: #0b5cad; }
+  @media (prefers-color-scheme: dark) { :root { --pozadi: #12161b; --text: #e8ecf1; --tlumene: #aab4c0; --akce: #6db3ff; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--pozadi);
+         color: var(--text); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 26rem; padding: 1.5rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+  p { margin: 0 0 1rem; color: var(--tlumene); }
+  a.tlacitko { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem;
+               border-radius: .5rem; background: var(--akce); color: var(--pozadi);
+               font-weight: 600; text-decoration: none; }
+  a.domu { display: inline-flex; align-items: center; min-height: 44px; margin-left: .75rem; color: var(--akce); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chvilku strpení</h1>
+  <p>Z tvého připojení přišlo naráz víc požadavků, než web obslouží. Nic se nerozbilo — za pár vteřin to půjde znovu.</p>
+  <!-- Prázdný odkaz znovu načte tutéž adresu i bez javascriptu. -->
+  <a class="tlacitko" href="" onclick="location.reload(); return false">Zkusit znovu</a><a class="domu" href="/">Na úvod</a>
+</main>
+</body>
+</html>

@@ -270,7 +270,7 @@ export async function zalozUcet(u: {
   email: string;
   heslo: string;
   overeniUrl: string;
-}): Promise<{ id: string } | { chyba: string }> {
+}): Promise<{ id: string } | { existuje: true } | { chyba: string }> {
   const t = await token();
   if (!t) return { chyba: "Účet teď založit nejde, přihlašování není nastavené. Zkus to později." };
 
@@ -288,8 +288,9 @@ export async function zalozUcet(u: {
     if (e instanceof Odmitnuto) {
       // Poskytovatel vrací anglické zprávy; ty dvě, na které člověk umí
       // reagovat, překládáme. Ostatní jdou do logu.
+      // Účet už je: o tom, co dál, rozhoduje volající (zkusí zadané heslo).
       if (e.status === 409 || /already exists|AlreadyExists|taken/i.test(e.telo))
-        return { chyba: "Účet s tímhle e-mailem už existuje. Přihlas se a loď přihlas potom." };
+        return { existuje: true };
       if (/password|Password|complexity/i.test(e.telo))
         return {
           chyba:

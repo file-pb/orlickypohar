@@ -16,6 +16,7 @@ ARG ZRCADLO_ZNACKA=2026-11
 FROM ${ZRCADLO}/nginx-unprivileged:1.30-alpine-${ZRCADLO_ZNACKA}
 
 COPY default.conf /etc/nginx/conf.d/default.conf
+COPY 429.html /usr/share/nginx/html/chyby/429.html
 
 # Chyba v konfiguraci má shodit build, ne nasazení.
 RUN nginx -t

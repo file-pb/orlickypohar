@@ -309,6 +309,14 @@ wait
 stavy=$(cat "$ADRESAR/.limit"); rm -f "$ADRESAR/.limit"
 ma "nad dávku přijde 429" test "$(grep -c 429 <<<"$stavy")" -gt 0
 ma "…a část přitom projde (limit nezavírá úplně)" test "$(grep -c 200 <<<"$stavy")" -gt 0
+# Odmítnutí má českou stránku a stav zůstává 429 (ZAVER G9).
+for i in $(seq 1 60); do
+  curl -s -o /dev/null -H "Cf-Connecting-Ip: $utocnik" -H "Cookie: op_token=x" "$URL/cesky$i" &
+done
+wait
+odmitnuti=$(curl -s -w '\n%{http_code}' -H "Cf-Connecting-Ip: $utocnik" -H "Cookie: op_token=x" "$URL/cesky-posledni")
+ma "429 má českou stránku se Zkusit znovu" grep -q "Zkusit znovu" <<<"$odmitnuti"
+ma "…a stav zůstává 429" test "$(tail -n1 <<<"$odmitnuti")" = 429
 
 # Kontrolní návštěvník BĚHEM útoku, ne po něm — jinak se měří klid.
 for i in $(seq 1 30); do

@@ -160,13 +160,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     overeniUrl: naWebu("/registrace/overeni").toString() + "?uzivatel={{.UserID}}&kod={{.Code}}",
   });
   if ("chyba" in ucet) return zpet(r, { chyba: ucet.chyba, krok: "heslo" });
-  await zapisOdeslano(email);
+  // <b>Účet s tímhle e-mailem už je</b> (konzilium vstup návštěvníka, ZAVER
+  // bod 6): nejdřív zkusit zadané heslo — sedí-li, jde se s lodí dál
+  // a hláška se neukáže. Utajení by stálo každého nováčka cestu přes poštu
+  // a rozepsaná loď žije jen půl hodiny v cookie. Nový mail neodešel, proto
+  // se do limitu na adresu nezapisuje; pokus z IP už zapsal `smiZalozitUcet`.
+  const existuje = "existuje" in ucet;
+  if (!existuje) await zapisOdeslano(email);
 
   // Účet je, teď přihlášení. Návrat míří na dokončení, které loď odešle.
   const dokonceni = `${formular}/dokonceni`;
   const { kam: adresa, tok } = await zacniPrihlaseni(dokonceni);
   const zadost = await zadostZAdresy(adresa);
   const v = zadost ? await prihlasHeslem(zadost, email, heslo) : null;
+
+  // Heslo k existujícímu účtu nesedí: pravda, ne „přihlášení vypršelo".
+  if (existuje && !(v && ("kam" in v || "jinde" in v))) return zpet(r, { krok: "ucet" });
 
   const odpoved =
     v && "kam" in v

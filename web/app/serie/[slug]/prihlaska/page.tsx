@@ -247,6 +247,22 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           {q.chyba}
         </p>
       )}
+      {q.krok === "ucet" && !q.chyba && (
+        <div className="hlaska" role="alert">
+          <p style={{ margin: 0 }}>
+            Na tenhle e-mail už u poháru účet je — možná jsi přihlášku začal dřív. Přihlas se
+            svým heslem, vyplněná loď počká půl hodiny. Heslo nepamatuješ? Nové si nastavíš na
+            přihlašovací stránce.
+          </p>
+          {/* Loď už leží v cookie formuláře — přihlášení ji vrátí sem. */}
+          <Link
+            className="tlacitko"
+            href={`/prihlaseni?kam=${encodeURIComponent(`/serie/${slug}/prihlaska`)}`}
+          >
+            Přihlásit se
+          </Link>
+        </div>
+      )}
       {q.krok === "heslo" && !q.chyba && (
         <p className="hlaska" role="status">
           Zbývá založit účet: vyplň heslo a odešli.
