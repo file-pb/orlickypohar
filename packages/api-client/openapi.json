@@ -969,6 +969,89 @@
                 }
             }
         },
+        "/ja/pohar/lode/{lod}/oprava": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Vr\u00e1t\u00ed vr\u00e1cenou p\u0159ihl\u00e1\u0161ku lodi k oprav\u011b",
+                "description": "Majitel nebo kapit\u00e1n lodi. P\u0159edvypln\u011bn\u00e1 pole, d\u016fvod vr\u00e1cen\u00ed, kategorie ro\u010dn\u00edku a jestli sm\u00ed zm\u011bnit n\u00e1zev a plachtu.",
+                "parameters": [
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpravaPrihlaskyDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Po\u0161le opravenou p\u0159ihl\u00e1\u0161ku znovu rozhod\u010d\u00edmu",
+                "description": "P\u0159ihl\u00e1\u0161ka vr\u00e1cen\u00e1 k dopln\u011bn\u00ed p\u0159ejde mezi \u010dekaj\u00edc\u00ed. Co se zm\u011bnilo, a vzkaz rozhod\u010d\u00edmu se zap\u00ed\u0161ou do historie p\u0159ihl\u00e1\u0161ky.",
+                "parameters": [
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpravaPrihlaskyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaOpravyDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
+            }
+        },
         "/serie/{serie}/zavody/{zavod}/zpravy": {
             "get": {
                 "tags": [
@@ -10425,6 +10508,17 @@
                     }
                 }
             },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
             "ChybaRegistraceDto": {
                 "required": [
                     "error"
@@ -12385,6 +12479,119 @@
                             "number"
                         ],
                         "format": "double"
+                    }
+                }
+            },
+            "OpravaPrihlaskyDto": {
+                "required": [
+                    "prihlaskaId",
+                    "lodId",
+                    "lod",
+                    "cisloPlachty",
+                    "typ",
+                    "kategorie",
+                    "telefon",
+                    "duvod",
+                    "smiNazevAPlachtu",
+                    "mozneKategorie"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": "string"
+                    },
+                    "telefon": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "smiNazevAPlachtu": {
+                        "type": "boolean"
+                    },
+                    "mozneKategorie": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "OpravaPrihlaskyVstup": {
+                "required": [
+                    "lod",
+                    "cisloPlachty",
+                    "typ",
+                    "kategorie",
+                    "telefon",
+                    "vzkaz"
+                ],
+                "type": "object",
+                "properties": {
+                    "lod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "telefon": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "vzkaz": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

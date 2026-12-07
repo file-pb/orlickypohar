@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 
 import { Akce, Karta, Nacitani, Nadpis, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,6 +11,8 @@ import {
   stavNaRegate,
   stitekStavu,
 } from '@/lib/slovnik-kapitana';
+
+const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
 
 /**
  * Lodě přihlášeného a jejich stav v poháru — tentýž, co ukazuje web
@@ -102,8 +104,17 @@ export default function MojeLode() {
                     <Text style={{ color: t.text, marginTop: 4 }}>„{l.duvod}“</Text>
                   ) : null}
                   <Text style={{ color: t.tlumeny, marginTop: 4 }}>
-                    Rozhoduje {kdo} — ozvi se.
+                    Rozhoduje {kdo}
+                    {l.stav === 'KDoplneni' ? '.' : ' — ozvi se.'}
                   </Text>
+                  {/* Oprava vrácené přihlášky je na webu (ZAVER bod 3); appka
+                      vede rovnou na formulář. */}
+                  {l.stav === 'KDoplneni' && (l.role === 'Majitel' || l.role === 'Kapitan') ? (
+                    <Akce
+                      text="Doplnit přihlášku"
+                      onPress={() => void Linking.openURL(`${WEB}/moje-lode/oprava?lod=${l.lodId}`)}
+                    />
+                  ) : null}
                 </>
               ) : null}
               {l.stav === 'Schvalena' && l.regata ? (

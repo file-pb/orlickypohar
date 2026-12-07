@@ -61,6 +61,7 @@ const HLASKY: Record<string, string> = {
     "Telefon přestal posílat polohu. U lodi zůstává — až pojede, stačí to zase zapnout.",
   "klic-odebran": "Telefon je odebraný. Bude se muset spárovat znovu.",
   zamitnuto: "Žádost je zamítnutá. Znovu o tuhle loď žádat nemůže.",
+  opraveno: "Přihláška je opravená a čeká na rozhodčího. Nic dalšího nemusíš.",
 };
 
 /** Dělá kapitán něco, nebo jen čeká? Jedna věta, jeden plný úkon. */
@@ -78,9 +79,11 @@ function coTed(pohar: MujPohar): CoTed | null {
   const vracena = pohar.lode.find((l) => l.stav === "KDoplneni");
   if (vracena)
     return {
-      // Oprava vrácené přihlášky zatím není (ZAVER bod 3, fáze 2), proto
-      // věta bez tlačítka — slibovat úkon, který neexistuje, by bylo horší.
-      veta: `Rozhodčí vrátil přihlášku lodi ${vracena.nazev}${vracena.duvod ? `: „${vracena.duvod}“` : "."} Ozvi se — rozhoduje ${kdo}.`,
+      veta: `Rozhodčí vrátil přihlášku lodi ${vracena.nazev}${vracena.duvod ? `: „${vracena.duvod}“` : "."} Oprav ji a pošli znovu — posoudí ji ${kdo}.`,
+      // Opravit smí majitel a kapitán (ZAVER bod 3).
+      tlacitko: smiPrihlasit(vracena)
+        ? { text: "Doplnit", kam: `/moje-lode/oprava?lod=${vracena.lodId}` }
+        : undefined,
     };
   const naRegatu = pohar.lode.find(
     (l) => l.stav === "Schvalena" && l.regata && !l.regata.ucast && smiPrihlasit(l),
@@ -444,8 +447,15 @@ function KartaLodi({
           {l.duvod && <p className="duvod-vraceni">„{l.duvod}“</p>}
           <p className="poznamka">
             {l.odKdy && <>Od {datumClanku(l.odKdy)}. </>}
-            Rozhoduje {kdo} — ozvi se.
+            Rozhoduje {kdo}
+            {l.stav === "KDoplneni" ? "." : " — ozvi se."}
           </p>
+          {/* Plné tlačítko je v Co teď; na kartě odkaz (jedno plné na obrazovku). */}
+          {l.stav === "KDoplneni" && smiPrihlasit(l) && (
+            <p>
+              <Link href={`/moje-lode/oprava?lod=${l.lodId}`}>Doplnit přihlášku →</Link>
+            </p>
+          )}
         </>
       )}
       {l.stav === "Schvalena" && l.regata && (

@@ -1343,6 +1343,40 @@ def moje_lode_dto(uzivatel_id):
     return lode
 
 
+# Stav lodí přihlášeného v poháru (`GET /ja/pohar`, konzilium vstup
+# kapitána). První loď je vrácená k doplnění, ať jde vyzkoušet oprava
+# (ZAVER bod 3); ostatní jsou v poháru. Drží se v paměti procesu.
+STAV_POHARU = {}
+
+
+def stav_lodi_v_poharu(lod_id, poradi):
+    return STAV_POHARU.setdefault(lod_id, {
+        "stav": "KDoplneni" if poradi == 0 else "Schvalena",
+        "duvod": "Doplň číslo plachty, ať ji rozhodčí pozná na startu." if poradi == 0 else None,
+        "kategorie": D["kategorie"][0]["nazev"],
+    })
+
+
+def muj_pohar_dto(uzivatel_id):
+    # Přihlášený vývojář dostane dvě vlastní lodi, ať Moje lodě nejsou
+    # prázdné: jednu vrácenou, jednu v poháru.
+    if not any(v["uzivatelId"] == uzivatel_id for v in VAZBY):
+        for i, lod_id in enumerate(list(PRIHLASKA_ID.values())[3:5]):
+            VAZBY.append({"id": max([v["id"] for v in VAZBY], default=0) + 1, "lodId": lod_id,
+                          "uzivatelId": uzivatel_id, "role": "Majitel" if i == 0 else "Kapitan",
+                          "puvod": "Registrace", "vzniklaV": "2026-12-05T18:00:00+01:00",
+                          "roleUrcilId": None, "roleUrcenaV": None})
+    lode = []
+    for i, l in enumerate(moje_lode_dto(uzivatel_id)):
+        st = stav_lodi_v_poharu(l["lodId"], i)
+        lode.append({**l, "stav": st["stav"], "odKdy": "2026-12-05T18:00:00+01:00",
+                     "duvod": st["duvod"] if st["stav"] == "KDoplneni" else None,
+                     "kategorie": st["kategorie"], "loniRok": None, "regata": None,
+                     "telefonyAzPoSchvaleni": st["stav"] != "Schvalena"})
+    return {"rocnik": {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"]},
+            "rozhodci": ["Miloš Rozhodčí"], "lode": lode, "prevzeti": []}
+
+
 def pripojeny_dto(v):
     u = ucet_podle_id(v["uzivatelId"]) or {}
     return {"id": v["id"], "kdo": u.get("zobrazovane", "neznámý účet"),
@@ -5770,6 +5804,16 @@ class H(BaseHTTPRequestHandler):
             k["sleduje"] = telo["sleduje"]
             return self.odpoved({"sleduje": k["sleduje"]})
 
+        if (m := re.match(r'^/ja/pohar/lode/(\d+)/oprava$', cesta)):
+            st = STAV_POHARU.get(int(m.group(1)))
+            if not st or st["stav"] != "KDoplneni":
+                return self.chyba(400, "Přihláška lodi není vrácená k doplnění.")
+            telo = self.telo_zadosti() or {}
+            st.update(stav="Ceka", duvod=None, kategorie=telo.get("kategorie") or st["kategorie"])
+            self.send_response(204)
+            self.end_headers()
+            return None
+
         if cesta == "/ja/klice/kod":
             # Vystavení kódu pro napojení telefonu na účet. Mock nic
             # nešifruje ani neotiskuje — jde o to, aby se dala prohlédnout
@@ -7380,6 +7424,19 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.moje_lode()
+        elif cesta == "/ja/pohar":
+            return self.odpoved(muj_pohar_dto(self.prihlaseny()["id"]))
+        elif (m := re.match(r'^/ja/pohar/lode/(\d+)/oprava$', cesta)):
+            lod_id = int(m.group(1))
+            mp = muj_pohar_dto(self.prihlaseny()["id"])
+            l = next((x for x in mp["lode"] if x["lodId"] == lod_id), None)
+            if not l or l["stav"] != "KDoplneni":
+                return self.send_error(404)
+            return self.odpoved({"prihlaskaId": lod_id, "lodId": lod_id, "lod": l["nazev"],
+                                 "cisloPlachty": l.get("cisloPlachty"), "typ": None,
+                                 "kategorie": l["kategorie"], "telefon": "777 123 456",
+                                 "duvod": STAV_POHARU[lod_id]["duvod"], "smiNazevAPlachtu": True,
+                                 "mozneKategorie": [k["nazev"] for k in D["kategorie"]]})
         elif re.match(r'^/ja/serie/[^/]+/obnova$', cesta):
             if not self.headers.get("authorization"):
                 return self.send_error(401)

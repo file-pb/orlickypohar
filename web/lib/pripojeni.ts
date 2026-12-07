@@ -97,6 +97,30 @@ export type MujPohar = components["schemas"]["MujPoharDto"];
 export type LodKapitana = components["schemas"]["LodKapitanaDto"];
 export const mujPohar = () => zavolej<MujPohar>("/ja/pohar");
 
+/** Vrácená přihláška lodi k opravě (ZAVER bod 3). `neni`, když vrácená není. */
+export type OpravaPrihlasky = components["schemas"]["OpravaPrihlaskyDto"];
+export const nactiOpravu = (lod: number) => zavolej<OpravaPrihlasky>(`/ja/pohar/lode/${lod}/oprava`);
+
+/** Pošle opravenou přihlášku znovu rozhodčímu. Vrací chybu k zobrazení, nebo `null`. */
+export async function odesliOpravu(
+  lod: number,
+  vstup: components["schemas"]["OpravaPrihlaskyVstup"],
+): Promise<string | null> {
+  const t = await tokenZeSezeni();
+  if (!t) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
+  try {
+    const odpoved = await fetch(`${API}/ja/pohar/lode/${lod}/oprava`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${t}`, accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(vstup),
+      cache: "no-store",
+    });
+    return odpoved.ok ? null : await hlaska(odpoved);
+  } catch {
+    return "Spojení se nepovedlo. Zkus to prosím za chvíli.";
+  }
+}
+
 /** Vystaví kód k lodi. Smí kapitán nebo majitel. */
 export const vystavKod = (lod: number) =>
   zavolej<Kod>(`/ja/lode/${lod}/kod`, { method: "POST" });

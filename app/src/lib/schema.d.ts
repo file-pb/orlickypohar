@@ -1190,6 +1190,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/pohar/lode/{lod}/oprava": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vrátí vrácenou přihlášku lodi k opravě
+         * @description Majitel nebo kapitán lodi. Předvyplněná pole, důvod vrácení, kategorie ročníku a jestli smí změnit název a plachtu.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lod: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpravaPrihlaskyDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Pošle opravenou přihlášku znovu rozhodčímu
+         * @description Přihláška vrácená k doplnění přejde mezi čekající. Co se změnilo, a vzkaz rozhodčímu se zapíšou do historie přihlášky.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lod: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpravaPrihlaskyVstup"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaOpravyDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/zpravy": {
         parameters: {
             query?: never;
@@ -9185,6 +9276,9 @@ export interface components {
         ChybaNastaveni: {
             error: string;
         };
+        ChybaOpravyDto: {
+            error: string;
+        };
         ChybaRegistraceDto: {
             error: string;
         };
@@ -9671,6 +9765,28 @@ export interface components {
             delka?: null | number;
             /** Format: double */
             presnostM?: null | number;
+        };
+        OpravaPrihlaskyDto: {
+            /** Format: int32 */
+            prihlaskaId: number;
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            cisloPlachty: null | string;
+            typ: null | string;
+            kategorie: string;
+            telefon: null | string;
+            duvod: null | string;
+            smiNazevAPlachtu: boolean;
+            mozneKategorie: string[];
+        };
+        OpravaPrihlaskyVstup: {
+            lod: null | string;
+            cisloPlachty: null | string;
+            typ: null | string;
+            kategorie: null | string;
+            telefon: null | string;
+            vzkaz: null | string;
         };
         OpravneniDto: {
             role: components["schemas"]["Role"];

@@ -282,7 +282,13 @@ function Radek({
         {p.typ && `, ${p.typ}`}
         {p.zmeneno && ` · změněno ${okamzik(p.zmeneno)}`}
       </span>
-      {p.duvod && <p className="poznamka">Důvod: {p.duvod}</p>}
+      {/* U čekající lodi je „důvod“ oprava od kapitána: co změnil a vzkaz
+          (ZAVER bod 3). */}
+      {p.duvod && (
+        <p className="poznamka">
+          {p.stav === "Ceka" ? "Od kapitána" : "Důvod"}: {p.duvod}
+        </p>
+      )}
       {/* Loď z registrace patří účtu. Nepotvrzený e-mail znamená, že účet
           mohl založit kdokoliv na cizí adresu — rozhodčí to při schválení
           potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
@@ -330,13 +336,12 @@ function Radek({
       )}
       {zamceno && <p className="poznamka">O téhle lodi rozhodl rozhodčí. Změnit to může jen on.</p>}
       <div className="stavy">
-        {/* <b>Vrátit k doplnění se nenabízí</b>, dokud kapitán nemá kde
-            přihlášku opravit (konzilium vstup kapitána, ZAVER bod 3): důvod
-            by uviděl, ale poslat znovu nemá jak, a loď by zůstala viset.
-            Server přechod dál zná — vrátí se s obrazovkou opravy. */}
-        {p.moznosti.filter((na) => na !== "KDoplneni").map((na) => {
+        {/* Vrátit k doplnění: kapitán důvod uvidí doslova v Mých lodích
+            a přihlášku tam opraví a pošle znovu (konzilium vstup kapitána,
+            ZAVER bod 3). */}
+        {p.moznosti.map((na) => {
           const u = ukon(p.stav, na, p.lod);
-          const duvod = na === "Odmitnuta";
+          const duvod = na === "KDoplneni" || na === "Odmitnuta";
           const pole = (
             <>
               {skryte}
@@ -366,6 +371,7 @@ function Radek({
             </>
           );
 
+          // Vrácení k doplnění je vratné a nic nebere, proto bez červené.
           return u.potvrdit ? (
             <DruheKlepnuti
               key={na}
@@ -373,7 +379,7 @@ function Radek({
               veta={u.veta}
               tlacitko={u.napis}
               akce={prepniPrihlaskuAkce}
-              nebezpecne
+              nebezpecne={na !== "KDoplneni"}
             >
               {pole}
             </DruheKlepnuti>

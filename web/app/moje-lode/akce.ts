@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { odeberPripojeni, rozhodniNarok, vystavKod } from "@/lib/pripojeni";
+import { odeberPripojeni, odesliOpravu, rozhodniNarok, vystavKod } from "@/lib/pripojeni";
 import { zapamatujVystaveny } from "@/lib/kod-v-cookie";
 import { odeberKlic, pozviKlicem, prepniSledovani, procNejde } from "@/lib/klice";
 
@@ -96,5 +96,31 @@ export async function odeberKlicAkce(formular: FormData) {
     stav === "ok"
       ? `/moje-lode?lod=${lod}&stav=klic-odebran`
       : `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`,
+  );
+}
+
+/**
+ * Opravená přihláška jde znovu rozhodčímu (konzilium vstup kapitána, ZAVER
+ * bod 3). Po chybě zpátky na formulář — vyplněná pole se vrátí z API, jen
+ * to, co kapitán právě psal, by se ztratilo; formulář je krátký.
+ */
+export async function opravPrihlaskuAkce(formular: FormData) {
+  const lod = Number(formular.get("lod") ?? 0);
+  const pole = (n: string) => {
+    const v = formular.get(n);
+    return v === null ? null : String(v);
+  };
+  const chyba = await odesliOpravu(lod, {
+    lod: pole("nazev"),
+    cisloPlachty: pole("cisloPlachty"),
+    typ: pole("typ"),
+    kategorie: pole("kategorie"),
+    telefon: pole("telefon"),
+    vzkaz: pole("vzkaz"),
+  });
+  redirect(
+    chyba
+      ? `/moje-lode/oprava?lod=${lod}&chyba=${encodeURIComponent(chyba)}`
+      : `/moje-lode?lod=${lod}&stav=opraveno`,
   );
 }
