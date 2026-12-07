@@ -278,6 +278,25 @@ export default async function MojeLode({ searchParams }: Parametry) {
         </ul>
       )}
 
+      {/* <b>Předané lodě</b> (ZAVER bod 4): loď převedenou rozhodčím na
+          kupce dosavadní majitel nenajde v seznamu a bez téhle věty by
+          nevěděl, kam zmizela. Kontakt na rozhodčího přibude, až Filip
+          rozhodne, čí a komu (ZAVER, Co čeká na Filipa, bod 1). */}
+      {(pohar.predane ?? []).length > 0 && (
+        <section aria-label="Předané lodě">
+          <h2>Předané lodě</h2>
+          <ul className="seznam">
+            {(pohar.predane ?? []).map((p) => (
+              <li key={`${p.lod}-${p.kdy}`}>
+                <b>{p.lod}</b> · nový majitel {p.komu} · předáno {datumClanku(p.kdy)}
+                {p.rozhodl && `, rozhodčí ${p.rozhodl}`}
+              </li>
+            ))}
+          </ul>
+          <p className="poznamka">Nesedí to? Ozvi se rozhodčímu ročníku, předání umí vrátit.</p>
+        </section>
+      )}
+
       {/* Moje žádosti o připojení jinam — bez nich člověk neví, jestli se
           o žádosti ví, nebo zapadla. Převzetí lodi je výš jako karta. */}
       {moje.filter((n) => !n.prevzeti).length > 0 && (

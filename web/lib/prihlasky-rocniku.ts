@@ -119,5 +119,15 @@ export const vyndejPrihlasku = (serie: string, prihlaska: number) =>
  * Rozhodne žádost o převzetí lodi (`PrevzetiLodi.cs`). Přijetí udělá
  * z žadatele majitele lodi; stav přihlášky to nemění.
  */
-export const rozhodniPrevzeti = (serie: string, prihlaska: number, prijmout: boolean) =>
-  zapis(`${KOREN(serie)}/${prihlaska}/prevzeti`, "POST", { prijmout });
+/** Předat (s `schvalit` rovnou i schválit, ZAVER bod 5), nebo zamítnout převzetí. */
+export const rozhodniPrevzeti = (
+  serie: string,
+  prihlaska: number,
+  prijmout: boolean,
+  schvalit = false,
+  kategorie?: string,
+) => zapis(`${KOREN(serie)}/${prihlaska}/prevzeti`, "POST", { prijmout, schvalit, kategorie });
+
+/** Vrátit poslední předání lodi (jen rozhodčí, ZAVER bod 4). */
+export const vratPredani = (serie: string, prihlaska: number) =>
+  zapis(`${KOREN(serie)}/${prihlaska}/prevzeti/vratit`, "POST", {});

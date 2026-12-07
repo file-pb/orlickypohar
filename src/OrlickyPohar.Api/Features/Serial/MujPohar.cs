@@ -43,7 +43,14 @@ public record MujPoharDto(
     RocnikKapitanaDto? Rocnik,
     IReadOnlyList<string> Rozhodci,
     IReadOnlyList<LodKapitanaDto> Lode,
-    IReadOnlyList<PrevzetiKapitanaDto> Prevzeti);
+    IReadOnlyList<PrevzetiKapitanaDto> Prevzeti,
+    IReadOnlyList<PredanaLodDto>? Predane = null);
+
+/// <summary>
+/// Loď, kterou rozhodčí předal jinému majiteli (ZAVER bod 4): dosavadní
+/// majitel v Mých lodích uvidí, kam odešla, kdo to udělal a kdy.
+/// </summary>
+public record PredanaLodDto(string Lod, string Komu, string? Rozhodl, DateTimeOffset Kdy);
 
 /// <summary>
 /// <c>GET /ja/pohar</c> — kde je kapitán v poháru (závěr konzilia
@@ -184,10 +191,21 @@ public static class MujPohar
                 .Distinct()
                 .ToListAsync(ct);
 
+        // Předané lodě za poslední rok; vrácené předání se neukazuje.
+        var predane = await db.Naroky
+            .Where(n => n.Prevzeti && n.Prijat && n.VracenoV == null && n.RozhodnutoV > ted.AddYears(-1)
+                        && n.PredchoziMajitel!.UserId == uzivatelId && n.UzivatelId != uzivatelId)
+            .OrderByDescending(n => n.RozhodnutoV)
+            .Select(n => new PredanaLodDto(
+                n.Lod!.Nazev, n.Uzivatel!.Zobrazovane,
+                n.Rozhodl == null ? null : n.Rozhodl.Zobrazovane, n.RozhodnutoV!.Value))
+            .ToListAsync(ct);
+
         return new MujPoharDto(
             rocnik is null ? null : new RocnikKapitanaDto(rocnik.Slug, rocnik.Nazev, rocnik.Rok),
             rozhodci,
             lode,
-            prevzeti.Select(p => new PrevzetiKapitanaDto(p.Nazev, p.PodanV, p.Stav)).ToList());
+            prevzeti.Select(p => new PrevzetiKapitanaDto(p.Nazev, p.PodanV, p.Stav)).ToList(),
+            predane);
     }
 }

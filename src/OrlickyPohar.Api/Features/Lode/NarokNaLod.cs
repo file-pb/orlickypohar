@@ -51,6 +51,19 @@ public class NarokNaLod
     /// (<see cref="Serial.PrevzetiLodi"/>).
     /// </summary>
     public bool Prevzeti { get; set; }
+
+    /// <summary>
+    /// Komu loď patřila, než ji rozhodčí předal (ZAVER vstup-kapitana,
+    /// bod 4: <i>„předchozí majitel se zapíše“</i>). Bez toho by předání
+    /// nešlo vrátit a dosavadní majitel by v Mých lodích nezjistil, kam
+    /// jeho loď odešla.
+    /// </summary>
+    public int? PredchoziMajitelId { get; set; }
+    public Osoba? PredchoziMajitel { get; set; }
+
+    /// <summary>Předání vrátil rozhodčí — kdy a kdo. Vrácené předání se v Mých lodích neukazuje.</summary>
+    public DateTimeOffset? VracenoV { get; set; }
+    public Guid? VratilId { get; set; }
 }
 
 /// <summary>Nárok, jak ho vidí kapitán ve frontě.</summary>

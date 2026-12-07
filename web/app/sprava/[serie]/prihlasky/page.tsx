@@ -12,7 +12,7 @@ import {
   type PrihlaskaRocniku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
-import { prepniPrihlaskuAkce, rozhodniPrevzetiAkce, vyndejPrihlaskuAkce } from "./akce";
+import { prepniPrihlaskuAkce, rozhodniPrevzetiAkce, vratPredaniAkce, vyndejPrihlaskuAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
 export const dynamic = "force-dynamic";
@@ -32,6 +32,8 @@ const HOTOVO: Record<string, string> = {
   vyndano: "Loď je vyndaná z poháru. Loď sama zůstala, jen už v ročníku není.",
   predano: "Loď je předaná na účet žadatele. Je teď její majitel.",
   nepredano: "Převzetí je zamítnuté. Loď zůstala, komu patřila.",
+  predanoSchvaleno: "Loď je předaná na účet žadatele a je v poháru.",
+  vraceno: "Předání je vrácené. Loď patří zase předchozímu majiteli.",
 };
 
 /** Skupiny na obrazovce v pořadí, v jakém je posílá server. */
@@ -294,31 +296,22 @@ function Radek({
           potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
       {/* Žádost o převzetí lodi, která už v poháru jela (PrevzetiLodi.cs).
           Rozhodčí vidí dosavadního majitele nahoře v řádku a žadatele tady. */}
-      {p.prevzeti && (
-        <div className="hlaska" role="status">
-          <p style={{ margin: 0 }}>
-            <b>{p.prevzeti.kdo}</b> žádá o převzetí lodi ({p.prevzeti.email ?? "bez e-mailu"}
-            {p.prevzeti.emailOvereno === true && ", e-mail potvrzený"}
-            {p.prevzeti.emailOvereno === false && ", e-mail zatím nepotvrzený"}
-            ). Dosavadní majitel: {p.majitel}.
+      {p.prevzeti && <Prevzeti p={p} serie={serie} rozhodci={rozhodci} kategorie={kategorie} />}
+      {/* Vrátit předání (ZAVER bod 4): jen rozhodčí, jen poslední předání. */}
+      {p.predani && (
+        <div className="stavy">
+          <p className="poznamka">
+            Předáno {okamzik(p.predani.kdy)}: {p.predani.od} → {p.predani.komu}.
           </p>
-          {p.prevzeti.poznamka && <p className="poznamka">„{p.prevzeti.poznamka}“</p>}
-          <div className="stavy">
-            <form action={rozhodniPrevzetiAkce}>
-              {skryte}
-              <input type="hidden" name="prijmout" value="1" />
-              <button type="submit" className="tlacitko">
-                Předat loď žadateli
-              </button>
-            </form>
-            <form action={rozhodniPrevzetiAkce}>
-              {skryte}
-              <input type="hidden" name="prijmout" value="0" />
-              <button type="submit" className="tlacitko druhotne">
-                Zamítnout
-              </button>
-            </form>
-          </div>
+          <DruheKlepnuti
+            shrnuti="Vrátit předání…"
+            veta={`${p.predani.od} dostane loď zpátky a ${p.predani.komu} k ní ztratí přístup. Klíče zrušené předáním se neobnoví, telefony se spárují znovu.`}
+            tlacitko="Vrátit předání"
+            akce={vratPredaniAkce}
+            nebezpecne={false}
+          >
+            {skryte}
+          </DruheKlepnuti>
         </div>
       )}
       {p.telefon && (
@@ -339,7 +332,9 @@ function Radek({
         {/* Vrátit k doplnění: kapitán důvod uvidí doslova v Mých lodích
             a přihlášku tam opraví a pošle znovu (konzilium vstup kapitána,
             ZAVER bod 3). */}
-        {p.moznosti.map((na) => {
+        {/* Dokud převzetí čeká, samostatné Schválit se nenabízí: schvaluje
+            se spolu s předáním (ZAVER bod 5). */}
+        {p.moznosti.filter((na) => !(p.prevzeti && na === "Schvalena")).map((na) => {
           const u = ukon(p.stav, na, p.lod);
           const duvod = na === "KDoplneni" || na === "Odmitnuta";
           const pole = (
@@ -404,5 +399,85 @@ function Radek({
         ) : null}
       </div>
     </li>
+  );
+}
+
+/**
+ * Žádost o převzetí lodi (PrevzetiLodi.cs, ZAVER body 4 a 5). Rozhodčí
+ * vidí žadatele, dosavadního majitele i jeho účet a jedním úkonem loď
+ * předá a schválí. Loď, jejíž majitel má účet, předává jen rozhodčí;
+ * pořadatel místo tlačítka vidí, na koho se čeká.
+ */
+function Prevzeti({
+  p,
+  serie,
+  rozhodci,
+  kategorie,
+}: {
+  p: PrihlaskaRocniku;
+  serie: string;
+  rozhodci: boolean;
+  kategorie: string[];
+}) {
+  const z = p.prevzeti!;
+  const skryte = (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="prihlaska" value={p.id} />
+    </>
+  );
+  const cekajici = p.stav === "Ceka" || p.stav === "KDoplneni";
+  const jenRozhodci = Boolean(p.ucet) && !rozhodci;
+  const ztrati = p.ucet
+    ? `${p.majitel} a kapitáni k ní ztratí přístup a jejich telefony přestanou posílat polohu.`
+    : "Dosavadní majitel zůstane ve výsledcích minulých let.";
+
+  return (
+    <div className="hlaska" role="status">
+      <p style={{ margin: 0 }}>
+        <b>{z.kdo}</b> žádá o převzetí lodi ({z.email ?? "bez e-mailu"}
+        {z.emailOvereno === true && ", e-mail potvrzený"}
+        {z.emailOvereno === false && ", e-mail zatím nepotvrzený"}
+        ). Dosavadní majitel: {p.majitel}
+        {p.ucet ? `, má účet (${p.ucet.email ?? "bez e-mailu"})` : ", bez účtu"}.
+      </p>
+      {z.poznamka && <p className="poznamka">„{z.poznamka}“</p>}
+      {jenRozhodci ? (
+        <p className="poznamka">Loď má majitele s účtem, rozhoduje rozhodčí.</p>
+      ) : (
+        <div className="stavy">
+          <DruheKlepnuti
+            shrnuti={cekajici ? "Předat a schválit…" : "Předat loď žadateli…"}
+            veta={`${z.kdo} dostane loď ${p.lod}${cekajici ? " a pojede s ní pohár ve vybrané kategorii" : ""}. ${ztrati} Posádka zůstane.`}
+            tlacitko={cekajici ? "Předat a schválit" : "Předat loď"}
+            akce={rozhodniPrevzetiAkce}
+            nebezpecne={false}
+          >
+            {skryte}
+            <input type="hidden" name="prijmout" value="1" />
+            {cekajici && <input type="hidden" name="schvalit" value="1" />}
+            {cekajici && kategorie.length > 1 && (
+              <label>
+                Kategorie (navrhl žadatel)
+                <select name="kategorie" defaultValue={p.kategorie}>
+                  {kategorie.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </DruheKlepnuti>
+          <form action={rozhodniPrevzetiAkce}>
+            {skryte}
+            <input type="hidden" name="prijmout" value="0" />
+            <button type="submit" className="tlacitko druhotne">
+              Zamítnout převzetí
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }

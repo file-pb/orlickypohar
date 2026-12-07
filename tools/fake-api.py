@@ -1378,7 +1378,10 @@ def muj_pohar_dto(uzivatel_id):
                      "kategorie": st["kategorie"], "loniRok": None, "regata": None,
                      "telefonyAzPoSchvaleni": st["stav"] != "Schvalena"})
     return {"rocnik": {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"]},
-            "rozhodci": ["Miloš Rozhodčí"], "lode": lode, "prevzeti": []}
+            "rozhodci": ["Miloš Rozhodčí"], "lode": lode, "prevzeti": [],
+            # Loď, kterou rozhodčí předal kupci — Moje lodě to řeknou.
+            "predane": [{"lod": "STARÁ LÁSKA", "komu": "Tomáš Kupec", "rozhodl": "Miloš Rozhodčí",
+                         "kdy": "2026-12-05T10:15:00+01:00"}]}
 
 
 def pripojeny_dto(v):
@@ -3089,6 +3092,7 @@ def prihlaska_rocniku_dto(lod_id):
         "moznosti": MOZNE_Z[st["stav"]], "smiVyndat": not vysledky,
         "ucet": ucet_majitele(lod_id, st["stav"]),
         "prevzeti": PREVZETI.get(lod_id),
+        "predani": PREDANI.get(lod_id),
     }
 
 
@@ -3097,6 +3101,12 @@ def prihlaska_rocniku_dto(lod_id):
 PREVZETI = {sorted(LOD_PODLE_ID)[0]: {
     "narok": 1, "kdo": "Petra Malá", "email": "petra.mala@example.test", "emailOvereno": True,
     "poznamka": "Loď jsme koupili loni na podzim.", "podanV": "2026-12-04T19:30:00+01:00",
+}}
+
+
+# Loď, kterou rozhodčí nedávno předal — ve správě je u ní *Vrátit předání*.
+PREDANI = {sorted(LOD_PODLE_ID)[1]: {
+    "komu": "Tomáš Kupec", "od": "Karel Prodal", "kdy": "2026-12-05T10:15:00+01:00",
 }}
 
 

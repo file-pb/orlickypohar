@@ -878,6 +878,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int?>("PredchoziMajitelId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Prevzeti")
                         .HasColumnType("boolean");
 
@@ -893,7 +896,15 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<Guid>("UzivatelId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("VracenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VratilId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("PredchoziMajitelId");
 
                     b.HasIndex("RozhodlId");
 
@@ -3136,6 +3147,11 @@ namespace OrlickyPohar.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("OrlickyPohar.Api.Features.Lode.Osoba", "PredchoziMajitel")
+                        .WithMany()
+                        .HasForeignKey("PredchoziMajitelId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", "Rozhodl")
                         .WithMany()
                         .HasForeignKey("RozhodlId")
@@ -3148,6 +3164,8 @@ namespace OrlickyPohar.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Lod");
+
+                    b.Navigation("PredchoziMajitel");
 
                     b.Navigation("Rozhodl");
 

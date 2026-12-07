@@ -30,7 +30,12 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Čekající žádost o převzetí lodi (<see cref="PrevzetiLodi"/>), nebo <c>null</c>.</summary>
     PrevzetiDto? Prevzeti = null,
     /// <summary>Telefon z posledního kontaktu majitele, nebo <c>null</c>.</summary>
-    string? Telefon = null);
+    string? Telefon = null,
+    /// <summary>Poslední předání lodi, které jde vrátit (jen rozhodčí), nebo <c>null</c>.</summary>
+    PredaniDto? Predani = null);
+
+/// <summary>Předání lodi rozhodčím: komu, od koho a kdy (ZAVER bod 4).</summary>
+public record PredaniDto(string Komu, string Od, DateTimeOffset Kdy);
 
 /// <summary>
 /// Účet majitele lodi, jak ho vidí rozhodčí při schvalování. Nepotvrzený
@@ -257,6 +262,17 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         n.Id, n.Uzivatel!.Zobrazovane, n.Uzivatel.Email, n.Uzivatel.EmailOvereno,
                         n.Poznamka, n.PodanV))
                     .FirstOrDefault(),
+                Predani = db.Naroky
+                    .Where(n => n.LodId == p.LodId && n.Prevzeti && n.Prijat)
+                    .OrderByDescending(n => n.RozhodnutoV).ThenByDescending(n => n.Id)
+                    .Take(1)
+                    .Where(n => n.VracenoV == null && n.PredchoziMajitelId != null
+                                && n.UzivatelId == p.Lod.Majitel.UserId)
+                    .Select(n => new PredaniDto(
+                        n.Uzivatel!.Zobrazovane,
+                        n.PredchoziMajitel!.Jmeno + " " + n.PredchoziMajitel.Prijmeni,
+                        n.RozhodnutoV!.Value))
+                    .FirstOrDefault(),
                 Ucet = db.Uzivatele
                     .Where(u => u.Id == p.Lod.Majitel.UserId)
                     .Select(u => new UcetMajiteleDto(u.Email, u.EmailOvereno))
@@ -288,7 +304,8 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         // Odmítnutá se nevyndává (ZAVER bod 14).
                         !r.MaVysledky && r.Stav != StavPrihlasky.Odmitnuta
                         && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
-                        r.Ucet, r.Prevzeti, r.Telefon);
+                        r.Ucet, r.Prevzeti, r.Telefon,
+                        kdo == PrihlaskyRocniku.Kdo.Rozhodci ? r.Predani : null);
                 }),
         ];
     }

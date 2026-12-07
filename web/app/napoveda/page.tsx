@@ -96,7 +96,8 @@ export default function Napoveda() {
         <b>přihlásí do poháru</b> (<Link href="/prihlaska">přihláška do poháru</Link>, odkaz je
         i u kalendáře) a rozhodčí přihlášku posoudí. Loď, která už v poháru jela, se nezakládá
         znovu — v přihlášce se napíše její jméno, požádá se o převzetí a rozhodčí ji předá na
-        tvůj účet. Kde přihláška je, ukazují <Link href="/moje-lode">Moje lodě</Link>.
+        tvůj účet. Platí to i pro loď koupenou od kapitána, který účet má: předává ji jen rozhodčí
+        a dosavadní majitel i jeho kapitáni k ní ztratí přístup. Kde přihláška je, ukazují <Link href="/moje-lode">Moje lodě</Link>.
       </p>
       <p>
         Na každou regatu pak stačí na její stránce klepnout <b>Přihlásit loď</b>, vybrat

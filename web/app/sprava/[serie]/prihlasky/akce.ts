@@ -5,6 +5,7 @@ import {
   CHCE_DUVOD,
   prepniPrihlasku,
   rozhodniPrevzeti,
+  vratPredani,
   vyndejPrihlasku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
@@ -48,11 +49,20 @@ export async function rozhodniPrevzetiAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const prihlaska = Number(formular.get("prihlaska") ?? 0);
   const prijmout = formular.get("prijmout") === "1";
+  const schvalit = formular.get("schvalit") === "1";
+  const kategorie = String(formular.get("kategorie") ?? "") || undefined;
 
   zpet(
     serie,
     prihlaska,
-    await rozhodniPrevzeti(serie, prihlaska, prijmout),
-    prijmout ? "predano" : "nepredano",
+    await rozhodniPrevzeti(serie, prihlaska, prijmout, schvalit, kategorie),
+    prijmout ? (schvalit ? "predanoSchvaleno" : "predano") : "nepredano",
   );
+}
+
+export async function vratPredaniAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const prihlaska = Number(formular.get("prihlaska") ?? 0);
+
+  zpet(serie, prihlaska, await vratPredani(serie, prihlaska), "vraceno");
 }

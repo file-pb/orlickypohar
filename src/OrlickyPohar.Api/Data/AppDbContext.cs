@@ -286,6 +286,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Kdo rozhodl, je jen stopa — jeho smazání nárok neruší.
         narok.HasOne(x => x.Rozhodl).WithMany().HasForeignKey(x => x.RozhodlId)
             .OnDelete(DeleteBehavior.SetNull);
+        // Předchozí majitel je stopa po předání; jeho úklid nárok neruší.
+        narok.HasOne(x => x.PredchoziMajitel).WithMany().HasForeignKey(x => x.PredchoziMajitelId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         var boje = b.Entity<Features.Boje.Boje>();
         boje.Property(x => x.Nazev).HasMaxLength(Pipnuti.NazevNejvic);

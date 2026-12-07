@@ -959,7 +959,7 @@ export interface paths {
         put?: never;
         /**
          * Požádá o převzetí lodi, která už v poháru jela
-         * @description Podá žádost o převzetí lodi jako majitel a, pokud loď v ročníku není, přihlášku ve stavu čeká. Rozhoduje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku. Loď, jejíž majitel už účet má, odmítne.
+         * @description Podá žádost o převzetí lodi jako majitel a, pokud loď v ročníku není, přihlášku ve stavu čeká. Rozhoduje rozhodčí nebo pořadatel celého ročníku v přihláškách ročníku; loď, jejíž majitel má účet, jen rozhodčí.
          */
         post: {
             parameters: {
@@ -2732,7 +2732,7 @@ export interface paths {
         put?: never;
         /**
          * Rozhodne o převzetí lodi
-         * @description Rozhodčí ročníku nebo pořadatel celého ročníku. Přijetí udělá z žadatele majitele lodi; dosavadní majitel zůstává v historii výsledků. Stav přihlášky to nemění.
+         * @description Rozhodčí ročníku nebo pořadatel celého ročníku; loď, jejíž majitel má účet, jen rozhodčí. Přijetí udělá z žadatele majitele lodi, zruší vazby a klíče dosavadního majitele a kapitánů a s `Schvalit` rovnou schválí čekající přihlášku. Zamítnutí zamítne i přihlášku, kterou žádost založila.
          */
         post: {
             parameters: {
@@ -2749,6 +2749,48 @@ export interface paths {
                     "application/json": components["schemas"]["RozhodnutiPrevzetiVstup"];
                 };
             };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrihlaskaRocnikuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/prihlasky/{prihlaska}/prevzeti/vratit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vrátí předání lodi
+         * @description Jen rozhodčí ročníku. Loď se vrátí předchozímu majiteli; klíče zrušené předáním se neobnoví.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -9653,6 +9695,7 @@ export interface components {
             rozhodci: string[];
             lode: components["schemas"]["LodKapitanaDto"][];
             prevzeti: components["schemas"]["PrevzetiKapitanaDto"][];
+            predane?: null | components["schemas"]["PredanaLodDto"][];
         };
         NahravkaDto: {
             /** Format: uuid */
@@ -10140,6 +10183,19 @@ export interface components {
             /** Format: int32 */
             trestZfpProcent: number;
         };
+        PredanaLodDto: {
+            lod: string;
+            komu: string;
+            rozhodl: null | string;
+            /** Format: date-time */
+            kdy: string;
+        };
+        PredaniDto: {
+            komu: string;
+            od: string;
+            /** Format: date-time */
+            kdy: string;
+        };
         PredcasnyStartVstup: {
             /** Format: int32 */
             prihlaska: number;
@@ -10271,6 +10327,7 @@ export interface components {
             ucet?: null | components["schemas"]["UcetMajiteleDto"];
             prevzeti?: null | components["schemas"]["PrevzetiDto"];
             telefon?: null | string;
+            predani?: null | components["schemas"]["PredaniDto"];
         };
         PrihlaskaVstup: {
             lod: string;
@@ -10463,6 +10520,9 @@ export interface components {
         RoleKLodi: "Majitel" | "Kapitan" | "Posadka" | "Fanousek";
         RozhodnutiPrevzetiVstup: {
             prijmout: boolean;
+            /** @default false */
+            schvalit: boolean;
+            kategorie?: null | string;
         };
         RozhodnutiProtestuDto: {
             /** Format: int32 */

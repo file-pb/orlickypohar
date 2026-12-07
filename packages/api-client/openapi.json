@@ -738,7 +738,7 @@
                     "P\u0159ihl\u00e1\u0161ky"
                 ],
                 "summary": "Po\u017e\u00e1d\u00e1 o p\u0159evzet\u00ed lodi, kter\u00e1 u\u017e v poh\u00e1ru jela",
-                "description": "Pod\u00e1 \u017e\u00e1dost o p\u0159evzet\u00ed lodi jako majitel a, pokud lo\u010f v ro\u010dn\u00edku nen\u00ed, p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Rozhoduje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku. Lo\u010f, jej\u00ed\u017e majitel u\u017e \u00fa\u010det m\u00e1, odm\u00edtne.",
+                "description": "Pod\u00e1 \u017e\u00e1dost o p\u0159evzet\u00ed lodi jako majitel a, pokud lo\u010f v ro\u010dn\u00edku nen\u00ed, p\u0159ihl\u00e1\u0161ku ve stavu \u010dek\u00e1. Rozhoduje rozhod\u010d\u00ed nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku v p\u0159ihl\u00e1\u0161k\u00e1ch ro\u010dn\u00edku; lo\u010f, jej\u00ed\u017e majitel m\u00e1 \u00fa\u010det, jen rozhod\u010d\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -2197,7 +2197,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Rozhodne o p\u0159evzet\u00ed lodi",
-                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku. P\u0159ijet\u00ed ud\u011bl\u00e1 z \u017eadatele majitele lodi; dosavadn\u00ed majitel z\u016fst\u00e1v\u00e1 v historii v\u00fdsledk\u016f. Stav p\u0159ihl\u00e1\u0161ky to nem\u011bn\u00ed.",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo po\u0159adatel cel\u00e9ho ro\u010dn\u00edku; lo\u010f, jej\u00ed\u017e majitel m\u00e1 \u00fa\u010det, jen rozhod\u010d\u00ed. P\u0159ijet\u00ed ud\u011bl\u00e1 z \u017eadatele majitele lodi, zru\u0161\u00ed vazby a kl\u00ed\u010de dosavadn\u00edho majitele a kapit\u00e1n\u016f a s `Schvalit` rovnou schv\u00e1l\u00ed \u010dekaj\u00edc\u00ed p\u0159ihl\u00e1\u0161ku. Zam\u00edtnut\u00ed zam\u00edtne i p\u0159ihl\u00e1\u0161ku, kterou \u017e\u00e1dost zalo\u017eila.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -2228,6 +2228,47 @@
                     },
                     "required": true
                 },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrihlaskaRocnikuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/prihlasky/{prihlaska}/prevzeti/vratit": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vr\u00e1t\u00ed p\u0159ed\u00e1n\u00ed lodi",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Lo\u010f se vr\u00e1t\u00ed p\u0159edchoz\u00edmu majiteli; kl\u00ed\u010de zru\u0161en\u00e9 p\u0159ed\u00e1n\u00edm se neobnov\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -11813,6 +11854,15 @@
                         "items": {
                             "$ref": "#/components/schemas/PrevzetiKapitanaDto"
                         }
+                    },
+                    "predane": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/PredanaLodDto"
+                        }
                     }
                 }
             },
@@ -13773,6 +13823,53 @@
                     }
                 }
             },
+            "PredanaLodDto": {
+                "required": [
+                    "lod",
+                    "komu",
+                    "rozhodl",
+                    "kdy"
+                ],
+                "type": "object",
+                "properties": {
+                    "lod": {
+                        "type": "string"
+                    },
+                    "komu": {
+                        "type": "string"
+                    },
+                    "rozhodl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kdy": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PredaniDto": {
+                "required": [
+                    "komu",
+                    "od",
+                    "kdy"
+                ],
+                "type": "object",
+                "properties": {
+                    "komu": {
+                        "type": "string"
+                    },
+                    "od": {
+                        "type": "string"
+                    },
+                    "kdy": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "PredcasnyStartVstup": {
                 "required": [
                     "prihlaska",
@@ -14341,6 +14438,16 @@
                         "type": [
                             "null",
                             "string"
+                        ]
+                    },
+                    "predani": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PredaniDto"
+                            }
                         ]
                     }
                 }
@@ -15112,6 +15219,16 @@
                 "properties": {
                     "prijmout": {
                         "type": "boolean"
+                    },
+                    "schvalit": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

@@ -5,7 +5,9 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Serial;
 
@@ -117,11 +119,11 @@ public class PrevzetiLodiTests(PostgresFixture fixture)
             Assert.Equal(PuvodVazby.Narok, vazba.Puvod);
         }
 
-        // Druhý zájemce už narazí na majitele s účtem.
+        // Druhý zájemce o převzetí požádat smí i u majitele s účtem
+        // (ZAVER bod 4: bez souhlasu a bez lhůty prodávajícího).
         var (druhy, _) = await UcetAsync();
-        Assert.Equal(PrevzetiLodi.UzMaUcet,
-            (await (await druhy.PostAsJsonAsync($"/ja/serie/{letos}/prevzeti", Vstup(lod), Json))
-                .Content.ReadFromJsonAsync<RegistraceLodi.ChybaRegistraceDto>(Json))!.Error);
+        Assert.Equal(HttpStatusCode.Created,
+            (await druhy.PostAsJsonAsync($"/ja/serie/{letos}/prevzeti", Vstup(lod), Json)).StatusCode);
     }
 
     [Fact]
@@ -199,5 +201,140 @@ public class PrevzetiLodiTests(PostgresFixture fixture)
                 .Lode.Where(x => x.Nazev == lod2).Select(x => x.Id).SingleAsync();
         Assert.Equal(HttpStatusCode.BadRequest,
             (await cizi.PostAsJsonAsync($"/ja/serie/{letos2}/obnova", new ObnovaPrihlaskyVstup(lod2Id), Json)).StatusCode);
+    }
+
+    /// <summary>Udělí účtu roli rozhodčího ročníku a vrátí jeho klienta.</summary>
+    private async Task<(HttpClient Klient, Guid Id)> RozhodciAsync(string serie)
+    {
+        var (klient, id) = await UcetAsync();
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var serieId = await db.Serie.Where(s => s.Slug == serie).Select(s => s.Id).SingleAsync();
+        db.Opravneni.Add(new Opravneni
+        {
+            UzivatelId = id, Role = Role.Rozhodci, SerieId = serieId, UdelenoV = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
+        return (klient, id);
+    }
+
+    [Fact]
+    public async Task Predani_lodi_s_majitelem_s_uctem_zrusi_stare_vazby_a_klice_a_jde_vratit()
+    {
+        var (letos, lod) = await RocnikyAsync();
+        var (prvni, ja) = await UcetAsync();
+        Assert.Equal(HttpStatusCode.Created,
+            (await prvni.PostAsJsonAsync($"/ja/serie/{letos}/prevzeti", Vstup(lod), Json)).StatusCode);
+        Assert.Null(await RozhodniAsync(letos, lod, prijmout: true));
+
+        // Dosavadní majitel má kapitána, vydal klíč a pozvánku; kapitán taky klíč.
+        var (_, kapitan) = await UcetAsync();
+        int lodId, mojeOsoba;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var l = await db.Lode.SingleAsync(x => x.Nazev == lod);
+            (lodId, mojeOsoba) = (l.Id, l.MajitelId);
+            var ted = DateTimeOffset.UtcNow;
+            db.VazbyKLodim.Add(new VazbaKLodi
+            {
+                LodId = lodId, UzivatelId = kapitan, Role = RoleKLodi.Kapitan, Puvod = PuvodVazby.Kod, VzniklaV = ted,
+            });
+            db.Klice.Add(new KlicLodi { LodId = lodId, Otisk = $"a-{Guid.NewGuid():N}", VydalUcetId = ja, VydanV = ted });
+            db.Klice.Add(new KlicLodi { LodId = lodId, Otisk = $"b-{Guid.NewGuid():N}", VydalUcetId = kapitan, VydanV = ted });
+            db.Pozvanky.Add(new PozvankaKlice
+            {
+                LodId = lodId, Otisk = $"c-{Guid.NewGuid():N}", VydalUcetId = ja, VydanaV = ted, PlatiDo = ted.AddDays(1),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var (kupec, novy) = await UcetAsync();
+        Assert.Equal(HttpStatusCode.Created,
+            (await kupec.PostAsJsonAsync($"/ja/serie/{letos}/prevzeti", Vstup(lod), Json)).StatusCode);
+        var (_, rozhodl) = await UcetAsync();
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            // Pořadatel loď s majitelem s účtem nepředá (ZAVER bod 5).
+            Assert.Equal(PrevzetiLodi.JenRozhodci, await PrevzetiLodi.RozhodniAsync(
+                db, DateTimeOffset.UtcNow, lodId, true, rozhodl, default, PrihlaskyRocniku.Kdo.Poradatel));
+        }
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Null(await PrevzetiLodi.RozhodniAsync(db, DateTimeOffset.UtcNow, lodId, true, rozhodl, default));
+        }
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var l = await db.Lode.Include(x => x.Majitel).SingleAsync(x => x.Id == lodId);
+            Assert.Equal(novy, l.Majitel!.UserId);
+            Assert.False(await db.VazbyKLodim.AnyAsync(v => v.LodId == lodId && (v.UzivatelId == ja || v.UzivatelId == kapitan)));
+            Assert.Equal(RoleKLodi.Majitel, (await db.VazbyKLodim.SingleAsync(v => v.LodId == lodId && v.UzivatelId == novy)).Role);
+            Assert.All(await db.Klice.Where(k => k.LodId == lodId).ToListAsync(), k => Assert.NotNull(k.OdebranV));
+            Assert.False((await db.Pozvanky.SingleAsync(z => z.LodId == lodId)).Uplatnitelna(DateTimeOffset.UtcNow));
+            var narok = await db.Naroky.Where(n => n.LodId == lodId && n.UzivatelId == novy).SingleAsync();
+            Assert.Equal(mojeOsoba, narok.PredchoziMajitelId);
+        }
+
+        // Dosavadní majitel v Mých lodích vidí, kam loď odešla.
+        var pohar = (await prvni.GetFromJsonAsync<MujPoharDto>("/ja/pohar", Json))!;
+        Assert.Equal(lod, Assert.Single(pohar.Predane!).Lod);
+
+        // Rozhodčí předání vrátí: loď je zase dosavadního majitele, klíče zůstanou zrušené.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Null(await PrevzetiLodi.VratAsync(db, DateTimeOffset.UtcNow, lodId, rozhodl, default));
+        }
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(mojeOsoba, (await db.Lode.SingleAsync(x => x.Id == lodId)).MajitelId);
+            Assert.False(await db.VazbyKLodim.AnyAsync(v => v.LodId == lodId && v.UzivatelId == novy));
+            Assert.Equal(RoleKLodi.Majitel, (await db.VazbyKLodim.SingleAsync(v => v.LodId == lodId && v.UzivatelId == ja)).Role);
+            Assert.All(await db.Klice.Where(k => k.LodId == lodId).ToListAsync(), k => Assert.NotNull(k.OdebranV));
+            Assert.Equal(PrevzetiLodi.NeniCoVratit, await PrevzetiLodi.VratAsync(db, DateTimeOffset.UtcNow, lodId, rozhodl, default));
+        }
+        pohar = (await prvni.GetFromJsonAsync<MujPoharDto>("/ja/pohar", Json))!;
+        Assert.Empty(pohar.Predane!);
+    }
+
+    [Fact]
+    public async Task Predat_a_schvalit_je_jeden_ukon_a_zamitnuti_zamitne_i_prihlasku()
+    {
+        var (letos, lod) = await RocnikyAsync();
+        var (rozhodci, _) = await RozhodciAsync(letos);
+
+        var (zadatel, _) = await UcetAsync();
+        var dto = (await (await zadatel.PostAsJsonAsync($"/ja/serie/{letos}/prevzeti", Vstup(lod), Json))
+            .Content.ReadFromJsonAsync<RegistraceLodiDto>(Json))!;
+
+        // Zamítnutí zamítne i přihlášku, kterou žádost založila.
+        var odpoved = await rozhodci.PostAsJsonAsync(
+            $"/sprava/serie/{letos}/prihlasky/{dto.Prihlaska}/prevzeti", new RozhodnutiPrevzetiVstup(false), Json);
+        Assert.True(odpoved.IsSuccessStatusCode, await odpoved.Content.ReadAsStringAsync());
+        var radek = (await odpoved.Content.ReadFromJsonAsync<PrihlaskaRocnikuDto>(Json))!;
+        Assert.Equal(StavPrihlasky.Odmitnuta, radek.Stav);
+        Assert.Null(radek.Prevzeti);
+
+        // Jiný ročník, jiná loď: předat a schválit jedním klepnutím, s kategorií.
+        var (letos2, lod2) = await RocnikyAsync();
+        var (rozhodci2, _) = await RozhodciAsync(letos2);
+        var (kupec, _) = await UcetAsync();
+        var dto2 = (await (await kupec.PostAsJsonAsync($"/ja/serie/{letos2}/prevzeti", Vstup(lod2), Json))
+            .Content.ReadFromJsonAsync<RegistraceLodiDto>(Json))!;
+        odpoved = await rozhodci2.PostAsJsonAsync(
+            $"/sprava/serie/{letos2}/prihlasky/{dto2.Prihlaska}/prevzeti",
+            new RozhodnutiPrevzetiVstup(true, Schvalit: true, Kategorie: "Race"), Json);
+        Assert.True(odpoved.IsSuccessStatusCode, await odpoved.Content.ReadAsStringAsync());
+        radek = (await odpoved.Content.ReadFromJsonAsync<PrihlaskaRocnikuDto>(Json))!;
+        Assert.Equal(StavPrihlasky.Schvalena, radek.Stav);
+        Assert.Equal("Race", radek.Kategorie);
+        Assert.NotNull(radek.Predani);
+        Assert.Equal("Jan Novák", radek.Predani!.Komu);
     }
 }
