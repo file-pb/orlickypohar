@@ -224,6 +224,12 @@ public static class VysledkyEndpoints
                 "Čas se nemění. Povinné `revize` je podoba sady, ze které klient " +
                 "vycházel — při nesouladu vrací 409 a svou sadu si klient nechává.");
 
+        // Rozhodnutí protestu u jedné nebo víc lodí (ZAVER uznání, bod 3).
+        // Jen rozhodčí ročníku; ukládá se touž cestou jako oprava zápisu.
+        g.MapPost("/{zavod}/rozjizdky/{cislo:int}/protest", ProtestAsync)
+            .Produces<ZapisRozjizdkyDto>()
+            .WithSummary("Zapíše rozhodnutí protestu a označí změněné řádky.");
+
         g.MapPost("/{zavod}/rozjizdky/{cislo:int}/stav", StavAsync)
             .Produces<RozjizdkaSpravaRadek>()
             .WithSummary("Posune výsledky rozjížďky ve workflow")
@@ -418,11 +424,29 @@ public static class VysledkyEndpoints
 
         var rozjizdky = await sprava.RozjizdkyAsync(rozsah.ZavodId.Value, ct);
 
+        // Agenda protestů u brány uznání a kladívko na kartě (ZAVER, bod 3).
+        var protesty = (await db.Vysledky
+                .Where(v => v.Rozjizdka!.ZavodId == rozsah.ZavodId && v.ProtestZapsanoV != null)
+                .Select(v => new
+                {
+                    v.Rozjizdka!.Cislo,
+                    v.Ucast!.PrihlaskaId,
+                    Lod = v.Ucast.Prihlaska!.Lod!.Nazev,
+                    v.Kod,
+                    v.PoradiVCili,
+                    v.ProtestPravidlo,
+                    ZapsanoV = v.ProtestZapsanoV!.Value,
+                })
+                .ToListAsync(ct))
+            .OrderBy(p => p.ZapsanoV)
+            .ToLookup(p => p.Cislo, p => new RozhodnutiProtestuDto(
+                p.PrihlaskaId, p.Lod, p.Kod, p.PoradiVCili, p.ProtestPravidlo, p.ZapsanoV));
+
         return Results.Ok(new PrehledVysledkuDto(
             serie, hlavicka.SerieNazev, zavod, hlavicka.Nazev, hlavicka.Stav, hlavicka.Publikovano,
             [.. rozjizdky.Select(r => pohled.Radek(
                 rozsah.ZavodId.Value, r.Rozjizdka, r.PocetVysledku, r.PosledniDojezd,
-                cas.GetUtcNow()))],
+                cas.GetUtcNow()) with { Protesty = [.. protesty[r.Rozjizdka.Cislo]] })],
             SmiPridatRozjizdku: Workflow.SmiOhlasitRozjizdku(pohled.Poradatel(rozsah.ZavodId.Value), pohled.Rozhodci)
                                 && Zapis.ProcNejdeNaZavod(hlavicka.Stav) is null));
     }
@@ -688,6 +712,33 @@ public static class VysledkyEndpoints
         if (vysledek.Chyba is { } chyba) return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: rozhodci));
+    }
+
+    private static async Task<IResult> ProtestAsync(
+        string serie, string zavod, int cislo, ProtestVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
+            return Results.NotFound();
+
+        var (rozsah, rozjizdka) = nalezena;
+        if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+
+        var vysledek = await zapis.ProtestAsync(
+            rozjizdka, vstup.Lode, vstup.Revize, await rozsahy.UzivatelIdAsync(kdo, ct), ct);
+
+        if (vysledek.Konflikt)
+            return Results.Json(
+                new
+                {
+                    error = vysledek.Chyba,
+                    zapis = await zapis.NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: true),
+                },
+                statusCode: StatusCodes.Status409Conflict);
+
+        if (vysledek.Chyba is { } chyba) return Results.BadRequest(new { error = chyba });
+
+        return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: true));
     }
 
     private static async Task<IResult> NavrhyAsync(

@@ -288,4 +288,20 @@ public class WorkflowTests
     {
         Assert.Null(Workflow.ProcNejdeBezDuvodu(na, null));
     }
+
+    /// <summary>
+    /// Nejetou ani jedoucí rozjížďku nejde zamknout ani potvrdit — karta
+    /// jinak ukázala „ohlášená" vedle „potvrzeno". Revize a zrušení jdou dál.
+    /// </summary>
+    [Theory]
+    [InlineData(StavRozjizdky.Planovana, StavVysledku.Schvaleno, true)]
+    [InlineData(StavRozjizdky.Planovana, StavVysledku.Potvrzeno, true)]
+    [InlineData(StavRozjizdky.Probiha, StavVysledku.Schvaleno, true)]
+    [InlineData(StavRozjizdky.Dokoncena, StavVysledku.Schvaleno, false)]
+    [InlineData(StavRozjizdky.Dokoncena, StavVysledku.Potvrzeno, false)]
+    [InlineData(StavRozjizdky.Planovana, StavVysledku.Eliminovano, false)]
+    [InlineData(StavRozjizdky.Planovana, StavVysledku.KRevizi, false)]
+    [InlineData(StavRozjizdky.Probiha, StavVysledku.Navrzeno, false)]
+    public void NedojetaSeNezamkne(StavRozjizdky stav, StavVysledku na, bool odmitne) =>
+        Assert.Equal(odmitne, Workflow.ProcNejdeNedojeta(stav, na) is not null);
 }

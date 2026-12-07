@@ -2485,6 +2485,13 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int?>("PoradiVCili")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ProtestPravidlo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset?>("ProtestZapsanoV")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("RozjizdkaId")
                         .HasColumnType("integer");
 

@@ -49,7 +49,18 @@ public record RozjizdkaSpravaRadek(
     string? DuvodZkraceniLhuty = null,
     // Smí ten, kdo se dívá, lhůtu zkrátit? Jen rozhodčí, a jen dokud
     // lhůta běží — uplynulou není co zkracovat.
-    bool SmiZkratitLhutu = false);
+    bool SmiZkratitLhutu = false,
+    // Rozhodnutí protestů zapsaná u téhle rozjížďky (7. 12. 2026). Prázdné
+    // znamená žádné; starší klienti pole nečtou.
+    IReadOnlyList<RozhodnutiProtestuDto>? Protesty = null);
+
+/// <summary>
+/// Jedno rozhodnutí protestu u lodi: co platí teď a podle čeho. Kód, který
+/// komise dala, je v řádku výsledku — tady se jen ukazuje.
+/// </summary>
+public record RozhodnutiProtestuDto(
+    int PrihlaskaId, string Lod, KodVysledku? Kod, int? PoradiVCili, string? Pravidlo,
+    DateTimeOffset ZapsanoV);
 
 public record PrehledVysledkuDto(
     string Serie,
@@ -239,6 +250,7 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
 
         if (Workflow.ProcNejde(rozjizdka.StavVysledku, na, spravce) is { } chyba) return chyba;
         if (Workflow.ProcNejdeBezDuvodu(na, duvod) is { } bezDuvodu) return bezDuvodu;
+        if (Workflow.ProcNejdeNedojeta(rozjizdka.Stav, na) is { } nedojeta) return nedojeta;
 
         // <b>Podpis počká na protestní lhůtu</b> (ZPJ 60.3(b), nález K2;
         // rozhodl Filip 22. 11. 2026). Ptá se jen u podpisu — u revize,

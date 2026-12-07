@@ -1130,4 +1130,18 @@ public class Vysledek
 
     /// <summary>Prázdné znamená regulérní dojezd.</summary>
     public KodVysledku? Kod { get; set; }
+
+    /// <summary>
+    /// Kdy rozhodčí zapsal rozhodnutí protestu, které tenhle řádek změnilo
+    /// (ZAVER uznání, bod 3). Prázdné znamená, že výsledek je z vody.
+    /// <para>
+    /// Protest jako celek se nestaví (K2): aplikace neví o podaném
+    /// protestu, jen o rozhodnutí, které výsledek změnilo. Příznak drží
+    /// agendu u brány uznání a značku u lodi v zápisu.
+    /// </para>
+    /// </summary>
+    public DateTimeOffset? ProtestZapsanoV { get; set; }
+
+    /// <summary>Pravidlo, podle kterého komise rozhodla („ZPJ 31"). Nepovinné.</summary>
+    public string? ProtestPravidlo { get; set; }
 }

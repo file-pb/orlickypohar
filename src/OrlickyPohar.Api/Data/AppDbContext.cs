@@ -529,6 +529,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         ocs.HasIndex(x => new { x.RozjizdkaId, x.PrihlaskaId, x.KdyV });
 
         var vysledek = b.Entity<Vysledek>();
+        vysledek.Property(x => x.ProtestPravidlo).HasMaxLength(60);
         vysledek.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
             .OnDelete(DeleteBehavior.Cascade);
         vysledek.HasOne(x => x.Ucast).WithMany().HasForeignKey(x => x.UcastId)

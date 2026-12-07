@@ -243,6 +243,24 @@ public static class Workflow
         };
 
     /// <summary>
+    /// Zamknout a potvrdit jde jen rozjížďku, která dojela.
+    /// <para>
+    /// Do 7. 12. 2026 to nehlídal nikdo, takže karta v okně regaty uměla
+    /// ukázat „ohlášená" a vedle „potvrzeno" — pořadí podepsané nad
+    /// rozjížďkou, která se nejela. Zrušená sem nepatří: tu drží eliminace.
+    /// </para>
+    /// </summary>
+    public static string? ProcNejdeNedojeta(StavRozjizdky stav, StavVysledku na) =>
+        (na, stav) switch
+        {
+            (StavVysledku.Schvaleno or StavVysledku.Potvrzeno, StavRozjizdky.Planovana) =>
+                "Rozjížďka se nejela. Odjeď ji, nebo ji zruš.",
+            (StavVysledku.Schvaleno or StavVysledku.Potvrzeno, StavRozjizdky.Probiha) =>
+                "Rozjížďka ještě jede. Zamknout jde až po dojezdu.",
+            _ => null,
+        };
+
+    /// <summary>
     /// Počítá se rozjížďka do výsledku závodu a do poháru?
     /// <para>
     /// Eliminovaná neplatí nikde — to je celý rozdíl proti

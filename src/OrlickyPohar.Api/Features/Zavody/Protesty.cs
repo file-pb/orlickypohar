@@ -51,6 +51,23 @@ namespace OrlickyPohar.Api.Features.Zavody;
 /// </summary>
 public static class Protesty
 {
+    /// <summary>
+    /// Proč rozhodnutí protestu nejde zapsat — nebo <c>null</c>. Protest se
+    /// týká odjeté rozjížďky; u nejeté nebo jedoucí není co měnit.
+    /// </summary>
+    public static string? ProcNejdeRozhodnuti(StavRozjizdky stav, IReadOnlyList<ProtestLodVstup> lode)
+    {
+        if (stav != StavRozjizdky.Dokoncena)
+            return "Protest jde zapsat jen u odjeté rozjížďky.";
+        if (lode.Count == 0)
+            return "Vyber aspoň jednu loď a u ní rozhodnutí.";
+        if (lode.GroupBy(l => l.PrihlaskaId).Any(g => g.Count() > 1))
+            return "Každá loď smí mít jedno rozhodnutí.";
+        if (lode.Any(l => l.Pravidlo is { Length: > 60 }))
+            return "Pravidlo je dlouhé. Stačí odkaz, třeba „ZPJ 31“.";
+        return null;
+    }
+
     /// <summary>Dvě hodiny po dojezdu poslední lodi (ZPJ 60.3(b)).</summary>
     public static readonly TimeSpan Lhuta = TimeSpan.FromHours(2);
 

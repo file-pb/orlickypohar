@@ -25,7 +25,10 @@ public record ZapisLodDto(
     // Cílová obrazovka, krok 2 (22. 9. 2026): lodě na regatě jsou tlačítka,
     // zbytek ročníku stranou; na tlačítku stojí domluvený poznávací znak.
     bool NaRegate = false,
-    string? PoznavaciZnak = null);
+    string? PoznavaciZnak = null,
+    // Řádek změnilo rozhodnutí protestu (7. 12. 2026). Zápis u lodi ukáže
+    // kladívko, aby oprava rukou nepřepsala rozhodnutí komise naslepo.
+    bool PoProtestu = false);
 
 /// <summary>
 /// Zápis jedné rozjížďky. <c>ProcNelze</c> říká, proč je jen ke čtení —
@@ -126,6 +129,12 @@ public record NavrhyDto(
 /// umí smazat opravu, o které klient nevěděl.
 /// </para>
 /// </summary>
+/// <summary>Rozhodnutí komise u jedné lodi: kód a nepovinně pravidlo.</summary>
+public record ProtestLodVstup(int PrihlaskaId, KodVysledku Kod, string? Pravidlo = null);
+
+/// <summary>Rozhodnutí protestu pro jednu rozjížďku, jedna i víc lodí.</summary>
+public record ProtestVstup(IReadOnlyList<ProtestLodVstup> Lode, int? Revize = null);
+
 public record ZapisVstup(
     IReadOnlyList<ZapisRadekVstup> Radky,
     int? Revize = null,
@@ -192,7 +201,7 @@ public class ZapisSprava(
 
         var vysledky = await db.Vysledky
             .Where(v => v.RozjizdkaId == rozjizdka.Id)
-            .Select(v => new { v.Ucast!.PrihlaskaId, v.PoradiVCili, v.Kod, v.NamerenyCas, v.DojezdV })
+            .Select(v => new { v.Ucast!.PrihlaskaId, v.PoradiVCili, v.Kod, v.NamerenyCas, v.DojezdV, v.ProtestZapsanoV })
             .ToDictionaryAsync(v => v.PrihlaskaId, ct);
 
         var ucasti = await db.Ucasti
@@ -225,7 +234,8 @@ public class ZapisSprava(
                     v?.NamerenyCas is { } cas ? (int)cas.TotalSeconds : null,
                     v?.DojezdV,
                     u is not null && Zapis.NaRegate(u.Stav),
-                    u?.PoznavaciZnak);
+                    u?.PoznavaciZnak,
+                    PoProtestu: v?.ProtestZapsanoV is not null);
             })
             .ToList();
 
@@ -274,7 +284,8 @@ public class ZapisSprava(
     /// </summary>
     public async Task<VysledekUlozeni> UlozAsync(
         Rozjizdka rozjizdka, IReadOnlyList<ZapisRadekVstup> radky, CancellationToken ct,
-        Guid? kdo = null, int? revize = null, bool rozhodci = false)
+        Guid? kdo = null, int? revize = null, bool rozhodci = false,
+        IReadOnlyDictionary<int, string?>? protest = null)
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
 
@@ -373,6 +384,14 @@ public class ZapisSprava(
             vysledek.PoradiVCili = r.Vstup.PoradiVCili;
             vysledek.Kod = r.Vstup.Kod;
 
+            // Rozhodnutí protestu se zapisuje touž cestou jako oprava, jen
+            // si řádek pamatuje, odkud změna přišla.
+            if (protest is not null && protest.TryGetValue(r.Vstup.PrihlaskaId, out var pravidlo))
+            {
+                vysledek.ProtestZapsanoV = cas.GetUtcNow();
+                vysledek.ProtestPravidlo = string.IsNullOrWhiteSpace(pravidlo) ? null : pravidlo.Trim();
+            }
+
             if (r.Vstup.DojezdV is { } dojezd)
             {
                 // Do UTC: Npgsql jiný posun do `timestamp with time zone`
@@ -406,6 +425,42 @@ public class ZapisSprava(
         await db.SaveChangesAsync(ct);
         await transakce.CommitAsync(ct);
         return VysledekUlozeni.Ulozeno;
+    }
+
+    /// <summary>
+    /// Zapíše rozhodnutí protestu u jedné nebo víc lodí (ZAVER uznání, bod 3).
+    /// <para>
+    /// Není to druhá cesta k výsledkům: ze současného zápisu se složí nová
+    /// sada, u vybraných lodí s kódem místo pořadí, a uloží se přes
+    /// <see cref="UlozAsync"/>. Platí tak stejné hlídání revize, uznání
+    /// i podpisu jako u ruční opravy — a oprava podepsané rozjížďky ji
+    /// vrátí do návrhu, ze kterého ji zamkne uznání.
+    /// </para>
+    /// </summary>
+    public async Task<VysledekUlozeni> ProtestAsync(
+        Rozjizdka rozjizdka, IReadOnlyList<ProtestLodVstup> lode, int? revize, Guid? kdo,
+        CancellationToken ct)
+    {
+        if (Protesty.ProcNejdeRozhodnuti(rozjizdka.Stav, lode) is { } chyba)
+            return new VysledekUlozeni(chyba);
+
+        var zapis = await NactiAsync(rozjizdka, poradatel: true, ct, rozhodci: true);
+        var rozhodnuti = lode.ToDictionary(l => l.PrihlaskaId);
+
+        if (lode.FirstOrDefault(l => zapis.Lode.All(z => z.PrihlaskaId != l.PrihlaskaId)) is { } cizi)
+            return new VysledekUlozeni($"Přihláška {cizi.PrihlaskaId} do ročníku nepatří.");
+
+        var radky = zapis.Lode
+            .Where(z => z.PoradiVCili is not null || z.Kod is not null || rozhodnuti.ContainsKey(z.PrihlaskaId))
+            .Select(z => rozhodnuti.TryGetValue(z.PrihlaskaId, out var r)
+                // ZFP se k pořadí přičítá (ZPJ 44.3(c)), ostatní kódy ho nahrazují.
+                ? new ZapisRadekVstup(z.PrihlaskaId, r.Kod == KodVysledku.Zfp ? z.PoradiVCili : null, r.Kod, z.DojezdV)
+                : new ZapisRadekVstup(z.PrihlaskaId, z.PoradiVCili, z.Kod, z.DojezdV))
+            .ToList();
+
+        return await UlozAsync(
+            rozjizdka, radky, ct, kdo, revize, rozhodci: true,
+            protest: lode.ToDictionary(l => l.PrihlaskaId, l => l.Pravidlo));
     }
 
     /// <summary>
