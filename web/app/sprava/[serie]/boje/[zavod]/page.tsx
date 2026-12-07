@@ -27,6 +27,7 @@ import { nactiUkony } from "@/lib/ukony";
 import { SeznamTrati } from "./vyber-trati";
 import { SpriteTrati, IT } from "./ikony-trati";
 import { cislaTrati, prvku } from "@/lib/karta-trati";
+import { ctiPohled } from "@/lib/pohled-mapky";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -44,6 +45,8 @@ type Parametry = {
     otevrit?: string;
     /** Kterou trať regaty obrazovka ukazuje. Bez ní tu nejnovější. */
     trat?: string;
+    /** Přiblížení a posun mapky, `přiblížení,dx,dy` (`lib/pohled-mapky.ts`). */
+    mapa?: string;
     /**
      * Na co se server zeptal podruhé: `odpojit`, nebo `smazat`.
      * Odpověď na 409 je druhé odeslání téhož, takže se to nese adresou.
@@ -300,7 +303,12 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                 otevritPoradi={zpravy.poradi === "1"}
               />
 
-              <MapkaTrati prvky={prvky.map((p) => naMapu(p, trat))} kratce />
+              <MapkaTrati
+                prvky={prvky.map((p) => naMapu(p, trat))}
+                kratce
+                pohled={ctiPohled(zpravy.mapa)}
+                zaklad={vybrana ? `/sprava/${serie}/boje/${zavod}?trat=${vybrana.id}` : `/sprava/${serie}/boje/${zavod}`}
+              />
               {trat.length === 0 && <p className="prazdno">Zatím žádná bóje.</p>}
 
               {/* Odkazy pod mapkou místo vět o nich. Živé polohy lodí jsou

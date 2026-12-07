@@ -11,6 +11,8 @@ import { spojniceTrati, type UzelTrati } from "@/lib/voda";
 import { DLAZDICE, Z_NEJMENE, Z_NEJVIC, doPixelu } from "@/lib/mapa";
 import { MAPA_LEM, MAPA_VYPLN, ZnakBoje } from "@/app/znak-boje";
 import type { BarvaBoje, DruhZnaceni, TvarBoje } from "@/lib/boje";
+import { TahMapky } from "@/app/tah-mapky";
+import { odkazPohledu, type PohledMapky } from "@/lib/pohled-mapky";
 
 /**
  * Prvek, jak ho mapka potřebuje. <b>Vlastní tvar schválně</b>: správa a web
@@ -151,10 +153,19 @@ export function naMapu(p: VerejnaTrat["prvky"][number], i: number): PrvekNaMape 
 export function MapkaTrati({
   prvky,
   kratce = false,
+  pohled,
+  zaklad,
 }: {
   prvky: PrvekNaMape[];
   /** Jen uvedení zdroje, bez návodu ke čtení — správa trati (7. 12. 2026). */
   kratce?: boolean;
+  /**
+   * Přiblížení a posun (`?mapa=`). <b>Jen ve správě</b> (7. 12. 2026): s `zaklad` dostane mapka + a −, posun tahem
+   * a bez javascriptu šipky. Veřejná trať a tabule ho nemají.
+   */
+  pohled?: PohledMapky;
+  /** Adresa stránky bez `mapa=` — z ní se skládají odkazy přiblížení. */
+  zaklad?: string;
 }) {
   if (prvky.length === 0) return null;
 
@@ -176,9 +187,17 @@ export function MapkaTrati({
   // je na rovníku 156543 a s šířkou se zmenšuje o kosinus.
   const naPixelPriZ0 = 156_543.03 * kosinus;
   const idealni = Math.log2((naPixelPriZ0 * SIRKA) / rozpetiM);
-  const z = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, Math.floor(idealni)));
+  const z0 = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, Math.floor(idealni)));
+  // Přiblížení po celých stupních dlaždic, ať mapa zůstane ostrá; nejvýš
+  // o tři a nikdy za nejbližší stupeň, který dlaždice mají.
+  const priblizitNejvic = zaklad ? Math.min(3, Z_NEJVIC - z0) : 0;
+  const pribl = Math.max(0, Math.min(priblizitNejvic, pohled?.pribl ?? 0));
+  const z = z0 + pribl;
+  const dx = pribl > 0 ? (pohled?.dx ?? 0) : 0;
+  const dy = pribl > 0 ? (pohled?.dy ?? 0) : 0;
 
-  const stred = doPixelu(stredSirka, stredDelka, z);
+  const stredTrati = doPixelu(stredSirka, stredDelka, z);
+  const stred = { x: stredTrati.x + dx, y: stredTrati.y + dy };
   const naPlatno = (sirka: number, delka: number) => {
     const p = doPixelu(sirka, delka, z);
     return { x: p.x - stred.x + SIRKA / 2, y: p.y - stred.y };
@@ -198,8 +217,11 @@ export function MapkaTrati({
   });
 
   // Výška podle toho, jak je trať vysoká — ať se nekreslí pás vody navíc.
+  // Počítá se z celé trati, ne z přiblíženého výřezu: přiblížení nesmí
+  // mapku natáhnout.
+  const stred0 = doPixelu(stredSirka, stredDelka, z0);
   const rozpetiY =
-    Math.max(...body.flatMap((b) => b.konce.map((k) => Math.abs(k.y)))) * 2 + 120;
+    Math.max(...vsechnyKonce.map((k) => Math.abs(doPixelu(k.sirka, k.delka, z0).y - stred0.y))) * 2 + 120;
   const vyska = Math.round(Math.min(NEJVYSSI, Math.max(320, rozpetiY)));
   const posunute = body.map((b) => ({
     ...b,
@@ -282,7 +304,9 @@ export function MapkaTrati({
     .join(", ");
 
   return (
-    <figure className="mapka-trati">
+    <figure className={`mapka-trati${zaklad ? " s-pohledem" : ""}`} id={zaklad ? "mapka" : undefined}>
+      {/* Klíč s pohledem: nový výřez ze serveru zahodí posun z tahu. */}
+      <TahMapky key={`${pribl},${dx},${dy}`} zaklad={zaklad} pohled={{ pribl, dx, dy }} sirka={SIRKA}>
       <svg
         viewBox={`0 0 ${SIRKA} ${vyska}`}
         role="img"
@@ -415,6 +439,50 @@ export function MapkaTrati({
           </text>
         </g>
       </svg>
+      </TahMapky>
+
+      {zaklad && (
+        <div className="mapka-ovladani">
+          {pribl < priblizitNejvic ? (
+            <a href={odkazPohledu(zaklad, { pribl: pribl + 1, dx: dx * 2, dy: dy * 2 })} aria-label="Přiblížit">+</a>
+          ) : (
+            <span aria-disabled="true">+</span>
+          )}
+          {pribl > 0 ? (
+            <a href={odkazPohledu(zaklad, { pribl: pribl - 1, dx: dx / 2, dy: dy / 2 })} aria-label="Oddálit">−</a>
+          ) : (
+            <span aria-disabled="true">−</span>
+          )}
+        </div>
+      )}
+      {zaklad && pribl > 0 && (
+        <>
+          <a className="mapka-cela" href={odkazPohledu(zaklad, { pribl: 0, dx: 0, dy: 0 })}>
+            celá trať
+          </a>
+          {/* Šipky jen bez javascriptu; s ním se přiblížená mapa
+              posouvá tahem (TahMapky). */}
+          <noscript>
+            {(
+              [
+                ["s-n", "▲", 0, -1, "Posunout na sever"],
+                ["s-s", "▼", 0, 1, "Posunout na jih"],
+                ["s-z", "◀", -1, 0, "Posunout na západ"],
+                ["s-v", "▶", 1, 0, "Posunout na východ"],
+              ] as const
+            ).map(([trida, znak, sx, sy, nazev]) => (
+              <a
+                key={trida}
+                className={`mapka-sipka ${trida}`}
+                aria-label={nazev}
+                href={odkazPohledu(zaklad, { pribl, dx: dx + (sx * SIRKA) / 3, dy: dy + (sy * vyska) / 3 })}
+              >
+                {znak}
+              </a>
+            ))}
+          </noscript>
+        </>
+      )}
 
       {/* Uvedení zdroje chtějí pravidla OSM a je to i slušnost. */}
       <figcaption className="detail">

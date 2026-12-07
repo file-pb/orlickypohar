@@ -7,8 +7,8 @@ import { POPIS_NEJVIC } from "@/lib/boje";
 import type { BarvaBoje, DruhZnaceni, TvarBoje } from "@/lib/boje";
 import { NAZVY_SMERU, type SvetovaStrana } from "@/lib/trat";
 import {
-  TYPY,
   VOLBY,
+  dlazdiceNabidky,
   ZNACENI,
   jmenaBodu,
   vyzvaBodu,
@@ -25,6 +25,12 @@ import { NahledPrvku, type ZnackaNahledu } from "@/app/nahled-prvku";
 import { fotkaKeZnacceAkce, pipniAkce, slozPrvekAkce } from "./akce";
 
 type Poloha = { sirka: number; delka: number };
+
+/** Dvanáct dlaždic nabídky, rozsvícených na typ a předpis. */
+const DLAZDICE = dlazdiceNabidky();
+
+/** Ikonka dlaždice: obecné žluté značky, jen aby byl vidět tvar pravidla. */
+const IKONA_ZNACEK: ZnackaNahledu[] = [0, 1, 2].map(() => ({ barva: "Zluta", jmeno: "značka" }));
 
 /** Předvolba, se kterou průvodce začíná. Nejčastější případ. */
 const VYCHOZI = ZNACENI.find((z) => z.id === "NaseBoje")!;
@@ -392,10 +398,6 @@ export function Stavba({
 
       {krok === "typ" && (
         <>
-          <p className="poznamka">
-            Nejdřív kolik bodů. Čím to je, se řekne hned potom — a značky se
-            pojmenují samy.
-          </p>
           {posledni && (
             <button
               type="button"
@@ -416,11 +418,25 @@ export function Stavba({
             </button>
           )}
 
-          <div className="volby">
-            {TYPY.map((t) => (
-              <button key={t.id} type="button" className="volba" onClick={() => setTyp(t)}>
-                <b>{t.jmeno}</b>
-                <span className="detail">{t.popis}</span>
+          {/* <b>Dvanáct dlaždic jako v appce</b> (Filip, 7. 12. 2026: *„v appce
+              jsme s editorem kromě fotek tuším dál, inspiruj se"*). Jedna
+              dlaždice = jedna úplná věc, typ i předpis jedním klepnutím;
+              dvoukrok „kolik bodů → jak se jede" appka zrušila 18. 11. 2026
+              (konzilium, nález 2). Pořadí a texty jsou `NABIDKA`. */}
+          <div className="dlazdice-prvku">
+            {DLAZDICE.map((d) => (
+              <button
+                key={d.jmeno}
+                type="button"
+                className="dlazdice-prvek"
+                onClick={() => {
+                  setTyp(d.typ);
+                  setVolba(d.volba);
+                }}
+              >
+                <NahledPrvku typ={d.typ} stopa={d.volba.stopa} znacky={IKONA_ZNACEK} smer={null} popisek={d.jmeno} />
+                <b>{d.jmeno}</b>
+                <span className="detail">{d.detail}</span>
               </button>
             ))}
           </div>

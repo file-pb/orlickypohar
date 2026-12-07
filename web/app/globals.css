@@ -3941,6 +3941,25 @@ details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-co
 .mapka-trati { margin: 1rem 0; }
 .mapka { width: 100%; height: auto; display: block; border-radius: var(--r); background: #e8e6e1; }
 
+/* Přiblížení mapky ve správě trati (7. 12. 2026). + a − v rohu, „celá
+   trať" dole; šipky jen bez javascriptu. Terče 44 px. */
+.mapka-trati.s-pohledem { position: relative; overflow: hidden; border-radius: var(--r); scroll-margin-top: 1rem; }
+.mapka-ovladani { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.mapka-ovladani a, .mapka-ovladani span, .mapka-cela, .mapka-sipka {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: var(--r-pole);
+  background: rgb(255 255 255 / 0.92); color: #1b1f24; font-weight: 700; font-size: var(--pismo-nadpis);
+  text-decoration: none; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.mapka-ovladani span[aria-disabled] { color: #9aa0a6; background: rgb(255 255 255 / 0.6); box-shadow: none; }
+.mapka-cela { position: absolute; left: 0.5rem; top: 0.5rem; padding: 0 0.75rem; font-size: var(--pismo-drobne); }
+.mapka-sipka { position: absolute; }
+.mapka-sipka.s-n { top: 0.5rem; left: calc(50% - 22px); }
+.mapka-sipka.s-s { bottom: 2.5rem; left: calc(50% - 22px); }
+.mapka-sipka.s-z { left: 0.5rem; top: calc(50% - 22px); }
+.mapka-sipka.s-v { right: 0.5rem; top: calc(50% - 22px); }
+.tah-mapky { touch-action: none; cursor: grab; }
+.tah-mapky:active { cursor: grabbing; }
+
 .znak-boje { vertical-align: -0.25em; margin-right: 0.3rem; }
 
 /* Tabule do hospody: čte se přes místnost, ne z klína. Velikosti jsou
@@ -7651,3 +7670,19 @@ body:has(.tr-rozhodnuti) .nahoru { bottom: calc(var(--paticka, 0rem) + 120px); }
 .rz-hlaska.chyba { background: color-mix(in srgb, var(--stav-zruseny) 14%, var(--papir)); }
 .rz-hlaska.chyba svg.rz-i { color: var(--stav-zruseny); }
 .rz-seznam > li { scroll-margin-top: 80px; }
+
+/* Dvanáct dlaždic Postavit prvek jako v appce (7. 12. 2026): mřížka o dvou
+   sloupcích, ikonka je NahledPrvku se žlutými značkami. */
+.dlazdice-prvku { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0.6rem 0; }
+@media (min-width: 900px) { .dlazdice-prvku { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dlazdice-prvek {
+  display: grid; gap: 2px; align-content: start; text-align: left; min-height: 44px; padding: 8px;
+  border: 1px solid var(--linka); border-radius: var(--r); background: var(--papir); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.dlazdice-prvek:hover { border-color: var(--voda); }
+.dlazdice-prvek .nahled-prvku { margin: 0 0 4px; }
+.dlazdice-prvek .nahled-prvku svg { max-width: none; height: 64px; }
+.dlazdice-prvek .nahled-prvku figcaption { display: none; }
+.dlazdice-prvek b { font-size: var(--pismo-drobne); line-height: 1.25; }
+.dlazdice-prvek .detail { font-size: var(--pismo-popisek); color: var(--tlumeny); }
