@@ -16,6 +16,7 @@ const CESTY = {
   plachta: <><path d="M11 3v15H4z" /><path d="M13 6l6 12h-6z" /><path d="M3 21h18" /></>,
   kladivko: <><path d="m14 4 6 6M11 7l6 6M12.5 5.5l-4 4 6 6 4-4" /><path d="M8.5 12.5 3 18l3 3 5.5-5.5" /></>,
   hotovo: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  lupa: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5" /></>,
   papir: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /></>,
   zrus: <><circle cx="12" cy="12" r="9" /><path d="m8 8 8 8M16 8l-8 8" /></>,
   kotva: <><circle cx="12" cy="5" r="2" /><path d="M12 7v14M8 11h8M5 14a7 7 0 0 0 14 0" /></>,

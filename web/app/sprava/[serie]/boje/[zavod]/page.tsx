@@ -14,10 +14,11 @@ import {
   type Byvala,
 } from "@/lib/boje";
 import { nazevZastavky } from "@/lib/kalendar";
-import { MapkaTrati, type PrvekNaMape } from "@/app/mapka-trati";
+import { MapkaTrati } from "@/app/mapka-trati";
+import { prvekNaMapu } from "@/app/nahled-trati";
 import { ZnakVRadku } from "@/app/znak-boje";
 import { Pipani } from "./pipani";
-import { nactiPrvky, nactiStavTrati, nactiTrate, type Prvek } from "@/lib/trat";
+import { nactiPrvky, nactiStavTrati, nactiTrate } from "@/lib/trat";
 import { PrvkyTrati } from "./prvky";
 import { Puvod, ZnackaNaTrati } from "./znacka-na-trati";
 import { KartaTrati, RozhodnutiTrati } from "./stav-trati";
@@ -304,7 +305,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
               />
 
               <MapkaTrati
-                prvky={prvky.map((p) => naMapu(p, trat))}
+                prvky={prvky.map((p) => prvekNaMapu(p, trat))}
                 kratce
                 pohled={ctiPohled(zpravy.mapa)}
                 zaklad={vybrana ? `/sprava/${serie}/boje/${zavod}?trat=${vybrana.id}` : `/sprava/${serie}/boje/${zavod}`}
@@ -395,43 +396,6 @@ const HLASKY: Record<string, string> = {
 
 /** Souřadnice tak, aby se daly přečíst nahlas i opsat do mapy. */
 const souradnice = (b: Boje) => `${b.sirka.toFixed(5)}, ${b.delka.toFixed(5)}`;
-
-/**
- * Bóje, která stojí ve vodě: přenastavit, nebo sebrat.
- *
- * <b>Přenastavení jde přes adresu</b> (`?prenastav=`), ne přes stav
- * v prohlížeči — seznam tím zůstane serverový a odkaz se dá poslat.
- */
-/**
- * Prvek ze správy pro mapku. Bod se kreslí jako konec stejně jako bóje,
-/**
- * Prvek pro mapku. <b>Barvu si dohledá ze seznamu bójí</b>, který stránka
- * stejně má: `KonecBojeDto` ji nenese a kvůli jednomu poli by se měnil
- * kontrakt a čekalo na další nasazení. Veřejná strana ji v DTO má, protože
- * tam žádný seznam bójí k ruce není.
- */
-function naMapu(p: Prvek, boje: Boje[]): PrvekNaMape {
-  const znak = (id: number) => {
-    const b = boje.find((x) => x.id === id);
-    return { barva: b?.barva, tvar: b?.tvar, znaceni: b?.znaceni };
-  };
-
-  const konce = [
-    { nazev: p.a.nazev, sirka: p.a.sirka, delka: p.a.delka, ...znak(p.a.id) },
-  ];
-  if (p.b) konce.push({ nazev: p.b.nazev, sirka: p.b.sirka, delka: p.b.delka, ...znak(p.b.id) });
-
-  return {
-    klic: p.id,
-    typ: p.typ,
-    poradi: p.poradi,
-    konce,
-    smer: p.smer,
-    strana: p.strana,
-  };
-}
-
-
 
 /** Bóje, která už na trati nestojí. Sebrat ani přenastavit nejde. */
 function Byvsi({ boje, proc }: Byvala) {

@@ -7337,9 +7337,59 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-tah.hotovo { --c: var(--stav-vypsany); }
 .rz-tah.klid, .rz-tah.zruseno { background: transparent; border-style: dashed; }
 .rz-tah.klid .rz-kdo, .rz-tah.zruseno .rz-kdo { background: transparent; color: var(--c); border: 2px solid var(--linka); }
-.rz-vyber-trati { display: grid; gap: 6px; margin-top: 8px; }
-.rz-vyber-trati select { min-height: 44px; width: 100%; font: inherit; }
-.rz-vyber-trati .rz-btn { margin-top: 0; }
+/* ---------- výběr trati obrazem (vyber-trati.tsx) ---------- */
+.vt { display: grid; gap: 8px; margin-top: 8px; }
+.vt-form { display: grid; gap: 8px; }
+.vt-form .rz-btn, .vt .rz-btn { margin-top: 0; }
+.vt-mrizka {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+  border: 0; padding: 0; margin: 0; min-width: 0;
+}
+.vt-dl { position: relative; }
+.vt-dl label {
+  display: grid; gap: 4px; padding: 6px; border: 1px solid var(--linka); border-radius: var(--r);
+  background: var(--papir); cursor: pointer; min-height: 44px;
+}
+.vt-dl label:has(:checked) { border-color: var(--voda); box-shadow: inset 0 0 0 1px var(--voda); }
+.vt-dl label:has(:focus-visible) { outline: 2px solid var(--voda); outline-offset: 2px; }
+.vt-dl input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.vt-jm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; padding-right: 44px; }
+.vt-fk { color: var(--tlumeny); font-size: var(--pismo-drobne); font-weight: 400; }
+.vt-st {
+  font-size: var(--pismo-popisek); font-weight: 600; padding: 1px 8px; border-radius: var(--r-stitek);
+  background: var(--zvyrazneni); color: var(--text);
+}
+.vt-lupa {
+  position: absolute; right: 6px; top: 6px; display: grid; place-items: center;
+  min-width: 44px; min-height: 44px; border-radius: var(--r-pole);
+  background: var(--papir); color: var(--text); box-shadow: var(--obrys-dlouho);
+}
+.vt-lupa svg { width: 22px; height: 22px; }
+
+.nahled-trati { display: block; width: 100%; height: auto; border-radius: var(--r-pole); background: var(--zvyrazneni); }
+.nahled-trati.prazdny text { fill: var(--tlumeny); font-size: var(--pismo-drobne); }
+.nt-draha { fill: none; stroke: var(--voda); stroke-width: 2; stroke-dasharray: 5 4; }
+.nt-cara { stroke: var(--text); stroke-width: 2; }
+.nt-boje { fill: var(--pozor); stroke: var(--papir); stroke-width: 1.5; }
+
+.vt-detail { display: grid; gap: 8px; border: 1px solid var(--linka); border-radius: var(--r); padding: 8px; background: var(--papir); }
+.vt-detail h3 { margin: 0; font-size: var(--pismo-nadpis); display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.vt-prvky { margin: 0; padding-left: 1.6em; font-size: var(--pismo-drobne); }
+.vt-prvky b { font-weight: 600; }
+.vt-cin { display: flex; flex-wrap: wrap; gap: 8px; }
+.vt-cin form { display: contents; }
+/* Na široké stojí tah ve sloupci 270 px; dlaždice tratí by se v něm skládaly
+   pod sebe a karta by byla na tři obrazovky. Výběr proto dostane celý řádek. */
+@media (min-width: 900px) {
+  .rz-karta:has(.rz-tah-sl .vt) {
+    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-areas: "dl osa" "dl fk" "tah tah" "dal dal";
+  }
+  .vt .rz-btn { width: auto; justify-self: start; }
+  .vt-mrizka { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .vt-detail .rz-btn { width: auto; }
+  .vt-detail > .mapka-trati { max-width: 640px; }
+}
 
 /* ---------- další úkony ---------- */
 .rz-dalsi { border-top: 1px solid var(--linka); padding-top: 2px; }

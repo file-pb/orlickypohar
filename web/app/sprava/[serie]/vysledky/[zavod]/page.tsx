@@ -4,8 +4,12 @@ import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import { STAVY, nactiRozjizdky, nactiZapis, type StavVysledku } from "@/lib/vysledky";
-import { NAZVY_STAVU, nactiTrate, type TratNaVyber } from "@/lib/trat";
+import { nactiPrvky, nactiTrate, type TratNaVyber } from "@/lib/trat";
 import { cislaTrati } from "@/lib/karta-rozjizdky";
+import { skupinyTrati } from "@/lib/nahled-trati";
+import { prvekNaMapu } from "@/app/nahled-trati";
+import { nactiTrat } from "@/lib/boje";
+import type { DlazdiceTrati } from "./vyber-trati";
 import { nactiJa } from "@/lib/ja";
 import { prava, smi } from "@/lib/co-smim";
 import { dataTrackeru, PanelTrackeru } from "../../tracker/[zavod]/panel";
@@ -40,6 +44,8 @@ type Parametry = {
     zpet?: string;
     /** Zápis protestu: rozjížďka vybraná v kroku 1. */
     protest?: string;
+    /** Výběr trati: trať otevřená zblízka v kartě rozjížďky `cislo`. */
+    nahled?: string;
   }>;
 };
 
@@ -126,16 +132,31 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
 
   // Postavené tratě na výběr. <b>Prázdná se nenabízí</b>: vybrat trať
   // bez prvků znamená nevybrat nic a jen si vyrobit druhou prázdnou.
-  const naVyber = trate === null
+  // Stejný předpis je jedna dlaždice (`skupinyTrati`). Bóje a prvky pro
+  // mapky se čtou, jen když některá rozjížďka trať opravdu vybírá.
+  const vybiraSe = (prehled?.rozjizdky ?? []).some((r) => !podleRozjizdky.has(r.cislo) && r.stav !== "Dokoncena");
+  const skupiny = trate === null ? [] : skupinyTrati(trate.filter((t) => t.pocetPrvku > 0));
+  const [boje, prvkySkupin] = vybiraSe && skupiny.length > 0
+    ? await Promise.all([
+        nactiTrat(serie, zavod).then((v) => v.trat ?? []),
+        Promise.all(skupiny.map((g) => nactiPrvky(serie, zavod, g.za.id))),
+      ])
+    : [[], []];
+  const naVyber: DlazdiceTrati[] | null = trate === null
     ? null
-    : trate
-    .filter((t) => t.pocetPrvku > 0)
-    .map((t) => ({
-      id: t.id,
-      popis:
-        (t.cisloRozjizdky ? `jako ${t.cisloRozjizdky}. rozjížďka` : "zatím bez rozjížďky") +
-        ` — ${t.pocetPrvku === 1 ? "1 prvek" : `${t.pocetPrvku} prvků`}, ${NAZVY_STAVU[t.stav]}`,
-    }));
+    : skupiny.map((g, i) => ({
+        id: g.za.id,
+        cisla: g.clenove.map((t) => cislaTrat.get(t.id) ?? 0).sort((a, b) => a - b),
+        rozjizdky: g.clenove
+          .map((t) => t.cisloRozjizdky)
+          .filter((c): c is number => c !== null)
+          .sort((a, b) => a - b),
+        stav: g.za.stav,
+        pocetPrvku: g.za.pocetPrvku,
+        prvky: prvkySkupin[i] ?? [],
+        naMape: (prvkySkupin[i] ?? []).map((p) => prvekNaMapu(p, boje)),
+      }));
+  const nahled = zpravy.nahled && /^\d+$/.test(zpravy.nahled) ? Number(zpravy.nahled) : undefined;
 
   // Výpadek nesmí spolknout výsledek zápisu.
   if (stav === "vypadek")
@@ -324,6 +345,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
                   })()}
                   stejnaTrat={stejnaTrat.get(r.cislo) ?? []}
                   naVyber={naVyber}
+                  nahled={zpravy.cislo === String(r.cislo) ? nahled : undefined}
                   vicDnu={vicDnu}
                   ted={ted}
                   hlaska={hlaskaKarty && zpravy.cislo === String(r.cislo) ? hlaskaKarty : undefined}

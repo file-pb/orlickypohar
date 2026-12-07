@@ -11,14 +11,13 @@ import {
   type ObrazKarty,
 } from "@/lib/karta-rozjizdky";
 import {
-  novaTratAkce,
   odpojTratAkce,
   poharAkce,
   stavAkce,
   stavTratiURozjizdkyAkce,
-  tratRozjizdceAkce,
 } from "../akce";
 import { I, type Ikona } from "@/app/sprava/ikony";
+import { VyberTrati, type DlazdiceTrati } from "./vyber-trati";
 
 /**
  * <b>Karta rozjížďky obrázkem</b> (Filip, 7. 12. 2026; maketa
@@ -39,7 +38,10 @@ export type KartaProps = {
   /** „Trať N" jako v editoru bójí. */
   cisloTrati?: number;
   stejnaTrat: number[];
-  naVyber: { id: number; popis: string }[] | null;
+  /** Tratě na výběr jako dlaždice s mapkou. `null` je výpadek čtení. */
+  naVyber: DlazdiceTrati[] | null;
+  /** Trať otevřená v detailu výběru (`?nahled=`), jen u téhle rozjížďky. */
+  nahled?: number;
   vicDnu: boolean;
   /** Teď, v milisekundách — kvůli minutám u rozjížďky, která jede. */
   ted: number;
@@ -222,7 +224,7 @@ function FaktTrati({ serie, zavod, rozjizdka, trat, cisloTrati, stejnaTrat }: Ka
     return (
       <Fakt
         ikona="trat"
-        nadpis={<Link href={`/sprava/${serie}/boje/${zavod}?trat=${trat.id}`}>Trať {cisloTrati ?? ""}</Link>}
+        nadpis={<Link href={`/sprava/${serie}/boje/${zavod}?trat=${trat.id}${cisloTrati ? `#trat-${cisloTrati}` : ""}`}>Trať {cisloTrati ?? ""}</Link>}
         popis={`${NAZVY_STAVU[trat.stav]}${stejnaTrat.length ? ` · s ${stejnaTrat.join(". a ")}.` : ""}`}
       />
     );
@@ -235,6 +237,7 @@ function TlacitkoTahu({
   zavod,
   rozjizdka,
   naVyber,
+  nahled,
   akce,
   zapis,
 }: KartaProps & { akce: ObrazKarty["tah"]["akce"]; zapis: string }) {
@@ -259,38 +262,7 @@ function TlacitkoTahu({
       );
     case "trat":
       if (naVyber === null) return <p className="rz-pozn">Tratě se teď nedaří načíst.</p>;
-      return (
-        <>
-          {naVyber.length > 0 && (
-            <form action={tratRozjizdceAkce} className="rz-vyber-trati">
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <input type="hidden" name="cislo" value={rozjizdka.cislo} />
-              <label>
-                <span className="skryte">Trať pro {rozjizdka.cislo}. rozjížďku</span>
-                <select name="trat" defaultValue={String(naVyber[0].id)}>
-                  {naVyber.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.popis}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className="rz-btn">
-                <I n="trat" /> Přiřadit trať
-              </button>
-            </form>
-          )}
-          <form action={novaTratAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zavod} />
-            <input type="hidden" name="cislo" value={rozjizdka.cislo} />
-            <button type="submit" className={naVyber.length > 0 ? "rz-btn sek" : "rz-btn"}>
-              Postavit novou
-            </button>
-          </form>
-        </>
-      );
+      return <VyberTrati serie={serie} zavod={zavod} cislo={rozjizdka.cislo} dlazdice={naVyber} nahled={nahled} />;
     default:
       return null;
   }

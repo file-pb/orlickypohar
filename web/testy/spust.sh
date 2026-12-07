@@ -136,3 +136,9 @@ node --experimental-strip-types ./vse-uznane.test.ts
 echo
 echo "== Flotila =="
 node --experimental-strip-types ./flotila.test.ts
+
+# Výběr trati obrazem (7. 12. 2026): výřez náhledu a jedna dlaždice za
+# stejný předpis.
+echo
+echo "== Náhled trati =="
+node --experimental-strip-types ./nahled-trati.test.ts
