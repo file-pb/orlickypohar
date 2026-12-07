@@ -7422,7 +7422,7 @@ a.rz-pan { min-width: 44px; min-height: 44px; border: 0; color: var(--voda); }
 .rz-ik { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); }
 .rz-pd b { display: block; font-size: var(--pismo-drobne); line-height: 1.25; }
 .rz-pd small { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--pismo-popisek); color: var(--tlumeny); line-height: 1.3; }
-.rz-pd small a.rz-pan { min-width: 44px; min-height: 44px; margin-block: -6px; border: 2px solid currentColor; }
+.rz-pd small a.rz-pan { min-width: 44px; min-height: 44px; margin-top: 4px; border: 2px solid currentColor; }
 .rz-zn { font-weight: 700; color: var(--c); text-align: center; font-size: var(--pismo); }
 .rz-pd.ok { --c: var(--stav-vypsany); }
 .rz-pd.ok .rz-ik { background: var(--stav-vypsany); color: var(--papir); }

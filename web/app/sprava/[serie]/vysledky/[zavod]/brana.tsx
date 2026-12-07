@@ -14,18 +14,24 @@ import { I, type Ikona } from "./ikony";
  * Podmínky počítá server; tady se jen skládají do pěti dlaždic.
  */
 
-type Skupina = { kod: string; ikona: Ikona; nazev: string; tip: string };
+/**
+ * `nazev` platí pro splněnou podmínku, `ne` pro nesplněnou — nadpis nesmí
+ * tvrdit opak toho, co ukazuje křížek (Filip, 7. 12. 2026: „Regata skončila /
+ * Regata ještě neskončila"). `rada` je krátké „co s tím", když chybí čísla
+ * rozjížděk, na které by se dalo klepnout.
+ */
+type Skupina = { kod: string; ikona: Ikona; nazev: string; ne: string; rada?: string; tip: string };
 
 const SKUPINY: Skupina[] = [
-  { kod: "skoncila", ikona: "kotva", nazev: "Regata skončila",
+  { kod: "skoncila", ikona: "kotva", nazev: "Regata skončila", ne: "Regata ještě běží", rada: "zavře ji „Jedeme do přístavu“",
     tip: "Rozhodčí na vodě klepl na „Jedeme do přístavu“ s volbou „regata končí“." },
-  { kod: "jede", ikona: "plachta", nazev: "Nic se nejede",
+  { kod: "jede", ikona: "plachta", nazev: "Nic se nejede", ne: "Ještě se jede",
     tip: "Žádná počítaná rozjížďka nesmí jet ani čekat na start. Ohlášenou, která se nejela, odjeď, nebo zruš." },
-  { kod: "vysledek", ikona: "cil", nazev: "Aspoň jedna dojela",
+  { kod: "vysledek", ikona: "cil", nazev: "Aspoň jedna dojela", ne: "Žádná nedojela", rada: "regata nemá výsledek",
     tip: "Regata bez jediné dojeté rozjížďky nemá výsledek." },
-  { kod: "revize", ikona: "oprava", nazev: "Opravy uložené",
+  { kod: "revize", ikona: "oprava", nazev: "Opravy uložené", ne: "Čeká oprava",
     tip: "Rozjížďka vrácená k opravě musí mít opravu uloženou." },
-  { kod: "lhuta", ikona: "hodiny", nazev: "Protestní lhůta",
+  { kod: "lhuta", ikona: "hodiny", nazev: "Lhůta uplynula", ne: "Protestní lhůta běží",
     tip: "Dvě hodiny od posledního dojezdu. Zkrátit jde při uznání, s důvodem." },
 ];
 
@@ -38,6 +44,12 @@ function stavSkupiny(kod: string, podminky: PodminkaUznani[]): { stav: Stav; pol
   const nesplnene = polozky.filter((p) => !p.splnena);
   if (nesplnene.length === 0) return { stav: "ok", polozky };
   return { stav: nesplnene.every((p) => p.zkratitJde) ? "ceka" : "ne", polozky: nesplnene };
+}
+
+/** „Protestní lhůta běží do 04:03." pod nadpisem „Protestní lhůta běží" → „do 04:03." */
+function bezNadpisu(veta: string | undefined, nadpis: string) {
+  if (!veta) return null;
+  return veta.startsWith(nadpis) ? veta.slice(nadpis.length).trim() || null : veta;
 }
 
 export function skore(podminky: PodminkaUznani[]) {
@@ -65,7 +77,7 @@ export function DlazdicePodminek({ podminky }: { podminky: PodminkaUznani[] }) {
                 <I n={s.ikona} />
               </span>
               <div>
-                <b>{s.nazev}</b>
+                <b>{stav === "ok" ? s.nazev : s.ne}</b>
                 <small>
                   {stav !== "ok" && sRozjizdkou.length > 0
                     ? sRozjizdkou.map((p) => (
@@ -75,7 +87,9 @@ export function DlazdicePodminek({ podminky }: { podminky: PodminkaUznani[] }) {
                       ))
                     : s.kod === "revize" && stav === "ok"
                       ? "nic nečeká"
-                      : (polozky[0]?.detail && stav === "ok" ? polozky[0].detail : polozky[0]?.veta)}
+                      : stav === "ok"
+                        ? (polozky[0]?.detail ?? null)
+                        : (s.rada ?? bezNadpisu(polozky[0]?.veta, s.ne))}
                 </small>
               </div>
               <span className="rz-zn" aria-label={stav === "ok" ? "splněno" : stav === "ceka" ? "čeká" : "nesplněno"}>
