@@ -68,13 +68,13 @@ export function Menu({
             něj by byla nekompletní.
 
             Na úzkém displeji se odkaz v hlavičce stejně nevejde (`jen-siroke`),
-            takže tam je nabídka jediná cesta. */}
-        {rocnik && (
-          <>
-            <OdkazJinam href={`/serie/${rocnik.slug}`}>Ročník {rocnik.rok}</OdkazJinam>
-            <OdkazJinam href={`/serie/${rocnik.slug}/poradi`}>Průběžné pořadí</OdkazJinam>
-          </>
-        )}
+            takže tam je nabídka jediná cesta.
+
+            <b>Průběžné pořadí tu není</b> (Filip, 7. 12. 2026: *„škrtni i
+            průběžné pořadí"*). Je to tab ročníku, takže je o jedno
+            klepnutí za odkazem nad ním — a na úvodní stránce má vlastní
+            blok. */}
+        {rocnik && <OdkazJinam href={`/serie/${rocnik.slug}`}>Ročník {rocnik.rok}</OdkazJinam>}
         {/* <b>Tabule tu nestojí</b> (Filip, 13. 11. 2026: *„tady máme
             zdvojení, volání, tak to nechme jen od té regaty"*). Vedly na ni
             dvě cesty — tahle a odkaz u regaty — a tahle navíc přes

@@ -115,8 +115,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
                   totéž o patro od sebe se čtou jako dvě různá místa.
 
                   Nejčastější cesta se tím neprodlužuje: tab je vidět hned
-                  po otevření ročníku, a kdo chce pořadí rovnou, má ho
-                  v nabídce pod *Fandím*. */}
+                  po otevření ročníku. Z nabídky pořadí odešlo taky
+                  (Filip, 7. 12. 2026). */}
               {rocnik && (
                 <>
                   <OdkazJinam className="jen-siroke" href={`/serie/${rocnik.slug}`}>
