@@ -2,17 +2,8 @@ import Link from "@/app/sprava/odkaz";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
-import {
-  DRUHY,
-  SPUSTENI,
-  STAVY,
-  nactiFlotilu,
-  nactiPublikace,
-  type DruhIdentity,
-  type Publikace,
-  type RadekFlotily,
-  type SouhrnFlotily,
-} from "@/lib/flotila";
+import { nactiFlotilu, nactiPublikace, type DruhIdentity, type Publikace, type RadekFlotily } from "@/lib/flotila";
+import { AKTIVNI_DNI, VERDIKTY, jeAktivni, jedeNa, venku, verdikt, veta } from "@/lib/flotila-cteni";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Flotila — správa" };
@@ -78,89 +69,55 @@ export default async function Flotila() {
       </>
     );
 
-  const druhy: DruhIdentity[] = ["ucet", "lod", "zarizeni"];
+  const ted = Date.now();
+  const vsechnyPublikace = publikace ?? [];
+  const aktivni = flotila.radky
+    .filter((r) => jeAktivni(r, ted))
+    .sort((a, b) => zavaznost(a) - zavaznost(b) || Date.parse(b.hlasenoV!) - Date.parse(a.hlasenoV!));
+  const ostatni = flotila.radky.filter((r) => !jeAktivni(r, ted));
+  const shrnuti = veta(flotila.radky, ted);
 
   return (
     <>
       <Drobecky cesta={drobeckySpravy(null)} />
       <PruhWebu aktivni="flotila" />
       <NadpisWebu tab="flotila" />
-      <p className="podtitulek">
-        Na čem jede který telefon. Měří se proti <b>poslednímu balíčku v obchodě</b> a{" "}
-        <b>poslední aktualizaci</b>, kterou CI publikovalo pro jeho kanál.
+
+      {/* Verdikt napřed: dá se klidně spát, nebo je co dělat. */}
+      <p className={`hlaska ${{ klid: "hotovo", pozor: "", poplach: "chyba" }[shrnuti.uroven]}`} role="status">
+        {shrnuti.text}
       </p>
 
-      {/* Měřítko. Bez něj by „starý balíček" nebylo proti čemu — a platforma,
-          pro kterou v obchodě nic neleží, se podle balíčku neposuzuje vůbec. */}
-      <p className="poznamka">
+      <h2>Co je venku</h2>
+      <ul className="seznam-venku">
         {flotila.balicky.length === 0 ? (
-          <>V obchodě zatím není zapsaný žádný balíček, takže se balíčky neposuzují.</>
+          <li>V obchodě není zapsaný žádný balíček, balíčky se proto neposuzují.</li>
         ) : (
-          <>
-            Poslední balíček:{" "}
-            {flotila.balicky.map((b, i) => (
-              <span key={b.platforma}>
-                {i > 0 && ", "}
-                {PLATFORMY[b.platforma] ?? b.platforma} <b>{b.cisloBalicku}</b>{" "}
-                <code title={b.otisk}>{b.otisk.slice(0, 8)}</code> z {kratce(b.vydanoV)}
-              </span>
-            ))}
-            .
-          </>
+          flotila.balicky.map((b) => (
+            <li key={b.platforma}>
+              {PLATFORMY[b.platforma] ?? b.platforma}: balíček <b>{b.cisloBalicku}</b> z {kratce(b.vydanoV)}
+            </li>
+          ))
         )}
-      </p>
-
-      {/* Souhrn po druzích. Nesčítá se: jeden telefon může mít klíč k účtu,
-          klíč k lodi i zápis k upozorněním a součet by ho počítal třikrát. */}
-      <div className="naklady-souhrn flotila-souhrn">
-        {druhy.map((druh) => (
-          <Souhrn key={druh} souhrn={flotila.souhrn.find((s) => s.druh === druh)} druh={druh} />
+        {venku(vsechnyPublikace).map((p) => (
+          <li key={`${p.platforma}/${p.kanal}`}>
+            Aktualizace {PLATFORMY[p.platforma] ?? p.platforma}
+            {p.kanal !== "production" && ` (${p.kanal})`}: z {kratce(p.publikovanoV)}
+            {p.commit && (
+              <>
+                , <Commit sha={p.commit} />
+              </>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {druhy.map((druh) => (
-        <Tabulka key={druh} druh={druh} radky={flotila.radky.filter((r) => r.druh === druh)} />
-      ))}
-
-      <SeznamPublikaci publikace={publikace} />
-    </>
-  );
-}
-
-function Souhrn({ souhrn, druh }: { souhrn?: SouhrnFlotily; druh: DruhIdentity }) {
-  const s = souhrn ?? {
-    druh,
-    celkem: 0,
-    aktualni: 0,
-    staryBalicek: 0,
-    staraAktualizace: 0,
-    nouzove: 0,
-    bezHlaseni: 0,
-  };
-  const zbytek = [
-    s.nouzove && `${s.nouzove}× nouzově`,
-    s.staryBalicek && `${s.staryBalicek}× starý balíček`,
-    s.staraAktualizace && `${s.staraAktualizace}× stará aktualizace`,
-    s.bezHlaseni && `${s.bezHlaseni}× bez hlášení`,
-  ].filter(Boolean);
-
-  return (
-    <div>
-      <span className="popis">{DRUHY[druh].nazev}</span>
-      <b>
-        {s.aktualni} z {s.celkem}
-      </b>
-      <span className="popis">{["aktuálních", ...zbytek].join(" · ")}</span>
-    </div>
-  );
-}
-
-function Tabulka({ druh, radky }: { druh: DruhIdentity; radky: RadekFlotily[] }) {
-  return (
-    <section className="skupina-opravneni">
-      <h2>{DRUHY[druh].nazev}</h2>
-      {radky.length === 0 ? (
-        <p className="prazdno">{DRUHY[druh].prazdno}</p>
+      <h2>Kdo se ozval za {AKTIVNI_DNI} dní</h2>
+      <p className="poznamka bez-odsazeni">
+        Jeden telefon tu může být víckrát — za účet i za upozornění. Spárovat je zatím neumíme.
+      </p>
+      {aktivni.length === 0 ? (
+        <p className="prazdno">Nikdo.</p>
       ) : (
         <div className="tabulka-obal">
           <table className="tabulka-flotily">
@@ -168,78 +125,88 @@ function Tabulka({ druh, radky }: { druh: DruhIdentity; radky: RadekFlotily[] })
               <tr>
                 <th className="vlevo">Kdo</th>
                 <th className="vlevo">Stav</th>
-                <th className="vlevo">Balíček</th>
-                <th className="vlevo">Kanál</th>
-                <th className="vlevo">Spuštění</th>
-                <th className="vlevo">Aktualizace</th>
-                <th className="vlevo">Běží od</th>
+                <th className="vlevo">Jede na</th>
                 <th className="vlevo">Naposledy</th>
               </tr>
             </thead>
             <tbody>
-              {radky.map((r) => (
-                <Radek key={r.id} r={r} />
+              {aktivni.map((r) => (
+                <Radek key={`${r.druh}-${r.id}`} r={r} publikace={vsechnyPublikace} />
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </section>
+
+      {/* Mrtvé zápisy a appky bez hlášení: nejsou poplach, jen evidence. */}
+      {ostatni.length > 0 && (
+        <details className="rozbalovac">
+          <summary>Dlouho se neozvali nebo verzi nehlásí ({ostatni.length})</summary>
+          <ul className="seznam-neaktivnich">
+            {ostatni.map((r) => (
+              <li key={`${r.druh}-${r.id}`}>
+                {r.popis} ({DRUH_KRATCE[r.druh]}) —{" "}
+                {r.hlasenoV
+                  ? `naposledy hlásil ${kratce(r.hlasenoV)}`
+                  : r.aktivniV
+                    ? `ozval se ${kratce(r.aktivniV)}, verzi nehlásí (appka starší než hlášení)`
+                    : "nikdy se neozval"}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <details className="rozbalovac">
+        <summary>Historie publikací</summary>
+        <SeznamPublikaci publikace={publikace} />
+      </details>
+    </>
   );
 }
 
-function Radek({ r }: { r: RadekFlotily }) {
-  const hlasil = r.hlasenoV !== null;
-  // Stažená, ale ještě nespuštěná poslední aktualizace: spraví se sama
-  // při příštím startu, a to je jiná zpráva než „visí na staré".
-  const cekaNaRestart = r.ceka !== null && r.ceka === r.posledniAktualizace;
+const DRUH_KRATCE: Record<DruhIdentity, string> = {
+  ucet: "účet",
+  lod: "klíč k lodi",
+  zarizeni: "upozornění",
+};
 
+const zavaznost = (r: RadekFlotily) => {
+  const v = verdikt(r);
+  return v ? ["rozbite", "obchod", "pozadu", "restart", "aktualni"].indexOf(v) : 9;
+};
+
+function Commit({ sha }: { sha: string }) {
+  return (
+    <a href={`https://github.com/file-pb/orlickypohar/commit/${sha}`} target="_blank" rel="noopener noreferrer">
+      <code>{sha.slice(0, 7)}</code>
+    </a>
+  );
+}
+
+function Radek({ r, publikace }: { r: RadekFlotily; publikace: Publikace[] }) {
+  const v = verdikt(r);
+  const na = jedeNa(r, publikace);
   return (
     <tr>
-      <td className="vlevo">{r.popis}</td>
       <td className="vlevo">
-        <span className={`stitek stav stav-verze-${r.stav}`}>{STAVY[r.stav]}</span>
+        {r.popis} <span className="poznamka-radku">{DRUH_KRATCE[r.druh]}</span>
       </td>
       <td className="vlevo">
-        {hlasil ? (
+        {v && <span className={`stitek stav stav-verze-${VERDIKTY[v].trida}`}>{VERDIKTY[v].stitek}</span>}
+      </td>
+      <td className="vlevo" title={r.odV ? `běží od ${kratce(r.odV)}` : undefined}>
+        {r.platforma ? (PLATFORMY[r.platforma] ?? r.platforma) : ""} {r.cisloBalicku ?? "?"}
+        {r.kanal && r.kanal !== "production" ? ` (${r.kanal})` : ""} · {na.text}
+        {na.datum && ` z ${kratce(na.datum)}`}
+        {na.commit && (
           <>
-            {r.platforma ? (PLATFORMY[r.platforma] ?? r.platforma) : ""}{" "}
-            {r.cisloBalicku ?? <span title={r.otisk ?? undefined}>neznámý</span>}
-            {r.posledniCisloBalicku !== null && r.cisloBalicku !== r.posledniCisloBalicku && (
-              <span className="poznamka-radku">poslední {r.posledniCisloBalicku}</span>
-            )}
+            {" "}
+            <Commit sha={na.commit} />
           </>
-        ) : (
-          "—"
         )}
       </td>
-      <td className="vlevo">{r.kanal === null ? "—" : r.kanal || "bez kanálu"}</td>
-      <td className="vlevo">{r.spusteni ? SPUSTENI[r.spusteni] : "—"}</td>
-      <td className="vlevo">
-        {r.aktualizace ? <code title={r.aktualizace}>{kratkeId(r.aktualizace)}</code> : "—"}
-        {cekaNaRestart ? (
-          <span className="poznamka-radku">poslední stažená, čeká na restart</span>
-        ) : (
-          r.ceka && (
-            <span className="poznamka-radku">
-              čeká <code title={r.ceka}>{kratkeId(r.ceka)}</code>
-            </span>
-          )
-        )}
-      </td>
-      <td className="vlevo">{kratce(r.odV)}</td>
-      <td className="vlevo">
-        {hlasil ? (
-          kratce(r.hlasenoV)
-        ) : (
-          // Bez hlášení rozhoduje, jestli se identita ozývá: aktivní telefon
-          // bez hlavičky jede na appce, která ji ještě neumí, neaktivní je
-          // nejspíš mrtvý.
-          <span className="poznamka-radku">
-            {r.aktivniV ? `ozval se ${kratce(r.aktivniV)}` : "nikdy se neozval"}
-          </span>
-        )}
-      </td>
+      <td className="vlevo">{kratce(r.hlasenoV)}</td>
     </tr>
   );
 }
@@ -247,7 +214,6 @@ function Radek({ r }: { r: RadekFlotily }) {
 function SeznamPublikaci({ publikace }: { publikace?: Publikace[] }) {
   return (
     <section className="skupina-opravneni">
-      <h2>Poslední publikace</h2>
       <p className="poznamka bez-odsazeni">
         Aktualizace, které CI poslalo do kanálů a zapsalo sem. Chybí-li tu commit, který appku
         měnil, publikace se ztratila po cestě.

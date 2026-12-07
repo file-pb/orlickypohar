@@ -1098,6 +1098,53 @@ def novy_id():
 #
 # Tvar je týž jako `ucty` v přehledu oprávnění. Jana se přihlásila, ale
 # nemá roli — přesně ten stav, kvůli kterému seznam vznikl.
+
+# Flotila pro správu (`FlotilaDto`) — revize přehledu 7. 12. 2026.
+def _radek_flotily(druh, id, popis, stav, hlaseno=None, aktivni=None, aktualizace=None,
+                   ceka=None, spusteni="stazena", posledni="0b7e0001-0000-4000-8000-000000000001"):
+    hlasil = hlaseno is not None
+    return {"druh": druh, "id": id, "popis": popis,
+            "platforma": "android" if hlasil else None,
+            "cisloBalicku": 19 if hlasil else None,
+            "otisk": "8b77efb6" if hlasil else None,
+            "kanal": "production" if hlasil else None,
+            "spusteni": spusteni if hlasil else None,
+            "aktualizace": aktualizace, "ceka": ceka,
+            "odV": hlaseno, "hlasenoV": hlaseno, "aktivniV": aktivni or hlaseno,
+            "stav": stav, "posledniCisloBalicku": 19,
+            "posledniAktualizace": posledni if hlasil else None}
+
+MOCK_FLOTILA = {
+    "souhrn": [],
+    "balicky": [{"platforma": "android", "cisloBalicku": 19, "otisk": "8b77efb6",
+                 "vydanoV": "2026-11-27T07:52:00Z"}],
+    "radky": [
+        _radek_flotily("ucet", 1, "Filip Burda — Android", "stara-aktualizace",
+                       hlaseno="2026-12-06T21:08:00Z", aktualizace="01a24ca0-0000-4000-8000-000000000002"),
+        _radek_flotily("zarizeni", 2, "Android", "stara-aktualizace", hlaseno="2026-12-06T21:10:00Z",
+                       aktualizace="01a24ca0-0000-4000-8000-000000000002",
+                       ceka="0b7e0001-0000-4000-8000-000000000001"),
+        _radek_flotily("zarizeni", 3, "Android", "aktualni", hlaseno="2026-12-05T18:00:00Z",
+                       spusteni="vestavena"),
+        _radek_flotily("zarizeni", 4, "Android", "stara-aktualizace", hlaseno="2026-11-27T08:57:00Z",
+                       spusteni="vestavena", aktualizace="0090b716-0000-4000-8000-000000000003"),
+    ] + [_radek_flotily("zarizeni", 10 + i, "Android", "bez-hlaseni", aktivni=a)
+         for i, a in enumerate(["2026-11-27T01:58:00Z", "2026-11-27T00:07:00Z",
+                                "2026-11-26T23:08:00Z", "2026-11-25T10:42:00Z", None, None])],
+}
+
+MOCK_PUBLIKACE = [
+    {"platforma": "android", "kanal": "production", "otisk": "8b77efb6",
+     "aktualizace": "0b7e0001-0000-4000-8000-000000000001", "commit": "d60556fb0000",
+     "publikovanoV": "2026-12-06T22:30:00Z", "cisloBalicku": 19},
+    {"platforma": "android", "kanal": "production", "otisk": "8b77efb6",
+     "aktualizace": "01a24ca0-0000-4000-8000-000000000002", "commit": "4ce2ccc60000",
+     "publikovanoV": "2026-12-06T20:50:00Z", "cisloBalicku": 19},
+    {"platforma": "android", "kanal": "preview", "otisk": "8b77efb6",
+     "aktualizace": "77aa0000-0000-4000-8000-000000000004", "commit": "d60556fb0000",
+     "publikovanoV": "2026-12-06T22:31:00Z", "cisloBalicku": 19},
+]
+
 UCTY = {u["email"]: u for u in [
     {**JA, "zalozenV": "2026-01-01T00:00:00+00:00",
      "naposledyPrihlasenV": "2026-09-15T12:30:00+00:00"},
@@ -7682,6 +7729,16 @@ class H(BaseHTTPRequestHandler):
                     "uctyBezLodi": 0,
                     "ucty": sorted(UCTY.values(),
                                    key=lambda u: u["naposledyPrihlasenV"], reverse=True)}
+        elif cesta == '/sprava/flotila':
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            # Flotila ve stavu z produkce 7. 12. 2026: jeden živý telefon
+            # pozadu, dva čekají na restart, šest mrtvých zápisů bez hlášení.
+            telo = MOCK_FLOTILA
+        elif cesta == '/sprava/flotila/publikace':
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            telo = MOCK_PUBLIKACE
         elif cesta == '/sprava/web/clanky':
             if not self.headers.get("authorization"):
                 return self.send_error(401)

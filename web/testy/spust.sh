@@ -122,3 +122,9 @@ node --experimental-strip-types ./za-jizdy.test.ts
 echo
 echo "== Všechno uznané =="
 node --experimental-strip-types ./vse-uznane.test.ts
+
+# Čtení flotily ve správě (revize 7. 12. 2026): verdikt, verze lidsky,
+# mrtvé zápisy mimo poplach.
+echo
+echo "== Flotila =="
+node --experimental-strip-types ./flotila.test.ts
