@@ -58,6 +58,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.Pocasi.HlidaniDeste> HlidaniDeste => Set<Features.Pocasi.HlidaniDeste>();
     public DbSet<PrevzatyClanek> PrevzateClanky => Set<PrevzatyClanek>();
     public DbSet<TeplotaHladiny> TeplotyHladiny => Set<TeplotaHladiny>();
+    public DbSet<Features.Vstup.PokusOVstup> PokusyOVstup => Set<Features.Vstup.PokusOVstup>();
     public DbSet<Features.Appka.VydaniAppky> VydaniAppky => Set<Features.Appka.VydaniAppky>();
     public DbSet<Features.Appka.PublikaceAppky> PublikaceAppky => Set<Features.Appka.PublikaceAppky>();
     public DbSet<Features.Appka.NavratAppky> NavratyAppky => Set<Features.Appka.NavratAppky>();
@@ -346,6 +347,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         dest.ToTable("HlidaniDeste");
         dest.HasKey(x => x.ZavodId);
         dest.HasOne<Zavod>().WithMany().HasForeignKey(x => x.ZavodId).OnDelete(DeleteBehavior.Cascade);
+
+        // Limity vstupu (konzilium vstup návštěvníka, ZAVER bod 7): počítá se
+        // podle druhu, klíče a času, maže se podle času.
+        var pokus = b.Entity<Features.Vstup.PokusOVstup>();
+        pokus.ToTable("PokusyOVstup");
+        pokus.Property(x => x.Klic).HasMaxLength(Features.Vstup.PokusOVstup.KlicNejvic);
+        pokus.Property(x => x.Druh).HasConversion<string>().HasMaxLength(10);
+        pokus.HasIndex(x => new { x.Druh, x.Klic, x.Cas });
+        pokus.HasIndex(x => x.Cas);
 
         var satelit = b.Entity<TeplotaHladiny>();
         satelit.ToTable("TeplotyHladiny");

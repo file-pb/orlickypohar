@@ -98,7 +98,8 @@ public static class OpravneniEndpoints
         ClaimsPrincipal kdo, Rozsahy rozsahy, OpravneniSprava sprava, CancellationToken ct)
     {
         if (!await rozsahy.SmiAsync(kdo, SpravceWebu, ct)) return Nesmi(kdo);
-        return Results.Ok(new PrehledWebuDto(await sprava.SeznamAsync(null, ct), await sprava.UctyAsync(ct)));
+        return Results.Ok(new PrehledWebuDto(
+            await sprava.SeznamAsync(null, ct), await sprava.UctyAsync(ct), await sprava.UctyBezLodiAsync(ct)));
     }
 
     private static async Task<IResult> WebUdelAsync(

@@ -6,6 +6,7 @@ import { podobneLode } from "@/lib/podobne-lode";
 import { napoveda } from "@/lib/verejna-prihlaska";
 import { prihlasHeslem, zadostZAdresy, zalozUcet } from "@/lib/prihlaseni-heslem";
 import { PRILIS_CASTO, ipZPozadavku, prilisCasto } from "@/lib/limit-ip";
+import { smiZalozitUcet, zapisOdeslano } from "@/lib/limit-vstupu";
 import {
   COOKIE_FORMULAR,
   COOKIE_REGISTRACE,
@@ -146,6 +147,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!heslo) return zpet(r, { chyba: "Vyplň heslo.", krok: "heslo" });
   if (heslo !== heslo2) return zpet(r, { chyba: "Hesla se neshodují.", krok: "heslo" });
 
+  // Limity v API: IP, adresa a strop pošty poskytovatele (ZAVER bod 7).
+  const limit = await smiZalozitUcet(ipZPozadavku(request), email);
+  if (limit) return zpet(r, { chyba: limit, krok: "heslo" });
+
   const ucet = await zalozUcet({
     jmeno: lod.jmeno,
     prijmeni: lod.prijmeni,
@@ -155,6 +160,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     overeniUrl: naWebu("/registrace/overeni").toString() + "?uzivatel={{.UserID}}&kod={{.Code}}",
   });
   if ("chyba" in ucet) return zpet(r, { chyba: ucet.chyba, krok: "heslo" });
+  await zapisOdeslano(email);
 
   // Účet je, teď přihlášení. Návrat míří na dokončení, které loď odešle.
   const dokonceni = `${formular}/dokonceni`;

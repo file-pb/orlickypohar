@@ -76,6 +76,15 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
         Editor webu píše obecné články mimo ročník. Správce webu smí všechno ve všech
         ročnících. Role v jednom ročníku se udělují v tom ročníku.
       </p>
+      {/* Úklid účtů (konzilium vstup návštěvníka, ZAVER bod 8). Zatím
+          jen počet: mazat u poskytovatele chce servisní účet s právem
+          mazat uživatele. Až to číslo poroste, přijde přestavba pořadí
+          „loď dřív než účet". */}
+      <p className="poznamka">
+        {prehled.uctyBezLodi === 0
+          ? "Žádný účet starší týdne není bez lodi."
+          : `Účtů starších týdne bez lodi a bez role: ${prehled.uctyBezLodi}.`}
+      </p>
 
       {zpravy.chyba && (
         <p className="hlaska chyba" role="alert">

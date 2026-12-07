@@ -344,6 +344,61 @@
                 }
             }
         },
+        "/vstup/pokus": {
+            "post": {
+                "tags": [
+                    "Vstup"
+                ],
+                "summary": "Sm\u00ed web zalo\u017eit \u00fa\u010det? Zap\u00ed\u0161e pokus z IP.",
+                "description": "Jen pro web, chr\u00e1n\u011bno hlavi\u010dkou X-Web-Token. Mail ani \u00fa\u010det nezapisuje.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PokusVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PokusVysledek"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/vstup/odeslano": {
+            "post": {
+                "tags": [
+                    "Vstup"
+                ],
+                "summary": "\u00da\u010det je zalo\u017een\u00fd a mail ode\u0161el \u2014 zap\u00ed\u0161e adresu a \u00fa\u010det.",
+                "description": "Jen pro web, chr\u00e1n\u011bno hlavi\u010dkou X-Web-Token.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OdeslanoVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/appka/vydani/{platforma}": {
             "get": {
                 "tags": [
@@ -12156,6 +12211,17 @@
                     }
                 }
             },
+            "OdeslanoVstup": {
+                "required": [
+                    "email"
+                ],
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    }
+                }
+            },
             "OdpovedVstup": {
                 "required": [
                     "volby",
@@ -12676,6 +12742,39 @@
                         "items": {
                             "$ref": "#/components/schemas/PolohaLodi"
                         }
+                    }
+                }
+            },
+            "PokusVstup": {
+                "required": [
+                    "ip",
+                    "email"
+                ],
+                "type": "object",
+                "properties": {
+                    "ip": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PokusVysledek": {
+                "required": [
+                    "smi",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "smi": {
+                        "type": "boolean"
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -13523,7 +13622,8 @@
             "PrehledWebuDto": {
                 "required": [
                     "opravneni",
-                    "ucty"
+                    "ucty",
+                    "uctyBezLodi"
                 ],
                 "type": "object",
                 "properties": {
@@ -13538,6 +13638,10 @@
                         "items": {
                             "$ref": "#/components/schemas/UcetDto"
                         }
+                    },
+                    "uctyBezLodi": {
+                        "type": "integer",
+                        "format": "int32"
                     }
                 }
             },
@@ -19351,6 +19455,9 @@
         },
         {
             "name": "\u010cl\u00e1nky"
+        },
+        {
+            "name": "Vstup"
         },
         {
             "name": "Appka"

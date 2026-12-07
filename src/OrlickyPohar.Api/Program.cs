@@ -137,6 +137,8 @@ try
     // Kontakty kapitánů se drží do konce následující sezóny, pak se mažou.
     if (builder.Configuration.GetValue<bool>("Kontakty:Uklid"))
         builder.Services.AddHostedService<UklidKontaktu>();
+    if (builder.Configuration.GetValue<bool>("Vstup:Uklid"))
+        builder.Services.AddHostedService<OrlickyPohar.Api.Features.Vstup.UklidVstupu>();
     // Regata, u které se zapomnělo na konec dne, se po dvou dnech zavře
     // sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje — viz `Uzavirani`.
     if (builder.Configuration.GetValue<bool>("Zavody:Uzavirani"))
@@ -254,6 +256,7 @@ try
     app.MapVodocet();
     app.MapPrevzate();
     app.MapTeplotaHladiny();
+    OrlickyPohar.Api.Features.Vstup.LimitVstupu.MapVstup(app);
     app.MapVydaniAppky();
     app.MapPublikaceAppky();
     app.MapNapovedu();

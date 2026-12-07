@@ -2059,6 +2059,36 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("TeplotyHladiny", (string)null);
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Vstup.PokusOVstup", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("Cas")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Druh")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Klic")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cas");
+
+                    b.HasIndex("Druh", "Klic", "Cas");
+
+                    b.ToTable("PokusyOVstup", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Pomocnik", b =>
                 {
                     b.Property<int>("Id")

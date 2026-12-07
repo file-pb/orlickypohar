@@ -7679,6 +7679,7 @@ class H(BaseHTTPRequestHandler):
             # se uděluje jedna ze dvou rolí a rozsah se nevybírá. Seznam
             # účtů dostává vždycky, protože sem projde jen správce webu.
             telo = {"opravneni": OPRAVNENI_WEBU,
+                    "uctyBezLodi": 0,
                     "ucty": sorted(UCTY.values(),
                                    key=lambda u: u["naposledyPrihlasenV"], reverse=True)}
         elif cesta == '/sprava/web/clanky':

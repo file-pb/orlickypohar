@@ -1,0 +1,36 @@
+namespace OrlickyPohar.Api.Features.Vstup;
+
+/// <summary>
+/// Jeden pokus o vstup — založení účtu z webu. Drží se jen pro limity
+/// (<see cref="LimitVstupu"/>) a po dvou dnech se maže (<see cref="UklidVstupu"/>).
+/// <para>
+/// <b>E-mail se neukládá</b>, jen otisk SHA-256 malými písmeny: limit potřebuje
+/// poznat stejnou adresu, ne ji přečíst. IP se ukládá, jak přišla — po dvou
+/// dnech zmizí a bez ní by se skript nedal zastavit.
+/// </para>
+/// </summary>
+public class PokusOVstup
+{
+    public long Id { get; set; }
+
+    public DruhPokusu Druh { get; set; }
+
+    /// <summary>IP adresa, nebo otisk e-mailu; u <see cref="DruhPokusu.Ucet"/> prázdné.</summary>
+    public required string Klic { get; set; }
+
+    public DateTimeOffset Cas { get; set; }
+
+    public const int KlicNejvic = 64;
+}
+
+public enum DruhPokusu
+{
+    /// <summary>Pokus z jedné IP adresy (i nepovedený).</summary>
+    Ip,
+
+    /// <summary>Odeslaný mail na adresu — zapisuje se až po založení účtu.</summary>
+    Email,
+
+    /// <summary>Založený účet kdekoliv. Globální strop, ať zbude pošta i na obnovu hesla.</summary>
+    Ucet,
+}

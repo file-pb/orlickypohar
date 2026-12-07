@@ -438,6 +438,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vstup/pokus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Smí web založit účet? Zapíše pokus z IP.
+         * @description Jen pro web, chráněno hlavičkou X-Web-Token. Mail ani účet nezapisuje.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PokusVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PokusVysledek"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vstup/odeslano": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Účet je založený a mail odešel — zapíše adresu a účet.
+         * @description Jen pro web, chráněno hlavičkou X-Web-Token.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OdeslanoVstup"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appka/vydani/{platforma}": {
         parameters: {
             query?: never;
@@ -9537,6 +9621,9 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        OdeslanoVstup: {
+            email: string;
+        };
         OdpovedVstup: {
             volby: null | string[];
             text: null | string;
@@ -9666,6 +9753,14 @@ export interface components {
             /** Format: date-time */
             ted: string;
             lode: components["schemas"]["PolohaLodi"][];
+        };
+        PokusVstup: {
+            ip: string;
+            email: string;
+        };
+        PokusVysledek: {
+            smi: boolean;
+            duvod: null | string;
         };
         PokynDto: {
             druh: string;
@@ -9878,6 +9973,8 @@ export interface components {
         PrehledWebuDto: {
             opravneni: components["schemas"]["OpravneniRadek"][];
             ucty: components["schemas"]["UcetDto"][];
+            /** Format: int32 */
+            uctyBezLodi: number;
         };
         PrehledZastavekDto: {
             serie: string;

@@ -61,7 +61,9 @@ public record PrehledOpravneniDto(
 /// <summary>
 /// Oprávnění na celý web a účty, kterým jde roli dát. Jen pro správce webu.
 /// </summary>
-public record PrehledWebuDto(IReadOnlyList<OpravneniRadek> Opravneni, IReadOnlyList<UcetDto> Ucty);
+/// <param name="UctyBezLodi">Účty starší týdne, ke kterým nic nepatří
+/// (<see cref="Vstup.UctyBezLodi"/>). Zatím jen počet, nic se nemaže.</param>
+public record PrehledWebuDto(IReadOnlyList<OpravneniRadek> Opravneni, IReadOnlyList<UcetDto> Ucty, int UctyBezLodi);
 
 /// <summary>Jak dopadlo udělení.</summary>
 public enum StavUdeleni
@@ -103,6 +105,10 @@ public enum StavOdebrani
 /// </summary>
 public class OpravneniSprava(AppDbContext db, TimeProvider cas)
 {
+    /// <summary>Kolik účtů nemá nic, co v poháru znamená účast.</summary>
+    public Task<int> UctyBezLodiAsync(CancellationToken ct) =>
+        Vstup.UctyBezLodi.PocetAsync(db, cas.GetUtcNow(), ct);
+
     /// <summary>
     /// Podklad pro obrazovku správy: oprávnění ročníku i jeho zastávek a
     /// zastávky, na které jdou role udělit.
