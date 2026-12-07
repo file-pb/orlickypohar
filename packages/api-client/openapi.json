@@ -4440,6 +4440,64 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/protest": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Zap\u00ed\u0161e rozhodnut\u00ed protestu a ozna\u010d\u00ed zm\u011bn\u011bn\u00e9 \u0159\u00e1dky.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProtestVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZapisRozjizdkyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/stav": {
             "post": {
                 "tags": [
@@ -14459,6 +14517,49 @@
                     }
                 }
             },
+            "ProtestLodVstup": {
+                "required": [
+                    "prihlaskaId",
+                    "kod"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kod": {
+                        "$ref": "#/components/schemas/KodVysledku"
+                    },
+                    "pravidlo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "ProtestVstup": {
+                "required": [
+                    "lode"
+                ],
+                "type": "object",
+                "properties": {
+                    "lode": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProtestLodVstup"
+                        }
+                    },
+                    "revize": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    }
+                }
+            },
             "PrujezdCilemDto": {
                 "required": [
                     "prihlaskaId",
@@ -14969,6 +15070,53 @@
                     }
                 }
             },
+            "RozhodnutiProtestuDto": {
+                "required": [
+                    "prihlaskaId",
+                    "lod",
+                    "kod",
+                    "poradiVCili",
+                    "pravidlo",
+                    "zapsanoV"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "kod": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/KodVysledku"
+                            }
+                        ]
+                    },
+                    "poradiVCili": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "pravidlo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zapsanoV": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "RozhodnutiVstup": {
                 "required": [
                     "prijmout"
@@ -15148,6 +15296,15 @@
                     "smiZkratitLhutu": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "protesty": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/RozhodnutiProtestuDto"
+                        }
                     }
                 }
             },
@@ -17866,6 +18023,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "poProtestu": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

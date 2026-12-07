@@ -4704,6 +4704,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/protest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zapíše rozhodnutí protestu a označí změněné řádky. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProtestVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZapisRozjizdkyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/stav": {
         parameters: {
             query?: never;
@@ -10239,6 +10283,17 @@ export interface components {
             /** Format: date-time */
             zapsanoV?: null | string;
         };
+        ProtestLodVstup: {
+            /** Format: int32 */
+            prihlaskaId: number;
+            kod: components["schemas"]["KodVysledku"];
+            pravidlo?: null | string;
+        };
+        ProtestVstup: {
+            lode: components["schemas"]["ProtestLodVstup"][];
+            /** Format: int32 */
+            revize?: null | number;
+        };
         PrujezdCilemDto: {
             /** Format: int32 */
             prihlaskaId: number;
@@ -10363,6 +10418,17 @@ export interface components {
         RozhodnutiPrevzetiVstup: {
             prijmout: boolean;
         };
+        RozhodnutiProtestuDto: {
+            /** Format: int32 */
+            prihlaskaId: number;
+            lod: string;
+            kod: null | components["schemas"]["KodVysledku"];
+            /** Format: int32 */
+            poradiVCili: null | number;
+            pravidlo: null | string;
+            /** Format: date-time */
+            zapsanoV: string;
+        };
         RozhodnutiVstup: {
             prijmout: boolean;
         };
@@ -10415,6 +10481,7 @@ export interface components {
             duvodZkraceniLhuty?: null | string;
             /** @default false */
             smiZkratitLhutu: boolean;
+            protesty?: null | components["schemas"]["RozhodnutiProtestuDto"][];
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */
@@ -11106,6 +11173,8 @@ export interface components {
             /** @default false */
             naRegate: boolean;
             poznavaciZnak?: null | string;
+            /** @default false */
+            poProtestu: boolean;
         };
         ZapisNavratuAppky: {
             platforma: string;
