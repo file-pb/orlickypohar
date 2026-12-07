@@ -130,6 +130,20 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 kdo == PrihlaskyRocniku.Kdo.Rozhodci, vstup.Duvod);
             if (novaKategorie is { } kategorieId) prihlaska.KategorieId = kategorieId;
 
+            // <b>Odmítnutí nové lodi zruší i připojení z čekání</b> (ZAVER
+            // bod 12). Loď, která v poháru nikdy nebyla, si posádku kódem
+            // připojit smí, aby kapitán měl co dělat; po odmítnutí ale
+            // zůstane jen ten, kdo ji přihlásil.
+            if (vstup.Stav == StavPrihlasky.Odmitnuta
+                && puvodni is StavPrihlasky.Ceka or StavPrihlasky.KDoplneni
+                && !await db.Set<ZmenaPrihlasky>().AnyAsync(
+                    z => z.PrihlaskaId == prihlaska.Id && z.Na == StavPrihlasky.Schvalena, ct)
+                && !await db.Prihlasky.AnyAsync(p => p.LodId == prihlaska.LodId && p.Id != prihlaska.Id
+                    && (p.Stav == StavPrihlasky.Schvalena || p.Stav == StavPrihlasky.Deaktivovana), ct))
+                await db.VazbyKLodim
+                    .Where(v => v.LodId == prihlaska.LodId && v.Puvod != PuvodVazby.Registrace)
+                    .ExecuteDeleteAsync(ct);
+
             if (uznane.Count > 0)
             {
                 var lod = await db.Lode.Where(l => l.Id == prihlaska.LodId).Select(l => l.Nazev).FirstAsync(ct);

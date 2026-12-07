@@ -343,6 +343,36 @@ public class KliceTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// <b>Telefony až po schválení</b> (ZAVER bod 12) — platí i pro posádku
+    /// připojenou kódem během čekání.
+    /// </summary>
+    [Fact]
+    public async Task Cekajici_lod_telefony_neparuje_ani_posadkou()
+    {
+        var (db, klice) = Sluzby();
+        var (_, lod) = await LodSKapitanemAsync(db);
+        var clen = await ClenAsync(db, lod, RoleKLodi.Posadka);
+        var serie = new Serie { Slug = $"cek-{Guid.NewGuid():N}"[..12], Nazev = "Čekací", Rok = 2027 };
+        db.Serie.Add(serie);
+        await db.SaveChangesAsync();
+        var kategorie = new Kategorie { SerieId = serie.Id, Nazev = "Kajutové" };
+        db.Kategorie.Add(kategorie);
+        await db.SaveChangesAsync();
+        var prihlaska = new Prihlaska
+        {
+            SerieId = serie.Id, LodId = lod, KategorieId = kategorie.Id, Stav = StavPrihlasky.Ceka,
+        };
+        db.Prihlasky.Add(prihlaska);
+        await db.SaveChangesAsync();
+
+        Assert.False(await klice.SmiVydavatAsync(lod, clen, default));
+
+        prihlaska.Stav = StavPrihlasky.Schvalena;
+        await db.SaveChangesAsync();
+        Assert.True(await klice.SmiVydavatAsync(lod, clen, default));
+    }
+
+    /// <summary>
     /// <b>Odmítnutý registrant telefony nepáruje</b> (konzilium vstup
     /// kapitána, ZAVER bod 14). Loď si založil sám, rozhodčí ji nepřijal —
     /// klíč by vozil polohu lodi, která v poháru není.

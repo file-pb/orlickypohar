@@ -61,6 +61,8 @@ public class MujPoharTests(PostgresFixture fixture)
         Assert.NotNull(lod.OdKdy);
         Assert.Null(lod.Duvod);
         Assert.Equal("Race", lod.Kategorie);
+        // Telefony až po schválení (ZAVER bod 12).
+        Assert.True(lod.TelefonyAzPoSchvaleni);
 
         // Rozhodčí ročníku přihlášku vrátí s důvodem.
         await using (var scope = fixture.Services.CreateAsyncScope())

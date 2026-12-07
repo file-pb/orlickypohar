@@ -180,6 +180,10 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   // Telefony na palubě. Fanoušek na ně nemá právo, takže se na ně ani neptáme.
   const smiKlice = vybrana ? vybrana.role !== "Fanousek" : false;
+  // Loď, kterou rozhodčí ještě nepřijal: posádku připojit jde, telefony až
+  // po schválení (konzilium vstup kapitána, ZAVER bod 12). Příznak dává
+  // server, ať karta nenabídne, co by odmítl.
+  const azPoSchvaleni = !!pohar.lode.find((l) => l.lodId === vybrana?.lodId)?.telefonyAzPoSchvaleni;
   // Sáhnout na cizí telefon smí jen majitel a kapitán — vydat ho smí víc lidí
   // než ho vzít (oponentura, 24. 10. 2026).
   const spravujeKlice = vybrana?.role === "Majitel" || vybrana?.role === "Kapitan";
@@ -394,6 +398,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
               lodId={vybrana.lodId}
               smiKod={spravujeLod}
               smiTelefon={smiKlice}
+              azPoSchvaleni={azPoSchvaleni}
               kod={kod}
               doKdy={doKdy}
               qr={qr}
@@ -482,7 +487,9 @@ function PridatDoPosadky({
   klic,
   klicDoKdy,
   qrKlice,
+  azPoSchvaleni,
 }: {
+  azPoSchvaleni: boolean;
   lodId: number;
   smiKod: boolean;
   smiTelefon: boolean;
@@ -535,7 +542,10 @@ function PridatDoPosadky({
             <button type="submit">Ukázat kód</button>
           </form>
         )}
-        {smiTelefon && (
+        {smiTelefon && azPoSchvaleni && (
+          <p className="poznamka">Po schválení spáruješ telefony.</p>
+        )}
+        {smiTelefon && !azPoSchvaleni && (
           <form action={pozviKlicemAkce} className="formular">
             <input type="hidden" name="lod" value={lodId} />
             <p className="poznamka">Jen poveze telefon, který posílá polohu</p>

@@ -11139,6 +11139,10 @@
                                 "$ref": "#/components/schemas/RegataKapitanaDto"
                             }
                         ]
+                    },
+                    "telefonyAzPoSchvaleni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

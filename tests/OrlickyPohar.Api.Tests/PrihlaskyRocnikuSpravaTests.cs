@@ -8,6 +8,7 @@ using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Bodovani;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Zavody;
 using Kdo = OrlickyPohar.Api.Features.Serial.PrihlaskyRocniku.Kdo;
@@ -260,6 +261,40 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
         Assert.True(await k.Db.Prihlasky.AnyAsync(p => p.Id == k.Lode["Alfa"]));
         // Loď sama zůstává — patří i jiným ročníkům a visí na ní kapitán.
         Assert.True(await k.Db.Lode.AnyAsync(l => l.Nazev == $"Dé {slug}"));
+    }
+
+    /// <summary>
+    /// <b>Odmítnutí nové lodi zruší připojení z čekání</b> (ZAVER bod 12);
+    /// zůstane jen ten, kdo loď přihlásil.
+    /// </summary>
+    [Fact]
+    public async Task Odmitnuti_nove_lodi_zrusi_pripojeni_z_cekani()
+    {
+        var slug = "rocnik-odmitnuti-posadky";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        var de = await k.Db.Prihlasky.SingleAsync(p => p.Id == k.Lode["Dé"]);
+        de.Stav = StavPrihlasky.Ceka;
+        var registrant = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Registrant" };
+        var posadka = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Posádka" };
+        k.Db.Uzivatele.AddRange(registrant, posadka);
+        k.Db.VazbyKLodim.AddRange(
+            new VazbaKLodi { LodId = de.LodId, UzivatelId = registrant.Id, Role = RoleKLodi.Majitel,
+                             Puvod = PuvodVazby.Registrace, VzniklaV = DateTimeOffset.UtcNow },
+            new VazbaKLodi { LodId = de.LodId, UzivatelId = posadka.Id, Role = RoleKLodi.Posadka,
+                             Puvod = PuvodVazby.Kod, VzniklaV = DateTimeOffset.UtcNow });
+        await k.Db.SaveChangesAsync();
+
+        var (_, chyba) = await k.Sprava.PrepniAsync(
+            k.SerieId, de.Id, new(StavPrihlasky.Odmitnuta, "Loď na Orlíku nejezdí."), Kdo.Rozhodci, k.Ucet, default);
+        Assert.Null(chyba);
+
+        k.Db.ChangeTracker.Clear();
+        var zbyle = await k.Db.VazbyKLodim.Where(v => v.LodId == de.LodId).Select(v => v.UzivatelId).ToListAsync();
+        Assert.Contains(registrant.Id, zbyle);
+        Assert.DoesNotContain(posadka.Id, zbyle);
     }
 
     /// <summary>Odmítnutí se nevyndává — zůstává i s důvodem (ZAVER bod 14).</summary>

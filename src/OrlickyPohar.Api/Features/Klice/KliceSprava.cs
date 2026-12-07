@@ -61,14 +61,15 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             v => v.LodId == lodId && v.UzivatelId == uzivatelId
                  && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan
                      || v.Role == RoleKLodi.Posadka)
-                 // <b>Odmítnutý registrant telefony nepáruje</b> (konzilium
-                 // vstup kapitána, ZAVER bod 14): loď, kterou si založil sám
-                 // a rozhodčí ji do poháru nepřijal, nemá komu posílat polohu.
-                 // Jen u vazby z registrace — loď, která jela dřív, má historii.
-                 && !(v.Puvod == PuvodVazby.Registrace
-                      && db.Prihlasky.Any(p => p.LodId == lodId)
-                      && db.Prihlasky.Where(p => p.LodId == lodId)
-                          .All(p => p.Stav == Serial.StavPrihlasky.Odmitnuta)), ct);
+                 // <b>Telefony až po schválení</b> (konzilium vstup kapitána,
+                 // ZAVER body 12 a 14): loď, kterou rozhodčí do poháru ještě
+                 // nepřijal — čeká, je vrácená, nebo odmítnutá — polohu
+                 // neposílá, a to za nikoho z posádky. Loď, která v poháru
+                 // jednou byla (i pozastavená), páruje dál.
+                 && !(db.Prihlasky.Any(p => p.LodId == lodId)
+                      && !db.Prihlasky.Any(p => p.LodId == lodId
+                          && (p.Stav == Serial.StavPrihlasky.Schvalena
+                              || p.Stav == Serial.StavPrihlasky.Deaktivovana))), ct);
 
     /// <summary>
     /// Kdo smí cizím klíčem hýbat — vypnout sledování nebo ho odebrat.

@@ -9355,6 +9355,8 @@ export interface components {
             /** Format: int32 */
             loniRok: null | number;
             regata: null | components["schemas"]["RegataKapitanaDto"];
+            /** @default false */
+            telefonyAzPoSchvaleni: boolean;
         };
         LodKapitanaNaRegatuDto: {
             /** Format: int32 */

@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   nactiKliceLodi,
   nactiMojeLode,
+  nactiMujPohar,
   odeberKlic,
   pozviKlicem,
   prepniSledovani,
@@ -48,12 +49,20 @@ export default function KliceLodi() {
   // (`SmiVydavatAsync`), ale tlačítko, které vrátí „nemáš práva", je slib
   // naprázdno — a ten je horší než chybějící tlačítko.
   const [smiVydavat, setSmiVydavat] = useState(false);
+  // Loď, kterou rozhodčí ještě nepřijal, telefony nepáruje (konzilium vstup
+  // kapitána, ZAVER bod 12). Příznak dává server.
+  const [azPoSchvaleni, setAzPoSchvaleni] = useState(false);
 
   const nacti = useCallback(async () => {
     if (!Number.isFinite(lodId)) return;
     setNacita(true);
     try {
-      const [k, lode] = await Promise.all([nactiKliceLodi(lodId), nactiMojeLode()]);
+      const [k, lode, pohar] = await Promise.all([
+        nactiKliceLodi(lodId),
+        nactiMojeLode(),
+        nactiMujPohar().catch(() => null),
+      ]);
+      setAzPoSchvaleni(!!pohar?.lode.find((l) => l.lodId === lodId)?.telefonyAzPoSchvaleni);
       setKlice(k);
       const moje = lode?.find((l) => l.lodId === lodId);
       setSmiSpravovat(moje?.role === 'Majitel' || moje?.role === 'Kapitan');
@@ -112,6 +121,10 @@ export default function KliceLodi() {
             <Akce text="Hotovo" onPress={() => setPozvanka(null)} />
           </Karta>
         </>
+      ) : smiVydavat && azPoSchvaleni ? (
+        <Karta>
+          <Text style={{ color: t.tlumeny }}>Po schválení spáruješ telefony.</Text>
+        </Karta>
       ) : smiVydavat ? (
         <Karta>
           <Text style={{ color: t.text }}>

@@ -29,7 +29,11 @@ public record LodKapitanaDto(
     string? Duvod,
     string? Kategorie,
     int? LoniRok,
-    RegataKapitanaDto? Regata);
+    RegataKapitanaDto? Regata,
+    // Loď do poháru ještě nikdy nepřijatá: posádku připojit smí, telefony
+    // spáruje až po schválení (ZAVER bod 12). Stejné pravidlo jako
+    // `KliceSprava.SmiVydavatAsync`, ať karta nenabídne, co server odmítne.
+    bool TelefonyAzPoSchvaleni = false);
 
 /// <summary>Žádost o převzetí lodi, o které ještě nikdo nerozhodl.</summary>
 public record PrevzetiKapitanaDto(string Lod, DateTimeOffset PodanV, StavPrihlasky? Stav);
@@ -113,6 +117,14 @@ public static class MujPohar
             })
             .ToListAsync(ct);
 
+        var bezSchvaleni = (await db.Prihlasky
+                .Where(p => lodIds.Contains(p.LodId))
+                .GroupBy(p => p.LodId)
+                .Where(g => !g.Any(p => p.Stav == StavPrihlasky.Schvalena || p.Stav == StavPrihlasky.Deaktivovana))
+                .Select(g => g.Key)
+                .ToListAsync(ct))
+            .ToHashSet();
+
         var dnes = Praha.Den(ted);
         var regata = rocnik is null
             ? null
@@ -146,7 +158,8 @@ public static class MujPohar
                 : null;
             return new LodKapitanaDto(
                 v.LodId, v.Nazev, v.CisloPlachty, v.Role,
-                tady?.Stav, tady?.Posledni?.Kdy, duvod, tady?.Kategorie, loni, r);
+                tady?.Stav, tady?.Posledni?.Kdy, duvod, tady?.Kategorie, loni, r,
+                bezSchvaleni.Contains(v.LodId));
         }).ToList();
 
         var prevzeti = await db.Naroky
