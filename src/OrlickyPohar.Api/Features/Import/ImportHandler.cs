@@ -58,8 +58,13 @@ internal static class ImportHandler
         var kategorie = await SlaďKategorie(db, serie, vstup.Kategorie, ct);
 
         var osoby = await SlaďOsoby(db, vstup.Osoby, ct);
+        // <b>Soubor uzavřeného ročníku</b> (bod 9) nese jméno, plachtu
+        // a majitele toho roku — ty se zapíšou k jeho přihláškám, aby
+        // výsledky toho roku nezávisely na tom, co se s lodí stalo potom.
+        var uzavreny = serie.Rok < await HistorieLodi.HraniceAsync(db, ct);
         var lode = await SlaďLode(db, vstup, osoby.Mapa, ct);
-        var prihlasky = await SlaďPrihlasky(db, serie, vstup, kategorie.Mapa, lode.Mapa, ct);
+        var prihlasky = await SlaďPrihlasky(db, serie, vstup, kategorie.Mapa, lode.Mapa,
+            uzavreny ? TakJakJela(vstup, osoby.Mapa) : null, ct);
 
         var zavody = await SlaďZavody(db, serie, vstup, prihlasky.Mapa, osoby.Mapa, ct);
         var clanky = await SlaďClanky(db, serie, vstup, ct, naseUloziste);
@@ -245,6 +250,9 @@ internal static class ImportHandler
 
             if (podleNazvu.TryGetValue(v.Nazev, out var l))
             {
+                var jinyMajitel = !potvrzenyMajitel.Contains(l.Id) && l.MajitelId != majitel.Id;
+                if (l.Id != 0 && (l.CisloPlachty != v.CisloPlachty || jinyMajitel))
+                    await HistorieLodi.ZamrazAsync(db, l.Id, ct);
                 l.CisloPlachty = v.CisloPlachty;
                 l.Typ = v.Typ;
                 if (!potvrzenyMajitel.Contains(l.Id)) l.Majitel = majitel;
@@ -266,9 +274,18 @@ internal static class ImportHandler
         return (mapa, new ImportPocty(nove, upravene), zachovani);
     }
 
+    /// <summary>Loď podle souboru uzavřeného ročníku: jméno, plachta a majitel toho roku.</summary>
+    private static Dictionary<string, (string Nazev, string? Plachta, string Majitel)> TakJakJela(
+        SerieVstup vstup, Dictionary<string, Osoba> osoby) =>
+        vstup.Lode.ToDictionary(
+            l => l.Klic,
+            l => (l.Nazev, l.CisloPlachty,
+                  osoby.TryGetValue(l.Majitel, out var o) ? o.Jmeno + " " + o.Prijmeni : l.Majitel));
+
     private static async Task<(Dictionary<string, Prihlaska> Mapa, ImportPocty Pocty)> SlaďPrihlasky(
         AppDbContext db, Serie serie, SerieVstup vstup,
-        Dictionary<string, Kategorie> kategorie, Dictionary<string, Lod> lode, CancellationToken ct)
+        Dictionary<string, Kategorie> kategorie, Dictionary<string, Lod> lode,
+        Dictionary<string, (string Nazev, string? Plachta, string Majitel)>? takJakJela, CancellationToken ct)
     {
         var existujici = await db.Prihlasky.Where(p => p.SerieId == serie.Id).ToListAsync(ct);
         var podleLodi = existujici.ToDictionary(p => p.LodId);
@@ -294,6 +311,13 @@ internal static class ImportHandler
                 p = new Prihlaska { SerieId = serie.Id, Lod = lod, Kategorie = kat };
                 db.Prihlasky.Add(p);
                 nove++;
+            }
+
+            if (takJakJela is not null && takJakJela.TryGetValue(v.Lod, out var tehdy))
+            {
+                p.NazevLodi = tehdy.Nazev;
+                p.CisloPlachty = tehdy.Plachta;
+                p.MajitelJmeno = tehdy.Majitel;
             }
 
             mapa[v.Lod] = p;

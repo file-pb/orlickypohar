@@ -190,6 +190,7 @@ public static class OpravaPrihlasky
         if (duvod.Length > Zavody.Prihlasky.DuvodNejvic)
             return (false, "Vzkaz je moc dlouhý. Zkrať ho, rozhodčí si ostatní řekne po telefonu.");
 
+        await HistorieLodi.ZamrazAsync(db, lod.Id, ct);
         lod.Nazev = nazev;
         lod.CisloPlachty = plachta;
         lod.Typ = typ;

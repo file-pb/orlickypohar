@@ -126,7 +126,7 @@ public static class PoradiEndpoints
             .ToList();
         var lodeSnimku = await db.Ucasti
             .Where(u => ucastiSnimku.Contains(u.Id) && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
-            .Select(u => new { u.Id, Lod = u.Prihlaska!.Lod!.Nazev, Kategorie = u.Prihlaska.Kategorie!.Nazev })
+            .Select(u => new { u.Id, Lod = (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev), Kategorie = u.Prihlaska.Kategorie!.Nazev })
             .ToDictionaryAsync(u => u.Id, ct);
 
         var radky = zastavky
@@ -159,9 +159,9 @@ public static class PoradiEndpoints
             .Where(p => p.SerieId == serie.Id && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .Select(p => new
             {
-                Lod = p.Lod!.Nazev,
+                Lod = (p.NazevLodi ?? p.Lod!.Nazev),
                 Kategorie = p.Kategorie!.Nazev,
-                Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                Majitel = p.MajitelJmeno ?? p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
             })
             .ToListAsync(ct);
 
@@ -173,7 +173,7 @@ public static class PoradiEndpoints
         var ucasti = await db.Ucasti
             .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav)
                         && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
-            .Select(u => new { u.ZavodId, Lod = u.Prihlaska!.Lod!.Nazev, Kategorie = u.Prihlaska.Kategorie!.Nazev })
+            .Select(u => new { u.ZavodId, Lod = (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev), Kategorie = u.Prihlaska.Kategorie!.Nazev })
             .ToListAsync(ct);
 
         // Loď přihlášená do ročníku, která na zastávku nepřijela, dostane

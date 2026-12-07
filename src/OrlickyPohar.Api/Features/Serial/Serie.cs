@@ -105,6 +105,21 @@ public class Prihlaska
     /// </summary>
     public StavPrihlasky Stav { get; set; }
 
+    // <b>Loď, jak v tom roce jela</b> (ZAVER vstup-kapitana, bod 9). Prázdné
+    // znamená „platí, co je dnes u lodi“. Vyplní se, až se loď změní
+    // (převod, přejmenování, jiná plachta): minulé ročníky si tím ponechají
+    // jméno, plachtu i majitele, pod kterými se tehdy jelo.
+    // Viz <see cref="HistorieLodi"/>.
+
+    /// <summary>Jméno lodi platné pro tento ročník; <c>null</c> = dnešní jméno lodi.</summary>
+    public string? NazevLodi { get; set; }
+
+    /// <summary>Plachta platná pro tento ročník; <c>null</c> = dnešní plachta lodi.</summary>
+    public string? CisloPlachty { get; set; }
+
+    /// <summary>Majitel (jméno a příjmení) platný pro tento ročník; <c>null</c> = dnešní majitel lodi.</summary>
+    public string? MajitelJmeno { get; set; }
+
     public List<ZmenaPrihlasky> Zmeny { get; set; } = [];
 }
 

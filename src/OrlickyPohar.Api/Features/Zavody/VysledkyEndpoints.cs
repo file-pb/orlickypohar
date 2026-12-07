@@ -431,7 +431,7 @@ public static class VysledkyEndpoints
                 {
                     v.Rozjizdka!.Cislo,
                     v.Ucast!.PrihlaskaId,
-                    Lod = v.Ucast.Prihlaska!.Lod!.Nazev,
+                    Lod = (v.Ucast.Prihlaska!.NazevLodi ?? v.Ucast.Prihlaska!.Lod!.Nazev),
                     v.Kod,
                     v.PoradiVCili,
                     v.ProtestPravidlo,

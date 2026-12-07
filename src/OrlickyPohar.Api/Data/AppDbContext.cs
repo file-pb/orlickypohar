@@ -141,6 +141,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Restrict);
         prihlaska.HasOne(x => x.Kategorie).WithMany().HasForeignKey(x => x.KategorieId)
             .OnDelete(DeleteBehavior.Restrict);
+        prihlaska.Property(x => x.NazevLodi).HasMaxLength(120);
+        prihlaska.Property(x => x.CisloPlachty).HasMaxLength(20);
+        prihlaska.Property(x => x.MajitelJmeno).HasMaxLength(161);
         // Loď jede celý rok v jedné kategorii, takže do ročníku patří jednou.
         prihlaska.HasIndex(x => new { x.SerieId, x.LodId }).IsUnique();
 

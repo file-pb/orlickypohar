@@ -1457,11 +1457,23 @@ namespace OrlickyPohar.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CisloPlachty")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("KategorieId")
                         .HasColumnType("integer");
 
                     b.Property<int>("LodId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("MajitelJmeno")
+                        .HasMaxLength(161)
+                        .HasColumnType("character varying(161)");
+
+                    b.Property<string>("NazevLodi")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<int>("SerieId")
                         .HasColumnType("integer");

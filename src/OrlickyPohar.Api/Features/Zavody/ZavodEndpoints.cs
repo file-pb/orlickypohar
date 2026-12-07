@@ -223,9 +223,9 @@ public static class ZavodEndpoints
                         && (u.Stav == StavUcasti.Prihlasena || u.Stav == StavUcasti.Potvrzena
                             || u.Stav == StavUcasti.Vyloucena)
                         && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
-            .OrderBy(u => u.Prihlaska!.Kategorie!.Poradi).ThenBy(u => u.Prihlaska!.Lod!.Nazev)
+            .OrderBy(u => u.Prihlaska!.Kategorie!.Poradi).ThenBy(u => (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev))
             .Select(u => new UcastDto(
-                u.Prihlaska!.Lod!.Nazev,
+                (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev),
                 u.Prihlaska.Kategorie!.Nazev,
                 u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
                 u.Stav != StavUcasti.Prihlasena,
@@ -414,7 +414,7 @@ public static class ZavodEndpoints
                 v.Rozjizdka.StartV,
                 v.Rozjizdka.Stav,
                 v.Rozjizdka.DoSerie,
-                Lod = v.Ucast!.Prihlaska!.Lod!.Nazev,
+                Lod = (v.Ucast!.Prihlaska!.NazevLodi ?? v.Ucast!.Prihlaska!.Lod!.Nazev),
                 Kategorie = v.Ucast.Prihlaska.Kategorie!.Nazev,
                 Kormidelnik = v.Ucast.Kormidelnik == null
                     ? null
@@ -456,7 +456,7 @@ public static class ZavodEndpoints
                 .Select(u => new
                 {
                     u.Id,
-                    Lod = u.Prihlaska!.Lod!.Nazev,
+                    Lod = (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev),
                     Kategorie = u.Prihlaska.Kategorie!.Nazev,
                     Kormidelnik = u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
                 })

@@ -197,6 +197,8 @@ public static class PrevzetiLodi
 
             var osoba = await db.Osoby.FirstOrDefaultAsync(o => o.UserId == narok.UzivatelId, ct);
             if (osoba is null) return "Žadatel nemá osobu — požádej ho, ať o převzetí zažádá znovu.";
+            // Minulé ročníky si nechají majitele, se kterým se jelo (bod 9).
+            await HistorieLodi.ZamrazAsync(db, lodId, ct);
             lod.MajitelId = osoba.Id;
 
             var vazba = await db.VazbyKLodim.FirstOrDefaultAsync(

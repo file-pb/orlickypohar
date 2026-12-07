@@ -99,9 +99,9 @@ public static class SerieEndpoints
         db.Prihlasky
             .Where(p => p.Serie!.Slug == slug && p.Serie.Publikovano
                         && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
-            .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => p.Lod!.Nazev)
+            .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => (p.NazevLodi ?? p.Lod!.Nazev))
             .Select(p => new LodVRocnikuDto(
-                p.LodId, p.Lod!.Nazev, p.Lod.CisloPlachty, p.Kategorie!.Nazev))
+                p.LodId, (p.NazevLodi ?? p.Lod!.Nazev), (p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty), p.Kategorie!.Nazev))
             .ToListAsync(ct);
 
     private static async Task<Ok<List<SerieShrnutiDto>>> SeznamAsync(AppDbContext db, CancellationToken ct)
@@ -152,10 +152,10 @@ public static class SerieEndpoints
         // Ve výsledcích se vedle lodi uvádí jméno majitele — proto se tahá i on.
         var prihlasky = await db.Prihlasky
             .Where(p => p.SerieId == serie.Id && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
-            .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => p.Lod!.Nazev)
+            .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => (p.NazevLodi ?? p.Lod!.Nazev))
             .Select(p => new PrihlaskaDto(
-                p.Lod!.Nazev, p.Lod.CisloPlachty, p.Lod.Typ,
-                p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                (p.NazevLodi ?? p.Lod!.Nazev), (p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty), p.Lod!.Typ,
+                p.MajitelJmeno ?? p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
                 p.Kategorie!.Nazev))
             .ToListAsync(ct);
 
