@@ -1235,7 +1235,7 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .menu > summary:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
 .menu .nabidka {
   position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 30;
-  min-width: 11rem; padding: 0.35rem;
+  min-width: 15rem; padding: 0.35rem;
   display: grid; gap: 0.15rem;
   background: var(--papir);
   border: 1px solid var(--linka); border-radius: var(--r);
@@ -1255,6 +1255,15 @@ button.tlacitko { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   text-transform: uppercase; color: var(--tlumeny);
 }
 .menu .nabidka .skupina:first-child { padding-top: 0.2rem; }
+/* Legislativa: drobná řada pod čarou, jako patička. */
+.menu .nabidka .legislativa {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid var(--linka);
+}
+.menu .nabidka .legislativa a {
+  padding: 0.35rem 0.3rem; font-size: var(--pismo-popisek); font-weight: 500; color: var(--tlumeny);
+}
+.menu .nabidka .legislativa a:hover { color: var(--text); }
 /* „Vzhled podle systému" je formulář, ale v nabídce vypadá jako položka. */
 .menu .nabidka form { margin: 0; border-top: 1px solid var(--linka); padding-top: 0.15rem; }
 .menu .nabidka button {

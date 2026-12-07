@@ -17,14 +17,11 @@ import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 export function Menu({
   rocnik,
   prihlasky,
-  prihlasen,
   rucniRezim,
 }: {
   rocnik?: { slug: string; rok: number };
   /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
   prihlasky?: boolean;
-  /** Má sezení — jen pak má smysl nabízet vlastní lodě. */
-  prihlasen?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
 }) {
@@ -38,12 +35,13 @@ export function Menu({
         {/* <b>Rozdělené podle toho, kdo přišel</b> (Filip, postřeh 7
             v `docs/PLAN.md`): *„Veřejnou navigaci strukturovat podle toho,
             kdo přišel — Závodím / Fandím — a vedle toho Legislativa."*
+            Legislativa je drobná řada dole, ne třetí skupina.
             Plochý seznam osmi odkazů nutil číst všechny; takhle se čte
             jen ta třetina, která se mě týká.
 
             <b>Nadpisy, ne vnořená rozbalovátka.</b> Nabídka je sama
             `details` a druhé patro by znamenalo dvě klepnutí k položce,
-            která je přitom vidět. Skupiny jsou tři a vejdou se celé. */}
+            která je přitom vidět. Skupiny jsou dvě a vejdou se celé. */}
 
         <strong className="skupina">Závodím</strong>
         {/* Přihláška lodi první (konzilium vstup návštěvníka, G2): je to
@@ -51,10 +49,10 @@ export function Menu({
         {rocnik && prihlasky && (
           <OdkazJinam href="/prihlaska">{prihlasitLodDoPoharu(rocnik.rok)}</OdkazJinam>
         )}
-        {/* <b>Moje lodě jen přihlášenému</b> (Filip, 7. 12. 2026). Nepřihlášený
-            by na nich našel jen výzvu k přihlášení; jeho cesta je přihláška
-            lodi výš nebo kód od kapitána níž. */}
-        {prihlasen && <OdkazJinam href="/moje-lode">Moje lodě</OdkazJinam>}
+        {/* <b>Moje lodě tu nejsou</b> (Filip, 7. 12. 2026: *„děsná nudle"*).
+            Přihlášený je má v profilu (kruh s iniciálami), nepřihlášený
+            by na nich našel jen výzvu k přihlášení. Druhá cesta k témuž
+            tu brala řádek. */}
         <OdkazJinam href="/pripojeni">Přidat se do posádky</OdkazJinam>
         {/* Appka je tu, ne u fandění: záznam trasy a upozornění na start
             jsou pro toho, kdo jede. Divákovi stačí web. */}
@@ -89,10 +87,15 @@ export function Menu({
             cesta v nabídce, je to zkratka pro toho, kdo ji zná z nápovědy. */}
         <OdkazJinam href="/historie">Historie série</OdkazJinam>
 
-        <strong className="skupina">Legislativa</strong>
-        <OdkazJinam href="/pravidla">Pravidla</OdkazJinam>
-        <OdkazJinam href="/napoveda">Nápověda</OdkazJinam>
-        <OdkazJinam href="/osobni-udaje">Osobní údaje</OdkazJinam>
+        {/* <b>Legislativa jedním řádkem</b> (Filip, 7. 12. 2026: *„děsná
+            nudle"*). Tři stránky, na které se chodí zřídka, nepotřebují
+            nadpis ani řádek každá — stačí jim drobná řada pod čarou, jak
+            to čtenář zná z patičky. */}
+        <div className="legislativa" aria-label="Legislativa">
+          <OdkazJinam href="/pravidla">Pravidla</OdkazJinam>
+          <OdkazJinam href="/napoveda">Nápověda</OdkazJinam>
+          <OdkazJinam href="/osobni-udaje">Osobní údaje</OdkazJinam>
+        </div>
 
         {/* <b>Domů odešlo z hlavičky sem</b> (Filip, postřeh 2: *„horní
             menu se zkrátí na Ročník a Domů se nakonec schová"*). Cesta
