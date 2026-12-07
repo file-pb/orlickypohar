@@ -43,6 +43,13 @@ export type KartaProps = {
   vicDnu: boolean;
   /** Teď, v milisekundách — kvůli minutám u rozjížďky, která jede. */
   ted: number;
+  /**
+   * Výsledek úkonu nad touhle rozjížďkou. Stojí v kartě, ne nahoře nad
+   * stránkou: po odeslání se vrací sem (`#rozjizdka-N`) a hláška nahoře by
+   * zůstala mimo obrazovku (Filip, 7. 12. 2026: „focus odskočí a nevidím,
+   * co se stalo").
+   */
+  hlaska?: { text: string; chyba: boolean };
 };
 
 export function obrazRozjizdky(r: RozjizdkaRadek, maTrat: boolean, uznana: boolean): ObrazKarty {
@@ -74,6 +81,12 @@ export function KartaRozjizdky(p: KartaProps) {
   const tahNaTobe = obraz.tah.akce !== null;
 
   return (
+    <>
+    {p.hlaska && (
+      <p className={`rz-hlaska${p.hlaska.chyba ? " chyba" : ""}`} role={p.hlaska.chyba ? "alert" : "status"}>
+        <I n={p.hlaska.chyba ? "zrus" : "hotovo"} /> {p.hlaska.text}
+      </p>
+    )}
     <article
       className={`rz-karta${tahNaTobe ? " tah-na-tobe" : ""}${obraz.zrusena ? " zrusena" : ""}${obraz.vada ? " vadna" : ""}`}
       aria-label={`${r.cislo}. rozjížďka, ${SLOVO_DLAZDICE[r.stav]}`}
@@ -135,6 +148,7 @@ export function KartaRozjizdky(p: KartaProps) {
 
       {!p.uznana && <DalsiUkony {...p} />}
     </article>
+    </>
   );
 }
 
@@ -408,6 +422,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaPro
                 <input type="hidden" name="serie" value={serie} />
                 <input type="hidden" name="zavod" value={zavod} />
                 <input type="hidden" name="trat" value={trat.id} />
+                <input type="hidden" name="cislo" value={r.cislo} />
                 <input type="hidden" name="krok" value="prijeti" />
                 <button type="submit" className="rz-btn">Schválit trať</button>
               </form>
@@ -417,6 +432,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaPro
                 <input type="hidden" name="serie" value={serie} />
                 <input type="hidden" name="zavod" value={zavod} />
                 <input type="hidden" name="trat" value={trat.id} />
+                <input type="hidden" name="cislo" value={r.cislo} />
                 <input type="hidden" name="krok" value="vraceni" />
                 <label>
                   Co chybí
@@ -429,6 +445,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaPro
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
               <input type="hidden" name="trat" value={trat.id} />
+                <input type="hidden" name="cislo" value={r.cislo} />
               <input type="hidden" name="potvrzeno" value="ano" />
               <button type="submit" className="rz-btn sek" title="Rozjížďka zůstane, trať se uvolní.">
                 <I n="odpojit" /> Odpojit trať

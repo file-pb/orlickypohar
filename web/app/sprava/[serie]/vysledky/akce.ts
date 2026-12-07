@@ -30,6 +30,15 @@ const kam = (serie: string, zavod: string, zprava: Record<string, string | undef
   return `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}${konec}`;
 };
 
+/**
+ * Zpátky na kartu rozjížďky, které se úkon týkal. Hláška se ukáže v ní
+ * a stránka neodskočí nahoru (Filip, 7. 12. 2026).
+ */
+const naKartu = (serie: string, zavod: string, cislo: number, zprava: Record<string, string | undefined>) =>
+  cislo > 0
+    ? `${kam(serie, zavod, { ...zprava, cislo: String(cislo) })}#rozjizdka-${cislo}`
+    : kam(serie, zavod, zprava);
+
 export async function stavAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
@@ -41,12 +50,12 @@ export async function stavAkce(formular: FormData) {
   // odbočky by se tlačítko odeslalo a vrátilo hlášku z druhé strany drátu —
   // a rozepsaný důvod by se cestou ztratil.
   if (stav === "KRevizi" && !duvod)
-    redirect(kam(serie, zavod, { chyba: "Napiš, co je špatně.", revize: String(cislo) }));
+    redirect(naKartu(serie, zavod, cislo, { chyba: "Napiš, co je špatně.", revize: String(cislo) }));
 
   const chyba = await prepniStav(serie, zavod, cislo, stav, duvod);
 
   redirect(
-    kam(serie, zavod, chyba ? { chyba } : { stav: "prepnuto", cislo: String(cislo), nastav: stav }),
+    naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: "prepnuto", nastav: stav }),
   );
 }
 
@@ -205,11 +214,7 @@ export async function poharAkce(formular: FormData) {
   const chyba = await zaradDoPoharu(serie, zavod, cislo, doSerie);
 
   redirect(
-    kam(
-      serie,
-      zavod,
-      chyba ? { chyba } : { stav: doSerie ? "vPoharu" : "mimoPohar", cislo: String(cislo) },
-    ),
+    naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: doSerie ? "vPoharu" : "mimoPohar" }),
   );
 }
 
@@ -250,7 +255,7 @@ export async function tratRozjizdceAkce(formular: FormData) {
     ? await priradTrat(serie, zavod, trat, cislo)
     : await klonujTrat(serie, zavod, trat, cislo, "Hotovo");
 
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "trat-prirazena" }));
+  redirect(naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: "trat-prirazena" }));
 }
 
 /**
@@ -265,15 +270,16 @@ export async function odpojTratAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const trat = Number(formular.get("trat") ?? 0);
+  const cislo = Number(formular.get("cislo") ?? 0);
   const potvrzeno = String(formular.get("potvrzeno") ?? "") === "ano";
-  if (!trat) redirect(kam(serie, zavod, { chyba: "Kterou trať odpojit?" }));
+  if (!trat) redirect(naKartu(serie, zavod, cislo, { chyba: "Kterou trať odpojit?" }));
 
   const { chyba, potvrdit } = await odvazTrat(serie, zavod, trat, potvrzeno);
-  if (!chyba) redirect(kam(serie, zavod, { stav: "trat-odpojena" }));
+  if (!chyba) redirect(naKartu(serie, zavod, cislo, { stav: "trat-odpojena" }));
 
   // Server se ptá, ne odmítá: dřív to obrazovka hlásila jako chybu
   // a uživatel neměl jak odpovědět.
-  redirect(kam(serie, zavod, potvrdit ? { potvrdit: String(trat), chyba } : { chyba }));
+  redirect(naKartu(serie, zavod, cislo, potvrdit ? { potvrdit: String(trat), chyba } : { chyba }));
 }
 
 /**
@@ -290,7 +296,7 @@ export async function novaTratAkce(formular: FormData) {
   if (!cislo) redirect(kam(serie, zavod, { chyba: "Pro kterou rozjížďku?" }));
 
   const chyba = await zalozDalsiTrat(serie, zavod);
-  if (chyba) redirect(kam(serie, zavod, { chyba }));
+  if (chyba) redirect(naKartu(serie, zavod, cislo, { chyba }));
 
   // `null` je výpadek čtení, ne „žádné tratě" — rozlišuje to `nactiTrate`.
   const trate = await nactiTrate(serie, zavod);
@@ -300,7 +306,7 @@ export async function novaTratAkce(formular: FormData) {
   if (!prazdna) redirect(kam(serie, zavod, { chyba: "Prázdná trať se nenašla." }));
 
   const potiz = await priradTrat(serie, zavod, prazdna.id, cislo);
-  if (potiz) redirect(kam(serie, zavod, { chyba: potiz }));
+  if (potiz) redirect(naKartu(serie, zavod, cislo, { chyba: potiz }));
 
   // Rovnou na stavbu: kdo zakládá trať, jde ji postavit.
   redirect(`/sprava/${encodeURIComponent(serie)}/boje/${encodeURIComponent(zavod)}?trat=${prazdna.id}`);
@@ -316,14 +322,15 @@ export async function stavTratiURozjizdkyAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const trat = Number(formular.get("trat") ?? 0);
+  const cislo = Number(formular.get("cislo") ?? 0);
   const krok = String(formular.get("krok") ?? "");
   const duvod = String(formular.get("duvod") ?? "").trim();
 
-  if (!trat) redirect(kam(serie, zavod, { chyba: "Které trati?" }));
+  if (!trat) redirect(naKartu(serie, zavod, cislo, { chyba: "Které trati?" }));
   if (krok !== "prijeti" && krok !== "vraceni")
-    redirect(kam(serie, zavod, { chyba: "Neznámý krok se stavem trati." }));
+    redirect(naKartu(serie, zavod, cislo, { chyba: "Neznámý krok se stavem trati." }));
 
   // Novou trať tudy založit nejde: odsud se jen přijímá a vrací.
   const { chyba } = await posunTrat(serie, zavod, krok, duvod || undefined, trat);
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: `trat-${krok}` }));
+  redirect(naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: `trat-${krok}` }));
 }

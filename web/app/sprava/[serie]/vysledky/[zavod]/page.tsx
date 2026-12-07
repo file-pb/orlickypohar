@@ -212,6 +212,14 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
   const vicDnu = dny.size > 1;
   // Kvůli minutám u rozjížďky, která jede, a čárce „teď" na ose lhůty.
   const ted = Date.now();
+  // Úkony nad jednou rozjížďkou se vracejí na její kartu (`#rozjizdka-N`)
+  // a hláška stojí v ní. Protest a uznání mají své místo dole.
+  const hlaskaKarty =
+    zpravy.cislo && (zpravy.chyba || (zpravy.stav && zpravy.stav !== "protest"))
+      ? zpravy.chyba
+        ? { text: zpravy.chyba, chyba: true }
+        : { text: hotovo(zpravy.stav!, zpravy.cislo, zpravy.nastav), chyba: false }
+      : null;
 
   return (
     <>
@@ -250,12 +258,12 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
         </p>
       )}
 
-      {zpravy.chyba && (
+      {zpravy.chyba && !hlaskaKarty && (
         <p className="hlaska chyba" role="alert">
           {zpravy.chyba}
         </p>
       )}
-      {zpravy.stav && !zpravy.chyba && (
+      {zpravy.stav && !zpravy.chyba && !hlaskaKarty && (
         <p className="hlaska hotovo" role="status">
           {hotovo(zpravy.stav, zpravy.cislo, zpravy.nastav)}
         </p>
@@ -318,6 +326,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
                   naVyber={naVyber}
                   vicDnu={vicDnu}
                   ted={ted}
+                  hlaska={hlaskaKarty && zpravy.cislo === String(r.cislo) ? hlaskaKarty : undefined}
                 />
               </li>
             ))}
@@ -424,6 +433,14 @@ function hotovo(stav: string, cislo?: string, nastav?: StavVysledku) {
       return `${kdo} se počítá do poháru.`;
     case "mimoPohar":
       return `${kdo} je mimo pohár. Do výsledku regaty se počítá dál.`;
+    case "trat-prirazena":
+      return `${kdo} má trať.`;
+    case "trat-odpojena":
+      return `${kdo} je bez trati. Trať zůstala k výběru.`;
+    case "trat-prijeti":
+      return "Trať je schválená.";
+    case "trat-vraceni":
+      return "Trať je vrácená stavitelům.";
     case "uznano":
       return "Výsledky regaty jsou uznané. Počítají se do poháru a závodníkům odešlo upozornění.";
     case "poznamka":

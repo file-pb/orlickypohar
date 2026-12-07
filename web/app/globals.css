@@ -7458,8 +7458,7 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 .rz-uznat.vyp { border-radius: var(--r); background: var(--zvyrazneni); color: var(--tlumeny); font-weight: 600; cursor: not-allowed; }
 .rz-proc-ne { font-size: var(--pismo-popisek); color: var(--stav-zruseny); margin: 4px 0 0; text-align: center; }
 
-/* ==========================================================================
-   Karta trati obrázkem (Filip, 7. 12. 2026; maketa docs/makety/karta-trati.html).
+/* ===================================================================   Karta trati obrázkem (Filip, 7. 12. 2026; maketa docs/makety/karta-trati.html).
    Jazyk karty rozjížďky — sdílí `rz-osa`, `rz-fk`, `rz-btn`, `rz-dalsi` —
    a vlastní dlaždici s číslem trati a rozjížďkou. Předpona `tr-`.
    Barvy: modrá staví se a tvůj tah, jantar čeká na rozhodčího, cihlová
@@ -7628,3 +7627,13 @@ body:has(.tr-rozhodnuti) .nahoru { bottom: calc(var(--paticka, 0rem) + 120px); }
 .rz-formular .cipy-duvodu .cip input { width: 1px; min-height: 0; height: 1px; }
 /* Rozepsané vrácení by přilepené zakrylo půl obrazovky. */
 .tr-rozhodnuti:has(.tr-vratit[open]) { position: static; }
+/* Výsledek úkonu přímo v kartě, kam se po odeslání vrací. */
+.rz-hlaska {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 8px 10px;
+  border-radius: var(--r); font-weight: 600; font-size: var(--pismo-drobne);
+  background: color-mix(in srgb, var(--stav-vypsany) 14%, var(--papir)); color: var(--text);
+}
+.rz-hlaska svg.rz-i { color: var(--stav-vypsany); }
+.rz-hlaska.chyba { background: color-mix(in srgb, var(--stav-zruseny) 14%, var(--papir)); }
+.rz-hlaska.chyba svg.rz-i { color: var(--stav-zruseny); }
+.rz-seznam > li { scroll-margin-top: 80px; }
