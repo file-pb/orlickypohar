@@ -1111,6 +1111,14 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    {
+                        "name": "uctu",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
                     }
                 ],
                 "responses": {
@@ -1120,6 +1128,37 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/KodDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/vstup/kod": {
+            "post": {
+                "tags": [
+                    "Vstup"
+                ],
+                "summary": "Ov\u011b\u0159\u00ed k\u00f3d a zamluv\u00ed m\u00edsto v pos\u00e1dce pro \u010dlov\u011bka bez \u00fa\u010dtu",
+                "description": "Jen pro web, chr\u00e1n\u011bno hlavi\u010dkou X-Web-Token. Zamluven\u00ed plat\u00ed hodinu a bere m\u00edsto ze stropu nov\u00fdch \u00fa\u010dt\u016f k\u00f3du.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ZamluveniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZamluveniVysledek"
                                 }
                             }
                         }
@@ -14455,6 +14494,12 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "zamluveni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -17952,6 +17997,65 @@
                     "zacatek": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                }
+            },
+            "ZamluveniDto": {
+                "required": [
+                    "token",
+                    "lod",
+                    "platiDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "platiDo": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "ZamluveniVstup": {
+                "required": [
+                    "kod"
+                ],
+                "type": "object",
+                "properties": {
+                    "kod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "ZamluveniVysledek": {
+                "required": [
+                    "zamluveni",
+                    "chyba"
+                ],
+                "type": "object",
+                "properties": {
+                    "zamluveni": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ZamluveniDto"
+                            }
+                        ]
+                    },
+                    "chyba": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

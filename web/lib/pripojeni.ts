@@ -122,8 +122,8 @@ export async function odesliOpravu(
 }
 
 /** Vystaví kód k lodi. Smí kapitán nebo majitel. */
-export const vystavKod = (lod: number) =>
-  zavolej<Kod>(`/ja/lode/${lod}/kod`, { method: "POST" });
+export const vystavKod = (lod: number, uctu = 1) =>
+  zavolej<Kod>(`/ja/lode/${lod}/kod?uctu=${uctu}`, { method: "POST" });
 
 /**
  * Vystaví kód jako pořadatel ročníku. Jiná cesta než u kapitána schválně:
@@ -153,9 +153,14 @@ export async function odeberPripojeni(lod: number, vazba: number): Promise<strin
   }
 }
 
-/** Uplatní kód. Vrací připojení, nebo chybu k zobrazení. */
+/**
+ * Uplatní kód — nebo zamluvení, když účet vznikl z kapitánova kódu
+ * (`zamluveni` je token z cookie, ZAVER bod 4). Vrací připojení, nebo
+ * chybu k zobrazení.
+ */
 export async function pripoj(
   kod: string,
+  zamluveni?: string,
 ): Promise<{ pripojeni?: Pripojeni; chyba?: string; neprihlasen?: boolean }> {
   const t = await tokenZeSezeni();
   if (!t) return { neprihlasen: true };
@@ -168,7 +173,7 @@ export async function pripoj(
         accept: "application/json",
         "content-type": "application/json",
       },
-      body: JSON.stringify({ kod }),
+      body: JSON.stringify(zamluveni ? { zamluveni } : { kod }),
       cache: "no-store",
     });
 

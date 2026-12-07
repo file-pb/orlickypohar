@@ -1338,7 +1338,9 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    uctu?: number;
+                };
                 header?: never;
                 path: {
                     lod: number;
@@ -1354,6 +1356,49 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["KodDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vstup/kod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ověří kód a zamluví místo v posádce pro člověka bez účtu
+         * @description Jen pro web, chráněno hlavičkou X-Web-Token. Zamluvení platí hodinu a bere místo ze stropu nových účtů kódu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ZamluveniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZamluveniVysledek"];
                     };
                 };
             };
@@ -10264,6 +10309,7 @@ export interface components {
         };
         PripojeniVstup: {
             kod: null | string;
+            zamluveni?: null | string;
         };
         PripojenyDto: {
             /** Format: int32 */
@@ -11156,6 +11202,19 @@ export interface components {
             zdroj: components["schemas"]["ZdrojTrasy"];
             /** Format: date-time */
             zacatek: string;
+        };
+        ZamluveniDto: {
+            token: string;
+            lod: string;
+            /** Format: date-time */
+            platiDo: string;
+        };
+        ZamluveniVstup: {
+            kod: null | string;
+        };
+        ZamluveniVysledek: {
+            zamluveni: null | components["schemas"]["ZamluveniDto"];
+            chyba: null | string;
         };
         ZapisLodDto: {
             /** Format: int32 */

@@ -1,8 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { pozadejOLod, pripoj } from "@/lib/pripojeni";
 import { zapamatujRozepsany, zapomenRozepsany } from "@/lib/kod-v-cookie";
+import { zamluvKod } from "@/lib/limit-vstupu";
+import { COOKIE_ZAMLUVENI, volbyZamluveni } from "@/lib/zamluveni";
 
 /**
  * Uplatnění kódu. Přihlášení se řeší přesměrováním, ne hláškou: kdo přišel
@@ -19,7 +22,19 @@ export async function pripojAkce(formular: FormData) {
 
   const { pripojeni, chyba, neprihlasen } = await pripoj(kod);
   if (neprihlasen || chyba) await zapamatujRozepsany(kod);
-  if (neprihlasen) redirect(`/prihlaseni?kam=${encodeURIComponent("/pripojeni")}`);
+  if (neprihlasen) {
+    // <b>Bez účtu</b> (ZAVER bod 4): kód se ověří a zamluví dřív, než se
+    // ukážou pole účtu — vyplnění se do čtvrt hodiny platnosti vejít nemusí.
+    // Kdo účet má, přihlásí se z obrazovky účtu a zamluvení uplatní tím.
+    const z = await zamluvKod(kod);
+    if ("chyba" in z) redirect(kam({ chyba: z.chyba }));
+    (await cookies()).set(
+      COOKIE_ZAMLUVENI,
+      JSON.stringify(z.zamluveni),
+      volbyZamluveni(z.zamluveni.platiDo),
+    );
+    redirect("/pripojeni?krok=ucet");
+  }
   if (chyba) redirect(kam({ chyba }));
 
   await zapomenRozepsany();

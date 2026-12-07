@@ -64,3 +64,25 @@ export async function smiZalozitUcet(ip: string, email: string): Promise<string 
 export async function zapisOdeslano(email: string): Promise<void> {
   await zavolej("/vstup/odeslano", { email });
 }
+
+/**
+ * <b>Zamluví místo v posádce</b> podle kapitánova kódu pro člověka bez účtu
+ * (ZAVER bod 4). Chyby mají vlastní pravdivou větu bez viny.
+ */
+export type Zamluveni = { token: string; lod: string; platiDo: string };
+
+export const CHYBY_KODU: Record<string, string> = {
+  vyprsel: "Kód vypršel — platí čtvrt hodiny. Požádej kapitána o nový, je to běžné.",
+  vycerpan: "Kód už použil někdo jiný. Požádej kapitána o nový, je to běžné.",
+  neplatny: "Takový kód neznáme. Zkontroluj, jestli je opsaný celý — má šest znaků.",
+  "bez-uctu":
+    "S tímhle kódem účet nevznikne. Máš-li účet, přihlas se a kód zadej znovu; jinak si řekni kapitánovi o kód pro posádku.",
+};
+
+export async function zamluvKod(kod: string): Promise<{ zamluveni: Zamluveni } | { chyba: string; duvod?: string }> {
+  const odpoved = await zavolej("/vstup/kod", { kod });
+  if (!odpoved?.ok) return { chyba: "Kód se teď ověřit nedá. Zkus to prosím za chvíli." };
+  const v = (await odpoved.json()) as { zamluveni?: Zamluveni | null; chyba?: string | null };
+  if (v.zamluveni) return { zamluveni: v.zamluveni };
+  return { chyba: CHYBY_KODU[v.chyba ?? ""] ?? CHYBY_KODU.neplatny, duvod: v.chyba ?? undefined };
+}

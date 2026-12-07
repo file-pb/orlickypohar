@@ -70,7 +70,8 @@ public static class LimitVstupu
     public static string Otisk(string email) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())));
 
-    private static IResult? Odmitni(HttpContext ctx, IConfiguration config) =>
+    /// <summary>Odmítnutí bez platného tokenu webu; <c>null</c>, když token sedí.</summary>
+    internal static IResult? Odmitni(HttpContext ctx, IConfiguration config) =>
         ImportniToken.Over(ctx, config["Web:Token"], Hlavicka) switch
         {
             StavTokenu.Nenakonfigurovan => Results.Problem(

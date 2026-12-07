@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
 
@@ -17,7 +19,8 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
     /// Vystaví kód pro loď. Starý kód se neruší — posádka může mít rozdaný
     /// papír a dva platné kódy nikomu nevadí, oba za čtvrt hodiny vyprší.
     /// </summary>
-    public async Task<KodDto> VystavAsync(int lodId, Guid kdo, CancellationToken ct)
+    /// <param name="stropUctu">Kolik nových účtů z kódu smí vzniknout; pořadatel 0.</param>
+    public async Task<KodDto> VystavAsync(int lodId, Guid kdo, CancellationToken ct, int stropUctu = 0)
     {
         var ted = cas.GetUtcNow();
         var kod = new PripojovaciKod
@@ -27,6 +30,7 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
             VystavilId = kdo,
             VystavenV = ted,
             PlatiDo = ted + Kody.Platnost,
+            StropUctu = Math.Clamp(stropUctu, 0, Kody.StropUctuNejvic),
         };
 
         db.PripojovaciKody.Add(kod);
@@ -82,6 +86,107 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
         log.LogInformation("Účet {Uzivatel} se připojil k lodi {Lod} jako {Role}",
             uzivatelId, kod.LodId, role);
 
+        return (new PripojeniDto(lod.Id, lod.Nazev, role, JizBylo: false), null);
+    }
+
+    /// <summary>Otisk tokenu zamluvení: SHA-256, hexadecimálně.</summary>
+    public static string OtiskTokenu(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>
+    /// <b>Zamluví místo v posádce</b> pro člověka bez účtu (ZAVER bod 4).
+    /// <para>
+    /// Chyby se rozlišují, aby člověk dostal pravdivou větu bez viny: kód
+    /// vypršel, kód vyčerpal strop, kód účet nezakládá (pořadatelův), kód
+    /// nikdy neplatil. Hádání brzdí limit na IP ve webu a token webu.
+    /// </para>
+    /// <para>
+    /// Pod zámkem kódu: dva lidé s jedním papírem a stropem 1 by jinak oba
+    /// viděli volné místo.
+    /// </para>
+    /// </summary>
+    public async Task<ZamluveniVysledek> ZamluvAsync(string? zadany, CancellationToken ct)
+    {
+        var hledany = Kody.Uprav(zadany);
+        if (hledany.Length != Kody.Delka) return new(null, "neplatny");
+
+        var ted = cas.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var kod = await db.PripojovaciKody.Include(k => k.Lod)
+            .FirstOrDefaultAsync(k => k.Kod == hledany, ct);
+        if (kod?.Lod is not { } lod) return new(null, "neplatny");
+        if (kod.PlatiDo <= ted) return new(null, "vyprsel");
+        if (kod.StropUctu <= 0) return new(null, "bez-uctu");
+
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(71208, {kod.Id})", ct);
+        var obsazeno = await db.ZamluveniKodu.CountAsync(
+            z => z.KodId == kod.Id && (z.UplatnenoV != null || z.PlatiDo > ted), ct);
+        if (obsazeno >= kod.StropUctu) return new(null, "vycerpan");
+
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var zamluveni = new ZamluveniKodu
+        {
+            KodId = kod.Id,
+            Otisk = OtiskTokenu(token),
+            Vzniklo = ted,
+            PlatiDo = ted + Kody.PlatnostZamluveni,
+        };
+        db.ZamluveniKodu.Add(zamluveni);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        log.LogInformation("Zamluveno místo v posádce lodi {Lod}", kod.LodId);
+        return new(new ZamluveniDto(token, lod.Nazev, zamluveni.PlatiDo), null);
+    }
+
+    /// <summary>
+    /// Uplatní zamluvení přihlášeným účtem: připojí ho k lodi jako posádku,
+    /// stejně jako kód. Zamluvení se dá uplatnit jednou.
+    /// </summary>
+    public async Task<(PripojeniDto? Pripojeni, string? Chyba)> PripojZamluvenimAsync(
+        string token, Guid uzivatelId, CancellationToken ct)
+    {
+        var ted = cas.GetUtcNow();
+        var otisk = OtiskTokenu(token);
+        var z = await db.ZamluveniKodu.Include(x => x.Kod).ThenInclude(k => k!.Lod)
+            .FirstOrDefaultAsync(x => x.Otisk == otisk, ct);
+        if (z?.Kod?.Lod is not { } lod) return (null, Kody.ZamluveniPropadlo);
+
+        // Uplatněné týmž účtem podruhé (dvakrát odeslaný návrat z přihlášení)
+        // není chyba, jen „už bylo".
+        if (z.UplatnenoV is not null && z.UzivatelId != uzivatelId) return (null, Kody.ZamluveniPropadlo);
+        if (z.UplatnenoV is null && z.PlatiDo <= ted) return (null, Kody.ZamluveniPropadlo);
+
+        var vazba = await db.VazbyKLodim
+            .FirstOrDefaultAsync(v => v.LodId == z.Kod.LodId && v.UzivatelId == uzivatelId, ct);
+        if (vazba is not null)
+        {
+            if (z.UplatnenoV is null)
+            {
+                // Místo nespotřeboval — kdo k lodi patří, nový účet nepotřeboval.
+                z.PlatiDo = ted;
+                await db.SaveChangesAsync(ct);
+            }
+            return (new PripojeniDto(lod.Id, lod.Nazev, vazba.Role, JizBylo: true), null);
+        }
+
+        const RoleKLodi role = Kody.RoleProNoveho;
+        db.VazbyKLodim.Add(new VazbaKLodi
+        {
+            LodId = z.Kod.LodId,
+            UzivatelId = uzivatelId,
+            Role = role,
+            Puvod = PuvodVazby.Kod,
+            VzniklaV = ted,
+        });
+        z.UplatnenoV = ted;
+        z.UzivatelId = uzivatelId;
+        z.Kod.Pouzit++;
+        await db.SaveChangesAsync(ct);
+
+        log.LogInformation("Účet {Uzivatel} se připojil k lodi {Lod} zamluvením", uzivatelId, z.Kod.LodId);
         return (new PripojeniDto(lod.Id, lod.Nazev, role, JizBylo: false), null);
     }
 

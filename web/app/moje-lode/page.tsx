@@ -549,6 +549,21 @@ function PridatDoPosadky({
           <form action={vystavKodAkce} className="formular">
             <input type="hidden" name="lod" value={lodId} />
             <p className="poznamka">Bude loď vidět u sebe v appce</p>
+            {/* Strop nových účtů z kódu (konzilium vstup návštěvníka, ZAVER
+                bod 4). Kdo účet má, se připojí vždycky; strop hlídá jen
+                účty, které z kódu vzniknou. Nové účty pak kapitán vidí
+                níž v posádce a může je odebrat. */}
+            <label>
+              Kolik z nich si s kódem založí účet
+              <select name="uctu" defaultValue="1">
+                <option value="0">nikdo, všichni účet mají</option>
+                <option value="1">jeden</option>
+                <option value="2">dva</option>
+                <option value="3">tři</option>
+                <option value="4">čtyři</option>
+                <option value="5">pět</option>
+              </select>
+            </label>
             <button type="submit">Ukázat kód</button>
           </form>
         )}

@@ -7,7 +7,12 @@ using OrlickyPohar.Api.Features.Sprava;
 namespace OrlickyPohar.Api.Features.Lode;
 
 /// <summary>Kód zadaný při připojení k lodi.</summary>
-public record PripojeniVstup(string? Kod);
+/// <param name="Kod">Kód z papíru nebo QR.</param>
+/// <param name="Zamluveni">Token zamluveného místa (účet založený z kódu); má přednost před kódem.</param>
+public record PripojeniVstup(string? Kod, string? Zamluveni = null);
+
+/// <summary>Kód, který web zamlouvá pro člověka bez účtu.</summary>
+public record ZamluveniVstup(string? Kod);
 
 /// <summary>Rozhodnutí kapitána o nároku.</summary>
 public record RozhodnutiVstup(bool Prijmout);
@@ -38,6 +43,14 @@ public static class KodyEndpoints
             .WithDescription(
                 "Kód platí čtvrt hodiny a smí ho použít víc lidí — posádka se připojuje " +
                 "po jednom z jednoho papíru. QR si z kódu poskládá klient.");
+
+        app.MapPost("/vstup/kod", ZamluvAsync)
+            .WithTags("Vstup")
+            .Produces<ZamluveniVysledek>()
+            .WithSummary("Ověří kód a zamluví místo v posádce pro člověka bez účtu")
+            .WithDescription(
+                "Jen pro web, chráněno hlavičkou " + Features.Vstup.LimitVstupu.Hlavicka + ". " +
+                "Zamluvení platí hodinu a bere místo ze stropu nových účtů kódu.");
 
         app.MapGet("/ja/lode/{lod:int}/pripojeni", MojePripojeniAsync)
             .RequireAuthorization()
@@ -102,13 +115,22 @@ public static class KodyEndpoints
                 "žádného kapitána nemá.");
     }
 
+    /// <param name="uctu">Kolik nových účtů z kódu smí vzniknout (0–10, výchozí 1).</param>
     private static async Task<IResult> MujKodAsync(
-        int lod, ClaimsPrincipal kdo, Rozsahy rozsahy, KodySprava kody, CancellationToken ct)
+        int lod, ClaimsPrincipal kdo, Rozsahy rozsahy, KodySprava kody, CancellationToken ct,
+        int? uctu = null)
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
         if (!await kody.SmiVystavitAsync(lod, uzivatel, ct)) return Results.Forbid();
 
-        return Results.Ok(await kody.VystavAsync(lod, uzivatel, ct));
+        return Results.Ok(await kody.VystavAsync(lod, uzivatel, ct, uctu ?? Kody.StropUctuVychozi));
+    }
+
+    private static async Task<IResult> ZamluvAsync(
+        ZamluveniVstup vstup, HttpContext ctx, IConfiguration config, KodySprava kody, CancellationToken ct)
+    {
+        if (Features.Vstup.LimitVstupu.Odmitni(ctx, config) is { } ne) return ne;
+        return Results.Ok(await kody.ZamluvAsync(vstup.Kod, ct));
     }
 
     private static async Task<IResult> MojePripojeniAsync(
@@ -137,7 +159,9 @@ public static class KodyEndpoints
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
 
-        var (pripojeni, chyba) = await kody.PripojAsync(vstup.Kod, uzivatel, ct);
+        var (pripojeni, chyba) = string.IsNullOrWhiteSpace(vstup.Zamluveni)
+            ? await kody.PripojAsync(vstup.Kod, uzivatel, ct)
+            : await kody.PripojZamluvenimAsync(vstup.Zamluveni.Trim(), uzivatel, ct);
         return chyba is null ? Results.Ok(pripojeni) : Results.BadRequest(new { error = chyba });
     }
 

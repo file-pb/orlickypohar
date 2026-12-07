@@ -50,6 +50,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VazbaKLodi> VazbyKLodim => Set<VazbaKLodi>();
     public DbSet<ZmenaRoleKLodi> ZmenyRoli => Set<ZmenaRoleKLodi>();
     public DbSet<PripojovaciKod> PripojovaciKody => Set<PripojovaciKod>();
+    public DbSet<ZamluveniKodu> ZamluveniKodu => Set<ZamluveniKodu>();
     public DbSet<NarokNaLod> Naroky => Set<NarokNaLod>();
     public DbSet<Features.Boje.Boje> Boje => Set<Features.Boje.Boje>();
     public DbSet<Features.Boje.Trat> Trate => Set<Features.Boje.Trat>();
@@ -263,6 +264,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         kod.HasOne(x => x.Lod).WithMany().HasForeignKey(x => x.LodId)
             .OnDelete(DeleteBehavior.Cascade);
         kod.HasOne(x => x.Vystavil).WithMany().HasForeignKey(x => x.VystavilId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var zamluveni = b.Entity<ZamluveniKodu>();
+        zamluveni.ToTable("ZamluveniKodu");
+        zamluveni.Property(x => x.Otisk).HasMaxLength(64);
+        zamluveni.HasIndex(x => x.Otisk).IsUnique();
+        zamluveni.HasIndex(x => x.KodId);
+        zamluveni.HasOne(x => x.Kod).WithMany().HasForeignKey(x => x.KodId)
             .OnDelete(DeleteBehavior.Cascade);
 
         var narok = b.Entity<NarokNaLod>();

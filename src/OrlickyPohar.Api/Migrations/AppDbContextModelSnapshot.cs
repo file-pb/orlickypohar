@@ -960,6 +960,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("Pouzit")
                         .HasColumnType("integer");
 
+                    b.Property<int>("StropUctu")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("VystavenV")
                         .HasColumnType("timestamp with time zone");
 
@@ -1022,6 +1025,44 @@ namespace OrlickyPohar.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("VazbyKLodim");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Lode.ZamluveniKodu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KodId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Otisk")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("PlatiDo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UplatnenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Vzniklo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KodId");
+
+                    b.HasIndex("Otisk")
+                        .IsUnique();
+
+                    b.ToTable("ZamluveniKodu", (string)null);
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Lode.ZmenaRoleKLodi", b =>
@@ -3163,6 +3204,17 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("RoleUrcil");
 
                     b.Navigation("Uzivatel");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Lode.ZamluveniKodu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Lode.PripojovaciKod", "Kod")
+                        .WithMany()
+                        .HasForeignKey("KodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kod");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Lode.ZmenaRoleKLodi", b =>

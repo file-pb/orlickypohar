@@ -8,7 +8,9 @@ import { odeberKlic, pozviKlicem, prepniSledovani, procNejde } from "@/lib/klice
 /** Vystaví kód a nechá ho v cookie, ne v adrese (`lib/kod-v-cookie.ts`); stránka ho ukáže i jako QR. */
 export async function vystavKodAkce(formular: FormData) {
   const lod = Number(formular.get("lod") ?? 0);
-  const { stav, data } = await vystavKod(lod);
+  // Kolik lidí bez účtu si z kódu účet založí (ZAVER bod 4); výchozí jeden.
+  const uctu = Math.min(Math.max(Number(formular.get("uctu") ?? 1) || 0, 0), 10);
+  const { stav, data } = await vystavKod(lod, uctu);
 
   if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
   if (stav !== "ok" || !data)

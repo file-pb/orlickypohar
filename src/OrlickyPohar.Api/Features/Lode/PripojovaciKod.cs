@@ -36,7 +36,52 @@ public class PripojovaciKod
 
     /// <summary>Kolikrát se kód použil. Jen pro přehled, nic neblokuje.</summary>
     public int Pouzit { get; set; }
+
+    /// <summary>
+    /// Kolik <b>nových účtů</b> smí z kódu vzniknout (konzilium vstup
+    /// návštěvníka, ZAVER bod 4). Zadává ho kapitán při vystavení, výchozí
+    /// je jeden. Kód od pořadatele má nulu: papír u prezence účty nezakládá
+    /// (bod 5). Kdo účet už má, se připojí bez ohledu na strop.
+    /// </summary>
+    public int StropUctu { get; set; }
 }
+
+/// <summary>
+/// <b>Zamluvené místo v posádce</b> pro člověka, který teprve zakládá účet.
+/// <para>
+/// Kód platí čtvrt hodiny a vyplnit účet se do ní vejít nemusí. Proto se
+/// kód ověří a zamluví <b>dřív</b>, než se ukážou pole, a zamluvení drží
+/// hodinu. Každé zamluvení bere jedno místo ze <see cref="PripojovaciKod.StropUctu"/>;
+/// propadlé nevyužité místo se vrací.
+/// </para>
+/// <para>
+/// Do databáze jde jen otisk tokenu. Token sám leží v cookie prohlížeče
+/// toho, kdo kód zadal.
+/// </para>
+/// </summary>
+public class ZamluveniKodu
+{
+    public int Id { get; set; }
+
+    public int KodId { get; set; }
+    public PripojovaciKod? Kod { get; set; }
+
+    /// <summary>SHA-256 tokenu, hexadecimálně.</summary>
+    public required string Otisk { get; set; }
+
+    public DateTimeOffset Vzniklo { get; set; }
+    public DateTimeOffset PlatiDo { get; set; }
+
+    /// <summary>Kdy a kým se zamluvení uplatnilo; do té doby prázdné.</summary>
+    public DateTimeOffset? UplatnenoV { get; set; }
+    public Guid? UzivatelId { get; set; }
+}
+
+/// <summary>Zamluvení pro web: token do cookie a loď do věty „Loď X na tebe počká".</summary>
+public record ZamluveniDto(string Token, string Lod, DateTimeOffset PlatiDo);
+
+/// <summary>Výsledek zamluvení. <c>Chyba</c>: <c>neplatny</c>, <c>vyprsel</c>, <c>vycerpan</c>, <c>bez-uctu</c>.</summary>
+public record ZamluveniVysledek(ZamluveniDto? Zamluveni, string? Chyba);
 
 /// <summary>
 /// Vystavený kód pro klienta. <b>Jen řetězec a platnost</b> — adresu do QR
@@ -71,6 +116,16 @@ public static class Kody
     public static readonly TimeSpan Platnost = TimeSpan.FromMinutes(15);
 
     public const string Neplatny = "Kód neplatí. Nech si vystavit nový.";
+
+    /// <summary>Jak dlouho drží zamluvené místo v posádce. Na vyplnění účtu i ověření hesla dost.</summary>
+    public static readonly TimeSpan PlatnostZamluveni = TimeSpan.FromHours(1);
+
+    /// <summary>Výchozí a nejvyšší strop nových účtů z jednoho kapitánova kódu.</summary>
+    public const int StropUctuVychozi = 1;
+    public const int StropUctuNejvic = 10;
+
+    public const string ZamluveniPropadlo =
+        "Místo v posádce už nečeká — zamluvení platí hodinu. Požádej kapitána o nový kód, je to běžné.";
 
     /// <summary>Náhodný kód. Kryptografický generátor, ne `Random` — je to přístupový údaj.</summary>
     public static string Novy() =>
