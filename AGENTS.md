@@ -126,6 +126,10 @@ web/                          veřejné stránky (Next.js, renderuje server)
   …/vysledky/[zavod]/[cislo]/cil   cílová obrazovka — jediné místo správy
                               s javascriptem, klepání v cíli bez něj nejde
   …/[cislo]/porovnani         zápisy dvou zapisovatelů vedle sebe
+  …/vysledky/[zavod]/karta.tsx  karta rozjížďky obrazem: osa zastávek, na koho
+                              se čeká, jediné tlačítko tahu; obraz skládá
+                              lib/karta-rozjizdky.ts, bránu uznání a zápis
+                              protestu po lodích brana.tsx
   app/sprava/[serie]/lode/    kdo patří k lodím ročníku a kdo je kapitán
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;

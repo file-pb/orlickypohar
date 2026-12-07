@@ -23,6 +23,10 @@ echo
 echo "== Panýlky rozjížděk =="
 node --experimental-strip-types ./rozjizdky.test.ts
 
+echo
+echo "== Karta rozjížďky v okně regaty =="
+node --experimental-strip-types ./karta.test.ts
+
 # Konec závodního dne (Jedeme do přístavu). Hlídá, že „pro dnešek"
 # o půlnoci zhasne i na tabuli, která běží od rána, a že pruh, tabule
 # i appka mluví týmiž slovy.

@@ -1,0 +1,493 @@
+import Link from "@/app/sprava/odkaz";
+import { krokZe, nazevStavu, type RozjizdkaRadek } from "@/lib/vysledky";
+import { NAZVY_STAVU, type TratNaVyber } from "@/lib/trat";
+import {
+  NAZVY_ZASTAVEK,
+  SLOVO_DLAZDICE,
+  ZASTAVKY,
+  obrazKarty,
+  vysledku,
+  type Kdo,
+  type ObrazKarty,
+} from "@/lib/karta-rozjizdky";
+import {
+  novaTratAkce,
+  odpojTratAkce,
+  poharAkce,
+  stavAkce,
+  stavTratiURozjizdkyAkce,
+  tratRozjizdceAkce,
+} from "../akce";
+import { I, type Ikona } from "./ikony";
+
+/**
+ * <b>Karta rozjížďky obrázkem</b> (Filip, 7. 12. 2026; maketa
+ * `docs/makety/rizeni-rozjizdek.html`). Dlaždice s číslem, osa se zastávkami,
+ * fakta v pevných buňkách a „na koho se čeká". Tlačítko jen tam, kde se čeká
+ * na tebe; vzácné úkony v „Dalších úkonech" s ikonami toho, co v nich je.
+ *
+ * Na široké obrazovce je karta řádkem (osy pod sebou tvoří schéma regaty),
+ * pod 900 px se složí. Bez javascriptu.
+ */
+export type KartaProps = {
+  serie: string;
+  zavod: string;
+  rozjizdka: RozjizdkaRadek;
+  uznana: boolean;
+  otevriRevizi: boolean;
+  trat?: TratNaVyber;
+  /** „Trať N" jako v editoru bójí. */
+  cisloTrati?: number;
+  stejnaTrat: number[];
+  naVyber: { id: number; popis: string }[] | null;
+  vicDnu: boolean;
+  /** Teď, v milisekundách — kvůli minutám u rozjížďky, která jede. */
+  ted: number;
+};
+
+export function obrazRozjizdky(r: RozjizdkaRadek, maTrat: boolean, uznana: boolean): ObrazKarty {
+  return obrazKarty({
+    stav: r.stav,
+    stavVysledku: r.stavVysledku,
+    pocetVysledku: r.pocetVysledku,
+    maTrat,
+    smiZapisovat: r.smiZapisovat,
+    duvodRevize: r.duvodRevize,
+    uznana,
+  });
+}
+
+export const IKONA_KDO: Record<Kdo, Ikona> = {
+  ty: "ty",
+  voda: "plachta",
+  klid: "hodiny",
+  hotovo: "hotovo",
+  zruseno: "zrus",
+  oprava: "oprava",
+};
+
+export function KartaRozjizdky(p: KartaProps) {
+  const { serie, zavod, rozjizdka: r } = p;
+  const obraz = obrazRozjizdky(r, !!p.trat, p.uznana);
+  const zapis = `/sprava/${serie}/vysledky/${zavod}/${r.cislo}`;
+  const protesty = r.protesty ?? [];
+  const tahNaTobe = obraz.tah.akce !== null;
+
+  return (
+    <article
+      className={`rz-karta${tahNaTobe ? " tah-na-tobe" : ""}${obraz.zrusena ? " zrusena" : ""}${obraz.vada ? " vadna" : ""}`}
+      aria-label={`${r.cislo}. rozjížďka, ${SLOVO_DLAZDICE[r.stav]}`}
+    >
+      <Dlazdice r={r} vicDnu={p.vicDnu} ted={p.ted} />
+      <Osa obraz={obraz} protest={protesty.length > 0} />
+
+      <div className="rz-fk">
+        {obraz.zrusena ? (
+          <Fakt ikona="zrus" trida="siroky" nadpis="zrušená" popis={r.duvodZruseni ?? undefined} />
+        ) : (
+          <>
+            <Fakt
+              ikona="plachta"
+              nadpis={
+                r.stav === "Planovana" ? "—" : r.stav === "Probiha" ? String(r.pocetVysledku) : vysledku(r.pocetVysledku)
+              }
+              popis={r.stav === "Planovana" ? "zatím nejela" : r.stav === "Probiha" ? "v cíli" : undefined}
+            />
+            <FaktTrati {...p} />
+            <Fakt
+              ikona="papir"
+              nadpis={<Link href={zapis}>{r.stav === "Probiha" ? "živě" : "zápis"}</Link>}
+              popis={
+                r.stav === "Probiha"
+                  ? "dojezdy přibývají z cílové obrazovky"
+                  : `${nazevStavu(r.stavVysledku)}${r.maPapir ? " · papír ✓" : ""}`
+              }
+            />
+            {protesty.length > 0 ? (
+              <Fakt
+                ikona="kladivko"
+                trida="pr"
+                nadpis={
+                  `${protesty[0].lod} → ${protesty[0].kod?.toUpperCase() ?? "—"}` +
+                  (protesty.length > 1 ? ` +${protesty.length - 1}` : "")
+                }
+                popis="rozhodnutí protestu"
+              />
+            ) : (
+              <div className="rz-fc prazdna" />
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="rz-tah-sl">
+        <div className={`rz-tah ${obraz.tah.kdo}`}>
+          <span className="rz-kdo">
+            <I n={IKONA_KDO[obraz.tah.kdo]} />
+          </span>
+          <div>
+            <b>{obraz.tah.nadpis}</b>
+            {obraz.tah.popis && <small>{obraz.tah.popis}</small>}
+          </div>
+        </div>
+        <TlacitkoTahu {...p} akce={obraz.tah.akce} zapis={zapis} />
+      </div>
+
+      {!p.uznana && <DalsiUkony {...p} />}
+    </article>
+  );
+}
+
+function Dlazdice({ r, vicDnu, ted }: { r: RozjizdkaRadek; vicDnu: boolean; ted: number }) {
+  const trida = { Planovana: "plan", Probiha: "jede", Dokoncena: "odjeta", Zrusena: "zrus" }[r.stav];
+  const minut = r.stav === "Probiha" && r.startV ? Math.max(0, Math.floor((ted - Date.parse(r.startV)) / 60000)) : null;
+  return (
+    <div className={`rz-dl rz-dl-${trida}`} aria-hidden="true">
+      <span className="rz-dl-st">{SLOVO_DLAZDICE[r.stav]}</span>
+      <span className="rz-dl-cis">{r.cislo}</span>
+      <span className="rz-dl-cas">
+        {r.startV ? cas(r.startV) : "—"}
+        {vicDnu && r.startV && <small>{den(r.startV)}</small>}
+        {minut !== null && <small>{minut} min</small>}
+        {!r.doSerie && <small>mimo pohár</small>}
+      </span>
+    </div>
+  );
+}
+
+export function Osa({ obraz, protest, mini }: { obraz: ObrazKarty; protest?: boolean; mini?: boolean }) {
+  return (
+    <ol className={`rz-osa${obraz.zrusena ? " zrus" : ""}${mini ? " mini" : ""}`}>
+      {ZASTAVKY.map((z, i) => {
+        const ted = z === obraz.ted;
+        const trida = ted ? ` ted ${obraz.barva}` : i < obraz.hotovo ? " ok" : "";
+        return (
+          <li key={z} className={`rz-z${trida}`}>
+            <span className="rz-kr">
+              <I n={z} />
+              {z === "vysledky" && protest && (
+                <em className="rz-odz" title="Rozhodnutí protestu">
+                  <I n="kladivko" />
+                </em>
+              )}
+            </span>
+            {!mini && <b>{NAZVY_ZASTAVEK[z]}</b>}
+            {!mini && ted && obraz.slovo && <small>{obraz.slovo}</small>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Fakt({
+  ikona,
+  nadpis,
+  popis,
+  trida,
+}: {
+  ikona: Ikona;
+  nadpis: React.ReactNode;
+  popis?: string;
+  trida?: string;
+}) {
+  return (
+    <div className={`rz-fc${trida ? ` ${trida}` : ""}`}>
+      <I n={ikona} />
+      <div>
+        <b>{nadpis}</b>
+        {popis && <small>{popis}</small>}
+      </div>
+    </div>
+  );
+}
+
+/** Číslo trati jako v editoru bójí a odkaz rovnou na ni. */
+function FaktTrati({ serie, zavod, rozjizdka, trat, cisloTrati, stejnaTrat }: KartaProps) {
+  if (trat)
+    return (
+      <Fakt
+        ikona="trat"
+        nadpis={<Link href={`/sprava/${serie}/boje/${zavod}?trat=${trat.id}`}>Trať {cisloTrati ?? ""}</Link>}
+        popis={`${NAZVY_STAVU[trat.stav]}${stejnaTrat.length ? ` · s ${stejnaTrat.join(". a ")}.` : ""}`}
+      />
+    );
+  if (rozjizdka.stav === "Dokoncena") return <Fakt ikona="trat" nadpis="—" popis="bez trati" />;
+  return <Fakt ikona="trat" trida="chybi" nadpis="chybí" popis="trať se přiřazuje" />;
+}
+
+function TlacitkoTahu({
+  serie,
+  zavod,
+  rozjizdka,
+  naVyber,
+  akce,
+  zapis,
+}: KartaProps & { akce: ObrazKarty["tah"]["akce"]; zapis: string }) {
+  switch (akce) {
+    case "zapsat":
+      return (
+        <Link className="rz-btn" href={zapis}>
+          <I n="vysledky" /> Zapsat výsledky
+        </Link>
+      );
+    case "opravit":
+      return (
+        <Link className="rz-btn" href={zapis}>
+          <I n="oprava" /> Opravit zápis
+        </Link>
+      );
+    case "cil":
+      return (
+        <Link className="rz-btn" href={`${zapis}/cil`}>
+          <I n="cil" /> Cílová obrazovka
+        </Link>
+      );
+    case "trat":
+      if (naVyber === null) return <p className="rz-pozn">Tratě se teď nedaří načíst.</p>;
+      return (
+        <>
+          {naVyber.length > 0 && (
+            <form action={tratRozjizdceAkce} className="rz-vyber-trati">
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zavod} />
+              <input type="hidden" name="cislo" value={rozjizdka.cislo} />
+              <label>
+                <span className="skryte">Trať pro {rozjizdka.cislo}. rozjížďku</span>
+                <select name="trat" defaultValue={String(naVyber[0].id)}>
+                  {naVyber.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.popis}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="rz-btn">
+                <I n="trat" /> Přiřadit trať
+              </button>
+            </form>
+          )}
+          <form action={novaTratAkce}>
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="cislo" value={rozjizdka.cislo} />
+            <button type="submit" className={naVyber.length > 0 ? "rz-btn sek" : "rz-btn"}>
+              Postavit novou
+            </button>
+          </form>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Řádek v „Dalších úkonech": ikona, co to je, a co to udělá. */
+function Polozka({
+  ikona,
+  nazev,
+  nasledek,
+  nebezpecne,
+  otevreno,
+  children,
+}: {
+  ikona: Ikona;
+  nazev: string;
+  nasledek: string;
+  nebezpecne?: boolean;
+  otevreno?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className={`rz-pu${nebezpecne ? " nebezpecne" : ""}`} open={otevreno}>
+      <summary>
+        <span className="rz-pi">
+          <I n={ikona} />
+        </span>
+        <span>
+          <b>{nazev}</b>
+          <small>{nasledek}</small>
+        </span>
+        <span className="rz-sip" aria-hidden="true">
+          ›
+        </span>
+      </summary>
+      <div className="rz-pu-telo">{children}</div>
+    </details>
+  );
+}
+
+function Skryte({ serie, zavod, cislo }: { serie: string; zavod: string; cislo: number }) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="cislo" value={cislo} />
+    </>
+  );
+}
+
+/**
+ * <b>Další úkony</b>: v zavřeném stavu ukazují ikony toho, co v nich je,
+ * aby nebyly hádankou. Rozbalené jsou řádky s ikonou, názvem a následkem;
+ * formulář se otevře až u vybraného řádku.
+ */
+function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaProps) {
+  // „Podepsat" (→ Schvaleno) se nenabízí: zamyká konec dne a uznání.
+  const mozne = r.mozneStavy.filter((na) => na !== "Schvaleno");
+  const kroky = mozne.filter((na) => na !== "KRevizi" && na !== "Eliminovano");
+  const odjeto = r.stav === "Dokoncena";
+  const tratUkony = !!trat && !odjeto;
+
+  const cipy: { ikona: Ikona; text: string }[] = [];
+  if (mozne.includes("KRevizi")) cipy.push({ ikona: "oprava", text: "oprava" });
+  for (const na of kroky)
+    cipy.push(na === "Navrzeno" && r.stavVysledku === "Eliminovano"
+      ? { ikona: "zpet", text: "vrátit do hry" }
+      : { ikona: "hotovo", text: krokZe(r.stavVysledku, na).tlacitko.toLowerCase() });
+  if (tratUkony) cipy.push({ ikona: "odpojit", text: "trať" });
+  if (r.smiDoPoharu) cipy.push({ ikona: "pohar", text: "pohár" });
+  if (mozne.includes("Eliminovano")) cipy.push({ ikona: "zrus", text: "zrušit" });
+  if (cipy.length === 0) return null;
+
+  return (
+    <details className="rz-dalsi" open={otevriRevizi}>
+      <summary>
+        <span className="rz-tri" aria-hidden="true">⋯</span>
+        <span className="skryte">Další úkony:</span>
+        {cipy.map((c) => (
+          <span key={c.text} className="rz-ch">
+            <I n={c.ikona} />
+            {c.text}
+          </span>
+        ))}
+      </summary>
+      <div className="rz-panel">
+        {mozne.includes("KRevizi") && (
+          <Polozka
+            ikona="oprava"
+            nazev="Chyba v zápisu"
+            nasledek="otevře zápis k opravě · napíšeš, co je špatně"
+            otevreno={otevriRevizi}
+          >
+            <form action={stavAkce} className="rz-formular">
+              <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+              <input type="hidden" name="stav" value="KRevizi" />
+              <label>
+                Co je špatně
+                <textarea name="duvod" required rows={2} maxLength={400} placeholder="U Aničky sedí čas, ne pořadí." />
+              </label>
+              <button type="submit" className="rz-btn">Vrátit k opravě</button>
+            </form>
+          </Polozka>
+        )}
+
+        {kroky.map((na) => {
+          const krok = krokZe(r.stavVysledku, na);
+          return (
+            <form key={na} action={stavAkce} className="rz-pu-form">
+              <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+              <input type="hidden" name="stav" value={na} />
+              <button type="submit" title={krok.popis}>
+                <span className="rz-pi">
+                  <I n={na === "Navrzeno" && r.stavVysledku === "Eliminovano" ? "zpet" : "hotovo"} />
+                </span>
+                <span>
+                  <b>{krok.tlacitko}</b>
+                  <small>{krok.popis}</small>
+                </span>
+              </button>
+            </form>
+          );
+        })}
+
+        {tratUkony && trat && (
+          <Polozka ikona="trat" nazev="Trať" nasledek={`${NAZVY_STAVU[trat.stav]} · schválit, vrátit, odpojit`}>
+            {trat.smiPrijmout && (
+              <form action={stavTratiURozjizdkyAkce} className="rz-formular">
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="zavod" value={zavod} />
+                <input type="hidden" name="trat" value={trat.id} />
+                <input type="hidden" name="krok" value="prijeti" />
+                <button type="submit" className="rz-btn">Schválit trať</button>
+              </form>
+            )}
+            {trat.smiPrijmout && trat.stav === "Hotovo" && (
+              <form action={stavTratiURozjizdkyAkce} className="rz-formular">
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="zavod" value={zavod} />
+                <input type="hidden" name="trat" value={trat.id} />
+                <input type="hidden" name="krok" value="vraceni" />
+                <label>
+                  Co chybí
+                  <input name="duvod" placeholder="chybí cílová bóje" maxLength={200} />
+                </label>
+                <button type="submit" className="rz-btn sek">Vrátit stavitelům</button>
+              </form>
+            )}
+            <form action={odpojTratAkce} className="rz-formular">
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zavod} />
+              <input type="hidden" name="trat" value={trat.id} />
+              <input type="hidden" name="potvrzeno" value="ano" />
+              <button type="submit" className="rz-btn sek" title="Rozjížďka zůstane, trať se uvolní.">
+                <I n="odpojit" /> Odpojit trať
+              </button>
+            </form>
+          </Polozka>
+        )}
+
+        {r.smiDoPoharu && (
+          <form action={poharAkce} className="rz-pu-form">
+            <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+            <input type="hidden" name="doSerie" value={r.doSerie ? "ne" : "ano"} />
+            <button type="submit">
+              <span className="rz-pi">
+                <I n="pohar" />
+              </span>
+              <span>
+                <b>{r.doSerie ? "Vyndat z poháru" : "Vrátit do poháru"}</b>
+                <small>
+                  {r.doSerie
+                    ? "body přestanou platit v poháru · výsledek regaty zůstává"
+                    : "body se zase počítají do poháru"}
+                </small>
+              </span>
+            </button>
+          </form>
+        )}
+
+        {mozne.includes("Eliminovano") && (
+          <Polozka ikona="zrus" nazev="Zrušit rozjížďku" nasledek="nepočítá se nikde · napíšeš důvod" nebezpecne>
+            <form action={stavAkce} className="rz-formular">
+              <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+              <input type="hidden" name="stav" value="Eliminovano" />
+              <label>
+                Proč se ruší
+                <textarea
+                  name="duvod"
+                  required
+                  rows={2}
+                  maxLength={400}
+                  placeholder="Přešla bouřka, zrušeno pro bezpečnost."
+                  title="ZPJ 32.1: chyba v proceduře, počasí, posunutá značka, nebo jiný důvod."
+                />
+              </label>
+              <button type="submit" className="rz-btn nebezpecne">Zrušit rozjížďku</button>
+              <small className="rz-pozn">
+                Důkazy před zrušením (ZPJ 61.4(d)):{" "}
+                <Link href={`/sprava/${serie}/tracker/${zavod}`}>záznam trasy</Link>
+              </small>
+            </form>
+          </Polozka>
+        )}
+      </div>
+    </details>
+  );
+}
+
+const cas = (iso: string) =>
+  new Date(iso).toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", hour: "2-digit", minute: "2-digit" });
+
+const den = (iso: string) =>
+  new Date(iso).toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague", weekday: "short", day: "numeric", month: "numeric" });

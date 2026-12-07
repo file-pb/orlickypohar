@@ -1,0 +1,356 @@
+import Link from "@/app/sprava/odkaz";
+import type { PodminkaUznani, UznaniRegaty } from "@/lib/uznani";
+import type { RozjizdkaRadek, ZapisRozjizdky } from "@/lib/vysledky";
+import { SLOVO_DLAZDICE, polohaNaOse } from "@/lib/karta-rozjizdky";
+import { protestAkce } from "../akce";
+import { I, type Ikona } from "./ikony";
+
+/**
+ * <b>Brána uznání obrázkem</b> (Filip, 7. 12. 2026; maketa
+ * `docs/makety/rizeni-rozjizdek.html`, oddíl „Než regatu uznáš").
+ *
+ * Vysvětlení nestojí v odstavcích (Filip: *„to nikdo číst nebude"*), ale
+ * v řešení samém: dlaždice s bublinou, vypnutá volba, krátký důvod u tlačítka.
+ * Podmínky počítá server; tady se jen skládají do pěti dlaždic.
+ */
+
+type Skupina = { kod: string; ikona: Ikona; nazev: string; tip: string };
+
+const SKUPINY: Skupina[] = [
+  { kod: "skoncila", ikona: "kotva", nazev: "Regata skončila",
+    tip: "Rozhodčí na vodě klepl na „Jedeme do přístavu“ s volbou „regata končí“." },
+  { kod: "jede", ikona: "plachta", nazev: "Nic se nejede",
+    tip: "Žádná počítaná rozjížďka nesmí jet ani čekat na start. Ohlášenou, která se nejela, odjeď, nebo zruš." },
+  { kod: "vysledek", ikona: "cil", nazev: "Aspoň jedna dojela",
+    tip: "Regata bez jediné dojeté rozjížďky nemá výsledek." },
+  { kod: "revize", ikona: "oprava", nazev: "Opravy uložené",
+    tip: "Rozjížďka vrácená k opravě musí mít opravu uloženou." },
+  { kod: "lhuta", ikona: "hodiny", nazev: "Protestní lhůta",
+    tip: "Dvě hodiny od posledního dojezdu. Zkrátit jde při uznání, s důvodem." },
+];
+
+type Stav = "ok" | "ne" | "ceka";
+
+function stavSkupiny(kod: string, podminky: PodminkaUznani[]): { stav: Stav; polozky: PodminkaUznani[] } {
+  const polozky = podminky.filter((p) => p.kod === kod);
+  // Opravy: server je hlásí, jen když nějaká drží. Ticho znamená splněno.
+  if (polozky.length === 0) return { stav: "ok", polozky };
+  const nesplnene = polozky.filter((p) => !p.splnena);
+  if (nesplnene.length === 0) return { stav: "ok", polozky };
+  return { stav: nesplnene.every((p) => p.zkratitJde) ? "ceka" : "ne", polozky: nesplnene };
+}
+
+export function skore(podminky: PodminkaUznani[]) {
+  return SKUPINY.filter((s) => stavSkupiny(s.kod, podminky).stav === "ok").length;
+}
+
+/** Pět dlaždic podmínek. Nesplněná ukáže čísla rozjížděk, které ji drží. */
+export function DlazdicePodminek({ podminky }: { podminky: PodminkaUznani[] }) {
+  const navic = podminky.filter((p) => !p.splnena && (p.kod === "stav" || p.kod === "uznana"));
+  return (
+    <>
+      {navic.map((p) => (
+        <p key={p.kod} className="rz-navic" role="status">
+          ✗ {p.veta}
+        </p>
+      ))}
+      <ul className="rz-podm">
+        {SKUPINY.map((s) => {
+          const { stav, polozky } = stavSkupiny(s.kod, podminky);
+          const znak = stav === "ok" ? "✓" : stav === "ceka" ? "◷" : "✗";
+          const sRozjizdkou = polozky.filter((p) => p.rozjizdka !== null && p.rozjizdka !== undefined);
+          return (
+            <li key={s.kod} className={`rz-pd ${stav}`} title={s.tip}>
+              <span className="rz-ik">
+                <I n={s.ikona} />
+              </span>
+              <div>
+                <b>{s.nazev}</b>
+                <small>
+                  {stav !== "ok" && sRozjizdkou.length > 0
+                    ? sRozjizdkou.map((p) => (
+                        <a key={p.rozjizdka} href={`#rozjizdka-${p.rozjizdka}`} className="rz-pan" title={p.veta}>
+                          {p.rozjizdka}
+                        </a>
+                      ))
+                    : s.kod === "revize" && stav === "ok"
+                      ? "nic nečeká"
+                      : (polozky[0]?.detail && stav === "ok" ? polozky[0].detail : polozky[0]?.veta)}
+                </small>
+              </div>
+              <span className="rz-zn" aria-label={stav === "ok" ? "splněno" : stav === "ceka" ? "čeká" : "nesplněno"}>
+                {znak}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+const hodina = (ms: number | string) =>
+  new Date(ms).toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", hour: "2-digit", minute: "2-digit" });
+
+const DVE_HODINY = 2 * 60 * 60 * 1000;
+
+/**
+ * Časová osa protestní lhůty: od posledního dojezdu po dvě hodiny, čárka
+ * „teď" a kladívko tam, kde se zapsalo rozhodnutí.
+ */
+export function OsaLhuty({
+  lhuta,
+  rozhodnuti,
+  ted,
+}: {
+  lhuta: UznaniRegaty["lhuta"];
+  rozhodnuti: { zapsanoV: string }[];
+  ted: number;
+}) {
+  if (!lhuta.zaklad) return null;
+  const od = Date.parse(lhuta.zaklad);
+  const konec = od + DVE_HODINY;
+  const skutecny = lhuta.do ? Date.parse(lhuta.do) : konec;
+  const uplynulo = polohaNaOse(od, konec, Math.min(ted, skutecny));
+  const stav = lhuta.zkracena ? `zkrácena v ${hodina(skutecny)}` : lhuta.uplynula ? "uplynula" : "běží";
+  return (
+    <div className="rz-cas">
+      <div className="rz-cas-h">
+        <span>
+          <I n="hodiny" /> <b>Protestní lhůta</b> {stav}
+        </span>
+        <span>2 h od posledního dojezdu</span>
+      </div>
+      <div className="rz-dr" role="img" aria-label={`Protestní lhůta ${stav}, konec ${hodina(skutecny)}`}>
+        <div className="rz-pas" />
+        <div className="rz-ubehlo" style={{ width: `${uplynulo}%` }} />
+        {rozhodnuti.map((r, i) => (
+          <div key={i} className="rz-pin" style={{ left: `${polohaNaOse(od, konec, Date.parse(r.zapsanoV))}%` }}
+            title={`Rozhodnutí protestu v ${hodina(r.zapsanoV)}`}>
+            <span>
+              <I n="kladivko" />
+            </span>
+          </div>
+        ))}
+        {!lhuta.uplynula && <div className="rz-ted" style={{ left: `${polohaNaOse(od, konec, ted)}%` }} />}
+      </div>
+      <div className="rz-cas-h">
+        <span>dojezd {hodina(od)}</span>
+        <span>konec {hodina(skutecny)}</span>
+      </div>
+    </div>
+  );
+}
+
+export type RadekAgendy = {
+  cislo: number;
+  lod: string;
+  kod?: string | null;
+  pravidlo?: string | null;
+  zapsanoV: string;
+};
+
+export function agendaZ(rozjizdky: RozjizdkaRadek[]): RadekAgendy[] {
+  return rozjizdky
+    .flatMap((r) => (r.protesty ?? []).map((p) => ({ cislo: r.cislo, lod: p.lod, kod: p.kod, pravidlo: p.pravidlo, zapsanoV: p.zapsanoV })))
+    .sort((a, b) => a.zapsanoV.localeCompare(b.zapsanoV));
+}
+
+/** Agenda protestů: co komise rozhodla a že je to v zápisu. */
+export function Agenda({ radky }: { radky: RadekAgendy[] }) {
+  if (radky.length === 0) return null;
+  return (
+    <div className="rz-agenda">
+      <div className="rz-ag-h">
+        <I n="kladivko" /> Agenda protestů
+        <span>{radky.length === 1 ? "1 rozhodnutí" : `${radky.length} rozhodnutí`}</span>
+      </div>
+      {radky.map((r, i) => (
+        <div key={i} className="rz-ag">
+          <span className="rz-ag-ik">
+            <I n="kladivko" />
+          </span>
+          <a className="rz-pan" href={`#rozjizdka-${r.cislo}`}>
+            {r.cislo}
+          </a>
+          <div>
+            <b>
+              {r.lod} → {r.kod?.toUpperCase() ?? "—"}
+            </b>
+            <small>
+              {r.pravidlo ? `${r.pravidlo} · ` : ""}zapsáno {hodina(r.zapsanoV)}
+            </small>
+          </div>
+          <span className="rz-ag-st" title="Rozhodnutí je uložené v zápisu rozjížďky.">✓ v zápisu</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const KODY_PROTESTU = [
+  { kod: "", text: "—", tip: "Výsledek lodi zůstane, jak je." },
+  { kod: "Dsq", text: "DSQ", tip: "Diskvalifikace. Pořadí lodi se nahradí kódem." },
+  { kod: "Dne", text: "DNE", tip: "Diskvalifikace, kterou nejde škrtnout." },
+  { kod: "Rdg", text: "RDG · náprava", tip: "Náprava. Body podle pravidel bodování." },
+] as const;
+
+/**
+ * Zápis rozhodnutí protestu. Krok 1 je odkaz na dlaždici rozjížďky (bez
+ * javascriptu se vybraná rozjížďka pozná z adresy), krok 2 je u každé lodi
+ * vlastní řada voleb, krok 3 je souhrn — ukazuje ho CSS přes `:has()`.
+ */
+export function ZapisProtestu({
+  serie,
+  zavod,
+  rozjizdky,
+  vybrana,
+  zapis,
+}: {
+  serie: string;
+  zavod: string;
+  rozjizdky: RozjizdkaRadek[];
+  vybrana: number | null;
+  zapis: ZapisRozjizdky | null;
+}) {
+  const jde = (r: RozjizdkaRadek) => r.stav === "Dokoncena" && r.pocetVysledku > 0 && r.stavVysledku !== "Eliminovano";
+  const proc = (r: RozjizdkaRadek) =>
+    r.stav === "Probiha" ? "Jede se. Protest až po dojezdu."
+    : r.stav === "Zrusena" || r.stavVysledku === "Eliminovano" ? "Zrušená, nepočítá se."
+    : r.stav === "Planovana" ? "Nejela, nemá výsledky."
+    : "Nemá zapsané výsledky.";
+  const lode = zapis
+    ? zapis.lode.filter((l) => l.poradiVCili !== null || l.kod !== null || l.naRegate)
+    : [];
+  const id = `protest-${vybrana ?? 0}`;
+
+  return (
+    <section className="rz-prot" id="protest" aria-labelledby="protest-nadpis">
+      <div className="rz-prot-h">
+        <span className="rz-prot-ik">
+          <I n="kladivko" />
+        </span>
+        <b id="protest-nadpis">Zapsat rozhodnutí protestu</b>
+      </div>
+
+      <p className="rz-otazka">
+        <span className="rz-krok">1</span>Které rozjížďky se týká?
+      </p>
+      <div className="rz-volba">
+        {rozjizdky.map((r) =>
+          jde(r) ? (
+            <Link
+              key={r.cislo}
+              className={`rz-vr${r.cislo === vybrana ? " vybrana" : ""}`}
+              href={`/sprava/${serie}/vysledky/${zavod}?protest=${r.cislo}#protest`}
+              aria-current={r.cislo === vybrana ? "true" : undefined}
+            >
+              <MalaDlazdice r={r} />
+              <small>{r.pocetVysledku === 1 ? "1 loď" : r.pocetVysledku <= 4 ? `${r.pocetVysledku} lodě` : `${r.pocetVysledku} lodí`}</small>
+            </Link>
+          ) : (
+            <span key={r.cislo} className="rz-vr vyp" title={proc(r)} aria-disabled="true">
+              <MalaDlazdice r={r} />
+              <small>{SLOVO_DLAZDICE[r.stav]}</small>
+            </span>
+          ),
+        )}
+      </div>
+
+      {vybrana !== null && zapis === null && <p className="rz-pozn">Zápis {vybrana}. rozjížďky se teď nedaří načíst.</p>}
+
+      {vybrana !== null && zapis && (
+        <form action={protestAkce} id={id} className="rz-komiks">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="zavod" value={zavod} />
+          <input type="hidden" name="cislo" value={vybrana} />
+          <input type="hidden" name="revize" value={zapis.revize ?? 0} />
+          {/* Souhrn bez javascriptu: řádek souhrnu se ukáže, když je
+              zaškrtnutá jeho volba. Pravidla se skládají tady, protože
+              id lodí zná až server. */}
+          <style>
+            {lode
+              .flatMap((l) =>
+                KODY_PROTESTU.filter((k) => k.kod).map(
+                  (k) => `#${id}:has(#k-${l.prihlaskaId}-${k.kod}:checked) .rz-s-${l.prihlaskaId}-${k.kod}{display:flex}`,
+                ),
+              )
+              .join("\n") +
+              `\n#${id}:has(.rz-lr input:checked:not([value=""])) .rz-s-nic{display:none}` +
+              `\n#${id}:not(:has(.rz-lr input:checked:not([value=""]))) .rz-ulozit{opacity:.5}`}
+          </style>
+
+          <fieldset className="rz-ram siroky">
+            <legend>
+              <span className="rz-krok">2</span>Co komise rozhodla u které lodi
+            </legend>
+            <small className="rz-ram-p">každá loď zvlášť · netknuté zůstanou</small>
+            <div className="rz-lod-l">
+              {lode.map((l) => (
+                <div key={l.prihlaskaId} className="rz-lr" role="radiogroup" aria-label={l.lod}>
+                  <i>
+                    {l.lod}
+                    <small>{l.kod ? l.kod.toUpperCase() : l.poradiVCili ? `${l.poradiVCili}.` : "bez výsledku"}</small>
+                  </i>
+                  {KODY_PROTESTU.map((k) => (
+                    <label key={k.kod} title={k.tip} className={k.kod ? "" : "nic-k"}>
+                      <input
+                        type="radio"
+                        name={`kod-${l.prihlaskaId}`}
+                        value={k.kod}
+                        id={`k-${l.prihlaskaId}-${k.kod || "nic"}`}
+                        defaultChecked={k.kod === ""}
+                      />
+                      <span>{k.text}</span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <label className="rz-pravidlo">
+              Pravidlo <small>nepovinné</small>
+              <input name="pravidlo" maxLength={60} placeholder="ZPJ 31" />
+            </label>
+          </fieldset>
+
+          <div className="rz-ram">
+            <span className="rz-krok">3</span>
+            <b>Souhrn a uložit</b>
+            <ul className="rz-souhrn">
+              <li className="rz-s-nic">zatím nic</li>
+              {lode.flatMap((l) =>
+                KODY_PROTESTU.filter((k) => k.kod).map((k) => (
+                  <li key={`${l.prihlaskaId}-${k.kod}`} className={`rz-s rz-s-${l.prihlaskaId}-${k.kod}`}>
+                    <I n="kladivko" />
+                    {l.lod}
+                    {l.poradiVCili ? ` ${l.poradiVCili}.` : ""} → {k.text.split(" ")[0]}
+                  </li>
+                )),
+              )}
+            </ul>
+            <button
+              type="submit"
+              className="rz-btn rz-ulozit"
+              title="Změní zápis rozjížďky, lodím dá značku kladívka a přidá řádek do agendy."
+            >
+              Uložit rozhodnutí
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function MalaDlazdice({ r }: { r: RozjizdkaRadek }) {
+  const trida = { Planovana: "plan", Probiha: "jede", Dokoncena: "odjeta", Zrusena: "zrus" }[r.stav];
+  return (
+    <span className={`rz-dl rz-dl-${trida}`} aria-label={`${r.cislo}. rozjížďka`}>
+      <span className="rz-dl-st">{SLOVO_DLAZDICE[r.stav]}</span>
+      <span className="rz-dl-cis">{r.cislo}</span>
+      <span className="rz-dl-cas">
+        {r.startV ? hodina(r.startV) : "—"}
+      </span>
+    </span>
+  );
+}

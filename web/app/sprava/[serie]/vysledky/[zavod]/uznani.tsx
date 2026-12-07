@@ -1,7 +1,10 @@
 import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { PruhUznani } from "@/app/pruh-uznani";
-import type { PodminkaUznani, UznaniRegaty } from "@/lib/uznani";
+import type { UznaniRegaty } from "@/lib/uznani";
+import type { RozjizdkaRadek, ZapisRozjizdky } from "@/lib/vysledky";
+import { Agenda, DlazdicePodminek, OsaLhuty, ZapisProtestu, agendaZ, skore } from "./brana";
+import { I } from "./ikony";
 import { rozjizdkyVetou } from "@/lib/uznani-pruh";
 import { poznamkaAkce, uznejAkce, vezmiZpetAkce } from "../akce";
 
@@ -32,6 +35,11 @@ export function BlokUznani({
   souhrn,
   jinyDuvod,
   otevriZpet,
+  rozjizdky,
+  smiProtest,
+  protestVybrana,
+  protestZapis,
+  ted,
 }: {
   serie: string;
   zavod: string;
@@ -42,6 +50,13 @@ export function BlokUznani({
   jinyDuvod: boolean;
   /** Po odmítnutí rozbalit „Vzít uznání zpět…", ať text nezmizí z očí. */
   otevriZpet: boolean;
+  rozjizdky: RozjizdkaRadek[];
+  /** Rozhodčí ročníku — jen on zapisuje rozhodnutí protestu. */
+  smiProtest: boolean;
+  /** Rozjížďka vybraná v kroku 1 zápisu protestu (z adresy). */
+  protestVybrana: number | null;
+  protestZapis: ZapisRozjizdky | null;
+  ted: number;
 }) {
   const verejne = {
     uznano: uznani.uznano,
@@ -54,16 +69,26 @@ export function BlokUznani({
     zeSnimku: uznani.snimekV !== null,
   };
   const jde = uznani.smiUznat && (uznani.jdeUznat || uznani.jdeUznatSeZkracenim);
+  const agenda = agendaZ(rozjizdky);
+  const splneno = skore(uznani.podminky);
 
   return (
     <section className="uznani" id="uznani" aria-labelledby="uznani-nadpis">
       <PruhUznani uznani={verejne} kde="sprava" poznamka={uznani.poznamka} />
 
-      <div className="blok-uznani">
-        <h2 id="uznani-nadpis">Uznání výsledků</h2>
+      <div className="blok-uznani rz-brana">
+        <div className="rz-brana-h">
+          <span className={`rz-zam${uznani.uznano ? " uzn" : jde ? " jde" : ""}`}>
+            <I n="zamek" />
+          </span>
+          <h2 id="uznani-nadpis">{uznani.uznano ? "Regata uznaná" : "Uznání regaty"}</h2>
+          {!uznani.uznano && <span className="rz-skore">{splneno} z 5</span>}
+        </div>
 
         {uznani.uznano ? (
           <>
+            <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
+            <Agenda radky={agenda} />
             <p className="poznamka">
               Regata je v pořadí poháru. Uznaná regata se nemění — kdo chce cokoliv
               opravit, vezme nejdřív uznání zpět.
@@ -103,27 +128,37 @@ export function BlokUznani({
           <Souhrn serie={serie} zavod={zavod} uznani={uznani} jinyDuvod={jinyDuvod} />
         ) : (
           <>
-            <ul className="podminky">
-              {uznani.podminky.map((p, i) => (
-                <Podminka key={`${p.kod}-${p.rozjizdka ?? i}`} p={p} />
-              ))}
-            </ul>
+            <DlazdicePodminek podminky={uznani.podminky} />
+            <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
+            <Agenda radky={agenda} />
+            {smiProtest && (
+              <ZapisProtestu
+                serie={serie}
+                zavod={zavod}
+                rozjizdky={rozjizdky}
+                vybrana={protestVybrana}
+                zapis={protestZapis}
+              />
+            )}
 
             {jde ? (
               // Jediné plné tlačítko stránky. Odkaz, ne formulář: nic se
               // nezapisuje, jen se ukáže souhrn ke druhému klepnutí.
               <Link
-                className="tlacitko uznat"
+                className="tlacitko uznat rz-uznat"
                 href={`/sprava/${serie}/vysledky/${zavod}?uznat=souhrn#uznani`}
               >
-                Uznat výsledky regaty
+                <I n="zamek" /> {uznani.jdeUznat ? "Uznat výsledky regaty" : "Uznat a zkrátit lhůtu"}
               </Link>
+            ) : uznani.smiUznat ? (
+              <>
+                <span className="rz-uznat vyp" aria-disabled="true" title="Lhůta smí běžet, zkrátí se v témž kroku.">
+                  <I n="zamek" /> Uznat
+                </span>
+                <p className="rz-proc-ne">✗ čeká na {mnozne(Math.max(1, 5 - splneno))}</p>
+              </>
             ) : (
-              <p className="poznamka">
-                {!uznani.smiUznat
-                  ? "Výsledky uznává rozhodčí ročníku; pořadatel jen tam, kde to regata povolí."
-                  : "Uznat půjde, až budou splněné všechny podmínky výše."}
-              </p>
+              <p className="rz-pozn">Uznává rozhodčí ročníku.</p>
             )}
 
             {uznani.smiUznat && (
@@ -167,24 +202,6 @@ function Poznamka({ serie, zavod, poznamka }: { serie: string; zavod: string; po
         </button>
       )}
     </form>
-  );
-}
-
-/** Jedna podmínka: ✓ splněná, ✗ nesplněná, ◷ čeká na lhůtu (zkrátit jde). */
-function Podminka({ p }: { p: PodminkaUznani }) {
-  const znak = p.splnena ? "✓" : p.zkratitJde ? "◷" : "✗";
-  const trida = p.splnena ? "ok" : p.zkratitJde ? "ceka" : "ne";
-  const popis = p.splnena ? "splněno" : p.zkratitJde ? "čeká" : "nesplněno";
-  return (
-    <li>
-      <span className={trida} aria-label={popis}>
-        {znak}
-      </span>
-      <span>
-        {p.rozjizdka ? <a href={`#rozjizdka-${p.rozjizdka}`}>{p.veta}</a> : p.veta}
-        {p.detail && <small>{p.detail}</small>}
-      </span>
-    </li>
   );
 }
 
@@ -316,4 +333,9 @@ function tridach(n: number) {
 
 function pocet(n: number, jedna: string, dve: string, pet: string) {
   return `${n} ${n === 1 ? jedna : n >= 2 && n <= 4 ? dve : pet}`;
+}
+
+/** „1 podmínku", „2 podmínky", „5 podmínek". */
+function mnozne(n: number) {
+  return `${n} ${n === 1 ? "podmínku" : n >= 2 && n <= 4 ? "podmínky" : "podmínek"}`;
 }

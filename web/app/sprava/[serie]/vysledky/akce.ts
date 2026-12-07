@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import {
   prepniStav,
+  zapisProtest,
+  type KodVysledku,
   pridejRozjizdku,
   zaradDoPoharu,
   zkratLhutu,
@@ -10,7 +12,6 @@ import {
 } from "@/lib/vysledky";
 import { okamzikZMistniho } from "@/lib/cas-praha";
 import { uznej, vezmiZpet, zapisPoznamku, type RevizeRozjizdky } from "@/lib/uznani";
-import { DUVOD_PROTESTU } from "@/lib/protest";
 import { klonujTrat, nactiTrate, odvazTrat, posunTrat, priradTrat, zalozDalsiTrat } from "@/lib/trat";
 
 /**
@@ -50,22 +51,31 @@ export async function stavAkce(formular: FormData) {
 }
 
 /**
- * <b>Zapsat rozhodnutí protestu</b> (ZAVER, bod 3). Pod tím je vrácení
- * k revizi s předvyplněným důvodem — a rovnou zápis, kde se opraví loď
- * a kód. Zamkne až uznání; pořadatel k tomu potřeba není. Na téhle cestě
- * nestojí „Co je špatně" ani „revize": ta slova patří chybě v zápisu.
+ * <b>Zapsat rozhodnutí protestu</b> (ZAVER uznání, bod 3; maketa řízení
+ * rozjížděk 7. 12. 2026). Formulář nese u každé lodi vlastní volbu
+ * `kod-{přihláška}`; prázdná znamená „beze změny". Server uloží jen
+ * vybrané lodě a označí je kladívkem.
  */
 export async function protestAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const cislo = Number(formular.get("cislo") ?? 0);
+  const revize = Number(formular.get("revize") ?? 0);
+  const pravidlo = String(formular.get("pravidlo") ?? "").trim() || null;
 
-  const chyba = await prepniStav(serie, zavod, cislo, "KRevizi", DUVOD_PROTESTU);
-  if (chyba) redirect(kam(serie, zavod, { chyba }));
+  const lode: { prihlaskaId: number; kod: KodVysledku; pravidlo: string | null }[] = [];
+  for (const [klic, hodnota] of formular.entries()) {
+    const m = /^kod-(\d+)$/.exec(klic);
+    if (m && typeof hodnota === "string" && hodnota) lode.push({ prihlaskaId: Number(m[1]), kod: hodnota as KodVysledku, pravidlo });
+  }
 
-  redirect(
-    `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${cislo}?stav=protest`,
-  );
+  const zpet = (zprava: Record<string, string>) => `${kam(serie, zavod, zprava)}#protest`;
+  if (lode.length === 0) redirect(zpet({ chyba: "Vyber aspoň u jedné lodi, co komise rozhodla.", protest: String(cislo) }));
+
+  const chyba = await zapisProtest(serie, zavod, cislo, lode, revize);
+  if (chyba) redirect(zpet({ chyba, protest: String(cislo) }));
+
+  redirect(`${kam(serie, zavod, { stav: "protest", cislo: String(cislo) })}#uznani`);
 }
 
 /**

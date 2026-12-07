@@ -218,6 +218,10 @@ def _nasad_lhutu():
     if len(z["rozjizdky"]) >= 2:
         z["rozjizdky"][1]["revize"] += 1
         z["rozjizdky"][1]["duvodRevize"] = "Kotva DSQ po protestu."
+        # Rozhodnutí protestu v agendě a kladívko na kartě (ZAVER, bod 3).
+        v = z["rozjizdky"][1]["vysledky"][1]
+        v.update({"poradiVCili": None, "kod": "Dsq", "protestPravidlo": "ZPJ 31",
+                  "protestZapsanoV": _iso_utc(ted - _Td(minutes=10))})
 
 
 _nasad_uznani()
@@ -3021,7 +3025,14 @@ def rozjizdka_radek(r, zavod=None):
             "smiZapisovat": organizator and r["stavVysledku"] in OTEVRENY,
             "smiDoPoharu": smi(kdo_smi_do_serie(r["stavVysledku"]), zavod)
                            or (do_serie_smi_i_rozhodci(r["stavVysledku"]) and smi("Rozhodci")),
-            "maPapir": bool(r.get("papir"))}
+            "maPapir": bool(r.get("papir")),
+            # Rozhodnutí protestů (ZAVER uznání, bod 3), jako `Protesty` v API.
+            "protesty": sorted(
+                [{"prihlaskaId": PRIHLASKA_ID[v["lod"]], "lod": nazvy(v["lod"]), "kod": v.get("kod"),
+                  "poradiVCili": v.get("poradiVCili"), "pravidlo": v.get("protestPravidlo"),
+                  "zapsanoV": v["protestZapsanoV"]}
+                 for v in r.get("vysledky", []) if v.get("protestZapsanoV")],
+                key=lambda x: x["zapsanoV"])}
 
 
 # --- Zápis výsledků ---------------------------------------------------------
@@ -3273,7 +3284,8 @@ def zapis_dto(z, r):
                       "casSekundy": podle_lodi.get(p["lod"], {}).get("casSekundy"),
                       "dojezdV": podle_lodi.get(p["lod"], {}).get("dojezdV"),
                       "naRegate": ucasti.get(p["lod"], {}).get("stav") in VEREJNE_UCASTI,
-                      "poznavaciZnak": ucasti.get(p["lod"], {}).get("poznavaciZnak")}
+                      "poznavaciZnak": ucasti.get(p["lod"], {}).get("poznavaciZnak"),
+                      "poProtestu": True if podle_lodi.get(p["lod"], {}).get("protestZapsanoV") else None}
                      for p in lode],
             "startV": r.get("startV"), "konecV": r.get("konecV"),
             "stav": r["stav"], "doSerie": r.get("doSerie", True),
@@ -5939,6 +5951,9 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/(stav|pohar)$', cesta)):
             return self.workflow(m.group(1), int(m.group(2)), m.group(3))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
+                          r'/rozjizdky/(\d+)/protest$', cesta)):
+            return self.protest(m.group(1), int(m.group(2)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani$', cesta)):
             return self.uznej(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/uznani/zpet$', cesta)):
@@ -6285,6 +6300,11 @@ class H(BaseHTTPRequestHandler):
             return self.chyba(403, f'Stav „{NAZVY_VYSLEDKU[na]}" je podpis někoho jiného.')
         if (chyba := proc_nejde_vysledek(r["stavVysledku"], na, muze("Spravce"))):
             return self.chyba(400, chyba)
+        # Nejetou ani jedoucí nejde zamknout (`Workflow.ProcNejdeNedojeta`).
+        if na in ("Schvaleno", "Potvrzeno") and r["stav"] in ("Planovana", "Probiha"):
+            return self.chyba(400, "Rozjížďka se nejela. Odjeď ji, nebo ji zruš."
+                              if r["stav"] == "Planovana" else
+                              "Rozjížďka ještě jede. Zamknout jde až po dojezdu.")
         if na == "KRevizi" and not duvod:
             return self.chyba(400, "Napiš, co je špatně. Bez důvodu začne ten, "
                                    "kdo to má opravit, hledáním.")
@@ -6326,6 +6346,42 @@ class H(BaseHTTPRequestHandler):
             self.send_error(404)
             return None, None
         return z, r
+
+    def protest(self, zavod, cislo):
+        """Rozhodnutí protestu u lodí — opsané z `ZapisSprava.ProtestAsync`."""
+        z, r = self.rozjizdka(zavod, cislo)
+        if not r:
+            return None
+        if not smi_ted("Rozhodci"):
+            return self.chyba(403, "Rozhodnutí protestu zapisuje rozhodčí ročníku.")
+        if uznana(z):
+            return self.chyba(400, RECIT_UZNANI)
+        if r["stav"] != "Dokoncena":
+            return self.chyba(400, "Protest jde zapsat jen u odjeté rozjížďky.")
+        vstup = self.telo_zadosti()
+        lode = vstup.get("lode") or []
+        if not lode:
+            return self.chyba(400, "Vyber aspoň jednu loď a u ní rozhodnutí.")
+        if vstup.get("revize") != r.get("revize", 0):
+            return self.chyba(409, "Rozjížďku mezitím uložil někdo jiný. Obnov stránku a zapiš znovu.")
+        ted = _iso_utc(_Dt.now(_Tz.utc).replace(microsecond=0))
+        for l in lode:
+            lod = LOD_PODLE_ID.get(l.get("prihlaskaId"))
+            if not lod:
+                return self.chyba(400, f'Přihláška {l.get("prihlaskaId")} do ročníku nepatří.')
+            v = next((v for v in r["vysledky"] if v["lod"] == lod), None)
+            if v is None:
+                v = {"lod": lod}
+                r["vysledky"].append(v)
+            if l["kod"] != "Zfp":
+                v["poradiVCili"] = None
+            v["kod"] = l["kod"]
+            v["protestZapsanoV"] = ted
+            v["protestPravidlo"] = (l.get("pravidlo") or "").strip() or None
+        r["revize"] = r.get("revize", 0) + 1
+        if r["stavVysledku"] not in OTEVRENY:
+            r["stavVysledku"] = "Navrzeno"
+        return self.odpoved(zapis_dto(z, r))
 
     def uloz_zapis(self, zavod, cislo):
         z, r = self.rozjizdka(zavod, cislo)

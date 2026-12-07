@@ -218,6 +218,24 @@ export async function zkratLhutu(
   );
 }
 
+/**
+ * Rozhodnutí protestu u jedné nebo víc lodí (ZAVER uznání, bod 3). Server
+ * z něj složí novou sadu a uloží ji touž cestou jako opravu zápisu, takže
+ * `revize` hlídá, aby rozhodnutí nepřepsalo novější opravu.
+ */
+export async function zapisProtest(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  lode: { prihlaskaId: number; kod: KodVysledku; pravidlo?: string | null }[],
+  revize: number,
+): Promise<string | null> {
+  return zapis(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/protest`),
+    { lode, revize },
+  );
+}
+
 export const nactiZapis = (serie: string, zavod: string, cislo: number) =>
   cti<ZapisRozjizdky>(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}`));
 
