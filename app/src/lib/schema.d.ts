@@ -11173,8 +11173,7 @@ export interface components {
             /** @default false */
             naRegate: boolean;
             poznavaciZnak?: null | string;
-            /** @default false */
-            poProtestu: boolean;
+            poProtestu?: null | boolean;
         };
         ZapisNavratuAppky: {
             platforma: string;

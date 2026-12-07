@@ -28,7 +28,9 @@ public record ZapisLodDto(
     string? PoznavaciZnak = null,
     // Řádek změnilo rozhodnutí protestu (7. 12. 2026). Zápis u lodi ukáže
     // kladívko, aby oprava rukou nepřepsala rozhodnutí komise naslepo.
-    bool PoProtestu = false);
+    // `null` místo `false`, ať starší klienti a ukázková data appky pole
+    // nemusí nést.
+    bool? PoProtestu = null);
 
 /// <summary>
 /// Zápis jedné rozjížďky. <c>ProcNelze</c> říká, proč je jen ke čtení —
@@ -235,7 +237,7 @@ public class ZapisSprava(
                     v?.DojezdV,
                     u is not null && Zapis.NaRegate(u.Stav),
                     u?.PoznavaciZnak,
-                    PoProtestu: v?.ProtestZapsanoV is not null);
+                    PoProtestu: v?.ProtestZapsanoV is not null ? true : null);
             })
             .ToList();
 

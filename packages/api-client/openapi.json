@@ -18025,8 +18025,10 @@
                         ]
                     },
                     "poProtestu": {
-                        "type": "boolean",
-                        "default": false
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
                     }
                 }
             },
