@@ -211,6 +211,16 @@ Jsou tu proto, že se porušují snadno a opravují draho.
 4. **Migrace v kódu**, ne ručně spuštěné SQL přes SSH.
 5. **Standardní OIDC.** Aplikace nesmí vědět, kdo je poskytovatel identity.
 6. **Fronty přenositelné** — tabulka v Postgresu nebo RabbitMQ. Ne Service Bus, ne SQS.
+7. **Odladěné obrazovky appky bez regrese.** Stavitel trati, start rozjížďky
+   (panel startu a odpočet) a cíl s dojezdy jsou dlouho laděné a schválené
+   (Filip, 5. 12. 2026). Změna kolem nich smí jen ubírat, sjednocovat nebo
+   drobně stylovat; rozvržení, pořadí v cíli a ovládání se nemění. Kód je
+   kotva: `app/src/app/serie/[slug]/zavody/[zavod]/{index,cil,stavba}.tsx`,
+   `app/src/app/serie/[slug]/stavba.tsx` a `app/src/components/{odpocet,
+   radka-trati,znak-boje,mapka-trati,prijeti-trati}.tsx`. Maketa nebo návrh,
+   který některou z nich ukazuje, se staví z tohohle kódu, ne kreslí znovu,
+   a každou odchylku vypíše i s rozhodnutím, které ji kryje. Do zadání
+   sub-agenta to patří výslovně — sám si to neodvodí.
 
 ## Pojmenování
 
