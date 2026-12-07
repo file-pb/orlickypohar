@@ -18,7 +18,7 @@ import {
   stavTratiURozjizdkyAkce,
   tratRozjizdceAkce,
 } from "../akce";
-import { I, type Ikona } from "./ikony";
+import { I, type Ikona } from "@/app/sprava/ikony";
 
 /**
  * <b>Karta rozjížďky obrázkem</b> (Filip, 7. 12. 2026; maketa

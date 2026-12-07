@@ -13,7 +13,7 @@ import { pridejRozjizdkuAkce } from "../akce";
 import { nactiUznani } from "@/lib/uznani";
 import { BlokUznani } from "./uznani";
 import { IKONA_KDO, KartaRozjizdky, Osa, obrazRozjizdky } from "./karta";
-import { I, SpriteIkon } from "./ikony";
+import { I, SpriteIkon } from "@/app/sprava/ikony";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
 

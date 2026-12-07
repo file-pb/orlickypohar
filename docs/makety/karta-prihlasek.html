@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karta přihlášek — maketa</title>
+<style>
+/* VOICE: stůl registrace v klubovně — pořadatel s notebookem, loď stojí u stolu; obrázek napřed, slovo jako popisek.
+   IDEA: startovní listina jako linka tří zastávek (přihláška → zapsaná → na místě); každá loď je tečka na lince.
+   PICTURE: schéma regaty nahoře — lodě po kategoriích jako piktogramy obarvené stavem, pod ním fronta „na tahu jsi ty".
+   COLOUR and TYPE: tokeny správy jako karta rozjížďky — modrá tvůj tah, zelená na místě, cihlová vráceno, šedá nic nečeká.
+   LAYOUT: telefon 390 pt; dnešek a návrh vedle sebe, pod 900 px pod sebou; široká obrazovka loď na řádek. */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--hotovo:light-dark(#1c7d4d,#58c98c);--zruseno:light-dark(#a8433a,#e2726a);--pozor:light-dark(#e8900c,#e8a33d);
+--pozor-pismo:light-dark(#8a5000,#e8a33d);--zvyr:light-dark(#f3f0ea,#232830)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem;text-wrap:balance}
+h2{font-size:22px;margin:2.4rem 0 .4rem}
+p.uvod{max-width:68ch;color:var(--tlumeny);margin:.2rem 0 0}
+a{color:var(--voda)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:28px;justify-content:start;margin-top:1rem}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.telefon{background:var(--pozadi);border:1px solid var(--linka);border-radius:22px;padding:14px;width:100%;max-width:390px}
+.telefon>.popis{font-size:13px;color:var(--tlumeny);margin:0 0 10px;font-weight:600}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* ---------- dnešek: nálezy ---------- */
+.nalez{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.nalez li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:14px;background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:8px 10px}
+.nalez li i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--zruseno);color:var(--papir);font-style:normal;font-weight:700;font-size:12px}
+.nalez b{display:block}
+.nalez small{color:var(--tlumeny);font-size:13px}
+/* ---------- schéma regaty ---------- */
+.schema{background:var(--papir);border:1px solid var(--linka);border-radius:14px;padding:14px 12px 12px;margin-bottom:12px}
+.schema h3{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+.schema h3 span{color:var(--tlumeny);font-weight:400;font-size:13px}
+.osa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 10px}
+.z{position:relative;text-align:center;font-size:12px;color:var(--tlumeny);line-height:1.25}
+.z::before{content:"";position:absolute;top:21px;left:-50%;right:50%;height:4px;background:var(--linka)}
+.z:first-child::before{display:none}
+.z .kr{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:0 auto 3px;border-radius:50%;background:var(--papir);border:3px solid var(--c,var(--linka));color:var(--c,var(--tlumeny));font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.z b{display:block;color:var(--text);font-size:12.5px}
+.z.ty{--c:var(--voda)}.z.ty .kr{background:var(--voda);color:var(--papir);box-shadow:0 0 0 5px color-mix(in srgb,var(--voda) 20%,transparent)}
+.z.ok{--c:var(--hotovo)}.z.ok .kr{background:var(--hotovo);color:var(--papir)}.z.ok::before{background:var(--hotovo)}
+.z.zap{--c:var(--hotovo)}.z.zap::before{background:var(--hotovo)}
+.odbocka{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-2px 0 10px;font-size:12.5px;color:var(--tlumeny)}
+.odbocka span{display:inline-flex;align-items:center;gap:5px;padding:1px 9px 1px 6px;border-radius:999px;border:1px dashed var(--c,var(--linka))}
+.odbocka .vr{--c:var(--zruseno);color:var(--zruseno)}
+/* lodě po kategoriích jako piktogramy */
+.kat{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;min-height:30px;border-top:1px solid var(--linka);padding-top:6px;margin-top:6px}
+.kat>b{font-size:13px}
+.flotila{display:flex;flex-wrap:wrap;gap:3px}
+.flotila svg.i{width:20px;height:20px;stroke-width:1.8}
+.l-ty{color:var(--voda);fill:color-mix(in srgb,var(--voda) 25%,transparent)}
+.l-ok{color:var(--hotovo);fill:var(--hotovo)!important}
+.l-zap{color:var(--hotovo)}
+.l-vr{color:var(--zruseno);stroke-dasharray:2 2}
+.l-mimo{color:var(--tlumeny);opacity:.45}
+.z b svg.i,.odbocka svg.i{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--tlumeny);margin-top:8px}
+.legenda span{display:inline-flex;align-items:center;gap:4px}
+.legenda svg.i{width:15px;height:15px}
+/* ---------- na koho se čeká ---------- */
+.tah{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 11%,var(--papir));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);--c:var(--tlumeny)}
+.tah .kdo{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--papir)}
+.tah .kdo svg.i{width:19px;height:19px}
+.tah b{display:block;font-size:15px;line-height:1.25}
+.tah small{display:block;color:var(--tlumeny);font-size:13px;line-height:1.3}
+.tah.ty{--c:var(--voda)}
+.tah.klid{background:transparent;border-style:dashed}
+.tah.klid .kdo{background:transparent;color:var(--zruseno);border:2px dashed var(--zruseno)}
+/* ---------- karta lodi ---------- */
+.karta{background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:12px 14px;margin-top:8px}
+.jm{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.jm .pl{font-weight:400;font-size:13px;color:var(--tlumeny);margin-left:auto;white-space:nowrap}
+.fk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:8px}
+.fc{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:start}
+.fc svg.i{color:var(--tlumeny);margin-top:2px}
+.fc b{display:block;font-size:14px;line-height:1.25;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc small{display:block;font-size:12px;line-height:1.3;color:var(--tlumeny)}
+.fc.chybi b,.fc.chybi svg.i{color:var(--pozor-pismo)}
+.fc.siroky{grid-column:1/-1}.fc.siroky b{white-space:normal;font-weight:400}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--voda);background:var(--voda);color:var(--papir);font:inherit;font-weight:600;margin-top:10px}
+.btn.obrys{background:transparent;color:var(--voda)}
+.rozb{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--tlumeny);font-size:15px;border-top:1px solid var(--linka);margin-top:10px}
+.rozb .tri{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;border:1px solid var(--linka);font-weight:700;line-height:1}
+.rozb .ch{display:inline-flex;align-items:center;gap:4px;font-size:13.5px}
+.pu{display:grid;grid-template-columns:34px minmax(0,1fr) 16px;gap:10px;align-items:center;min-height:52px;border-top:1px solid var(--linka);padding:4px 0}
+.pu .pi{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--zvyr);color:var(--text)}
+.pu b{display:block;font-size:15px}
+.pu small{display:block;color:var(--tlumeny);font-size:13px;line-height:1.3}
+.pu .sip{color:var(--tlumeny);font-size:20px}
+.pu.nebezp .pi,.pu.nebezp b{color:var(--zruseno)}
+.duvod{font-size:13px;color:var(--text);margin-top:8px;padding:8px 10px;border-left:3px solid var(--zruseno);background:var(--zvyr);border-radius:4px}
+/* ---------- startovní listina ---------- */
+.list{background:var(--papir);border:1px solid var(--linka);border-radius:14px;overflow:hidden;margin-top:8px}
+.list-h{display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--zvyr)}
+.list-h span{margin-left:auto;font-weight:400;font-size:13px;color:var(--tlumeny)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 54px auto;gap:10px;align-items:center;min-height:56px;padding:6px 12px;border-top:1px solid var(--linka)}
+.r b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r small{white-space:nowrap}
+.r small{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--tlumeny)}
+.r small svg.i{width:14px;height:14px}
+.r small .ne{color:var(--pozor-pismo)}
+.mo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mo i{position:relative;display:block;height:14px}
+.mo i::before{content:"";position:absolute;top:5px;left:-50%;right:50%;height:3px;background:var(--linka)}
+.mo i:first-child::before{display:none}
+.mo i::after{content:"";position:relative;z-index:1;display:block;width:12px;height:12px;margin:0 auto;border-radius:50%;border:3px solid var(--linka);background:var(--papir);box-sizing:border-box}
+.mo i.ok::before{background:var(--hotovo)}.mo i.ok::after{background:var(--hotovo);border-color:var(--hotovo)}
+.mo i.ted::after{border-color:var(--voda);box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 25%,transparent)}
+.mo i.ted::before{background:var(--hotovo)}
+.akce{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--voda);color:var(--voda);background:transparent;font:inherit;font-weight:600;font-size:14px;white-space:nowrap}
+.misto{display:inline-flex;align-items:center;gap:5px;min-height:44px;color:var(--hotovo);font-weight:600;font-size:14px;white-space:nowrap}
+.razitko{display:inline-flex;align-items:center;gap:5px;min-height:44px;color:var(--zruseno);font-weight:700;font-size:13px;white-space:nowrap}
+.r.vyl b{text-decoration:line-through;text-decoration-color:var(--zruseno)}
+.r.otev{background:color-mix(in srgb,var(--voda) 5%,var(--papir))}
+.panel{border-top:1px dashed var(--linka);padding:4px 12px 8px;background:color-mix(in srgb,var(--voda) 5%,var(--papir))}
+.kod{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
+.kod .qr{width:72px;height:72px;border-radius:8px;background:repeating-conic-gradient(var(--text) 0 25%,var(--papir) 0 50%) 0 0/12px 12px;border:4px solid var(--papir);outline:1px solid var(--linka)}
+.kod b{font-size:24px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.kod small{display:block;color:var(--tlumeny);font-size:12.5px}
+.stv{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.stv input{width:22px;height:22px}
+/* ---------- tracker: vidíme loď? ---------- */
+.trk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.trk svg.i{width:14px;height:14px}
+.trk.ziva{color:var(--hotovo)}.trk.starne{color:var(--pozor-pismo)}.trk.nic{color:var(--tlumeny);opacity:.7}
+.trk.ziva svg.i{animation:vlna 2s ease-in-out infinite}
+@keyframes vlna{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.trk.ziva svg.i{animation:none}}
+.radar{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--linka);padding-top:8px;margin-top:8px;font-size:13px;color:var(--tlumeny)}
+.radar>svg.i{width:22px;height:22px;color:var(--hotovo)}
+.radar b{color:var(--text);font-size:14px}
+.radar .mb{display:block;height:8px;border-radius:4px;background:var(--zvyr);border:1px solid var(--linka);overflow:hidden;margin-top:3px}
+.radar .mb i{display:block;height:100%;background:var(--hotovo)}
+.radar a{white-space:nowrap}
+/* telefony jako kostičky, výplň podle baterie — stejně jako tabule regaty */
+.tel{--b:100%;display:inline-block;width:8px;height:13px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(to top,currentColor 0 var(--b),transparent var(--b) 100%);color:var(--hotovo);vertical-align:-2px}
+.tel.pul{color:var(--pozor)}.tel.vybita{color:var(--zruseno)}.tel.bez{--b:0%;color:var(--tlumeny);opacity:.7}
+.tels{display:inline-flex;gap:2px;align-items:center}
+.tels em{font-style:normal;font-size:12px;color:var(--zruseno);font-weight:600;margin-left:3px}
+/* kapitán do appky u stolu: e-mail → účet + kapitán → QR */
+.kap{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.kap svg.i{width:14px;height:14px}
+.kap.ok{color:var(--hotovo)}.kap.ne{color:var(--voda)}
+.stul{border:2px solid color-mix(in srgb,var(--voda) 40%,var(--linka));border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--papir)}
+.stul h5{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px}
+.stul h5 svg.i{color:var(--voda)}
+.stul .krk{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--tlumeny);margin-bottom:6px}
+.stul .krk svg.i{width:14px;height:14px}
+.stul .krk i{font-style:normal;color:var(--voda)}
+.pole{display:flex;align-items:center;min-height:44px;border:1px solid var(--linka);border-radius:8px;padding:0 10px;font-size:16px;background:var(--pozadi)}
+.pak{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--linka)}
+.pak .qr{width:112px;height:112px;border-radius:8px;background:repeating-conic-gradient(var(--text) 0 25%,var(--papir) 0 50%) 0 0/16px 16px;border:6px solid var(--papir);outline:1px solid var(--linka)}
+.pak b{display:block;font-size:15px}.pak small{display:block;font-size:12.5px;color:var(--tlumeny);line-height:1.35}
+.pak .ozn{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tlumeny);margin-bottom:2px}
+/* ---------- přihlásit loď ---------- */
+.pridat{background:var(--papir);border:2px dashed color-mix(in srgb,var(--voda) 45%,var(--linka));border-radius:14px;padding:12px 14px;margin-top:12px}
+.pridat h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}
+.pridat h4 svg.i{color:var(--voda)}
+.sel{display:flex;align-items:center;min-height:44px;border:1px solid var(--linka);border-radius:8px;padding:0 10px;color:var(--tlumeny);font-size:16px;background:var(--pozadi)}
+.sel::after{content:"▾";margin-left:auto}
+.fr small .ok,.fakta .ok{color:var(--hotovo)}
+.fr small .ne{color:var(--pozor-pismo)}
+.r.fr{grid-template-columns:minmax(0,1fr) auto}
+.tah:has(.btn){grid-template-columns:36px minmax(0,1fr) auto}
+.siroka .fronta .r{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) 140px}
+.panel.sir{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:44px;font-size:14px;color:var(--text)}
+.panel.sir span{display:inline-flex;gap:6px;align-items:center}
+.panel.sir .ch{color:var(--tlumeny);font-size:13.5px}
+.ukony{display:flex;gap:8px}
+.vedl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--linka);background:var(--papir);color:var(--text);font:inherit;font-size:14px;white-space:nowrap}
+.vedl.otev{border-color:var(--voda);color:var(--voda);box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 18%,transparent)}
+.vedl.nebezp{color:var(--zruseno)}
+.panel.duvod-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:0;padding-top:0}
+.panel.duvod-f small{grid-column:1/-1;color:var(--tlumeny);font-size:12.5px}
+.pole.tx{min-height:56px;align-items:flex-start;padding-top:8px}
+.pridat.lista{display:grid;grid-template-columns:auto minmax(0,1fr) auto 140px auto;gap:12px;align-items:center;margin:0 0 12px;padding:8px 14px}
+.pridat.lista h4{margin:0;white-space:nowrap}
+.pridat.lista .btn{margin:0}
+.pridat.lista .chk{white-space:nowrap}
+.pridat.lista .nova{color:var(--voda);font-size:14px;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;text-decoration:underline dotted var(--tlumeny);text-underline-offset:3px}
+.chk input{width:22px;height:22px;flex:none}
+/* ---------- mimo závod, pomoc ---------- */
+.sbal{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;background:var(--papir);border:1px solid var(--linka);border-radius:10px;margin-top:12px;color:var(--tlumeny);font-size:15px}
+.sbal b{color:var(--text)}
+.sbal .flotila{margin-left:auto}
+.pomoc{background:var(--papir);border:1px solid var(--linka);border-radius:14px;padding:12px 14px;margin-top:12px}
+.pomoc h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}
+.pomoc h4 .rz{display:inline-flex;gap:2px;color:var(--tlumeny)}
+.lid{display:flex;flex-wrap:wrap;gap:8px}
+.cl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 4px;border-radius:999px;border:1px solid var(--linka);font-size:14px;background:var(--pozadi)}
+.cl .av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px dashed var(--linka);color:var(--tlumeny);font-weight:700;font-size:12px}
+.cl.ano{border-color:color-mix(in srgb,var(--hotovo) 50%,var(--linka))}
+.cl.ano .av{background:var(--hotovo);border:2px solid var(--hotovo);color:var(--papir)}
+.cl.tady{border-style:dashed}
+.cl.tady .av{background:var(--voda);border:2px solid var(--voda);color:var(--papir)}
+/* ---------- široká obrazovka ---------- */
+.siroka{background:var(--pozadi);border:1px solid var(--linka);border-radius:18px;padding:16px;margin-top:1rem;overflow-x:auto}
+.siroka-in{min-width:900px}
+.pruh{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch;margin-bottom:14px}
+.pruh .schema{margin:0}
+.trk-dl h3 a{font-weight:400;font-size:13px}
+.trk-dl .velke{display:flex;align-items:baseline;gap:8px;color:var(--hotovo)}
+.trk-dl .velke svg.i{width:22px;height:22px;align-self:center}
+.trk-dl .velke b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.trk-dl .velke span{color:var(--tlumeny);font-size:14px}
+.trk-dl .mb{display:block;height:8px;border-radius:4px;background:var(--zvyr);border:1px solid var(--linka);overflow:hidden;margin:8px 0}
+.trk-dl .mb i{display:block;height:100%;background:var(--hotovo)}
+.trk-dl .bat{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--zruseno)}
+.tah-dl{display:flex;flex-direction:column;gap:8px}
+.pruh{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)!important}
+.siroka .r{grid-template-columns:minmax(0,1fr) 110px minmax(0,1.9fr) 140px}
+.siroka .zahl{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1.9fr) 140px;gap:10px;padding:6px 12px;font-size:12.5px;color:var(--tlumeny)}
+.siroka .zahl .mo3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.fakta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--tlumeny)}
+.fakta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.fakta .ne{color:var(--pozor-pismo)}
+.siroka .fakta{flex-wrap:nowrap;overflow:hidden}
+.siroka .fakta>span{flex:none}
+.rozhodni{counter-reset:o;list-style:none;padding:0;display:grid;gap:10px;max-width:760px}
+.rozhodni li{counter-increment:o;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:10px 12px}
+.rozhodni li::before{content:counter(o);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--voda);color:var(--papir);font-weight:700}
+.rozhodni small{display:block;color:var(--tlumeny);font-size:13.5px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="papir" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="vysledky" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+<symbol id="kotva" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 14a7 7 0 0 0 14 0"/></symbol>
+<symbol id="ty" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+<symbol id="hotovo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="plachta" viewBox="0 0 24 24"><path d="M11 3v15H4z"/><path d="M13 6l6 12h-6z"/><path d="M3 21h18"/></symbol>
+<symbol id="zrus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/></symbol>
+<symbol id="zpet" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></symbol>
+<symbol id="kladivko" viewBox="0 0 24 24"><path d="m14 4 6 6M11 7l6 6M12.5 5.5l-4 4 6 6 4-4"/><path d="M8.5 12.5 3 18l3 3 5.5-5.5"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></symbol>
+<symbol id="cil" viewBox="0 0 24 24"><path d="M5 21V4"/><rect x="5" y="4" width="14" height="9"/><path d="M5 8.5h14M9.7 4v9M14.3 4v9"/></symbol>
+<symbol id="penize" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.6-.8-1.7-1.2-3-1.2-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.3 0-2.4-.4-3-1.2M12 6v2M12 16v2"/></symbol>
+<symbol id="telefon" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/></symbol>
+<symbol id="souhlas" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="m9 14 2 2 4-4"/></symbol>
+<symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></symbol>
+<symbol id="obalka" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="dvere" viewBox="0 0 24 24"><path d="M6 21V4h10v17M4 21h16M13 12h.01"/></symbol>
+<symbol id="pridat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="lod" viewBox="0 0 24 24"><path d="M12 3v13"/><path d="M12 4 5 14h7z"/><path d="M13 7l5 7h-5z"/><path d="M3 17h18l-2.5 3.5h-13z"/></symbol>
+</svg>
+
+<div class="band">
+<h1>Přihlášky regaty obrazem</h1>
+<p class="uvod">Návrh pro záložku <b>Přihlášky</b> v okně regaty. Stejný jazyk jako karta rozjížďky: linka zastávek, kdo je na tahu, tlačítko jen tam, kde máš úkol. Ukázková data ze Zkušební regaty v mocku.</p>
+
+<div class="par">
+<section class="telefon">
+<p class="popis">Dnes — co mate (390 px, mock „den regaty")</p>
+<ol class="nalez">
+<li><i>1</i><div><b>Tabulka utíká doprava</b><small>Na telefonu stav i tlačítka leží mimo obraz, pod názvem kategorie zeje prázdný pás. Vidět je jen jméno a šedé „Vystavit kód".</small></div></li>
+<li><i>2</i><div><b>Až sedm rovnocenných tlačítek u lodi</b><small>Potvrdit prezenci, Odhlásit, Nedostavila se, Vrátit…, Odmítnout…, Smazat… — vypadají stejně, úkol mezi nimi nepoznáš.</small></div></li>
+<li><i>3</i><div><b>Nejvýraznější je „Vystavit kód k připojení"</b><small>Plné tlačítko u každé z 12 lodí, přitom se použije výjimečně.</small></div></li>
+<li><i>4</i><div><b>Odstavce místo obrazu</b><small>„Přihlášky z webu a vrácené…", souhlas o 30 slovech, body pro novou loď, pomoc u startu, mimo závod, kód — šest vysvětlovacích vět.</small></div></li>
+<li><i>5</i><div><b>Rozporné nabídky</b><small>Loď, která teprve čeká na zapsání, nabízí „Potvrdit prezenci" i „Nedostavila se". Štítky „potvrzená" a „má výsledky" se slévají do „potvrzenámá výsledky".</small></div></li>
+<li><i>6</i><div><b>Tři slova pro jednu věc</b><small>Nadpis „Přihlášené lodě", štítek „zapsaná", tlačítko „Přihlásit". Druhá tabulka nemá nadpis vůbec a „1 potvrzených" je špatný tvar.</small></div></li>
+<li><i>7</i><div><b>Kdo je na tahu, není vidět</b><small>Fronta „Čekají na vyřízení" míchá požadavky pro pořadatele s vrácenými, kde se čeká na kapitána.</small></div></li>
+</ol>
+</section>
+
+<section class="telefon">
+<p class="popis">Návrh — horní polovina</p>
+
+<div class="schema">
+<h3>Zkušební regata <span>18 lodí</span></h3>
+<div class="osa">
+ <div class="z ty"><span class="kr">5</span><b><svg class="i l-ty"><use href="#lod"/></svg>přihlášky</b>čeká na tebe</div>
+ <div class="z zap"><span class="kr">3</span><b><svg class="i l-zap"><use href="#lod"/></svg>zapsané</b>čeká se na loď</div>
+ <div class="z ok"><span class="kr">8</span><b><svg class="i l-ok"><use href="#lod"/></svg>na místě</b>startují</div>
+</div>
+<div class="odbocka"><span class="vr"><svg class="i l-vr"><use href="#lod"/></svg>1 u kapitána</span><span><svg class="i l-mimo"><use href="#lod"/></svg>1 mimo závod</span></div>
+<div class="kat"><b>NAD7M</b><div class="flotila" title="SULA · CASSIOPEIA · DEPRESSO · M1 · MAMBA · PEZI">
+<svg class="i l-ty"><use href="#lod"/></svg><svg class="i l-zap"><use href="#lod"/></svg><svg class="i l-zap"><use href="#lod"/></svg><svg class="i l-zap"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-vr"><use href="#lod"/></svg></div></div>
+<div class="kat"><b>POD7M</b><div class="flotila"><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-ok"><use href="#lod"/></svg><svg class="i l-mimo"><use href="#lod"/></svg></div></div>
+<div class="radar" title="Lodě, jejichž appka posílá polohu. Čerstvá = do minuty."><svg class="i"><use href="#signal"/></svg><div><b>Na trackeru 7 z 8</b> na místě · <span style="color:var(--zruseno)">1 telefon pod 15 %</span><span class="mb"><i style="width:87%"></i></span></div><a href="#">Lodě živě ›</a></div>
+</div>
+
+<div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Na tahu jsi ty · 5 přihlášek</b><small>z webu, na veřejné listině ještě nejsou</small></div></div>
+<button class="btn obrys" style="margin-top:8px" title="FAR STAR III, MODRÉ CAFE, Zephyr — přišly z účtu schváleného kapitána"><svg class="i"><use href="#hotovo"/></svg>Zapsat 3 prověřené</button>
+<div class="list" style="margin-top:8px">
+ <div class="r fr"><div><b>FAR STAR III</b><small>CZE 434 · NAD7M<span class="ok" title="Z účtu schváleného kapitána — loď je prověřená"><svg class="i"><use href="#hotovo"/></svg></span></small></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+ <div class="r fr"><div><b>MODRÉ CAFE</b><small>CZE 125 · NAD7M<span class="ok" title="Z účtu schváleného kapitána — loď je prověřená"><svg class="i"><use href="#hotovo"/></svg></span><span class="ne" title="Startovné nezaplaceno"><svg class="i"><use href="#penize"/></svg></span></small></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+ <div class="r fr otev"><div><b>SULA</b><small>CZE 886 · NAD7M<span class="ne" title="Startovné nezaplaceno"><svg class="i"><use href="#penize"/></svg></span><span class="" title="Poznámka kapitána"><svg class="i"><use href="#papir"/></svg></span></small></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+ <div class="panel">
+  <div class="fk">
+   <div class="fc"><svg class="i"><use href="#ty"/></svg><div><b>Jiří Král</b><small>kapitán · Pirát</small></div></div>
+   <div class="fc"><svg class="i"><use href="#telefon"/></svg><div><b>777 123 456</b><small>jiri@…</small></div></div>
+   <div class="fc"><svg class="i"><use href="#souhlas"/></svg><div><b>souhlas dán</b><small>6. 12. 21:14</small></div></div>
+   <div class="fc chybi"><svg class="i"><use href="#penize"/></svg><div><b>nezaplaceno</b><small>startovné</small></div></div>
+   <div class="fc siroky"><svg class="i"><use href="#papir"/></svg><div><b>„Pojedeme ve třech, Pirát."</b></div></div>
+  </div>
+  <div class="pu"><span class="pi"><svg class="i"><use href="#zpet"/></svg></span><div><b>Vrátit k doplnění</b><small>napíšeš, co chybí</small></div><span class="sip">›</span></div>
+  <div class="pu"><span class="pi"><svg class="i"><use href="#zrus"/></svg></span><div><b>Odmítnout</b><small>s důvodem</small></div><span class="sip">›</span></div>
+  <div class="pu nebezp"><span class="pi"><svg class="i"><use href="#zrus"/></svg></span><div><b>Smazat přihlášku</b><small>nejde vrátit</small></div><span class="sip">›</span></div>
+ </div>
+ <div class="r fr"><div><b>SOCKA</b><small>CZE 783 · POD7M<span class="ne" title="Souhlas s podmínkami účasti chybí"><svg class="i"><use href="#souhlas"/></svg></span></small></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+ <div class="r fr"><div><b>Zephyr</b><small>CZE 255 · POD7M<span class="ok" title="Z účtu schváleného kapitána — loď je prověřená"><svg class="i"><use href="#hotovo"/></svg></span></small></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+</div>
+
+<div class="tah klid" style="margin-top:12px"><span class="kdo"><svg class="i"><use href="#zpet"/></svg></span><div><b>Čeká se na kapitána · 1</b><small>vrácená k doplnění</small></div></div>
+<div class="karta">
+ <div class="jm" style="font-size:15px"><svg class="i"><use href="#lod"/></svg>HOGAN<span class="pl">bez čísla · NAD7M</span></div>
+ <div class="duvod">Chybí číslo plachty.</div>
+</div>
+</section>
+</div>
+
+<div class="par">
+<section class="telefon">
+<p class="popis">Návrh — startovní listina</p>
+<div class="pridat" style="margin:0 0 12px">
+ <h4><svg class="i"><use href="#pridat"/></svg>Přihlásit loď</h4>
+ <div class="sel">Loď z ročníku · 25 volných</div>
+ <label class="chk" title="Kapitán mi potvrdil souhlas s pravidly závodu, s účastí na vlastní nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek účasti závodu"><input type="checkbox"> Kapitán potvrdil podmínky účasti</label>
+ <button class="btn obrys" style="margin-top:4px">Přihlásit</button>
+ <details><summary class="rozb"><span class="tri">+</span>Nová loď, ročník ji nezná</summary></details>
+</div>
+<div class="list">
+ <div class="list-h">NAD7M<span>3 zapsané · 2 na místě</span></div>
+ <div class="r"><div><b>CASSIOPEIA</b><small>CZE 926<span class="ne" title="Startovné nezaplaceno"><svg class="i"><use href="#penize"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ted"></i></div><button class="akce" title="Loď je u stolu a startuje"><svg class="i"><use href="#kotva"/></svg>Na místě</button></div>
+ <div class="r"><div><b>DEPRESSO</b><small>CZE 568<span class="ne" title="Startovné nezaplaceno"><svg class="i"><use href="#penize"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ted"></i></div><button class="akce"><svg class="i"><use href="#kotva"/></svg>Na místě</button></div>
+ <div class="r otev"><div><b>M1</b><small>CZE 576<span title="Startovné zaplaceno"><svg class="i"><use href="#penize"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ted"></i></div><button class="akce"><svg class="i"><use href="#kotva"/></svg>Na místě</button></div>
+ <div class="panel">
+  <div class="fk">
+   <div class="fc"><svg class="i"><use href="#ty"/></svg><div><b>Ondřej Němec</b><small>kapitán · <span class="kap ok"><svg class="i"><use href="#hotovo"/></svg>v appce</span></small></div></div>
+   <div class="fc"><svg class="i"><use href="#telefon"/></svg><div><b>604 555 010</b><small>z účtu kapitána</small></div></div>
+  </div>
+  <label class="stv"><input type="checkbox" checked> <svg class="i"><use href="#penize"/></svg>startovné · hotově</label>
+  <div class="kod"><span class="qr"></span><div><b>K7Q-42M</b><small>kód do posádky · platí do 10:45</small></div></div>
+  <div class="pu"><span class="pi"><svg class="i"><use href="#zrus"/></svg></span><div><b>Odhlásit</b><small>loď předem odřekla</small></div><span class="sip">›</span></div>
+  <div class="pu"><span class="pi"><svg class="i"><use href="#zrus"/></svg></span><div><b>Nedostavila se</b><small>zapsaná, nepřijela</small></div><span class="sip">›</span></div>
+  <div class="pu"><span class="pi"><svg class="i"><use href="#zpet"/></svg></span><div><b>Historie</b><small>3 změny</small></div><span class="sip">›</span></div>
+ </div>
+ <div class="r"><div><b>MAMBA</b><small>CZE 222<span title="Startovné zaplaceno"><svg class="i"><use href="#penize"/></svg></span><span title="Má výsledky"><svg class="i"><use href="#vysledky"/></svg></span><span class="tels" title="Telefony posádky v appce · baterie 84 % · 61 %"><i class="tel" style="--b:84%"></i><i class="tel" style="--b:61%"></i></span><span class="trk ziva" title="Na trackeru · poloha před 12 s"><svg class="i"><use href="#signal"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><span class="misto"><svg class="i"><use href="#hotovo"/></svg>na místě</span></div>
+ <div class="r vyl"><div><b>PEZI</b><small>CZE 195<span title="Rozhodl rozhodčí"><svg class="i"><use href="#kladivko"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><span class="razitko" title="Vyloučená rozhodčím"><svg class="i"><use href="#kladivko"/></svg>vyloučena</span></div>
+ <div class="list-h">POD7M<span>6 na místě</span></div>
+ <div class="r"><div><b>Andante</b><small>CZE 947<span><svg class="i"><use href="#penize"/></svg></span><span class="tels" title="Telefony posádky v appce · baterie 7 %"><i class="tel vybita" style="--b:7%"></i><em>7 %</em></span><span class="trk starne" title="Poloha stárne · naposled před 4 min"><svg class="i"><use href="#signal"/></svg>4 min</span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><span class="misto"><svg class="i"><use href="#hotovo"/></svg>na místě</span></div>
+ <div class="r otev"><div><b>Charlotte III</b><small>CZE 274<span class="ne"><svg class="i"><use href="#penize"/></svg></span><span class="trk nic" title="Na trackeru ji nevidíme — appka neposílá polohu"><svg class="i"><use href="#signal"/></svg></span><span class="kap ne" title="Kapitán nemá účet ani appku"><svg class="i"><use href="#ty"/></svg></span></small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><button class="akce" title="Kapitán je u stolu: založit mu účet, udělat ho kapitánem a ukázat QR do appky"><svg class="i"><use href="#ty"/></svg>Do appky</button></div>
+ <div class="panel">
+  <div class="stul">
+   <h5><svg class="i"><use href="#ty"/></svg>Kapitán do appky · Lucie Kučera</h5>
+   <div class="krk"><svg class="i"><use href="#obalka"/></svg>e-mail<i>›</i><svg class="i"><use href="#ty"/></svg>účet + kapitán<i>›</i><svg class="i"><use href="#qr"/></svg>načte appkou<i>›</i><svg class="i"><use href="#signal"/></svg>posádce vydá QR sama</div>
+   <div class="pole">lucie.kucera@seznam.cz</div>
+   <button class="btn" style="margin-top:8px"><svg class="i"><use href="#qr"/></svg>Založit a ukázat QR</button>
+   <div class="pak"><span class="qr"></span><div><div class="ozn">PO KLEPNUTÍ</div><b>Namiř appkou</b><small>appka je na jejím účtu, kapitánka Charlotte III · heslo k webu přijde mailem</small></div></div>
+  </div>
+ </div>
+ <div class="r" style="color:var(--tlumeny);justify-content:center;display:flex;font-size:13px;min-height:36px">… další 4</div>
+</div>
+</section>
+
+<section class="telefon">
+<p class="popis">Návrh — dolní polovina</p>
+<div class="sbal"><svg class="i"><use href="#zrus"/></svg><b>Mimo závod</b> 1<div class="flotila"><svg class="i l-mimo"><use href="#lod"/></svg></div><span class="tri" style="display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--linka);border-radius:6px">▸</span></div>
+
+<div class="pomoc">
+ <h4><span class="rz"><svg class="i"><use href="#start"/></svg><svg class="i"><use href="#cil"/></svg></span>Pomoc u startu a cíle</h4>
+ <div class="lid" title="Zaškrtnutý smí na téhle regatě převzít velení, pustit startovní proceduru a zapsat start, konec a dojezdy. Startovní listinu to neotevírá.">
+  <span class="cl tady"><span class="av">PN</span>Petr Novotný <small style="color:var(--tlumeny)">pořadatel</small></span>
+  <button class="cl ano"><span class="av"><svg class="i"><use href="#hotovo"/></svg></span>Jana Malá</button>
+  <button class="cl"><span class="av">KD</span>Karel Dub</button>
+ </div>
+</div>
+</section>
+</div>
+
+<h2>Široká obrazovka — loď na řádek</h2>
+<p class="uvod">Nahoře schéma a tracker, pod nimi fronta „na tahu jsi ty" řádek po řádku. Pod ním listina přes celou šířku: loď · linka · fakta · jediný úkon.</p>
+<div class="siroka"><div class="siroka-in">
+<div class="pruh">
+ <div class="schema">
+  <h3>Zkušební regata <span>18 lodí</span></h3>
+  <div class="osa"><div class="z ty"><span class="kr">5</span><b><svg class="i l-ty"><use href="#lod"/></svg>přihlášky</b>čeká na tebe</div><div class="z zap"><span class="kr">3</span><b><svg class="i l-zap"><use href="#lod"/></svg>zapsané</b>čeká se na loď</div><div class="z ok"><span class="kr">8</span><b><svg class="i l-ok"><use href="#lod"/></svg>na místě</b>startují</div></div>
+  <div class="odbocka"><span class="vr"><svg class="i l-vr"><use href="#lod"/></svg>1 u kapitána</span><span><svg class="i l-mimo"><use href="#lod"/></svg>1 mimo</span></div>
+ </div>
+ <div class="schema trk-dl">
+  <h3>Tracker <a href="#">Lodě živě ›</a></h3>
+  <div class="velke"><svg class="i"><use href="#signal"/></svg><b>7</b><span>z 8 na místě</span></div>
+  <span class="mb"><i style="width:87%"></i></span>
+  <div class="bat"><span class="tels"><i class="tel vybita" style="--b:7%"></i></span>1 telefon pod 15 % · Andante</div>
+ </div>
+</div>
+<div>
+ <div class="tah ty" style="margin-bottom:8px"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Na tahu jsi ty · 5 přihlášek</b><small>z webu, na veřejné listině ještě nejsou</small></div><button class="btn obrys" style="margin:0;width:auto;padding:0 16px" title="FAR STAR III, MODRÉ CAFE, Zephyr — z účtu schváleného kapitána"><svg class="i"><use href="#hotovo"/></svg>Zapsat 3 prověřené</button></div>
+ <div class="list fronta" style="margin:0 0 14px">
+  <div class="r"><div><b>FAR STAR III</b><small>CZE 434 · NAD7M</small></div><div class="fakta"><span class="ok"><svg class="i"><use href="#hotovo"/></svg>z účtu kapitána</span><span><svg class="i"><use href="#ty"/></svg>Nikola Bureš</span></div><div class="fakta"><span><svg class="i"><use href="#penize"/></svg>zaplaceno</span></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+  <div class="r"><div><b>MODRÉ CAFE</b><small>CZE 125 · NAD7M</small></div><div class="fakta"><span class="ok"><svg class="i"><use href="#hotovo"/></svg>z účtu kapitána</span><span><svg class="i"><use href="#ty"/></svg>David Štěpánek</span></div><div class="fakta"><span class="ne"><svg class="i"><use href="#penize"/></svg>nezaplaceno</span></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+  <div class="r otev"><div><b>SULA</b><small>CZE 886 · NAD7M · Pirát</small></div><div class="fakta"><span><svg class="i"><use href="#ty"/></svg>Jiří Král</span><span><svg class="i"><use href="#telefon"/></svg>777 123 456</span></div><div class="fakta"><span class="ne"><svg class="i"><use href="#penize"/></svg>nezaplaceno</span><span><svg class="i"><use href="#souhlas"/></svg>souhlas</span></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+  <div class="panel sir">
+   <span><svg class="i"><use href="#papir"/></svg>„Pojedeme ve třech, Pirát."</span>
+   <span class="ukony"><button class="vedl otev"><svg class="i"><use href="#zpet"/></svg>Vrátit k doplnění</button><button class="vedl"><svg class="i"><use href="#zrus"/></svg>Odmítnout</button><button class="vedl nebezp"><svg class="i"><use href="#zrus"/></svg>Smazat…</button></span>
+  </div>
+  <div class="panel duvod-f">
+   <div class="pole tx">Chybí číslo plachty a typ lodi.</div>
+   <button class="btn" style="margin:0;width:auto;padding:0 18px"><svg class="i"><use href="#zpet"/></svg>Vrátit SULA kapitánovi</button>
+   <small>kapitán dostane důvod v přihlášce</small>
+  </div>
+  <div class="r"><div><b>SOCKA</b><small>CZE 783 · POD7M</small></div><div class="fakta"><span><svg class="i"><use href="#ty"/></svg>Aleš Souček</span></div><div class="fakta"><span class="ne"><svg class="i"><use href="#souhlas"/></svg>bez souhlasu</span></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+  <div class="r"><div><b>Zephyr</b><small>CZE 255 · POD7M</small></div><div class="fakta"><span class="ok"><svg class="i"><use href="#hotovo"/></svg>z účtu kapitána</span><span><svg class="i"><use href="#ty"/></svg>Vít Toman</span></div><div class="fakta"><span><svg class="i"><use href="#penize"/></svg>zaplaceno</span></div><button class="akce"><svg class="i"><use href="#hotovo"/></svg>Zapsat</button></div>
+ </div>
+ <div class="pridat lista"><h4><svg class="i"><use href="#pridat"/></svg>Přihlásit loď</h4><div class="sel">Loď z ročníku · 25 volných</div><label class="chk" title="Kapitán mi potvrdil souhlas s pravidly závodu, s účastí na vlastní nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek účasti závodu"><input type="checkbox"> podmínky účasti</label><button class="btn obrys">Přihlásit</button><span class="nova">+ nová loď</span></div>
+ <div class="zahl"><span>Loď</span><span class="mo3"><span>přihl.</span><span>zaps.</span><span>místo</span></span><span>Fakta</span><span></span></div>
+ <div class="list">
+  <div class="list-h">NAD7M<span>3 zapsané · 2 na místě</span></div>
+  <div class="r"><div><b>CASSIOPEIA</b><small>CZE 926 · Beneteau First</small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ted"></i></div><div class="fakta"><span><svg class="i"><use href="#ty"/></svg>Kateřina Pokorný</span><span class="ne"><svg class="i"><use href="#penize"/></svg>nezaplaceno</span></div><button class="akce"><svg class="i"><use href="#kotva"/></svg>Na místě</button></div>
+  <div class="r"><div><b>DEPRESSO</b><small>CZE 568 · Fireball</small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ted"></i></div><div class="fakta"><span><svg class="i"><use href="#ty"/></svg>Pavel Marek</span><span class="ne"><svg class="i"><use href="#penize"/></svg>nezaplaceno</span></div><button class="akce"><svg class="i"><use href="#kotva"/></svg>Na místě</button></div>
+  <div class="r"><div><b>MAMBA</b><small>CZE 222 · Beneteau First</small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><div class="fakta"><span><svg class="i"><use href="#ty"/></svg>Michal Horák</span><span title="Startovné zaplaceno"><svg class="i"><use href="#penize"/></svg></span><span class="tels" title="Telefony posádky v appce · baterie 84 % · 61 %"><i class="tel" style="--b:84%"></i><i class="tel" style="--b:61%"></i></span><span class="trk ziva" title="Na trackeru"><svg class="i"><use href="#signal"/></svg></span></div><span class="misto"><svg class="i"><use href="#hotovo"/></svg>na místě</span></div>
+  <div class="r"><div><b>Charlotte III</b><small>CZE 274 · Beneteau First</small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><div class="fakta"><span class="kap ne" title="Kapitánka nemá appku"><svg class="i"><use href="#ty"/></svg>Lucie Kučera</span><span class="ne"><svg class="i"><use href="#penize"/></svg>nezaplaceno</span><span class="trk nic" title="Na trackeru ji nevidíme"><svg class="i"><use href="#signal"/></svg>nevidíme</span></div><button class="akce" title="Kapitán je u stolu: založit účet, udělat kapitánem, ukázat QR do appky"><svg class="i"><use href="#ty"/></svg>Do appky</button></div>
+  <div class="r vyl"><div><b>PEZI</b><small>CZE 195 · Dyas</small></div><div class="mo"><i class="ok"></i><i class="ok"></i><i class="ok"></i></div><div class="fakta"><span><svg class="i"><use href="#kladivko"/></svg>rozhodl rozhodčí</span><span class="trk nic" title="Na trackeru ji nevidíme"><svg class="i"><use href="#signal"/></svg>nevidíme</span></div><span class="razitko"><svg class="i"><use href="#kladivko"/></svg>vyloučena</span></div>
+ </div>
+</div>
+</div></div>
+
+<h2>Rozhodni</h2>
+<ol class="rozhodni">
+<li><div><b>Jediné tlačítko u zapsané lodi: „Na místě" (prezence).</b><small>Odhlásit, Nedostavila se, Vrátit, Odmítnout, Zrušit prezenci a Vystavit kód jdou do rozbalení řádku. Platí i mimo den regaty?</small></div></li>
+<li><div><b>Fronta se dělí podle toho, na koho se čeká.</b><small>Požadavky z webu = „na tahu jsi ty" s velkým tlačítkem Zapsat; vrácené k doplnění = „čeká se na kapitána", bez tlačítka.</small></div></li>
+<li><div><b>Slova sjednotit na „zapsaná / na místě".</b><small>Stav „potvrzená" se v obrazovce přejmenuje na „na místě"; v API a jinde v administraci zůstane, jak je.</small></div></li>
+<li><div><b>Vysvětlující odstavce pryč, do `title` a do obrazu.</b><small>Souhlas zkrácen na „Kapitán potvrdil podmínky účasti", plné znění v nápovědě pole. Odstavec o bodech nové lodi zmizí do `title`.</small></div></li>
+<li><div><b>Kapitán do appky u stolu.</b><small>Loď na místě, jejíž kapitán nemá appku, má jako jediný úkon „Kapitán do appky": e-mail předvyplněný z přihlášky, jedno klepnutí založí účet, udělá kapitána a ukáže QR. Appka je pak na jeho účtu a posádce vydává QR sám. Stejná cesta jako přes web, jen ji u prezence udělá pořadatel nebo rozhodčí.</small></div></li>
+<li><div><b>Kód do posádky až v rozbalené lodi.</b><small>Dnes plné tlačítko u každé lodi; v návrhu jeden řádek v panelu lodi. Žádný nový postup.</small></div></li>
+<li><div><b>Tracker: vidíme loď?</b><small>U lodi signál zelený (poloha do minuty), jantarový s časem (stárne), šedý „nevidíme". Ve schématu „Na trackeru 7 z 8 na místě" s odkazem na Lodě živě. U lodi i telefony posádky jako kostičky s baterií, stejně jako na tabuli (pod 40 % oranžová, pod 15 % červená s číslem, bez hlášení obrys). Tracker i baterie jsou jen stav — žádné nové tlačítko ani postup.</small></div></li>
+</ol>
+</div>
+</body>
+</html>

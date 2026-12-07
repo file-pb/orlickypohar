@@ -1,0 +1,1009 @@
+import type { CSSProperties } from "react";
+import Link from "@/app/sprava/odkaz";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
+import { I, type Ikona } from "@/app/sprava/ikony";
+import {
+    STAVY_UCASTI,
+    potrebujeDuvod,
+    skupinaStavu,
+    type LodNaZastavce,
+    type StavUcasti,
+} from "@/lib/prihlasky";
+import type { PolohaLodi } from "@/lib/polohy";
+import {
+    smazAkce,
+    startovneAkce,
+    stavLodiAkce,
+    vystavKodAkce,
+    zapsatProvereneAkce,
+} from "./akce";
+
+/**
+ * Karta přihlášek obrazem (Filip, 7. 12. 2026; maketa
+ * `docs/makety/karta-prihlasek.html`). Stejný jazyk jako karta rozjížďky:
+ * osa se zastávkami, piktogramy s `title` místo odstavců, „na koho se
+ * čeká" a tlačítko jen tam, kde má pořadatel úkol.
+ *
+ * Tři cesty lodi: <b>přihláška → zapsaná → na místě</b>. „Na místě" je
+ * v API `Potvrzena` (prezence), „zapsaná" `Prihlasena`. Odbočky jsou dvě:
+ * vrácená kapitánovi k doplnění a mimo závod.
+ *
+ * Tracker a baterie jsou <b>jen stav</b>: tady se neovládají. Klíče
+ * vydává kapitán z appky, polohu ukazuje tracker.
+ */
+
+/** Zrovna vystavený kód: u které lodi, dokdy platí a jeho QR. */
+export type VystavenyKod = {
+    kod: string;
+    lod?: string;
+    doKdy?: string;
+    qr: string | null;
+};
+
+/** Telefony lodi z veřejné účasti (to, co kreslí tabule). */
+export type Telefony = { telefonu: number; baterie: (number | null)[] };
+
+type Druh = "ty" | "zap" | "ok" | "vr" | "mimo";
+
+/** Kam loď na ose patří. Vyloučená stojí mimo: startovat už nebude. */
+export function druh(stav: StavUcasti): Druh {
+    if (stav === "Pozadavek") return "ty";
+    if (stav === "Prihlasena") return "zap";
+    if (stav === "Potvrzena") return "ok";
+    if (stav === "KDoplneni") return "vr";
+    return "mimo";
+}
+
+const POPIS_DRUHU: Record<Druh, string> = {
+    ty: "přihláška, čeká na tebe",
+    zap: "zapsaná, čeká se na loď",
+    ok: "na místě, startuje",
+    vr: "u kapitána k doplnění",
+    mimo: "mimo závod",
+};
+
+const PORADI: Druh[] = ["ty", "zap", "ok", "vr", "mimo"];
+
+/** Lodička ve flotile a v legendě osy. */
+function Lodicka({ d, title }: { d: Druh; title?: string }) {
+    return (
+        <svg
+            className={`rz-i rp-l rp-l-${d}`}
+            role={title ? "img" : undefined}
+            aria-hidden={title ? undefined : true}
+        >
+            {title && <title>{title}</title>}
+            <use href="#rz-lod" />
+        </svg>
+    );
+}
+
+function sklonuj(n: number, jedna: string, dve: string, pet: string) {
+    return n === 1 ? jedna : n >= 2 && n <= 4 ? dve : pet;
+}
+
+/* ------------------------------------------------------------------ */
+/* Schéma: osa, odbočky, flotila po kategoriích, tracker                */
+/* ------------------------------------------------------------------ */
+
+export function Schema({
+    lode,
+    kategorie,
+    polohy,
+    telefony,
+    tracker,
+}: {
+    lode: LodNaZastavce[];
+    kategorie: string[];
+    /** Polohy podle id lodi. `null` = tracker se nepodařilo přečíst. */
+    polohy: Map<number, PolohaLodi> | null;
+    telefony: Map<string, Telefony>;
+    tracker: string;
+}) {
+    const sStavem = lode.filter(
+        (l): l is LodNaZastavce & { stav: StavUcasti } => !!l.stav,
+    );
+    const pocet = (d: Druh) => sStavem.filter((l) => druh(l.stav) === d).length;
+    const naMiste = sStavem.filter((l) => l.stav === "Potvrzena");
+    const naTrackeru = polohy
+        ? naMiste.filter((l) => polohy.get(l.lodId)?.stav === "Cerstva").length
+        : 0;
+    const slaba = sStavem.filter(
+        (l) =>
+            skupinaStavu(l.stav) === "jede" &&
+            (telefony.get(l.lod)?.baterie ?? []).some(
+                (b) => b !== null && b < 15,
+            ),
+    ).length;
+
+    const zastavky: { d: Druh; b: string; s: string }[] = [
+        { d: "ty", b: "přihlášky", s: "čeká na tebe" },
+        { d: "zap", b: "zapsané", s: "čeká se na loď" },
+        { d: "ok", b: "na místě", s: "startují" },
+    ];
+
+    return (
+        <section className="rp-schema" aria-label="Kde lodě stojí">
+            <h2 className="rp-schema-h">
+                Lodě na regatě <span>{sStavem.length}</span>
+            </h2>
+            <div className="rp-schema-osa">
+                <ol className="rz-osa rp-osa">
+                    {zastavky.map((z) => (
+                        <li key={z.d} className={`rz-z rp-z-${z.d}`}>
+                            <span className="rz-kr">{pocet(z.d)}</span>
+                            <b>
+                                <Lodicka d={z.d} />
+                                {z.b}
+                            </b>
+                            <small>{z.s}</small>
+                        </li>
+                    ))}
+                </ol>
+                {(pocet("vr") > 0 || pocet("mimo") > 0) && (
+                    <p className="rp-odbocky">
+                        {pocet("vr") > 0 && (
+                            <span
+                                className="vr"
+                                title="Vrácené kapitánovi k doplnění — čeká se na něj"
+                            >
+                                <Lodicka d="vr" />
+                                {pocet("vr")} u kapitána
+                            </span>
+                        )}
+                        {pocet("mimo") > 0 && (
+                            <span title="Odhlášené, odmítnuté, nedostavené a vyloučené">
+                                <Lodicka d="mimo" />
+                                {pocet("mimo")} mimo závod
+                            </span>
+                        )}
+                    </p>
+                )}
+            </div>
+            <div className="rp-schema-flotila">
+                {kategorie.map((k) => {
+                    const vKat = sStavem
+                        .filter((l) => l.kategorie === k)
+                        .sort(
+                            (a, b) =>
+                                PORADI.indexOf(druh(a.stav)) -
+                                PORADI.indexOf(druh(b.stav)),
+                        );
+                    if (vKat.length === 0) return null;
+                    return (
+                        <div key={k} className="rp-kat">
+                            <b>{k}</b>
+                            <span className="rp-flotila">
+                                {vKat.map((l) => (
+                                    <Lodicka
+                                        key={l.prihlaskaId}
+                                        d={druh(l.stav)}
+                                        title={`${l.lod} — ${POPIS_DRUHU[druh(l.stav)]}`}
+                                    />
+                                ))}
+                            </span>
+                        </div>
+                    );
+                })}
+                {polohy && naMiste.length > 0 && (
+                    <div
+                        className="rp-radar"
+                        title="Lodě na místě, jejichž appka posílá polohu. Čerstvá = do minuty."
+                    >
+                        <I n="signal" />
+                        <span>
+                            <b>
+                                Na trackeru {naTrackeru} z {naMiste.length}
+                            </b>{" "}
+                            na místě
+                            {slaba > 0 && (
+                                <span className="rp-slaba">
+                                    {" "}
+                                    · {slaba}{" "}
+                                    {sklonuj(
+                                        slaba,
+                                        "telefon",
+                                        "telefony",
+                                        "telefonů",
+                                    )}{" "}
+                                    pod 15 %
+                                </span>
+                            )}
+                            <span className="rp-mira" aria-hidden="true">
+                                <i
+                                    style={{
+                                        width: `${Math.round((100 * naTrackeru) / naMiste.length)}%`,
+                                    }}
+                                />
+                            </span>
+                        </span>
+                        <Link href={tracker}>Lodě živě ›</Link>
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+/* Řádek lodi                                                          */
+/* ------------------------------------------------------------------ */
+
+type Spolecne = {
+    serie: string;
+    zavod: string;
+    kod?: VystavenyKod;
+    polohy: Map<number, PolohaLodi> | null;
+    telefony: Map<string, Telefony>;
+};
+
+/** Pole, která nese každý formulář u lodi. */
+export function Skryte({
+    serie,
+    zavod,
+    lod,
+}: {
+    serie: string;
+    zavod: string;
+    lod: LodNaZastavce;
+}) {
+    return (
+        <>
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="prihlaskaId" value={lod.prihlaskaId} />
+            <input type="hidden" name="lod" value={lod.lod} />
+        </>
+    );
+}
+
+/**
+ * Nápis podle směru. „Vrátit mezi nepotvrzené" u zrušené lodi by lhalo —
+ * nepotvrzená nikdy nebyla, obnovuje se.
+ */
+function tlacitko(ze: StavUcasti | null | undefined, na: StavUcasti) {
+    if (ze && skupinaStavu(ze) === "mimo" && na === "Prihlasena")
+        return "Vrátit mezi zapsané";
+    if (ze === "Potvrzena" && na === "Prihlasena") return "Zrušit prezenci";
+    if (na === "Potvrzena") return "Na místě";
+    return STAVY_UCASTI[na].tlacitko;
+}
+
+/** Tlačítko s důvodem nese předmět: „Vrátit SULA kapitánovi". */
+function sPredmetem(na: StavUcasti, lod: string) {
+    if (na === "KDoplneni") return `Vrátit ${lod} kapitánovi`;
+    if (na === "Odmitnuta") return `Odmítnout ${lod}`;
+    return `Vyloučit ${lod}`;
+}
+
+/** Hlavní úkon řádku: ten, kvůli kterému pořadatel na řádek přišel. */
+function hlavni(l: LodNaZastavce): StavUcasti | null {
+    if (l.stav === "Pozadavek" && l.mozneStavy.includes("Prihlasena"))
+        return "Prihlasena";
+    if (l.stav === "Prihlasena" && l.mozneStavy.includes("Potvrzena"))
+        return "Potvrzena";
+    return null;
+}
+
+const cas = (kdy: string) =>
+    new Date(kdy).toLocaleString("cs-CZ", {
+        timeZone: "Europe/Prague",
+        day: "numeric",
+        month: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+
+/** Fakt jako piktogram; text je na široké vidět, na telefonu je v `title`. */
+function Fakt({
+    n,
+    text,
+    title,
+    tr,
+}: {
+    n: Ikona;
+    text: string;
+    title?: string;
+    tr?: string;
+}) {
+    return (
+        <span className={`rp-f${tr ? ` ${tr}` : ""}`} title={title ?? text}>
+            <I n={n} />
+            <span className="rp-t">{text}</span>
+        </span>
+    );
+}
+
+/** Kostička baterie: výplň zdola podle procent, jako na tabuli. */
+function Telefon({ t }: { t: Telefony }) {
+    const popis = `Telefony posádky v appce · ${t.baterie
+        .map((b) => (b === null ? "baterie nehlášená" : `baterie ${b} %`))
+        .join(" · ")}`;
+    return (
+        <span className="rp-f rp-tels" title={popis}>
+            {t.baterie.map((b, i) => (
+                <i
+                    key={i}
+                    className={`rp-bat${b === null ? " bez" : b < 15 ? " doslo" : b < 40 ? " dochazi" : ""}`}
+                    style={
+                        b === null
+                            ? undefined
+                            : ({ "--baterie": `${b}%` } as CSSProperties)
+                    }
+                />
+            ))}
+            <span className="rp-t">
+                {t.baterie
+                    .map((b) => (b === null ? "?" : `${b} %`))
+                    .join(" · ")}
+            </span>
+        </span>
+    );
+}
+
+function Tracker({ p }: { p: PolohaLodi | undefined }) {
+    if (!p || p.stav === "Nedostupna")
+        return (
+            <Fakt
+                n="signal"
+                text="na trackeru ji nevidíme"
+                title="Na trackeru ji nevidíme — appka neposílá polohu"
+                tr="ne"
+            />
+        );
+    const pred =
+        p.stariMs == null
+            ? ""
+            : p.stariMs < 60_000
+              ? ` · před ${Math.round(p.stariMs / 1000)} s`
+              : ` · před ${Math.round(p.stariMs / 60_000)} min`;
+    return p.stav === "Cerstva" ? (
+        <Fakt
+            n="signal"
+            text="na trackeru"
+            title={`Na trackeru · poloha${pred}`}
+            tr="ok"
+        />
+    ) : (
+        <Fakt
+            n="signal"
+            text="poloha stárne"
+            title={`Poloha stárne${pred}`}
+            tr="pozor"
+        />
+    );
+}
+
+/** Tři tečky cesty lodi: přihláška · zapsaná · na místě. */
+function MiniOsa({ stav }: { stav: StavUcasti }) {
+    const d = druh(stav);
+    // Kolik zastávek má loď za sebou; další po nich je ta, na kterou se čeká.
+    const hotovo = d === "zap" ? 2 : d === "ok" ? 3 : 0;
+    return (
+        <span className="rp-mo" title={POPIS_DRUHU[d]} aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+                <i
+                    key={i}
+                    className={
+                        i < hotovo
+                            ? "ok"
+                            : i === hotovo && d !== "mimo"
+                              ? "ted"
+                              : ""
+                    }
+                />
+            ))}
+        </span>
+    );
+}
+
+function Fakta({
+    l,
+    s,
+    listina,
+}: {
+    l: LodNaZastavce;
+    s: Spolecne;
+    listina: boolean;
+}) {
+    const t = s.telefony.get(l.lod);
+    return (
+        <span className="rp-fk">
+            {l.zUctuKapitana && l.stav === "Pozadavek" && (
+                <Fakt
+                    n="hotovo"
+                    text="z účtu kapitána"
+                    title="Z účtu schváleného kapitána — loď je prověřená, stačí zapsat"
+                    tr="ok"
+                />
+            )}
+            {!listina && l.kapitan && (
+                <Fakt n="ty" text={l.kapitan} title={`Kapitán ${l.kapitan}`} />
+            )}
+            {l.zaplaceno ? (
+                <Fakt n="penize" text="zaplaceno" title="Startovné zaplaceno" />
+            ) : (
+                <Fakt
+                    n="penize"
+                    text="nezaplaceno"
+                    title="Startovné nezaplaceno"
+                    tr="pozor"
+                />
+            )}
+            {!listina && l.poznamka && (
+                <Fakt
+                    n="papir"
+                    text="poznámka"
+                    title={`Poznámka: ${l.poznamka}`}
+                />
+            )}
+            {!listina && !l.souhlasV && (
+                <Fakt
+                    n="souhlas"
+                    text="bez souhlasu"
+                    title="Souhlas s pravidly nezaznamenaný"
+                    tr="pozor"
+                />
+            )}
+            {l.rozhodlRozhodci && (
+                <Fakt
+                    n="kladivko"
+                    text="rozhodl rozhodčí"
+                    title="Rozhodl rozhodčí — pořadatel to nepřepíše"
+                />
+            )}
+            {l.maVysledky && (
+                <Fakt n="vysledky" text="má výsledky" title="Má výsledky" />
+            )}
+            {listina && t && t.telefonu > 0 && <Telefon t={t} />}
+            {listina && l.stav === "Potvrzena" && s.polohy && (
+                <Tracker p={s.polohy.get(l.lodId)} />
+            )}
+        </span>
+    );
+}
+
+/**
+ * Jedna loď: řádek, který se rozbalí do detailu přihlášky. Hlavní úkon
+ * stojí vpravo mimo rozbalovač, takže se k němu dostane jedno klepnutí
+ * bez otevírání.
+ */
+export function Radek({
+    l,
+    s,
+    listina = false,
+}: {
+    l: LodNaZastavce;
+    s: Spolecne;
+    listina?: boolean;
+}) {
+    if (!l.stav) return null;
+    const na = hlavni(l);
+    const sKodem = s.kod && s.kod.lod === String(l.lodId);
+    const popisek =
+        l.stav === "Potvrzena"
+            ? "na místě"
+            : l.stav === "Vyloucena"
+              ? "vyloučená"
+              : skupinaStavu(l.stav) === "mimo"
+                ? STAVY_UCASTI[l.stav].stitek
+                : null;
+
+    return (
+        <li className={`rp-r rp-r-${druh(l.stav)}${na ? " s-ukonem" : ""}`}>
+            <details className="rp-d" open={sKodem || undefined}>
+                <summary>
+                    <span className="rp-jm">
+                        <b>{l.lod}</b>
+                        <small>
+                            {[
+                                l.cisloPlachty ?? "bez čísla",
+                                l.typLodi,
+                                listina ? null : l.kategorie,
+                            ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </small>
+                    </span>
+                    <Fakta l={l} s={s} listina={listina} />
+                    {listina && <MiniOsa stav={l.stav} />}
+                </summary>
+                <Detail l={l} s={s} vynech={na} sKodem={!!sKodem} />
+            </details>
+            <div className="rp-hl">
+                {na ? (
+                    <form action={stavLodiAkce}>
+                        <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                        <input type="hidden" name="stav" value={na} />
+                        {/* `aria-label` začíná viditelným textem (WCAG 2.5.3), předmět
+                nese až za pomlčkou: v seznamu je tlačítek „Zapsat" víc. */}
+                        <button
+                            type="submit"
+                            className="rz-btn sek"
+                            title={STAVY_UCASTI[na].popis}
+                            aria-label={`${tlacitko(l.stav, na)} — ${l.lod}`}
+                        >
+                            <I n={na === "Potvrzena" ? "kotva" : "hotovo"} />
+                            {tlacitko(l.stav, na)}
+                        </button>
+                    </form>
+                ) : (
+                    popisek && (
+                        <span className={`rp-stav rp-stav-${druh(l.stav)}`}>
+                            {popisek}
+                        </span>
+                    )
+                )}
+            </div>
+            {l.stav === "KDoplneni" && l.duvod && (
+                <p className="rp-duvod">{l.duvod}</p>
+            )}
+        </li>
+    );
+}
+
+/** Rozbalený detail: kdo, kontakt, startovné, kód do posádky, úkony, historie. */
+function Detail({
+    l,
+    s,
+    vynech,
+    sKodem,
+}: {
+    l: LodNaZastavce;
+    s: Spolecne;
+    vynech: StavUcasti | null;
+    sKodem: boolean;
+}) {
+    const stav = l.stav!;
+    const dalsi = l.mozneStavy.filter(
+        (na): na is StavUcasti => na != null && na !== vynech,
+    );
+    const jede = skupinaStavu(stav) === "jede";
+
+    return (
+        <div className="rp-detail">
+            <div className="rz-fk rp-fakta">
+                {l.kapitan && (
+                    <div className="rz-fc">
+                        <I n="ty" />
+                        <span>
+                            <b>{l.kapitan}</b>
+                            <small>kapitán</small>
+                        </span>
+                    </div>
+                )}
+                {l.telefon && (
+                    <div className="rz-fc">
+                        <I n="telefon" />
+                        <span>
+                            <b>
+                                <a
+                                    href={`tel:${l.telefon.replace(/[^\d+]/g, "")}`}
+                                >
+                                    {l.telefon}
+                                </a>
+                            </b>
+                            <small>telefon</small>
+                        </span>
+                    </div>
+                )}
+                {l.email && (
+                    <div className="rz-fc">
+                        <I n="obalka" />
+                        <span>
+                            <b>
+                                <a href={`mailto:${l.email}`}>{l.email}</a>
+                            </b>
+                            <small>e-mail</small>
+                        </span>
+                    </div>
+                )}
+                {l.posadka && (
+                    <div className="rz-fc">
+                        <I n="plachta" />
+                        <span>
+                            <b>{l.posadka}</b>
+                            <small>posádka</small>
+                        </span>
+                    </div>
+                )}
+                {l.podanoV && (
+                    <div className="rz-fc">
+                        <I n="hodiny" />
+                        <span>
+                            <b>{cas(l.podanoV)}</b>
+                            <small>
+                                {l.zUctuKapitana ? "z účtu kapitána" : "z webu"}
+                            </small>
+                        </span>
+                    </div>
+                )}
+                {/* <b>Píše se i to, že souhlas není</b> (nález R9, 28. 10. 2026):
+            prázdno je tady zpráva, ne „nic zvláštního". */}
+                <div className={`rz-fc${l.souhlasV ? "" : " chybi"}`}>
+                    <I n="souhlas" />
+                    <span>
+                        <b>{l.souhlasV ? cas(l.souhlasV) : "nezaznamenaný"}</b>
+                        <small>souhlas s pravidly</small>
+                    </span>
+                </div>
+                {l.poznamka && (
+                    <div className="rz-fc siroky rp-pozn">
+                        <I n="papir" />
+                        <span>
+                            <b>„{l.poznamka}"</b>
+                            <small>poznámka kapitána</small>
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            <form action={startovneAkce} className="rp-startovne">
+                <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                <label title="Startovné zaplaceno">
+                    <input
+                        type="checkbox"
+                        name="zaplaceno"
+                        defaultChecked={l.zaplaceno}
+                    />
+                    <I n="penize" />
+                    startovné
+                </label>
+                <input
+                    name="poznamka"
+                    maxLength={200}
+                    defaultValue={l.startovnePoznamka ?? ""}
+                    placeholder="hotově, převodem…"
+                    aria-label="Poznámka ke startovnému"
+                />
+                <button type="submit" className="rz-btn sek">
+                    Uložit
+                </button>
+            </form>
+
+            {/* Připojovací kód rovnou od stolu: kapitán ho opíše nebo načte QR
+          a loď má v appce (Filip, 4. 10. 2026). Jen u lodí, které jedou. */}
+            {jede &&
+                (sKodem && s.kod ? (
+                    <Kod kod={s.kod.kod} doKdy={s.kod.doKdy} qr={s.kod.qr} />
+                ) : (
+                    <form action={vystavKodAkce}>
+                        <input type="hidden" name="serie" value={s.serie} />
+                        <input type="hidden" name="zavod" value={s.zavod} />
+                        <input type="hidden" name="lod" value={l.lodId} />
+                        <button
+                            type="submit"
+                            className="rz-btn sek rp-uk"
+                            title="Kód platí čtvrt hodiny. Kdo ho zadá, je posádka; kapitána určuje správce ročníku."
+                        >
+                            <I n="qr" />
+                            Kód do posádky
+                        </button>
+                    </form>
+                ))}
+
+            <div className="rp-ukony">
+                {dalsi
+                    .filter((na) => !potrebujeDuvod(na))
+                    .map((na) => (
+                        <form key={na} action={stavLodiAkce}>
+                            <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                            <input type="hidden" name="stav" value={na} />
+                            <button
+                                type="submit"
+                                className="rz-btn sek rp-uk"
+                                title={STAVY_UCASTI[na].popis}
+                                aria-label={`${tlacitko(stav, na)} — ${STAVY_UCASTI[na].popis}`}
+                            >
+                                <I
+                                    n={
+                                        na === "Prihlasena"
+                                            ? skupinaStavu(stav) === "mimo"
+                                                ? "zpet"
+                                                : "hotovo"
+                                            : na === "Potvrzena"
+                                              ? "kotva"
+                                              : "zrus"
+                                    }
+                                />
+                                {tlacitko(stav, na)}
+                            </button>
+                        </form>
+                    ))}
+                {/* Vrácení, odmítnutí a vyloučení chtějí důvod — kapitán se jinak
+            nedozví, co má doplnit. Pole se rozbalí až na klepnutí. */}
+                {dalsi.filter(potrebujeDuvod).map((na) => (
+                    <details key={na} className="rp-sduvodem">
+                        <summary
+                            className="rz-btn sek rp-uk"
+                            title={STAVY_UCASTI[na].popis}
+                        >
+                            <I
+                                n={
+                                    na === "KDoplneni"
+                                        ? "zpet"
+                                        : na === "Vyloucena"
+                                          ? "kladivko"
+                                          : "zrus"
+                                }
+                            />
+                            {tlacitko(stav, na)}…
+                        </summary>
+                        <form action={stavLodiAkce} className="rp-duvod-f">
+                            <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                            <input type="hidden" name="stav" value={na} />
+                            <textarea
+                                name="duvod"
+                                required
+                                rows={2}
+                                maxLength={500}
+                                placeholder={
+                                    na === "KDoplneni"
+                                        ? "Co má kapitán doplnit"
+                                        : "Proč"
+                                }
+                                aria-label={`Důvod: ${STAVY_UCASTI[na].tlacitko}`}
+                            />
+                            <button type="submit" className="rz-btn">
+                                {sPredmetem(na, l.lod)}
+                            </button>
+                            <small>kapitán důvod uvidí v přihlášce</small>
+                        </form>
+                    </details>
+                ))}
+                {/* <b>Smazání chce druhé klepnutí s větou následku</b> (revize
+            webu, `ZAVER.md`, *Druhé klepnutí*): omyl nejde vrátit. */}
+                {l.smiSmazat && (
+                    <DruheKlepnuti
+                        shrnuti="Smazat…"
+                        veta="Přihláška zmizí. Když loď a kapitán vznikli jen kvůli ní, zmizí s ní i oni. Vrátit to nejde."
+                        tlacitko={`Opravdu smazat přihlášku ${l.lod}`}
+                        akce={smazAkce}
+                        trida="rp-smazat"
+                    >
+                        <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                    </DruheKlepnuti>
+                )}
+            </div>
+
+            {l.historie && l.historie.length > 0 && (
+                <details className="rp-historie">
+                    <summary>
+                        <I n="hodiny" />
+                        Historie · {l.historie.length}{" "}
+                        {sklonuj(l.historie.length, "změna", "změny", "změn")}
+                    </summary>
+                    <ol>
+                        {l.historie.map((z, i) => (
+                            <li key={i}>
+                                {cas(z.kdy)} · {z.kdo ?? "z webu"}
+                                {z.rozhodci && " (rozhodčí)"}:{" "}
+                                {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
+                                {/* `na` je v kontraktu nulovatelné jen kvůli tvaru výčtu
+                    v .NET; změna stavu ho má vždycky. */}
+                                {z.na && STAVY_UCASTI[z.na].stitek}
+                                {z.duvod && ` — ${z.duvod}`}
+                            </li>
+                        ))}
+                    </ol>
+                </details>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Vystavený kód u lodi: velkým písmem k opsání a QR k načtení. Jeden
+ * řetězec ve dvou podobách (Filip, 4. 10. 2026) — bez signálu funguje opsání.
+ */
+function Kod({
+    kod,
+    doKdy,
+    qr,
+}: {
+    kod: string;
+    doKdy?: string;
+    qr: string | null;
+}) {
+    const do_ = doKdy
+        ? `platí do ${new Date(doKdy).toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Prague" })}`
+        : "platí čtvrt hodiny";
+    return (
+        <div
+            className="rp-kod"
+            title="Kdo kód zadá, je posádka. Kapitána lodi určuje správce ročníku."
+        >
+            {qr && (
+                <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
+            )}
+            <span>
+                <b className="kod-velky">{kod}</b>
+                <small>kód do posádky · {do_}</small>
+            </span>
+        </div>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+/* Fronta: na tahu jsi ty, a na koho se čeká                           */
+/* ------------------------------------------------------------------ */
+
+export function Fronta({
+    lode,
+    s,
+    smiSpravovat,
+}: {
+    lode: LodNaZastavce[];
+    s: Spolecne;
+    smiSpravovat: boolean;
+}) {
+    const naTobe = lode.filter((l) => l.stav === "Pozadavek");
+    const uKapitana = lode.filter((l) => l.stav === "KDoplneni");
+    const proverene = naTobe.filter(
+        (l) => l.zUctuKapitana && l.mozneStavy.includes("Prihlasena"),
+    );
+    if (naTobe.length === 0 && uKapitana.length === 0) return null;
+
+    return (
+        <section className="rp-fronta" aria-label="Přihlášky k vyřízení">
+            {naTobe.length > 0 && (
+                <>
+                    <div className="rp-tah-h">
+                        <div className="rz-tah ty">
+                            <span className="rz-kdo">
+                                <I n="ty" />
+                            </span>
+                            <span>
+                                <b>
+                                    Na tahu jsi ty · {naTobe.length}{" "}
+                                    {sklonuj(
+                                        naTobe.length,
+                                        "přihláška",
+                                        "přihlášky",
+                                        "přihlášek",
+                                    )}
+                                </b>
+                                <small>
+                                    z webu, na veřejné listině ještě nejsou
+                                </small>
+                            </span>
+                        </div>
+                        {smiSpravovat && proverene.length > 1 && (
+                            <form action={zapsatProvereneAkce}>
+                                <input
+                                    type="hidden"
+                                    name="serie"
+                                    value={s.serie}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="zavod"
+                                    value={s.zavod}
+                                />
+                                {proverene.map((l) => (
+                                    <input
+                                        key={l.prihlaskaId}
+                                        type="hidden"
+                                        name="prihlaskaId"
+                                        value={l.prihlaskaId}
+                                    />
+                                ))}
+                                <button
+                                    type="submit"
+                                    className="rz-btn sek"
+                                    title={`Přihlášky z účtů schválených kapitánů: ${proverene.map((l) => l.lod).join(", ")}`}
+                                >
+                                    <I n="hotovo" />
+                                    Zapsat {proverene.length}{" "}
+                                    {sklonuj(
+                                        proverene.length,
+                                        "prověřenou",
+                                        "prověřené",
+                                        "prověřených",
+                                    )}
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                    <ul className="rp-seznam">
+                        {naTobe.map((l) => (
+                            <Radek key={l.prihlaskaId} l={l} s={s} />
+                        ))}
+                    </ul>
+                </>
+            )}
+            {uKapitana.length > 0 && (
+                <>
+                    <div className="rz-tah klid rp-tah-kap">
+                        <span className="rz-kdo">
+                            <I n="zpet" />
+                        </span>
+                        <span>
+                            <b>Čeká se na kapitána · {uKapitana.length}</b>
+                            <small>vrácené k doplnění</small>
+                        </span>
+                    </div>
+                    <ul className="rp-seznam">
+                        {uKapitana.map((l) => (
+                            <Radek key={l.prihlaskaId} l={l} s={s} />
+                        ))}
+                    </ul>
+                </>
+            )}
+        </section>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+/* Startovní listina a mimo závod                                      */
+/* ------------------------------------------------------------------ */
+
+export function Listina({
+    lode,
+    kategorie,
+    s,
+}: {
+    lode: LodNaZastavce[];
+    kategorie: string[];
+    s: Spolecne;
+}) {
+    return (
+        <>
+            {kategorie.map((k) => {
+                const vKat = lode.filter((l) => l.kategorie === k);
+                if (vKat.length === 0) return null;
+                const zap = vKat.filter((l) => l.stav === "Prihlasena").length;
+                const ok = vKat.filter((l) => l.stav === "Potvrzena").length;
+                return (
+                    <section key={k} className="rp-listina" aria-label={k}>
+                        <h3 className="rp-listina-h">
+                            {k}
+                            <span>
+                                {[
+                                    zap && `${zap} zapsané`,
+                                    ok && `${ok} na místě`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                            </span>
+                        </h3>
+                        <ul className="rp-seznam">
+                            {vKat.map((l) => (
+                                <Radek
+                                    key={l.prihlaskaId}
+                                    l={l}
+                                    s={s}
+                                    listina
+                                />
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })}
+        </>
+    );
+}
+
+export function MimoZavod({ lode, s }: { lode: LodNaZastavce[]; s: Spolecne }) {
+    if (lode.length === 0) return null;
+    return (
+        <details className="rz-dalsi rp-mimo">
+            <summary title="Odhlášené, odmítnuté a nedostavené. Na webu nejsou. Vrátit je jde, dokud přihlášky běží.">
+                <span className="rz-tri" aria-hidden="true">
+                    ▸
+                </span>
+                <b>Mimo závod</b>&nbsp;{lode.length}
+                <span className="rp-flotila">
+                    {lode.map((l) => (
+                        <Lodicka key={l.prihlaskaId} d="mimo" />
+                    ))}
+                </span>
+            </summary>
+            <ul className="rp-seznam">
+                {lode.map((l) => (
+                    <Radek key={l.prihlaskaId} l={l} s={s} />
+                ))}
+            </ul>
+        </details>
+    );
+}

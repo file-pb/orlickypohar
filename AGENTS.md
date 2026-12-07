@@ -140,6 +140,11 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               rozjížděk vede na jejich karty v okně regaty
   app/sprava/druhe-klepnuti.tsx  druhé klepnutí u nevratného úkonu: rozbalovač,
                               věta následku, tlačítko s předmětem
+  app/sprava/ikony.tsx        piktogramy správy jedním spritem (`rz-*`), sdílí
+                              je karta rozjížďky i karta přihlášek
+  …/prihlasky/[zavod]/karta.tsx  karta přihlášek obrazem: osa přihláška →
+                              zapsaná → na místě, flotila lodiček, fronta
+                              „na tahu jsi ty", listina s trackerem a baterií
   lib/api.ts                  typovaný přístup k API, veřejné čtení
   lib/sprava.ts               volání administrace s tokenem; další lib/*.ts
                               po obrazovkách (kalendar, prihlasky, vysledky…)

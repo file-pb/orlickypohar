@@ -1,6 +1,6 @@
 /**
  * Piktogramy karty trati (maketa `docs/makety/karta-trati.html`). Stejný
- * jazyk jako karta rozjížďky (`vysledky/[zavod]/ikony.tsx`) a stejná třída
+ * jazyk jako karta rozjížďky (`app/sprava/ikony.tsx`) a stejná třída
  * `rz-i`, jen vlastní sprite s předponou `tr-`: obrazovka trati potřebuje
  * bóji, hlášení a razítko, rozjížďka ne.
  */

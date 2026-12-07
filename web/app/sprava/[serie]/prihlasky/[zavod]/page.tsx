@@ -3,31 +3,25 @@ import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
-import { Lodka } from "@/app/lodka";
+import { I, SpriteIkon } from "@/app/sprava/ikony";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import {
   NOVA,
   STAVY_UCASTI,
-  potrebujeDuvod,
   skupinaStavu,
   nactiPrihlasky,
   type LodNaZastavce,
   type StavUcasti,
 } from "@/lib/prihlasky";
 import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
+import { nactiPolohy } from "@/lib/polohy";
+import { nactiZavod } from "@/lib/api";
 import QRCode from "qrcode";
 import { adresaKodu } from "@/lib/pripojeni";
 import { vystaveny as vystavenyKod } from "@/lib/kod-v-cookie";
-import {
-  novaLodAkce,
-  pomocAkce,
-  prihlasAkce,
-  smazAkce,
-  startovneAkce,
-  stavLodiAkce,
-  vystavKodAkce,
-} from "./akce";
+import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
+import { Fronta, Listina, MimoZavod, Schema, type Telefony } from "./karta";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -81,10 +75,19 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   // Dvě nezávislá volání, jedno čekání. Pomocníci u startu a cíle (K8)
   // jsou vlastní cesta a nemají zdržet listinu; kdo na ně nemá právo,
   // dostane 403 a sekce se prostě nevykreslí.
-  const [{ stav, data: prehled }, { data: pomocnici }] = await Promise.all([
+  // Polohy a telefony jsou jen stav na kartě: výpadek kteréhokoliv z nich
+  // schová řádek trackeru, listinu nezdrží.
+  const [{ stav, data: prehled }, { data: pomocnici }, snimekPoloh, detail] = await Promise.all([
     nactiPrihlasky(serie, zavod),
     nactiPomocniky(serie, zavod),
+    nactiPolohy(serie, zavod),
+    nactiZavod(serie, zavod, true).catch(() => null),
   ]);
+  const polohy = snimekPoloh ? new Map(snimekPoloh.lode.map((p) => [p.lodId, p])) : null;
+  // Veřejná účast id lodi nenese, páruje se podle jména jako na tabuli.
+  const telefony = new Map<string, Telefony>(
+    (detail?.lode ?? []).map((u) => [u.lod, { telefonu: u.telefonu ?? 0, baterie: u.baterie ?? [] }]),
+  );
 
   // QR se kreslí na serveru do SVG — administrace zůstává bez javascriptu.
   // Kód sám v adrese není (`lib/kod-v-cookie.ts`); adresa říká jen, ke které lodi.
@@ -164,6 +167,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   const prihlasene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "jede");
   const zrusene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "mimo");
   const volne = prehled.lode.filter((l) => !l.stav);
+  const spolecne = { serie, zavod, kod: vystaveny, polohy, telefony };
 
   return (
     <>
@@ -277,177 +281,32 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         </p>
       )}
 
-      <p className="poznamka">
-        {pocet(prihlasene.length)}, z toho{" "}
-        {prihlasene.filter((l) => l.stav === "Potvrzena").length} potvrzených.{" "}
-        <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Výsledky regaty →</Link>
-      </p>
+      <SpriteIkon />
+      <Schema
+        lode={prehled.lode}
+        kategorie={prehled.kategorie}
+        polohy={polohy}
+        telefony={telefony}
+        tracker={`/sprava/${serie}/tracker/${zavod}`}
+      />
 
-      {/* Výčet „Bez souhlasu s pravidly: N z M" tu stál od 28. 10. 2026
-          (nález R9). Zmizel 5. 12. 2026 (Filip, konzilium nad revizí webu,
-          bod 4): souhlas dává účast a stojí to ve vypsání regaty, takže
-          loď bez zaškrtnutí není vada, se kterou by rozhodčí měl co dělat.
-          Jestli kapitán souhlas zaškrtl, je dál v Podrobnostech lodi. */}
-      {cekaji.length > 0 && (
-        <>
-          <h2>Čekají na vyřízení</h2>
-          <p className="poznamka" style={{ marginTop: 0 }}>
-            Přihlášky z webu a vrácené k doplnění. Na webu nejsou, dokud je
-            nezapíšeš —{" "}
-            <Link href={`/serie/${serie}/zavody/${zavod}`}>co je venku</Link>.
-          </p>
-          <Tabulka serie={serie} zavod={zavod} lode={cekaji} kategorie={prehled.kategorie} kod={vystaveny} />
-        </>
+      <Fronta lode={cekaji} s={spolecne} smiSpravovat={prehled.smiSpravovat} />
+
+      {prehled.smiSpravovat && (
+        <PridatLod serie={serie} zavod={zavod} volne={volne} kategorie={prehled.kategorie} zpravy={zpravy} />
       )}
 
       {prihlasene.length === 0 ? (
         <p className="prazdno">
-          Na regatu zatím není přihlášená žádná loď. Přihlas ji formulářem níž,
-          nebo pošli posádkám{" "}
-          <Link href={`/serie/${serie}/zavody/${zavod}/prihlaska`}>
-            odkaz na veřejnou přihlášku
-          </Link>.
+          Zapsaná zatím není žádná loď.{" "}
+          <Link href={`/serie/${serie}/zavody/${zavod}/prihlaska`}>Veřejná přihláška</Link> ·{" "}
+          <Link href={`/serie/${serie}/zavody/${zavod}`}>co je venku</Link>
         </p>
       ) : (
-        <Tabulka
-          serie={serie}
-          zavod={zavod}
-          lode={prihlasene}
-          kategorie={prehled.kategorie}
-          kod={vystaveny}
-        />
+        <Listina lode={prihlasene} kategorie={prehled.kategorie} s={spolecne} />
       )}
 
-      {prehled.smiSpravovat && (
-        <>
-          <h2>Přihlásit loď</h2>
-
-          {volne.length > 0 && (
-            <form action={prihlasAkce} className="formular">
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <label>
-                Loď z ročníku
-                <select name="prihlaskaId" required defaultValue="">
-                  <option value="" disabled>
-                    Vyber loď
-                  </option>
-                  {prehled.kategorie.map((k) => {
-                    const vKategorii = volne.filter((l) => l.kategorie === k);
-                    return (
-                      vKategorii.length > 0 && (
-                        <optgroup key={k} label={k}>
-                          {vKategorii.map((l) => (
-                            <option key={l.prihlaskaId} value={l.prihlaskaId}>
-                              {l.lod}
-                              {l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""} · {l.majitel}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )
-                    );
-                  })}
-                </select>
-              </label>
-              {/* <b>Souhlas s pravidly, který kapitán dal mimo web</b>
-                  (nález R9 oponentury rozhodčího, 28. 10. 2026). Veřejný
-                  formulář bez souhlasu neprojde, protože tam ho dává
-                  kapitán sám; tady ho pořadatel jen zaznamenává za něj,
-                  takže se <b>nevynucuje</b> — loď domluvená telefonem na
-                  startu se zapsat musí i bez něj, a prázdno je pravda,
-                  kdežto dosazený souhlas by byl doklad o něčem, co se
-                  nestalo. Jednou daný se už nemaže. */}
-              <label>
-                <input type="checkbox" name="souhlas" value="ano" /> Kapitán mi
-                potvrdil souhlas s pravidly závodu, s účastí na vlastní
-                nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek
-                účasti závodu
-              </label>
-              <button type="submit">Přihlásit</button>
-            </form>
-          )}
-
-          {/* Nová loď se rozbaluje, protože je výjimka: většina lodí v ročníku
-              už je a hledá se v nabídce nad tím. Po chybě zůstává otevřená. */}
-          <details className="uprava-samostatna" open={zpravy.nova === "1"}>
-            <summary>Nová loď, která v ročníku ještě není</summary>
-            <form action={novaLodAkce} className="formular">
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <label>
-                Název lodi
-                <input name="nazev" required maxLength={120} defaultValue={zpravy.nazev} />
-              </label>
-              <label>
-                Kategorie
-                <select name="kategorie" required defaultValue={zpravy.kategorie ?? ""}>
-                  <option value="" disabled>
-                    Vyber kategorii
-                  </option>
-                  {prehled.kategorie.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Číslo plachty
-                <input
-                  name="cisloPlachty"
-                  maxLength={20}
-                  placeholder="CZE 430"
-                  defaultValue={zpravy.cisloPlachty}
-                />
-              </label>
-              <label>
-                Typ lodi
-                <input name="typ" maxLength={80} placeholder="Pirát" defaultValue={zpravy.typ} />
-              </label>
-              <label>
-                Jméno majitele
-                <input name="jmeno" required maxLength={80} defaultValue={zpravy.jmeno} />
-              </label>
-              <label>
-                Příjmení majitele
-                <input name="prijmeni" required maxLength={80} defaultValue={zpravy.prijmeni} />
-              </label>
-              {/* <b>Souhlas s pravidly, který kapitán dal mimo web</b>
-                  (nález R9 oponentury rozhodčího, 28. 10. 2026). Veřejný
-                  formulář bez souhlasu neprojde, protože tam ho dává
-                  kapitán sám; tady ho pořadatel jen zaznamenává za něj,
-                  takže se <b>nevynucuje</b> — loď domluvená telefonem na
-                  startu se zapsat musí i bez něj, a prázdno je pravda,
-                  kdežto dosazený souhlas by byl doklad o něčem, co se
-                  nestalo. Jednou daný se už nemaže. */}
-              <label>
-                <input type="checkbox" name="souhlas" value="ano" /> Kapitán mi
-                potvrdil souhlas s pravidly závodu, s účastí na vlastní
-                nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek
-                účasti závodu
-              </label>
-              <button type="submit">Založit a přihlásit</button>
-              <p className="poznamka">
-                Loď se tím stává účastníkem celého ročníku v kategorii, kterou
-                vybereš. Za regaty, na kterých nebyla, dostane v průběžném
-                pořadí tolik bodů, kolik lodí její kategorie bylo na tu regatu
-                přihlášeno — i těch, které se nakonec nedostavily. Celé
-                bodování je v <Link href="/pravidla">pravidlech</Link>.
-              </p>
-            </form>
-          </details>
-        </>
-      )}
-
-      {zrusene.length > 0 && (
-        <>
-          <h2>Mimo závod</h2>
-          <p className="poznamka">
-            Odhlášené, odmítnuté a nedostavené. Na webu nejsou. Vrátit je jde, dokud přihlášky běží.
-          </p>
-          <Tabulka serie={serie} zavod={zavod} lode={zrusene} kategorie={prehled.kategorie} kod={vystaveny} />
-        </>
-      )}
+      <MimoZavod lode={zrusene} s={spolecne} />
 
       {pomocnici && (
         <PomocUVody
@@ -463,22 +322,138 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   );
 }
 
+/** Plné znění souhlasu, který kapitán dal pořadateli mimo web (nález R9). */
+const SOUHLAS =
+  "Kapitán mi potvrdil souhlas s pravidly závodu, s účastí na vlastní nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek účasti závodu";
+
+/**
+ * <b>Přihlásit loď</b> stojí nad listinou, aby neutekla pod seznam (Filip,
+ * 7. 12. 2026). Jeden řádek: loď z ročníku, souhlas, tlačítko. Nová loď je
+ * výjimka, takže se rozbaluje.
+ *
+ * Souhlas kapitána pořadatel jen zaznamenává za něj, takže se
+ * <b>nevynucuje</b> — loď domluvená telefonem na startu se zapsat musí
+ * i bez něj, a prázdno je pravda, kdežto dosazený souhlas by byl doklad
+ * o něčem, co se nestalo (nález R9, 28. 10. 2026). Plné znění je
+ * v `title`; viditelná je krátká věta.
+ */
+function PridatLod({
+  serie,
+  zavod,
+  volne,
+  kategorie,
+  zpravy,
+}: {
+  serie: string;
+  zavod: string;
+  volne: LodNaZastavce[];
+  kategorie: string[];
+  zpravy: { nova?: string; nazev?: string; kategorie?: string; cisloPlachty?: string; typ?: string; jmeno?: string; prijmeni?: string };
+}) {
+  return (
+    <section className="rp-pridat" aria-labelledby="rp-pridat-h">
+      <h2 id="rp-pridat-h">
+        <I n="pridat" />
+        Přihlásit loď
+      </h2>
+      {volne.length > 0 && (
+        <form action={prihlasAkce} className="rp-pridat-f">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="zavod" value={zavod} />
+          <select name="prihlaskaId" required defaultValue="" aria-label="Loď z ročníku">
+            <option value="" disabled>
+              Loď z ročníku · {volne.length} volných
+            </option>
+            {kategorie.map((k) => {
+              const vKategorii = volne.filter((l) => l.kategorie === k);
+              return (
+                vKategorii.length > 0 && (
+                  <optgroup key={k} label={k}>
+                    {vKategorii.map((l) => (
+                      <option key={l.prihlaskaId} value={l.prihlaskaId}>
+                        {l.lod}
+                        {l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""} · {l.majitel}
+                      </option>
+                    ))}
+                  </optgroup>
+                )
+              );
+            })}
+          </select>
+          <label className="rp-souhlas" title={SOUHLAS}>
+            <input type="checkbox" name="souhlas" value="ano" aria-label={SOUHLAS} />
+            podmínky účasti
+          </label>
+          <button type="submit" className="rz-btn">
+            Přihlásit
+          </button>
+        </form>
+      )}
+      <details className="rp-nova" open={zpravy.nova === "1"}>
+        <summary title="Nová loď, kterou ročník ještě nezná">
+          <I n="pridat" />
+          nová loď
+        </summary>
+        <form action={novaLodAkce} className="formular">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="zavod" value={zavod} />
+          <label>
+            Název lodi
+            <input name="nazev" required maxLength={120} defaultValue={zpravy.nazev} />
+          </label>
+          <label>
+            Kategorie
+            <select name="kategorie" required defaultValue={zpravy.kategorie ?? ""}>
+              <option value="" disabled>
+                Vyber kategorii
+              </option>
+              {kategorie.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Číslo plachty
+            <input name="cisloPlachty" maxLength={20} placeholder="CZE 430" defaultValue={zpravy.cisloPlachty} />
+          </label>
+          <label>
+            Typ lodi
+            <input name="typ" maxLength={80} placeholder="Pirát" defaultValue={zpravy.typ} />
+          </label>
+          <label>
+            Jméno majitele
+            <input name="jmeno" required maxLength={80} defaultValue={zpravy.jmeno} />
+          </label>
+          <label>
+            Příjmení majitele
+            <input name="prijmeni" required maxLength={80} defaultValue={zpravy.prijmeni} />
+          </label>
+          <label title={SOUHLAS}>
+            <input type="checkbox" name="souhlas" value="ano" aria-label={SOUHLAS} /> Kapitán potvrdil podmínky účasti
+          </label>
+          <button type="submit">Založit a přihlásit</button>
+          {/* Následek se do `title` nevejde: rozhoduje o bodech celého
+              ročníku, a ten se na dotyku neukáže. */}
+          <p className="poznamka">
+            Loď se stane účastníkem celého ročníku; za regaty, kde nebyla, dostane body podle{" "}
+            <Link href="/pravidla">pravidel</Link>.
+          </p>
+        </form>
+      </details>
+    </section>
+  );
+}
+
 /**
  * <b>Kdo dneska pomáhá u startu a u cíle</b> (nález K8, rozhodnuto Filipem
- * 28. 10. 2026).
+ * 28. 10. 2026). Zaškrtává se v klubovně u zápisu, kde rozhodčí stejně
+ * sedí. Od 7. 12. 2026 jako štítky: jméno je tlačítko, fajfka říká stav.
  *
- * <para>
- * Stojí na obrazovce přihlášek schválně: zaškrtává se v klubovně u zápisu,
- * kde rozhodčí stejně sedí, a je tam notebook — tedy právě tam, kde ti lidé
- * fyzicky jsou. Vlastní stránka by znamenala, že se na ni musí vzpomenout.
- * </para>
- * <para>
- * Nabízejí se pořadatelé <b>celého ročníku</b>, ne téhle zastávky: u cíle
- * Radavské regaty stojí pořadatel Zahájení sezóny a bez příznaku by musel
- * dostat celou tuhle regatu. U zdejšího pořadatele se proto nekreslí
- * zaškrtávátko, ale věta — start i cíl má otevřený tak jako tak, a kdyby
- * tam zaškrtávátko bylo, rozhodčí by si myslel, že na něm příznak nefunguje.
- * </para>
+ * Nabízejí se pořadatelé <b>celého ročníku</b>. U zdejšího pořadatele
+ * štítek není tlačítko: start i cíl má otevřený tak jako tak, a kdyby
+ * se dal přepnout, rozhodčí by si myslel, že na něm příznak nefunguje.
  */
 function PomocUVody({
   serie,
@@ -491,388 +466,61 @@ function PomocUVody({
   smiZaskrtavat: boolean;
   poradatele: PoradatelRocniku[];
 }) {
-  const pomahaji = poradatele.filter((p) => p.pomaha);
-
   return (
-    <>
-      <h2>Pomoc u startu a cíle</h2>
-      <p className="poznamka" style={{ marginTop: 0 }}>
-        {smiZaskrtavat
-          ? "Komu tu zaškrtneš pomoc, ten na téhle regatě smí převzít velení, pustit startovní proceduru a zapsat start, konec a dojezdy. Startovní listinu to neotevírá a platí to jen na tuhle regatu."
-          : "Zaškrtává rozhodčí ročníku. Tady je vidět, kdo dneska u startu a u cíle pomáhá."}
-      </p>
-
+    <section className="rp-pomoc" aria-labelledby="rp-pomoc-h">
+      <h2
+        id="rp-pomoc-h"
+        title={
+          smiZaskrtavat
+            ? "Zaškrtnutý smí na téhle regatě převzít velení, pustit startovní proceduru a zapsat start, konec a dojezdy. Startovní listinu to neotevírá."
+            : "Zaškrtává rozhodčí ročníku."
+        }
+      >
+        <I n="start" />
+        Pomoc u startu a cíle
+      </h2>
       {poradatele.length === 0 ? (
         <p className="prazdno">
-          Ročník zatím nemá žádného pořadatele, kterého by šlo zaškrtnout.
-          Role se udělují v{" "}
-          <Link href={`/sprava/${serie}/opravneni`}>oprávněních ročníku</Link>.
+          Ročník nemá pořadatele k zaškrtnutí ·{" "}
+          <Link href={`/sprava/${serie}/opravneni`}>oprávnění ročníku</Link>
         </p>
       ) : (
-        <div className="tabulka-obal">
-          <table>
-            <thead>
-              <tr>
-                <th className="lod">Pořadatel</th>
-                <th className="vlevo">Stav</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {poradatele.map((p) => (
-                <tr key={p.uzivatelId}>
-                  <td className="lod">
+        <ul className="rp-stitky">
+          {poradatele.map((p) => (
+            <li key={p.uzivatelId}>
+              {p.jeZdejsi || !smiZaskrtavat ? (
+                <span
+                  className={`rp-stitek${p.jeZdejsi || p.pomaha ? " zap" : ""}`}
+                  title={p.jeZdejsi ? "Pořadatel téhle regaty — start i cíl má otevřený" : p.pomaha ? "Pomáhá u startu a cíle" : "Nepomáhá"}
+                >
+                  {(p.jeZdejsi || p.pomaha) && <I n="hotovo" />}
+                  {p.jmeno}
+                  {p.jeZdejsi && <small>pořadatel</small>}
+                </span>
+              ) : (
+                <form action={pomocAkce}>
+                  <input type="hidden" name="serie" value={serie} />
+                  <input type="hidden" name="zavod" value={zavod} />
+                  <input type="hidden" name="uzivatelId" value={p.uzivatelId} />
+                  <input type="hidden" name="jmeno" value={p.jmeno} />
+                  <input type="hidden" name="pomaha" value={p.pomaha ? "ne" : "ano"} />
+                  <button
+                    type="submit"
+                    className={`rp-stitek${p.pomaha ? " zap" : ""}`}
+                    aria-pressed={p.pomaha}
+                    title={`${p.pomaha ? "Pomáhá — klepnutím odškrtnout" : "Nepomáhá — klepnutím zaškrtnout"}${p.zaskrtl ? ` · zaškrtl ${p.zaskrtl}` : ""}`}
+                  >
+                    {p.pomaha ? <I n="hotovo" /> : <I n="pridat" />}
                     {p.jmeno}
-                    {p.zaskrtl && (
-                      <div className="majitel">Zaškrtl {p.zaskrtl}</div>
-                    )}
-                  </td>
-                  <td className="vlevo">
-                    {p.jeZdejsi
-                      ? "pořadatel téhle regaty"
-                      : p.pomaha
-                        ? "pomáhá u startu a cíle"
-                        : "nepomáhá"}
-                  </td>
-                  <td>
-                    {/* U zdejšího pořadatele není co zapínat: start i cíl
-                        má otevřený z titulu pořadatelství. */}
-                    {smiZaskrtavat && !p.jeZdejsi && (
-                      <form action={pomocAkce} className="radkove">
-                        <input type="hidden" name="serie" value={serie} />
-                        <input type="hidden" name="zavod" value={zavod} />
-                        <input type="hidden" name="uzivatelId" value={p.uzivatelId} />
-                        <input type="hidden" name="jmeno" value={p.jmeno} />
-                        <input type="hidden" name="pomaha" value={p.pomaha ? "ne" : "ano"} />
-                        <button type="submit" className="jemne">
-                          {p.pomaha ? "Odškrtnout" : "Zaškrtnout pomoc"}
-                        </button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {pomahaji.length === 0 && poradatele.length > 0 && (
-        <p className="poznamka">
-          Dneska nepomáhá nikdo odjinud. Pořadatel téhle regaty u startu
-          a u cíle zapisuje i tak.
-        </p>
-      )}
-    </>
-  );
-}
-
-/** Lodě po kategoriích, v pořadí ročníku. Každý řádek nese, co s ním jde. */
-function Tabulka({
-  serie,
-  zavod,
-  lode,
-  kategorie,
-  kod,
-}: {
-  serie: string;
-  zavod: string;
-  lode: LodNaZastavce[];
-  kategorie: string[];
-  /** Zrovna vystavený kód: u které lodi, dokdy platí a jeho QR. */
-  kod?: { kod: string; lod?: string; doKdy?: string; qr: string | null };
-}) {
-  return (
-    <div className="tabulka-obal">
-      <table>
-        <thead>
-          <tr>
-            <th className="lod">Loď</th>
-            <th className="vlevo">Stav</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {kategorie.flatMap((k) => {
-            const vKategorii = lode.filter((l) => l.kategorie === k);
-            if (vKategorii.length === 0) return [];
-
-            return [
-              <tr key={`k-${k}`} className="kategorie">
-                <td colSpan={3}>{k}</td>
-              </tr>,
-              ...vKategorii.map((l) => (
-                <tr key={l.prihlaskaId}>
-                  <td className="lod">
-                    <Lodka kategorie={l.kategorie} stav={l.stav} />
-                    {l.lod}
-                    <div className="majitel">
-                      {[l.cisloPlachty, l.typLodi, l.majitel].filter(Boolean).join(" · ")}
-                    </div>
-                    {l.stav && <Podrobnosti serie={serie} zavod={zavod} lod={l} />}
-                    {/* Připojovací kód rovnou od stolu registrace: kapitán
-                        ho opíše nebo načte QR a loď má v appce (Filip,
-                        4. 10. 2026). */}
-                    {kod && kod.lod === String(l.lodId) ? (
-                      <Kod kod={kod.kod} doKdy={kod.doKdy} qr={kod.qr} />
-                    ) : (
-                      <form action={vystavKodAkce} className="radkove">
-                        <input type="hidden" name="serie" value={serie} />
-                        <input type="hidden" name="zavod" value={zavod} />
-                        <input type="hidden" name="lod" value={l.lodId} />
-                        <button type="submit" className="jemne">
-                          Vystavit kód k připojení
-                        </button>
-                      </form>
-                    )}
-                  </td>
-                  <td className="vlevo">
-                    {l.stav && (
-                      <span className={`stitek ucast-${l.stav.toLowerCase()}`}>
-                        {STAVY_UCASTI[l.stav].stitek}
-                      </span>
-                    )}
-                    {l.maVysledky && <span className="stitek">má výsledky</span>}
-                    {/* Co rozhodl rozhodčí, pořadatel nepřepíše (`Prihlasky.RozhodlRozhodci`).
-                        Štítek to řekne u lodi dřív, než by to řekla chyba po klepnutí. */}
-                    {l.rozhodlRozhodci && <span className="stitek">rozhodl rozhodčí</span>}
-                    {/* Požadavek od schváleného kapitána z jeho účtu (PrihlaskaKapitana.cs):
-                        loď je prověřená, stačí potvrdit, že na regatě je. */}
-                    {l.zUctuKapitana && l.stav === "Pozadavek" && (
-                      <span className="stitek">z účtu kapitána, stačí zapsat</span>
-                    )}
-                    {l.duvod && <div className="poznamka" style={{ margin: "0.25rem 0 0" }}>{l.duvod}</div>}
-                  </td>
-                  <td>
-                    <div className="stavy">
-                      {/* Dokument popisuje stav včetně null, protože u lodi
-                          mimo regatu chybí; v nabídce ale prázdný není. */}
-                      {l.mozneStavy
-                        .filter((na): na is StavUcasti => na != null && !potrebujeDuvod(na))
-                        .map((na) => (
-                          <form key={na} action={stavLodiAkce}>
-                            <Skryte serie={serie} zavod={zavod} lod={l} />
-                            <input type="hidden" name="stav" value={na} />
-                            {/* `aria-label` začíná viditelným textem
-                                schválně: samotný `title` ho přebije, takže
-                                čtečka i hlasové ovládání znaly tlačítko jako
-                                dlouhou větu a „klikni na Zapsat" nefungovalo
-                                (WCAG 2.5.3). */}
-                            <button
-                              type="submit"
-                              title={STAVY_UCASTI[na].popis}
-                              aria-label={`${tlacitko(l.stav, na)} — ${STAVY_UCASTI[na].popis}`}
-                            >
-                              {tlacitko(l.stav, na)}
-                            </button>
-                          </form>
-                        ))}
-                      {/* Vrácení, odmítnutí a vyloučení chtějí důvod — kapitán
-                          se jinak nedozví, co má doplnit. Pole se rozbalí až
-                          na kliknutí, aby tabulka nebyla plná prázdných políček. */}
-                      {l.mozneStavy
-                        .filter((na): na is StavUcasti => na != null && potrebujeDuvod(na))
-                        .map((na) => (
-                          <details key={na} className="s-duvodem">
-                            <summary
-                              title={STAVY_UCASTI[na].popis}
-                              aria-label={`${tlacitko(l.stav, na)} — ${STAVY_UCASTI[na].popis}`}
-                            >
-                              {tlacitko(l.stav, na)}…
-                            </summary>
-                            <form action={stavLodiAkce}>
-                              <Skryte serie={serie} zavod={zavod} lod={l} />
-                              <input type="hidden" name="stav" value={na} />
-                              <textarea
-                                name="duvod"
-                                required
-                                rows={2}
-                                maxLength={500}
-                                placeholder={na === "KDoplneni" ? "Co má kapitán doplnit" : "Proč"}
-                                aria-label={`Důvod: ${STAVY_UCASTI[na].tlacitko}`}
-                              />
-                              <button type="submit">{tlacitko(l.stav, na)}</button>
-                            </form>
-                          </details>
-                        ))}
-                      {/* <b>Smazání chce druhé klepnutí s větou následku</b>
-                          (revize webu, `ZAVER.md`, *Druhé klepnutí*; zadání
-                          `VSTUP-LODI.md`, 2. 12. 2026). Smazat šlo jedním
-                          klepnutím vedle tlačítek, která se v klubovně mačkají
-                          pořád dokola, a omyl nejde vrátit: s přihláškou
-                          zmizí i loď a osoba, pokud vznikly jen kvůli ní.
-                          Následek stojí v textu, ne v `title` — ten se na
-                          dotyku neukáže. Tlačítko nese předmět, aby bylo
-                          vidět, kterou loď maže. */}
-                      {l.smiSmazat && (
-                        <details className="s-duvodem nebezpecne">
-                          <summary>Smazat…</summary>
-                          <form action={smazAkce}>
-                            <Skryte serie={serie} zavod={zavod} lod={l} />
-                            <p className="poznamka" style={{ margin: 0 }}>
-                              Přihláška zmizí. Když loď a kapitán vznikli jen
-                              kvůli ní, zmizí s ní i oni. Vrátit to nejde.
-                            </p>
-                            <button type="submit" className="nebezpecne">
-                              Opravdu smazat přihlášku {l.lod}
-                            </button>
-                          </form>
-                        </details>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )),
-            ];
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** Pole, která nese každý formulář u lodi. */
-function Skryte({ serie, zavod, lod }: { serie: string; zavod: string; lod: LodNaZastavce }) {
-  return (
-    <>
-      <input type="hidden" name="serie" value={serie} />
-      <input type="hidden" name="zavod" value={zavod} />
-      <input type="hidden" name="prihlaskaId" value={lod.prihlaskaId} />
-      <input type="hidden" name="lod" value={lod.lod} />
-    </>
-  );
-}
-
-const cas = (kdy: string) =>
-  new Date(kdy).toLocaleString("cs-CZ", {
-    timeZone: "Europe/Prague",
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-/**
- * Co přišlo s přihláškou: kapitán, kontakt, posádka, poznámka, startovné
- * a historie. Sbalené, aby tabulka zůstala přehledná — rozbalí se jedním
- * kliknutím, bez javascriptu.
- *
- * <b>Kontakt vidí jen pořadatel a rozhodčí</b>; tahle stránka je pro ně.
- */
-function Podrobnosti({ serie, zavod, lod }: { serie: string; zavod: string; lod: LodNaZastavce }) {
-  const kontakt = lod.email || lod.telefon;
-
-  return (
-    <details className="podrobnosti-lodi">
-      <summary>
-        {lod.kapitan ?? "Podrobnosti"}
-        {kontakt && " · kontakt"}
-        {lod.zaplaceno ? " · zaplaceno" : ""}
-      </summary>
-      <dl className="pravidla">
-        {lod.kapitan && (
-          <>
-            <dt>Kapitán</dt>
-            <dd>{lod.kapitan}</dd>
-          </>
-        )}
-        {lod.email && (
-          <>
-            <dt>E-mail</dt>
-            <dd>
-              <a href={`mailto:${lod.email}`}>{lod.email}</a>
-            </dd>
-          </>
-        )}
-        {lod.telefon && (
-          <>
-            <dt>Telefon</dt>
-            <dd>
-              <a href={`tel:${lod.telefon.replace(/[^\d+]/g, "")}`}>{lod.telefon}</a>
-            </dd>
-          </>
-        )}
-        {lod.posadka && (
-          <>
-            <dt>Posádka</dt>
-            <dd>{lod.posadka}</dd>
-          </>
-        )}
-        {lod.poznamka && (
-          <>
-            <dt>Poznámka</dt>
-            <dd>{lod.poznamka}</dd>
-          </>
-        )}
-        {lod.podanoV && (
-          <>
-            <dt>Přihláška</dt>
-            <dd>
-              {lod.zUctuKapitana ? "z účtu kapitána" : "z webu"} {cas(lod.podanoV)}
-            </dd>
-          </>
-        )}
-        {/* <b>Píše se i to, že souhlas není</b> (nález R9, 28. 10. 2026).
-            Prázdná kolonka by vypadala jako „nic zvláštního", jenže tady
-            je prázdno zpráva: u poháru, který pořadatelsky ofiko není, je
-            souhlas jediná vazba závodníka na pravidla — a lodě navezené
-            importem ho nemají skoro žádné. */}
-        <dt>Souhlas s pravidly</dt>
-        <dd>
-          {lod.souhlasV ? (
-            `potvrzený ${cas(lod.souhlasV)}`
-          ) : (
-            <em>nezaznamenaný</em>
-          )}
-        </dd>
-      </dl>
-
-      <form action={startovneAkce} className="startovne">
-        <Skryte serie={serie} zavod={zavod} lod={lod} />
-        <label>
-          <input type="checkbox" name="zaplaceno" defaultChecked={lod.zaplaceno} /> Startovné zaplaceno
-        </label>
-        <input
-          name="poznamka"
-          maxLength={200}
-          defaultValue={lod.startovnePoznamka ?? ""}
-          placeholder="Poznámka (hotově, převodem…)"
-          aria-label="Poznámka ke startovnému"
-        />
-        <button type="submit">Uložit</button>
-      </form>
-
-      {lod.historie && lod.historie.length > 0 && (
-        <ol className="historie">
-          {lod.historie.map((z, i) => (
-            <li key={i}>
-              {cas(z.kdy)} · {z.kdo ?? "z webu"}
-              {z.rozhodci && " (rozhodčí)"}: {z.ze ? `${STAVY_UCASTI[z.ze].stitek} → ` : ""}
-              {/* `na` je v kontraktu nulovatelné jen proto, že .NET dá
-                  výčtu tvar podle první nulovatelné vlastnosti; změna stavu
-                  ho má vždycky. */}
-              {z.na && STAVY_UCASTI[z.na].stitek}
-              {z.duvod && ` — ${z.duvod}`}
+                  </button>
+                </form>
+              )}
             </li>
           ))}
-        </ol>
+        </ul>
       )}
-    </details>
+    </section>
   );
-}
-
-/**
- * Nápis podle směru. „Vrátit mezi nepotvrzené" u zrušené lodi by lhalo —
- * nepotvrzená nikdy nebyla, obnovuje se.
- */
-function tlacitko(ze: StavUcasti | null | undefined, na: StavUcasti) {
-  if (ze && skupinaStavu(ze) === "mimo" && na === "Prihlasena") return "Vrátit mezi zapsané";
-  if (ze === "Potvrzena" && na === "Prihlasena") return "Zrušit prezenci";
-  return STAVY_UCASTI[na].tlacitko;
-}
-
-function pocet(n: number) {
-  return `${n} ${n === 1 ? "přihlášená loď" : n >= 2 && n <= 4 ? "přihlášené lodě" : "přihlášených lodí"}`;
 }
 
 /** Věta po zápisu. Skládá se tady, protože akce zná jen jméno a stav. */
@@ -881,7 +529,9 @@ function hotovo(stav: string, lod?: string, nastav?: StavUcasti) {
 
   switch (stav) {
     case "prihlasena":
-      return `${kdo} je přihlášená. Až bude jisté, že pojede, potvrď ji.`;
+      return `${kdo} je zapsaná. Až dorazí, klepni Na místě.`;
+    case "zapsano":
+      return `Prověřené přihlášky zapsané: ${lod ?? 0}.`;
     case "jiz":
       return `${kdo} už přihlášená byla. Nic se nezměnilo.`;
     case "prepnuto":
@@ -893,29 +543,6 @@ function hotovo(stav: string, lod?: string, nastav?: StavUcasti) {
     default:
       return "Hotovo.";
   }
-}
-
-/**
- * Vystavený kód u lodi: velkým písmem k opsání a QR k načtení. Je to jeden
- * řetězec ve dvou podobách (Filip, 4. 10. 2026) — posádka u stolu si vybere,
- * co jí vyhovuje, a bez signálu funguje opsání.
- */
-function Kod({ kod, doKdy, qr }: { kod: string; doKdy?: string; qr: string | null }) {
-  return (
-    <div className="kod-u-lodi">
-      <p className="kod-velky">{kod}</p>
-      {qr && <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />}
-      <p className="poznamka">
-        {doKdy ? `Platí do ${new Date(doKdy).toLocaleTimeString("cs-CZ", {
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: "Europe/Prague",
-        })}.` : "Platí čtvrt hodiny."}{" "}
-        Kdo kód zadá, je posádka.{" "}
-        <Link href="/napoveda#role">Kapitána lodi určuje správce ročníku.</Link>
-      </p>
-    </div>
-  );
 }
 
 /**

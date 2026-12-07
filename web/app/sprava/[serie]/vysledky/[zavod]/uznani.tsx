@@ -4,7 +4,7 @@ import { PruhUznani } from "@/app/pruh-uznani";
 import type { UznaniRegaty } from "@/lib/uznani";
 import type { RozjizdkaRadek, ZapisRozjizdky } from "@/lib/vysledky";
 import { Agenda, DlazdicePodminek, OsaLhuty, ZapisProtestu, agendaZ, skore } from "./brana";
-import { I } from "./ikony";
+import { I } from "@/app/sprava/ikony";
 import { rozjizdkyVetou } from "@/lib/uznani-pruh";
 import { poznamkaAkce, uznejAkce, vezmiZpetAkce } from "../akce";
 

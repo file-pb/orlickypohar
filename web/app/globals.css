@@ -7722,3 +7722,190 @@ body:has(.tr-rozhodnuti) .nahoru { bottom: calc(var(--paticka, 0rem) + 120px); }
 .dlazdice-prvek .nahled-prvku figcaption { display: none; }
 .dlazdice-prvek b { font-size: var(--pismo-drobne); line-height: 1.25; }
 .dlazdice-prvek .detail { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+
+/* ==========================================================================
+   Karta přihlášek obrazem (Filip, 7. 12. 2026; maketa
+   docs/makety/karta-prihlasek.html). Staví na `rz-` (osa, tah, fakta,
+   tlačítka) a přidává jen to, co karta rozjížďky nemá: flotilu lodiček,
+   řádky lodí s hlavním úkonem vpravo a kostičky baterie. Tři zastávky:
+   přihláška (modrá, tvůj tah) → zapsaná (obrys) → na místě (zelená).
+   ========================================================================== */
+svg.rp-l { width: 20px; height: 20px; stroke-width: 1.8; }
+svg.rp-l-ty { color: var(--voda); fill: color-mix(in srgb, var(--voda) 25%, transparent); }
+svg.rp-l-zap { color: var(--stav-vypsany); }
+svg.rp-l-ok { color: var(--stav-vypsany); fill: var(--stav-vypsany); }
+svg.rp-l-vr { color: var(--stav-zruseny); stroke-dasharray: 2 2; }
+svg.rp-l-mimo { color: var(--tlumeny); opacity: 0.5; }
+
+/* ---------- schéma ---------- */
+.rp-schema { background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 10px 14px 12px; margin: 1rem 0; }
+.rp-schema-h { font-size: var(--pismo); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+.rp-schema-h span { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.rz-osa.rp-osa { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+.rp-osa .rz-z::before { top: 20px; }
+.rp-osa .rz-kr { width: 44px; height: 44px; border-width: 3px; font-weight: 800; font-size: var(--pismo-nadpis); font-variant-numeric: tabular-nums; }
+.rp-osa .rz-z b { color: var(--text); font-weight: 600; }
+.rp-osa .rz-z b svg.rp-l { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
+.rp-osa .rz-z small { color: var(--tlumeny); font-weight: 400; }
+.rp-z-ty .rz-kr { background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 5px color-mix(in srgb, var(--voda) 20%, transparent); }
+.rp-z-zap .rz-kr { border-color: var(--stav-vypsany); color: var(--stav-vypsany); }
+.rp-z-zap::before, .rp-z-ok::before { background: var(--stav-vypsany) !important; }
+.rp-z-ok .rz-kr { background: var(--stav-vypsany); border-color: var(--stav-vypsany); color: var(--papir); }
+.rp-odbocky { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.rp-odbocky span { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 6px; border-radius: var(--r-stitek); border: 1px dashed var(--linka); }
+.rp-odbocky span.vr { color: var(--stav-zruseny); border-color: var(--stav-zruseny); }
+.rp-odbocky svg.rp-l { width: 16px; height: 16px; }
+.rp-kat { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 30px; border-top: 1px solid var(--linka); padding-top: 6px; margin-top: 6px; }
+.rp-kat > b { font-size: var(--pismo-popisek); }
+.rp-flotila { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.rp-radar { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; border-top: 1px solid var(--linka); margin-top: 8px; padding-top: 6px; font-size: var(--pismo-drobne); }
+.rp-radar > svg.rz-i { color: var(--stav-vypsany); width: 20px; height: 20px; }
+.rp-radar a { display: inline-flex; align-items: center; min-height: 44px; }
+.rp-slaba { color: var(--stav-zruseny); }
+.rp-mira { display: block; height: 5px; border-radius: var(--r-stitek); background: var(--zvyrazneni); margin-top: 4px; overflow: hidden; }
+.rp-mira i { display: block; height: 100%; background: var(--stav-vypsany); }
+
+/* ---------- fronta a listina ---------- */
+.rp-fronta { margin: 1rem 0; }
+.rp-tah-h { display: grid; gap: 8px; }
+.rp-tah-h .rz-btn { margin-top: 0; }
+@media (min-width: 900px) {
+  .rp-tah-h { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .rp-tah-h .rz-btn { width: auto; padding: 0 18px; }
+}
+.rp-tah-kap { margin-top: 14px; }
+.rp-seznam { list-style: none; padding: 0; margin: 6px 0 0; background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); }
+.rp-r { position: relative; border-top: 1px solid var(--linka); }
+.rp-r:first-child { border-top: 0; }
+.rp-d > summary {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 12px; align-items: center;
+  min-height: 56px; padding: 6px 12px; cursor: pointer; list-style: none;
+}
+.rp-d > summary::-webkit-details-marker { display: none; }
+.rp-d > summary:hover .rp-jm b { color: var(--voda); }
+.rp-r.s-ukonem > .rp-d > summary, .rp-r:has(.rp-stav) > .rp-d > summary { padding-right: 132px; }
+.rp-d[open] > summary { background: var(--zvyrazneni); }
+.rp-jm b { display: block; font-size: var(--pismo-drobne); line-height: 1.25; }
+.rp-jm small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); line-height: 1.3; }
+.rp-fk { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.rp-f { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rp-f svg.rz-i { width: 15px; height: 15px; }
+.rp-f.ok { color: var(--stav-vypsany); }
+.rp-f.pozor { color: var(--pozor-pismo); }
+.rp-f.ne { color: var(--stav-zruseny); }
+.rp-hl { position: absolute; top: 6px; right: 10px; display: flex; align-items: center; min-height: 44px; }
+.rp-hl .rz-btn { margin: 0; width: 112px; padding: 0 8px; }
+.rp-stav { font-size: var(--pismo-popisek); color: var(--tlumeny); font-weight: 600; }
+.rp-stav-ok { color: var(--stav-vypsany); }
+.rp-stav-vr { color: var(--stav-zruseny); }
+.rp-duvod { margin: -4px 12px 8px; padding: 4px 8px; border-left: 3px solid var(--stav-zruseny); font-size: var(--pismo-popisek); color: var(--stav-zruseny); }
+.rp-listina { margin: 1rem 0; }
+.rp-listina-h { font-size: var(--pismo); margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rp-listina-h span { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+/* Mini osa: tři tečky cesty lodi (přihláška · zapsaná · na místě). */
+.rp-mo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 66px; }
+.rp-mo i { position: relative; display: block; height: 14px; }
+.rp-mo i::before { content: ""; position: absolute; top: 5px; left: -50%; right: 50%; height: 3px; background: var(--linka); }
+.rp-mo i:first-child::before { display: none; }
+.rp-mo i::after {
+  content: ""; position: relative; z-index: 1; display: block; width: 12px; height: 12px; margin: 0 auto;
+  border-radius: 50%; border: 3px solid var(--linka); background: var(--papir); box-sizing: border-box;
+}
+.rp-mo i.ok::before, .rp-mo i.ted::before { background: var(--stav-vypsany); }
+.rp-mo i.ok::after { background: var(--stav-vypsany); border-color: var(--stav-vypsany); }
+.rp-mo i.ted::after { border-color: var(--voda); box-shadow: 0 0 0 3px color-mix(in srgb, var(--voda) 25%, transparent); }
+/* Kostička baterie — stejná řeč jako na tabuli, jen v měřítku správy. */
+.rp-tels { color: var(--stav-vypsany); gap: 3px; }
+.rp-bat {
+  --baterie: 100%; display: block; width: 8px; height: 14px; border: 1.5px solid currentColor; border-radius: var(--r-pole);
+  background: linear-gradient(to top, currentColor 0 var(--baterie), transparent var(--baterie) 100%);
+}
+.rp-bat.dochazi { color: var(--pozor); }
+.rp-bat.doslo { color: var(--stav-zruseny); }
+.rp-bat.bez { --baterie: 0%; opacity: 0.7; }
+/* Na telefonu jen piktogram, text je v `title`; čtečka ho čte pořád. */
+@media (max-width: 899px) {
+  .rp-fk .rp-t {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .rp-listina .rp-d > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-listina .rp-fk { grid-column: 1; }
+  .rp-listina .rp-mo { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 900px) {
+  .rp-d > summary { grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); }
+  .rp-listina .rp-d > summary { grid-template-columns: minmax(150px, 220px) 80px minmax(0, 1fr); }
+  .rp-listina .rp-mo { grid-column: 2; grid-row: 1; }
+  .rp-listina .rp-fk { grid-column: 3; grid-row: 1; }
+}
+
+/* ---------- detail přihlášky ---------- */
+.rp-detail { display: grid; gap: 10px; padding: 10px 12px 12px; background: var(--zvyrazneni); }
+.rp-fakta { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.rp-fakta .rz-fc b a { padding-block: 13px; margin-block: -13px; display: inline-block; }
+.rp-pozn b { white-space: normal; font-weight: 400; font-style: italic; color: var(--text) !important; }
+.rp-startovne { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; max-width: 560px; gap: 6px; align-items: center; }
+.rp-startovne label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--pismo-drobne); }
+.rp-startovne input[name="poznamka"] { min-height: 44px; font: inherit; width: 100%; }
+.rp-startovne .rz-btn { margin: 0; width: auto; }
+.rp-ukony { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.rz-btn.rp-uk { width: auto; margin: 0; font-weight: 600; font-size: var(--pismo-drobne); }
+.rp-ukony > form { display: contents; }
+.rp-sduvodem { flex-basis: auto; }
+.rp-sduvodem > summary { list-style: none; }
+.rp-sduvodem > summary::-webkit-details-marker { display: none; }
+.rp-sduvodem[open] { flex-basis: 100%; order: 9; }
+.rp-sduvodem[open] > summary { box-shadow: 0 0 0 3px color-mix(in srgb, var(--voda) 25%, transparent); }
+.rp-duvod-f { display: grid; gap: 6px; margin-top: 8px; }
+.rp-duvod-f textarea { font: inherit; width: 100%; min-height: 44px; }
+.rp-duvod-f .rz-btn { margin: 0; }
+.rp-duvod-f small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+@media (min-width: 900px) {
+  .rp-duvod-f { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .rp-duvod-f .rz-btn { width: auto; padding: 0 18px; }
+  .rp-duvod-f small { grid-column: 1 / -1; }
+}
+.rp-smazat > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--stav-zruseny); color: var(--stav-zruseny); font-weight: 600; font-size: var(--pismo-drobne); }
+.rp-smazat[open] { flex-basis: 100%; order: 10; }
+.rp-kod { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 8px; }
+.rp-kod .qr svg { display: block; width: 96px; height: 96px; }
+.rp-kod b { display: block; font-size: var(--pismo-titul); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.rp-kod small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.rp-historie > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--tlumeny); font-size: var(--pismo-drobne); cursor: pointer; }
+.rp-historie ol { margin: 0; padding-left: 1.2rem; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+
+/* ---------- přihlásit loď ---------- */
+.rp-pridat { border: 2px dashed var(--linka); border-radius: var(--r); padding: 8px 12px; margin: 1rem 0; }
+.rp-pridat h2 { display: flex; align-items: center; gap: 6px; font-size: var(--pismo); margin: 0 0 6px; }
+.rp-pridat-f { display: grid; gap: 6px; }
+.rp-pridat-f select { min-height: 44px; font: inherit; width: 100%; }
+.rp-pridat-f .rz-btn { margin: 0; }
+.rp-souhlas { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--pismo-drobne); }
+.rp-nova > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--voda); cursor: pointer; font-size: var(--pismo-drobne); }
+@media (min-width: 900px) {
+  .rp-pridat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .rp-pridat h2 { margin: 0; }
+  .rp-pridat-f { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+  .rp-pridat-f .rz-btn { width: auto; padding: 0 18px; }
+  .rp-nova[open] { grid-column: 1 / -1; }
+}
+
+/* ---------- mimo závod a pomoc ---------- */
+.rp-mimo { margin: 1rem 0; }
+.rp-mimo > summary b { color: var(--text); }
+.rp-mimo .rp-flotila { margin-left: 8px; }
+.rp-pomoc h2 { display: flex; align-items: center; gap: 6px; font-size: var(--pismo); }
+.rp-stitky { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.rp-stitky form { margin: 0; }
+.rp-stitek {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px; border-radius: var(--r-stitek);
+  border: 1px solid var(--linka); background: var(--papir); color: var(--text); font: inherit; font-size: var(--pismo-drobne); cursor: pointer;
+}
+span.rp-stitek { cursor: default; }
+.rp-stitek.zap { border-color: var(--stav-vypsany); color: var(--stav-vypsany); }
+.rp-stitek small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+@media (min-width: 900px) {
+  .rp-schema { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .rp-schema-h { grid-column: 1 / -1; }
+  .rp-schema-flotila > .rp-kat:first-child { border-top: 0; margin-top: 0; }
+}

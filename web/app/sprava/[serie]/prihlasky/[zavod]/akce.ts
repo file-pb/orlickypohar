@@ -144,6 +144,30 @@ export async function stavLodiAkce(formular: FormData) {
   redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "prepnuto", lod, nastav: stav }));
 }
 
+/**
+ * <b>Zapsat všechny prověřené jedním klepnutím</b> (karta přihlášek,
+ * 7. 12. 2026). Prověřená je přihláška z účtu kapitána, kterého správce
+ * ročníku už schválil — loď i lidi za ní pořadatel zná, kontrolovat není
+ * co. API dávku nemá, takže se zapisují po jedné; první chyba zastaví
+ * zbytek a řekne, kolik jich prošlo. Dvakrát odeslaný formulář nic
+ * nezduplikuje: zapsaná loď se zapíše znovu do téhož stavu.
+ */
+export async function zapsatProvereneAkce(formular: FormData) {
+  const serie = text(formular, "serie");
+  const zavod = text(formular, "zavod");
+  const ids = formular.getAll("prihlaskaId").map((v) => Number(v)).filter(Boolean);
+
+  let proslo = 0;
+  for (const id of ids) {
+    const chyba = await prepniLod(serie, zavod, id, "Prihlasena");
+    if (chyba)
+      redirect(kam(serie, zavod, { chyba: proslo ? `Zapsáno ${proslo} z ${ids.length}. ${chyba}` : chyba }));
+    proslo++;
+  }
+
+  redirect(kam(serie, zavod, { stav: "zapsano", lod: String(proslo) }));
+}
+
 export async function startovneAkce(formular: FormData) {
   const serie = text(formular, "serie");
   const zavod = text(formular, "zavod");

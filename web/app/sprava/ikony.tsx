@@ -1,5 +1,7 @@
 /**
- * Piktogramy řízení rozjížděk (maketa `docs/makety/rizeni-rozjizdek.html`).
+ * Piktogramy správy regaty: řízení rozjížděk a karta přihlášek (makety
+ * `docs/makety/rizeni-rozjizdek.html` a `karta-prihlasek.html`). Bydlí ve
+ * `sprava/`, protože je kreslí dvě obrazovky — třetí kopie by nevznikla.
  * Jeden sprite na stránku, ikony přes `<use>` — bez javascriptu a bez
  * opakování cest v každé kartě.
  */
@@ -21,6 +23,14 @@ const CESTY = {
   pohar: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9.5 17h5v4h-5z" /></>,
   zpet: <><path d="M4 12a8 8 0 1 0 2.5-5.8" /><path d="M4 4v4h4" /></>,
   odpojit: <><path d="M9 15 15 9" /><path d="M10 6.5 12.5 4a4 4 0 0 1 5.5 5.5L15.5 12M8.5 12 6 14.5A4 4 0 0 0 11.5 20l2.5-2.5" /><path d="M3 3l3 3M18 18l3 3" /></>,
+  lod: <><path d="M12 3v13" /><path d="M12 4 5 14h7z" /><path d="M13 7l5 7h-5z" /><path d="M3 17h18l-2.5 3.5h-13z" /></>,
+  penize: <><circle cx="12" cy="12" r="9" /><path d="M15 9.2c-.6-.8-1.7-1.2-3-1.2-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.3 0-2.4-.4-3-1.2M12 6v2M12 16v2" /></>,
+  telefon: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />,
+  qr: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4" /></>,
+  souhlas: <><path d="M6 3h9l4 4v14H6z" /><path d="m9 14 2 2 4-4" /></>,
+  signal: <><circle cx="12" cy="12" r="2" /><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></>,
+  obalka: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  pridat: <path d="M12 5v14M5 12h14" />,
 } as const;
 
 export type Ikona = keyof typeof CESTY;

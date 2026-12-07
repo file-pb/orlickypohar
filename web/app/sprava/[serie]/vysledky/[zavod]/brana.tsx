@@ -3,7 +3,7 @@ import type { PodminkaUznani, UznaniRegaty } from "@/lib/uznani";
 import type { RozjizdkaRadek, ZapisRozjizdky } from "@/lib/vysledky";
 import { SLOVO_DLAZDICE, polohaNaOse } from "@/lib/karta-rozjizdky";
 import { protestAkce } from "../akce";
-import { I, type Ikona } from "./ikony";
+import { I, type Ikona } from "@/app/sprava/ikony";
 
 /**
  * <b>Brána uznání obrázkem</b> (Filip, 7. 12. 2026; maketa
