@@ -134,6 +134,10 @@ web/                          veřejné stránky (Next.js, renderuje server)
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts
+  …/boje/[zavod]/              tratě regaty jako řádky, vybraná rozbalená v kartu
+                              (osa stavba–hotovo–přijato, lib/karta-trati.ts),
+                              pod ní detail se stavbou, prvky a mapkou; pás
+                              rozjížděk vede na jejich karty v okně regaty
   app/sprava/druhe-klepnuti.tsx  druhé klepnutí u nevratného úkonu: rozbalovač,
                               věta následku, tlačítko s předmětem
   lib/api.ts                  typovaný přístup k API, veřejné čtení

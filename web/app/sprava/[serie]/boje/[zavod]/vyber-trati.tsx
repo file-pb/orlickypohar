@@ -1,302 +1,228 @@
-import { NAZVY_STAVU, type TratNaVyber } from "@/lib/trat";
-import { dalsiTratAkce, odpojTratAkce, zahodTratAkce } from "./akce";
+import { type TratNaVyber } from "@/lib/trat";
+import { cislaTrati, NAZVY_ZASTAVEK_TRATI, obrazTrati, ZASTAVKY_TRATI, type ObrazTrati } from "@/lib/karta-trati";
+import { dalsiTratAkce } from "./akce";
 import Link from "@/app/sprava/odkaz";
-import { StejnaTrat } from "@/app/sprava/stejna-trat";
 import { Vypadek } from "@/app/vypadek";
+import { IT, type IkonaTrati } from "./ikony-trati";
 
 /**
- * Komu trať patří a jak se vezme ta z minula.
+ * <b>Tratě regaty jako rozjížďky: jedna na řádek</b> (Filip, 7. 12. 2026;
+ * maketa `docs/makety/karta-trati.html`). Řádek má dlaždici, malou osu
+ * a „na koho se čeká", takže je vidět, která trať čeká na tebe, i bez
+ * otevírání. Vybraná trať se místo řádku rozbalí v plnou kartu s detailem
+ * (`children`). Nahradilo záložky z 15. 10. 2026.
  *
- * <b>Zadání od Filipa (9. 10. 2026):</b> *„Trať by měla být asociovaná
- * s rozjížďkou. Jakmile založím novou rozjížďku, můžu si vybrat již
- * postavenou trať a ta se mi naklonuje z té, co se odjela."*
+ * <b>Nahoře pás rozjížděk</b> (Filip, 7. 12. 2026: *„prolinkuj vše
+ * pečlivě s kartou rozjížďky a opačně"*). Pás říká, kterou trať jede která
+ * rozjížďka, a vede na její kartu v okně regaty. Přepínač Rozjížďky | Tratě
+ * z makety odpadl: totéž dělá pruh úkonů regaty nad nadpisem.
  *
- * <para>
- * <b>Přiřadit a naklonovat jsou dvě různé věci</b> a obrazovka je nesmí
- * slít do jednoho tlačítka. Volná trať se <b>přiřadí</b> — vyrábět kopii
- * hned po přijetí by znamenalo přijímat dvakrát totéž. Trať, která už
- * rozjížďce patří, se <b>naklonuje</b>, protože odebrat ji té rozjížďce
- * by přepsalo, podle čeho se jelo. Co z toho platí, říká `jdePriradit`
- * ze serveru, ne odhad obrazovky.
- * </para>
- *
- * <para>
- * <b>Rozjížďka se zadává číslem</b>, ne nabídkou. Pořadatel ho zná
- * a nabídka by znamenala další načítání a riziko, že ukazuje stav, který
- * už neplatí. Neexistující i obsazené číslo odmítne server s vlastní
- * hláškou.
- * </para>
+ * Odkazy, ne javascript: výběr je v adrese (`?trat=`), takže se dá poslat
+ * a po akci zůstane. Vazba trati na rozjížďku je 1:1 a přiřazuje se
+ * u rozjížďky; tady se jen zakládá trať pro rozjížďku, která žádnou nemá.
  */
-export function VyberTrati({
+export function SeznamTrati({
   serie,
   zavod,
   trate,
   rozjizdky,
   vybrana,
-  potvrdit,
+  children,
 }: {
   serie: string;
   zavod: string;
   /** <c>null</c> je výpadek čtení, ne „žádné tratě" — viz `nactiTrate`. */
   trate: TratNaVyber[] | null;
-  /** Čísla rozjížděk regaty. Plus z nich nabízí ty, které trať nemají. */
+  /** Čísla rozjížděk regaty. */
   rozjizdky: number[];
   /** Trať, kterou obrazovka právě ukazuje. */
   vybrana?: number;
-  /**
-   * Na co se server ptá podruhé: `odpojit`, nebo `smazat`. Chodí
-   * z adresy, protože odpověď na 409 je druhé odeslání téhož.
-   */
-  potvrdit?: string;
+  /** Rozbalená karta vybrané trati s detailem — stojí místo jejího řádku. */
+  children?: React.ReactNode;
 }) {
-  // Výpadek se musí poznat. Mizející sekce vypadá jako „nic tu není",
-  // jenže přiřazení trati rozjížďce a klonování je jediná cesta, jak
-  // rozjet další rozjížďku — a stavitel by marně hledal, kam zmizela.
+  const okno = `/sprava/${serie}/vysledky/${zavod}`;
+
   if (trate === null)
     return (
-      <section className="vyber-trati" aria-labelledby="vyber-trati-nadpis">
-        <h2 id="vyber-trati-nadpis">Tratě regaty</h2>
+      <section className="tr-seznam" aria-labelledby="tr-nadpis">
+        <h2 id="tr-nadpis">Tratě regaty</h2>
         <Vypadek co="Tratě regaty" />
+        {children}
       </section>
     );
 
-  if (trate.length === 0 && rozjizdky.length === 0) return null;
-
+  const cisla = cislaTrati(trate);
+  const odNejstarsi = [...trate].reverse();
+  const podleRozjizdky = new Map(trate.filter((t) => t.cisloRozjizdky !== null).map((t) => [t.cisloRozjizdky!, t]));
+  const vybranaTrat = trate.find((t) => t.id === vybrana);
   // Rozjížďky bez trati. Nabídnout tu, která už trať má, by znamenalo
   // slíbit druhou — a server by to stejně odmítl.
-  const obsazene = new Set(trate.map((t) => t.cisloRozjizdky));
-  const volne = rozjizdky.filter((c) => !obsazene.has(c));
-
-  // Trať, kterou obrazovka ukazuje — bez výběru ta, na kterou spadla.
-  const vybranaTrat = trate.find((t) => t.id === vybrana) ?? trate[0];
-
-  // Jedno id pro zaškrtávátko potvrzení i pro všechny popisky, co ho
-  // přepínají. Rozejít se nesmí: popisek, který ukazuje jinam, okno
-  // neotevře — a tlačítko by pak nedělalo nic.
-  const zavrit = `smazat-trat-${vybranaTrat?.id}`;
-
-  // Čísla tratí podle pořadí, v jakém vznikly. Seznam chodí od nejnovější,
-  // takže se počítá odzadu — „Trať 1" je ta první postavená.
-  const poradi = new Map([...trate].reverse().map((t, i) => [t.id, i + 1]));
+  const volne = rozjizdky.filter((c) => !podleRozjizdky.has(c));
+  const prijatych = trate.filter((t) => t.stav === "Prijato").length;
 
   return (
-    <section className="vyber-trati" aria-labelledby="vyber-trati-nadpis">
-      <h2 id="vyber-trati-nadpis">Tratě regaty</h2>
-
-      {/* <b>Záložka za každou trať</b> (Filip, 15. 10. 2026: *„každá
-          rozjížďka vlastní tab… na konci třeba plusko a možnost zadat
-          další trať"*). Seznam pod sebou byl zavádějící: vypadal jako
-          přehled, ale obrazovka přitom pořád ukazovala jen tu nejnovější.
-
-          Popisek nese číslo rozjížďky, když ho trať má. Nemusí ho mít —
-          pořadí je volné: dá se postavit trať a pak jí přiřadit rozjížďku,
-          nebo vyhlásit rozjížďku a stavět, zatímco lodě čekají na vodě.
-
-          Odkazy, ne javascript: výběr je v adrese, takže se dá poslat
-          a po akci zůstane. */}
-      <nav className="zalozky-trati" aria-label="Tratě regaty">
-        {trate.map((t) => {
-          const jeTato = t.id === vybrana;
-          return (
-            <Link
-              key={t.id}
-              href={`/sprava/${serie}/boje/${zavod}?trat=${t.id}`}
-              className={jeTato ? "vybrany" : undefined}
-              aria-current={jeTato ? "page" : undefined}
-            >
-              {/* <b>Záložka nese trať, ne rozjížďku</b> (Filip, 15. 10.
-                  2026: *„chtěl bych, aby tady byl tab trať 1, trať 2"*).
-                  Tratě jsou samostatné a rozjížďku mít nemusí — pojmenovat
-                  je podle ní znamenalo u nepřiřazené napsat „bez
-                  rozjížďky", což není jméno, ale nedostatek. Číslo je
-                  pořadí v regatě, ne id: id je vnitřní věc. */}
-              Trať {poradi.get(t.id)}
-              <span className="stav">
-                {t.cisloRozjizdky ? `${t.cisloRozjizdky}. rozjížďka · ` : ""}
-                {NAZVY_STAVU[t.stav]}
-              </span>
-            </Link>
-          );
-        })}
-
-        {/* <b>Plus se zeptá, pro kterou rozjížďku</b> (Filip, 15. 10. 2026:
-            *„stačí jen seznam nad tím, ke které rozjížďce je trať připnuta
-            a v jakém je to stavu; plusko jen nabídne výběr z rozjížděk"*).
-            Dřív zakládalo trať bez vazby a přiřazovalo se jinde — dvě
-            místa pro jednu věc, a ta druhá byla zmatečná.
-
-            Rozbalovací, ne javascript: zabalené je to pořád jen plus. */}
-        <details className="pridat-trat">
-          <summary title="Další trať regaty" aria-label="Založit další trať">
-            +
-          </summary>
-          {volne.length === 0 ? (
-            <p className="poznamka">
-              Každá rozjížďka už trať má. Další rozjížďku založíš u výsledků.
-            </p>
-          ) : (
-            <form action={dalsiTratAkce} className="formular radkove">
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <label>
-                Trať pro rozjížďku
-                <select name="rozjizdka" defaultValue={String(volne[0])}>
-                  {volne.map((c) => (
-                    <option key={c} value={c}>
-                      {c}. rozjížďka
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit">Založit</button>
-            </form>
-          )}
-        </details>
-      </nav>
-
-      {/* <b>Jen informace, žádné přiřazování</b> (Filip, 15. 10. 2026:
-          *„trať má maximálně někde mít přes ten klíč info, ke kterým
-          rozjížďkám je přiřazena, ale rozjížďka se má založit pod
-          výsledky a pak má být možné přiřadit rozjížďce trať"*).
-
-          Tratě jsou samostatné a vazba na rozjížďku je obyčejná 1:1 —
-          patří tam, kde rozjížďka vzniká, tedy k výsledkům. Tady by
-          z toho byla druhá cesta k témuž a obrazovka stavby by se starala
-          o něco, co se staví jinde. */}
-      {/* Vede počtem, ne výčtem: kolik rozjížděk ji jede, je tu
-          <b>minoritní informace</b> (Filip, 15. 10. 2026). Čísla
-          a odkazy na ně jsou až v rozbalovací poznámce. Odkaz vede na
-          výsledky rozjížďky — tam se startuje a tam jsou dojezdy
-          (Filip, 15. 10. 2026: *„dá se do nich prokliknout a tam ji
-          třeba odstartovat, nebo kouknout na výsledky"*). */}
-      {vybranaTrat && (
-        <p className="detail">
-          {vybranaTrat.cisloRozjizdky ? (
-            <>
-              {"Jede ji "}
-              <Link href={`/sprava/${serie}/vysledky/${zavod}/${vybranaTrat.cisloRozjizdky}`}>
-                {vybranaTrat.cisloRozjizdky}. rozjížďka
+    <section className="tr-seznam" aria-labelledby="tr-nadpis">
+      {rozjizdky.length > 0 && (
+        <nav className="tr-pas" aria-label="Rozjížďky a jejich tratě">
+          {rozjizdky.map((c) => {
+            const t = podleRozjizdky.get(c);
+            const trida = !t ? "chybi" : t.stav === "Prijato" ? "ok" : "stavi";
+            const jeVybrana = vybranaTrat?.cisloRozjizdky === c;
+            return (
+              <Link
+                key={c}
+                href={`${okno}#rozjizdka-${c}`}
+                className={`tr-pz ${trida}${jeVybrana ? " on" : ""}`}
+                title={t ? `${c}. rozjížďka jede Trať ${cisla.get(t.id)}` : `${c}. rozjížďka nemá trať`}
+              >
+                <b>{c}</b>
+                <small>{t ? `T${cisla.get(t.id)}` : "—"}</small>
               </Link>
-              {"."}
-            </>
+            );
+          })}
+        </nav>
+      )}
+
+      <h2 id="tr-nadpis" className="tr-nadpis">
+        Tratě regaty
+        {trate.length > 0 && (
+          <span>
+            {prijatych} {prijatych === 1 ? "přijatá" : prijatych >= 2 && prijatych <= 4 ? "přijaté" : "přijatých"} z {trate.length}
+          </span>
+        )}
+      </h2>
+
+      <ol className="tr-radky">
+        {odNejstarsi.map((t) =>
+          t.id === vybranaTrat?.id ? (
+            <li key={t.id} id={`trat-${cisla.get(t.id)}`}>
+              {children}
+            </li>
           ) : (
-            "Zatím ji nejede žádná rozjížďka."
-          )}
-          <StejnaTrat
-            serie={serie}
-            zavod={zavod}
-            cisla={shodneSTrati(vybranaTrat, trate)}
-          />
-        </p>
-      )}
+            <li key={t.id} id={`trat-${cisla.get(t.id)}`}>
+              <RadekTrati serie={serie} zavod={zavod} trat={t} cislo={cisla.get(t.id)!} />
+            </li>
+          ),
+        )}
+        {/* Bez tratí (nebo s nevybranou) stojí karta pořád — na první
+            trati regaty se staví hned po prvním pípnutí. */}
+        {!vybranaTrat && children && <li>{children}</li>}
 
-      {vybranaTrat && (
-        <div className="trat-akce">
-          {/* <b>Odepnout jde z obou stran</b> (Filip, 19. 10. 2026: *„trať
-              odepnout z rozjížďky na editoru jak trati, tak i na editoru
-              rozjížďky"*). Vazba je jedna; z obou stran se na ni ale člověk
-              dívá, takže z obou stran na ni musí jít sáhnout. Nabízí se jen
-              u trati, která rozjížďku má — jinak není co odepínat. */}
-          {vybranaTrat.cisloRozjizdky !== null && (
-            <form action={odpojTratAkce}>
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <input type="hidden" name="trat" value={vybranaTrat.id} />
-              {potvrdit === "odpojit" && <input type="hidden" name="potvrzeno" value="ano" />}
-              <button type="submit">
-                {potvrdit === "odpojit"
-                  ? `Odepnout i tak z ${vybranaTrat.cisloRozjizdky}. rozjížďky`
-                  : `Odepnout z ${vybranaTrat.cisloRozjizdky}. rozjížďky`}
-              </button>
-            </form>
-          )}
-
-          {/* <b>Smazání trať i odepne</b> (Filip tamtéž). Vazba sedí na
-              trati, takže zmizí sama — odepínat předem není potřeba a bylo
-              by to dvojí klikání za jednu věc.
-
-              <b>Ale jedním klikem to nejde</b> (Filip, 19. 10. 2026:
-              *„tam vlož jenom modal na potvrzení, aby to nešlo jen jedním
-              klikem, kdyby o to někdo zavadil"*). Mazání je nevratné a
-              tlačítko stojí v řadě vedle odepnutí, které vratné je —
-              zavadit se o to dá snadno. Potvrzení **není** u odepnutí,
-              to zůstává na jeden klik (Filip tamtéž: *„to odepnutí je
-              v pořádku, to může jít hned"*).
-
-              Zaškrtávátko s popiskem, žádný javascript — stejný vzor jako
-              detail prvku na veřejné trati. `defaultChecked` otevře okno
-              samo, když se vrátíme s odmítnutím od serveru: jinak by
-              varování *„podle trati se už jelo"* přišlo do zavřeného okna
-              a člověk by ho musel otvírat znovu, aby se dozvěděl proč. */}
-          <div className="potvrdit-smazani">
-            <input
-              type="checkbox"
-              className="prepinac-potvrzeni"
-              id={zavrit}
-              defaultChecked={potvrdit === "smazat"}
-            />
-            <label className="spust-modal nebezpecne" htmlFor={zavrit}>
-              Smazat trať {poradi.get(vybranaTrat.id)}
-            </label>
-
-            <div className="modal-potvrzeni">
-              <label className="pozadi-modalu" htmlFor={zavrit} aria-label="Nemazat" />
-              <div className="okno-modalu" role="dialog" aria-label="Smazat trať">
-                <label className="zavrit-modal" htmlFor={zavrit} aria-label="Nemazat">
-                  ×
+        <li>
+          <details className="tr-plus">
+            <summary>
+              <span className="tr-plus-z" aria-hidden="true">+</span>
+              <span>
+                <b>Další trať</b>
+                <small>
+                  {volne.length === 0
+                    ? "každá rozjížďka trať má"
+                    : `pro ${volne.length === 1 ? `${volne[0]}. rozjížďku` : "rozjížďku bez trati"}`}
+                </small>
+              </span>
+            </summary>
+            {volne.length === 0 ? (
+              <p className="poznamka">
+                Další rozjížďku založíš v <Link href={okno}>okně regaty</Link>.
+              </p>
+            ) : (
+              <form action={dalsiTratAkce} className="formular radkove">
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="zavod" value={zavod} />
+                <label>
+                  Trať pro rozjížďku
+                  <select name="rozjizdka" defaultValue={String(volne[0])}>
+                    {volne.map((c) => (
+                      <option key={c} value={c}>
+                        {c}. rozjížďka
+                      </option>
+                    ))}
+                  </select>
                 </label>
-                <h3>Smazat trať {poradi.get(vybranaTrat.id)}?</h3>
-                {/* Co přesně zmizí a co ne. Bez toho je potvrzení jen
-                    další klik: člověk musí vědět, že bóje zůstávají —
-                    jinak bude mazání odkládat ze strachu o měření. */}
-                <p>
-                  Zmizí i s prvky, které na ní stojí
-                  {vybranaTrat.cisloRozjizdky !== null && (
-                    <>
-                      {", a "}
-                      <b>{vybranaTrat.cisloRozjizdky}. rozjížďka</b> tím zůstane bez trati
-                    </>
-                  )}
-                  . Bóje na vodě zůstanou — prvek na ně jen ukazuje. Vrátit to nejde.
-                </p>
-                {potvrdit === "smazat" && (
-                  <p className="varovani">Podle téhle trati se už jelo.</p>
-                )}
-                <div className="volby-modalu">
-                  <label className="spust-modal" htmlFor={zavrit}>
-                    Nemazat
-                  </label>
-                  <form action={zahodTratAkce}>
-                    <input type="hidden" name="serie" value={serie} />
-                    <input type="hidden" name="zavod" value={zavod} />
-                    <input type="hidden" name="trat" value={vybranaTrat.id} />
-                    {potvrdit === "smazat" && <input type="hidden" name="potvrzeno" value="ano" />}
-                    <button type="submit" className="nebezpecne">
-                      {potvrdit === "smazat" ? "Smazat i tak" : "Smazat"}
-                    </button>
-                  </form>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                <button type="submit">Založit</button>
+              </form>
+            )}
+          </details>
+        </li>
+      </ol>
     </section>
   );
 }
 
-/**
- * Čísla rozjížděk, které jedou totéž co tahle trať.
- *
- * <b>Trať bez prvků se nepáruje</b>: otisk je u ní `null`, protože prázdno
- * není předpis — dvě prázdné tratě spolu nemají nic společného.
- */
-function shodneSTrati(trat: TratNaVyber, trate: TratNaVyber[]): number[] {
-  if (!trat.otisk) return [];
-
-  return trate
-    .filter((t) => t.id !== trat.id && t.otisk === trat.otisk && t.cisloRozjizdky !== null)
-    .map((t) => t.cisloRozjizdky!)
-    .sort((a, b) => a - b);
+/** Nevybraná trať: dlaždice, malá osa a na koho se čeká. Celý řádek je odkaz. */
+function RadekTrati({ serie, zavod, trat, cislo }: { serie: string; zavod: string; trat: TratNaVyber; cislo: number }) {
+  const obraz = obrazTrati({ stav: trat.stav, pocetPrvku: trat.pocetPrvku, smiPrijmout: trat.smiPrijmout });
+  return (
+    <Link
+      className={`tr-radek${obraz.tah.kdo === "ty" ? " tah-na-tobe" : ""}`}
+      href={`/sprava/${serie}/boje/${zavod}?trat=${trat.id}#trat-${cislo}`}
+      aria-label={`Trať ${cislo}, ${obraz.slovo}${trat.cisloRozjizdky ? `, ${trat.cisloRozjizdky}. rozjížďka` : ""}: ${obraz.tah.nadpis}`}
+    >
+      <DlazdiceTrati obraz={obraz} cislo={cislo} rozjizdka={trat.cisloRozjizdky} />
+      <OsaTrati obraz={obraz} prijatoV={trat.prijatoV} />
+      <TahTrati obraz={obraz} />
+    </Link>
+  );
 }
 
+export function DlazdiceTrati({ obraz, cislo, rozjizdka }: { obraz: ObrazTrati; cislo: number; rozjizdka: number | null }) {
+  return (
+    <div className={`tr-dl ${obraz.faze}`} aria-hidden="true">
+      <span className="tr-dl-st">{obraz.slovo}</span>
+      <span className="tr-dl-cis">
+        <small>trať</small>
+        {cislo}
+      </span>
+      <span className={`tr-dl-rz${rozjizdka ? "" : " volna"}`}>{rozjizdka ? `${rozjizdka}. rozj.` : "volná"}</span>
+    </div>
+  );
+}
+
+const IKONY_OSY: Record<(typeof ZASTAVKY_TRATI)[number], IkonaTrati> = { boje: "boje", hlas: "hlas", zamek: "zamek" };
+
+export function OsaTrati({ obraz, prijatoV }: { obraz: ObrazTrati; prijatoV: string | null }) {
+  const barva = { stavi: "", prestavba: "", vraceno: " oprava", ceka: obraz.tah.kdo === "ty" ? "" : " ceka", prijato: " hotova" }[obraz.faze];
+  return (
+    <ol className="rz-osa tr-osa">
+      {ZASTAVKY_TRATI.map((z, i) => {
+        // Přijatá trať má zvýrazněnou poslední zastávku s časem přijetí.
+        const ted = obraz.faze === "prijato" ? i === 2 : i === obraz.hotovo;
+        const trida = ted ? ` ted${barva}` : i < obraz.hotovo ? " ok" : "";
+        const pod = obraz.faze === "prijato" && prijatoV ? kdy(prijatoV) : obraz.pod;
+        return (
+          <li key={z} className={`rz-z${trida}`}>
+            <span className="rz-kr">
+              <IT n={IKONY_OSY[z]} />
+            </span>
+            <b>{NAZVY_ZASTAVEK_TRATI[z]}</b>
+            {ted && pod && <small>{pod}</small>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const IKONA_KDO = { ty: "ty", ceka: "rozhodci", oprava: "ty", klid: "hotovo" } as const;
+
+export function TahTrati({ obraz }: { obraz: ObrazTrati }) {
+  return (
+    <div className={`tr-tah ${obraz.tah.kdo}`}>
+      <span className="rz-kdo">
+        <IT n={IKONA_KDO[obraz.tah.kdo]} />
+      </span>
+      <b>{obraz.tah.nadpis}</b>
+    </div>
+  );
+}
+
+/** Den a čas tak, jak je to na obrazovce dost přesné. */
+export function kdy(iso: string) {
+  return new Date(iso).toLocaleString("cs-CZ", {
+    timeZone: "Europe/Prague",
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

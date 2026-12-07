@@ -72,6 +72,9 @@ const STRANKY = [
   `${R}/vypsani/jarni-vitr`,
   `${R}/smernice/jarni-vitr`,
   `${R}/boje/jarni-vitr`,
+  // Tratě regaty jako řádky, rozbalená karta a lišta rozhodnutí (7. 12. 2026).
+  `${R}/boje/izolepa`,
+  `${R}/boje/izolepa?trat=3`,
   `${R}/tracker/jarni-vitr`,
   "/sprava/opravneni-webu",
   "/sprava/flotila",

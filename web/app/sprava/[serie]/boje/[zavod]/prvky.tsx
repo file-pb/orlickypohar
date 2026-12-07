@@ -110,9 +110,7 @@ export function PrvkyTrati({
 
       {prvky.length === 0 ? (
         <p className="prazdno">
-          Zatím žádné. Bóje samy netvoří trať — teprve prvek řekne, která se
-          objíždí, kterou se projíždí a která dvojice tvoří start, bránu
-          nebo cíl. Postav ho průvodcem výš.
+          Zatím žádné. Postav první prvek výš.
         </p>
       ) : (
         <>
@@ -228,23 +226,20 @@ export function PrvkyTrati({
       />
 
       {rozjizdka && (
-        <p className="poznamka">
-          Zkrácení a vlajky C a M vyhlašuje rozhodčí v appce. Tady je stav
-          z {nacteno}; novější ukáže znovu načtená stránka.
+        <p className="poznamka" title="Zkrácení a vlajky C a M vyhlašuje rozhodčí v appce. Novější stav ukáže znovu načtená stránka.">
+          Za jízdy: stav z {nacteno}
         </p>
       )}
 
       {ukony === null && (
         <p className="poznamka">
-          Co komise vyhlásila za jízdy, se teď nedaří načíst — co je níž u prvků,
-          nemusí být všechno.
+          Co komise vyhlásila za jízdy, se nedaří načíst.
         </p>
       )}
 
       {zamceno && (
         <p className="poznamka">
-          Trať je přijatá a zamčená, takže se prvky nemění. Prvek je rozhodnutí
-          o trati — platí na něj tentýž zámek jako na pípnutí.
+          Trať je přijatá a zamčená. Na změnu je přestavba.
         </p>
       )}
     </section>
@@ -395,7 +390,7 @@ function DetailPrvku({
       <div className="akce-prvku">
         <form action={zopakujPrvekAkce}>
           {skryte}
-          <button type="submit">Projet to znovu jinak</button>
+          <button type="submit" title="Přidá na konec trati další průjezd týchž značek; dopíšeš jen, jak se jede.">Projet to znovu jinak</button>
         </form>
 
         <form action={presunPrvekAkce}>
@@ -464,10 +459,6 @@ function DetailPrvku({
                 maxLength={POZNAMKA_NEJVIC}
                 placeholder="po proudu, pozor na mělčinu"
               />
-              <span className="poznamka">
-                Vidí to pořadatel i závodník. Na delší vysvětlení je plachetní
-                směrnice.
-              </span>
             </label>
 
             {stranaPatri(prvek.typ) && (
@@ -499,10 +490,6 @@ function DetailPrvku({
                     </option>
                   ))}
                 </select>
-                <span className="poznamka">
-                  Podle toho mapka nakreslí šipku průjezdu. Bez směru ji kreslit
-                  nemůže — vymyslela by si ho.
-                </span>
               </label>
             )}
 
@@ -525,11 +512,6 @@ function DetailPrvku({
             </div>
           </form>
 
-          <p className="poznamka">
-            <b>Projet to znovu jinak</b> přidá na konec trati další průjezd
-            týchž značek. Fyzika prvku je už daná, takže se u nového dopisuje
-            jen to, jak se jede.
-          </p>
         </section>
       </div>
     </div>
@@ -619,9 +601,9 @@ function Znacky({
               />
               {jinde.length > 0 && (
                 <p className="poznamka">
-                  Tatáž značka je i v prvku{" "}
-                  {jinde.map((p) => `${p.poradi}. ${nazevTypu(p.typ)}`).join(", ")}. Sebrání
-                  a přenastavení platí pro všechny — bóje je buď ve vodě, nebo ne.
+                  Je i v prvku{" "}
+                  {jinde.map((p) => `${p.poradi}. ${nazevTypu(p.typ)}`).join(", ")} — sebrání
+                  platí pro všechny.
                 </p>
               )}
             </li>
@@ -675,20 +657,14 @@ function BojeMimoPrvky({
   return (
     <div className="boje-mimo">
       <p className="hlaska" role="status">
-        <b>
-          {mimo.length === 1
-            ? "Jedna bóje stojí mimo trať"
-            : `${mimo.length} bóje stojí mimo trať`}
-          :
-        </b>{" "}
-        {mimo.map((b) => b.nazev).join(", ")}. Na vodě {mimo.length === 1 ? "je" : "jsou"}, ale
-        žádný prvek {mimo.length === 1 ? "ji" : "je"} nepoužívá — na mapce trati a na veřejné
-        stránce proto {mimo.length === 1 ? "nebude" : "nebudou"}.{" "}
-        {zamceno
-          ? "Trať je přijatá, takže se to teď nespraví; pokud to tak být nemá, je to přestavba."
-          : mimo.length === 1
-            ? "Udělej z ní prvek, nebo ji seber."
-            : "Udělej z nich prvky, nebo je seber."}
+        <b>⚠ Mimo trať: {mimo.map((b) => b.nazev).join(", ")}</b>
+        <span title="Na vodě stojí, ale žádný prvek ji nepoužívá — na mapce ani veřejně nebude.">
+          {zamceno
+            ? " · spraví to jen přestavba"
+            : mimo.length === 1
+              ? " · udělej z ní prvek, nebo ji seber"
+              : " · udělej z nich prvky, nebo je seber"}
+        </span>
       </p>
 
       {/* <b>A tady je to místo, kde se to dá udělat.</b> Dokud byl pod

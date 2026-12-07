@@ -320,10 +320,8 @@ export function Pipani({
       )}
 
       {prenastavuje && (
-        <p className="poznamka">
-          Nová poloha vznikne jako <b>nový záznam</b> a ta dosavadní zůstane
-          v historii — trasa z té doby se jinak nedá přečíst. Pořadí na trati
-          se převezme.{" "}
+        <p className="poznamka" title="Nová poloha je nový záznam, dosavadní zůstane v historii. Pořadí na trati se převezme.">
+          Stará poloha zůstane v historii.{" "}
           <Link href={`/sprava/${serie}/boje/${zavod}`}>Zrušit přenastavení</Link>
         </p>
       )}
@@ -659,12 +657,8 @@ function ZOdkazu({
     <details className="zmapy">
       <summary>Máš polohu od někoho jiného? Odkaz nebo QR kód</summary>
 
-      <p className="poznamka">
-        Pro případ, kdy u bóje nikdo s telefonem není a polohu ti někdo
-        pošle odkazem nebo ji opíšeš odjinud. Bod, který prostě vidíš na
-        mapě, vezmi radši křížkem — tlačítkem <b>Vybrat z mapy</b> výš.{" "}
-        <b>Uloží se jako odečtená</b>, bez přesnosti, protože mapa nic
-        neměří.
+      <p className="poznamka" title="Bod, který vidíš na mapě, vezmi radši tlačítkem Vybrat z mapy výš. Mapa nic neměří, takže se uloží bez přesnosti.">
+        Uloží se jako odečtená, bez přesnosti.
       </p>
 
       <label className="siroke">
@@ -720,8 +714,7 @@ function ZOdkazu({
             <span className="detail">Zkratka vedla na {precteno.odkud}</span>
           )}
           <p className="poznamka">
-            Jméno a pořadí se berou z polí výš. Zapíše se to jako{" "}
-            {zdroj === "Qr" ? "poloha z QR kódu" : "poloha z mapy"}.
+            {zdroj === "Qr" ? "Poloha z QR kódu" : "Poloha z mapy"} · jméno z polí výš
           </p>
           <button type="button" onClick={postav} disabled={posilam || nazev.trim().length === 0}>
             {posilam

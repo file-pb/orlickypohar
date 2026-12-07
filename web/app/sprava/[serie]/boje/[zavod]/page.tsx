@@ -20,11 +20,13 @@ import { Pipani } from "./pipani";
 import { nactiPrvky, nactiStavTrati, nactiTrate, type Prvek } from "@/lib/trat";
 import { PrvkyTrati } from "./prvky";
 import { Puvod, ZnackaNaTrati } from "./znacka-na-trati";
-import { StavTrati } from "./stav-trati";
+import { KartaTrati, RozhodnutiTrati } from "./stav-trati";
 import { Stavba } from "./stavba";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { nactiUkony } from "@/lib/ukony";
-import { VyberTrati } from "./vyber-trati";
+import { SeznamTrati } from "./vyber-trati";
+import { SpriteTrati, IT } from "./ikony-trati";
+import { cislaTrati, prvku } from "@/lib/karta-trati";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -123,169 +125,34 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
       ? { sirka: trat[trat.length - 1].sirka, delka: trat[trat.length - 1].delka }
       : { sirka: 49.5163, delka: 14.1651 };
 
-  return (
+  // Vybraná trať a její číslo v regatě („Trať N" od nejstarší).
+  const vybrana = stavTrati.stav === "ok" ? (stavTrati.trat ?? undefined) : undefined;
+  const cisla = cislaTrati(trate ?? []);
+  // Rozjížďky, které jedou tentýž předpis (otisk). Prázdná trať se nepáruje.
+  const otisk = trate?.find((t) => t.id === vybrana?.id)?.otisk ?? null;
+  const stejnaJako = otisk
+    ? (trate ?? [])
+        .filter((t) => t.id !== vybrana?.id && t.otisk === otisk && t.cisloRozjizdky !== null)
+        .map((t) => t.cisloRozjizdky!)
+        .sort((x, y) => x - y)
+    : [];
+  // Kontrola rozhodčím: hotová trať u toho, kdo ji smí přijmout.
+  const kontrola = vybrana?.stav === "Hotovo" && vybrana.smiPrijmout;
+
+  /* Nástroje stavby: postavit prvek a pípnout jednu bóji. U kontroly
+     rozhodčím sbalené pod prvky a mapkou, jinak nahoře v detailu. */
+  const nastroje = (
     <>
-      <Drobecky
-        cesta={drobeckySpravy(serie, [
-          drobekRegaty(serie, zavod, nazev),
-          { text: "Závodní trať" },
-        ])}
-      />
-      <PruhUkonuRegaty serie={serie} zavod={zavod} aktivni="boje" />
-      <NadpisUkonu serie={serie} zavod={zavod} ukon="boje" regata={nazev} />
-
-      {zpravy.chyba && (
-        <p className="hlaska chyba" role="alert">
-          {zpravy.chyba}
-        </p>
-      )}
-      {zpravy.stav === "sebrano" && (
-        <p className="hlaska" role="status">
-          Bóje je označená za sebranou. Z trati zmizela, v historii zůstala —
-          i s fotkami, protože ty jsou doklad k poloze.
-        </p>
-      )}
-      {zpravy.stav === "fotka" && (
-        <p className="hlaska" role="status">
-          Fotka je u bóje. Uložila se přepočtená na web, originál nikam.
-        </p>
-      )}
-      {zpravy.stav === "trat-prirazena" && (
-        <p className="hlaska" role="status">
-          Trať je přiřazená rozjížďce.
-        </p>
-      )}
-      {zpravy.stav === "tratOdpojena" && (
-        <p className="hlaska" role="status">
-          Trať už žádnou rozjížďku nejede. Stojí dál ve vodě a dá se přiřadit
-          jiné rozjížďce, nebo smazat.
-        </p>
-      )}
-      {zpravy.stav === "tratSmazana" && (
-        <p className="hlaska" role="status">
-          Trať je smazaná i s prvky a rozjížďka ji tím ztratila. Bóje zůstaly —
-          pořád stojí ve vodě a jejich poloha je měření, které se stalo.
-        </p>
-      )}
-      {zpravy.stav === "trat-klon" && (
-        <p className="hlaska" role="status">
-          Trať je naklonovaná i s prvky. Bóje zůstaly tytéž — nic se nepípalo znovu.
-        </p>
-      )}
-      {zpravy.stav === "prvek" && (
-        <p className="hlaska" role="status">
-          Prvek je na trati. Mapka ho kreslí podle typu — čára a brána jako
-          úsečku mezi konci, dráha jejím středem.
-        </p>
-      )}
-      {zpravy.stav === "prvekUpraven" && (
-        <p className="hlaska" role="status">
-          Uloženo. Změnil se jen předpis — značky i jejich poloha zůstávají.
-        </p>
-      )}
-      {zpravy.stav === "prvekZnovu" && (
-        <p className="hlaska" role="status">
-          Další průjezd týchž značek je na konci trati. Dopiš u něj, jak se
-          jede — fyzika prvku už daná je.
-        </p>
-      )}
-      {zpravy.stav === "prvekPresunut" && (
-        <p className="hlaska" role="status">
-          Pořadí se přečíslovalo. Trať se jede v tom pořadí, v jakém prvky
-          stojí v seznamu.
-        </p>
-      )}
-      {zpravy.stav === "prvekPryc" && (
-        <p className="hlaska" role="status">
-          Prvek je pryč a jeho značky jsou sebrané z vody. V historii bójí
-          zůstaly — smazalo se rozhodnutí o trati, ne měření.
-        </p>
-      )}
-      {/* Druhý průjezd týchž značek. Bóje se nesbírají, protože na nich
-          stojí jiný prvek — a sebrat je by rozbilo trať jinde, než kam
-          člověk klikl. */}
-      {zpravy.stav === "novaTrat" && (
-        <p className="hlaska" role="status">
-          Nová trať je založená a obrazovka je na ní. Rozjížďku jí přiřadíš,
-          až bude postavená — nebo klidně hned, když se na ni čeká na vodě.
-        </p>
-      )}
-      {zpravy.stav === "prujezdPryc" && (
-        <p className="hlaska" role="status">
-          Průjezd je pryč. Značky zůstaly ve vodě, protože je používá ještě
-          jiný prvek trati.
-        </p>
-      )}
-      {zpravy.stav === "trat-hotovo" && (
-        <p className="hlaska" role="status">
-          Hotovo je nahlášené. Teď je řada na rozhodčím — veřejná bude trať, až ji přijme.
-        </p>
-      )}
-      {zpravy.stav === "trat-prijeti" && (
-        <p className="hlaska" role="status">
-          Trať je přijatá, zamčená a veřejná. Pípnout ani sebrat bóji už nejde;
-          na úpravu ji odemkni přestavbou.
-        </p>
-      )}
-      {zpravy.stav === "trat-vraceni" && (
-        <p className="hlaska" role="status">
-          Trať je zpátky u stavitelů i s důvodem. Veřejně se neukazuje.
-        </p>
-      )}
-      {zpravy.stav === "trat-prestavba" && (
-        <p className="hlaska" role="status">
-          Trať je odemčená. Veřejně teď stojí, že se přestavuje — stará se už
-          neukazuje, aby podle ní nikdo neplul.
-        </p>
-      )}
-      {zpravy.stav === "fotkaPryc" && (
-        <p className="hlaska" role="status">
-          Fotka je pryč i ze souborů. Poloha a čas u bóje zůstaly.
-        </p>
-      )}
-
-      {stav === "neprihlasen" || stav === "odmitnut" ? (
-        <p className="prazdno">
-          Na stavění bójí se musíš <Link href="/prihlaseni">přihlásit</Link>.
-        </p>
-      ) : stav === "nesmi" ? (
-        <p className="prazdno">
-          Bóje smí stavět pořadatel téhle regaty nebo rozhodčí ročníku.
-        </p>
-      ) : trat === undefined ? (
-        <Vypadek />
-      ) : (
-        <>
-          {/* <b>Záložky tratí nahoru</b> (Filip, 19. 10. 2026: *„chtěl bych
-              mít možnost přepínat tratě nahoře jako tab, nikoli dole"*).
-              Dřív stály až pod mapkou s odůvodněním, že výběr trati je
-              úkol od stolu — jenže když má regata tratí víc, je první
-              otázka na té obrazovce „kterou vlastně vidím", a odpověď byla
-              o dvě obrazovky níž. Všechno pod tím se jich týká, takže
-              patří nad to. */}
-          <VyberTrati
-            serie={serie}
-            zavod={zavod}
-            trate={trate}
-            rozjizdky={rozjizdky}
-            vybrana={stavTrati.trat?.id}
-            potvrdit={potvrdit}
-          />
-
-          {stavTrati.stav === "ok" && stavTrati.trat && (
-            <StavTrati serie={serie} zavod={zavod} trat={stavTrati.trat} prvky={prvky} />
-          )}
-
           {/* Stavba prvku je první věc pod stavem trati: na vodě je to
               to, kvůli čemu tam člověk je. Pípnutí jedné bóje zůstává
               níž — je to cesta pro zvláštní případ, ne hlavní. */}
-          {stavTrati.trat?.stav !== "Prijato" && (
+          {vybrana?.stav !== "Prijato" && (
             <Stavba
               serie={serie}
               zavod={zavod}
               dalsiPoradi={prvky.length + 1}
               stred={stredMapy}
-              tratId={stavTrati.trat?.id}
+              tratId={vybrana?.id}
             />
           )}
 
@@ -298,7 +165,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
               U zamčené trati se formulář neukazuje vůbec. API pípnutí
               odmítne, ale dozvědět se to až z chyby je na vodě o dvě
               klepnutí a jednu nadávku navíc — důvod stojí v panelu výš. */}
-          {stavTrati.trat?.stav !== "Prijato" && (
+          {vybrana?.stav !== "Prijato" && (
             <details className="jedna-boje" open={!!prenastavovana}>
               <summary>
                 {prenastavovana ? "Přenastavit bóji" : "Pípnout jednu bóji zvlášť"}
@@ -326,125 +193,168 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                     : null
                 }
                 nejvicZnaku={NAZEV_NEJVIC}
-                stojici={trat.map((b) => b.nazev)}
+                stojici={(trat ?? []).map((b) => b.nazev)}
                 byvala={[...(byvale ?? []).map(({ boje }) => boje.nazev)].reverse()}
                 stred={stredMapy}
               />
             </details>
           )}
+    </>
+  );
 
-          {/* <b>Seznam prvků je nosný přehled a mapka patří hned pod něj</b>
-              (Filip, 12. 10. 2026: *„Seznam »Prvky trati« hlavní nosný
-              přehled a pod ním rovnou mapka"*). Mapka prvky kreslí, takže
-              čte se shora dolů: co trať je, a jak to vypadá.
+  return (
+    <>
+      <Drobecky
+        cesta={drobeckySpravy(serie, [
+          drobekRegaty(serie, zavod, nazev),
+          { text: "Závodní trať" },
+        ])}
+      />
+      <PruhUkonuRegaty serie={serie} zavod={zavod} aktivni="boje" />
+      <NadpisUkonu serie={serie} zavod={zavod} ukon="boje" regata={nazev} />
 
-              <b>Seznam všech bójí pod mapkou je pryč</b> (Filip tamtéž:
-              *„pod mapkou je stale seznam prvků trati a ten je
-              zbytečný/matoucí, stačí ten list nahoře"*). Co se s bójí dá
-              dělat, je v detailu jejího prvku; bóje, kterou žádný prvek
-              nepoužívá, se nabídne v hlášce „stojí mimo trať". */}
-          <PrvkyTrati
+      {zpravy.chyba && (
+        <p className="hlaska chyba" role="alert">
+          {zpravy.chyba}
+        </p>
+      )}
+      {/* Hláška po akci jednou krátkou větou (Filip, 7. 12. 2026: „zredukuj
+          ty popisné spagetti texty"). Co se stalo, ukáže karta. */}
+      {zpravy.stav && HLASKY[zpravy.stav] && (
+        <p className="hlaska" role="status">
+          <IT n="hotovo" /> {HLASKY[zpravy.stav]}
+        </p>
+      )}
+
+      {stav === "neprihlasen" || stav === "odmitnut" ? (
+        <p className="prazdno">
+          Na stavění bójí se musíš <Link href="/prihlaseni">přihlásit</Link>.
+        </p>
+      ) : stav === "nesmi" ? (
+        <p className="prazdno">
+          Bóje smí stavět pořadatel téhle regaty nebo rozhodčí ročníku.
+        </p>
+      ) : trat === undefined ? (
+        <Vypadek />
+      ) : (
+        <>
+          <SpriteTrati />
+          {/* <b>Tratě jako rozjížďky, jedna na řádek</b> (Filip, 7. 12. 2026;
+              maketa docs/makety/karta-trati.html). Vybraná trať se rozbalí
+              v kartu a pod ní detail se stavbou, prvky a mapkou; ostatní
+              zůstanou na jeden řádek. Nad seznamem přepínač a pás rozjížděk,
+              ať se mezi tratěmi a rozjížďkami chodí jedním klepnutím. */}
+          <SeznamTrati
             serie={serie}
             zavod={zavod}
-            prvky={prvky}
-            boje={trat}
-            zamceno={stavTrati.trat?.stav === "Prijato"}
-            tratId={stavTrati.trat?.id}
-            zkraceniU={stavTrati.trat?.zkracenoUPrvkuId ?? null}
-            otevrit={otevreny}
-            rozjizdka={stavTrati.trat?.cisloRozjizdky ?? null}
-            ukony={ukony}
-            otevritPoradi={zpravy.poradi === "1"}
-          />
+            trate={trate}
+            rozjizdky={rozjizdky}
+            vybrana={vybrana?.id}
+          >
+            {vybrana && (
+              <KartaTrati
+                serie={serie}
+                zavod={zavod}
+                trat={vybrana}
+                prvky={prvky}
+                cislo={cisla.get(vybrana.id) ?? 1}
+                cisloPredchozi={vybrana.nahrazujeId ? cisla.get(vybrana.nahrazujeId) : undefined}
+                stejnaJako={stejnaJako}
+                potvrdit={potvrdit}
+              />
+            )}
 
-          <MapkaTrati prvky={prvky.map((p) => naMapu(p, trat))} />
-          {trat.length === 0 && (
-            <p className="prazdno">
-              Zatím nic. Až bóji spustíš do vody, pípni ji — poloha z tvého
-              telefonu je ta nejpřesnější, kterou kdo má.
-            </p>
-          )}
-
-          {/* <b>Lodě jsou na vlastní obrazovce, ne tady</b> (24. 10. 2026).
-              Plán chtěl vrstvu do téhle mapky, jenže ta se kreslí na
-              serveru a nedá se v ní posouvat ani rozkliknout loď — a to
-              rozhodčí potřebuje. Živá mapa je proto vedle, jako samostatná
-              obrazovka s toutéž tratí; sloučit se dají, až bude mapka
-              interaktivní. */}
-          {prvky.length >= 2 && (
-            <p className="poznamka">
-              <Link href={`/sprava/${serie}/tracker/${zavod}`}>
-                Živé polohy lodí na mapě
-              </Link>{" "}
-              — kdo se hlásí, jak je to staré a kde zrovna je.
-            </p>
-          )}
-
-          {trat.length > 0 && (
-            <p className="poznamka">
-              {/* Zoomovat se dá ve vlastním nástroji, ne v naší mapce: víc bodů
-                  najednou se do adresy cizí mapy spolehlivě dostat nedá, kdežto
-                  GPX otevře Mapy.cz, OsmAnd i chartplotter na lodi. */}
-              <a href={`/sprava/${serie}/boje/${zavod}/trat.gpx`} download>
-                Stáhnout trať (GPX)
-              </a>{" "}
-              — otevře se v mapě i v chartplotteru, kde si ji můžeš přiblížit.
-            </p>
-          )}
-
-          <p className="poznamka">
-            Pípnutí bez signálu obrazovka neumí a je to schválně: API u polohy
-            nenese čas z telefonu, takže podržené pípnutí by se uložilo s časem
-            nahrání, ne s časem postavení. Radši se to nepovede hned.{" "}
-            <Link href="/napoveda#boje">Jak se trať staví</Link>
-          </p>
-
-          {byvale && byvale.length > 0 && (
-            /* <b>Historie je sbalená</b> (Filip, 12. 10. 2026: *„Historie
-               […] bude zabalená v tabu, nebo akordeonu, rozbalí se až po
-               kliknutí na tlačítko, aby nerušila"*). Je to doklad, do
-               kterého se kouká výjimečně — rozbalená zabírala konec
-               obrazovky pokaždé, i když se zrovna stavěla trať. */
-            <details className="historie-boji">
+            {/* <b>Detail trati je rozbalovač, ve výchozím stavu otevřený</b>
+                (Filip, 7. 12. 2026: *„ten editor má velikou hodnotu …
+                klidně ho rozbaluj a sbaluj, ale bude tam"*). Uvnitř je
+                editor tak, jak byl. U kontroly rozhodčím jdou nahoru prvky
+                a mapka a nástroje stavby se sbalí. */}
+            <details className="tr-detail" id="detail-trati" open>
               <summary>
-                Historie{" "}
-                <span className="stitek">
-                  {byvale.length === 1 ? "1 záznam" : `${byvale.length} záznamů`}
+                <span className="tr-detail-ik">
+                  <IT n={kontrola ? "lupa" : "trat"} />
+                </span>
+                <span>
+                  <b>
+                    {kontrola ? "Kontrola" : "Detail"} trati{vybrana ? ` ${cisla.get(vybrana.id) ?? ""}` : ""}
+                  </b>
+                  <small>{prvky.length > 0 ? `${prvku(prvky.length)} · mapka` : "zatím prázdná"}</small>
                 </span>
               </summary>
-              <p className="poznamka">
-                Přenastavené a sebrané bóje. Drží se ty, na kterých něco visí:
-                ukazuje na ně prvek trati, nebo stály ve vodě, když rozhodčí
-                trať přijal — tedy když už byly venku.
-              </p>
 
-              {/* <b>Úklid dělá server</b> (ZADANI-ZJEDNODUSENI, Z6): 30 dní
-                  po uznání regaty zahodí, na čem nic nevisí, a doklad nechá
-                  (`UklidHistorieTrati`). Ruční „Zahodit je" a „Zahodit
-                  záznam" zmizely — obrazovka jen řekne, co se stane. */}
-              {kUklizeni !== null && kUklizeni > 0 && (
-                <p className="poznamka">
-                  {kUklizeni === 1
-                    ? "Jeden záznam tu zůstal po překlepu nebo přestavbě a nic na něm nevisí."
-                    : `${kUklizeni} záznamů tu zůstalo po překlepech a přestavbách a nic na nich nevisí.`}{" "}
-                  Server je zahodí sám 30 dní po uznání regaty.
-                </p>
+              {!kontrola && nastroje}
+
+              {/* <b>Seznam prvků je nosný přehled a mapka patří hned pod
+                  něj</b> (Filip, 12. 10. 2026). */}
+              <PrvkyTrati
+                serie={serie}
+                zavod={zavod}
+                prvky={prvky}
+                boje={trat}
+                zamceno={vybrana?.stav === "Prijato"}
+                tratId={vybrana?.id}
+                zkraceniU={vybrana?.zkracenoUPrvkuId ?? null}
+                otevrit={otevreny}
+                rozjizdka={vybrana?.cisloRozjizdky ?? null}
+                ukony={ukony}
+                otevritPoradi={zpravy.poradi === "1"}
+              />
+
+              <MapkaTrati prvky={prvky.map((p) => naMapu(p, trat))} kratce />
+              {trat.length === 0 && <p className="prazdno">Zatím žádná bóje.</p>}
+
+              {/* Odkazy pod mapkou místo vět o nich. Živé polohy lodí jsou
+                  v pruhu úkonů regaty nahoře. */}
+              <div className="tr-ed-akce">
+                {trat.length > 0 && (
+                  <a href={`/sprava/${serie}/boje/${zavod}/trat.gpx`} download title="Pro mapu v telefonu a chartplotter">
+                    ⤓ GPX
+                  </a>
+                )}
+                <Link href="/napoveda#boje" title="Jak se trať staví">
+                  ⓘ Nápověda
+                </Link>
+              </div>
+
+              {byvale && byvale.length > 0 && (
+                /* <b>Historie je sbalená</b> (Filip, 12. 10. 2026). Doklad,
+                   do kterého se kouká výjimečně. Pravidlo úklidu je v `title`. */
+                <details className="historie-boji">
+                  <summary
+                    title="Přenastavené a sebrané bóje, na kterých něco visí. Ostatní server zahodí 30 dní po uznání regaty."
+                  >
+                    Historie{" "}
+                    <span className="stitek">
+                      {byvale.length === 1 ? "1 záznam" : `${byvale.length} záznamů`}
+                    </span>
+                  </summary>
+                  {kUklizeni !== null && kUklizeni > 0 && (
+                    <p className="poznamka">
+                      {kUklizeni === 1 ? "1 záznam bez vazby" : `${kUklizeni} záznamů bez vazby`} · zmizí 30 dní po uznání
+                    </p>
+                  )}
+                  <ul className="seznam">
+                    {byvale.map(({ boje, proc }) => (
+                      <li key={boje.id}>
+                        <Byvsi boje={boje} proc={proc} />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
-              <ul className="seznam">
-                {byvale.map(({ boje, proc }) => (
-                  <li key={boje.id}>
-                    <Byvsi boje={boje} proc={proc} />
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
 
-          <p className="poznamka">
-            {/* Zpátky na kartu té regaty, ne na kalendář: na kartě jsou
-                všechny čtyři věci k ní pohromadě a kalendář je o termínech. */}
-            <Link href={`/sprava/${serie}#${zavod}`}>Zpátky na regatu</Link>
-          </p>
+              {kontrola && (
+                <details className="tr-nastroje">
+                  <summary>Nástroje stavby</summary>
+                  {nastroje}
+                </details>
+              )}
+            </details>
+
+            {vybrana && (
+              <RozhodnutiTrati serie={serie} zavod={zavod} trat={vybrana} cislo={cisla.get(vybrana.id) ?? 1} />
+            )}
+          </SeznamTrati>
         </>
       )}
 
@@ -452,6 +362,28 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
     </>
   );
 }
+
+/** Hlášky po akcích z `?stav=`. Krátce; podrobnosti řekne karta. */
+const HLASKY: Record<string, string> = {
+  sebrano: "Bóje sebraná. V historii zůstala i s fotkami.",
+  fotka: "Fotka je u bóje.",
+  "trat-prirazena": "Trať přiřazená rozjížďce.",
+  tratOdpojena: "Trať odepnutá. Stojí dál ve vodě.",
+  tratSmazana: "Trať smazaná. Bóje zůstaly ve vodě.",
+  "trat-klon": "Trať naklonovaná i s prvky.",
+  prvek: "Prvek je na trati.",
+  prvekUpraven: "Prvek uložený.",
+  prvekZnovu: "Další průjezd je na konci trati.",
+  prvekPresunut: "Pořadí uložené.",
+  prvekPryc: "Prvek pryč, značky sebrané.",
+  novaTrat: "Nová trať založená.",
+  prujezdPryc: "Průjezd pryč. Značky zůstaly.",
+  "trat-hotovo": "Hotovo nahlášené.",
+  "trat-prijeti": "Trať přijatá a veřejná.",
+  "trat-vraceni": "Trať vrácená stavitelům.",
+  "trat-prestavba": "Trať odemčená na přestavbu.",
+  fotkaPryc: "Fotka smazaná.",
+};
 
 /** Souřadnice tak, aby se daly přečíst nahlas i opsat do mapy. */
 const souradnice = (b: Boje) => `${b.sirka.toFixed(5)}, ${b.delka.toFixed(5)}`;

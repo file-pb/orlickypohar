@@ -148,7 +148,14 @@ export function naMapu(p: VerejnaTrat["prvky"][number], i: number): PrvekNaMape 
   return { klic: i, typ: p.typ, poradi: p.poradi, konce, smer: p.smer, strana: p.strana };
 }
 
-export function MapkaTrati({ prvky }: { prvky: PrvekNaMape[] }) {
+export function MapkaTrati({
+  prvky,
+  kratce = false,
+}: {
+  prvky: PrvekNaMape[];
+  /** Jen uvedení zdroje, bez návodu ke čtení — správa trati (7. 12. 2026). */
+  kratce?: boolean;
+}) {
   if (prvky.length === 0) return null;
 
   const vsechnyKonce = prvky.flatMap((p) => p.konce);
@@ -420,10 +427,10 @@ export function MapkaTrati({ prvky }: { prvky: PrvekNaMape[] }) {
             se schovává: televize je pasivní plocha, kde se nečte souvislý
             text a odkaz u bóje stejně nikdo nerozklikne. Uvedení zdroje
             zůstává — to chtějí pravidla OSM. */}
-        <span className="navod">
+        {!kratce && <span className="navod">
           Sever nahoře. Mapka se neposouvá — ukazuje právě trať a kus vody
           kolem; kde přesně bóje leží, otevře odkaz na mapu u každé z nich.
-        </span>
+        </span>}
       </figcaption>
     </figure>
   );

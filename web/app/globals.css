@@ -1630,18 +1630,7 @@ header.hlavicka .jen-uzke { display: none; }
 }
 .poradi-prujezdu .presun-radkem button:hover { border-color: var(--voda); }
 
-/* <b>Přijetí trati</b> — blok z appky (`prijeti-trati.tsx`): štítek stavu,
-   nadpis, podmínky se znakem, jedno plné hlavní tlačítko. Stojí nad
-   pípnutím, protože rozhoduje, jestli se smí vůbec pípat. Vrácená
-   a přijatá trať mají silnější okraj v barvě stavu. */
-.prijeti-trati {
-  border: 1px solid var(--linka); border-radius: var(--r); background: var(--papir);
-  padding: 0.9rem 1rem; margin: 1rem 0; display: grid; gap: 0.6rem;
-}
-.prijeti-trati.faze-vraceno { border: 2px solid var(--vystraha); }
-.prijeti-trati.faze-prijato { border: 2px solid var(--stav-vypsany); }
-.prijeti-trati > * { margin: 0; }
-.prijeti-trati h2 { font-size: var(--pismo-nadpis); }
+/* Štítek stavu přijetí — používá ho i „Moje lodě". */
 .stitek-prijeti {
   justify-self: start; padding: 0.15rem 0.65rem; border-radius: var(--r-stitek);
   background: var(--zvyrazneni); font-size: var(--pismo-popisek); font-weight: 700; color: var(--tlumeny);
@@ -1652,42 +1641,9 @@ header.hlavicka .jen-uzke { display: none; }
 .stitek-prijeti.faze-prijato { color: var(--stav-vypsany); }
 .stitek-prijeti.faze-odmitnuto,
 .stitek-prijeti.faze-pozastaveno { color: var(--stav-zruseny); }
-.prijeti-trati .veta { color: var(--tlumeny); }
 .duvod-vraceni {
   padding: 0.6rem 0.8rem; border-radius: var(--r); border-left: 4px solid var(--vystraha);
   background: var(--zvyrazneni); color: var(--text);
-}
-.podminky-prijeti { list-style: none; padding: 0; }
-.podminky-prijeti > li { display: flex; gap: 0.5rem; padding: 0.45rem 0; }
-.podminky-prijeti > li + li { border-top: 1px solid var(--linka); }
-.podminky-prijeti .znak { flex: none; width: 1.2rem; font-weight: 700; }
-.podminky-prijeti .ok .znak { color: var(--stav-vypsany); }
-.podminky-prijeti .chybi .znak { color: var(--stav-zruseny); }
-.podminky-prijeti .ceka .znak { color: var(--vystraha); }
-.podminky-prijeti .pozn { display: block; font-size: var(--pismo-drobne); color: var(--tlumeny); }
-.prijeti-trati .krok-trati { margin: 0; }
-.tlacitko-hlavni {
-  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px;
-  padding: 0.5rem 0.8rem; border: 0; border-radius: var(--r);
-  background: var(--voda); color: var(--papir); font: inherit; font-weight: 700; cursor: pointer;
-  text-decoration: none;
-}
-.tlacitko-hlavni:hover { text-decoration: none; opacity: 0.9; }
-.tlacitko-hlavni.prijmout,
-.tlacitko-hlavni.ke-startu { background: var(--stav-vypsany); }
-.prijeti-trati .dvojice { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-start; }
-.prijeti-trati .dvojice > * { flex: 1 1 12rem; }
-.vratit-trat > summary {
-  display: flex; align-items: center; justify-content: center; min-height: 52px;
-  border: 1.5px solid var(--text); border-radius: var(--r); font-weight: 700; cursor: pointer; list-style: none;
-}
-.vratit-trat > summary::-webkit-details-marker { display: none; }
-.vratit-trat .formular-vraceni { margin-top: 0.6rem; display: grid; gap: 0.7rem; }
-.formular-vraceni > label { display: grid; gap: 0.3rem; font-size: var(--pismo-drobne); }
-.formular-vraceni > label > .poznamka { margin: 0; font-size: var(--pismo-popisek); }
-.formular-vraceni input[name="duvod"] {
-  font: inherit; padding: 0.55rem 0.65rem; border-radius: var(--r);
-  border: 1.5px solid var(--linka); background: var(--pozadi); color: var(--text); width: 100%;
 }
 .cipy-duvodu { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cipy-duvodu legend { font-weight: 700; margin-bottom: 0.4rem; }
@@ -1698,10 +1654,6 @@ header.hlavicka .jen-uzke { display: none; }
 .cipy-duvodu .cip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .cipy-duvodu .cip:has(input:checked) { border-color: var(--vystraha); color: var(--vystraha); font-weight: 600; }
 .cipy-duvodu .cip:has(input:focus-visible) { outline: 2px solid var(--voda); outline-offset: 2px; }
-.obrys-zruseny {
-  min-height: 52px; padding: 0.5rem 1rem; border: 1.5px solid var(--stav-zruseny); border-radius: var(--r);
-  background: transparent; color: var(--stav-zruseny); font: inherit; font-weight: 700; cursor: pointer;
-}
 
 /* Historie a bóje mimo trať: obojí sbalené, ať nezabírají obrazovku,
    když se zrovna staví trať. */
@@ -5084,7 +5036,6 @@ body:has(.tabule) {
 
 /* Odepnout a smazat u vybrané trati. Pod záložkami a pod větou o tom, kdo
    ji jede — jsou to úkony nad tou tratí, co je zrovna vidět. */
-.vyber-trati .trat-akce { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 /* Tlačítko i popisek, který otevírá okno, musí vypadat stejně — jinak
    vedle sebe stojí „tlačítko" a „odkaz" za dva úkony téhož druhu. */
 .vyber-trati .trat-akce button,
@@ -7506,3 +7457,174 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 .rz-uznat { display: flex !important; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 14px; font-size: var(--pismo); }
 .rz-uznat.vyp { border-radius: var(--r); background: var(--zvyrazneni); color: var(--tlumeny); font-weight: 600; cursor: not-allowed; }
 .rz-proc-ne { font-size: var(--pismo-popisek); color: var(--stav-zruseny); margin: 4px 0 0; text-align: center; }
+
+/* ==========================================================================
+   Karta trati obrázkem (Filip, 7. 12. 2026; maketa docs/makety/karta-trati.html).
+   Jazyk karty rozjížďky — sdílí `rz-osa`, `rz-fk`, `rz-btn`, `rz-dalsi` —
+   a vlastní dlaždici s číslem trati a rozjížďkou. Předpona `tr-`.
+   Barvy: modrá staví se a tvůj tah, jantar čeká na rozhodčího, cihlová
+   vrácená, zelená přijatá.
+   ========================================================================== */
+.tr-pas { display: flex; gap: 6px; margin: 1rem 0 4px; overflow-x: auto; padding: 4px 3px; }
+.tr-pz {
+  --c: var(--tlumeny); flex: none; display: grid; place-items: center; align-content: center; min-width: 48px; min-height: 52px;
+  border-radius: var(--r); border: 2px solid var(--c); color: var(--c); background: var(--papir); text-decoration: none;
+}
+.tr-pz:hover { text-decoration: none; }
+.tr-pz b { font-size: var(--pismo-nadpis); line-height: 1.1; }
+.tr-pz small { font-size: var(--pismo-popisek); color: var(--text); font-weight: 600; }
+.tr-pz.ok { --c: var(--stav-vypsany); }
+.tr-pz.stavi { --c: var(--voda); border-style: dashed; }
+.tr-pz.chybi { --c: var(--stav-zruseny); border-style: dashed; }
+.tr-pz.chybi small { color: var(--stav-zruseny); }
+.tr-pz.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--voda) 30%, transparent); }
+
+.tr-nadpis { margin-top: 0.6rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tr-nadpis span { font-size: var(--pismo-drobne); font-weight: 400; color: var(--tlumeny); }
+.tr-radky { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: grid; gap: 8px; }
+.tr-radky > li { scroll-margin-top: 1rem; }
+
+/* dlaždice: stav, číslo trati, rozjížďka */
+.tr-dl {
+  --c: var(--voda); display: grid; grid-template-rows: auto 1fr auto; width: 76px; border-radius: var(--r);
+  border: 2px solid var(--c); overflow: hidden; text-align: center; background: var(--papir); align-self: start; flex: none;
+}
+.tr-dl-st { background: var(--c); color: var(--papir); font-size: var(--pismo-popisek); font-weight: 700; padding: 2px 0; line-height: 1.3; }
+.tr-dl-cis { font-size: var(--pismo-titul); font-weight: 800; line-height: 1.05; color: var(--c); padding: 2px 0 1px; font-variant-numeric: tabular-nums; }
+.tr-dl-cis small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tlumeny); }
+.tr-dl-rz { font-size: var(--pismo-popisek); font-weight: 600; border-top: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 2px 0 3px; line-height: 1.2; }
+.tr-dl-rz.volna { color: var(--tlumeny); font-weight: 400; }
+.tr-dl.stavi, .tr-dl.prestavba { border-style: dashed; }
+.tr-dl.stavi .tr-dl-st, .tr-dl.prestavba .tr-dl-st { background: transparent; color: var(--voda); border-bottom: 1px dashed var(--voda); }
+.tr-dl.prestavba { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--voda) 9%, transparent) 6px 12px); }
+.tr-dl.ceka { --c: var(--pozor); }
+.tr-dl.ceka .tr-dl-st { color: #1a1d21; }
+.tr-dl.vraceno { --c: var(--stav-zruseny); }
+.tr-dl.prijato { --c: var(--stav-vypsany); }
+
+.tr-osa { grid-template-columns: repeat(3, minmax(0, 1fr)); align-self: center; }
+.tr-osa .rz-z.ted.ceka { --c: var(--pozor); }
+.tr-osa .rz-z.ted.ceka .rz-kr { background: var(--pozor); color: #1a1d21; }
+.tr-osa .rz-z.ted.ceka small { color: var(--pozor-pismo); }
+.tr-osa .rz-z.ted.hotova { --c: var(--stav-vypsany); }
+.tr-osa .rz-z.ted.hotova .rz-kr { background: var(--stav-vypsany); color: var(--papir); }
+
+/* řádek nevybrané trati — celý je odkaz */
+.tr-radek {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px 12px; align-items: center;
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 10px 12px;
+  color: inherit; text-decoration: none;
+}
+.tr-radek:hover { text-decoration: none; border-color: var(--voda); }
+.tr-radek.tah-na-tobe { outline: 2px solid color-mix(in srgb, var(--voda) 35%, transparent); }
+.tr-radek .tr-tah { grid-column: 1 / -1; padding: 6px 8px; }
+.tr-radek .tr-tah .rz-kdo { width: 30px; height: 30px; }
+
+.tr-tah {
+  --c: var(--tlumeny); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center;
+  padding: 8px 10px; border-radius: var(--r); background: color-mix(in srgb, var(--c) 11%, var(--papir));
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.tr-tah b { font-size: var(--pismo-drobne); line-height: 1.25; }
+.tr-tah.ty { --c: var(--voda); }
+.tr-tah.ceka { --c: var(--pozor); }
+.tr-tah.ceka .rz-kdo { color: #1a1d21; }
+.tr-tah.oprava { --c: var(--stav-zruseny); }
+.tr-tah.klid { background: transparent; border-style: dashed; }
+.tr-tah.klid .rz-kdo { background: transparent; color: var(--tlumeny); border: 2px solid var(--linka); }
+
+/* rozbalená karta vybrané trati */
+.tr-karta {
+  display: grid; gap: 10px; background: var(--papir); border: 2px solid var(--voda); border-radius: var(--r);
+  padding: 12px 14px;
+}
+.tr-karta.tah-na-tobe { box-shadow: 0 0 0 4px color-mix(in srgb, var(--voda) 18%, transparent); }
+.tr-hk { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
+.tr-duvod {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: var(--r);
+  border-left: 4px solid var(--stav-zruseny); background: color-mix(in srgb, var(--stav-zruseny) 8%, var(--papir)); font-weight: 600;
+}
+.tr-duvod svg { color: var(--stav-zruseny); margin-top: 3px; }
+.tr-kontrola { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-kontrola li {
+  --c: var(--stav-vypsany); display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 10px 3px 4px;
+  border-radius: 999px; font-size: var(--pismo-drobne); background: color-mix(in srgb, var(--c) 10%, var(--papir));
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+}
+.tr-kontrola li.chybi { --c: var(--stav-zruseny); cursor: help; }
+.tr-kontrola small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.tr-kn-ik { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--papir); }
+.tr-kn-ik svg.rz-i { width: 14px; height: 14px; }
+.tr-fk .rz-fc.odjeta small { color: var(--text); }
+@media (min-width: 900px) { .tr-fk { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tr-tah-sl { display: grid; gap: 0; }
+.tr-tah-sl .tr-krok { margin: 0; }
+.rz-ch.nebezpecne { color: var(--stav-zruseny); }
+.tr-pu-druhe { padding: 4px 10px; }
+.tr-smazat { cursor: pointer; display: block; }
+.tr-smazat-obsah {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 52px;
+  padding: 4px 10px; background: var(--pozadi); border-radius: var(--r);
+}
+.tr-smazat .rz-pi { color: var(--stav-zruseny); }
+.tr-smazat b { display: block; font-size: var(--pismo-drobne); }
+.tr-smazat small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.tr-smazat:hover b { color: var(--stav-zruseny); }
+
+/* detail trati: editor v rozbalovači pod kartou */
+.tr-detail { border: 1px solid var(--linka); border-radius: var(--r); background: var(--papir); padding: 0 12px; margin-top: 8px; }
+.tr-detail > summary {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 20px; gap: 10px; align-items: center; min-height: 56px;
+  cursor: pointer; list-style: none;
+}
+.tr-detail > summary::-webkit-details-marker { display: none; }
+.tr-detail > summary::after { content: "›"; font-size: var(--pismo-nadpis); color: var(--tlumeny); transition: transform 0.15s; justify-self: end; }
+.tr-detail[open] > summary::after { transform: rotate(90deg); }
+.tr-detail > summary b { display: block; }
+.tr-detail > summary small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.tr-detail-ik { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r); background: var(--zvyrazneni); color: var(--voda); }
+.tr-detail[open] { padding-bottom: 12px; }
+.tr-ed-akce { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.tr-ed-akce a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--linka);
+  border-radius: var(--r); font-size: var(--pismo-drobne); color: var(--text); text-decoration: none;
+}
+.tr-ed-akce a:hover { border-color: var(--voda); color: var(--voda); text-decoration: none; }
+.tr-nastroje > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+
+/* rozhodnutí rozhodčího: za detailem, drží se u spodního okraje */
+.tr-rozhodnuti {
+  position: sticky; bottom: var(--paticka, 0rem); z-index: 5; margin-top: 8px; padding: 10px 12px; border-radius: var(--r) var(--r) 0 0;
+  background: var(--papir); border: 1px solid var(--linka); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.12);
+}
+.tr-rh-t { margin: 0 0 6px; font-size: var(--pismo-popisek); color: var(--tlumeny); text-align: center; }
+.tr-dvojice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.tr-dvojice .rz-btn { margin-top: 0; }
+.tr-dvojice .tr-krok { margin: 0; }
+.tr-vratit > summary { list-style: none; color: var(--stav-zruseny); border-color: var(--stav-zruseny); }
+.tr-vratit > summary::-webkit-details-marker { display: none; }
+.tr-vratit[open] { grid-column: 1 / -1; }
+.tr-vratit[open] > summary { margin-bottom: 8px; }
+.tr-vratit .rz-formular input[name="duvod"] { padding: 0.55rem 0.65rem; border-radius: var(--r); border: 1.5px solid var(--linka); background: var(--pozadi); color: var(--text); }
+.rz-btn.prijmout { background: var(--stav-vypsany); border-color: var(--stav-vypsany); }
+
+@media (min-width: 900px) {
+  .tr-radek { grid-template-columns: 76px minmax(0, 1fr) 270px; }
+  .tr-radek .tr-tah { grid-column: auto; }
+  .tr-hk { grid-template-columns: 76px minmax(0, 1fr); }
+  .tr-karta { grid-template-columns: minmax(0, 1fr) 270px; grid-template-areas: "hk tah" "kn tah" "fk tah" "dal dal"; column-gap: 18px; }
+  .tr-karta > .tr-hk { grid-area: hk; }
+  .tr-karta > .tr-duvod { grid-column: 1; }
+  .tr-karta > .tr-kontrola { grid-area: kn; }
+  .tr-karta > .tr-fk { grid-area: fk; }
+  .tr-karta > .tr-tah-sl { grid-area: tah; align-self: start; }
+  .tr-karta > .rz-dalsi { grid-area: dal; }
+}
+/* Tlačítko „nahoru" by v rohu zakrylo Přijmout trať — nad lištou rozhodnutí
+   se zvedne. */
+body:has(.tr-rozhodnuti) .nahoru { bottom: calc(var(--paticka, 0rem) + 120px); }
+/* `.rz-formular input` dává polím plnou šířku; skrytý přepínač čipu ne. */
+.rz-formular .cipy-duvodu .cip { position: relative; }
+.rz-formular .cipy-duvodu .cip input { width: 1px; min-height: 0; height: 1px; }
+/* Rozepsané vrácení by přilepené zakrylo půl obrazovky. */
+.tr-rozhodnuti:has(.tr-vratit[open]) { position: static; }

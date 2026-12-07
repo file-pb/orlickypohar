@@ -1,189 +1,386 @@
 import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
-import { DUVODY_VRACENI, fazePrijeti, podminkyPrijeti } from "@/lib/prijeti-trati";
+import { DUVODY_VRACENI } from "@/lib/prijeti-trati";
+import { cipyKontroly, obrazTrati, prvku } from "@/lib/karta-trati";
 import { DUVOD_NEJVIC, type Prvek, type Trat } from "@/lib/trat";
-import { stavTratiAkce } from "./akce";
+import { odpojTratAkce, stavTratiAkce, zahodTratAkce } from "./akce";
+import { IT, type IkonaTrati } from "./ikony-trati";
+import { DlazdiceTrati, kdy, OsaTrati, TahTrati } from "./vyber-trati";
 
 /**
- * Blok „Přijetí trati" nad bójemi — <b>týž tvar jako ve staviteli
- * v appce</b> (`app/src/components/prijeti-trati.tsx`; Filip, 4. 12. 2026:
- * *„sjednotit … abychom to měli jednotný"*): štítek stavu, seznam podmínek
- * se stavem každé, jedno hlavní tlačítko, vrácení s čipy důvodů, „Ke startu
- * rozjížďky" a obrysová přestavba za druhým klepnutím.
+ * <b>Karta vybrané trati</b> (Filip, 7. 12. 2026; maketa
+ * `docs/makety/karta-trati.html`). Jazyk karty rozjížďky: dlaždice, osa
+ * stavba → hotovo → přijato, čipy kontroly stavby, fakta v pevných buňkách
+ * a „na koho se čeká". <b>Tlačítko jen tam, kde je tah na tobě</b>; vzácné
+ * úkony (odepnout, přestavba, smazat) jsou pod ⋯ s ikonou a následkem.
  *
- * <b>Stojí nahoře schválně</b>: rozhoduje o tom, jestli se vůbec smí pípat.
- * Kdyby byl pod seznamem, člověk by se o zámku dozvěděl až z chyby, kterou
- * mu vrátí API.
+ * Vysvětlující odstavce zmizely (Filip tamtéž: *„zredukuj ty popisné
+ * spagetti texty"*). Věta zůstává jen u nevratného úkonu; co chybí, řeknou
+ * čipy kontroly a rada je v `title`.
  *
  * <b>Co kdo smí, přichází ze serveru</b> (`smi*`), tady se podle toho jen
- * skrývají tlačítka. Kdo formulář pošle přesto, dostane odpověď z API.
- * Bez javascriptu jako zbytek správy: formuláře a `<details>`.
- *
- * Podmínky přijetí <b>neblokují</b> — rozhodčí vidí, co chybí, a rozhodne sám.
+ * skrývají tlačítka. Podmínky přijetí neblokují — rozhodčí vidí, co chybí,
+ * a rozhodne sám. Bez javascriptu: formuláře a `<details>`.
  */
-export function StavTrati({
+export function KartaTrati({
   serie,
   zavod,
   trat,
   prvky,
+  cislo,
+  cisloPredchozi,
+  stejnaJako,
+  potvrdit,
 }: {
   serie: string;
   zavod: string;
   trat: Trat;
-  /** Prvky téže trati — z nich se počítají podmínky přijetí. */
   prvky: Prvek[];
+  /** „Trať N" — pořadí v regatě. */
+  cislo: number;
+  /** Číslo trati, na kterou tahle navazuje (`nahrazujeId`). */
+  cisloPredchozi?: number;
+  /** Rozjížďky se shodným předpisem trati, bez té vlastní. */
+  stejnaJako: number[];
+  /** Na co se server ptá podruhé: `odpojit`, nebo `smazat`. */
+  potvrdit?: string;
 }) {
-  const faze = fazePrijeti(trat);
-  const stav = POPIS[trat.stav];
-  const stitek = {
-    stavi: "Staví se",
-    prestavba: "Přestavuje se",
-    vraceno: "Vráceno",
-    ceka: trat.smiPrijmout ? "Hotovo, čeká na tebe" : "Hotovo, čeká na rozhodčího",
-    prijato: "Přijato",
-  }[faze];
-  const podminky = podminkyPrijeti(prvky);
+  const obraz = obrazTrati({
+    stav: trat.stav,
+    pocetPrvku: prvky.length,
+    smiPrijmout: trat.smiPrijmout,
+    duvodVraceni: trat.duvodVraceni,
+  });
+  const okno = `/sprava/${serie}/vysledky/${zavod}`;
+  const prijata = obraz.faze === "prijato";
 
   return (
-    <section className={`prijeti-trati faze-${faze}`} aria-labelledby="stav-trati-nadpis">
-      <p className={`stitek-prijeti faze-${faze}`}>{stitek}</p>
+    <article
+      className={`tr-karta${obraz.tah.kdo === "ty" ? " tah-na-tobe" : ""}`}
+      aria-label={`Trať ${cislo}, ${obraz.slovo}`}
+    >
+      <div className="tr-hk">
+        <DlazdiceTrati obraz={obraz} cislo={cislo} rozjizdka={trat.cisloRozjizdky} />
+        <OsaTrati obraz={obraz} prijatoV={trat.prijatoV} />
+      </div>
 
-      {faze === "prijato" ? (
-        <>
-          <h2 id="stav-trati-nadpis">Trať je přijatá</h2>
-          <p className="veta">
-            {trat.prijal && trat.prijatoV ? `Přijal ${trat.prijal} ${kdy(trat.prijatoV)}. ` : ""}
-            {stav?.co}
-          </p>
-        </>
-      ) : (
-        <>
-          <h2 id="stav-trati-nadpis">
-            {faze === "vraceno" ? "Rozhodčí chce opravu" : "Přijetí trati"}
-          </h2>
-          {faze === "vraceno" && trat.duvodVraceni && (
-            <p className="duvod-vraceni" role="status">
-              <span className="skryte">Rozhodčí vrátil stavitelům: </span>
-              {trat.duvodVraceni}
-            </p>
-          )}
-          {stav && <p className="veta">{stav.co}</p>}
-
-          <ul className="podminky-prijeti">
-            {podminky.map((p, i) => (
-              <li key={i} className={p.ok ? "ok" : p.ceka ? "ceka" : "chybi"}>
-                <span className="znak" aria-label={p.ok ? "splněno" : "chybí"}>
-                  {p.ok ? "✓" : p.ceka ? "◷" : "✗"}
-                </span>
-                <span>
-                  {p.veta}
-                  {p.pozn && <span className="pozn">{p.pozn}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {trat.nahrazujeId && (
-        <p className="poznamka">
-          Navazuje na předchozí trať téhle regaty — ta zůstala přijatá, protože
-          se podle ní jelo.
+      {obraz.faze === "vraceno" && trat.duvodVraceni && (
+        <p className="tr-duvod" role="status">
+          <IT n="vratit" />
+          <span className="skryte">Rozhodčí vrátil: </span>
+          {trat.duvodVraceni}
         </p>
       )}
 
-      {trat.odjeta && (
-        <p className="poznamka">
-          <b>Podle téhle trati už rozjížďka jela.</b> Přestavba ji nepřepíše:
-          založí novou a tahle zůstane, aby šlo doložit, kde bóje stály.
-        </p>
+      {!prijata && (
+        <ul className="tr-kontrola" aria-label="Kontrola stavby">
+          {cipyKontroly(prvky).map((c) => (
+            <li key={c.ikona} className={c.ok ? "ok" : "chybi"} title={c.rada}>
+              <span className="tr-kn-ik">
+                <IT n={c.ikona} />
+              </span>
+              <b>{c.text}</b>
+              {c.pod && <small>{c.pod}</small>}
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* Hlavní úkon je na obrazovce vždycky jeden a plný. */}
-      {trat.smiHlasitHotovo && (
-        <Krok
-          serie={serie}
-          zavod={zavod}
-          trat={trat.id}
-          krok="hotovo"
-          popis={faze === "vraceno" ? "Opraveno, hlásit hotovo" : "Hlásit hotovo"}
+      <div className="rz-fk tr-fk">
+        {trat.cisloRozjizdky ? (
+          <Fakt
+            ikona="start"
+            trida={trat.odjeta ? "odjeta" : undefined}
+            nadpis={<Link href={`${okno}#rozjizdka-${trat.cisloRozjizdky}`}>{trat.cisloRozjizdky}. rozjížďka ›</Link>}
+            popis={trat.odjeta ? "jela ✓" : undefined}
+          />
+        ) : (
+          <Fakt ikona="start" nadpis="volná" popis="bez rozjížďky" />
+        )}
+        <Fakt ikona={prijata ? "oko" : "okoNe"} nadpis={prijata ? "veřejná" : "neveřejná"} />
+        <Fakt ikona="trat" nadpis={prvku(prvky.length)} popis={prvky.length > 0 ? "na mapce níž" : undefined} />
+        <Fakt
+          ikona="razitko"
+          nadpis={trat.prijal ?? "—"}
+          popis={trat.prijal && trat.prijatoV ? kdy(trat.prijatoV) : undefined}
         />
-      )}
+        {cisloPredchozi !== undefined && (
+          <Fakt ikona="navazuje" nadpis={`navazuje na Trať ${cisloPredchozi}`} />
+        )}
+        {stejnaJako.length > 0 && (
+          <Fakt
+            ikona="trat"
+            nadpis={
+              <>
+                {"jako "}
+                {stejnaJako.map((c, i) => (
+                  <span key={c}>
+                    {i > 0 && ", "}
+                    <Link href={`${okno}#rozjizdka-${c}`}>{c}.</Link>
+                  </span>
+                ))}
+              </>
+            }
+            popis="stejná trať"
+          />
+        )}
+      </div>
 
-      {faze === "ceka" && !trat.smiPrijmout && (
-        <p className="veta">
-          Hotovo je nahlášené. Trať teď prohlíží rozhodčí — přijme ji, nebo vrátí s důvodem.
-        </p>
-      )}
+      <div className="tr-tah-sl">
+        <TahTrati obraz={obraz} />
+        {trat.smiHlasitHotovo && (
+          <Krok
+            serie={serie}
+            zavod={zavod}
+            trat={trat.id}
+            krok="hotovo"
+            ikona="hlas"
+            popis={obraz.faze === "vraceno" ? "Opraveno, hlásit hotovo" : "Hlásit hotovo"}
+          />
+        )}
+        {prijata && (
+          <Link
+            className="rz-btn sek"
+            href={trat.cisloRozjizdky ? `${okno}/${trat.cisloRozjizdky}/cil` : okno}
+          >
+            {trat.cisloRozjizdky ? `Ke startu ${trat.cisloRozjizdky}. rozjížďky ›` : "Ke startu rozjížďky ›"}
+          </Link>
+        )}
+      </div>
 
-      {(trat.smiPrijmout || trat.stav === "Hotovo") && (
-        <div className="dvojice">
-          {/* Vrácení má vlastní formulář kvůli důvodu. Bez něj je vrácení
-              jen „ne" a stavitelé nevědí, co dodělat. Čipy nejčastějších
-              důvodů jako v appce; vlastní věta má přednost. */}
-          {trat.stav === "Hotovo" && (
-            <details className="vratit-trat">
-              <summary>Vrátit…</summary>
-              <form action={stavTratiAkce} className="formular-vraceni">
-                <input type="hidden" name="serie" value={serie} />
-                <input type="hidden" name="zavod" value={zavod} />
-                <input type="hidden" name="krok" value="vraceni" />
-                <input type="hidden" name="trat" value={trat.id} />
-                <fieldset className="cipy-duvodu">
-                  <legend>Co má stavitel dodělat?</legend>
-                  {DUVODY_VRACENI.map((d, i) => (
-                    <label key={d} className="cip">
-                      <input type="radio" name="duvodCip" value={d} defaultChecked={i === 0} />
-                      <span>{d}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                <label>
-                  Nebo vlastními slovy
-                  <input name="duvod" maxLength={DUVOD_NEJVIC} placeholder="chybí cílová bóje" />
-                  <span className="poznamka">Vidí to ten, kdo trať staví.</span>
+      <DalsiUkonyTrati serie={serie} zavod={zavod} trat={trat} cislo={cislo} potvrdit={potvrdit} />
+    </article>
+  );
+}
+
+/**
+ * <b>Rozhodnutí rozhodčího</b>: Vrátit… / Přijmout. Stojí <b>za detailem
+ * trati</b>, ne v kartě — nejdřív důkazy, pak verdikt — a drží se u spodního
+ * okraje (`position: sticky`, bez javascriptu), takže ho při procházení
+ * prvků a mapky nikdo nemusí hledat.
+ *
+ * Vrácení má vlastní formulář kvůli důvodu. Bez něj je vrácení jen „ne"
+ * a stavitelé nevědí, co dodělat. Vlastní věta má přednost před čipem.
+ */
+export function RozhodnutiTrati({
+  serie,
+  zavod,
+  trat,
+  cislo,
+}: {
+  serie: string;
+  zavod: string;
+  trat: Trat;
+  cislo: number;
+}) {
+  if (!trat.smiPrijmout && trat.stav !== "Hotovo") return null;
+
+  return (
+    <div className="tr-rozhodnuti">
+      <p className="tr-rh-t">
+        Trať {cislo}
+        {trat.cisloRozjizdky ? ` · ${trat.cisloRozjizdky}. rozjížďka` : ""}
+      </p>
+      <div className="tr-dvojice">
+        {trat.stav === "Hotovo" && (
+          <details className="tr-vratit">
+            <summary className="rz-btn sek tr-vratit-btn">
+              <IT n="vratit" /> Vrátit…
+            </summary>
+            <form action={stavTratiAkce} className="rz-formular">
+              <Skryte serie={serie} zavod={zavod} trat={trat.id} />
+              <input type="hidden" name="krok" value="vraceni" />
+              <fieldset className="cipy-duvodu">
+                <legend>Co má stavitel dodělat?</legend>
+                {DUVODY_VRACENI.map((d, i) => (
+                  <label key={d} className="cip">
+                    <input type="radio" name="duvodCip" value={d} defaultChecked={i === 0} />
+                    <span>{d}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <label>
+                Nebo vlastními slovy
+                <input name="duvod" maxLength={DUVOD_NEJVIC} placeholder="chybí cílová bóje" />
+              </label>
+              <button type="submit" className="rz-btn nebezpecne">
+                Vrátit staviteli
+              </button>
+            </form>
+          </details>
+        )}
+        {trat.smiPrijmout && (
+          <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" ikona="zamek" popis="Přijmout trať" hlavni="prijmout" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * ⋯ <b>Další úkony</b>: zavřené ukazují ikony toho, co v nich je.
+ *
+ * <b>Odepnutí je na jedno klepnutí</b> (Filip, 19. 10. 2026: *„to
+ * odepnutí je v pořádku, to může jít hned"*), <b>smazání přes okno
+ * s potvrzením</b> (tamtéž: *„aby to nešlo jen jedním klikem, kdyby o to
+ * někdo zavadil"*), přestavba za druhým klepnutím. Když se server zeptá
+ * podruhé (409 → `?potvrdit=`), panel se otevře sám a okno smazání taky.
+ */
+function DalsiUkonyTrati({
+  serie,
+  zavod,
+  trat,
+  cislo,
+  potvrdit,
+}: {
+  serie: string;
+  zavod: string;
+  trat: Trat;
+  cislo: number;
+  potvrdit?: string;
+}) {
+  const zavrit = `smazat-trat-${trat.id}`;
+  const cipy: { ikona: IkonaTrati; text: string }[] = [];
+  if (trat.cisloRozjizdky !== null) cipy.push({ ikona: "odpojit", text: "odepnout" });
+  if (trat.smiPrestavet) cipy.push({ ikona: "odemceno", text: "přestavba" });
+  cipy.push({ ikona: "kos", text: "smazat" });
+
+  return (
+    <details className="rz-dalsi" open={!!potvrdit}>
+      <summary>
+        <span className="rz-tri" aria-hidden="true">
+          ⋯
+        </span>
+        <span className="skryte">Další úkony:</span>
+        {cipy.map((c) => (
+          <span key={c.text} className={`rz-ch${c.ikona === "kos" ? " nebezpecne" : ""}`}>
+            <IT n={c.ikona} />
+            {c.text}
+          </span>
+        ))}
+      </summary>
+      <div className="rz-panel">
+        {trat.cisloRozjizdky !== null && (
+          <form action={odpojTratAkce} className="rz-pu-form">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="trat" value={trat.id} />
+            {potvrdit === "odpojit" && <input type="hidden" name="potvrzeno" value="ano" />}
+            <button type="submit">
+              <span className="rz-pi">
+                <IT n="odpojit" />
+              </span>
+              <span>
+                <b>
+                  {potvrdit === "odpojit" ? "Odepnout i tak" : "Odepnout"} z {trat.cisloRozjizdky}. rozjížďky
+                </b>
+                <small>vratné · trať zůstane</small>
+              </span>
+            </button>
+          </form>
+        )}
+
+        {trat.smiPrestavet && (
+          <div className="rz-pu tr-pu-druhe">
+            <DruheKlepnuti
+              shrnuti="Odemknout na přestavbu…"
+              veta={
+                trat.odjeta
+                  ? "Podle téhle trati se už jelo: vznikne nová a tahle zůstane přijatá."
+                  : "Veřejně se ukáže, že se trať přestavuje, a stará zmizí."
+              }
+              tlacitko="Ano, odemknout trať na přestavbu"
+              akce={stavTratiAkce}
+            >
+              <Skryte serie={serie} zavod={zavod} trat={trat.id} />
+              <input type="hidden" name="krok" value="prestavba" />
+            </DruheKlepnuti>
+          </div>
+        )}
+
+        <div className="potvrdit-smazani">
+          <input type="checkbox" className="prepinac-potvrzeni" id={zavrit} defaultChecked={potvrdit === "smazat"} />
+          <label className="rz-pu-form tr-smazat" htmlFor={zavrit}>
+            <span className="tr-smazat-obsah">
+              <span className="rz-pi">
+                <IT n="kos" />
+              </span>
+              <span>
+                <b>Smazat trať {cislo}</b>
+                <small>nevratné · bóje zůstanou ve vodě</small>
+              </span>
+            </span>
+          </label>
+
+          <div className="modal-potvrzeni">
+            <label className="pozadi-modalu" htmlFor={zavrit} aria-label="Nemazat" />
+            <div className="okno-modalu" role="dialog" aria-label="Smazat trať">
+              <label className="zavrit-modal" htmlFor={zavrit} aria-label="Nemazat">
+                ×
+              </label>
+              <h3>Smazat trať {cislo}?</h3>
+              <p>
+                Zmizí i s prvky
+                {trat.cisloRozjizdky !== null && (
+                  <>
+                    {" a "}
+                    <b>{trat.cisloRozjizdky}. rozjížďka</b> zůstane bez trati
+                  </>
+                )}
+                . Bóje zůstanou ve vodě. Vrátit to nejde.
+              </p>
+              {potvrdit === "smazat" && <p className="varovani">Podle téhle trati se už jelo.</p>}
+              <div className="volby-modalu">
+                <label className="spust-modal" htmlFor={zavrit}>
+                  Nemazat
                 </label>
-                <button type="submit" className="obrys-zruseny">Vrátit staviteli</button>
-              </form>
-            </details>
-          )}
-          {trat.smiPrijmout && (
-            <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" popis="Přijmout trať" hlavni="prijmout" />
-          )}
+                <form action={zahodTratAkce}>
+                  <input type="hidden" name="serie" value={serie} />
+                  <input type="hidden" name="zavod" value={zavod} />
+                  <input type="hidden" name="trat" value={trat.id} />
+                  {potvrdit === "smazat" && <input type="hidden" name="potvrzeno" value="ano" />}
+                  <button type="submit" className="nebezpecne">
+                    {potvrdit === "smazat" ? "Smazat i tak" : "Smazat"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+    </details>
+  );
+}
 
-      {faze === "prijato" && (
-        <Link
-          className="tlacitko-hlavni ke-startu"
-          href={
-            trat.cisloRozjizdky
-              ? `/sprava/${serie}/vysledky/${zavod}/${trat.cisloRozjizdky}/cil`
-              : `/sprava/${serie}/vysledky/${zavod}`
-          }
-        >
-          {trat.cisloRozjizdky ? `Ke startu ${trat.cisloRozjizdky}. rozjížďky ›` : "Ke startu rozjížďky ›"}
-        </Link>
-      )}
+function Fakt({
+  ikona,
+  nadpis,
+  popis,
+  trida,
+}: {
+  ikona: IkonaTrati;
+  nadpis: React.ReactNode;
+  popis?: string;
+  trida?: string;
+}) {
+  return (
+    <div className={`rz-fc${trida ? ` ${trida}` : ""}`}>
+      <IT n={ikona} />
+      <div>
+        <b>{nadpis}</b>
+        {popis && <small>{popis}</small>}
+      </div>
+    </div>
+  );
+}
 
-      {trat.smiPrestavet && (
-        <DruheKlepnuti
-          shrnuti="Odemknout na přestavbu…"
-          veta={
-            trat.odjeta
-              ? "Veřejně se tím řekne, že se trať přestavuje. Podle odjeté se už jelo, takže se nepřepíše — vznikne nová a stará zůstane přijatá."
-              : "Veřejně se tím řekne, že se trať přestavuje — stará se přestane ukazovat, aby podle ní nikdo neplul."
-          }
-          tlacitko="Ano, odemknout trať na přestavbu"
-          akce={stavTratiAkce}
-        >
-          <input type="hidden" name="serie" value={serie} />
-          <input type="hidden" name="zavod" value={zavod} />
-          <input type="hidden" name="krok" value="prestavba" />
-          <input type="hidden" name="trat" value={trat.id} />
-        </DruheKlepnuti>
-      )}
-    </section>
+function Skryte({ serie, zavod, trat }: { serie: string; zavod: string; trat: number }) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+      <input type="hidden" name="trat" value={trat} />
+    </>
   );
 }
 
@@ -193,6 +390,7 @@ function Krok({
   trat,
   krok,
   popis,
+  ikona,
   hlavni = "voda",
 }: {
   serie: string;
@@ -201,51 +399,17 @@ function Krok({
   trat: number;
   krok: string;
   popis: string;
+  ikona: IkonaTrati;
   /** Barva plného tlačítka: přijetí zeleně jako v appce, jinak voda. */
   hlavni?: "voda" | "prijmout";
 }) {
   return (
-    <form action={stavTratiAkce} className="krok-trati">
-      <input type="hidden" name="serie" value={serie} />
-      <input type="hidden" name="zavod" value={zavod} />
+    <form action={stavTratiAkce} className="tr-krok">
+      <Skryte serie={serie} zavod={zavod} trat={trat} />
       <input type="hidden" name="krok" value={krok} />
-      <input type="hidden" name="trat" value={trat} />
-      <button type="submit" className={`tlacitko-hlavni ${hlavni}`}>
-        {popis}
+      <button type="submit" className={`rz-btn${hlavni === "prijmout" ? " prijmout" : ""}`}>
+        <IT n={ikona} /> {popis}
       </button>
     </form>
   );
-}
-
-/**
- * Co stav znamená, řečeno pořadateli. Ne názvem z databáze — ten mu
- * neřekne, jestli trať někdo vidí.
- */
-const POPIS: Record<string, { co: string }> = {
-  Rozestaveno: {
-    co: "Veřejně ji zatím nikdo nevidí. Až bude stát, nahlas hotovo a rozhodčí ji přijme.",
-  },
-  Hotovo: {
-    co: "Stavitelé hlásí, že trať stojí. Veřejná bude, až ji rozhodčí přijme.",
-  },
-  Prijato: {
-    co:
-      "Trať je zamčená a závodníci ji vidí v appce i na webu. Pípnout ani sebrat bóji "
-      + "proto nejde; na úpravu ji nejdřív odemkni přestavbou.",
-  },
-  Prestavba: {
-    co:
-      "Veřejně je vidět, že se trať přestavuje — stará se už neukazuje, aby podle ní "
-      + "nikdo neplul. Až bude stát, nahlas hotovo.",
-  },
-};
-
-/** Den a čas tak, jak je to na obrazovce dost přesné. */
-function kdy(iso: string) {
-  return new Date(iso).toLocaleString("cs-CZ", {
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karta trati — maketa</title>
+<style>
+/* VOICE: správa trati pro stavitele na vodě a rozhodčího u břehu — obrázek napřed, slovo jako popisek.
+   IDEA: tentýž jazyk jako karta rozjížďky (rizeni-rozjizdek.html): dlaždice s pruhem stavu,
+         osa s piktogramy, fakta v buňkách, „na koho se čeká", tlačítko jen při tahu na tobě.
+   COLOUR: zelená přijatá, modrá tvůj tah, jantar čeká na rozhodčího, cihlová vrácená, šedá nic nečeká.
+   LAYOUT: telefon 390 pt; dnešek a návrh vedle sebe, pod 900 px pod sebou. Bez JavaScriptu. */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--hotovo:light-dark(#1c7d4d,#58c98c);--zruseno:light-dark(#a8433a,#e2726a);--pozor:light-dark(#e8900c,#e8a33d);
+--pozor-pismo:light-dark(#8a5000,#e8a33d);--zvyr:light-dark(#f3f0ea,#232830)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem;text-wrap:balance}
+h2{font-size:22px;margin:2.6rem 0 .4rem}
+p.uvod{max-width:70ch;color:var(--tlumeny);margin:.2rem 0 0}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:28px;justify-content:start;margin-top:1rem}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.telefon{background:var(--pozadi);border:1px solid var(--linka);border-radius:22px;padding:14px;width:100%;max-width:390px}
+.telefon>.popis{font-size:13px;color:var(--tlumeny);margin:0 0 10px;font-weight:600}
+.karta{background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+a{color:var(--voda)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nic{font-size:13px;color:var(--tlumeny);margin-top:8px}
+.stitek{display:inline-block;font-size:12.8px;color:var(--tlumeny);border:1px solid var(--linka);border-radius:999px;padding:0 .5rem}
+
+/* ---------- dnešek (zkráceně) ---------- */
+.dnes h3{font-size:17px;margin:0 0 6px}
+.dnes .zal{display:flex;flex-wrap:wrap;gap:6px}
+.dnes .zal span{border:1px solid var(--linka);border-radius:8px;padding:4px 8px;font-size:13px;line-height:1.25}
+.dnes .zal span.v{border-color:var(--voda)}
+.dnes .zal small{display:block;color:var(--tlumeny);font-size:11px}
+.dnes .tl{display:inline-block;border:1px solid var(--linka);border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 6px 0 0}
+.dnes .tl.h{display:block;text-align:center;background:var(--voda);color:var(--papir);border-color:var(--voda)}
+.dnes ul{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.dnes li::before{content:"✓ ";color:var(--hotovo)}
+
+/* ---------- záložky jako dlaždice ---------- */
+.zalozky{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px;align-items:stretch}
+.zt{--c:var(--tlumeny);display:grid;grid-template-rows:auto 1fr auto;width:60px;min-height:44px;border-radius:10px;border:2px solid var(--c);overflow:hidden;text-align:center;background:var(--papir);text-decoration:none;color:inherit}
+.zt .st{background:var(--c);color:var(--papir);font-size:10px;font-weight:700;line-height:1.5}
+.zt .ci{font-size:22px;font-weight:800;line-height:1.1;color:var(--c);padding:1px 0}
+.zt .ci small{display:block;font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tlumeny)}
+.zt .rz{font-size:11px;font-weight:600;border-top:1px solid color-mix(in srgb,var(--c) 30%,transparent);line-height:1.6}
+.zt.vyb{box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 45%,transparent)}
+.zt.prij{--c:var(--hotovo)}
+.zt.stavi{--c:var(--voda);border-style:dashed}
+.zt.stavi .st{background:transparent;color:var(--voda);border-bottom:1px dashed var(--voda)}
+.zt.ceka{--c:var(--pozor)}.zt.ceka .st{color:#1a1d21}
+.zt.vrac{--c:var(--zruseno)}
+.zt.volna .rz{color:var(--tlumeny);font-weight:400}
+.plus{display:grid;place-items:center;width:44px;min-height:44px;border-radius:10px;border:2px dashed var(--linka);color:var(--tlumeny);font-size:22px;font-weight:300;align-self:stretch}
+
+/* ---------- hlava karty: dlaždice + osa ---------- */
+.dl{--c:var(--tlumeny);display:grid;grid-template-rows:auto 1fr auto;width:76px;border-radius:12px;border:2px solid var(--c);overflow:hidden;text-align:center;background:var(--papir);flex:none}
+.dl-st{background:var(--c);color:var(--papir);font-size:11px;font-weight:700;padding:2px 0;line-height:1.3}
+.dl-cis{font-size:30px;font-weight:800;line-height:1.05;color:var(--c);padding:2px 0 1px;font-variant-numeric:tabular-nums}
+.dl-cis small{display:block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tlumeny)}
+.dl-rz{font-size:12.5px;font-weight:600;color:var(--text);border-top:1px solid color-mix(in srgb,var(--c) 35%,transparent);padding:2px 0 3px;line-height:1.2}
+.dl-rz.volna{color:var(--tlumeny);font-weight:400}
+.dl.prij{--c:var(--hotovo)}
+.dl.stavi{--c:var(--voda);border-style:dashed}
+.dl.stavi .dl-st{background:transparent;color:var(--voda);border-bottom:1px dashed var(--voda)}
+.dl.ceka{--c:var(--pozor)}.dl.ceka .dl-st{color:#1a1d21}
+.dl.vrac{--c:var(--zruseno)}
+.dl.prest{--c:var(--voda);background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--voda) 9%,transparent) 6px 12px)}
+.hk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center}
+.osa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.z{position:relative;text-align:center;font-size:11.5px;color:var(--tlumeny);line-height:1.25}
+.z::before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:4px;background:var(--linka)}
+.z:first-child::before{display:none}
+.z.ok::before,.z.ted::before{background:var(--hotovo)}
+.z .kr{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;margin:0 auto 3px;border-radius:50%;background:var(--papir);border:2px solid var(--linka);color:var(--tlumeny)}
+.z.ok .kr{background:var(--hotovo);border-color:var(--hotovo);color:var(--papir)}
+.z.ted .kr{width:36px;height:36px;margin-top:-3px;border:3px solid var(--c,var(--voda));color:var(--c,var(--voda));box-shadow:0 0 0 5px color-mix(in srgb,var(--c,var(--voda)) 20%,transparent)}
+.z.ted.ceka{--c:var(--pozor)}.z.ted.ceka .kr{background:var(--pozor);color:#1a1d21}
+.z.ted.oprava{--c:var(--zruseno)}
+.z.ted.hotova{--c:var(--hotovo)}.z.ted.hotova .kr{background:var(--hotovo);color:var(--papir)}
+.z b{display:block;color:var(--text)}
+.z small{display:block;color:var(--c,var(--voda));font-weight:600;font-size:11px}
+.z.ted.ceka small{color:var(--pozor-pismo)}
+.z:not(.ted){font-size:11px}
+.zpet::before{background:repeating-linear-gradient(90deg,var(--zruseno) 0 5px,transparent 5px 9px)!important}
+
+/* ---------- kontrola stavby: tři piktogramy ---------- */
+.kontrola{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 10px 3px 4px;border-radius:999px;font-size:13px;background:color-mix(in srgb,var(--c) 10%,var(--papir));border:1px solid color-mix(in srgb,var(--c) 35%,transparent);--c:var(--hotovo)}
+.kn .ik{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:var(--papir)}
+.kn .ik svg.i{width:13px;height:13px}
+.kn b{font-weight:600}
+.kn small{color:var(--tlumeny)}
+.kn.chybi{--c:var(--zruseno)}
+.kn.chybi .ik{background:transparent;color:var(--zruseno);border:2px dashed var(--zruseno)}
+
+/* ---------- fakta v buňkách ---------- */
+.fk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:10px}
+.fc{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:start;min-height:36px}
+.fc svg.i{color:var(--tlumeny);margin-top:2px}
+.fc b{display:block;font-size:14px;line-height:1.25;font-weight:600}
+.fc small{display:block;font-size:12px;line-height:1.3;color:var(--tlumeny)}
+.fc.ven svg.i,.fc.ven b{color:var(--hotovo)}
+.fc.skryto svg.i{color:var(--tlumeny)}
+.fc.pozor svg.i,.fc.pozor b{color:var(--pozor-pismo)}
+.fc.odjeta small{color:var(--text)}
+
+/* ---------- na koho se čeká ---------- */
+.tah{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 11%,var(--papir));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);--c:var(--tlumeny)}
+.tah .kdo{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--papir)}
+.tah .kdo svg.i{width:19px;height:19px}
+.tah b{display:block;font-size:15px;line-height:1.25}
+.tah small{display:block;color:var(--tlumeny);font-size:13px;line-height:1.3}
+.tah.ty{--c:var(--voda)}.tah.ceka{--c:var(--pozor)}.tah.ceka .kdo{color:#1a1d21}.tah.oprava{--c:var(--zruseno)}
+.tah.klid{background:transparent;border-style:dashed}
+.tah.klid .kdo{background:transparent;color:var(--tlumeny);border:2px solid var(--linka)}
+.duvod{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-left:3px solid var(--zruseno);background:var(--zvyr);border-radius:4px;font-size:14px}
+.duvod svg.i{color:var(--zruseno);margin-top:3px}
+.duvod small{display:block;font-size:12px;color:var(--tlumeny)}
+
+/* ---------- tlačítka ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--voda);background:var(--voda);color:var(--papir);font:inherit;font-weight:600;margin-top:8px}
+.btn.prijmout{background:var(--hotovo);border-color:var(--hotovo)}
+.btn.obrys{background:transparent;color:var(--zruseno);border-color:var(--zruseno)}
+.dvojice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+.tichy{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--voda);font-size:15px;border-top:1px solid var(--linka);margin-top:10px}
+.rozb{display:flex;align-items:center;flex-wrap:wrap;min-height:44px;color:var(--tlumeny);font-size:15px;border-top:1px solid var(--linka);margin-top:10px}
+.rozb .tri{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;border:1px solid var(--linka);margin-right:8px;font-weight:700;line-height:1}
+.rozb .ch{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:13.5px}
+.rozb .ch svg.i{width:15px;height:15px}
+.rozb .ch.nebezpecne{color:var(--zruseno)}
+.panel{border-top:1px solid var(--linka);margin-top:10px}
+.panel .rozb{border-top:0;margin-top:0}
+.panel .zavri{margin-left:auto;font-size:13px}
+.pu{display:grid;grid-template-columns:34px minmax(0,1fr) 16px;gap:10px;align-items:center;min-height:52px;border-top:1px solid var(--linka);padding:4px 0}
+.pu .pi{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--zvyr);color:var(--text)}
+.pu b{display:block;font-size:15px}
+.pu small{display:block;color:var(--tlumeny);font-size:13px;line-height:1.3}
+.pu .sip{color:var(--tlumeny);font-size:20px}
+.pu.nebezpecne .pi{color:var(--zruseno)}
+
+.seznam-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px;margin:2px 0 8px}
+.seznam-h span{font-size:13px;font-weight:400;color:var(--tlumeny)}
+a.radek-trati{display:block;text-decoration:none;color:inherit;margin-bottom:8px;padding:10px 12px}
+a.radek-trati .tah{margin-top:8px;padding:6px 8px}
+a.radek-trati .tah .kdo{width:30px;height:30px}
+a.radek-trati .tah .kdo svg.i{width:16px;height:16px}
+a.radek-trati .tah b{font-size:14px}
+a.radek-trati .tah{grid-template-columns:30px minmax(0,1fr)}
+.karta.vybrana{border:2px solid color-mix(in srgb,var(--voda) 60%,var(--linka));box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 18%,transparent)}
+.plus-radek{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-height:52px;color:var(--tlumeny);margin-bottom:8px}
+.plus-radek b{display:block;color:var(--text);font-size:15px}
+.plus-radek small{display:block;font-size:13px}
+/* ---------- pod kartou: editor beze změny ---------- */
+.editor{border:1px dashed var(--linka);border-radius:10px;padding:10px 12px;color:var(--tlumeny);font-size:13.5px}
+.editor b{color:var(--text);font-weight:600}
+.detail-trati{background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:0 12px 12px;margin-bottom:12px}
+.detail-trati summary{display:grid;grid-template-columns:34px minmax(0,1fr) 24px;gap:10px;align-items:center;min-height:56px;cursor:pointer;list-style:none}
+.detail-trati summary::-webkit-details-marker{display:none}
+.detail-trati summary .ik{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--voda) 14%,var(--papir));color:var(--voda)}
+.detail-trati summary b{display:block;font-size:15px}
+.detail-trati summary small{display:block;font-size:13px;color:var(--tlumeny)}
+.detail-trati .sipka::before{content:"▾";display:block;text-align:center;color:var(--tlumeny);font-size:18px;transition:transform .15s}
+.detail-trati:not([open]) .sipka::before{transform:rotate(-90deg)}
+.detail-trati:not([open]){padding-bottom:0}
+.snimek{margin:12px 0 0;border:1px dashed var(--linka);border-radius:10px;padding:8px;background:#14171a}
+.snimek figcaption{font-size:12.5px;color:#9aa3ac;margin:0 0 6px}
+.snimek img{display:block;width:100%;height:auto;border-radius:6px}
+
+/* ---------- široká ---------- */
+.siroka{background:var(--pozadi);border:1px solid var(--linka);border-radius:18px;padding:16px;margin-top:1rem;overflow-x:auto}
+.siroka-in{min-width:860px}
+.sl{display:grid;grid-template-columns:76px minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:14px 16px}
+.sl .fk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sl .tah{margin-top:0}
+.sl .stred{display:grid;gap:4px}
+.sl .rozb{grid-column:1/-1;margin-top:4px}
+
+.sl{margin-bottom:8px}
+a.sl.kratka{grid-template-columns:76px minmax(0,1.1fr) minmax(0,1fr);align-items:center;text-decoration:none;color:inherit;padding:10px 16px}
+.sl.vybrana{border:2px solid color-mix(in srgb,var(--voda) 60%,var(--linka));box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 18%,transparent)}
+.dnes-volba{border:1px solid var(--linka);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.dnes-volba b{display:block;font-size:15px}.dnes-volba small{display:block;font-size:13px;color:var(--tlumeny)}
+.nabidka{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dz{border:1px solid var(--linka);border-radius:12px;padding:8px 10px;min-height:56px;background:var(--papir)}
+.dz b{display:block;font-size:14px;line-height:1.25;margin-top:4px}
+.dz small{display:block;font-size:12px;color:var(--tlumeny);line-height:1.3}
+svg.nahled{width:40px;height:40px;border-radius:8px;background:color-mix(in srgb,var(--voda) 10%,var(--papir))}
+svg.nahled .b{fill:var(--pozor)}
+svg.nahled .l{fill:none;stroke:var(--text);stroke-width:1.5;stroke-dasharray:3 2}
+svg.nahled .s{fill:none;stroke:var(--voda);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vadna{border-left:4px solid var(--pozor);padding:10px 14px;background:var(--zvyr);border-radius:6px;max-width:72ch;font-size:15px}
+code{overflow-wrap:anywhere}
+.pod-h{font-size:18px;margin:2rem 0 .3rem}
+.mapa{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:2/1;background:#cfe3ea}
+.mapa img{display:block;width:100%;height:100%;object-fit:cover}
+.mapa .vyrez{position:absolute;inset:0;background-size:200%;background-position:35% 25%}
+.mapa .ovl{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}
+.mt{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#fff;color:#1a1d21;font-size:22px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mt.ne{opacity:.4}
+.mapa .ovl{grid-template-rows:44px 44px}
+.sip{position:absolute;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.88);color:#1a1d21;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.s-n{top:6px;left:calc(50% - 22px)}.s-s{bottom:6px;left:calc(50% - 22px)}.s-z{left:6px;top:calc(50% - 22px)}.s-v{right:60px;top:calc(50% - 22px)}
+.tah-ruka{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 10px;border-radius:999px;background:rgba(26,29,33,.72);color:#fff;font-size:13px;font-weight:600}
+.mapa.male{opacity:.85}
+.cela{position:absolute;left:8px;top:8px;min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;background:#fff;color:#1f6f8b;font-size:13px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.telefon.rolovaci{max-height:780px;overflow:auto;position:relative;padding-bottom:0}
+.kn.pozor{--c:var(--pozor);text-decoration:none;color:inherit}
+.kn.pozor .ik{color:#1a1d21}
+.kn.sedy{--c:var(--tlumeny)}
+.sbalene{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;border-top:1px solid var(--linka);color:var(--tlumeny);font-size:14px}
+.sbalene small{margin-left:auto;font-size:12px}
+.rozhodnuti{position:sticky;bottom:0;margin:12px -14px 0;padding:10px 14px 14px;background:var(--papir);border-top:1px solid var(--linka);box-shadow:0 -6px 16px rgba(0,0,0,.12)}
+.rozhodnuti.staticke{position:static;margin:0;border:1px solid var(--linka);border-radius:10px;box-shadow:none}
+.rh-t{font-size:13px;color:var(--tlumeny);font-weight:600}
+.rozhodnuti .btn{margin-top:6px}
+.cipy{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cp{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--linka);font-size:14px}
+.cp.on{border-color:var(--zruseno);background:color-mix(in srgb,var(--zruseno) 10%,var(--papir));font-weight:600}
+.vlastni{display:grid;gap:4px;margin-top:10px;font-size:13px;color:var(--tlumeny)}
+.vlastni span{display:block;min-height:44px;padding:10px;border:1px solid var(--linka);border-radius:8px;color:var(--text);font-size:14px}
+.texty{width:100%;max-width:900px;border-collapse:collapse;margin-top:12px;font-size:14px}
+.texty th,.texty td{border-bottom:1px solid var(--linka);padding:8px 10px;text-align:left;vertical-align:top}
+.texty th{font-size:13px;color:var(--tlumeny)}
+.texty td:first-child{color:var(--tlumeny);width:55%}
+.texty td.pryc{color:var(--hotovo)}
+.texty td.zustava{color:var(--zruseno)}
+@media(max-width:600px){.texty,.texty tbody,.texty tr,.texty td{display:block;width:auto}.texty thead{display:none}.texty tr{border-bottom:1px solid var(--linka);padding:6px 0}.texty td{border:0;padding:2px 0}.texty td:first-child{width:auto}}
+.prepinac{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linka);border-radius:10px;overflow:hidden;margin:0 0 10px}
+.prepinac a{display:grid;place-items:center;min-height:44px;font-weight:600;font-size:15px;color:var(--tlumeny);text-decoration:none}
+.prepinac a.on{background:var(--voda);color:var(--papir)}
+.pas{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto}
+.pz{--c:var(--tlumeny);flex:none;display:grid;place-items:center;min-width:48px;min-height:52px;border-radius:10px;border:2px solid var(--c);text-decoration:none;color:var(--c);background:var(--papir)}
+.pz b{font-size:19px;line-height:1.1}.pz small{font-size:11.5px;color:var(--text);font-weight:600}
+.pz.ok{--c:var(--hotovo)}.pz.chybi{--c:var(--zruseno);border-style:dashed}.pz.chybi small{color:var(--zruseno)}
+.pz.on,.pz.ted{--c:var(--voda);box-shadow:0 0 0 3px color-mix(in srgb,var(--voda) 25%,transparent)}
+.pz.ted{border-style:dashed}
+a.ven-rz{display:inline-block;padding:10px 0;margin:-10px 0}
+.osa.o5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dl.jede{--c:var(--voda)}
+.btn.sek{background:transparent;color:var(--voda)}
+.ed{display:grid;gap:10px;margin-top:10px}
+.ed-nastroje{display:flex;gap:8px}.ed-nastroje .btn{flex:1;margin:0}
+.ed-h{display:flex;align-items:center;gap:8px}.ed-h b{flex:1;font-size:16px}
+.cas,.info{display:inline-grid;place-items:center;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--linka);font-size:13px;color:var(--tlumeny)}
+.info{min-width:44px;padding:0;font-size:17px}
+.ed-osa{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ed-osa li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px 10px;border:1px solid var(--linka);border-radius:10px;background:var(--papir)}
+.ed-ik{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--zvyr);color:var(--voda)}
+.ed-osa b{display:block;font-size:15px}.ed-osa small{display:block;font-size:12.5px;color:var(--tlumeny)}
+.bjs{display:flex;gap:6px;align-items:center}
+.bj{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center}
+.bj.zl{background:#f2c200}.bj.rz{background:#ee5a9a}.bj.lod{width:auto;color:var(--text)}
+.ed-var{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border-radius:10px;background:color-mix(in srgb,var(--pozor) 14%,var(--papir));border:1px solid color-mix(in srgb,var(--pozor) 45%,transparent);font-size:14px}
+.ed-var b{flex:1}.ed-var a{display:inline-grid;place-items:center;min-height:44px;padding:0 6px;font-weight:600}
+.mapa .osm{position:absolute;left:6px;bottom:4px;font-size:10px;background:rgba(255,255,255,.8);color:#333;padding:0 4px;border-radius:3px}
+.ed-akce{display:flex;gap:8px}.ed-akce a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--linka);border-radius:10px;font-size:14px;text-decoration:none;color:var(--text)}
+.ed-akce small{background:var(--zvyr);border-radius:999px;padding:0 6px;font-size:12px}
+.texty.odkazy td:first-child{width:40%;color:var(--text);font-weight:600}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--tlumeny);margin-top:14px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda .kdo{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:var(--papir)}
+.legenda .kdo svg.i{width:13px;height:13px}
+.seznam{max-width:72ch;padding-left:1.2rem}
+.seznam li{margin:.35rem 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="trat" viewBox="0 0 24 24"><path d="M5 19 12 5l7 14z" stroke-dasharray="3 2.5"/><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></symbol>
+  <symbol id="start" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></symbol>
+  <symbol id="cil" viewBox="0 0 24 24"><path d="M5 21V4"/><rect x="5" y="4" width="14" height="9"/><path d="M5 8.5h14M9.7 4v9M14.3 4v9"/></symbol>
+  <symbol id="boje" viewBox="0 0 24 24"><path d="M8 17a4 4 0 0 1 8 0z"/><path d="M12 13V5M12 5l4 2-4 2"/><path d="M3 20c2-1 4-1 6 0s4 1 6 0 4-1 6 0"/></symbol>
+  <symbol id="hlas" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="zamek" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="odemceno" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="ty" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="rozhodci" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/><path d="M15.5 14.8 12 21l-3.5-6.2"/></symbol>
+  <symbol id="hodiny" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="plachta" viewBox="0 0 24 24"><path d="M11 3v15H4z"/><path d="M13 6l6 12h-6z"/><path d="M3 21h18"/></symbol>
+  <symbol id="oko" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="oko-ne" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="razitko" viewBox="0 0 24 24"><path d="M9 3h6l-1 7h-4z"/><path d="M5 14h14v4H5zM4 21h16"/></symbol>
+  <symbol id="hotovo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="krizek" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="vratit" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="odpojit" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M10 6.5 12.5 4a4 4 0 0 1 5.5 5.5L15.5 12M8.5 12 6 14.5A4 4 0 0 0 11.5 20l2.5-2.5"/><path d="M3 3l3 3M18 18l3 3"/></symbol>
+  <symbol id="kos" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 14h10l1-14"/></symbol>
+  <symbol id="navazuje" viewBox="0 0 24 24"><path d="M4 7h10M10 3l4 4-4 4"/><path d="M20 17H10M14 13l-4 4 4 4"/></symbol>
+  <symbol id="mapa-bod" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="foto" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="cil-terc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></symbol>
+</svg>
+
+<div class="band">
+<h1>Karta trati — obrázkem</h1>
+<p class="uvod">Jazyk karty rozjížďky: dlaždice, osa stavba → hotovo → přijato, kroužek „na koho se čeká“. Bez JavaScriptu. Data z mocku, regata Izolepa.</p>
+
+<h2>Celá obrazovka</h2>
+<div class="par">
+  <div class="telefon dnes">
+    <p class="popis">Dnes (zkráceno), Trať 4</p>
+    <div class="karta">
+      <h3>Tratě regaty</h3>
+      <div class="zal"><span class="v">Trať 4<small>3. rozjížďka · staví se</small></span><span>Trať 3<small>2. rozjížďka · přijatá</small></span><span>Trať 2<small>1. rozjížďka · přijatá</small></span><span>Trať 1<small>staví se</small></span><span>+</span></div>
+      <p style="margin:8px 0 0;font-size:14px">Jede ji <a>3. rozjížďka</a>.</p>
+      <span class="tl">Odepnout z 3. rozjížďky</span><span class="tl">Smazat trať 4</span>
+    </div>
+    <div class="karta">
+      <span class="stitek">Staví se</span>
+      <h3 style="margin-top:6px">Přijetí trati</h3>
+      <p style="margin:0;font-size:14px">Veřejně ji zatím nikdo nevidí. Až bude stát, nahlas hotovo a rozhodčí ji přijme.</p>
+      <ul><li>Start postavený · směr S</li><li>Cíl postavený</li><li>3 značky na trati</li></ul>
+      <p style="margin:0;font-size:14px"><b>Podle téhle trati už rozjížďka jela.</b> Přestavba ji nepřepíše: založí novou a tahle zůstane…</p>
+      <span class="tl h">Hlásit hotovo</span>
+    </div>
+    
+  </div>
+
+  <div class="telefon">
+    <p class="popis">Návrh — jedna trať na řádek, vybraná rozbalená</p>
+    <nav class="pas" aria-label="Rozjížďky a jejich tratě">
+      <a class="pz ok"><b>1</b><small>T2</small></a>
+      <a class="pz ok"><b>2</b><small>T3</small></a>
+      <a class="pz on"><b>3</b><small>T4</small></a>
+      <a class="pz chybi"><b>4</b><small>—</small></a>
+    </nav>
+    <h3 class="seznam-h">Tratě regaty <span>2 přijaté ze 4</span></h3>
+
+    <a class="karta radek-trati" href="?trat=1">
+      <div class="hk">
+        <div class="dl stavi"><span class="dl-st">staví se</span><span class="dl-cis"><small>trať</small>1</span><span class="dl-rz volna">volná</span></div>
+        <div class="osa">
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>prázdná</small></div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+        </div>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Postav první prvek</b></div></div>
+    </a>
+
+    <a class="karta radek-trati" href="?trat=2">
+      <div class="hk">
+        <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>2</span><span class="dl-rz">1. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:01</small></div>
+        </div>
+      </div>
+      <div class="tah klid"><span class="kdo"><svg class="i"><use href="#hotovo"/></svg></span><div><b>Platí</b></div></div>
+    </a>
+
+    <a class="karta radek-trati" href="?trat=3">
+      <div class="hk">
+        <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>3</span><span class="dl-rz">2. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:02</small></div>
+        </div>
+      </div>
+      <div class="tah klid"><span class="kdo"><svg class="i"><use href="#hotovo"/></svg></span><div><b>Platí</b></div></div>
+    </a>
+
+    <div class="karta vybrana" aria-current="true">
+      <div class="hk">
+        <div class="dl stavi" aria-label="Trať 4, staví se, 3. rozjížďka"><span class="dl-st">staví se</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+        <div class="osa">
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>3 ze 3</small></div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+        </div>
+      </div>
+      <div class="kontrola">
+        <span class="kn"><span class="ik"><svg class="i"><use href="#start"/></svg></span><b>start</b><small>směr S</small></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#cil"/></svg></span><b>cíl</b></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#boje"/></svg></span><b>3 značky</b></span>
+      </div>
+      <div class="fk">
+        <div class="fc odjeta"><svg class="i"><use href="#plachta"/></svg><div><b><a class="ven-rz">3. rozjížďka ›</a></b><small>jela ✓</small></div></div>
+        <div class="fc skryto"><svg class="i"><use href="#oko-ne"/></svg><div><b>neveřejná</b></div></div>
+        <div class="fc"><svg class="i"><use href="#trat"/></svg><div><b>5 prvků</b><small><a>na mapce níž</a></small></div></div>
+        <div class="fc"><svg class="i"><use href="#razitko"/></svg><div><b>—</b></div></div>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Postav a nahlas hotovo</b></div></div>
+      <button class="btn"><svg class="i"><use href="#hlas"/></svg>Hlásit hotovo</button>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+
+    <details class="detail-trati" open>
+      <summary><span class="ik"><svg class="i"><use href="#trat"/></svg></span><span><b>Detail trati 4</b><small>stavba · 5 prvků na ose · mapka</small></span><span class="sipka" aria-hidden="true"></span></summary>
+      <div class="ed">
+        <div class="ed-nastroje"><span class="btn"><svg class="i"><use href="#boje"/></svg>Postavit prvek</span><span class="btn sek"><svg class="i"><use href="#mapa-bod"/></svg>Pípnout bóji</span></div>
+        <div class="ed-h"><b>Prvky trati</b><span class="cas" title="Zkrácení a vlajky C a M vyhlašuje rozhodčí v appce">stav z 1:58 ↻</span><span class="info" title="Jak se trať staví">ⓘ</span></div>
+        <ol class="ed-osa"><li><span class="ed-ik"><svg class="i"><use href="#start"/></svg></span><div><b>1. start</b><small>plavidlo · žlutá</small></div><span class="bjs"><span class="bj lod" title="plavidlo">⛵</span><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>2. bóje 1</b><small>levobokem</small></div><span class="bjs"><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>3. brána</b><small>žlutá · růžová</small></div><span class="bjs"><span class="bj zl"></span><span class="bj rz"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>4. bóje 1</b><small>pravobokem</small></div><span class="bjs"><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#cil"/></svg></span><div><b>5. cíl</b><small>plavidlo · žlutá</small></div><span class="bjs"><span class="bj lod" title="plavidlo">⛵</span><span class="bj zl"></span></span></li></ol>
+        <div class="ed-var"><span>⚠</span><b>cíl mimo trať</b><a>Ukázat</a><a>Sebrat</a></div>
+        <div class="mapa"><img src="karta-trati-mapka.jpg" alt="Mapka Trati 4"><span class="osm">© OSM</span><div class="ovl"><span class="mt">+</span><span class="mt ne">−</span></div></div>
+        <div class="ed-akce"><a>⤓ GPX</a><a>Historie <small>2</small></a></div>
+      </div>
+    </details>
+    <div class="plus-radek"><span class="plus">+</span><span><b>Další trať</b><small>pro <a>4. rozjížďku ›</a></small></span></div>
+    <p class="popis" style="margin-top:14px">Tentýž detail sbalený — jedno klepnutí ho otevře</p>
+    <details class="detail-trati">
+      <summary><span class="ik"><svg class="i"><use href="#trat"/></svg></span><span><b>Detail trati 4</b><small>stavba · 5 prvků na ose · mapka</small></span><span class="sipka" aria-hidden="true"></span></summary>
+    </details>
+    <p class="nic">Detail trati je rozbalovač, ve výchozím stavu otevřený.</p>
+    
+    
+  </div>
+</div>
+
+<h2>Tratě ↔ rozjížďky</h2>
+<p class="uvod">Na obou obrazovkách stejný přepínač a pás rozjížďek. Trať odkazuje na svou rozjížďku, rozjížďka na svou trať.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">Okno regaty — rozjížďky</p>
+    <nav class="pas"><a class="pz ok"><b>1</b><small>T2</small></a><a class="pz ok"><b>2</b><small>T3</small></a><a class="pz ted"><b>3</b><small>T4</small></a><a class="pz chybi"><b>4</b><small>—</small></a></nav>
+    <div class="karta">
+      <div class="hk"><div class="dl jede"><span class="dl-st">ohlášená</span><span class="dl-cis"><small>rozj.</small>3</span><span class="dl-rz">Trať 4</span></div>
+        <div class="osa o5"><div class="z ted"><span class="kr"><svg class="i"><use href="#trat"/></svg></span><b>Trať</b><small>staví se</small></div><div class="z "><span class="kr"><svg class="i"><use href="#start"/></svg></span>Start</div><div class="z "><span class="kr"><svg class="i"><use href="#cil"/></svg></span>Cíl</div><div class="z "><span class="kr"><svg class="i"><use href="#plachta"/></svg></span>Výsl.</div><div class="z "><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Zámek</div></div></div>
+      <div class="fk"><div class="fc"><svg class="i"><use href="#trat"/></svg><div><b><a class="ven-rz">Trať 4 ›</a></b><small>staví se</small></div></div><div class="fc"><svg class="i"><use href="#start"/></svg><div><b>—</b><small>nejela</small></div></div></div>
+      <div class="tah ceka"><span class="kdo"><svg class="i"><use href="#boje"/></svg></span><div><b>Čeká se na trať</b></div></div>
+    </div>
+    <div class="karta">
+      <div class="hk"><div class="dl prij"><span class="dl-st">odjetá</span><span class="dl-cis"><small>rozj.</small>2</span><span class="dl-rz">Trať 3</span></div>
+        <div class="osa o5"><div class="z ok"><span class="kr"><svg class="i"><use href="#trat"/></svg></span>Trať</div><div class="z ok"><span class="kr"><svg class="i"><use href="#start"/></svg></span>Start</div><div class="z ok"><span class="kr"><svg class="i"><use href="#cil"/></svg></span>Cíl</div><div class="z ted"><span class="kr"><svg class="i"><use href="#plachta"/></svg></span><b>Výsl.</b><small>prázdné</small></div><div class="z "><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Zámek</div></div></div>
+      <div class="fk"><div class="fc"><svg class="i"><use href="#trat"/></svg><div><b><a class="ven-rz">Trať 3 ›</a></b><small>přijatá</small></div></div><div class="fc"><svg class="i"><use href="#cil"/></svg><div><b>0 / 14</b><small>v cíli</small></div></div></div>
+    </div>
+  </div>
+  <div class="telefon">
+    <p class="popis">Kam vede který odkaz</p>
+    <table class="texty odkazy"><tbody>
+      <tr><td>Pruh úkonů regaty</td><td>Rozjížďky a Z. trať, jako dnes</td></tr>
+      <tr><td>Pás: číslo</td><td>karta té rozjížďky (<code>#rozjizdka-3</code>)</td></tr>
+      <tr><td>Pás: T4</td><td>štítek; zvýrazněná je rozjížďka vybrané trati</td></tr>
+      <tr><td>„Trať 4 ›“</td><td>tratě s rozbalenou Tratí 4</td></tr>
+      <tr><td>„3. rozjížďka ›“</td><td>okno regaty na 3. rozjížďce</td></tr>
+      <tr><td>„s 1.“ u rozjížďky</td><td>stejný tvar trati → 1. rozjížďka (je už dnes, jen jako text)</td></tr>
+      <tr><td>„+ Další trať“</td><td>nabídne rozjížďku bez trati</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<h2>⋯ rozbalené — každý úkon s následkem</h2>
+<p class="uvod">Odepnutí jedním klepnutím, smazání s potvrzením.</p>
+<div class="par"><div class="telefon">
+  <div class="karta">
+    <div class="hk">
+      <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>3</span><span class="dl-rz">2. rozj.</span></div>
+      <div class="osa">
+        <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+        <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+        <div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:02</small></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="rozb"><span class="tri">⋯</span>Další úkony<span class="zavri">sbalit</span></div>
+      <div class="pu"><span class="pi"><svg class="i"><use href="#odpojit"/></svg></span><div><b>Odepnout z 2. rozjížďky</b><small>vratné</small></div><span class="sip">›</span></div>
+      <div class="pu"><span class="pi"><svg class="i"><use href="#odemceno"/></svg></span><div><b>Odemknout na přestavbu</b><small>vznikne nová, tahle zůstane</small></div><span class="sip">›</span></div>
+      <div class="pu nebezpecne"><span class="pi"><svg class="i"><use href="#kos"/></svg></span><div><b>Smazat trať 3</b><small>nevratné · bóje zůstanou ve vodě</small></div><span class="sip">›</span></div>
+    </div>
+  </div>
+</div></div>
+
+<h2>Karta ve všech stavech</h2>
+
+<div class="par">
+  <div class="telefon">
+    <p class="popis">Hotovo · díváš se jako rozhodčí</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl ceka"><span class="dl-st">hotová</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>na tobě</small></div>
+        </div>
+      </div>
+      <div class="kontrola">
+        <span class="kn"><span class="ik"><svg class="i"><use href="#start"/></svg></span><b>start</b><small>směr S</small></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#cil"/></svg></span><b>cíl</b></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#boje"/></svg></span><b>3 značky</b></span>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Přijmi, nebo vrať</b></div></div>
+      <div class="dvojice">
+        <button class="btn obrys"><svg class="i"><use href="#vratit"/></svg>Vrátit…</button>
+        <button class="btn prijmout"><svg class="i"><use href="#zamek"/></svg>Přijmout trať</button>
+      </div>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+
+    <p class="popis">Hotovo · díváš se jako stavitel</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl ceka"><span class="dl-st">hotová</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted ceka"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>čeká se</small></div>
+        </div>
+      </div>
+      <div class="tah ceka"><span class="kdo"><svg class="i"><use href="#rozhodci"/></svg></span><div><b>Čeká se na rozhodčího</b></div></div>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+
+    <p class="popis">Vráceno staviteli</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl vrac"><span class="dl-st">vrácená</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+        <div class="osa">
+          <div class="z ted oprava"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>opravit</small></div>
+          <div class="z zpet"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+        </div>
+      </div>
+      <div class="duvod"><svg class="i"><use href="#rozhodci"/></svg><div>Posunout start<small>vzkaz od rozhodčího</small></div></div>
+      <div class="tah oprava"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Oprav a nahlas znovu</b></div></div>
+      <button class="btn"><svg class="i"><use href="#hlas"/></svg>Opraveno, hlásit hotovo</button>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">Přijatá, podle ní se jelo</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>3</span><span class="dl-rz">2. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>zamčená</small></div>
+        </div>
+      </div>
+      <div class="fk">
+        <div class="fc odjeta"><svg class="i"><use href="#plachta"/></svg><div><b><a>2. rozjížďka</a></b><small>jela ✓</small></div></div>
+        <div class="fc ven"><svg class="i"><use href="#oko"/></svg><div><b>veřejná</b></div></div>
+        <div class="fc"><svg class="i"><use href="#trat"/></svg><div><b>3 prvky</b><small><a>na mapce níž</a></small></div></div>
+        <div class="fc"><svg class="i"><use href="#razitko"/></svg><div><b>Filip Burda</b><small>8. 10. 11:02</small></div></div>
+      </div>
+      <div class="tah klid"><span class="kdo"><svg class="i"><use href="#hotovo"/></svg></span><div><b>Platí</b></div></div>
+      <div class="tichy"><svg class="i"><use href="#start"/></svg>Ke startu 2. rozjížďky ›</div>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch"><svg class="i"><use href="#odemceno"/></svg>přestavba</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+
+    <p class="popis">Přestavuje se</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl prest"><span class="dl-st">přestavba</span><span class="dl-cis"><small>trať</small>5</span><span class="dl-rz">2. rozj.</span></div>
+        <div class="osa">
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>znovu</small></div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+        </div>
+      </div>
+      <div class="fk">
+        <div class="fc"><svg class="i"><use href="#navazuje"/></svg><div><b><a>navazuje na Trať 3</a></b></div></div>
+        <div class="fc pozor"><svg class="i"><use href="#oko"/></svg><div><b>přestavuje se</b></div></div>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Přestav a nahlas hotovo</b></div></div>
+      <button class="btn"><svg class="i"><use href="#hlas"/></svg>Hlásit hotovo</button>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+
+    <p class="popis">Volná a prázdná (Trať 1)</p>
+    <div class="karta">
+      <div class="hk">
+        <div class="dl stavi"><span class="dl-st">staví se</span><span class="dl-cis"><small>trať</small>1</span><span class="dl-rz volna">volná</span></div>
+        <div class="osa">
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>prázdná</small></div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+        </div>
+      </div>
+      <div class="kontrola">
+        <span class="kn chybi"><span class="ik"><svg class="i"><use href="#start"/></svg></span><b>start</b><small>chybí</small></span>
+        <span class="kn chybi"><span class="ik"><svg class="i"><use href="#cil"/></svg></span><b>cíl</b><small>chybí</small></span>
+        <span class="kn chybi"><span class="ik"><svg class="i"><use href="#boje"/></svg></span><b>značky</b><small>žádná</small></span>
+      </div>
+      <div class="fk">
+        <div class="fc"><svg class="i"><use href="#plachta"/></svg><div><b>volná</b></div></div>
+        <div class="fc skryto"><svg class="i"><use href="#oko-ne"/></svg><div><b>neveřejná</b></div></div>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Postav první prvek</b></div></div>
+      <div class="rozb"><span class="tri">⋯</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat</span></div>
+    </div>
+    
+  </div>
+</div>
+
+<div class="legenda">
+  <span><span class="kdo" style="background:var(--voda)"><svg class="i"><use href="#ty"/></svg></span>čeká se na tebe — tlačítko</span>
+  <span><span class="kdo" style="background:var(--pozor);color:#1a1d21"><svg class="i"><use href="#rozhodci"/></svg></span>čeká se na rozhodčího</span>
+  <span><span class="kdo" style="background:var(--zruseno)"><svg class="i"><use href="#ty"/></svg></span>vrácená, oprava na tobě</span>
+  <span><span class="kdo" style="border:2px solid var(--linka);color:var(--tlumeny)"><svg class="i"><use href="#hotovo"/></svg></span>nic nečeká</span>
+</div>
+
+<h2>Rozhodčí kontroluje a přijímá trať</h2>
+<p class="uvod">Rozhodčí: důkazy nahoře, rozhodnutí v liště u spodního okraje.</p>
+<div class="par">
+  <div class="telefon rolovaci">
+    <p class="popis">Rozhodčí, Trať 4 hotová — rolovatelné</p>
+    <a class="karta radek-trati" href="?trat=3"><div class="hk"><div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>3</span><span class="dl-rz">2. rozj.</span></div><div class="osa"><div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div><div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div><div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:02</small></div></div></div></a>
+
+    <div class="karta vybrana">
+      <div class="hk">
+        <div class="dl ceka"><span class="dl-st">hotová</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+        <div class="osa">
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div>
+          <div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+          <div class="z ted"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>na tobě</small></div>
+        </div>
+      </div>
+      <div class="kontrola">
+        <span class="kn"><span class="ik"><svg class="i"><use href="#start"/></svg></span><b>start</b><small>směr S</small></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#cil"/></svg></span><b>cíl</b></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#boje"/></svg></span><b>3 značky</b></span>
+        <a class="kn pozor"><span class="ik"><svg class="i"><use href="#mapa-bod"/></svg></span><b>1 bod z mapy</b><small>brána pravá ›</small></a>
+        <span class="kn sedy"><span class="ik"><svg class="i"><use href="#foto"/></svg></span><b>bez fotek</b><small>0 z 5 bójí</small></span>
+      </div>
+      <div class="fk">
+        <div class="fc odjeta"><svg class="i"><use href="#plachta"/></svg><div><b><a class="ven-rz">3. rozjížďka ›</a></b><small>jela ✓</small></div></div>
+        <div class="fc skryto"><svg class="i"><use href="#oko-ne"/></svg><div><b>neveřejná</b></div></div>
+        <div class="fc"><svg class="i"><use href="#ty"/></svg><div><b>Filip Burda</b><small>pípal 8. 10. 9:12–9:33</small></div></div>
+        <div class="fc"><svg class="i"><use href="#cil-terc"/></svg><div><b>3–5 m</b><small>přesnost</small></div></div>
+      </div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Zkontroluj a rozhodni</b></div></div>
+    </div>
+
+    <details class="detail-trati" open>
+      <summary><span class="ik"><svg class="i"><use href="#lupa"/></svg></span><span><b>Kontrola trati 4</b><small>osa prvků · mapka · fotky</small></span><span class="sipka" aria-hidden="true"></span></summary>
+      <div class="ed"><ol class="ed-osa"><li><span class="ed-ik"><svg class="i"><use href="#start"/></svg></span><div><b>1. start</b><small>plavidlo · žlutá</small></div><span class="bjs"><span class="bj lod" title="plavidlo">⛵</span><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>2. bóje 1</b><small>levobokem</small></div><span class="bjs"><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>3. brána</b><small>žlutá · růžová</small></div><span class="bjs"><span class="bj zl"></span><span class="bj rz"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#boje"/></svg></span><div><b>4. bóje 1</b><small>pravobokem</small></div><span class="bjs"><span class="bj zl"></span></span></li><li><span class="ed-ik"><svg class="i"><use href="#cil"/></svg></span><div><b>5. cíl</b><small>plavidlo · žlutá</small></div><span class="bjs"><span class="bj lod" title="plavidlo">⛵</span><span class="bj zl"></span></span></li></ol><div class="mapa"><img src="karta-trati-mapka.jpg" alt="Mapka Trati 4"><span class="osm">© OSM</span><div class="ovl"><span class="mt">+</span><span class="mt ne">−</span></div></div></div>
+      
+      <div class="sbalene"><span>▸</span> Nástroje stavby — Postavit prvek, Pípnout bóji <small>sbalené při kontrole</small></div>
+    </details>
+
+    <div class="rozhodnuti">
+      <div class="rh-t">Trať 4 · 3. rozjížďka</div>
+      <div class="dvojice">
+        <span class="btn obrys"><svg class="i"><use href="#vratit"/></svg>Vrátit…</span>
+        <span class="btn prijmout"><svg class="i"><use href="#zamek"/></svg>Přijmout trať</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">Vrátit… rozbalené — čipy důvodů jako dnes</p>
+    <div class="rozhodnuti staticke">
+      <div class="rh-t">Co má stavitel dodělat?</div>
+      <div class="cipy"><span class="cp on">Návětrná je moc blízko</span><span class="cp">Posunout start</span><span class="cp">Chybí bóje</span><span class="cp">Jiné pořadí</span></div>
+      <div class="vlastni">Nebo vlastními slovy<span>brána pravá je jen z mapy — dojeď a pípni</span></div>
+      <span class="btn obrys" style="margin-top:10px"><svg class="i"><use href="#vratit"/></svg>Vrátit staviteli</span>
+    </div>
+    
+    
+  </div>
+</div>
+
+<h2>Široká obrazovka</h2>
+<div class="siroka"><div class="siroka-in">
+  <h3 class="seznam-h">Tratě regaty <span>2 přijaté ze 4</span></h3>
+  <a class="sl kratka" href="?trat=1">
+    <div class="dl stavi"><span class="dl-st">staví se</span><span class="dl-cis"><small>trať</small>1</span><span class="dl-rz volna">volná</span></div>
+    <div class="osa"><div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>prázdná</small></div><div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div><div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div></div>
+    <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Postav první prvek</b></div></div>
+  </a>
+  <a class="sl kratka" href="?trat=2">
+    <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>2</span><span class="dl-rz">1. rozj.</span></div>
+    <div class="osa"><div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div><div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div><div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:01</small></div></div>
+    <div class="tah klid"><span class="kdo"><svg class="i"><use href="#hotovo"/></svg></span><div><b>Platí</b></div></div>
+  </a>
+  <a class="sl kratka" href="?trat=3">
+    <div class="dl prij"><span class="dl-st">přijatá</span><span class="dl-cis"><small>trať</small>3</span><span class="dl-rz">2. rozj.</span></div>
+    <div class="osa"><div class="z ok"><span class="kr"><svg class="i"><use href="#boje"/></svg></span>Stavba</div><div class="z ok"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div><div class="z ted hotova"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Přijato</b><small>8. 10. 11:02</small></div></div>
+    <div class="tah klid"><span class="kdo"><svg class="i"><use href="#hotovo"/></svg></span><div><b>Platí</b></div></div>
+  </a>
+  <div class="sl vybrana">
+    <div class="dl stavi"><span class="dl-st">staví se</span><span class="dl-cis"><small>trať</small>4</span><span class="dl-rz">3. rozj.</span></div>
+    <div class="stred">
+      <div class="osa">
+        <div class="z ted"><span class="kr"><svg class="i"><use href="#boje"/></svg></span><b>Stavba</b><small>3 ze 3</small></div>
+        <div class="z"><span class="kr"><svg class="i"><use href="#hlas"/></svg></span>Hotovo</div>
+        <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span>Přijato</div>
+      </div>
+      <div class="kontrola">
+        <span class="kn"><span class="ik"><svg class="i"><use href="#start"/></svg></span><b>start</b><small>směr S</small></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#cil"/></svg></span><b>cíl</b></span>
+        <span class="kn"><span class="ik"><svg class="i"><use href="#boje"/></svg></span><b>3 značky</b></span>
+      </div>
+    </div>
+    <div>
+      <div class="tah ty"><span class="kdo"><svg class="i"><use href="#ty"/></svg></span><div><b>Postav a nahlas hotovo</b></div></div>
+      <button class="btn"><svg class="i"><use href="#hlas"/></svg>Hlásit hotovo</button>
+    </div>
+    <div class="fk" style="grid-column:2/-1;margin-top:0">
+      <div class="fc odjeta"><svg class="i"><use href="#plachta"/></svg><div><b><a class="ven-rz">3. rozjížďka ›</a></b><small>jela ✓</small></div></div>
+      <div class="fc skryto"><svg class="i"><use href="#oko-ne"/></svg><div><b>neveřejná</b></div></div>
+      <div class="fc"><svg class="i"><use href="#trat"/></svg><div><b>5 prvků</b><small><a>na mapce níž</a></small></div></div>
+      <div class="fc"><svg class="i"><use href="#razitko"/></svg><div><b>—</b></div></div>
+    </div>
+    <div class="rozb"><span class="tri">⋯</span><span class="ch"><svg class="i"><use href="#odpojit"/></svg>odepnout z 3. rozjížďky</span><span class="ch nebezpecne"><svg class="i"><use href="#kos"/></svg>smazat trať 4</span></div>
+  </div>
+  <details class="detail-trati" open style="margin-top:8px">
+    <summary><span class="ik"><svg class="i"><use href="#trat"/></svg></span><span><b>Detail trati 4</b><small>stavba · 5 prvků na ose · mapka — beze změny, jako na telefonu</small></span><span class="sipka" aria-hidden="true"></span></summary>
+    <div class="editor">Postavit prvek · Pípnout jednu bóji zvlášť · osa Prvků trati · mapka · odkazy · historie</div>
+  </details>
+  <div class="plus-radek"><span class="plus">+</span><span><b>Další trať</b><small>pro rozjížďku, která trať ještě nemá</small></span></div>
+</div></div>
+
+<h2>Editor — co appka umí navíc</h2>
+<p class="uvod">Co appka umí navíc: dvanáct dlaždic a přiblížení mapky. Fotky má jen web.</p>
+
+<div class="par">
+  <div class="telefon dnes">
+    <p class="popis">Web dnes — Postavit prvek ve dvou krocích</p>
+    <div class="karta">
+      <h3>Postavit prvek</h3>
+      <p style="margin:0 0 8px;font-size:14px;color:var(--tlumeny)">Nejdřív kolik bodů. Čím to je, se řekne hned potom…</p>
+      <div class="dnes-volba"><b>Jedna značka</b><small>otočná, nebo průjezdní — řekneš to v dalším kroku</small></div>
+      <div class="dnes-volba"><b>Dvě značky</b><small>brána, nebo otočná linie — řekneš to v dalším kroku</small></div>
+      <div class="dnes-volba"><b>Start</b><small>oba konce, směr a čím je vytyčený</small></div>
+      <div class="dnes-volba"><b>Cíl</b><small>oba konce, směr proplutí</small></div>
+      <div class="dnes-volba"><b>Odskok</b><small>otočná a hned za ní odskoková</small></div>
+    </div>
+    
+  </div>
+  <div class="telefon">
+    <p class="popis">Návrh — dvanáct dlaždic jako v appce</p>
+    <div class="karta">
+      <h3>Postavit prvek</h3>
+      <div class="nabidka"><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="10" cy="34" r="3"/><circle class="b" cx="38" cy="34" r="3"/><path class="l" d="M10 34h28"/><path class="s" d="M24 42V14M20 18l4-5 4 5"/></svg><b>Start — pevná linie</b><small>mezi dvěma body</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="10" cy="20" r="3"/><circle class="b" cx="38" cy="20" r="3"/><path class="l" d="M10 20h28"/><path class="s" d="M24 42V12M20 16l4-5 4 5"/></svg><b>Cíl</b><small>mezi dvěma body</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="16" cy="24" r="3.5"/><path class="s" d="M26 42V8M22 12l4-5 4 5"/></svg><b>Průjezdní — levobokem</b><small>jen se míjí</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="32" cy="24" r="3.5"/><path class="s" d="M22 42V8M18 12l4-5 4 5"/></svg><b>Průjezdní — pravobokem</b><small>jen se míjí</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="20" cy="14" r="3.5"/><path class="s" d="M28 42V16a8 8 0 0 0-16 0v14M8 26l4 5 4-5"/></svg><b>Otočná — levobokem</b><small>otočí se o 180°</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="28" cy="14" r="3.5"/><path class="s" d="M20 42V16a8 8 0 0 1 16 0v14M32 26l4 5 4-5"/></svg><b>Otočná — pravobokem</b><small>otočí se o 180°</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="10" cy="16" r="3"/><circle class="b" cx="38" cy="16" r="3"/><path class="l" d="M10 16h28"/><path class="s" d="M28 42V12a5 5 0 0 0-10 0v18M14 26l4 5 4-5"/></svg><b>Otočná zóna</b><small>dráty nad vodou</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="14" cy="24" r="3"/><circle class="b" cx="34" cy="24" r="3"/><path class="s" d="M24 42V8M20 12l4-5 4 5"/></svg><b>Brána</b><small>projede se a jede dál</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="14" cy="20" r="3"/><circle class="b" cx="34" cy="20" r="3"/><path class="s" d="M24 42V12M24 12a6 6 0 0 1 12 0v6" stroke-dasharray="3 2"/></svg><b>Otočná brána</b><small>stranu volí loď</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="10" cy="36" r="3"/><circle class="b" cx="38" cy="36" r="3"/><path class="l" d="M10 36 22 22M38 36 26 22"/><path class="s" d="M24 42V10M20 14l4-5 4 5"/></svg><b>Start — otevírající se</b><small>brána se otevírá</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="18" cy="12" r="3.5"/><circle class="b" cx="34" cy="18" r="2.5"/><path class="s" d="M26 42V18a8 8 0 0 0-16 0v12M6 26l4 5 4-5"/></svg><b>Odskok — po levoboku</b><small>s odskokovou za ní</small></div><div class="dz"><svg viewBox="0 0 48 48" class="nahled" aria-hidden="true"><circle class="b" cx="30" cy="12" r="3.5"/><circle class="b" cx="14" cy="18" r="2.5"/><path class="s" d="M22 42V18a8 8 0 0 1 16 0v12M34 26l4 5 4-5"/></svg><b>Odskok — po pravoboku</b><small>s odskokovou za ní</small></div></div>
+    </div>
+    <p class="nic">Dlaždice už jsou ve webu (<code>dlazdiceNabidky()</code>), jen je průvodce nepoužívá.</p>
+  </div>
+</div>
+
+<h3 class="pod-h">Mapka umí přiblížit a posunout</h3>
+<p class="uvod">+ a − jako v appce, posun tahem. Bez JavaScriptu odkazy <code>?mapa=</code>.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">Výchozí — celá trať, + a − v rohu</p>
+    <div class="mapa"><img src="karta-trati-mapka.jpg" alt="Mapka trati 4, celá trať"><div class="ovl"><span class="mt">+</span><span class="mt ne" aria-disabled="true">−</span></div></div>
+    
+  </div>
+  <div class="telefon">
+    <p class="popis">Přiblížená o stupeň — posun tahem</p>
+    <div class="mapa blizko"><div class="vyrez" style="background-image:url(karta-trati-mapka.jpg)"></div>
+      <span class="tah-ruka" aria-hidden="true">✋ táhni</span>
+      <div class="ovl"><span class="mt">+</span><span class="mt">−</span></div>
+      <span class="cela">celá trať</span>
+    </div>
+    
+    <p class="popis" style="margin-top:12px">Bez JavaScriptu — jen tehdy šipky</p>
+    <div class="mapa blizko male"><div class="vyrez" style="background-image:url(karta-trati-mapka.jpg)"></div>
+      <span class="sip s-n">▲</span><span class="sip s-s">▼</span><span class="sip s-z">◀</span><span class="sip s-v">▶</span>
+      <div class="ovl"><span class="mt">+</span><span class="mt">−</span></div>
+    </div>
+    <p class="nic">Šipky jen v <code>&lt;noscript&gt;</code>.</p>
+  </div>
+<p class="nic">Jen ve správě, veřejná mapka zůstane.</p>
+
+<div class="vadna" style="margin-top:16px"><b>Otázka:</b> appka má mapku nad osou, web pod ní (tvoje rozhodnutí z 12. 10.). Navrhuju nechat web.</div>
+
+
+<h2>Texty — méně vět, víc validace a tooltipů</h2>
+<p class="uvod">Věta zůstane jen u nevratného úkonu. Chybu hlídá validace, vysvětlení je v ⓘ.</p>
+<table class="texty">
+<thead><tr><th>Dnes</th><th>Nově</th></tr></thead>
+<tbody>
+<tr><td>Blok přijetí, 4 odstavce</td><td class="pryc">pryč (řekne osa)</td></tr>
+<tr><td>„Podle téhle trati už jela…“</td><td>buňka <b>jela ✓</b></td></tr>
+<tr><td>„Navazuje na předchozí…“</td><td>buňka <b>navazuje na Trať 3</b></td></tr>
+<tr><td>Hlášky po akcích (14 druhů)</td><td><b>✓ Trať přijatá</b></td></tr>
+<tr><td>Popisek mapky</td><td><b>© OSM</b> v rohu</td></tr>
+<tr><td>„Živé polohy lodí…“</td><td class="pryc">pryč</td></tr>
+<tr><td>„Stáhnout trať (GPX)…“</td><td><b>⤓ GPX</b></td></tr>
+<tr><td>„Pípnutí bez signálu…“</td><td>validace u Pípnout</td></tr>
+<tr><td>„Zkrácení a vlajky C a M…“</td><td><b>stav z 2:13 ↻</b> + ⓘ</td></tr>
+<tr><td>„Trať je přijatá a zamčená…“</td><td>🔒 + ⓘ</td></tr>
+<tr><td>„Jedna bóje stojí mimo trať…“</td><td><b>⚠ cíl mimo trať</b> · Ukázat · Sebrat</td></tr>
+<tr><td>„Vidí to pořadatel i závodník…“</td><td>placeholder</td></tr>
+<tr><td>„Podle toho mapka nakreslí…“</td><td>validace pole</td></tr>
+<tr><td>„Projet to znovu jinak…“</td><td>ⓘ</td></tr>
+<tr><td>„Nejdřív kolik bodů. Čím to je, se řekne hned potom…“</td><td class="pryc">pryč</td></tr>
+<tr><td>Popis historie</td><td>počet + ⓘ</td></tr>
+<tr><td>Smazání trati, přestavba, vrácení</td><td class="zustava"><b>jedna věta zůstává</b></td></tr>
+</tbody></table>
+
+
+<h2>Co se mění a co ne</h2>
+<ul class="seznam">
+  <li><b>Mění se:</b> záložky → řádky, blok přijetí → karta, propojení s rozjížďkami, texty.</li>
+  <li><b>Po schválení:</b> 12 dlaždic, přiblížení mapky.</li>
+  <li><b>Nemění se:</b> kroky, data, server, appka, fotky, pípání, historie.</li>
+</ul>
+</div>
+</body>
+</html>
