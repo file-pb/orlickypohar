@@ -346,6 +346,20 @@ Roviny 2 a 4 potřebují pořadí série **před** dnešní zastávkou; to je ot
 otázka 2 a tímhle rozhodnutím **přestává být volitelná**. Bez ní umí tabule
 jen rovinu 1.
 
+**Doplněno 7. 12. 2026: dvě z těch pěti rovin nemají, z čeho se počítat.**
+Rovina 5 (celkový pohár) v modelu není a podle rozhodnutí v kódu být nemá —
+pořadí seriálu se vydává po kategoriích, protože „do poháru se boduje vždy
+uvnitř kategorie, i když se závod vyhodnocoval jako celé pole"
+(`PoradiEndpoints.cs:61–63`), takže seriál má tři pořadí, ne jedno. Rovina 3
+(celkové pořadí regaty) existuje jen na zastávce s `vyhodnoceni` `CelePole`
+nebo `Oboje` (`Zavod.cs:9,19`); Izolepa, nad kterou se desky kreslily, je
+`PoKategoriich` — stejně jako tři další z osmi zastávek mocku. Na Izolepě
+tedy nesou data **tři roviny z pěti**, ne pět, a dvě z pěti výchozích
+přepínačů zapínají rovinu, která tam nemá co ukázat.
+
+Rozhodnutí tím nepadá. Ponechat pět přepínačů a dvěma z nich nechat na
+takové zastávce zhasnuto, nebo F2 přepsat na tři — to je otázka na Filipa.
+
 ### F3. Pás řekne, o co jde, a tag řekne, o kterou rovinu
 
 Dnes pás nese jen jména a `duvod`. Dostane druhou větu o sázce — *„a o třetí
