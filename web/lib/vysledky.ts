@@ -236,6 +236,23 @@ export async function zapisProtest(
   );
 }
 
+/** Trest z vody, jak ho rozhodčí uložil v appce (R11, ZAVER P1). */
+export type TrestZVody = S["TrestDto"];
+
+/** OCS nebo odčinění z appky, i vzaté zpět (Z5). */
+export type UkonPredcasnehoStartu = S["UkonPredcasnehoStartuDto"];
+
+const naVode = (serie: string, zavod: string, cislo: number, co: string) =>
+  `${API}/sprava/serie/${encodeURIComponent(serie)}/zastavky/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/${co}`;
+
+/** Tresty z vody k jedné rozjížďce, i vzaté zpět — doklad k protestu. */
+export const nactiTrestyZVody = (serie: string, zavod: string, cislo: number) =>
+  cti<TrestZVody[]>(naVode(serie, zavod, cislo, "tresty"));
+
+/** Předčasné starty k jedné rozjížďce, i vzaté zpět — doklad k protestu. */
+export const nactiPredcasneStarty = (serie: string, zavod: string, cislo: number) =>
+  cti<UkonPredcasnehoStartu[]>(naVode(serie, zavod, cislo, "predcasne-starty"));
+
 export const nactiZapis = (serie: string, zavod: string, cislo: number) =>
   cti<ZapisRozjizdky>(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}`));
 

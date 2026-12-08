@@ -91,6 +91,28 @@ function stupenStari(stari: number | null, stav: PolohaLodi["stav"]): string {
 }
 
 /**
+ * Záznam rozjížďky přepočtený na plavby, jak je kreslí mapa. Sdílí ho
+ * tracker a projednání protestu (R11), aby se nepřepočítával dvakrát
+ * jinak.
+ */
+export function stopyZeZaznamu(zaznam: ZaznamRozjizdky | null) {
+  if (!zaznam?.vydava || !zaznam.od) return [];
+  const od = Date.parse(zaznam.od);
+  if (!Number.isFinite(od)) return [];
+  return zaznam.lode.map((l, i) => ({
+    id: l.lodId || -(i + 1),
+    nazev: l.nazev,
+    kategorie: trida(l.kategorie),
+    body: l.body.map((b) => ({
+      sirka: b.sirka,
+      delka: b.delka,
+      cas: Math.max(0, (Date.parse(b.cas) - od) / 1000),
+    })),
+    dosloDo: l.body.length,
+  }));
+}
+
+/**
  * Živá mapa regaty pro pořadatele a rozhodčího.
  *
  * <b>Drží poslední dobrý snímek.</b> Když se obnovení nepovede, zůstane
@@ -195,22 +217,7 @@ export function ZiveLode({
    * stopy, takže mapa o záznamu nemusí vědět nic. Čas běží v sekundách od
    * začátku okna záznamu, tedy od startovní procedury.
    */
-  const stopyZaznamu = useMemo(() => {
-    if (!zaznam?.vydava || !zaznam.od) return [];
-    const od = Date.parse(zaznam.od);
-    if (!Number.isFinite(od)) return [];
-    return zaznam.lode.map((l, i) => ({
-      id: l.lodId || -(i + 1),
-      nazev: l.nazev,
-      kategorie: trida(l.kategorie),
-      body: l.body.map((b) => ({
-        sirka: b.sirka,
-        delka: b.delka,
-        cas: Math.max(0, (Date.parse(b.cas) - od) / 1000),
-      })),
-      dosloDo: l.body.length,
-    }));
-  }, [zaznam]);
+  const stopyZaznamu = useMemo(() => stopyZeZaznamu(zaznam), [zaznam]);
 
   /** Rozjížďky, u kterých má smysl se ptát na záznam: mají zapsaný start. */
   const kZaznamu = rozjizdky.filter((r) => r.startV);

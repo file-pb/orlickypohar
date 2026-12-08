@@ -273,6 +273,17 @@ export function ZapisProtestu({
 
       {vybrana !== null && zapis === null && <p className="rz-pozn">Zápis {vybrana}. rozjížďky se teď nedaří načíst.</p>}
 
+      {/* <b>Doklady před rozhodnutím</b> (R11): záznam tras, tresty z vody,
+          předčasné starty a pořadí v cíli na jedné obrazovce u stolu. */}
+      {vybrana !== null && (
+        <p className="rz-pozn">
+          <Link href={`/sprava/${serie}/vysledky/${zavod}/${vybrana}/projednani`}>
+            Doklady k projednání {vybrana}. rozjížďky
+          </Link>{" "}
+          — záznam tras, tresty z vody, předčasné starty a pořadí v cíli.
+        </p>
+      )}
+
       {vybrana !== null && zapis && (
         <form action={protestAkce} id={id} className="rz-komiks">
           <input type="hidden" name="serie" value={serie} />

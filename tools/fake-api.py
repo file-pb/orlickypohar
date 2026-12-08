@@ -7669,6 +7669,40 @@ class H(BaseHTTPRequestHandler):
             return self.ukony_seznam(m.group(1), int(m.group(2)))
         elif (m := re.match(
                 rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
+                r'/rozjizdky/(\d+)/(tresty|predcasne-starty)$', cesta)):
+            # Doklady z vody k projednání protestu (R11). Mock je nemá
+            # odkud vzít, takže je vymyslí ze jmen lodí té rozjížďky:
+            # jeden trest vykonaný, jeden vzatý zpět, OCS a odčinění.
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            z = self.zastavka(m.group(1))
+            if not z:
+                return None
+            cislo = int(m.group(2))
+            r = next((x for x in z.get("rozjizdky", []) if x.get("cislo") == cislo), {})
+            jmena = [v.get("lod") for v in r.get("vysledky", []) if v.get("lod")][:3] \
+                or ["Luna", "Tučňák", "Vlnka"]
+            jmena += ["Luna", "Tučňák", "Vlnka"][len(jmena):]
+            den = (z.get("datum") or "2026-05-16")[:10]
+            t = lambda hms: f"{den}T{hms}+02:00"
+            if m.group(3) == "tresty":
+                telo = [
+                    {"id": 1, "ucastId": 1, "lod": jmena[0], "druh": "Otacka720", "otacek": 2,
+                     "ulozenoV": t("11:21:04"), "vykonanoV": t("11:23:40"), "vzatoZpetV": None,
+                     "vykonaniVzatoZpetV": None, "vzateVykonaniV": None, "klic": None},
+                    {"id": 2, "ucastId": 2, "lod": jmena[1], "druh": "Otacka360", "otacek": 1,
+                     "ulozenoV": t("11:58:12"), "vykonanoV": None, "vzatoZpetV": t("11:59:30"),
+                     "vykonaniVzatoZpetV": None, "vzateVykonaniV": None, "klic": None},
+                ]
+            else:
+                telo = [
+                    {"id": 1, "prihlaskaId": 3, "lod": jmena[2], "druh": "Ocs",
+                     "kdyV": t("11:05:00"), "vzatoZpetV": None, "klic": None},
+                    {"id": 2, "prihlaskaId": 3, "lod": jmena[2], "druh": "Odcineni",
+                     "kdyV": t("11:06:20"), "vzatoZpetV": None, "klic": None},
+                ]
+        elif (m := re.match(
+                rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
                 r'/rozjizdky/(\d+)/zaznam$', cesta)):
             if not self.headers.get("authorization"):
                 return self.send_error(401)

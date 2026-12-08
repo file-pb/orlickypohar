@@ -7985,3 +7985,12 @@ span.rp-stitek { cursor: default; }
   .rp-schema-h { grid-column: 1 / -1; }
   .rp-schema-flotila > .rp-kat:first-child { border-top: 0; margin-top: 0; }
 }
+
+/* Projednání protestu (R11): doklady k jedné rozjížďce u stolu. Režim pro
+   stůl zvětší písmo, aby obě strany přečetly totéž z jednoho notebooku. */
+.projednani section { margin-block: 1.5rem; }
+.projednani-rezim { margin-top: -0.5rem; }
+.projednani-stul { font-size: 1.25rem; }
+.projednani-stul table { font-size: inherit; }
+.projednani-vzato td { color: var(--tlumeny, #6b7280); text-decoration: line-through; }
+.projednani-vzato td:last-child { text-decoration: none; }
