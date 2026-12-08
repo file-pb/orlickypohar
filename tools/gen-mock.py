@@ -90,12 +90,31 @@ ZAVODY = [
     # dálkovou plavbu, takže vánoční není) a červen zase odhad podle pořadí
     # v sešitu. „Někdy v létě, ale jestli v plánu není, tak ji tam nedávej"
     # — Filip, 23. 9. 2026. Ukázkový ročník má proto osm zastávek.
+    # Parametry známe, aby se nemusely vymýšlet, až se termín najde (Filip,
+    # 9. 12. 2026): jedna dálková plavba, jedna trať, jde do poháru,
+    # vyhodnocení po kategoriích.
     # Vedle kategorií se tu vyhlašuje i celkové pořadí dohromady (Filip,
     # 9. 12. 2026) — stejně jako 24hodinovka a Pohár Slunce. Proto „Oboje",
     # ne „PoKategoriich": do poháru jdou dál body z kategorií, celkové
     # pořadí se týká jen téhle regaty. Je to zároveň jediná zastávka
     # ročníku, kde se celkové pořadí jede na víc rozjížděk.
-    ("Izolepa",         "YC Orlík",     date(2026, 6, 20), "Izolepa",      3, "Oboje",         1.0),
+    #
+    # Čtyři rozjížďky a do poháru jde jediná (Filip, 9. 12. 2026): „jede
+    # jednu rozjížďku do poháru a dvě kratší rozjížďky s jinou tratí mimo
+    # pohár a ještě jednu »rozjížďku«, která se běží mimo vodu a jmenuje se
+    # Kačenky, také mimo pohár." Která jde do poháru, drží `do_serie` níž
+    # (u typu „Izolepa" druhá). Jméno rozjížďky model nemá — „Kačenky" se
+    # dnes nedá zapsat jinam než do `poznamka`.
+    ("Izolepa",         "YC Orlík",     date(2026, 6, 20), "Izolepa",      4, "Oboje",         1.0),
+    # Všechny rozjížďky jdou do poháru a i regata se vyhodnocuje po
+    # kategoriích (Filip, 9. 12. 2026) — obojí mock dodržuje.
+    #
+    # Počet rozjížděk tady ale tohle číslo neurčuje: FxCK Cancer má
+    # skutečnou výsledkovou listinu (`data/2026-fxck-cancer.json`) a z ní se
+    # bere počet i výsledky (`odjeto_rozjizdek` níž). Listina má **dvě**
+    # rozjížďky, Filip 9. 12. 2026 uvedl tři. Dokud se to nerozhodne, platí
+    # listina — skutečný doklad má přednost před odhadem a číslo níž je jen
+    # záloha pro případ, že by listina zmizela.
     ("FxCK Cancer",     "Marina Orlík", date(2026, 7, 11), "okruhový",     2, "PoKategoriich", 1.0),
     # Pořadatel: Filip, 15. 9. 2026 — Yacht Club Písek, ne LK Radava.
     # Termín podle ruční startovní listiny od rozhodčího (CTL 260001,

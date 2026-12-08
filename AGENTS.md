@@ -221,6 +221,16 @@ Jsou tu proto, že se porušují snadno a opravují draho.
    který některou z nich ukazuje, se staví z tohohle kódu, ne kreslí znovu,
    a každou odchylku vypíše i s rozhodnutím, které ji kryje. Do zadání
    sub-agenta to patří výslovně — sám si to neodvodí.
+8. **Tabule bez regrese.** *„Současná forma tabule vypadá skvěle, tak dávej
+   pozor na regresi"* (Filip, 9. 12. 2026). Platí pro ni totéž co pro bod 7:
+   změna smí ubírat, sjednocovat nebo drobně stylovat, ale rozvržení, pořadí
+   panelů a chování karuselu se nemění. Nové věci se **přidávají tak, aby se
+   nic nepřerovnalo**. Kotvy:
+   `web/app/serie/[slug]/zavody/[zavod]/tabule/{obrazovka,karusel,poradi-tridy,
+   rozjizdky,vysledky,infopanel,semafor,vlajka,teaser}.tsx`
+   a `web/lib/{tabule,rezie-tabule,rozjizdky-tabule,tabule-udalosti}.ts`.
+   Návrh podob tabule a jeho rozhodnutí žijí v
+   `docs/konzilium/rezie-tabule/ZAVER.md`.
 
 ## Pojmenování
 

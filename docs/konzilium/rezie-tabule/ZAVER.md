@@ -544,6 +544,17 @@ Rozhodnuto:
    jedinou otázku, kterou divák mimo regatu má — kdy se zase pojede.
 3. **Widgety jsou doplněk, ne výplň.** Patří k Orlíku, takže jsou pořád
    o tomtéž místě: stav hladiny, přítok a odtok, teplota vody, radar.
+   *„Widgety jsou doplněk, aby se divák nenudil, nejsou důležité na tabuli"*
+   (Filip, 9. 12. 2026). Z toho plyne všechno ostatní o nich:
+   - **Bez validních dat se widget schová**, ne prázdný rámeček ani pomlčka:
+     *„dej jen ty, co můžeš, ty, co nemají validní data, tak schovávej."*
+     Týká se to i stáří — teplota hladiny je ze satelitu a při zatažené
+     obloze nepřijde, radar vypadává. Mez stáří patří ke každému widgetu
+     zvlášť a je to věc návrhu, ne tohohle záznamu.
+   - **Nikdy nevytlačí pohár ani kalendář.** Ty odpovídají na otázku, kterou
+     divák má; widget jen zaplní místo, které by jinak zůstalo prázdné.
+   - **Chybějící widget není chyba** a nehlásí se. Klidový režim se tedy dá
+     postavit hned s tím, co existuje, a doplňovat po jednom.
 
 Data na to jsou, až na jednu výjimku:
 
@@ -567,6 +578,12 @@ Dvě věci se tím musí dořešit, a ani jedna není kosmetická:
 
 **Co se nerozhodlo:** jak dlouho která deska drží a v jakém pořadí se střídají.
 To je věc návrhu tabule, ne tohohle záznamu.
+
+**A jedna mez, která platí pro F2 i pro F8.** *„Současná forma tabule vypadá
+skvěle, tak dávej pozor na regresi"* (Filip, 9. 12. 2026). Rovina 4 ani klidové
+desky proto nesmějí přerovnat, co dnes funguje — přidávají se tak, aby
+rozvržení, pořadí panelů a chování karuselu zůstaly, jak jsou. Zapsané je to
+jako pravidlo 8 v `AGENTS.md`, i s kotvami v kódu.
 
 ## Co se dělá bez sporu
 
