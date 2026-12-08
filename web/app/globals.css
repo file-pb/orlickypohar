@@ -7999,7 +7999,7 @@ span.rp-stitek { cursor: default; }
    stůl zvětší písmo, aby obě strany přečetly totéž z jednoho notebooku. */
 .projednani section { margin-block: 1.5rem; }
 .projednani-rezim { margin-top: -0.5rem; }
-.projednani-stul { font-size: 1.25rem; }
+.projednani-stul { font-size: var(--pismo-nadpis); }
 .projednani-stul table { font-size: inherit; }
 .projednani-vzato td { color: var(--tlumeny, #6b7280); text-decoration: line-through; }
 .projednani-vzato td:last-child { text-decoration: none; }
