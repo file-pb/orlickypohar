@@ -146,3 +146,7 @@ node --experimental-strip-types ./nahled-trati.test.ts
 echo
 echo "== Kam po přihlášení =="
 node --experimental-strip-types ./kam-po-prihlaseni.test.ts
+
+echo
+echo "== Výzva jen tomu, kdo v poháru není =="
+node --experimental-strip-types ./uz-v-poharu.test.ts

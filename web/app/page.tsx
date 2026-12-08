@@ -16,6 +16,8 @@ import { PoradiRadky } from "@/app/karusel-poradi";
 import { vyzvaKPrihlasce, type Vyzva } from "@/lib/registrace-lodi";
 import { dnesVPraze } from "@/lib/terminy";
 import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
+import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
+import { uzVPoharu } from "@/lib/uz-v-poharu";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu.
 export const dynamic = "force-dynamic";
@@ -87,6 +89,8 @@ export default async function Rozcestnik({
       tridy = poradi.data?.kategorie.filter((k) => k.lode.length > 0) ?? [];
       if (detail) {
         vyzva = vyzvaKPrihlasce(detail.zavody, dnesVPraze());
+        // Kapitán se všemi loděmi v ročníku k přihlášce nelákáme (lib/uz-v-poharu.ts).
+        if (vyzva !== "skoncil" && uzVPoharu(await mujPoharProVyzvu(), aktualni.rok)) vyzva = null;
         const cekaji = detail.zavody.filter((z) => z.stav === "Planovany" || z.stav === "Vypsany");
         stav = {
           odjeto: detail.zavody.filter((z) => z.stav === "Odjety").length,

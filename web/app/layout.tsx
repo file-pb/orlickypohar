@@ -5,6 +5,8 @@ import { nactiSerie, nactiSerii } from "@/lib/api";
 import { vyzvaKPrihlasce } from "@/lib/registrace-lodi";
 import { dnesVPraze } from "@/lib/terminy";
 import { maSezeni, nactiJa } from "@/lib/ja";
+import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
+import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { prava } from "@/lib/co-smim";
 import { OdkazJinam } from "@/app/odkaz-jinam";
 import { Menu } from "@/app/menu";
@@ -74,6 +76,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
   // detail má minutovou cache, výpadek položku jen schová.
   const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
   const prihlasky = Boolean(detail && vyzvaKPrihlasce(detail.zavody, dnesVPraze()) !== "skoncil");
+  // Kapitán se všemi loděmi v ročníku výzvy k přihlášce nevidí (lib/uz-v-poharu.ts).
+  const vPoharu = Boolean(rocnik && ja && uzVPoharu(await mujPoharProVyzvu(), rocnik.rok));
   // Ručně zvolený vzhled. Bez cookie `undefined` a web se řídí systémem.
   const ulozeny = (await cookies()).get(COOKIE_REZIM)?.value;
   const rezim = jeRezim(ulozeny) ? ulozeny : undefined;
@@ -125,7 +129,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                 </>
               )}
               <PrepinacRezimu />
-              <Menu rocnik={rocnik} prihlasky={prihlasky} rucniRezim={Boolean(rezim)} />
+              <Menu rocnik={rocnik} prihlasky={prihlasky} vPoharu={vPoharu} rucniRezim={Boolean(rezim)} />
               {/* Přihlášení se nabízí, jen když je nastavené. Odkaz na
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&

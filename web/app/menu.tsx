@@ -17,11 +17,14 @@ import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 export function Menu({
   rocnik,
   prihlasky,
+  vPoharu,
   rucniRezim,
 }: {
   rocnik?: { slug: string; rok: number };
   /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
   prihlasky?: boolean;
+  /** Přihlášený má v ročníku všechny lodě — k přihlášce lodi se neláká. */
+  vPoharu?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
 }) {
@@ -46,13 +49,15 @@ export function Menu({
         <strong className="skupina">Závodím</strong>
         {/* Přihláška lodi první (konzilium vstup návštěvníka, G2): je to
             jediný vstup nového kapitána a z hlavičky jinak nevede. */}
-        {rocnik && prihlasky && (
+        {rocnik && prihlasky && !vPoharu && (
           <OdkazJinam href="/prihlaska">{prihlasitLodDoPoharu(rocnik.rok)}</OdkazJinam>
         )}
         {/* <b>Moje lodě tu nejsou</b> (Filip, 7. 12. 2026: *„děsná nudle"*).
             Přihlášený je má v profilu (kruh s iniciálami), nepřihlášený
             by na nich našel jen výzvu k přihlášení. Druhá cesta k témuž
             tu brala řádek. */}
+        {/* <b>Posádka zůstává i kapitánovi v poháru</b> (Filip, 8. 12. 2026):
+            kapitán jedné lodi jede občas v posádce jiné, a tady zadá kód. */}
         <OdkazJinam href="/pripojeni">Přidat se do posádky</OdkazJinam>
         {/* Appka je tu, ne u fandění: záznam trasy a upozornění na start
             jsou pro toho, kdo jede. Divákovi stačí web. */}

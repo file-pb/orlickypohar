@@ -9,6 +9,8 @@ import { PrepinacKalendare } from "@/app/kalendar-volba";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
 import { rocnikSkoncil } from "@/lib/registrace-lodi";
 import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
+import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
+import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { volbaKalendare, zastavkyKalendare, type SAkci, type VolbaKalendare } from "@/lib/kalendar-volba";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -76,7 +78,7 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
 
       {/* Kdo přišel z výzvy „přihlas loď do poháru", přistane tady.
           Stejný odkaz stojí i na Lodích ročníku. */}
-      {!rocnikSkoncil(serie.zavody) && (
+      {!rocnikSkoncil(serie.zavody) && !uzVPoharu(await mujPoharProVyzvu(), serie.rok) && (
         <p className="hero-odkazy">
           <Link className="tlacitko druhotne" href={`/serie/${serie.slug}/prihlaska`}>
             {prihlasitLodDoPoharu(serie.rok)}
