@@ -115,7 +115,7 @@ public class ClankySpravaTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Smazany_clanek_zmizi_z_vypisu_ale_ne_z_databaze()
+    public async Task Smazany_clanek_zustane_ve_vypisu_se_stavem_aby_sel_vratit()
     {
         var (serieId, radava, _) = await RocnikAsync("koes");
 
@@ -126,8 +126,10 @@ public class ClankySpravaTests(PostgresFixture fixture)
             return await sprava.PrepniStavAsync(clanek!, StavClanku.Smazano, default);
         });
 
+        // Ve výpisu zůstává se stavem: web ho dá do oddílu „Smazané" a odtud
+        // se vrací jako koncept. Bez něj by přepnutí stavu nemělo čím odpovědět.
         var vypis = await SpravaAsync(s => s.VypisAsync(serieId, true, [], default));
-        Assert.DoesNotContain(vypis, r => r.Slug == "omylem-napsany");
+        Assert.Contains(vypis, r => r.Slug == "omylem-napsany" && r.Stav == StavClanku.Smazano);
 
         // Řádek zůstává, takže se dá vrátit a slug zůstává obsazený.
         var porad = await SpravaAsync(s => s.NajdiAsync(serieId, "omylem-napsany", default));

@@ -7832,8 +7832,8 @@ class H(BaseHTTPRequestHandler):
                 # všechno. Rozsahy se zkoušejí v testech, tady jde o obrazovku.
                 "smiNaRocnik": True,
                 "zastavky": [{"slug": z["slug"], "nazev": z["nazev"]} for z in D["zavody"]],
-                "clanky": [clanek_radek(c) for c in SPRAVA_CLANKY
-                           if c["stav"] != "Smazano"],
+                # Smazané taky, se stavem — jako v API; web je dá do koše.
+                "clanky": [clanek_radek(c) for c in SPRAVA_CLANKY],
             }
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/clanky/([a-z0-9-]+)$', cesta)):
             if not self.headers.get("authorization"):
@@ -7871,8 +7871,7 @@ class H(BaseHTTPRequestHandler):
             # `smiNaRocnik` je False a seznam zastávek prázdný.
             telo = {"serie": "web", "serieNazev": "Web", "smiNaRocnik": False,
                     "zastavky": [],
-                    "clanky": [clanek_radek(c) for c in SPRAVA_OBECNE
-                               if c["stav"] != "Smazano"]}
+                    "clanky": [clanek_radek(c) for c in SPRAVA_OBECNE]}
         elif (m := re.match(r'^/sprava/web/clanky/([a-z0-9-]+)$', cesta)):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
@@ -8029,7 +8028,8 @@ class H(BaseHTTPRequestHandler):
                               # rozdělení podle jména, ať je na tabuli vidět
                               # obojí: loď bez telefonu i loď se zálohou.
                               "telefonu": telefonu_lodi(u["lod"]),
-                              "baterie": baterie_lodi(u["lod"])}
+                              "baterie": baterie_lodi(u["lod"]),
+                              "cisloPlachty": LODE.get(u["lod"], {}).get("cisloPlachty")}
                              for u in sorted((u for u in z["ucasti"] if u["stav"] in VEREJNE_UCASTI),
                                              key=lambda u: (KAT_PORADI[KAT[u["lod"]]], nazvy(u["lod"])))],
                     # Vyvěšené směrnice, od nejnovější. Stažené se veřejně

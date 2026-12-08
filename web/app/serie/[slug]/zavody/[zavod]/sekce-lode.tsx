@@ -54,6 +54,11 @@ export function PrihlaseneLode({
   // ukazoval prázdnou tabulku a loď by zůstala jen v přihláškách pod ní.
   const kategorie = [...new Set(listina.map((l) => l.kategorie))];
   const aktivni = vyberTridu(kategorie, trida);
+  // Číslo na plachtě je to, podle čeho loď pozná ten, kdo listinu čte na
+  // břehu (revize webu, 7. 12. 2026). Sloupec jen tam, kde aspoň jedna
+  // loď číslo má — prázdný sloupec pomlček by jen zabíral místo.
+  // Starší API pole nevydává; tam sloupec není.
+  const sPlachtou = listina.some((l) => l.cisloPlachty);
 
   return (
     <>
@@ -79,6 +84,7 @@ export function PrihlaseneLode({
                 <thead>
                   <tr>
                     <th className="lod">Loď</th>
+                    {sPlachtou && <th className="vlevo">Plachta</th>}
                     <th className="vlevo">Kormidelník</th>
                   </tr>
                 </thead>
@@ -88,6 +94,9 @@ export function PrihlaseneLode({
                     .map((l) => (
                       <tr key={l.lod}>
                         <td className="lod">{l.lod}</td>
+                        {sPlachtou && (
+                          <td className="vlevo cislo">{l.cisloPlachty ?? "—"}</td>
+                        )}
                         <td className="vlevo">{l.kormidelnik ?? "—"}</td>
                       </tr>
                     ))}

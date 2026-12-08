@@ -32,7 +32,7 @@ export const STAVY: { stav: StavClanku; nazev: string; popis: string }[] = [
   { stav: "Draft", nazev: "Koncept", popis: "Rozepsané. Veřejnost ho nevidí." },
   { stav: "Publikovano", nazev: "Publikováno", popis: "Vidí ho veřejnost." },
   { stav: "Skryty", nazev: "Skryté", popis: "Vyšlo a bylo stažené." },
-  { stav: "Smazano", nazev: "Smazané", popis: "Z výpisu zmizí. Vrátit jde jen jako koncept." },
+  { stav: "Smazano", nazev: "Smazané", popis: "Přesune se dolů mezi smazané. Vrátit jde jako koncept." },
 ];
 
 export const nazevStavu = (stav: StavClanku) =>

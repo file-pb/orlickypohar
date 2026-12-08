@@ -71,16 +71,20 @@ public class ClankySprava(AppDbContext db, TimeProvider cas, IUloziste uloziste)
     /// seznam zastávek, kde má právo psát; <c>null</c> v něm znamená celý
     /// ročník.
     /// <para>
-    /// <b>Smazané se ve výpisu neukazují.</b> Vrátit se dají, ale ne odsud —
-    /// jinak by se z výpisu stal koš, kterým se musí probírat při každém
-    /// psaní. Kdo ví, že tam je, najde ho podle adresy.
+    /// <b>Smazané se vydávají taky, se svým stavem.</b> Dřív se vynechávaly,
+    /// aby z výpisu nebyl koš — jenže pak se smazaný článek dal vrátit jen
+    /// podle ručně psané adresy, a měkké mazání bez cesty zpět je pro
+    /// uživatele mazání tvrdé (revize webu, 9-rizika nález 8). Koš od výpisu
+    /// odděluje web: smazané stojí pod ním ve sbaleném oddílu. A přepnutí
+    /// stavu na „smazáno" odpovídá řádkem z tohohle výpisu, takže bez
+    /// smazaných končilo chybou 500 nad smazáním, které proběhlo.
     /// </para>
     /// </summary>
     /// <param name="serieId">Ročník, nebo <c>null</c> pro obecné články.</param>
     public async Task<List<ClanekSpravaRadek>> VypisAsync(
         int? serieId, bool celyRocnik, IReadOnlyCollection<int> zavody, CancellationToken ct)
     {
-        var dotaz = db.Clanky.Where(c => c.SerieId == serieId && c.Stav != StavClanku.Smazano);
+        var dotaz = db.Clanky.Where(c => c.SerieId == serieId);
 
         // Kdo smí na celý ročník, vidí všechno. Kdo smí na zastávky, vidí
         // jejich články — a články ročníku ne, ty patří organizátorovi poháru.

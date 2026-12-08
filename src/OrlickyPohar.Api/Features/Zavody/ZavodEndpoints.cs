@@ -75,7 +75,14 @@ public record UcastDto(
     /// jiná zpráva než *„nevidíme je"* (Filip, 26. 10. 2026).
     /// </para>
     /// </summary>
-    IReadOnlyList<int?>? Baterie = null);
+    IReadOnlyList<int?>? Baterie = null,
+    /// <summary>
+    /// Číslo na plachtě, podle kterého loď pozná rozhodčí i soupeř
+    /// (revize webu, 7. 12. 2026: listina bez něj neslouží tomu, kdo ji
+    /// čte na břehu). Poznávací znak přihlášky se veřejně nevydává dál.
+    /// Aditivně, starší klienti ho nečtou.
+    /// </summary>
+    string? CisloPlachty = null);
 
 /// <summary>Body lodi v jedné rozjížďce, už jako pořadí v její kategorii.</summary>
 public record BodyVRozjizdceDto(int Cislo, decimal Body, bool Skrtnuto);
@@ -236,7 +243,8 @@ public static class ZavodEndpoints
                     .Where(k => k.LodId == u.Prihlaska.LodId && k.OdebranV == null && k.Sleduje)
                     .OrderBy(k => k.VydanV)
                     .Select(k => k.BaterieProcent)
-                    .ToList()))
+                    .ToList(),
+                u.Prihlaska.Lod!.CisloPlachty))
             .ToListAsync(ct);
 
     /// <summary>

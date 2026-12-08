@@ -444,13 +444,20 @@ K nim, bez námitky kteréhokoliv oboru:
 > fotky dál ukazuje vodoznak loga — ten si Filip výslovně vyžádal
 > (29. 10. 2026, `nahled-prevzateho.tsx`), konzilium ho chce pryč; čeká na
 > jeho slovo.
-> **Zbývá postavit** (od menšího): „Tady jen čteš", přihláška
+> **Várka 8. 12.:** číslo plachty na veřejné startovní listině (sloupec
+> *Plachta*, `UcastDto.CisloPlachty` aditivně; poznávací znak dál jen
+> uvnitř), oddíl „Smazané (n)" pod výpisem článků s „Vrátit jako koncept"
+> — API smazané vydává se stavem, a tím zmizela i chyba 500 po přepnutí
+> článku na smazaný (`RadekAsync` hledal řádek, který výpis vynechal),
+> a věta „Tady jen čteš" nad výsledky regaty pro toho, kdo na ní nemá
+> roli ani jediný úkon.
+> **Zbývá postavit** (od menšího): přihláška
 > z účtu vrátí posádku a poznámku, nápověda podle role, jedna podoba
 > chyby, osobní údaje jako seznam, A3 (kód pod číslem),
-> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, jedna tabulka kódů,
-> stránka appky, „Smazané" u článků, číslo plachty na veřejné listině
-> (bod 6 tvrdí „hotové", veřejná listina ho ale nemá), nová regata se
-> třemi poli, A2 (rozcestník tabule), dojetá dlaždice v cíli zůstane.
+> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, jedna tabulka kódů
+> (odkaz z výsledků a pořadí), stránka appky, nová regata se třemi poli,
+> A2 (rozcestník tabule), dojetá dlaždice v cíli zůstane (pravidlo 7 —
+> počká na Filipa).
 > Výřez fotek a dvě vady okem chtějí Filipův pohled.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,

@@ -100,6 +100,11 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       </>
     );
 
+  // Starší API smazané nevydávalo vůbec; novější je vydá se stavem a tady
+  // se oddělí do koše pod výpisem.
+  const zive = prehled.clanky.filter((c) => c.stav !== "Smazano");
+  const smazane = prehled.clanky.filter((c) => c.stav === "Smazano");
+
   return (
     <>
       {/* Obecné články leží mimo ročník, takže pruh ročníku nad nimi
@@ -126,6 +131,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       {zpravy.stav === "prepnuto" && zpravy.nastav && (
         <p className="hlaska hotovo" role="status">
           Stav změněn na „{nazevStavu(zpravy.nastav)}".
+          {zpravy.nastav === "Smazano" && " Článek je dole mezi smazanými, odtud se vrací jako koncept."}
         </p>
       )}
 
@@ -183,16 +189,41 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       </form>
 
       <h2>Články</h2>
-      {prehled.clanky.length === 0 ? (
+      {zive.length === 0 ? (
         <p className="prazdno">Zatím tu nic není.</p>
       ) : (
         <ul className="seznam novinky">
-          {prehled.clanky.map((c) => (
+          {zive.map((c) => (
             <li key={c.slug}>
               <Radek serie={serie} clanek={c} />
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Koš. Smazaný článek dřív z výpisu zmizel a vrátit se dal jen
+          podle ručně psané adresy — měkké mazání bez cesty zpět je pro
+          uživatele mazání tvrdé (revize webu, 9-rizika nález 8). Sbalené,
+          aby se jím nemuselo probírat při každém psaní. */}
+      {smazane.length > 0 && (
+        <details className="uprava-samostatna">
+          <summary>Smazané ({smazane.length})</summary>
+          <ul className="seznam">
+            {smazane.map((c) => (
+              <li key={c.slug} className="karta">
+                <div className="nazev">
+                  <Link href={`/sprava/${serie}/clanky/${c.slug}`}>{c.titulek}</Link>
+                </div>
+                <form action={stavAkce}>
+                  <input type="hidden" name="serie" value={serie} />
+                  <input type="hidden" name="slug" value={c.slug} />
+                  <input type="hidden" name="stav" value="Draft" />
+                  <button type="submit">Vrátit jako koncept</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   );

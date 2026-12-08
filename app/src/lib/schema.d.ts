@@ -10993,6 +10993,7 @@ export interface components {
              */
             telefonu: number;
             baterie?: null | (null | number)[];
+            cisloPlachty?: null | string;
         };
         UcastVstup: {
             lod: string;

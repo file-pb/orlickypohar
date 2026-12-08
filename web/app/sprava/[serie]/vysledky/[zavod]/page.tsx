@@ -231,6 +231,17 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       .map((v) => new Date(v).toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague" })),
   );
   const vicDnu = dny.size > 1;
+  const jenCte =
+    !smiPolohy &&
+    !prehled.smiPridatRozjizdku &&
+    !prehled.rozjizdky.some(
+      (r) =>
+        r.smiZapisovat ||
+        r.smiPublikovat ||
+        r.smiDoPoharu ||
+        r.smiZkratitLhutu ||
+        r.mozneStavy.length > 0,
+    );
   // Kvůli minutám u rozjížďky, která jede, a čárce „teď" na ose lhůty.
   const ted = Date.now();
   // Úkony nad jednou rozjížďkou se vracejí na její kartu (`#rozjizdka-N`)
@@ -276,6 +287,17 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
           Regata sama není zveřejněná, takže veřejnost neuvidí ani výsledky,
           které pustíš ven. Zveřejnit ji jde{" "}
           <Link href={`/sprava/${serie}/kalendar`}>v kalendáři</Link>.
+        </p>
+      )}
+
+      {/* Kdo tu nemá roli, dřív viděl holý seznam bez úkonů a bez slova
+          proč — a „nesmím" od „rozbilo se" nerozliší (revize webu,
+          7-psycholog nález 5). Věta jen tam, kde to platí doopravdy: žádná
+          role na téhle regatě a ani jeden úkon, který by API nabídlo. */}
+      {jenCte && (
+        <p className="hlaska" role="status">
+          Tady jen čteš — výsledky téhle regaty zapisuje její pořadatel
+          a rozhodčí ročníku.
         </p>
       )}
 

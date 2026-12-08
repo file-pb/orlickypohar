@@ -16855,6 +16855,12 @@
                             ],
                             "format": "int32"
                         }
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
