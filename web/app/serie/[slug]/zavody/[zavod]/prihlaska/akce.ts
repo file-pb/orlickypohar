@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prihlasZUctu } from "@/lib/prihlaska-kapitana";
+import { ROZEPSANA, type Rozepsana } from "./rozepsana";
 
 /**
  * Odeslání přihlášky z účtu kapitána. Serverová akce, „POST, pak
@@ -20,13 +22,39 @@ export async function prihlasZUctuAkce(formular: FormData) {
   const zavod = String(formular.get("zavod") ?? "");
   const lod = String(formular.get("lod") ?? "");
 
-  const chyba = await prihlasZUctu(serie, zavod, {
-    lodId: Number(formular.get("lodId") ?? 0),
+  const lodId = Number(formular.get("lodId") ?? 0);
+  const vstup = {
+    lodId,
     posadka: text(formular, "posadka") ?? null,
     poznamka: text(formular, "poznamka") ?? null,
     souhlas: formular.get("souhlas") === "on",
     kormidelnik: text(formular, "kormidelnik") ?? null,
-  });
+  };
+  const chyba = await prihlasZUctu(serie, zavod, vstup);
 
-  redirect(chyba ? kam(serie, zavod, { chyba }) : kam(serie, zavod, { stav: "prijato", lod }));
+  // Po odmítnutí se vrací vyplněný formulář (revize webu, 3-ux nález 6
+  // a 7-psycholog): jeden překlep nesmí znamenat psát posádku znovu.
+  // Do krátké httpOnly cookie, ne do adresy — jsou to jména lidí.
+  const jar = await cookies();
+  if (chyba) {
+    const rozepsana: Rozepsana = {
+      serie,
+      zavod,
+      lodId,
+      kormidelnik: vstup.kormidelnik,
+      posadka: vstup.posadka,
+      poznamka: vstup.poznamka,
+    };
+    jar.set(ROZEPSANA, JSON.stringify(rozepsana), {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 600,
+    });
+    redirect(`${kam(serie, zavod, { chyba })}#lod-${lodId}`);
+  }
+
+  jar.delete(ROZEPSANA);
+  redirect(kam(serie, zavod, { stav: "prijato", lod }));
 }

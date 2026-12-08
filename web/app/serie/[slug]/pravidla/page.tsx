@@ -107,7 +107,7 @@ export default async function PravidlaRocniku({ params }: Parametry) {
           : `Odjeto je ${odjetych} ${odjetych === 1 ? "regata" : odjetych < 5 ? "regaty" : "regat"}.`}
       </p>
 
-      <h2>Kódy místo umístění</h2>
+      <h2 id="kody">Kódy místo umístění</h2>
       {/* <b>Dva sloupce, protože jsou to dvě stupnice</b> (konzilium nad
           revizí webu, 5-jachting kolo 1, nález 2; 7. 12. 2026). V rozjížďce
           je kód místo o jedno za přihlášenými (`Bodovani.cs`, `zaTrest`),

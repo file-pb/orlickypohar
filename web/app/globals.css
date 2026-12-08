@@ -1043,6 +1043,16 @@ td.cislo { font-variant-numeric: tabular-nums; }
 .pravidla dt { color: var(--tlumeny); }
 .pravidla dd { margin: 0; }
 
+/* Seznam místo tabulky se třemi sloupci textu (Osobní údaje). Tabulka
+   byla na telefonu široká 1416 px a četla se posunem do strany
+   (revize webu, Dlouhé stránky). Popisek před hodnotou nese, co dřív
+   říkala hlavička sloupce. */
+.udaje { margin: 0 0 1rem; }
+.udaje > div { padding: 0.75rem 0; border-bottom: 1px solid var(--linka); }
+.udaje dt { font-weight: 600; }
+.udaje dd { margin: 0.25rem 0 0; }
+.udaje dd > span { color: var(--tlumeny); margin-right: 0.35em; }
+
 /* Proužek u vymyšlených dat: jeden, nad hlavičkou, na každé stránce
    (Filip, 15. 9. 2026). Dřív byl pruh na každé stránce ročníku zvlášť
    a rozbíjel design. Při rolování odjede nahoru a hlavička zůstane. */

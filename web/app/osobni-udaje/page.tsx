@@ -58,59 +58,80 @@ export default function OsobniUdaje() {
       </ul>
 
       <h2>Co se sbírá a proč</h2>
-      <div className="tabulka-obal">
-        <table>
-        <thead>
-          <tr>
-            <th>Co</th>
-            <th>Odkud</th>
-            <th>Proč</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>E-mail a telefon</td>
-            <td>přihláška lodi</td>
-            <td>aby se pořadatel mohl ozvat — odložený start, změna programu</td>
-          </tr>
-          <tr>
-            <td>Jméno a příjmení kapitána</td>
-            <td>přihláška lodi</td>
-            <td>aby bylo jasné, kdo loď přihlásil</td>
-          </tr>
-          <tr>
-            <td>Posádka volným textem</td>
-            <td>přihláška lodi, nepovinné</td>
-            <td>co tam napíšeš, to tam je — pořadatel to vidí</td>
-          </tr>
-          <tr>
-            <td>Číslo člena ČSJ</td>
-            <td>přihláška lodi, nepovinné</td>
-            <td>pro Orlický pohár se nevyžaduje</td>
-          </tr>
-          <tr>
-            <td>Jméno lodi, kategorie, kormidelník</td>
-            <td>startovní listina a výsledky</td>
-            <td>sportovní výsledek — je veřejný</td>
-          </tr>
-          <tr>
-            <td>Jméno a e-mail u účtu</td>
-            <td>poskytovatel identity při přihlášení</td>
-            <td>aby se vědělo, kdo co smí spravovat</td>
-          </tr>
-          <tr>
-            <td>Poloha lodi při závodě</td>
-            <td>appka, když posádka spustí záznam</td>
-            <td>trasa pro rozhodčího, podklad k protestu, přenos pro diváka</td>
-          </tr>
-          <tr>
-            <td>Fotky</td>
-            <td>nahrává pořadatel k článkům a lodím</td>
-            <td>aby web nebyl jen tabulka čísel</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
+      <dl className="udaje">
+        <div>
+          <dt>E-mail a telefon</dt>
+          <dd>
+            <span>Odkud:</span> přihláška lodi
+          </dd>
+          <dd>
+            <span>Proč:</span> aby se pořadatel mohl ozvat — odložený start, změna programu
+          </dd>
+        </div>
+        <div>
+          <dt>Jméno a příjmení kapitána</dt>
+          <dd>
+            <span>Odkud:</span> přihláška lodi
+          </dd>
+          <dd>
+            <span>Proč:</span> aby bylo jasné, kdo loď přihlásil
+          </dd>
+        </div>
+        <div>
+          <dt>Posádka volným textem</dt>
+          <dd>
+            <span>Odkud:</span> přihláška lodi, nepovinné
+          </dd>
+          <dd>
+            <span>Proč:</span> co tam napíšeš, to tam je — pořadatel to vidí
+          </dd>
+        </div>
+        <div>
+          <dt>Číslo člena ČSJ</dt>
+          <dd>
+            <span>Odkud:</span> přihláška lodi, nepovinné
+          </dd>
+          <dd>
+            <span>Proč:</span> pro Orlický pohár se nevyžaduje
+          </dd>
+        </div>
+        <div>
+          <dt>Jméno lodi, kategorie, kormidelník</dt>
+          <dd>
+            <span>Odkud:</span> startovní listina a výsledky
+          </dd>
+          <dd>
+            <span>Proč:</span> sportovní výsledek — je veřejný
+          </dd>
+        </div>
+        <div>
+          <dt>Jméno a e-mail u účtu</dt>
+          <dd>
+            <span>Odkud:</span> poskytovatel identity při přihlášení
+          </dd>
+          <dd>
+            <span>Proč:</span> aby se vědělo, kdo co smí spravovat
+          </dd>
+        </div>
+        <div>
+          <dt>Poloha lodi při závodě</dt>
+          <dd>
+            <span>Odkud:</span> appka, když posádka spustí záznam
+          </dd>
+          <dd>
+            <span>Proč:</span> trasa pro rozhodčího, podklad k protestu, přenos pro diváka
+          </dd>
+        </div>
+        <div>
+          <dt>Fotky</dt>
+          <dd>
+            <span>Odkud:</span> nahrává pořadatel k článkům a lodím
+          </dd>
+          <dd>
+            <span>Proč:</span> aby web nebyl jen tabulka čísel
+          </dd>
+        </div>
+      </dl>
 
       <h2>Co je veřejné a co ne</h2>
       <p>
@@ -152,39 +173,35 @@ export default function OsobniUdaje() {
       </p>
 
       <h2>Kdo trasu vidí</h2>
-      <div className="tabulka-obal">
-        <table>
-        <thead>
-          <tr>
-            <th>Kdo</th>
-            <th>Co vidí</th>
-            <th>Za jakých podmínek</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Divák na webu</td>
-            <td>živé polohy, po dojetí přehrávku rozjížďky</td>
-            <td>
-              jen když to rozhodčí povolil a zrovna běží rozjížďka; mimo rozjížďku se
-              nevydá nic, u nezveřejněné regaty ani ročníku vůbec nic
-            </td>
-          </tr>
-          <tr>
-            <td>Posádka na palubě</td>
-            <td>podle rozhodnutí rozhodčího: nic, jen sebe, nebo i ostatní</td>
-            <td>
-              výchozí je <b>jen sebe</b>; mimo běžící okno regaty nic
-            </td>
-          </tr>
-          <tr>
-            <td>Pořadatel a rozhodčí</td>
-            <td>i běžící rozjížďku</td>
-            <td>vždy — je to jejich podklad pro rozhodnutí a pro protest</td>
-          </tr>
-          </tbody>
-        </table>
-      </div>
+      <dl className="udaje">
+        <div>
+          <dt>Divák na webu</dt>
+          <dd>
+            <span>Co vidí:</span> živé polohy, po dojetí přehrávku rozjížďky
+          </dd>
+          <dd>
+            <span>Kdy:</span> jen když to rozhodčí povolil a zrovna běží rozjížďka; mimo rozjížďku se nevydá nic, u nezveřejněné regaty ani ročníku vůbec nic
+          </dd>
+        </div>
+        <div>
+          <dt>Posádka na palubě</dt>
+          <dd>
+            <span>Co vidí:</span> podle rozhodnutí rozhodčího: nic, jen sebe, nebo i ostatní
+          </dd>
+          <dd>
+            <span>Kdy:</span> výchozí je <b>jen sebe</b>; mimo běžící okno regaty nic
+          </dd>
+        </div>
+        <div>
+          <dt>Pořadatel a rozhodčí</dt>
+          <dd>
+            <span>Co vidí:</span> i běžící rozjížďku
+          </dd>
+          <dd>
+            <span>Kdy:</span> vždy — je to jejich podklad pro rozhodnutí a pro protest
+          </dd>
+        </div>
+      </dl>
       <p>
         Co jde ven k divákovi a na tabuli, je navíc <b>prořídlé na jeden bod za patnáct
         sekund</b> a nejvýš čtyři sta bodů na loď. Jemnější stopu než tuhle nedostane

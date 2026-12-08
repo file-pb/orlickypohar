@@ -6,6 +6,7 @@ import { Drobecky } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
 import { prihlasZUctuAkce } from "./akce";
+import { nactiRozepsanou } from "./rozepsana";
 import { nactiJa } from "@/lib/ja";
 import { prihlasovaniJde } from "@/lib/oidc";
 import { lodeKapitana } from "@/lib/prihlaska-kapitana";
@@ -31,6 +32,9 @@ export const metadata = { title: "Přihláška lodi" };
 export default async function Prihlaska({ params, searchParams }: Parametry) {
   const { slug, zavod: zavodSlug } = await params;
   const { lod: hledana, chyba, stav } = await searchParams;
+  // Vyplněné hodnoty po odmítnutí — jen s chybou v adrese, jinak by se
+  // stará rozepsaná přihláška vnutila do čistého formuláře.
+  const rozepsana = chyba ? await nactiRozepsanou(slug, zavodSlug) : null;
 
   let zavod;
   try {
@@ -109,7 +113,10 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
     <>
       {hlava}
 
-      {chyba && (
+      {/* Chyba patří k formuláři lodi, na který se po odmítnutí skočí —
+          nahoře by po skoku zůstala mimo obrazovku. Bez rozepsané
+          přihlášky (cookie vypršela) stojí tady. */}
+      {chyba && !mojeLode.some((l) => !l.procNe && l.lodId === rozepsana?.lodId) && (
         <p className="hlaska chyba" role="alert">
           {chyba}
         </p>
@@ -162,11 +169,16 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                 {l.cisloPlachty && ` · ${l.cisloPlachty}`} — {l.procNe}
               </p>
             ) : (
-              <form key={l.lodId} action={prihlasZUctuAkce} className="formular">
+              <form key={l.lodId} id={`lod-${l.lodId}`} action={prihlasZUctuAkce} className="formular">
                 <input type="hidden" name="serie" value={slug} />
                 <input type="hidden" name="zavod" value={zavodSlug} />
                 <input type="hidden" name="lodId" value={l.lodId} />
                 <input type="hidden" name="lod" value={l.lod} />
+                {chyba && rozepsana?.lodId === l.lodId && (
+                  <p className="hlaska chyba" role="alert">
+                    {chyba}
+                  </p>
+                )}
                 <p style={{ margin: 0 }}>
                   <b>{l.lod}</b>
                   {l.cisloPlachty && ` · ${l.cisloPlachty}`} — v poháru, stačí přihlásit. Pořadatel
@@ -180,17 +192,31 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                   <input
                     name="kormidelnik"
                     maxLength={161}
-                    defaultValue={ja?.zobrazovane ?? ""}
+                    defaultValue={
+                      rozepsana?.lodId === l.lodId
+                        ? (rozepsana.kormidelnik ?? "")
+                        : (ja?.zobrazovane ?? "")
+                    }
                     autoComplete="name"
                   />
                 </label>
                 <label>
                   Posádka
-                  <input name="posadka" maxLength={400} placeholder="Kdo pojede s tebou" />
+                  <input
+                    name="posadka"
+                    maxLength={400}
+                    placeholder="Kdo pojede s tebou"
+                    defaultValue={rozepsana?.lodId === l.lodId ? (rozepsana.posadka ?? "") : ""}
+                  />
                 </label>
                 <label>
                   Poznámka pro pořadatele
-                  <textarea name="poznamka" rows={2} maxLength={1000} />
+                  <textarea
+                    name="poznamka"
+                    rows={2}
+                    maxLength={1000}
+                    defaultValue={rozepsana?.lodId === l.lodId ? (rozepsana.poznamka ?? "") : ""}
+                  />
                 </label>
                 <SouhlasPravidel serie={slug} zavod={zavodSlug} />
                 <button type="submit">{prihlasitNaRegatu(l.lod, zavod.nazev)}</button>

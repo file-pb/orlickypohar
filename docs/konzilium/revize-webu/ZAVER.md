@@ -451,11 +451,14 @@ K nim, bez námitky kteréhokoliv oboru:
 > článku na smazaný (`RadekAsync` hledal řádek, který výpis vynechal),
 > a věta „Tady jen čteš" nad výsledky regaty pro toho, kdo na ní nemá
 > roli ani jediný úkon.
-> **Zbývá postavit** (od menšího): přihláška
-> z účtu vrátí posádku a poznámku, nápověda podle role, jedna podoba
-> chyby, osobní údaje jako seznam, A3 (kód pod číslem),
-> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, jedna tabulka kódů
-> (odkaz z výsledků a pořadí), stránka appky, nová regata se třemi poli,
+> **Várka 9. 12.:** přihláška z účtu po odmítnutí vrátí kormidelníka,
+> posádku a poznámku (httpOnly cookie na 10 minut, ne adresa) a skočí na
+> formulář té lodi i s hláškou; osobní údaje jako seznam místo dvou
+> tabulek; výsledky regaty a průběžné pořadí odkazují na tabulku kódů
+> v pravidlech ročníku (`#kody`).
+> **Zbývá postavit** (od menšího): nápověda podle role, jedna podoba
+> chyby, A3 (kód pod číslem),
+> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, stránka appky, nová regata se třemi poli,
 > A2 (rozcestník tabule), dojetá dlaždice v cíli zůstane (pravidlo 7 —
 > počká na Filipa).
 > Výřez fotek a dvě vady okem chtějí Filipův pohled.

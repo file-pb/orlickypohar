@@ -111,7 +111,9 @@ export default async function Poradi({ params, searchParams }: Parametry) {
         <b>po škrtu</b> se řadí pořadí, celkový součet je vedle, protože rozhodčí
         vede obojí. <code>DNC</code> znamená, že loď na regatě nebyla a dostala tolik
         bodů, kolik lodí její kategorie bylo přihlášených do závodu; <code>DSQ</code> je diskvalifikace
-        v regatě za 20 bodů. <Link href="/pravidla">Jak se body počítají →</Link>
+        v regatě za 20 bodů. Ostatní kódy a co dávají do poháru jsou v{" "}
+        <Link href={`/serie/${slug}/pravidla#kody`}>tabulce kódů</Link>.{" "}
+        <Link href="/pravidla">Jak se body počítají →</Link>
       </p>
     </Boky>
   );
