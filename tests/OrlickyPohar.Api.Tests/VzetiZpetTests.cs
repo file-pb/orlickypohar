@@ -119,6 +119,91 @@ public class VzetiZpetTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Trest_z_fronty_se_prijme_podle_casu_klepnuti_a_klic_ho_nezdvoji()
+    {
+        var (db, tresty, _, _) = Sluzby();
+        var (zavod, _, kdo, a, _) = await RegataAsync(db);
+        var klic = Guid.NewGuid();
+
+        // Klepnuto za jízdy bez signálu, doručeno po dojetí (ZAVER P1, P2).
+        var vstup = new TrestVstup(a.Ucast, DruhTrestu.Otacka720, Ted.AddMinutes(-20), klic);
+        var prvni = await tresty.UlozAsync(zavod.Id, 1, vstup, kdo, default);
+        Assert.Null(prvni.Chyba);
+        Assert.NotNull(prvni.Trest);
+        Assert.Equal(klic, prvni.Trest!.Klic);
+        Assert.Equal(Ted.AddMinutes(-20), prvni.Trest.UlozenoV);
+
+        // Odpověď zapadla, fronta pošle totéž znovu: vrátí se týž trest.
+        var znovu = await tresty.UlozAsync(zavod.Id, 1, vstup, kdo, default);
+        Assert.Null(znovu.Chyba);
+        Assert.Equal(prvni.Trest.Id, znovu.Trest!.Id);
+        Assert.Single(await tresty.SeznamAsync(zavod.Id, 1, default));
+    }
+
+    [Fact]
+    public async Task Trest_po_dojeti_neprojde_s_klepnutim_mimo_jizdu()
+    {
+        var (db, tresty, _, _) = Sluzby();
+        var (zavod, _, kdo, a, _) = await RegataAsync(db);
+
+        // Klepnuto po konci rozjížďky: to už je protest, ne zápis.
+        var pozde = await tresty.UlozAsync(
+            zavod.Id, 1, new TrestVstup(a.Ucast, DruhTrestu.Otacka360, Ted.AddMinutes(-1)), kdo, default);
+        Assert.NotNull(pozde.Chyba);
+
+        // Klepnuto před startem: nejelo se.
+        var brzy = await tresty.UlozAsync(
+            zavod.Id, 1, new TrestVstup(a.Ucast, DruhTrestu.Otacka360, Ted.AddMinutes(-60)), kdo, default);
+        Assert.NotNull(brzy.Chyba);
+
+        // Bez času (staré appky) platí okamžik požadavku, tedy po dojetí.
+        var bezCasu = await tresty.UlozAsync(
+            zavod.Id, 1, new TrestVstup(a.Ucast, DruhTrestu.Otacka360), kdo, default);
+        Assert.NotNull(bezCasu.Chyba);
+        Assert.Empty(await tresty.SeznamAsync(zavod.Id, 1, default));
+    }
+
+    [Fact]
+    public async Task Trest_za_jizdy_projde_i_bez_klice()
+    {
+        var (db, tresty, _, _) = Sluzby();
+        var (zavod, _, kdo, a, b) = await RegataAsync(db, StavRozjizdky.Probiha);
+
+        var v = await tresty.UlozAsync(
+            zavod.Id, 1, new TrestVstup(a.Ucast, DruhTrestu.Otacka360), kdo, default);
+        Assert.Null(v.Chyba);
+        Assert.Null(v.Trest!.Klic);
+        Assert.Equal(a.Ucast, v.Trest.UcastId);
+
+        // Appka zná přihlášku: trest musí dojít k té lodi, ne k účasti
+        // se shodným číslem.
+        var p = await tresty.UlozAsync(
+            zavod.Id, 1, new TrestVstup(0, DruhTrestu.Otacka720, Prihlaska: b.Prihlaska), kdo, default);
+        Assert.Null(p.Chyba);
+        Assert.Equal(b.Ucast, p.Trest!.UcastId);
+        Assert.Equal(2, (await tresty.SeznamAsync(zavod.Id, 1, default)).Count);
+    }
+
+    [Fact]
+    public async Task Ocs_z_fronty_klic_nezdvoji()
+    {
+        var (db, _, ocs, _) = Sluzby();
+        var (zavod, r, kdo, a, _) = await RegataAsync(db);
+        var klic = Guid.NewGuid();
+        var vstup = new PredcasnyStartVstup(a.Prihlaska, DruhPredcasnehoStartu.Ocs, Ted.AddMinutes(-49), klic);
+
+        var prvni = await ocs.ZapisAsync(zavod.Id, 1, vstup, kdo, default);
+        Assert.Null(prvni.Chyba);
+        var znovu = await ocs.ZapisAsync(zavod.Id, 1, vstup, kdo, default);
+        Assert.Null(znovu.Chyba);
+        Assert.Equal(prvni.Ukon!.Id, znovu.Ukon!.Id);
+        Assert.Equal(klic, znovu.Ukon.Klic);
+
+        Assert.Single(await ocs.SeznamAsync(zavod.Id, 1, default));
+        Assert.Equal(KodVysledku.Ocs, await KodAsync(db, r.Id, a.Prihlaska));
+    }
+
+    [Fact]
     public async Task Trest_nejde_vzit_zpet_druhy_den()
     {
         var (db, tresty, _, cas) = Sluzby();

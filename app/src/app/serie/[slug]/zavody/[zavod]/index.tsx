@@ -31,13 +31,11 @@ import {
   type ZapisLod,
   ohlasRozjizdku,
   nactiTresty,
-  ulozTrest,
   zrusRozjizdku,
   vratKonecDne,
   ohlasStart,
   OdmitnutoServerem,
   provedProceduru,
-  zapisPredcasnyStart,
   type UcastLodi,
   type Veleni,
   type VysledekZavodu,
@@ -77,6 +75,7 @@ import {
 } from '@/lib/konec-dne-fronta';
 import {
   cekajiciNaVode,
+  klicUkonu,
   posliNaVode,
   predcasneDoPruhu,
   trestyDoPruhu,
@@ -490,7 +489,6 @@ export default function Zastavka() {
   type ProCo = { cislo: number; ukon: 'Ocs' | 'Otacka360' | 'Otacka720' };
   const [vyber, setVyber] = useState<ProCo | null>(null);
   const [vyberLode, setVyberLode] = useState<ZapisLod[] | null>(null);
-  const [vyberPosila, setVyberPosila] = useState<number | null>(null);
 
   // <b>Zrušení má vlastní vrstvu, ne tutéž jako výběr lodi.</b> Vybírá se
   // z důvodů, ne z lodí — sdílet jeden seznam by znamenalo rozhodovat
@@ -540,36 +538,29 @@ export default function Zastavka() {
     }
   };
 
-  const oznacLod = async (prihlaskaId: number) => {
-    if (vyber === null || vyberPosila !== null) return;
-    setVyberPosila(prihlaskaId);
-    try {
-      if (vyber.ukon === 'Ocs') {
-        await zapisPredcasnyStart(slug, zavod, vyber.cislo, prihlaskaId);
-      } else {
-        await ulozTrest(slug, zavod, vyber.cislo, prihlaskaId, vyber.ukon);
-      }
-      setVyber(null);
-
-      // <b>Pruh trestů se musí načíst taky</b> (Filip, 8. 11. 2026:
-      // *„vyberu trest a pak loď, a ono to vypadá, že se nepřidá mezi
-      // lodě s tresty"*). `obnov` je obnova **závodu**; tresty na trati
-      // mají vlastní cestu (`/zastavky/…/tresty`) a vlastní načítání,
-      // takže po zápisu zůstávaly ležet na starém seznamu až do dalšího
-      // otevření obrazovky. Zapsaný trest, který není vidět, se na vodě
-      // zapíše podruhé.
-      obnov();
-      obnovTresty();
-      obnovZapisPanelu();
-    } catch (e) {
-      setChybaStartu(
-        e instanceof OdmitnutoServerem
-          ? (e.duvod ?? 'Server zápis odmítl.')
-          : 'Nepovedlo se zapsat — zkus to znovu.',
-      );
-    } finally {
-      setVyberPosila(null);
-    }
+  // <b>Trest a OCS jdou frontou</b> (8. 12. 2026, ZAVER P2): bez signálu se
+  // neztratí a odejdou s časem klepnutí. Pruh je ukáže hned a pod nadpisem
+  // stojí, že čekají. Dřív šly rovnou na server a bez signálu skončily
+  // větou „Nepovedlo se zapsat“ — trest, který rozhodčí uložil, nebyl nikde.
+  //
+  // <b>Pruh trestů se musí ukázat hned</b> (Filip, 8. 11. 2026: *„vyberu
+  // trest a pak loď, a ono to vypadá, že se nepřidá mezi lodě s tresty"*).
+  // Zapsaný trest, který není vidět, se na vodě zapíše podruhé.
+  const oznacLod = (prihlaskaId: number) => {
+    if (vyber === null || cisloVPanelu === null) return;
+    const lod = vyberLode?.find((l) => l.prihlaskaId === prihlaskaId)?.lod ?? '';
+    const klic = klicUkonu();
+    zaradNaVode(
+      slug,
+      zavod,
+      vyber.cislo,
+      vyber.ukon === 'Ocs'
+        ? { co: 'ocs', klic, prihlaska: prihlaskaId, lod }
+        : { co: 'trest', klic, prihlaska: prihlaskaId, lod, druh: vyber.ukon },
+    );
+    setCekaVRegate(cekajiciNaVode(slug, zavod));
+    setChybaStartu(null);
+    setVyber(null);
   };
 
   // <b>Zapsaný předčasný start musí být vidět</b> (Filip, 8. 11. 2026:
@@ -904,7 +895,7 @@ export default function Zastavka() {
                     // nezná, zůstane u obyčejné linky — viz `lib/tridy.ts`.
                     borderLeftWidth: barva ? 6 : 1,
                     borderLeftColor: barva ?? t.linka,
-                    opacity: pressed || vyberPosila === l.prihlaskaId ? 0.6 : 1,
+                    opacity: pressed ? 0.6 : 1,
                   })}>
                   <Text
                     style={{
@@ -917,9 +908,9 @@ export default function Zastavka() {
                     numberOfLines={2}>
                     {l.lod}
                   </Text>
-                  {vyberPosila === l.prihlaskaId || l.kod ? (
+                  {l.kod ? (
                     <Text style={{ color: t.tlumeny, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
-                      {vyberPosila === l.prihlaskaId ? 'zapisuje se' : l.kod}
+                      {l.kod}
                     </Text>
                   ) : null}
                 </Pressable>

@@ -24,7 +24,9 @@ public record TrestDto(
     /// <c>VykonanoV</c> je pak prázdné; <c>VzateVykonaniV</c> říká, co se vzalo.
     /// </summary>
     DateTimeOffset? VykonaniVzatoZpetV = null,
-    DateTimeOffset? VzateVykonaniV = null);
+    DateTimeOffset? VzateVykonaniV = null,
+    /// <summary>Klíč z telefonu, pod kterým trest odešel frontou.</summary>
+    Guid? Klic = null);
 
 /// <summary>Co rozhodčí lodi ukládá za jízdy (ZPJ 44.2).</summary>
 public record TrestVstup(
@@ -32,7 +34,13 @@ public record TrestVstup(
     DruhTrestu Druh,
     // Kdy ho rozhodčí uložil, podle hodin telefonu. Bez signálu ho appka
     // podrží; serverový čas zápisu by byl čas, kdy telefon chytil signál.
-    DateTimeOffset? UlozenoV = null);
+    DateTimeOffset? UlozenoV = null,
+    // Klíč proti dvojímu zápisu, když trest jde frontou (ZAVER P2).
+    Guid? Klic = null,
+    // Loď přihláškou. Appka zná přihlášku, ne účast; do 8. 12. 2026 posílala
+    // číslo přihlášky jako `ucast` a trest tak mířil jinam. S přihláškou se
+    // `ucast` nečte.
+    int? Prihlaska = null);
 
 public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
 {
@@ -53,52 +61,116 @@ public class TrestyZaJizdySprava(AppDbContext db, TimeProvider cas)
                 t.VykonanoV,
                 t.VzatoZpetV,
                 t.VykonaniVzatoZpetV,
-                t.VzateVykonaniV))
+                t.VzateVykonaniV,
+                t.Klic))
             .ToListAsync(ct);
 
+    /// <summary>Výsledek uložení: věta chyby, nebo uložený trest.</summary>
+    public record Ulozeni(string? Chyba, TrestDto? Trest = null);
+
     /// <summary>
-    /// Uloží lodi trest. Vrací text chyby, nebo <c>null</c>.
+    /// Uloží lodi trest.
     ///
     /// <para>
-    /// <b>Jen u rozjížďky, která se jede</b> — tatáž mez jako u úkonů za
-    /// jízdy. Před startem není co trestat a po dojetí už se k tomu, co
-    /// se na trati stalo, nevrací zápis, ale protest.
+    /// <b>Podle času klepnutí</b> (ZAVER P1). Trest jde z telefonu frontou,
+    /// takže smí dorazit i po dojetí rozjížďky — rozhoduje, jestli se v tu
+    /// chvíli, kdy rozhodčí klepl, jelo. Před startem není co trestat; po
+    /// dojetí se k tomu, co se na trati stalo, nevrací zápis, ale protest.
+    /// Pozdě doručený trest se přijme do konce dne, jako jeho vzetí zpět.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Klíč proti dvojímu zápisu</b>: přijde-li týž klíč podruhé (odpověď
+    /// cestou zpátky zapadla a telefon to zkusil znovu), vrátí se trest, který
+    /// už je uložený, a druhý nevznikne.
     /// </para>
     /// </summary>
-    public async Task<string?> UlozAsync(
+    public async Task<Ulozeni> UlozAsync(
         int zavodId, int cislo, TrestVstup vstup, Guid kdo, CancellationToken ct)
     {
         var rozjizdka = await db.Rozjizdky
             .FirstOrDefaultAsync(r => r.ZavodId == zavodId && r.Cislo == cislo, ct);
-        if (rozjizdka is null) return "Taková rozjížďka u téhle regaty není.";
-        if (rozjizdka.Stav != StavRozjizdky.Probiha)
-            return rozjizdka.Stav == StavRozjizdky.Dokoncena
-                ? "Rozjížďka je dojetá. Co se stalo na trati, řeší protest, ne zápis."
-                : "Rozjížďka se nejede. Dokud se nevyjelo, není co trestat.";
+        if (rozjizdka is null) return new("Taková rozjížďka u téhle regaty není.");
 
-        // Loď musí být v téhle regatě — jinak by trest visel u někoho,
-        // kdo s polem nepluje.
-        var ucastSedi = await db.Ucasti
-            .AnyAsync(u => u.Id == vstup.Ucast && u.ZavodId == zavodId, ct);
-        if (!ucastSedi) return "Taková loď v téhle regatě není.";
+        if (vstup.Klic is { } klic
+            && await NajdiPodleKliceAsync(rozjizdka.Id, klic, ct) is { } uz)
+            return new(null, uz);
 
         var ted = cas.GetUtcNow();
         var (ulozeno, posun) = Spolecne.CasKlienta.Kdy(vstup.UlozenoV, ted);
 
-        db.TrestyZaJizdy.Add(new TrestZaJizdy
+        if (ProcNejdeUlozit(rozjizdka, ulozeno, ted) is { } nejde) return new(nejde);
+
+        // Loď musí být v téhle regatě — jinak by trest visel u někoho,
+        // kdo s polem nepluje.
+        var ucast = vstup.Prihlaska is { } prihlaska
+            ? await db.Ucasti.Where(u => u.PrihlaskaId == prihlaska && u.ZavodId == zavodId)
+                .Select(u => (int?)u.Id).FirstOrDefaultAsync(ct)
+            : await db.Ucasti.Where(u => u.Id == vstup.Ucast && u.ZavodId == zavodId)
+                .Select(u => (int?)u.Id).FirstOrDefaultAsync(ct);
+        if (ucast is null) return new("Taková loď v téhle regatě není.");
+
+        var zaznam = new TrestZaJizdy
         {
             RozjizdkaId = rozjizdka.Id,
-            UcastId = vstup.Ucast,
+            UcastId = ucast.Value,
             Druh = vstup.Druh,
             UlozenoV = ulozeno,
             ZapsanoV = ted,
             PosunCasu = posun,
             UlozilId = kdo,
-        });
+            Klic = vstup.Klic,
+        };
+        db.TrestyZaJizdy.Add(zaznam);
 
         await db.SaveChangesAsync(ct);
-        return null;
+        return new(null, await NajdiAsync(zaznam.Id, ct));
     }
+
+    /// <summary>
+    /// Proč trest s tímhle časem klepnutí nejde přijmout, nebo <c>null</c>.
+    /// Jede-li se, platí čas, jak přišel. Po dojetí jen klepnutí mezi
+    /// startem a koncem rozjížďky, a jen do konce dne, kdy se klepl.
+    /// </summary>
+    public static string? ProcNejdeUlozit(Rozjizdka rozjizdka, DateTimeOffset klepnuto, DateTimeOffset ted)
+    {
+        const string nejelo = "Rozjížďka se nejede. Dokud se nevyjelo, není co trestat.";
+        const string dojeto = "Rozjížďka je dojetá. Co se stalo na trati, řeší protest, ne zápis.";
+        switch (rozjizdka.Stav)
+        {
+            case StavRozjizdky.Probiha:
+                return null;
+            case StavRozjizdky.Dokoncena:
+                if (rozjizdka.KonecV is not { } konec || klepnuto > konec) return dojeto;
+                if (rozjizdka.StartV is { } start && klepnuto < start) return nejelo;
+                return ProcNejdeVzitZpet(klepnuto, ted) is null
+                    ? null
+                    : "Trest došel až další den. Teď je to věc protestu.";
+            default:
+                return nejelo;
+        }
+    }
+
+    private Task<TrestDto?> NajdiPodleKliceAsync(int rozjizdkaId, Guid klic, CancellationToken ct) =>
+        Projekce(db.TrestyZaJizdy.Where(t => t.RozjizdkaId == rozjizdkaId && t.Klic == klic))
+            .FirstOrDefaultAsync(ct);
+
+    private Task<TrestDto?> NajdiAsync(int id, CancellationToken ct) =>
+        Projekce(db.TrestyZaJizdy.Where(t => t.Id == id)).FirstOrDefaultAsync(ct);
+
+    private static IQueryable<TrestDto?> Projekce(IQueryable<TrestZaJizdy> q) =>
+        q.Select(t => (TrestDto?)new TrestDto(
+            t.Id,
+            t.UcastId,
+            t.Ucast!.Prihlaska!.Lod!.Nazev,
+            t.Druh,
+            t.Druh == DruhTrestu.Otacka360 ? 1 : 2,
+            t.UlozenoV,
+            t.VykonanoV,
+            t.VzatoZpetV,
+            t.VykonaniVzatoZpetV,
+            t.VzateVykonaniV,
+            t.Klic));
 
     /// <summary>
     /// <b>Vezme trest zpět</b> (Z5, ZAVER P1). Vrací text chyby, nebo <c>null</c>.

@@ -2279,6 +2279,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("Druh")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("Klic")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("PosunCasu")
                         .HasColumnType("integer");
 
@@ -2316,6 +2319,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Klic")
+                        .IsUnique();
 
                     b.HasIndex("UcastId");
 
@@ -2412,6 +2418,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateTimeOffset>("KdyV")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("Klic")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("PrihlaskaId")
                         .HasColumnType("integer");
 
@@ -2431,6 +2440,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Klic")
+                        .IsUnique();
 
                     b.HasIndex("PrihlaskaId");
 

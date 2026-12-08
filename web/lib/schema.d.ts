@@ -5412,7 +5412,7 @@ export interface paths {
         put?: never;
         /**
          * Rozhodčí uloží lodi otáčkový trest
-         * @description Jen rozhodčí ročníku a **jen u rozjížďky, která se jede**.
+         * @description Jen rozhodčí ročníku. **Podle času klepnutí** (`ulozenoV`): přijme se, když se v tu chvíli jelo, i když dorazí po dojetí rozjížďky, do konce dne. Týž `klic` podruhé vrátí uložený trest, druhý nevznikne (fronta v telefonu).
          *
          *     **Není to kód výsledku.** Otáčka pořadí nemění: loď ji odkrouží a jede dál. Do výsledku se promítne teprve tehdy, když trest nevykoná a někdo podá protest — a to aplikace neřeší.
          *
@@ -5440,7 +5440,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["TrestDto"];
+                    };
                 };
             };
         };
@@ -10248,6 +10250,8 @@ export interface components {
             druh: components["schemas"]["DruhPredcasnehoStartu"];
             /** Format: date-time */
             kdyV?: null | string;
+            /** Format: uuid */
+            klic?: null | string;
         };
         PrehledClankuDto: {
             serie: string;
@@ -10967,6 +10971,8 @@ export interface components {
             vykonaniVzatoZpetV?: null | string;
             /** Format: date-time */
             vzateVykonaniV?: null | string;
+            /** Format: uuid */
+            klic?: null | string;
         };
         TrestVstup: {
             /** Format: int32 */
@@ -10974,6 +10980,10 @@ export interface components {
             druh: components["schemas"]["DruhTrestu"];
             /** Format: date-time */
             ulozenoV?: null | string;
+            /** Format: uuid */
+            klic?: null | string;
+            /** Format: int32 */
+            prihlaska?: null | number;
         };
         /** @enum {unknown} */
         TvarBoje: "Valcova" | "Kuzelova" | "Kulova" | "SferickyVrsek" | "Plovatka" | "Jiny" | "Plamenak" | null;
@@ -11059,6 +11069,8 @@ export interface components {
             kdyV: string;
             /** Format: date-time */
             vzatoZpetV: null | string;
+            /** Format: uuid */
+            klic?: null | string;
         };
         UkonVstup: {
             druh: components["schemas"]["DruhUkonu"];

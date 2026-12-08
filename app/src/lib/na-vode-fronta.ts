@@ -5,10 +5,13 @@ import {
   odcinilPredcasnyStart,
   oznacTrestVykonan,
   vezmiPredcasnyStartZpet,
+  ulozTrest,
   vezmiTrestZpet,
   vezmiVykonaniZpet,
+  zapisPredcasnyStart,
 } from './api';
-import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
+import { cekajici, hotovo, prirad, prirazeno, zahod, zapisPotiz, zarad } from './outbox';
+import { novyKlic } from './stavba/fronta';
 
 /**
  * <b>Vzít zpět a odčinění jdou frontou</b> (Z5, ZAVER P2). Rozhodčí klepne
@@ -23,19 +26,30 @@ import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
  * rozhodčí klepl. Odčinění a jeho vzetí zpět musí dojít v pořadí, jinak by
  * server vzal zpět něco, o čem ještě neví.
  *
- * <b>Trest a OCS samy frontou nejdou</b> — server jim přiděluje číslo, na
- * které se vzetí zpět odkazuje, a bez odpovědi by appka neměla co vzít
- * zpět. Celá fronta úkonů z P2 je samostatný krok.
+ * <b>Trest a OCS jdou frontou taky</b> (8. 12. 2026, ZAVER P2). Server jim
+ * přiděluje číslo, na které se vzetí zpět odkazuje, a to v chvíli klepnutí
+ * ještě není. Proto nesou <b>klíč z telefonu</b>: pozdější úkon se odkazuje
+ * klíčem a před odesláním se klíč přeloží na číslo, které server mezitím
+ * vrátil (`prirazene` v outboxu). Server týž klíč podruhé nezdvojí, takže
+ * opakované odeslání po zapadlé odpovědi trest neuloží dvakrát.
  */
 
 export const DRUH_NA_VODE = 'na-vode';
 
+/**
+ * Odkaz na trest nebo OCS: číslo od serveru, nebo klíč z telefonu, dokud
+ * úkon neodešel.
+ */
+export type Odkaz = number | string;
+
 export type UkonNaVode =
-  | { co: 'trestZpet'; trest: number }
-  | { co: 'ocsZpet'; ukon: number }
+  | { co: 'trest'; klic: string; prihlaska: number; lod: string; druh: 'Otacka360' | 'Otacka720' }
+  | { co: 'ocs'; klic: string; prihlaska: number; lod: string }
+  | { co: 'trestZpet'; trest: Odkaz }
+  | { co: 'ocsZpet'; ukon: Odkaz }
   | { co: 'odcineni'; prihlaska: number }
-  | { co: 'vykonano'; trest: number }
-  | { co: 'vykonanoZpet'; trest: number };
+  | { co: 'vykonano'; trest: Odkaz }
+  | { co: 'vykonanoZpet'; trest: Odkaz };
 
 type Telo = UkonNaVode & {
   serie: string;
@@ -48,6 +62,8 @@ type Telo = UkonNaVode & {
 export type CekajiciNaVode = Telo & { id: number };
 
 const POPIS: Record<UkonNaVode['co'], string> = {
+  trest: 'Trest',
+  ocs: 'Předčasný start (OCS)',
   trestZpet: 'Vzetí trestu zpět',
   ocsZpet: 'Vzetí zpět u předčasného startu',
   odcineni: 'Odčinění předčasného startu',
@@ -55,8 +71,13 @@ const POPIS: Record<UkonNaVode['co'], string> = {
   vykonanoZpet: 'Vrácení vykonání trestu',
 };
 
-const cil = (u: UkonNaVode) =>
-  u.co === 'ocsZpet' ? u.ukon : u.co === 'odcineni' ? u.prihlaska : u.trest;
+const cil = (u: UkonNaVode): Odkaz =>
+  u.co === 'trest' || u.co === 'ocs'
+    ? u.klic
+    : u.co === 'ocsZpet' ? u.ukon : u.co === 'odcineni' ? u.prihlaska : u.trest;
+
+/** Nový klíč pro trest nebo OCS, který jde frontou. */
+export const klicUkonu = novyKlic;
 
 /** Úkony, které se u téhož záznamu smí opakovat — klíč nese i čas. */
 const opakovatelny = (u: UkonNaVode) => u.co === 'odcineni' || u.co === 'vykonano' || u.co === 'vykonanoZpet';
@@ -94,18 +115,48 @@ export type VysledekOdeslani =
   | { co: 'odmitnuto'; kolik: number; proc: string }
   | { co: 'ceka'; kolik: number };
 
-function posli(t: Telo): Promise<unknown> {
+/** Odkaz na úkon, který server ještě nezná — jeho založení neprošlo. */
+class BezCisla extends Error {}
+
+/** Klíč z telefonu → číslo od serveru. Číslo projde, jak je. */
+function cislo(o: Odkaz): number {
+  if (typeof o === 'number') return o;
+  const id = prirazeno(o);
+  if (id === null) throw new BezCisla(o);
+  return id;
+}
+
+/**
+ * Zapamatuje číslo z odpovědi. Server starší než 8. 12. 2026 na trest
+ * odpovídal bez těla: pak úkon zůstane ve frontě a zkusí se znovu, až
+ * nový server naběhne (klíč ho nezdvojí).
+ */
+function priradOdpoved(klic: string, v: { id?: number } | null | undefined): unknown {
+  if (typeof v?.id !== 'number') throw new Error('Server nevrátil číslo úkonu.');
+  prirad(klic, v.id);
+  return v;
+}
+
+async function posli(t: Telo): Promise<unknown> {
   switch (t.co) {
+    case 'trest': {
+      const v = await ulozTrest(t.serie, t.zavod, t.cislo, t.prihlaska, t.druh, t.kdy, t.klic);
+      return priradOdpoved(t.klic, v);
+    }
+    case 'ocs': {
+      const v = await zapisPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
+      return priradOdpoved(t.klic, v);
+    }
     case 'trestZpet':
-      return vezmiTrestZpet(t.serie, t.zavod, t.cislo, t.trest, t.kdy);
+      return vezmiTrestZpet(t.serie, t.zavod, t.cislo, cislo(t.trest), t.kdy);
     case 'ocsZpet':
-      return vezmiPredcasnyStartZpet(t.serie, t.zavod, t.cislo, t.ukon, t.kdy);
+      return vezmiPredcasnyStartZpet(t.serie, t.zavod, t.cislo, cislo(t.ukon), t.kdy);
     case 'odcineni':
       return odcinilPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy);
     case 'vykonano':
-      return oznacTrestVykonan(t.serie, t.zavod, t.cislo, t.trest, t.kdy);
+      return oznacTrestVykonan(t.serie, t.zavod, t.cislo, cislo(t.trest), t.kdy);
     case 'vykonanoZpet':
-      return vezmiVykonaniZpet(t.serie, t.zavod, t.cislo, t.trest, t.kdy);
+      return vezmiVykonaniZpet(t.serie, t.zavod, t.cislo, cislo(t.trest), t.kdy);
   }
 }
 
@@ -126,6 +177,12 @@ export async function posliNaVode(): Promise<VysledekOdeslani> {
       hotovo(u.id);
       kolik += 1;
     } catch (e) {
+      // Úkon u trestu nebo OCS, jehož založení server odmítl: není k čemu
+      // ho poslat. Odmítnutí rozhodčí už viděl u založení.
+      if (e instanceof BezCisla) {
+        zahod(u.id);
+        continue;
+      }
       // Konečná je jen věta pravidla (400) a chybějící právo (403); 404
       // při nasazení je okolnost, stejně jako u konce dne.
       if (e instanceof OdmitnutoServerem && (e.stav === 400 || e.stav === 403)) {
@@ -141,8 +198,11 @@ export async function posliNaVode(): Promise<VysledekOdeslani> {
 
 /** Předčasný start v pruhu: co u lodi teď platí. */
 export type OcsVPruhu = {
-  /** Řádek úkonu na serveru; `null`, dokud odčinění čeká ve frontě. */
-  ukon: number | null;
+  /**
+   * Odkaz na úkon OCS pro <i>Vzít zpět</i>: číslo od serveru, klíč, dokud
+   * OCS čeká ve frontě, `null` u odčinění, které ještě neodešlo.
+   */
+  ukon: Odkaz | null;
   prihlaskaId: number;
   lod: string;
   stav: 'ocs' | 'odcinila';
@@ -161,15 +221,27 @@ export function predcasneDoPruhu(
   ukony: UkonPredcasnehoStartu[],
   ceka: CekajiciNaVode[],
 ): OcsVPruhu[] {
-  type Radek = { ukon: number | null; prihlaskaId: number; lod: string; druh: string; kdyV: string; vzato: boolean; ceka: boolean };
-  const vzate = new Set(ceka.flatMap((c) => (c.co === 'ocsZpet' ? [c.ukon] : [])));
+  type Radek = { ukon: Odkaz | null; prihlaskaId: number; lod: string; druh: string; kdyV: string; vzato: boolean; ceka: boolean };
+  const vzate = new Set<Odkaz>(ceka.flatMap((c) => (c.co === 'ocsZpet' ? [c.ukon] : [])));
+  const jeVzaty = (id: number, klic?: string | null) => vzate.has(id) || (klic != null && vzate.has(klic));
+  const naServeru = new Set(ukony.flatMap((u) => (u.klic ? [u.klic] : [])));
   const radky: Radek[] = ukony.map((u) => ({
     ukon: u.id, prihlaskaId: u.prihlaskaId, lod: u.lod, druh: u.druh, kdyV: u.kdyV,
-    vzato: Boolean(u.vzatoZpetV) || vzate.has(u.id), ceka: !u.vzatoZpetV && vzate.has(u.id),
+    vzato: Boolean(u.vzatoZpetV) || jeVzaty(u.id, u.klic),
+    ceka: !u.vzatoZpetV && jeVzaty(u.id, u.klic),
   }));
   for (const c of ceka) {
+    if (c.co === 'ocs') {
+      // Odešel, jen odpověď zapadla: server ho už má, podruhé se neukáže.
+      if (naServeru.has(c.klic)) continue;
+      radky.push({
+        ukon: c.klic, prihlaskaId: c.prihlaska, lod: c.lod, druh: 'Ocs', kdyV: c.kdy,
+        vzato: vzate.has(c.klic), ceka: true,
+      });
+      continue;
+    }
     if (c.co !== 'odcineni') continue;
-    const lod = ukony.find((u) => u.prihlaskaId === c.prihlaska)?.lod ?? '';
+    const lod = radky.find((u) => u.prihlaskaId === c.prihlaska)?.lod ?? '';
     radky.push({ ukon: null, prihlaskaId: c.prihlaska, lod, druh: 'Odcineni', kdyV: c.kdy, vzato: false, ceka: true });
   }
 
@@ -187,23 +259,43 @@ export function predcasneDoPruhu(
   return [...lode.values()].map((l) => ({ ...l, ceka: ceklo.has(l.prihlaskaId) }));
 }
 
+/** Trest v pruhu: od serveru, nebo čekající ve frontě (pak `id` je klíč). */
+export type TrestVPruhu = Omit<TrestZaJizdy, 'id'> & { id: Odkaz; ceka?: boolean };
+
 /**
  * Tresty pro pruh: vzaté zpět pryč, i ty, jejichž vzetí zpět čeká ve frontě.
  * Vykonání a Vrátit, které čekají, se započítají hned — platí poslední
- * klepnutí u trestu, jako by prošlo.
+ * klepnutí u trestu, jako by prošlo. Trest, který sám čeká ve frontě, se
+ * ukáže hned na konci, s klíčem místo čísla.
  */
 export function trestyDoPruhu(
   tresty: TrestZaJizdy[] | undefined,
   ceka: CekajiciNaVode[],
-): TrestZaJizdy[] | undefined {
-  if (!tresty) return undefined;
-  const vzate = new Set(ceka.flatMap((c) => (c.co === 'trestZpet' ? [c.trest] : [])));
-  const vykonani = new Map<number, string | null>();
+): TrestVPruhu[] | undefined {
+  if (!tresty && !ceka.some((c) => c.co === 'trest')) return undefined;
+  const vzate = new Set<Odkaz>(ceka.flatMap((c) => (c.co === 'trestZpet' ? [c.trest] : [])));
+  const vykonani = new Map<Odkaz, string | null>();
   for (const c of ceka) {
     if (c.co === 'vykonano') vykonani.set(c.trest, c.kdy);
     else if (c.co === 'vykonanoZpet') vykonani.set(c.trest, null);
   }
-  return tresty
-    .filter((x) => !x.vzatoZpetV && !vzate.has(x.id))
-    .map((x) => (vykonani.has(x.id) ? { ...x, vykonanoV: vykonani.get(x.id) ?? null } : x));
+  const naServeru = new Set((tresty ?? []).flatMap((x) => (x.klic ? [x.klic] : [])));
+  const cekajici: TrestVPruhu[] = ceka.flatMap((c) =>
+    c.co === 'trest' && !naServeru.has(c.klic)
+      ? [{
+          id: c.klic, ucastId: 0, lod: c.lod, druh: c.druh, otacek: c.druh === 'Otacka360' ? 1 : 2,
+          ulozenoV: c.kdy, vykonanoV: null, klic: c.klic, ceka: true,
+        }]
+      : [],
+  );
+  const vykonano = (x: TrestVPruhu) => {
+    for (const o of [x.id, x.klic]) if (o != null && vykonani.has(o)) return { has: true, v: vykonani.get(o) ?? null };
+    return { has: false, v: null };
+  };
+  return [...(tresty ?? []), ...cekajici]
+    .filter((x) => !x.vzatoZpetV && !vzate.has(x.id) && !(x.klic != null && vzate.has(x.klic)))
+    .map((x) => {
+      const v = vykonano(x);
+      return v.has ? { ...x, vykonanoV: v.v } : x;
+    });
 }

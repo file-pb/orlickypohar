@@ -349,18 +349,24 @@ export async function zrusRozjizdku(
  *
  * <b>Posílá se čas z telefonu</b>, stejně jako u úkonů procedury: na vodě
  * se trest uloží hned, odeslat se dá až v signálu, a rozhoduje, kdy
- * platil.
+ * platil. Od 8. 12. 2026 jde frontou (`na-vode-fronta.ts`) s klíčem proti
+ * dvojímu zápisu.
+ *
+ * <b>Loď je přihláška</b>, ne účast: appka účast nezná. Do 8. 12. 2026 šlo
+ * číslo přihlášky do pole `ucast` a server tak trest hledal u jiné lodi.
  */
 export async function ulozTrest(
   serie: string,
   zavod: string,
   cislo: number,
-  ucast: number,
+  prihlaska: number,
   druh: 'Otacka360' | 'Otacka720',
-) {
-  const v = await posliZaSebe<unknown>(
+  ulozenoV: string = new Date().toISOString(),
+  klic?: string,
+): Promise<TrestZaJizdy> {
+  const v = await posliZaSebe<TrestZaJizdy>(
     `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/tresty`,
-    { ucast, druh, ulozenoV: new Date().toISOString() },
+    { ucast: 0, prihlaska, druh, ulozenoV, klic: klic ?? null },
   );
   // Jako u procedury: nepřihlášenému se nic neuloží a volající to nesmí
   // spolknout jako hotovou věc.
@@ -762,10 +768,11 @@ async function predcasnyStart(
   prihlaska: number,
   druh: S['DruhPredcasnehoStartu'],
   kdyV: string,
+  klic?: string,
 ) {
   const v = await posliZaSebe<UkonPredcasnehoStartu>(
     `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/predcasne-starty`,
-    { prihlaska, druh, kdyV },
+    { prihlaska, druh, kdyV, klic: klic ?? null },
   );
   if (v === null) throw new Error('neprihlasen');
   return v;
@@ -782,9 +789,18 @@ async function predcasnyStart(
  *
  * <b>Zapisuje se OCS, ne DSQ</b> (rozhodnuto 29. 10. 2026): tak to
  * žádají pravidla.
+ *
+ * Od 8. 12. 2026 jde frontou (`na-vode-fronta.ts`) s časem klepnutí
+ * a klíčem proti dvojímu zápisu.
  */
-export const zapisPredcasnyStart = (serie: string, zavod: string, cislo: number, prihlaskaId: number) =>
-  predcasnyStart(serie, zavod, cislo, prihlaskaId, 'Ocs', new Date().toISOString());
+export const zapisPredcasnyStart = (
+  serie: string,
+  zavod: string,
+  cislo: number,
+  prihlaskaId: number,
+  kdyV: string = new Date().toISOString(),
+  klic?: string,
+) => predcasnyStart(serie, zavod, cislo, prihlaskaId, 'Ocs', kdyV, klic);
 
 /**
  * <b>Loď předčasný start odčinila</b> — vrátila se za čáru (R40). Je to

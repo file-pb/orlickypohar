@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { nactiPredcasneStarty, nactiTresty, ulozTrest, zapisPredcasnyStart } from '../src/lib/api.ts';
 import {
   cekajiciNaVode,
+  klicUkonu,
   posliNaVode,
   predcasneDoPruhu,
   trestyDoPruhu,
@@ -133,6 +134,84 @@ testy.push(['odmítnuté odčinění se z fronty vyhodí a vrátí větu', async
   const v = await posliNaVode();
   assert.equal(v.co, 'odmitnuto');
   if (v.co === 'odmitnuto') assert.match(v.proc, /OCS nemá/);
+  assert.equal(cekajici('na-vode').length, 0);
+  vypniUkazku();
+}]);
+
+testy.push(['trest bez signálu je v pruhu hned a jde vzít zpět dřív, než odejde', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  const predtim = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  const klic = klicUkonu();
+
+  // Klepnutí na lodi, signál není: trest čeká ve frontě a pruh ho ukáže.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'trest', klic, prihlaska: k.lode[0], lod: 'LUNA', druh: 'Otacka720' }, 1000);
+  const pruh = trestyDoPruhu(predtim, cekajiciNaVode(k.serie, k.zavod, k.cislo)) ?? [];
+  const cekajici = pruh.find((x) => x.id === klic);
+  assert.ok(cekajici, 'čekající trest v pruhu chybí');
+  assert.equal(cekajici.ceka, true);
+
+  // Omyl: Vzít zpět ještě bez signálu, odkazem na klíč.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'trestZpet', trest: klic }, 2000);
+  assert.ok(!trestyDoPruhu(predtim, cekajiciNaVode(k.serie, k.zavod, k.cislo))?.some((x) => x.id === klic),
+    'čekající vzetí zpět nechalo trest v pruhu');
+
+  // Signál: odejde trest, pak jeho vzetí zpět — a v záznamu je obojí.
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  const po = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  const ten = po.find((x) => x.klic === klic);
+  assert.ok(ten, 'trest z fronty na serveru chybí');
+  assert.equal(ten.ulozenoV, new Date(1000).toISOString(), 'trest nemá čas klepnutí');
+  assert.equal(ten.vzatoZpetV, new Date(2000).toISOString(), 'vzetí zpět nemá čas klepnutí');
+  assert.equal(po.length, predtim.length + 1);
+  vypniUkazku();
+}]);
+
+testy.push(['opakované odeslání trestu ho nezdvojí', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  const klic = klicUkonu();
+  const predtim = ((await nactiTresty(k.serie, k.zavod, k.cislo)) ?? []).length;
+  // Odpověď zapadla: telefon pošle týž trest znovu.
+  await ulozTrest(k.serie, k.zavod, k.cislo, k.lode[1] ?? k.lode[0], 'Otacka360', new Date(5000).toISOString(), klic);
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'trest', klic, prihlaska: k.lode[1] ?? k.lode[0], lod: 'X', druh: 'Otacka360' }, 5000);
+  // Server ho už má: pruh ho podruhé neukáže.
+  const naServeru = (await nactiTresty(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.equal(trestyDoPruhu(naServeru, cekajiciNaVode(k.serie, k.zavod, k.cislo))?.filter((x) => x.klic === klic).length, 1);
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  assert.equal(((await nactiTresty(k.serie, k.zavod, k.cislo)) ?? []).length, predtim + 1);
+  vypniUkazku();
+}]);
+
+testy.push(['OCS bez signálu jde odčinit, odejde v pořadí klepnutí', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  const luna = k.lode[0];
+  const klic = klicUkonu();
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'ocs', klic, prihlaska: luna, lod: 'LUNA' }, 1000);
+  const predtim = (await nactiPredcasneStarty(k.serie, k.zavod, k.cislo)) ?? [];
+  const pruh = predcasneDoPruhu(predtim, cekajiciNaVode(k.serie, k.zavod, k.cislo));
+  const radek = pruh.find((p) => p.prihlaskaId === luna);
+  assert.deepEqual(radek && [radek.ukon, radek.stav, radek.ceka], [klic, 'ocs', true]);
+
+  // Loď se vrátila za čáru, pořád bez signálu.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'odcineni', prihlaska: luna }, 2000);
+  assert.equal(predcasneDoPruhu(predtim, cekajiciNaVode(k.serie, k.zavod, k.cislo))
+    .find((p) => p.prihlaskaId === luna)?.stav, 'odcinila');
+
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  const zaznam = ((await nactiPredcasneStarty(k.serie, k.zavod, k.cislo)) ?? []).filter((u) => u.prihlaskaId === luna);
+  assert.deepEqual(zaznam.slice(-2).map((u) => u.druh), ['Ocs', 'Odcineni']);
+  vypniUkazku();
+}]);
+
+testy.push(['úkon u trestu, jehož založení server odmítl, z fronty zmizí', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  const klic = klicUkonu();
+  // Vzetí zpět se odkazuje na klíč, který server nikdy nedostal.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'trestZpet', trest: klic });
+  assert.equal((await posliNaVode()).co, 'odeslano');
   assert.equal(cekajici('na-vode').length, 0);
   vypniUkazku();
 }]);

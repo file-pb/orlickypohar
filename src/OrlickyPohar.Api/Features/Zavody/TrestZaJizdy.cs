@@ -52,6 +52,13 @@ public class TrestZaJizdy
 {
     public int Id { get; set; }
 
+    /// <summary>
+    /// Klíč z telefonu proti dvojímu zápisu (ZAVER P2). Trest jde frontou:
+    /// když odpověď cestou zpátky zapadne, telefon pošle týž trest znovu
+    /// a server vrátí ten, který už má, místo druhého.
+    /// </summary>
+    public Guid? Klic { get; set; }
+
     public int RozjizdkaId { get; set; }
     public Rozjizdka? Rozjizdka { get; set; }
 

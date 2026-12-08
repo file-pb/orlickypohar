@@ -264,6 +264,7 @@ type TrestUkazky = {
   ulozenoV: string;
   vykonanoV: string | null;
   vzatoZpetV?: string | null;
+  klic?: string | null;
 };
 
 let tresty: { cislo: number; trest: TrestUkazky }[] = [];
@@ -588,17 +589,24 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     }
 
     if (metoda === 'POST') {
+      // Týž klíč z fronty podruhé vrátí uložený trest, jako server.
+      const uz = telo.klic ? moje().find((x) => x.klic === telo.klic) : undefined;
+      if (uz) return Promise.resolve(odpoved(200, uz));
       const druh = (telo.druh as 'Otacka360' | 'Otacka720') ?? 'Otacka360';
       const zz = regata(c);
-      const l = zz ? listina(zz).find((x) => x.prihlaskaId === telo.ucast) : undefined;
+      // Ukázka nemá účasti zvlášť: loď je přihláška, ať přišla jako
+      // `prihlaska` (od 8. 12. 2026), nebo postaru jako `ucast`.
+      const prihlaska = Number(telo.prihlaska ?? telo.ucast ?? 0);
+      const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
       const novy: TrestUkazky = {
         id: dalsiTrestId++,
-        ucastId: Number(telo.ucast ?? 0),
+        ucastId: prihlaska,
         lod: l?.lod ?? 'Lo\u010f',
         druh,
         otacek: druh === 'Otacka360' ? 1 : 2,
         ulozenoV: (telo.ulozenoV as string) ?? new Date().toISOString(),
         vykonanoV: null,
+        klic: (telo.klic as string) ?? null,
       };
       tresty.push({ cislo, trest: novy });
       return Promise.resolve(odpoved(200, novy));
@@ -643,6 +651,8 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     }
 
     if (metoda === 'POST') {
+      const uzOcs = telo.klic ? moje().find((x) => x.klic === telo.klic) : undefined;
+      if (uzOcs) return Promise.resolve(odpoved(200, uzOcs));
       const prihlaska = Number(telo.prihlaska ?? 0);
       const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
       const druh = (telo.druh as S['DruhPredcasnehoStartu']) ?? 'Ocs';
@@ -656,6 +666,7 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
         druh,
         kdyV: (telo.kdyV as string) ?? new Date().toISOString(),
         vzatoZpetV: null,
+        klic: (telo.klic as string) ?? null,
       };
       predcasne.push({ cislo, ukon: novy });
       promitni(prihlaska);

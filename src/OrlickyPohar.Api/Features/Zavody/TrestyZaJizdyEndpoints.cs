@@ -26,9 +26,12 @@ public static class TrestyZaJizdyEndpoints
             .WithDescription("Organizátor regaty, nebo rozhodčí ročníku. V pořadí uložení.");
 
         g.MapPost("/", UlozAsync)
+            .Produces<TrestDto>()
             .WithSummary("Rozhodčí uloží lodi otáčkový trest")
             .WithDescription(
-                "Jen rozhodčí ročníku a **jen u rozjížďky, která se jede**.\n\n"
+                "Jen rozhodčí ročníku. **Podle času klepnutí** (`ulozenoV`): přijme se, "
+                + "když se v tu chvíli jelo, i když dorazí po dojetí rozjížďky, do konce dne. "
+                + "Týž `klic` podruhé vrátí uložený trest, druhý nevznikne (fronta v telefonu).\n\n"
                 + "**Není to kód výsledku.** Otáčka pořadí nemění: loď ji odkrouží "
                 + "a jede dál. Do výsledku se promítne teprve tehdy, když trest "
                 + "nevykoná a někdo podá protest — a to aplikace neřeší.\n\n"
@@ -112,8 +115,8 @@ public static class TrestyZaJizdyEndpoints
         if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
-        var chyba = await sprava.UlozAsync(rozsah.ZavodId.Value, cislo, vstup, uzivatel, ct);
-        return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
+        var v = await sprava.UlozAsync(rozsah.ZavodId.Value, cislo, vstup, uzivatel, ct);
+        return v.Chyba is null ? Results.Ok(v.Trest) : Results.BadRequest(new { error = v.Chyba });
     }
 
     private static async Task<IResult> VykonanAsync(

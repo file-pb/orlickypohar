@@ -514,6 +514,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         ukon.HasIndex(x => new { x.RozjizdkaId, x.VyhlasenoV });
 
         var trest = b.Entity<TrestZaJizdy>();
+        // Klíč z telefonu proti dvojímu zápisu z fronty (ZAVER P2).
+        trest.HasIndex(x => x.Klic).IsUnique();
         trest.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
             .OnDelete(DeleteBehavior.Cascade);
         // Účast se nemaže, dokud na ní visí výsledky; trest je doklad
@@ -533,6 +535,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Předčasné starty (Z5): záznam jako trest — rozjížďka ho odnese,
         // přihláška ani uživatel ne.
         var ocs = b.Entity<UkonPredcasnehoStartu>();
+        ocs.HasIndex(x => x.Klic).IsUnique();
         ocs.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
             .OnDelete(DeleteBehavior.Cascade);
         ocs.HasOne(x => x.Prihlaska).WithMany().HasForeignKey(x => x.PrihlaskaId)

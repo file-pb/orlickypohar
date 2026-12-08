@@ -5292,7 +5292,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Rozhod\u010d\u00ed ulo\u017e\u00ed lodi ot\u00e1\u010dkov\u00fd trest",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku a **jen u rozj\u00ed\u017e\u010fky, kter\u00e1 se jede**.\n\n**Nen\u00ed to k\u00f3d v\u00fdsledku.** Ot\u00e1\u010dka po\u0159ad\u00ed nem\u011bn\u00ed: lo\u010f ji odkrou\u017e\u00ed a jede d\u00e1l. Do v\u00fdsledku se prom\u00edtne teprve tehdy, kdy\u017e trest nevykon\u00e1 a n\u011bkdo pod\u00e1 protest \u2014 a to aplikace ne\u0159e\u0161\u00ed.\n\nNa poh\u00e1ru se vlajky nevyv\u011b\u0161uj\u00ed a trest se sd\u011bluje megafonem, tak\u017ee tenhle z\u00e1pis je jedin\u00e1 stopa, \u017ee byl ulo\u017een.",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. **Podle \u010dasu klepnut\u00ed** (`ulozenoV`): p\u0159ijme se, kdy\u017e se v tu chv\u00edli jelo, i kdy\u017e doraz\u00ed po dojet\u00ed rozj\u00ed\u017e\u010fky, do konce dne. T\u00fd\u017e `klic` podruh\u00e9 vr\u00e1t\u00ed ulo\u017een\u00fd trest, druh\u00fd nevznikne (fronta v telefonu).\n\n**Nen\u00ed to k\u00f3d v\u00fdsledku.** Ot\u00e1\u010dka po\u0159ad\u00ed nem\u011bn\u00ed: lo\u010f ji odkrou\u017e\u00ed a jede d\u00e1l. Do v\u00fdsledku se prom\u00edtne teprve tehdy, kdy\u017e trest nevykon\u00e1 a n\u011bkdo pod\u00e1 protest \u2014 a to aplikace ne\u0159e\u0161\u00ed.\n\nNa poh\u00e1ru se vlajky nevyv\u011b\u0161uj\u00ed a trest se sd\u011bluje megafonem, tak\u017ee tenhle z\u00e1pis je jedin\u00e1 stopa, \u017ee byl ulo\u017een.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -5333,7 +5333,14 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrestDto"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -13941,6 +13948,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "klic": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
                     }
                 }
             },
@@ -16760,6 +16774,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "klic": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
                     }
                 }
             },
@@ -16783,6 +16804,20 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "klic": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "prihlaska": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -17104,6 +17139,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "klic": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
                     }
                 }
             },

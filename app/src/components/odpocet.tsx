@@ -26,8 +26,7 @@ import {
   type DuvodKonceDne,
   type KonecDne,
 } from '@/lib/konec-dne';
-import type { TrestZaJizdy } from '@/lib/api';
-import type { OcsVPruhu } from '@/lib/na-vode-fronta';
+import type { Odkaz, OcsVPruhu, TrestVPruhu } from '@/lib/na-vode-fronta';
 import { PO_ODVOLANI_S } from '@/lib/cekajici-start';
 import { useDirigent } from '@/lib/dirigent';
 import { casRozpravy } from '@/lib/start';
@@ -191,7 +190,7 @@ export function Odpocet({
    */
   naTrest?: (cislo: number, druh: 'Otacka360' | 'Otacka720') => void;
   /** Co rozhodčí v téhle rozjížďce uložil a ještě neodkliknul. */
-  tresty?: TrestZaJizdy[];
+  tresty?: TrestVPruhu[];
   /** Předčasné starty v téhle rozjížďce: OCS a odčiněné (Z5). */
   ocs?: OcsVPruhu[];
   /** Kolik vzetí zpět a odčinění ještě čeká ve frontě. */
@@ -199,13 +198,13 @@ export function Odpocet({
   /** Loď se vrátila a start odčinila (R40) — náprava, jiný záznam než vzetí zpět. */
   naOdcineniOcs?: (prihlaskaId: number) => void | Promise<void>;
   /** Vezme OCS nebo odčinění zpět — omyl (Z5). */
-  naVzitZpetOcs?: (ukon: number) => void | Promise<void>;
+  naVzitZpetOcs?: (ukon: Odkaz) => void | Promise<void>;
   /** Vezme trest zpět — omyl (Z5). */
-  naVzitZpetTrest?: (trest: number) => void | Promise<void>;
+  naVzitZpetTrest?: (trest: Odkaz) => void | Promise<void>;
   /** Rozhodčí zapisuje, že loď otáčku odkroužila — jedno klepnutí. */
-  naVykonano?: (trest: number) => void | Promise<void>;
+  naVykonano?: (trest: Odkaz) => void | Promise<void>;
   /** Vrátí vykonání, klepl-li rozhodčí na jinou loď. */
-  naVratVykonani?: (trest: number) => void | Promise<void>;
+  naVratVykonani?: (trest: Odkaz) => void | Promise<void>;
   /** Zrušení rozjížďky s důvodem (ZPJ 32.1). */
   naZruseni?: (cislo: number) => void;
   /**
@@ -1626,17 +1625,17 @@ function TrestyNaTrati({
   naVzitZpetTrest,
 }: {
   t: Barvy;
-  tresty?: TrestZaJizdy[];
+  tresty?: TrestVPruhu[];
   ocs?: OcsVPruhu[];
   cekaNaVode?: number;
   ted: number;
-  naVykonano?: (trest: number) => void | Promise<void>;
-  naVratVykonani?: (trest: number) => void | Promise<void>;
+  naVykonano?: (trest: Odkaz) => void | Promise<void>;
+  naVratVykonani?: (trest: Odkaz) => void | Promise<void>;
   naOdcineniOcs?: (prihlaskaId: number) => void | Promise<void>;
-  naVzitZpetOcs?: (ukon: number) => void | Promise<void>;
-  naVzitZpetTrest?: (trest: number) => void | Promise<void>;
+  naVzitZpetOcs?: (ukon: Odkaz) => void | Promise<void>;
+  naVzitZpetTrest?: (trest: Odkaz) => void | Promise<void>;
 }) {
-  const [vraceni, setVraceni] = useState<{ trest: number; do: number } | null>(null);
+  const [vraceni, setVraceni] = useState<{ trest: Odkaz; do: number } | null>(null);
   const zbyva = (tresty ?? []).filter((x) => x.vykonanoV === null);
   const predcasne = ocs ?? [];
   // Vrátit zmizí samo, až uplyne čas, nebo se trest mezitím vrátil do pruhu.
@@ -1659,13 +1658,13 @@ function TrestyNaTrati({
       { text: ano, style: 'destructive', onPress: proved },
     ]);
 
-  const vykonej = (x: TrestZaJizdy) => {
+  const vykonej = (x: TrestVPruhu) => {
     if (!naVykonano) return;
     void naVykonano(x.id);
     if (naVratVykonani) setVraceni({ trest: x.id, do: Date.now() + VRATIT_MS });
   };
 
-  const zpetTrest = (x: TrestZaJizdy) => {
+  const zpetTrest = (x: TrestVPruhu) => {
     if (!naVzitZpetTrest) return;
     const stupnu = x.otacek * 360;
     potvrdZpet(
@@ -1678,8 +1677,13 @@ function TrestyNaTrati({
     );
   };
 
+  // Zamčená je loď, u níž čeká úkon bez odkazu (odčinění, které neodešlo).
+  // OCS, který sám čeká ve frontě, zamčený není: odkazuje se na něj klíčem
+  // a další klepnutí odejde až za ním (8. 12. 2026).
+  const zamceno = (x: OcsVPruhu) => x.ukon === null || (x.ceka && typeof x.ukon !== 'string');
+
   const zpetOcs = (x: OcsVPruhu) => {
-    if (x.ceka || x.ukon === null || !naVzitZpetOcs) return;
+    if (zamceno(x) || x.ukon === null || !naVzitZpetOcs) return;
     const ukon = x.ukon;
     if (x.stav === 'odcinila') {
       potvrdZpet(
@@ -1704,7 +1708,7 @@ function TrestyNaTrati({
   // Klepnutí na OCS: vrátila se. Na odčiněnou loď: nabídne vzetí odčinění
   // zpět — jiné obvyklé klepnutí u ní není.
   const klepOcs = (x: OcsVPruhu) => {
-    if (x.ceka || x.ukon === null) return;
+    if (zamceno(x)) return;
     if (x.stav === 'ocs' && naOdcineniOcs) void naOdcineniOcs(x.prihlaskaId);
     else zpetOcs(x);
   };
@@ -1742,7 +1746,7 @@ function TrestyNaTrati({
         {predcasne.map((x) => (
           <Pressable
             key={`ocs-${x.prihlaskaId}`}
-            disabled={!ovlada || x.ceka || x.ukon === null}
+            disabled={!ovlada || zamceno(x)}
             onPress={() => klepOcs(x)}
             onLongPress={() => zpetOcs(x)}
             accessibilityRole="button"

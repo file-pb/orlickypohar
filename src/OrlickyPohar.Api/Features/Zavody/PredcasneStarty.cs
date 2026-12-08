@@ -42,6 +42,12 @@ public class UkonPredcasnehoStartu
 {
     public int Id { get; set; }
 
+    /// <summary>
+    /// Klíč z telefonu proti dvojímu zápisu: OCS jde frontou a týž klíč
+    /// podruhé vrátí uložený úkon (ZAVER P2).
+    /// </summary>
+    public Guid? Klic { get; set; }
+
     public int RozjizdkaId { get; set; }
     public Rozjizdka? Rozjizdka { get; set; }
 
@@ -73,14 +79,18 @@ public record UkonPredcasnehoStartuDto(
     string Lod,
     DruhPredcasnehoStartu Druh,
     DateTimeOffset KdyV,
-    DateTimeOffset? VzatoZpetV);
+    DateTimeOffset? VzatoZpetV,
+    /// <summary>Klíč z telefonu, pod kterým úkon odešel frontou.</summary>
+    Guid? Klic = null);
 
 /// <summary>OCS, nebo odčinění, jedné lodi.</summary>
 public record PredcasnyStartVstup(
     int Prihlaska,
     DruhPredcasnehoStartu Druh,
     /// <summary>Kdy rozhodčí klepl, podle hodin telefonu.</summary>
-    DateTimeOffset? KdyV = null);
+    DateTimeOffset? KdyV = null,
+    /// <summary>Klíč proti dvojímu zápisu z fronty v telefonu.</summary>
+    Guid? Klic = null);
 
 public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprava zapis)
 {
@@ -92,7 +102,7 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
             .Where(u => u.Rozjizdka!.ZavodId == zavodId && u.Rozjizdka.Cislo == cislo)
             .OrderBy(u => u.KdyV).ThenBy(u => u.Id)
             .Select(u => new UkonPredcasnehoStartuDto(
-                u.Id, u.PrihlaskaId, u.Prihlaska!.Lod!.Nazev, u.Druh, u.KdyV, u.VzatoZpetV))
+                u.Id, u.PrihlaskaId, u.Prihlaska!.Lod!.Nazev, u.Druh, u.KdyV, u.VzatoZpetV, u.Klic))
             .ToListAsync(ct);
 
     /// <summary>
@@ -110,6 +120,17 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
         var rozjizdka = await db.Rozjizdky
             .FirstOrDefaultAsync(r => r.ZavodId == zavodId && r.Cislo == cislo, ct);
         if (rozjizdka is null) return new("Taková rozjížďka u téhle regaty není.");
+
+        // Týž klíč podruhé: odpověď zapadla a telefon to zkusil znovu.
+        if (vstup.Klic is { } klic)
+        {
+            var uz = await db.UkonyPredcasnehoStartu
+                .Where(u => u.RozjizdkaId == rozjizdka.Id && u.Klic == klic)
+                .Select(u => new UkonPredcasnehoStartuDto(
+                    u.Id, u.PrihlaskaId, u.Prihlaska!.Lod!.Nazev, u.Druh, u.KdyV, u.VzatoZpetV, u.Klic))
+                .FirstOrDefaultAsync(ct);
+            if (uz is not null) return new(null, Ukon: uz);
+        }
 
         var zavod = await db.Zavody.Where(z => z.Id == zavodId)
             .Select(z => new { z.SerieId, Uznana = z.VysledkyUznanoV != null }).FirstAsync(ct);
@@ -136,13 +157,14 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
             KdyV = kdy.ToUniversalTime(),
             ZapsanoV = ted,
             ZapsalId = kdo,
+            Klic = vstup.Klic,
         };
         db.UkonyPredcasnehoStartu.Add(ukon);
 
         var v = await PromitniAsync(rozjizdka, vstup.Prihlaska, ct);
         return v.Chyba is not null
             ? v
-            : v with { Ukon = new(ukon.Id, ukon.PrihlaskaId, lod, ukon.Druh, ukon.KdyV, null) };
+            : v with { Ukon = new(ukon.Id, ukon.PrihlaskaId, lod, ukon.Druh, ukon.KdyV, null, ukon.Klic) };
     }
 
     /// <summary>

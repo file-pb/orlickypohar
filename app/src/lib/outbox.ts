@@ -69,7 +69,26 @@ function databaze(): SQLite.SQLiteDatabase {
       potiz TEXT
     )
   `);
+  // Co server přidělil úkonu, který odešel frontou pod klíčem z telefonu
+  // (trest, OCS). Pozdější úkon ve frontě se na něj odkazuje klíčem, protože
+  // číslo v době klepnutí ještě nebylo.
+  db.execSync(`
+    CREATE TABLE IF NOT EXISTS prirazene (
+      klic TEXT PRIMARY KEY,
+      id INTEGER NOT NULL
+    )
+  `);
   return db;
+}
+
+/** Zapamatuje si, jaké číslo server dal úkonu odeslanému pod klíčem. */
+export function prirad(klic: string, id: number): void {
+  databaze().runSync('INSERT OR REPLACE INTO prirazene (klic, id) VALUES (?, ?)', [klic, id]);
+}
+
+/** Číslo od serveru pro klíč z telefonu, nebo `null`, dokud úkon neodešel. */
+export function prirazeno(klic: string): number | null {
+  return databaze().getFirstSync<{ id: number }>('SELECT id FROM prirazene WHERE klic = ?', [klic])?.id ?? null;
 }
 
 /** Jen pro testy: zapomene otevřené spojení. */
