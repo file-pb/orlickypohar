@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { COOKIE_TOK, naWebu, prihlasovaniJde, zacniPrihlaseni } from "@/lib/oidc";
 import { naVlastniStranku } from "@/lib/prihlaseni-heslem";
+import { navratPoPrihlaseni } from "@/lib/kam-po-prihlaseni";
+import { nactiJa } from "@/lib/ja";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +24,13 @@ export async function GET(request: Request) {
   // která není RSC, Next přiměje načíst adresu celou, a pokus vznikne jednou.
   if (request.headers.has("rsc")) return new NextResponse(null, { status: 204 });
 
-  const kam = new URL(request.url).searchParams.get("kam");
-  const bezpecneKam = kam && kam.startsWith("/") && !kam.startsWith("//") ? kam : "/";
+  // Bez cíle (nebo z úvodu) rozhodne o návratu role — `lib/kam-po-prihlaseni.ts`.
+  const bezpecneKam = navratPoPrihlaseni(new URL(request.url).searchParams.get("kam"));
+
+  // Kdo už přihlášený je, přihlašovací obrazovku nevidí — vypadala by jako
+  // chyba (Filip, 8. 12. 2026). Jde rovnou tam, kam by šel po přihlášení.
+  // Ptá se API, ne cookie: s prošlým tokenem se přihlásit znovu musí.
+  if ((await nactiJa()).ja) return NextResponse.redirect(naWebu(bezpecneKam));
 
   const { kam: adresa, tok } = await zacniPrihlaseni(bezpecneKam);
 

@@ -142,3 +142,7 @@ node --experimental-strip-types ./flotila.test.ts
 echo
 echo "== Náhled trati =="
 node --experimental-strip-types ./nahled-trati.test.ts
+
+echo
+echo "== Kam po přihlášení =="
+node --experimental-strip-types ./kam-po-prihlaseni.test.ts

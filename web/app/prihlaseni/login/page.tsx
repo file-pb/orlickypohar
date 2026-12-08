@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { nactiJa } from "@/lib/ja";
+import { PO_PRIHLASENI } from "@/lib/kam-po-prihlaseni";
 import { napovedaJmena, platnaZadost, prihlaseniJinde } from "@/lib/prihlaseni-heslem";
 import { COOKIE_TOK } from "@/lib/oidc";
 import { nactiSerie, nactiSerii } from "@/lib/api";
@@ -50,6 +53,9 @@ export default async function Prihlaseni({
   searchParams: Promise<{ authRequest?: string; jmeno?: string; chyba?: string }>;
 }) {
   const { authRequest, jmeno, chyba } = await searchParams;
+
+  // Přihlášený sem nepatří: formulář by vypadal jako chyba (Filip, 8. 12. 2026).
+  if ((await nactiJa()).ja) redirect((await kamZCookie()) ?? PO_PRIHLASENI);
 
   if (!platnaZadost(authRequest)) {
     return (

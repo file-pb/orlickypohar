@@ -10,14 +10,14 @@ import { UCET } from "@/lib/slovnik-kapitana";
  * jako přihlášku lodi a z hlavičky pak hledal cestu, která tudy nevede.
  *
  * Nese `?kam=` stránky, na které člověk stojí, ať se po přihlášení vrátí
- * tam, odkud přišel. Z úvodu vede na Moje lodě — kdo se z úvodu přihlašuje,
- * jde ke svým lodím. Z přihlašovacích stránek samých `kam` nenese, jinak by
- * se návrat zacyklil.
+ * tam, odkud přišel. Z úvodu `kam` nenese: o návratu rozhodne role
+ * (`lib/kam-po-prihlaseni.ts` — správa, nebo Moje lodě). Z přihlašovacích
+ * stránek samých `kam` nenese, jinak by se návrat zacyklil.
  *
  * Klientský kvůli jedinému údaji, aktuální cestě (stejně jako `OdkazJinam`).
  */
 export function OdkazUcet() {
   const cesta = usePathname() ?? "/";
-  const kam = cesta === "/" ? "/moje-lode" : cesta.startsWith("/prihlaseni") ? null : cesta;
+  const kam = cesta === "/" || cesta.startsWith("/prihlaseni") ? null : cesta;
   return <Link href={kam ? `/prihlaseni?kam=${encodeURIComponent(kam)}` : "/prihlaseni"}>{UCET}</Link>;
 }
