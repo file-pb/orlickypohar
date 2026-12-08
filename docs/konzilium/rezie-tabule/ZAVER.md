@@ -355,10 +355,39 @@ nad kterou se desky kreslily, je `PoKategoriich` — jako tři další z osmi
 zastávek mocku. Dva z pěti výchozích přepínačů by tedy zapínaly rovinu,
 která tam nemá co ukázat. Filip rozhodl zapsat tři.
 
-**Co se tím vědomě ztrácí:** na čtyřech zastávkách z osmi (`Oboje`) celkové
-pořadí regaty data má a tabule ho neukáže. Je to ztráta, ne opomenutí —
-kdyby se hodila, přidá se jako čtvrtá rovina jen u těch zastávek. Celkový
-pohár by naopak znamenal změnu bodování, ne tabule.
+**Co se tím vědomě ztrácí: méně, než to vypadalo.** Filip 9. 12. 2026:
+*„celkové pořadí regaty je zajímavé u vícerozjížďkových zastávek."* Obecně
+ano — jenže v tomhle ročníku žádná taková zastávka není a není to náhoda.
+Celkové pořadí existuje právě u čtyř zastávek s `Oboje` a všechny čtyři mají
+**jednu rozjížďku**; všechny vícerozjížďkové jsou `PoKategoriich`, tedy
+celkové pořadí nevyhlašují vůbec:
+
+| zastávka | typ | rozjížďek | vyhodnocení |
+|---|---|---|---|
+| Jarní vítr | dálková plavba | 1 | `Oboje` |
+| 24hodinovka | 24 hodin | 1 | `Oboje` |
+| O pohár Vltavy | dálková plavba | 1 | `Oboje` |
+| Pohár Slunce | maraton 8 h | 1 | `Oboje` |
+| FxCK Cancer | okruhový | 2 | `PoKategoriich` |
+| Izolepa | Izolepa | 3 | `PoKategoriich` |
+| Radavský pohár | okruhový | 4 | `PoKategoriich` |
+
+(Radavská regata se nejela, osmá zastávka je bez rozjížděk.) Důvod té korelace
+je doménový a je zapsaný u dat: celkového vítěze napříč kategoriemi vyhlašují
+maratony a dálkové plavby (Filip, 23. 9. 2026, `tools/gen-mock.py:82–85`) — a ty
+mají jednu rozjížďku. Okruhový závod s rozjížďkami se vyhodnocuje po kategoriích.
+
+Pro tabuli z toho plyne obojí:
+
+- **Kde celkové pořadí je, skoro nic nepřidá.** Na jednorozjížďkové zastávce
+  je to dojezd celého pole v jediné rozjížďce, tedy to, co rovina 1 ukazuje
+  živě — jen v oficiálním tvaru s kódy. Čtvrtá rovina by tam byla téměř
+  duplikát první.
+- **Kde by zajímavé bylo, chybí v závodě, ne v tabuli.** Mít ho na Izolepě
+  nebo Radavském poháru znamená přepnout `vyhodnoceni` na `Oboje`, a to je
+  rozhodnutí pořadatele a rozhodčího o tom, co se vyhlašuje — ne věc režie.
+
+Celkový pohár by naproti tomu znamenal změnu bodování, ne tabule.
 
 ### F3. Pás řekne, o co jde, a tag řekne, o kterou rovinu
 
