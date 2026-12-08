@@ -331,7 +331,7 @@ rozpočtem 43 % (a reálně méně, protože plán drží jen jeden záběr a pr
 se překrývají). **Filtr podle pozice přestal být potřeba ve chvíli, kdy se
 focus zkrátil na 40 s, a nikdo to nepřepočítal.**
 
-### F2. Tři roviny sázky, tři přepínače, všechny zapnuté
+### F2. Tři roviny sázky, čtvrtá tam, kde ji regata vyhlašuje
 
 Hodnota souboje se počítá ve **třech** rovinách. Každá je přepínatelná na
 zastávce, výchozí stav je **zapnuto**:
@@ -355,39 +355,56 @@ nad kterou se desky kreslily, je `PoKategoriich` — jako tři další z osmi
 zastávek mocku. Dva z pěti výchozích přepínačů by tedy zapínaly rovinu,
 která tam nemá co ukázat. Filip rozhodl zapsat tři.
 
-**Co se tím vědomě ztrácí: méně, než to vypadalo.** Filip 9. 12. 2026:
-*„celkové pořadí regaty je zajímavé u vícerozjížďkových zastávek."* Obecně
-ano — jenže v tomhle ročníku žádná taková zastávka není a není to náhoda.
-Celkové pořadí existuje právě u čtyř zastávek s `Oboje` a všechny čtyři mají
-**jednu rozjížďku**; všechny vícerozjížďkové jsou `PoKategoriich`, tedy
-celkové pořadí nevyhlašují vůbec:
+**Doplněno 9. 12. 2026: čtvrtá rovina se přidává, a to kvůli Izolepě.**
+Filip: *„na Izolepě a 24h a tuším Slunci se kromě kategorií vyhodnocuje
+i celkové pořadí dohromady"*, a *„když to regata má, tak se i to musí
+zobrazovat v tabuli (kromě kategorií)"*. Mock měl Izolepu jako
+`PoKategoriich`; to byla chyba dat, opravená v generátoru (`tools/gen-mock.py`,
+řádek Izolepy). Ročník proto vypadá takhle:
 
-| zastávka | typ | rozjížďek | vyhodnocení |
+| zastávka | typ | rozjížděk | vyhodnocení |
 |---|---|---|---|
 | Jarní vítr | dálková plavba | 1 | `Oboje` |
 | 24hodinovka | 24 hodin | 1 | `Oboje` |
+| **Izolepa** | Izolepa | **3** | `Oboje` |
 | O pohár Vltavy | dálková plavba | 1 | `Oboje` |
 | Pohár Slunce | maraton 8 h | 1 | `Oboje` |
 | FxCK Cancer | okruhový | 2 | `PoKategoriich` |
-| Izolepa | Izolepa | 3 | `PoKategoriich` |
 | Radavský pohár | okruhový | 4 | `PoKategoriich` |
 
-(Radavská regata se nejela, osmá zastávka je bez rozjížděk.) Důvod té korelace
-je doménový a je zapsaný u dat: celkového vítěze napříč kategoriemi vyhlašují
-maratony a dálkové plavby (Filip, 23. 9. 2026, `tools/gen-mock.py:82–85`) — a ty
-mají jednu rozjížďku. Okruhový závod s rozjížďkami se vyhodnocuje po kategoriích.
+(Radavská regata se nejela.) **Izolepa je jediná zastávka, kde se celkové
+pořadí jede na víc rozjížděk** — a je to zároveň ta, nad kterou se desky
+kreslily. Filipův důvod, proč na tom záleží: *„celkové pořadí regaty je
+zajímavé u vícerozjížďkových zastávek."* Na jednorozjížďkové je to dojezd
+jediné rozjížďky, tedy skoro to, co rovina 1 ukazuje živě; na Izolepě je to
+součet tří rozjížděk, který se jinde na obrazovce nevyčte.
 
-Pro tabuli z toho plyne obojí:
+Rovina 4 je proto **pořadí regaty v celém poli** a platí pro ni:
 
-- **Kde celkové pořadí je, skoro nic nepřidá.** Na jednorozjížďkové zastávce
-  je to dojezd celého pole v jediné rozjížďce, tedy to, co rovina 1 ukazuje
-  živě — jen v oficiálním tvaru s kódy. Čtvrtá rovina by tam byla téměř
-  duplikát první.
-- **Kde by zajímavé bylo, chybí v závodě, ne v tabuli.** Mít ho na Izolepě
-  nebo Radavském poháru znamená přepnout `vyhodnoceni` na `Oboje`, a to je
-  rozhodnutí pořadatele a rozhodčího o tom, co se vyhlašuje — ne věc režie.
+1. **Nezapíná ji režie, zapíná ji regata.** Vodítkem je `vyhodnoceni`
+   zastávky, ne přítomnost dat — celkové pořadí API spočítá vždycky
+   (`tabule.ts:84–87`). Na `PoKategoriich` rovina 4 neexistuje a přepínač se
+   nenabízí.
+2. **Nastavuje ho pořadatel**, ne režie a ne import: select ve správě
+   kalendáře (`web/app/sprava/[serie]/kalendar/page.tsx:305`, ukládá
+   `KalendarSprava.cs:474`).
+3. **Do poháru nejde.** *„Celkové pořadí regaty se týká pouze té regaty"* —
+   body do poháru jdou dál z kategorií a jen z rozjížděk, které do něj
+   pořadatel nebo rozhodčí zařadil (`doSerie`, `VysledkyEndpoints.cs:249`
+   a `:871`).
 
-Celkový pohár by naproti tomu znamenal změnu bodování, ne tabule.
+**Panely tabule to už umějí a nestaví se znovu.** `panely()` dělá při
+`Oboje` třídy i panel celého pole (`web/lib/tabule.ts:259–275`, Filip
+15. 10. 2026). Chybí to jen v režii souboje — rovina 4 je práce v
+`rezie-tabule.ts`, ne v tabuli.
+
+**Tři pojmy, které si 9. 12. 2026 splynuly a je potřeba je rozlišovat:**
+
+| pojem | existuje | kde |
+|---|---|---|
+| **celkové pořadí regaty** — celé pole na jedné zastávce | ano, u `Oboje` a `CelePole` | rovina 4, panel `CELKEM` |
+| **průběžné pořadí poháru** — ročník po kategoriích | ano, tři pořadí | rovina 3, pohár na tabuli (F6, F8) |
+| **celkový pohár** — jedno pořadí ročníku napříč kategoriemi | **ne a nemá** | byla by to změna bodování, ne tabule |
 
 ### F3. Pás řekne, o co jde, a tag řekne, o kterou rovinu
 
@@ -506,6 +523,50 @@ tam pravdivý a divácky pořád dobrý. Je to tatáž myšlenka jako S1 o patro
 o obsahu rozhoduje stav věci, ne to, co je po ruce.
 
 ---
+
+### F8. Tabule žije i mimo závod — pohár, kalendář a widgety
+
+Filip 9. 12. 2026: *„průběžné pořadí poháru bych dal možná po dojetí regaty
+a když se nic nejede, tak aby tabule nebyla prázdná, tak aby se celkové
+pořadí střídalo nebo doplňovalo s kalendářem a třeba nějakou hezkou formou
+widgetů vodočtů, počasí a podobně."*
+
+Rozšiřuje to **S9** z pauzy uvnitř závodního dne na den, kdy se nejede vůbec.
+Dnes podobu volí stav rozjížďky (**S1**), takže bez rozjížďky není co zvolit
+a obrazovka zůstane prázdná.
+
+Rozhodnuto:
+
+1. **Po dojetí regaty drží tabule průběžné pořadí poháru** — po kategoriích,
+   celé a karuselem, jak to rozhodla **F6**. Navazuje to na záznam z S9: první
+   přehrání hned, pak ubývající kadence, pak pohár.
+2. **Mimo závod se střídá pohár, kalendář a widgety.** Kalendář odpovídá na
+   jedinou otázku, kterou divák mimo regatu má — kdy se zase pojede.
+3. **Widgety jsou doplněk, ne výplň.** Patří k Orlíku, takže jsou pořád
+   o tomtéž místě: stav hladiny, přítok a odtok, teplota vody, radar.
+
+Data na to jsou, až na jednu výjimku:
+
+| obsah | zdroj | stav |
+|---|---|---|
+| pohár po kategoriích | `GET /serie/{slug}/poradi` (`PoradiEndpoints.cs:74`) | hotové |
+| hladina, přítok a odtok | `GET /vodocet/orlik`, `…/rada` (`VodocetEndpoints.cs:74,83`) | hotové |
+| teplota hladiny | `GET /vodocet/teplota-hladiny` (`TeplotaHladinyEndpoints.cs:36`), plní `jobs/landsat` | hotové |
+| radar a déšť | `web/lib/radar.ts`, úloha `HlidaniDesteUloha.cs` | hotové, viz níž |
+| blesky | `web/lib/blesky.ts` | **jen v den regaty** (`:209`) |
+| kalendář ročníku | `KalendarEndpoints.cs:29` je pod `/sprava` a chce roli | **veřejně chybí** |
+
+Dvě věci se tím musí dořešit, a ani jedna není kosmetická:
+
+- **Kalendář potřebuje veřejné čtení.** Tabule běží bez přihlášení, takže na
+  dnešní kalendář správy nedosáhne. Je to malý endpoint, ale je to práce
+  v API, ne v návrhu.
+- **Počasí a blesky jsou dnes vázané na den regaty.** V klidovém režimu se
+  musí pustit i mimo — a tím se posune, co se smí volat jak často
+  (radar ČHMÚ po 5 min, hlídání deště je úloha pro regatu).
+
+**Co se nerozhodlo:** jak dlouho která deska drží a v jakém pořadí se střídají.
+To je věc návrhu tabule, ne tohohle záznamu.
 
 ## Co se dělá bez sporu
 

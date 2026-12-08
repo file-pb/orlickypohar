@@ -90,7 +90,12 @@ ZAVODY = [
     # dálkovou plavbu, takže vánoční není) a červen zase odhad podle pořadí
     # v sešitu. „Někdy v létě, ale jestli v plánu není, tak ji tam nedávej"
     # — Filip, 23. 9. 2026. Ukázkový ročník má proto osm zastávek.
-    ("Izolepa",         "YC Orlík",     date(2026, 6, 20), "Izolepa",      3, "PoKategoriich", 1.0),
+    # Vedle kategorií se tu vyhlašuje i celkové pořadí dohromady (Filip,
+    # 9. 12. 2026) — stejně jako 24hodinovka a Pohár Slunce. Proto „Oboje",
+    # ne „PoKategoriich": do poháru jdou dál body z kategorií, celkové
+    # pořadí se týká jen téhle regaty. Je to zároveň jediná zastávka
+    # ročníku, kde se celkové pořadí jede na víc rozjížděk.
+    ("Izolepa",         "YC Orlík",     date(2026, 6, 20), "Izolepa",      3, "Oboje",         1.0),
     ("FxCK Cancer",     "Marina Orlík", date(2026, 7, 11), "okruhový",     2, "PoKategoriich", 1.0),
     # Pořadatel: Filip, 15. 9. 2026 — Yacht Club Písek, ne LK Radava.
     # Termín podle ruční startovní listiny od rozhodčího (CTL 260001,
