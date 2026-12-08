@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Baterie } from '@/components/baterie';
 import { Odpocet } from '@/components/odpocet';
 import { PruhUznani } from '@/components/pruh-uznani';
+import { Sdilet, sRokem } from '@/components/sdilet';
 import {
   Akce,
   Chyba,
@@ -665,10 +666,21 @@ export default function Zastavka() {
                   <Stav stav={data.stav} />
                 </View>
               </View>
-              <Text style={{ color: t.tlumeny, marginTop: -8, marginBottom: 8 }}>
-                {rozsah(data.datum, data.datumKonce)}
-                {data.poradatel ? ` · pořádá ${data.poradatel}` : ''}
-              </Text>
+              {/* <b>Sdílet jen čtenáři</b>: tahle větev se velícímu nekreslí.
+                  Ikona stojí na konci řádku s datem, ne v řádce nadpisu —
+                  tu vpravo zabírá plovoucí Přihlásit a tři tečky. Záporné
+                  okraje vracejí text tam, kde byl bez 44bodové ikony. */}
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', marginTop: -20, marginBottom: -4 }}>
+                <Text style={{ color: t.tlumeny, flex: 1 }}>
+                  {rozsah(data.datum, data.datumKonce)}
+                  {data.poradatel ? ` · pořádá ${data.poradatel}` : ''}
+                </Text>
+                <Sdilet
+                  veta={`${sRokem(data.nazev, data.datum)} — výsledky`}
+                  cesta={`/serie/${slug}/zavody/${zavod}`}
+                />
+              </View>
             </>
           )}
 

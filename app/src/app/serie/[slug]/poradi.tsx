@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import { Sdilet } from '@/components/sdilet';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,12 +46,22 @@ export default function Poradi() {
         {nacita ? <Nacitani /> : null}
         {chyba ? <Chyba text={chyba} onZkusZnovu={obnov} /> : null}
         {data ? (
-          <Nadpis
-            tlumene={`${data.nazev} · po ${data.zastavky.length} ${
-              data.zastavky.length === 1 ? 'odjeté regatě' : 'odjetých regatách'
-            }`}>
-            Průběžné pořadí
-          </Nadpis>
+          // Sdílet na konci bloku nadpisu, ne v jeho první řádce: tu vpravo
+          // zabírá plovoucí Přihlásit a tři tečky. Nadpis drží svých 44 bodů
+          // vpravo jako jinde a ikona je stojí místo nich, dole u ročníku.
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}>
+              <Nadpis
+                tlumene={`${data.nazev} · po ${data.zastavky.length} ${
+                  data.zastavky.length === 1 ? 'odjeté regatě' : 'odjetých regatách'
+                }`}>
+                Průběžné pořadí
+              </Nadpis>
+            </View>
+            <View style={{ marginBottom: 4 }}>
+              <Sdilet veta={`${data.nazev} — průběžné pořadí`} cesta={`/serie/${slug}/poradi`} />
+            </View>
+          </View>
         ) : null}
       </View>
 
