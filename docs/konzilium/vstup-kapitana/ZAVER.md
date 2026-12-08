@@ -226,6 +226,13 @@ nepovinný. **Později:** slučování lodí, *moje / půjčená loď*, spolumaj
    (bod 11)** — v tomhle pořadí.
 5. **Po spuštění pošty:** bod 13 „po poště“.
 
+## Rozhodl Filip 8. 12. 2026
+
+- **Moje lodě v kebab menu nejsou.** Položka odešla při revizi nabídky
+  (7. 12., commit 7216f060) a zůstává odebraná; přebíjí to dřívější
+  rozhodnutí ji v nabídce *Závodím* držet. Odkazy „→ Moje lodě“ z hlášek
+  a stránek zůstávají.
+
 ## Co čeká na Filipa
 1. **Kontakt do „ozvi se“:** čí (rozhodčí ročníku, pořadatel regaty, adresa
    poháru), veřejně, nebo jen přihlášenému? Bez toho žádná hláška „ozvi se“
