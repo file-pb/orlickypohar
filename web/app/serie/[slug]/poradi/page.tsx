@@ -97,21 +97,17 @@ export default async function Poradi({ params, searchParams }: Parametry) {
           />
           {predZastavkou && (
             <p className="poznamka">
-              Šipka u lodi je posun v pořadí proti stavu před regatou{" "}
-              <b>{predZastavkou.nazev}</b>. Patří do něj i škrt, který tou regatou
-              přibyl, takže to není jen výsledek té jedné jízdy.
+              Šipka: posun proti stavu před regatou <b>{predZastavkou.nazev}</b>,
+              včetně nového škrtu.
             </p>
           )}
         </>
       )}
 
       <p className="poznamka">
-        Vítěz regaty má v seriálu nula bodů, druhý jeden a tak dál — vyhrává tedy
-        nejnižší součet. Nejhorší závody se škrtají (přeškrtnuté číslo); podle sloupce{" "}
-        <b>po škrtu</b> se řadí pořadí, celkový součet je vedle, protože rozhodčí
-        vede obojí. <code>DNC</code> znamená, že loď na regatě nebyla a dostala tolik
-        bodů, kolik lodí její kategorie bylo přihlášených do závodu; <code>DSQ</code> je diskvalifikace
-        v regatě za 20 bodů. Ostatní kódy a co dávají do poháru jsou v{" "}
+        Vítěz regaty má 0 bodů, druhý 1 — vyhrává nejnižší součet. Přeškrtnuté jsou
+        škrty; řadí se podle sloupce <b>po škrtu</b>. <code>DNC</code> — loď na regatě
+        nebyla, <code>DSQ</code> — diskvalifikace (20 bodů). Ostatní v{" "}
         <Link href={`/serie/${slug}/pravidla#kody`}>tabulce kódů</Link>.{" "}
         <Link href="/pravidla">Jak se body počítají →</Link>
       </p>
