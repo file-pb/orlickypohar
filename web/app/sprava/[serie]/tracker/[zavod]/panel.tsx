@@ -110,8 +110,7 @@ export function PanelTrackeru({
   if (data.znacky.length < 2)
     return (
       <p className="tracker-prazdno">
-        Trať zatím nemá dva prvky, takže se nedá počítat postup ani kreslit
-        mapa. Postav ji na <Link href={`/sprava/${serie}/boje/${zavod}`}>obrazovce bójí</Link>.
+        Trať nemá dva prvky — postav ji na <Link href={`/sprava/${serie}/boje/${zavod}`}>obrazovce bójí</Link>.
       </p>
     );
 
@@ -132,8 +131,7 @@ export function PanelTrackeru({
     if (data.prvni.lode.length === 0)
       return (
         <p className="poznamka">
-          <Link href={kam}>Živé polohy lodí na mapě</Link> — zatím se nehlásí
-          žádná loď. Jakmile se začnou hlásit, mapa se ukáže rovnou tady.
+          <Link href={kam}>Živé polohy lodí na mapě</Link> — zatím se nehlásí žádná loď.
         </p>
       );
   }

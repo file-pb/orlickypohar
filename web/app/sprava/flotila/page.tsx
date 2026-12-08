@@ -215,8 +215,7 @@ function SeznamPublikaci({ publikace }: { publikace?: Publikace[] }) {
   return (
     <section className="skupina-opravneni">
       <p className="poznamka bez-odsazeni">
-        Aktualizace, které CI poslalo do kanálů a zapsalo sem. Chybí-li tu commit, který appku
-        měnil, publikace se ztratila po cestě.
+        Aktualizace, které CI poslalo do kanálů. Chybí-li commit, publikace se ztratila.
       </p>
       {publikace === undefined ? (
         <p className="prazdno">Publikace se nepodařilo načíst.</p>

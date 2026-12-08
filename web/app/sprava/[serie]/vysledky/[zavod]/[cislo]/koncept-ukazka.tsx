@@ -103,9 +103,7 @@ export function KonceptVPorovnani({
             ))}
           </ul>
           <p>
-            <b>Mohl to být druhý zapisovatel</b>, který tvůj zápis opravil.
-            Přepsat ho čísly z telefonu má smysl jen tehdy, když víš, že platí
-            tvoje — jinak tím tu opravu vrátíš zpátky.
+            <b>Mohl to být druhý zapisovatel.</b> Přepiš jen, když víš, že platí tvoje.
           </p>
         </>
       )}

@@ -172,8 +172,7 @@ export default async function Naklady() {
       <section className="skupina-opravneni">
         <h2>Jak se provoz hýbe</h2>
         <p className="poznamka bez-odsazeni">
-          Kolik by stál měsíc, kdyby celý vypadal jako ten den. Jen provoz — servis je
-          předplatné, které se dnem nemění, a historii ho platforma nevede.
+          Kolik by stál měsíc, kdyby celý vypadal jako ten den. Jen provoz.
         </p>
         <GrafDnu dny={naklady.historie} />
       </section>
@@ -211,8 +210,7 @@ export default async function Naklady() {
             </table>
           </div>
           <p className="poznamka">
-            V penězích to tu není schválně: hodinová sazba nikde zadaná není a vymyslet si ji
-            by z odhadu udělalo fakturu.
+            V penězích to tu není — hodinová sazba zadaná není.
           </p>
         </section>
       )}
@@ -232,7 +230,7 @@ export default async function Naklady() {
           // neznamená, že se nic nezměnilo, ale že se přestalo počítat.
           <b> — starší než šest hodin, přehled nejspíš neběží</b>
         )}
-        . Rok je dvanáctinásobek měsíce; roční slevy tu žádné nejsou.
+        .
       </p>
     </>
   );

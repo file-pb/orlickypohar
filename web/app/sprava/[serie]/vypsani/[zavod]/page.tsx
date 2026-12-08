@@ -74,10 +74,9 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
       )}
 
       <p className="poznamka">
-        Z těchhle údajů se skládá <b>vypsání závodu</b> — dokument, kterým
-        závod prohlašuje, podle čeho se jede. Co zůstane prázdné, dokument
-        přizná jako nevyplněné; nic si nedomýšlí. Termín, název a počty do
-        poháru se mění v <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
+        Z těchto údajů se skládá <b>vypsání závodu</b>; co zůstane prázdné, dokument přizná.
+        Termín, název a počty do poháru jsou v{" "}
+        <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
       </p>
 
       <form action={vypsaniAkce} className="formular dvojice">

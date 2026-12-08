@@ -242,8 +242,7 @@ function ZavodniDen({
       ) : (
         <>
           <p className="prazdno">
-            Zatím se nezaznamenává. <b>Rozprava otevře závodní den</b> — od ní smí telefony
-            posílat trasu a zaklapne nastavení, co je z trackingu vidět.
+            Zatím se nezaznamenává. <b>Rozprava</b> otevře závodní den a zamkne nastavení.
           </p>
           <form action={rozpravaAkce} className="formular radkove">
             <input type="hidden" name="serie" value={serie} />
@@ -262,8 +261,7 @@ function ZavodniDen({
             <button type="submit">Rozprava — otevřít den</button>
           </form>
           <p className="poznamka">
-            Bez vyplnění je to 14 hodin, nejvíc 36. Je to tvrdý konec, který platí, i když den
-            nikdo neuzavře — dvacetičtyřhodinovka si o delší řekne při rozpravě.
+            Bez vyplnění 14 hodin, nejvíc 36.
           </p>
         </>
       )}
@@ -315,14 +313,11 @@ function CoJeVidet({
 
       {nastaveni.zamceno ? (
         <p className="hlaska" role="status">
-          <b>Zamčeno rozpravou</b> {nastaveni.zamcenoV && `(${datumClanku(nastaveni.zamcenoV)})`}.
-          Teď smí zasáhnout už jen rozhodčí a jen zpřísnit — a s důvodem, protože zamčené
-          nastavení je zároveň doklad ke sporu „vy jste nás viděli a my vás ne".
+          <b>Zamčeno rozpravou</b> {nastaveni.zamcenoV && `(${datumClanku(nastaveni.zamcenoV)})`}. Teď smí jen rozhodčí, jen zpřísnit a s důvodem.
         </p>
       ) : (
         <p className="poznamka">
-          Nastav to <b>před rozpravou</b>: tou to zaklapne, a zamrzne i to, co nikdo nenastavil.
-          Výchozí hodnota je bezpečná — posádky jen sebe, ven nic.
+          Nastav to <b>před rozpravou</b> — pak se zamkne. Výchozí: posádky jen sebe, ven nic.
         </p>
       )}
 
@@ -351,8 +346,7 @@ function CoJeVidet({
           živý přenos ven — na web i na tabuli
         </label>
         <p className="poznamka">
-          Vysílá se jen <b>za jízdy</b>: mimo rozjížďku se vydávání vypíná, protože kde se kdo
-          mezi rozjížďkami koupal, do přenosu nepatří.
+          Vysílá se jen <b>za jízdy</b>.
         </p>
 
         <label className="zaskrtnuti">
@@ -512,9 +506,7 @@ function Vyveska({
     <section className="tracker-vyveska">
       <h2>Vývěska regaty</h2>
       <p className="poznamka">
-        Co sem napíšeš, <b>uvidí tabule v hospodě</b> — kdy je rozprava, že se start
-        odkládá, že se čeká na bouřku. Zpráva se nemaže, jen stahuje: co bylo vyvěšeno,
-        má jít doložit.
+        Co napíšeš, <b>uvidí tabule</b>. Zpráva se nemaže, jen stahuje.
       </p>
 
       <form action={vydejZpravuAkce} className="formular">
@@ -545,8 +537,7 @@ function Vyveska({
           <button type="submit">Vyvěsit</button>
         </div>
         <p className="poznamka">
-          Bez lhůty visí, dokud ji nestáhneš. Lhůta je pojistka proti zapomenuté
-          vývěsce — „rozprava v 9:00“ nemá na tabuli viset večer.
+          Bez lhůty visí, dokud ji nestáhneš.
         </p>
       </form>
 

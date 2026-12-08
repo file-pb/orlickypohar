@@ -50,9 +50,7 @@ export default async function SadyOtazek({ params }: Parametry) {
         <Vypadek />
       ) : sady.length === 0 ? (
         <p className="prazdno">
-          V tomhle ročníku žádná sada otázek není. Zakládají se přes API
-          (<code>POST /sprava/serie/…/oponentura</code>) — jsou to data, takže
-          další sada nepotřebuje nasazení.
+          V tomhle ročníku žádná sada otázek není.
         </p>
       ) : (
         <ul className="seznam sady-otazek">

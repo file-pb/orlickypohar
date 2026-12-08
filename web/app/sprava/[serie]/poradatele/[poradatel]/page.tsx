@@ -85,9 +85,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          V tomhle ročníku k pořadatelům přístup nemáš. Medailonek upravuje rozhodčí, nebo
-          organizátor regaty, kterou klub pořádá —{" "}
-          <Link href="/napoveda#role">co která role smí</Link>.
+          K pořadatelům tu nemáš přístup — medailonek upravuje rozhodčí nebo pořadatel regaty klubu. <Link href="/napoveda#role">Kdo co smí</Link>.
         </p>
       </>
     );
@@ -189,8 +187,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
           <h2>Kontakt</h2>
           {/* Filip, 15. 9. 2026: ven jde všechno, ale jen vyplněné. */}
           <p className="poznamka" style={{ marginTop: 0 }}>
-            Na webu se ukáže jen to, co vyplníš. Jméno a telefon jsou osobní údaje — vyplň je, jen
-            když s tím ten člověk souhlasí.
+            Na webu bude jen to, co vyplníš. Jméno a telefon jen se souhlasem toho člověka.
           </p>
 
           <label>

@@ -109,8 +109,7 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
       <>
         {hlava}
         <p className="prazdno">
-          Role v tomhle ročníku uděluje jeho správce; pořadatele a editora
-          regaty i rozhodčí. Práva ti může dát současný správce.
+          Role v tomhle ročníku uděluje jeho správce.
         </p>
       </>
     );
@@ -140,7 +139,7 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
           {zpravy.ucet === "neni" && prehled.ucty && (
             <>
               {" "}
-              Kdo se už přihlásil, ukazuje <a href="#ucty">seznam účtů</a>.
+              Přihlášené ukazuje <a href="#ucty">seznam účtů</a>.
             </>
           )}
         </p>
@@ -243,11 +242,8 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
       </dl>
 
       <p className="poznamka">
-        Roli lze dát jen tomu, kdo se už aspoň jednou přihlásil — účet vzniká
-        přihlášením, pozvat člověka rolí nejde: pošli mu odkaz na web, ať se
-        přihlásí, a pak mu roli udělíš. Posledního správce ročníku odebrat
-        nelze. Co která role smí, je v{" "}
-        <Link href="/napoveda#role">nápovědě</Link>.
+        Roli dostane jen ten, kdo se už aspoň jednou přihlásil. Posledního správce ročníku
+        odebrat nejde. <Link href="/napoveda#role">Kdo co smí</Link>.
         {prehled.ucty && (
           <>
             {" "}

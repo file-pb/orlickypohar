@@ -178,8 +178,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
           z vloženého textu
         </label>
         <p className="poznamka">
-          Zaškrtni, když kopíruješ z Wordu nebo z webové stránky. Formátování —
-          fonty, velikosti, barvy — se zahodí, struktura zůstane.
+          Zaškrtni, když kopíruješ z Wordu nebo z webu — formátování se zahodí, struktura zůstane.
         </p>
 
         <button type="submit">Založit jako koncept</button>

@@ -229,9 +229,7 @@ export function ZiveLode({
           "Polohy se zatím nenačetly."
         ) : !snimek.oknoBezi ? (
           <>
-            <strong>Okno regaty neběží.</strong> Tracker smí zaznamenávat od
-            rozpravy do uzavření závodního dne — co je na mapě, je poslední,
-            co došlo.
+            <strong>Okno regaty neběží.</strong> Na mapě je poslední, co došlo.
           </>
         ) : (
           <>

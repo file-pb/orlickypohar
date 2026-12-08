@@ -167,8 +167,7 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášky ročníku vyřizuje rozhodčí a pořadatel celého ročníku. Pověření k jedné regatě na
-          ně nedosáhne — přihlášky své regaty najdeš v{" "}
+          Přihlášky celého ročníku vyřizuje rozhodčí a pořadatel ročníku. Přihlášky své regaty najdeš v{" "}
           <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
         </p>
       </>
@@ -214,11 +213,10 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
         Pošta zatím nechodí. Schval toho, koho znáš nebo komu jsi zavolal.
       </p>
       <p className="poznamka">
-        Do pořadí se počítá jen loď v poháru. Vyndat z poháru jde jen loď bez výsledků a trestů; tu,
-        která už jela, dostane z pořadí deaktivace.{" "}
+        Do pořadí se počítá jen loď v poháru. Loď, která už jela, se nevyndává, ale deaktivuje.{" "}
         {rozhodci
-          ? "Jako rozhodčí můžeš změnit cokoliv, i to, co rozhodl pořadatel."
-          : "Co rozhodl rozhodčí, změnit nemůžeš — to zůstává na něm."}
+          ? "Jako rozhodčí změníš i rozhodnutí pořadatele."
+            : "Rozhodnutí rozhodčího změnit nemůžeš."}
       </p>
 
       {data.lode.length === 0 ? (

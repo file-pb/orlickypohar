@@ -210,9 +210,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          K výsledkům téhle regaty nemáš přístup. Zapisuje je rozhodčí
-          a pomocníci u cíle, uznává rozhodčí ročníku —{" "}
-          <Link href="/napoveda#vysledky">který krok komu patří</Link>.
+          K výsledkům téhle regaty nemáš přístup. <Link href="/napoveda#vysledky">Kdo co smí</Link>.
         </p>
       </>
     );
@@ -284,8 +282,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
           že na webu nejsou. */}
       {!prehled.zavodPublikovan && (
         <p className="hlaska" role="status">
-          Regata sama není zveřejněná, takže veřejnost neuvidí ani výsledky,
-          které pustíš ven. Zveřejnit ji jde{" "}
+          Regata není zveřejněná — výsledky veřejnost neuvidí. Zveřejníš ji{" "}
           <Link href={`/sprava/${serie}/kalendar`}>v kalendáři</Link>.
         </p>
       )}
@@ -321,9 +318,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
             "Přidej první a rovnou do ní zapiš výsledky."
           ) : (
             <>
-              Přidat ji může pořadatel regaty nebo rozhodčí ročníku, jakmile je
-              závod vypsaný —
-              vypisuje se v{" "}
+              Přidá ji pořadatel nebo rozhodčí, až bude regata vypsaná v{" "}
               <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
             </>
           )}

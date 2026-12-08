@@ -121,18 +121,13 @@ export default async function SmerniceZastavky({ params, searchParams }: Paramet
           </form>
 
           <p className="poznamka">
-            Vyvěšená směrnice se nepřepisuje — oprava je nová verze. Appka
-            i web ukazují jako platnou tu nejnovější, starší zůstávají
-            k nahlédnutí. Když je v nahraném souboru něco, co venku být nemá,
-            stáhni tu verzi z vývěsky: soubor zmizí, záznam o vyvěšení ne.
+            Oprava je nová verze, platí ta nejnovější. Verzi, která venku být nemá, stáhni z vývěsky.
           </p>
 
           <h2>Vyvěšené verze</h2>
           {smernice.length === 0 ? (
             <p className="prazdno">
-              U téhle regaty zatím směrnice není. Bez ní se regata nejede, tak
-              ji vyvěs včas formulářem výš —{" "}
-              <Link href="/napoveda#smernice">co o směrnici platí</Link>.
+              Směrnice zatím není — bez ní se regata nejede.
             </p>
           ) : (
             <ul className="seznam verze-smernice">

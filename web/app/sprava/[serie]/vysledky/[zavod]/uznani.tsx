@@ -90,8 +90,7 @@ export function BlokUznani({
             <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
             <Agenda radky={agenda} />
             <p className="poznamka">
-              Regata je v pořadí poháru. Uznaná regata se nemění — kdo chce cokoliv
-              opravit, vezme nejdřív uznání zpět.
+              Regata je v pořadí poháru. Opravit jde až po vzetí uznání zpět.
               {uznani.lhuta.duvodZkraceni && (
                 <> Lhůta zkrácena: {uznani.lhuta.duvodZkraceni}</>
               )}
@@ -192,8 +191,7 @@ function Poznamka({ serie, zavod, poznamka }: { serie: string; zavod: string; po
         />
       </label>
       <p className="poznamka">
-        Ukáže se nad předběžnými výsledky na webu i v appce. Bez jmen. Nikam se neposílá a s uznáním
-        zmizí.
+        Ukáže se nad předběžnými výsledky, bez jmen. S uznáním zmizí.
       </p>
       <button type="submit">{poznamka ? "Změnit větu" : "Uložit větu"}</button>
       {poznamka && (

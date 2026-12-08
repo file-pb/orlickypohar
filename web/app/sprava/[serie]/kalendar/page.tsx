@@ -113,9 +113,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
       <>
         {hlava}
         <p className="prazdno">
-          V tomhle ročníku nemáš ke kalendáři přístup. Termíny spravuje rozhodčí,
-          průběh závodu jeho pořadatel — o roli požádej správce ročníku. Co
-          která role smí, je v <Link href="/napoveda#role">nápovědě</Link>.
+          Ke kalendáři tu nemáš přístup — o roli požádej správce ročníku. <Link href="/napoveda#role">Kdo co smí</Link>.
         </p>
       </>
     );

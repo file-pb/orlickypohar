@@ -154,9 +154,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
       <>
         {hlava}
         <p className="prazdno">
-          K přihláškám téhle regaty nemáš přístup. Spravuje je její pořadatel.
-          Co smíš ty, ukáže <Link href={`/sprava/${serie}`}>rozcestník ročníku</Link>;
-          co která role smí, je v <Link href="/napoveda#role">nápovědě</Link>.
+          K přihláškám téhle regaty nemáš přístup — spravuje je její pořadatel. <Link href="/napoveda#role">Kdo co smí</Link>.
         </p>
       </>
     );

@@ -304,8 +304,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         ))}
       </div>
       <p className="poznamka">
-        Smazaný článek se z výpisu ztratí, ale nezmizí — vrátit jde jako
-        koncept. Publikovat rovnou ze smazaného nejde schválně.
+        Smazaný článek jde vrátit jako koncept.
       </p>
     </>
   );

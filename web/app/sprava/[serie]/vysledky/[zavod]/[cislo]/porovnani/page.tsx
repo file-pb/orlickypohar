@@ -110,7 +110,7 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
       {zpravy.stav === "pouzito" && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
           Do zápisu se vzala verze, kterou zapsal {zpravy.kdo || "zapisovatel"}. Ostatní snímky
-          zůstávají, kdyby se ukázalo, že platí jiná.
+          zůstávají.
         </p>
       )}
       {zpravy.stav === "prevzato" && !zpravy.chyba && (
@@ -125,7 +125,7 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
           {zpravy.nepreceteno
             ? ` a ${pocet(zpravy.nepreceteno, "řádek", "řádky", "řádků")} se nepodařilo přiřadit`
             : ""}
-          . Výsledky se tím nezměnily — projdi čísla proti fotce níž a zaškrtni, co platí.
+          . Zaškrtni proti fotce, co platí.
         </p>
       )}
 
@@ -151,16 +151,14 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
       ) : lidske.length === 1 && zPapiru.length === 0 ? (
         <>
           <p className="hlaska" role="status">
-            Zapisoval jeden člověk ({lidske[0].kdo}), takže se porovnávat nemá s čím. Až bude
-            u cíle druhý telefon, objeví se jeho verze tady.
+            Zapisoval jeden člověk ({lidske[0].kdo}) — není s čím porovnat.
           </p>
           <Tabulka navrhy={navrhy} mist={mist} />
         </>
       ) : (
         <>
           <p className="poznamka">
-            Zvýrazněné řádky jsou místa, kde se zápisy liší. Vyberte verzi, která platí —
-            přepíše výsledky rozjížďky. Ostatní snímky zůstanou.
+            Zvýrazněné řádky se liší. Vyber verzi, která platí.
           </p>
           <Tabulka navrhy={navrhy} mist={mist} />
 
@@ -201,8 +199,7 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
           </div>
 
           <p className="poznamka">
-            Když platí kus od každého, sepište správné pořadí ve{" "}
-            <Link href={zapisAdresa}>formuláři zápisu</Link>. Ten je jeden a rozhoduje.
+            Platí kus od každého? Sepiš pořadí ve <Link href={zapisAdresa}>formuláři zápisu</Link>.
           </p>
         </>
       )}
@@ -358,9 +355,7 @@ function ZPapiru({
     <section className="zpapiru">
       <h2>Přečteno z papíru</h2>
       <p className="poznamka">
-        Vložil {navrh.kdo} · {cas(navrh.zapsanoV)}. Čísla četl stroj, ne člověk —
-        projdi je proti fotce a zaškrtni ta, která platí. Co nezaškrtneš, zůstane
-        ve výsledcích, jak je.
+        Vložil {navrh.kdo} · {cas(navrh.zapsanoV)}. Čísla četl stroj — zaškrtni, co platí.
       </p>
 
       {papir ? (
@@ -372,9 +367,7 @@ function ZPapiru({
         </figure>
       ) : (
         <p className="hlaska" role="status">
-          U téhle rozjížďky fotka papíru není, takže není proti čemu čísla
-          porovnat. Nahraj ji v <Link href={`/sprava/${serie}/vysledky/${zavod}/${cislo}#papir`}>zápisu</Link>,
-          nebo řádky neber.
+          Fotka papíru chybí — nahraj ji v <Link href={`/sprava/${serie}/vysledky/${zavod}/${cislo}#papir`}>zápisu</Link>.
         </p>
       )}
 
@@ -463,8 +456,7 @@ function ZPapiru({
       {navrh.neprecteno && navrh.neprecteno.length > 0 && (
         <>
           <p className="hlaska" role="status">
-            Tohle z papíru nešlo přiřadit k lodi. Jestli tam ta místa patří,
-            dopiš je ručně ve <Link href={`/sprava/${serie}/vysledky/${zavod}/${cislo}`}>formuláři zápisu</Link>.
+            Tohle nešlo přiřadit k lodi — případně dopiš ve <Link href={`/sprava/${serie}/vysledky/${zavod}/${cislo}`}>formuláři zápisu</Link>.
           </p>
           <ul className="seznam">
             {navrh.neprecteno.map((radek, i) => (

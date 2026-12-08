@@ -311,9 +311,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
           dřív, než klepne. */}
       {zapis.smiZapisovat && (zapis.stavVysledku === "Schvaleno" || zapis.stavVysledku === "Potvrzeno") && (
         <p className="hlaska" role="status">
-          Zápis je zamčený, regata ještě uznaná není — jako rozhodčí ho opravit
-          můžeš. Uložením se zámek zruší a znovu ho zamkne uznání regaty;
-          předchozí sada zůstane ve snímcích zápisu.
+          Zápis je zamčený, regata ještě uznaná není — jako rozhodčí ho opravit můžeš. Uložením se odemkne.
         </p>
       )}
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
@@ -330,10 +328,8 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
 
       {zapis.lode.length === 0 ? (
         <p className="prazdno">
-          Do ročníku zatím není přihlášená žádná loď, takže není komu výsledek
-          zapsat. Přihlásit ji — i úplně novou — jde{" "}
-          <Link href={`/sprava/${serie}/prihlasky/${zavod}`}>v přihláškách regaty</Link>,
-          nebo se lodě přihlásí samy z webu, jakmile je regata vypsaná.
+          V ročníku zatím není žádná loď. Přihlásíš ji{" "}
+            <Link href={`/sprava/${serie}/prihlasky/${zavod}`}>v přihláškách regaty</Link>.
         </p>
       ) : (
         <form action={zapisAkce}>
@@ -358,10 +354,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
             <details className="mimo-listinu" open={mimo.some(maHodnotu)}>
               <summary>Lodě mimo listinu ({mimo.length})</summary>
               <p className="poznamka">
-                Nejsou na listině regaty. Výsledek zapsaný některé
-                z nich ji na regatu přihlásí a potvrdí její účast. Smazáním
-                výsledku se to nevrátí: loď na listině zůstane a každý kód
-                v její kategorii bude o bod vyšší.
+                Nejsou na listině regaty. Zapsaný výsledek loď na listinu přidá a smazáním z ní nezmizí — kódy v její kategorii pak zůstanou o bod vyšší.
               </p>
               {tabulka(mimo)}
             </details>
@@ -371,10 +364,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
             <div className="zapis-akce">
               <button type="submit">Uložit zápis</button>
               <p className="poznamka">
-                Ukládá se celá rozjížďka najednou. Prázdný řádek znamená, že loď
-                v téhle rozjížďce výsledek nemá. Pořadí, nebo kód — ne obojí.
-                Časy z importu zůstávají, jak jsou. Co se s výsledky děje dál,
-                je v <Link href="/napoveda#vysledky">nápovědě</Link>.
+                Ukládá se celá rozjížďka. Prázdný řádek je bez výsledku. Pořadí, nebo kód — ne obojí.
               </p>
             </div>
           )}

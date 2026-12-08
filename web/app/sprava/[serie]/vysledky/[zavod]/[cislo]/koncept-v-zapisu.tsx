@@ -73,8 +73,7 @@ export function KonceptVZapisu({
   if (vyreseno && ulozeno)
     return (
       <p className="hlaska hotovo" role="status">
-        Neodeslaný zápis z telefonu je vyřešený — uložený zápis ho obsahuje,
-        takže se na cíli už nenabídne.
+        Zápis z telefonu je vyřešený.
       </p>
     );
 
@@ -117,9 +116,7 @@ export function KonceptVZapisu({
       {jinak.length > 0 && (
         <>
           <p>
-            Tady mají uložená čísla něco jiného. Neztrácí se tím nic;{" "}
-            <b>mohl to být druhý zapisovatel, který tvůj zápis opravil</b> —
-            přepsat je má smysl jen tehdy, když víš, že platí tvoje.
+            Uložená čísla se liší — <b>mohl je opravit druhý zapisovatel</b>. Přepiš je, jen když víš, že platí tvoje.
           </p>
           <ul>
             {jinak.map((r) => (
