@@ -56,10 +56,11 @@ export default async function Appka() {
   return (
     <Boky>
       <h1>Appka</h1>
-      <p className="podtitulek">
-        Výsledky, kalendář a průběžné pořadí v telefonu. Totéž co na webu, jen
-        po ruce na břehu.
-      </p>
+      {/* Texty jsou zkrácené na to, co člověk potřebuje k instalaci (Filip,
+          9. 12. 2026: „dlouhá vysvětlení spíš pro analytika"). Proč Play
+          a ne soubor, a proč zatím ne iPhone, stojí v komentářích výš
+          a v docs/PLAN.md — ne na stránce. */}
+      <p className="podtitulek">Výsledky, kalendář a pořadí v telefonu.</p>
 
       {!cil || !qr ? (
         <p className="prazdno">Appka zatím není ke stažení.</p>
@@ -75,14 +76,8 @@ export default async function Appka() {
                   </a>
                 </p>
                 <p className="poznamka" style={{ marginTop: "0.75rem" }}>
-                  <strong>Instaluje se jednou.</strong> Novinky pak přicházejí
-                  samy — Play si novou verzi vezme na pozadí a appka drobné
-                  změny stahuje při spuštění. Ručně už nemusíš nic.
-                </p>
-                <p className="poznamka">
-                  Na počítači načti QR kód telefonem. Appka je zatím v testování,
-                  takže se k ní dostanou jen pozvaní — kdyby Play psal, že odkaz
-                  neplatí, napiš nám a pozvánku doplníme.
+                  Aktualizace pak přicházejí samy. Appka je zatím v testování —
+                  kdyby odkaz neplatil, napiš nám.
                 </p>
               </>
             ) : (
@@ -92,27 +87,18 @@ export default async function Appka() {
                     Stáhnout pro Android
                   </a>
                 </p>
-                {/* <b>Která verze se rozdává.</b> Bez toho vypadá druhé
-                    stahování jako první a nejde poznat, že je venku novější
-                    build než ten v telefonu — appka svou verzi v Účtu ukazuje
-                    od buildu 5, web o ní dosud mlčel. */}
-                {VERZE && (
-                  <p className="poznamka" style={{ marginTop: "0.75rem" }}>
-                    Ke stažení je <strong>build {VERZE}</strong>
-                    {den(VYDANO) ? ` z ${den(VYDANO)}` : ""}. Svou verzi najdeš
-                    v appce v <em>Účtu</em>; je-li nižší, tahle je novější.
-                  </p>
-                )}
-                <p className="poznamka" style={{ marginTop: VERZE ? undefined : "0.75rem" }}>
-                  Na počítači načti QR kód telefonem. Android se při první
-                  instalaci mimo obchod zeptá, jestli tomuhle zdroji věříš.
-                </p>
-                <p className="poznamka">
-                  <strong>Na Samsungu se nezeptá, rovnou to zakáže.</strong>{" "}
-                  Hlásí „Neznámá aplikace je blokována" a instalace neproběhne,
-                  dokud se v{" "}
-                  <em>Nastavení → Zabezpečení a soukromí → Automatické blokování</em>{" "}
-                  tahle ochrana nevypne. Po instalaci se dá zapnout zpátky.
+                {/* Která verze se rozdává: bez toho nejde poznat, že je
+                    venku novější build než ten v telefonu (appka svou verzi
+                    ukazuje v Účtu). */}
+                <p className="poznamka" style={{ marginTop: "0.75rem" }}>
+                  {VERZE && (
+                    <>
+                      Build {VERZE}
+                      {den(VYDANO) ? ` z ${den(VYDANO)}` : ""}.{" "}
+                    </>
+                  )}
+                  Na Samsungu nejdřív vypni{" "}
+                  <em>Nastavení → Zabezpečení a soukromí → Automatické blokování</em>.
                 </p>
               </>
             )}
@@ -121,35 +107,15 @@ export default async function Appka() {
       )}
 
       {PLAY && APK && (
-        <>
-          <h2>Bez Google Play</h2>
-          <p>
-            Soubor k instalaci rovnou do telefonu je{" "}
-            <a href={APK}>tady</a>
-            {VERZE ? (
-              <>
-                {" "}
-                (build {VERZE}
-                {den(VYDANO) ? ` z ${den(VYDANO)}` : ""})
-              </>
-            ) : null}
-            . Je to cesta pro telefon bez služeb Googlu — <strong>ale
-            aktualizace přes Play tím ztratíš</strong> a novou verzi si budeš
-            muset nainstalovat rukou. Android se při instalaci mimo obchod
-            zeptá, jestli tomuhle zdroji věříš; na Samsungu se neptá a instalaci
-            zakáže, dokud se v{" "}
-            <em>Nastavení → Zabezpečení a soukromí → Automatické blokování</em>{" "}
-            ochrana nevypne.
-          </p>
-        </>
+        <p className="poznamka">
+          Telefon bez Googlu: <a href={APK}>soubor k instalaci</a>
+          {VERZE ? ` (build ${VERZE})` : ""}. Aktualizace pak instaluješ ručně.
+        </p>
       )}
 
-      <h2>Pro iPhone zatím ne</h2>
+      <h2>iPhone</h2>
       <p>
-        Vydání pro iPhone vyžaduje placený účet u Applu za 99 dolarů ročně. Zaplatí
-        se, až bude o appku zájem — do té doby je{" "}
-        <Link href="/">web</Link> na telefonu plnohodnotná náhrada, protože se
-        přizpůsobuje displeji.
+        Pro iPhone appka zatím není — na telefonu použij <Link href="/">web</Link>.
       </p>
     </Boky>
   );
