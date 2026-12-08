@@ -7234,7 +7234,16 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
   .rz-seznam > li { margin-bottom: 22px; }
   .rz-seznam > li > .rz-karta:not(.rz-nova) {
     --c: var(--tlumeny); margin-bottom: 0;
-    border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); border-top: 6px solid var(--c);
+    border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+    /* Šrafovaný pás, ne plná čára: plnou čarou kreslí osa rozjížděk
+       nad seznamem i osa v kartě, a pruh pak s nimi splýval (Filip, 9. 12.). */
+    padding-top: 24px;
+    background:
+      repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 75%, transparent) 0 5px, transparent 5px 10px)
+        top / 100% 10px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--text) 24%, transparent), color-mix(in srgb, var(--text) 24%, transparent))
+        0 10px / 100% 1px no-repeat,
+      var(--papir);
     box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.55);
   }
   .rz-seznam > li > .rz-karta:has(> .rz-dl-odjeta) { --c: var(--stav-vypsany); }
