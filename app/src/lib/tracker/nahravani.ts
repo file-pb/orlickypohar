@@ -94,7 +94,7 @@ async function zalozAsync(z: Zaznam) {
     regata: z.regata,
     zdroj: z.zdroj === 'simulace' ? 'Simulace' : 'Gps',
     zacatek: new Date(z.zacatek).toISOString(),
-  });
+  }, z.zacatek);
 }
 
 export type VysledekNahrani = {
@@ -122,8 +122,9 @@ async function odmitnuto(
   ted: number,
 ): Promise<VysledekNahrani> {
   const potiz: Potiz = odpoved.stav;
+  const z = zaznam(zaznamId);
   const zastaveni = jeTrvala(potiz)
-    ? { klic: otiskKlice(await tajemstvi()), den: denTelefonu(ted) }
+    ? { klic: otiskKlice(await tajemstvi(z?.zacatek)), den: denTelefonu(ted) }
     : null;
   zapisPotiz(zaznamId, potiz, zastaveni);
   return {
@@ -159,7 +160,7 @@ export async function nahrajAsync(
     const davka = bodyKOdeslani(zaznamId, DAVKA);
     if (davka.length === 0) break;
 
-    const v = await posliKlicemPodrobne<DavkaOdpoved>(`/trasy/${z.id}/body`, davka.map(toVstup));
+    const v = await posliKlicemPodrobne<DavkaOdpoved>(`/trasy/${z.id}/body`, davka.map(toVstup), z.zacatek);
     if (v.stav !== 'ok') return odmitnuto(zaznamId, v, odeslano, ted);
     const odpoved = v.data;
 
@@ -211,7 +212,7 @@ export async function zkusZiveAsync(
         den: z.zastaveno_den ?? null,
         posledniPokus: z.posledni_pokus,
       },
-      otiskKlice(await tajemstvi()),
+      otiskKlice(await tajemstvi(z.zacatek)),
       denTelefonu(ted),
       ted,
     );
@@ -255,7 +256,7 @@ export async function dokonciNahraniAsync(
 
   const odpoved = await posliKlicem<TrasaOdpoved>(`/trasy/${z.id}/dokonceno`, {
     konec: z.konec ? new Date(z.konec).toISOString() : null,
-  });
+  }, z.zacatek);
   if (odpoved === null) return { hotovo: false, zbyva: 0 };
 
   nahravaniHotovo(zaznamId);

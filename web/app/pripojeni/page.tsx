@@ -53,11 +53,12 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       <h1>Přidat se do posádky</h1>
       {/* Cesta se dělí podle času, ne podle osoby (konzilium
           posadky-ergonomie, ZAVER bod 4, 9. 12. 2026): kód do posádky dává
-          trvalou roli, na jednu regatu stačí QR pro telefon. */}
+          trvalou roli, na jednu regatu stačí QR na regatu (krok 3). */}
       <p className="podtitulek">Jezdíš s lodí pravidelně? Zadej kód do posádky od kapitána.</p>
       <p className="poznamka">
         Jedeš jen na jednu regatu na cizí lodi? Kód nezadávej, udělal by z tebe stálou posádku.
-        Řekni si kapitánovi té lodi o QR pro telefon.
+        Řekni si kapitánovi té lodi o QR na regatu a naskenuj ho v appce. Účet nepotřebuješ
+        a po regatě telefon zase vysílá za tvou loď.
       </p>
       {!prihlasen && (
         <p className="poznamka">Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď.</p>

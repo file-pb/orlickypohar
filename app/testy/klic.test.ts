@@ -19,6 +19,12 @@ import {
   uplatni,
   vetaOdmitnuti,
   zapomen,
+  denDoVety,
+  denKratce,
+  klicNaRegatu,
+  skonciNaRegate,
+  slotV,
+  stalyKlic,
 } from '../src/lib/klic.ts';
 
 let prosly = 0;
@@ -264,6 +270,80 @@ await zkus('ruční zadání: celá adresa z QR, s ? i s #', () => {
 await zkus('krátký kód pro oko po trojicích', () => {
   assert.equal(kratkyKodProOko('ABCDEF'), 'ABC DEF');
   assert.equal(kratkyKodProOko('ABCD'), 'ABCD');
+});
+
+console.log('Klíč na regatu');
+
+const OD = '2027-08-13T22:00:00.000Z';
+const DO = '2027-08-16T10:00:00.000Z';
+const vRegate = Date.parse('2027-08-14T09:00:00Z');
+
+await zkus('slot: v době regaty platí klíč na regatu, před ní a po ní stálý', () => {
+  const r = { platiOd: OD, platiDo: DO, ukoncenoV: null };
+  assert.equal(slotV(true, r, vRegate), 'regata');
+  assert.equal(slotV(true, r, Date.parse(OD) - 1), 'staly');
+  assert.equal(slotV(true, r, Date.parse(DO)), 'staly');
+  assert.equal(slotV(false, r, Date.parse(OD) - 1), null);
+  assert.equal(slotV(false, null, vRegate), null);
+});
+
+await zkus('slot: po „Skončit na lodi B“ platí stálý, starší záznam patří dál lodi B', () => {
+  const konec = '2027-08-14T15:00:00.000Z';
+  const r = { platiOd: OD, platiDo: DO, ukoncenoV: konec };
+  assert.equal(slotV(true, r, Date.parse(konec) - 60_000), 'regata');
+  assert.equal(slotV(true, r, Date.parse(konec)), 'staly');
+});
+
+function serverSRegatou() {
+  globalThis.fetch = (async (_url: string, init?: { body?: string }) => {
+    const kod = JSON.parse(init?.body ?? '{}').kod as string;
+    const naRegatu = kod === 'regata';
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        klic: 'tajne-' + kod,
+        lodId: naRegatu ? 9 : 7,
+        lodNazev: naRegatu ? 'BORA' : 'LUNA',
+        jmeno: null,
+        cisloPlachty: null,
+        ...(naRegatu
+          ? { zavodId: 3, regata: 'FxCK Cancer', platiOd: OD, platiDo: DO, regataDo: '2027-08-15' }
+          : {}),
+      }),
+    } as unknown as Response;
+  }) as unknown as typeof fetch;
+}
+
+await zkus('QR na regatu stálý klíč nepřepíše a v době regaty vysílá za loď B', async () => {
+  await zapomen();
+  serverSRegatou();
+  await uplatni('stala');
+  const u = await uplatni('regata');
+  assert.ok(!jeOdmitnuti(u) && u.naRegatu);
+
+  assert.equal((await stalyKlic())?.lodNazev, 'LUNA');
+  assert.equal((await klic(vRegate))?.lodNazev, 'BORA');
+  assert.equal(await tajemstvi(vRegate), 'tajne-regata');
+  assert.equal(await tajemstvi(Date.parse(OD) - 1), 'tajne-stala');
+});
+
+await zkus('„Skončit na lodi B“ vrátí telefon k lodi A a tajemství B nechá pro rozjetou trasu', async () => {
+  await skonciNaRegate(vRegate);
+  assert.equal((await klic(vRegate + 1))?.lodNazev, 'LUNA');
+  assert.equal(await tajemstvi(vRegate - 60_000), 'tajne-regata');
+  assert.ok((await klicNaRegatu(vRegate))?.ukoncenoV);
+});
+
+await zkus('po regatě klíč na regatu zanikne sám', async () => {
+  assert.equal(await klicNaRegatu(Date.parse(DO)), null);
+  assert.equal(await tajemstvi(vRegate), 'tajne-stala');
+  await zapomen();
+});
+
+await zkus('den do věty celý, do pruhu krátce', () => {
+  assert.equal(denDoVety('2027-08-14'), 'soboty 14. 8.');
+  assert.equal(denKratce('2027-08-15'), 'ne 15. 8.');
 });
 
 console.log(`\n${prosly} kontrol prošlo.`);

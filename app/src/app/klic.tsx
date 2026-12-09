@@ -1,21 +1,27 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Akce, Karta, Nadpis, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { chcePrepsat, zaLod as zaLodNazev } from '@/lib/dialog-klice';
 import {
+  denDoVety,
   jeOdmitnuti,
   kodPozvankyZeVstupu,
   klic as nactiKlic,
+  klicNaRegatu,
   nahled,
   nastavSledovani,
+  prazskyDen,
+  skonciNaRegate,
   sledovani,
+  stalyKlic,
   uplatni,
   vetaOdmitnuti,
   zapomen,
   type Klic,
+  type KlicNaRegatu,
 } from '@/lib/klic';
 
 /**
@@ -33,12 +39,31 @@ import {
 
 const zaLod = (k: Klic) => zaLodNazev(k.lodNazev);
 
+/** „na lodi BORA“ — jméno se neskloňuje, pád nese slovo loď. */
+const naLodi = (k: Klic) => (k.lodNazev ? `na lodi ${k.lodNazev}` : 'na té lodi');
+
+/**
+ * Věta po skenu QR na regatu (ZÁVĚR ergonomie, bod 7): jmenuje obě lodě
+ * a konec. Před prvním dnem regaty řekne odkdy.
+ */
+export function vetaPoSkenu(r: KlicNaRegatu, staly: Klic | null, ted: number = Date.now()): string {
+  const kdy = ted < Date.parse(r.platiOd) ? `Od ${denDoVety(prazskyDen(r.platiOd))} jedeš` : 'Dnes jedeš';
+  const potom = staly
+    ? `Po regatě zase vysíláš za ${zaLod(staly)}.`
+    : 'Po regatě telefon za žádnou loď nevysílá.';
+  return `${kdy} ${naLodi(r)}. ${potom}`;
+}
+
 export default function KlicObrazovka() {
   const t = useTheme();
   const router = useRouter();
   const { kod: kodZOdkazu } = useLocalSearchParams<{ kod?: string }>();
 
+  // `muj` je loď, za kterou telefon vysílá teď; `staly` stálý klíč
+  // a `naRegatu` klíč na regatu, když ho telefon má.
   const [muj, setMuj] = useState<Klic | null>(null);
+  const [staly, setStaly] = useState<Klic | null>(null);
+  const [naRegatu, setNaRegatu] = useState<KlicNaRegatu | null>(null);
   // `null` znamená „nevím" — telefon není spárovaný, nebo se server neozval.
   const [sleduje, setSleduje] = useState<boolean | null>(null);
   const [kod, setKod] = useState('');
@@ -46,10 +71,39 @@ export default function KlicObrazovka() {
   const [zprava, setZprava] = useState<string | null>(null);
 
   const nacti = useCallback(async () => {
-    const k = await nactiKlic();
+    const [k, s, r] = await Promise.all([nactiKlic(), stalyKlic(), klicNaRegatu()]);
     setMuj(k);
+    setStaly(s);
+    setNaRegatu(r && !r.ukoncenoV ? r : null);
     setSleduje(k ? await sledovani() : null);
   }, []);
+
+  /**
+   * „Skončit na lodi B“ (ZÁVĚR ergonomie, bod 10). Ukončí klíč na regatu
+   * a vrátí telefon ke stálému klíči — vypnout vysílání by to nesplnilo.
+   */
+  function skoncit(r: KlicNaRegatu) {
+    Alert.alert(
+      `Skončit ${naLodi(r)}?`,
+      staly
+        ? `Telefon přestane vysílat za ${zaLod(r)} a zase vysílá za ${zaLod(staly)}. `
+          + `Zpátky ${naLodi(r)} to půjde jen přes nový QR na regatu.`
+        : `Telefon přestane vysílat za ${zaLod(r)}. Zpátky to půjde jen přes nový QR na regatu.`,
+      [
+        { text: 'Nechat', style: 'cancel' },
+        {
+          text: `Skončit ${naLodi(r)}`,
+          style: 'destructive',
+          onPress: () => {
+            void skonciNaRegate().then(async () => {
+              await nacti();
+              setZprava(staly ? `Zase vysíláš za ${zaLod(staly)}.` : 'Telefon za žádnou loď nevysílá.');
+            });
+          },
+        },
+      ],
+    );
+  }
 
   async function prepniSledovani() {
     if (sleduje === null) return;
@@ -84,7 +138,7 @@ export default function KlicObrazovka() {
         // První klíč jde bez dialogu; kdo už za loď vysílá, toho se ptáme.
         // <b>Nejdřív náhled</b> (`/klice/nahled`, nic nespotřebuje): dialog
         // tak jmenuje loď B a tatáž loď projde bez otázky.
-        const stary = await nactiKlic();
+        const stary = await stalyKlic();
         if (stary) {
           let nova: string | null = null;
           let tataz = false;
@@ -95,7 +149,9 @@ export default function KlicObrazovka() {
               return;
             }
             nova = n.lodNazev || null;
-            tataz = n.lodId === stary.lodId;
+            // QR na regatu stálý klíč nepřepíše, takže se není na co ptát
+            // (ZÁVĚR ergonomie, bod 3).
+            tataz = n.lodId === stary.lodId || n.zavodId != null;
           } catch {
             // Náhled nejde přečíst (síť, porucha): obecný dialog jako dřív.
           }
@@ -109,8 +165,8 @@ export default function KlicObrazovka() {
           setZprava(vetaOdmitnuti(novy.duvod));
           return;
         }
-        setMuj(novy);
-        setSleduje(await sledovani());
+        await nacti();
+        if (novy.naRegatu) setZprava(vetaPoSkenu(novy.naRegatu, stary));
         setKod('');
       } catch (e) {
         setZprava(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
@@ -130,6 +186,19 @@ export default function KlicObrazovka() {
     uplatneny.current = kodZOdkazu;
     void uplatniKod(kodZOdkazu);
   }, [kodZOdkazu, uplatniKod]);
+
+  // Klíč na regatu vydaný předem: velký řádek ukazuje loď, za kterou
+  // telefon vysílá teď, tahle karta tu, za kterou bude (ZÁVĚR bod 11).
+  const predem =
+    naRegatu && Date.now() < Date.parse(naRegatu.platiOd) ? (
+      <Karta>
+        <Text style={{ color: t.text }}>
+          Od {denDoVety(prazskyDen(naRegatu.platiOd))} vysíláš za {zaLod(naRegatu)}
+          {naRegatu.regata ? ` na regatu ${naRegatu.regata}` : ''}.
+        </Text>
+        <Akce text={`Skončit ${naLodi(naRegatu)}`} onPress={() => skoncit(naRegatu)} />
+      </Karta>
+    ) : null;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
@@ -167,7 +236,20 @@ export default function KlicObrazovka() {
             <Text style={{ color: t.tlumeny, marginTop: 8 }}>
               Tenhle telefon vysílá polohu za {zaLod(muj)}.
             </Text>
+            {naRegatu && muj.lodId === naRegatu.lodId && Date.now() >= Date.parse(naRegatu.platiOd) ? (
+              <>
+                <Text style={{ color: t.tlumeny, marginTop: 2 }}>
+                  {naRegatu.regata ? `Na regatu ${naRegatu.regata}. ` : ''}
+                  {staly
+                    ? `Po regatě zase vysíláš za ${zaLod(staly)}.`
+                    : 'Po regatě telefon za žádnou loď nevysílá.'}
+                </Text>
+                <Akce text={`Skončit ${naLodi(naRegatu)}`} onPress={() => skoncit(naRegatu)} />
+              </>
+            ) : null}
           </Karta>
+
+          {predem}
 
           {/* <b>Kdo odjíždí, vypne si to sám</b> (plán, *Telefon jako mobilní
               klíč k lodi*). Je to ta půlka odebrání, která nemá čekat na
@@ -195,28 +277,38 @@ export default function KlicObrazovka() {
             />
           </Karta>
 
-          <Sekce>Odpojit telefon</Sekce>
-          <Karta>
-            <Text style={{ color: t.tlumeny }}>
-              Klíč se smaže z telefonu, ale na lodi zůstane platný. Odebrat ho umí jen
-              majitel nebo kapitán lodi. Když jde jen o to nejet, stačí vypnout vysílání
-              polohy výš.
-            </Text>
-            <Akce
-              text={`Zapomenout klíč k ${muj.lodNazev ? `lodi ${muj.lodNazev}` : 'lodi'}`}
-              onPress={() => {
-                void zapomen().then(nacti);
-              }}
-            />
-          </Karta>
+          {/* <b>Jen stálý klíč, vždycky se jménem lodi</b> (7-psycholog):
+              v době regaty by holé „Zapomenout klíč“ smazalo stálý klíč A,
+              zatímco nahoře svítí loď B. */}
+          {staly ? (
+            <>
+              <Sekce>Odpojit telefon</Sekce>
+              <Karta>
+                <Text style={{ color: t.tlumeny }}>
+                  Klíč se smaže z telefonu, ale na lodi zůstane platný. Odebrat ho umí jen
+                  majitel nebo kapitán lodi. Když jde jen o to nejet, stačí vypnout vysílání
+                  polohy výš.
+                </Text>
+                <Akce
+                  text={`Zapomenout klíč k ${staly.lodNazev ? `lodi ${staly.lodNazev}` : 'lodi'}`}
+                  onPress={() => {
+                    void zapomen().then(nacti);
+                  }}
+                />
+              </Karta>
+            </>
+          ) : null}
         </>
       ) : (
-        <Karta>
-          <Text style={{ color: t.text }}>
-            Telefon za žádnou loď nevysílá. Naskenuj QR pro telefon od kohokoli z lodi, se kterou
-            dnes jedeš. Appka se otevře sama a klíč si uloží.
-          </Text>
-        </Karta>
+        <>
+          {predem}
+          <Karta>
+            <Text style={{ color: t.text }}>
+              Telefon za žádnou loď nevysílá. Naskenuj QR pro telefon od kohokoli z lodi, se kterou
+              dnes jedeš. Appka se otevře sama a klíč si uloží.
+            </Text>
+          </Karta>
+        </>
       )}
 
       {/* <b>Pole je vidět i se stálým klíčem</b> (ZÁVĚR bod 2): dřív se

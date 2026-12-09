@@ -13,6 +13,12 @@
  *
  * Klíč je <b>tajemství</b>, takže leží v SecureStore (Keychain, resp.
  * Keystore), ne v obyčejném úložišti.
+ *
+ * <b>Dva sloty</b> (konzilium *posádka na regatu*, ZÁVĚR bod 2): stálý klíč
+ * a klíč na regatu. Klíč na regatu dá kapitán lodi B tomu, kdo jinak jezdí
+ * jinde; v době regaty má přednost a stálý klíč mlčí. Po regatě, nebo po
+ * „Skončit na lodi B“, telefon zase vysílá za stálý klíč. Trvalá vazba
+ * k lodi B nevzniká.
  */
 import * as SecureStore from 'expo-secure-store';
 
@@ -23,6 +29,10 @@ const KLIC_LOD = 'op_klic_lod';
 const KLIC_LOD_NAZEV = 'op_klic_lod_nazev';
 const KLIC_JMENO = 'op_klic_jmeno';
 const KLIC_PLACHTA = 'op_klic_cislo_plachty';
+/** Tajemství klíče na regatu. */
+const REGATA = 'op_klic_regata';
+/** Co o klíči na regatu appka ví — bez tajemství, jako JSON. */
+const REGATA_UDAJE = 'op_klic_regata_udaje';
 
 const API = process.env.EXPO_PUBLIC_API_URL ?? 'https://orlickypohar-api.klihovka.cz';
 const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
@@ -52,18 +62,90 @@ export type Klic = {
   cisloPlachty: string | null;
 };
 
+/**
+ * Klíč na regatu: za kterou loď a na jakou regatu telefon vysílá jen po
+ * dobu té regaty.
+ */
+export type KlicNaRegatu = Klic & {
+  zavodId: number | null;
+  /** Název regaty. */
+  regata: string | null;
+  /** Od kdy platí (ISO): pražská půlnoc prvního dne regaty. */
+  platiOd: string;
+  /** Do kdy platí (ISO): poledne dne po regatě. */
+  platiDo: string;
+  /** Poslední den regaty (`2027-08-15`), pro větu „po regatě“. */
+  regataDo: string | null;
+  /** Kdy člověk klepl „Skončit na lodi B“. `null`, dokud neklepl. */
+  ukoncenoV: string | null;
+};
+
 async function uloz(klic: string, hodnota: string | null) {
   if (hodnota === null) await SecureStore.deleteItemAsync(klic);
   else await SecureStore.setItemAsync(klic, hodnota);
 }
 
-/** Samo tajemství. Dál než do hlavičky požadavku nemá chodit. */
-export async function tajemstvi(): Promise<string | null> {
-  return SecureStore.getItemAsync(KLIC);
+/**
+ * Který slot platí v okamžiku `kdy`. Čistá funkce, kvůli testům.
+ *
+ * Klíč na regatu platí od `platiOd` do `platiDo`, a jen do chvíle, kdy
+ * člověk klepl „Skončit na lodi B“. Záznam trasy, který začal před tím
+ * klepnutím, patří dál lodi B — proto se slot volí podle začátku záznamu,
+ * ne podle chvíle odeslání.
+ */
+export function slotV(
+  maStaly: boolean,
+  naRegatu: Pick<KlicNaRegatu, 'platiOd' | 'platiDo' | 'ukoncenoV'> | null,
+  kdy: number,
+): 'regata' | 'staly' | null {
+  if (
+    naRegatu
+    && kdy >= Date.parse(naRegatu.platiOd)
+    && kdy < Date.parse(naRegatu.platiDo)
+    && (!naRegatu.ukoncenoV || kdy < Date.parse(naRegatu.ukoncenoV))
+  ) {
+    return 'regata';
+  }
+  return maStaly ? 'staly' : null;
 }
 
-/** Ke které lodi je telefon spárovaný. `null` znamená „k žádné". */
-export async function klic(): Promise<Klic | null> {
+/** Klíč na regatu, pokud ho telefon má a ještě nezanikl. Zaniklý rovnou smaže. */
+export async function klicNaRegatu(ted: number = Date.now()): Promise<KlicNaRegatu | null> {
+  const [tajne, udaje] = await Promise.all([
+    SecureStore.getItemAsync(REGATA),
+    SecureStore.getItemAsync(REGATA_UDAJE),
+  ]);
+  if (!tajne || !udaje) return null;
+  let k: KlicNaRegatu;
+  try {
+    k = JSON.parse(udaje) as KlicNaRegatu;
+  } catch {
+    return null;
+  }
+  // Po regatě klíč na serveru zanikl; tajemství nemá proč ležet dál.
+  if (ted >= Date.parse(k.platiDo)) {
+    await uloz(REGATA, null);
+    await uloz(REGATA_UDAJE, null);
+    return null;
+  }
+  return k;
+}
+
+/**
+ * Samo tajemství. Dál než do hlavičky požadavku nemá chodit.
+ *
+ * `kdy` vybírá slot: bez něj platí ten, který platí teď. Nahrávání trasy
+ * posílá začátek záznamu, aby body z lodi B neodešly pod klíčem lodi A.
+ */
+export async function tajemstvi(kdy: number = Date.now()): Promise<string | null> {
+  const [staly, naRegatu] = await Promise.all([SecureStore.getItemAsync(KLIC), klicNaRegatu()]);
+  const slot = slotV(!!staly, naRegatu, kdy);
+  if (slot === 'regata') return SecureStore.getItemAsync(REGATA);
+  return slot === 'staly' ? staly : null;
+}
+
+/** Stálý klíč, nehledě na klíč na regatu. */
+export async function stalyKlic(): Promise<Klic | null> {
   const [tajne, lod, nazev, jmeno, plachta] = await Promise.all([
     SecureStore.getItemAsync(KLIC),
     SecureStore.getItemAsync(KLIC_LOD),
@@ -75,6 +157,61 @@ export async function klic(): Promise<Klic | null> {
   return { lodId: Number(lod), lodNazev: nazev ?? '', jmeno, cisloPlachty: plachta || null };
 }
 
+/**
+ * Za kterou loď telefon vysílá <b>teď</b>. `null` znamená „za žádnou".
+ * V době regaty je to loď z klíče na regatu, jinak stálý klíč.
+ */
+export async function klic(ted: number = Date.now()): Promise<Klic | null> {
+  const [staly, naRegatu] = await Promise.all([stalyKlic(), klicNaRegatu(ted)]);
+  const slot = slotV(!!staly, naRegatu, ted);
+  if (slot === 'regata' && naRegatu) {
+    const { lodId, lodNazev, jmeno, cisloPlachty } = naRegatu;
+    return { lodId, lodNazev, jmeno, cisloPlachty };
+  }
+  return slot === 'staly' ? staly : null;
+}
+
+/**
+ * „Skončit na lodi B“ (ZÁVĚR ergonomie, bod 10): klíč na regatu přestane
+ * platit hned a telefon se vrátí ke stálému klíči.
+ *
+ * <b>Tajemství se nemaže hned.</b> Trasa, která vznikla na lodi B a ještě
+ * se celá neodeslala, se pod ním dodá; zanikne s koncem regaty.
+ */
+export async function skonciNaRegate(ted: number = Date.now()): Promise<void> {
+  const k = await klicNaRegatu(ted);
+  if (!k || k.ukoncenoV) return;
+  await uloz(REGATA_UDAJE, JSON.stringify({ ...k, ukoncenoV: new Date(ted).toISOString() }));
+}
+
+const DNY_KDY = ['neděle', 'pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty'];
+const DNY_KRATCE = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+
+const denZData = (den: string) => {
+  const [r, m, d] = den.slice(0, 10).split('-').map(Number);
+  return new Date(r, m - 1, d);
+};
+
+/**
+ * Den do věty „od… / do…“, celý (4-jazyk: „den ve větě odkdy se píše
+ * celý“): „soboty 14. 8.“. Bere datum `2027-08-14`.
+ */
+export function denDoVety(den: string): string {
+  const d = denZData(den);
+  return `${DNY_KDY[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`;
+}
+
+/** Den krátce do pruhu pod QR: „ne 15. 8.“. */
+export function denKratce(den: string): string {
+  const d = denZData(den);
+  return `${DNY_KRATCE[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`;
+}
+
+/** Pražské datum okamžiku (`2027-08-14`) — pro den začátku klíče na regatu. */
+export function prazskyDen(iso: string): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(iso));
+}
+
 export type Uplatneni = {
   klic: string;
   lodId: number;
@@ -82,7 +219,16 @@ export type Uplatneni = {
   jmeno: string | null;
   /** Od serveru c972823f; starší odpověď ho nemá. */
   cisloPlachty?: string | null;
+  /** U klíče na regatu (od 55ff0a4f) regata a doba platnosti. */
+  zavodId?: number | null;
+  regata?: string | null;
+  platiOd?: string | null;
+  platiDo?: string | null;
+  regataDo?: string | null;
 };
+
+/** Co appka po uplatnění ví: stálý klíč, nebo klíč na regatu. */
+export type Uplatneno = (Klic & { naRegatu?: undefined }) | (Klic & { naRegatu: KlicNaRegatu });
 
 /**
  * Proč pozvánka neprošla — tak, jak to říká server (`DuvodPozvanky`).
@@ -170,6 +316,9 @@ export type NahledPozvanky = {
   cisloPlachty: string | null;
   jmeno: string | null;
   platiDo: string;
+  /** U QR na regatu: regata. Klíč na regatu stálý klíč nepřepíše. */
+  zavodId?: number | null;
+  regata?: string | null;
 };
 
 /**
@@ -202,7 +351,7 @@ export async function nahled(kod: string): Promise<NahledPozvanky | Odmitnuti> {
  *
  * <b>Jediný endpoint bez přihlášení</b> — pozvánka sama je tím oprávněním.
  */
-export async function uplatni(kod: string): Promise<Klic | Odmitnuti> {
+export async function uplatni(kod: string): Promise<Uplatneno | Odmitnuti> {
   const odpoved = await sit('/klice/uplatnit', {
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -214,16 +363,37 @@ export async function uplatni(kod: string): Promise<Klic | Odmitnuti> {
   if (!odpoved.ok) throw new Error(`Uplatnění pozvánky vrátilo ${odpoved.status}`);
 
   const u = (await odpoved.json()) as Uplatneni;
+  const lod: Klic = {
+    lodId: u.lodId, lodNazev: u.lodNazev, jmeno: u.jmeno, cisloPlachty: u.cisloPlachty || null,
+  };
 
-  // Nový klíč přepíše starý: telefon patří jedné lodi. Kdyby šel někdo
-  // z posádky k jiné, starý klíč mu na původní lodi odebere kapitán.
+  // <b>Klíč na regatu jde do druhého slotu</b> a stálý klíč nechá být:
+  // po regatě se k němu telefon vrátí sám. Předchozí klíč na regatu
+  // přepíše — na regatě jedeš na jedné lodi.
+  if (u.platiDo && u.platiOd) {
+    const naRegatu: KlicNaRegatu = {
+      ...lod,
+      zavodId: u.zavodId ?? null,
+      regata: u.regata ?? null,
+      platiOd: u.platiOd,
+      platiDo: u.platiDo,
+      regataDo: u.regataDo ?? null,
+      ukoncenoV: null,
+    };
+    await uloz(REGATA, u.klic);
+    await uloz(REGATA_UDAJE, JSON.stringify(naRegatu));
+    return { ...lod, naRegatu };
+  }
+
+  // Nový stálý klíč přepíše starý: telefon patří jedné lodi. Kdyby šel
+  // někdo z posádky k jiné, starý klíč mu na původní lodi odebere kapitán.
   await uloz(KLIC, u.klic);
   await uloz(KLIC_LOD, String(u.lodId));
   await uloz(KLIC_LOD_NAZEV, u.lodNazev);
   await uloz(KLIC_JMENO, u.jmeno);
   await uloz(KLIC_PLACHTA, u.cisloPlachty || null);
 
-  return { lodId: u.lodId, lodNazev: u.lodNazev, jmeno: u.jmeno, cisloPlachty: u.cisloPlachty || null };
+  return lod;
 }
 
 /**
@@ -276,7 +446,8 @@ export async function nastavSledovani(sleduje: boolean): Promise<boolean | null>
 }
 
 /**
- * Zapomene klíč v telefonu.
+ * Zapomene <b>stálý</b> klíč v telefonu. Klíč na regatu nechá: ten končí
+ * tlačítkem „Skončit na lodi B“ nebo sám po regatě.
  *
  * <b>Na serveru klíč zůstává platný</b> — tohle není odepnutí z posádky.
  * Odebrat ho umí jen kapitán; tady se jen tenhle telefon přestane lodí

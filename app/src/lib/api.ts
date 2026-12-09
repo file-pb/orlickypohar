@@ -882,8 +882,8 @@ export const nactiJa = () => nactiZaSebe<Ja>('/ja');
  *
  * Na tom stojí celé nahrávání trasy: posádka účet mít nemusí.
  */
-export async function posliKlicem<T>(cesta: string, telo: unknown): Promise<T | null> {
-  const v = await posliKlicemPodrobne<T>(cesta, telo);
+export async function posliKlicem<T>(cesta: string, telo: unknown, kdy?: number): Promise<T | null> {
+  const v = await posliKlicemPodrobne<T>(cesta, telo, kdy);
   return v.stav === 'ok' ? v.data : null;
 }
 
@@ -973,8 +973,14 @@ export async function ozviSe(baterieProcent: number | null): Promise<HlaseniOdpo
 export async function posliKlicemPodrobne<T>(
   cesta: string,
   telo: unknown,
+  /**
+   * Okamžik, podle kterého se vybere klíč (`tajemstvi` v `lib/klic.ts`).
+   * Trasa posílá svůj začátek: body z lodi B jdou pod klíčem na regatu,
+   * i když telefon mezitím zase vysílá za loď A.
+   */
+  kdy?: number,
 ): Promise<OdpovedKlicem<T>> {
-  const k = await tajemstvi();
+  const k = await tajemstvi(kdy);
   if (!k) return { stav: 'bez-klice' };
 
   const odpoved = await sit(cesta, {
@@ -1015,6 +1021,10 @@ export type KlicLodi = {
   posledniPouzitiV: string | null;
   sleduje: boolean;
   odebran: boolean;
+  /** U klíče na regatu (od 55ff0a4f) regata a konec platnosti. */
+  zavodId?: number | null;
+  regata?: string | null;
+  platiDo?: string | null;
 };
 export type Pozvanka = {
   id: number;
@@ -1023,7 +1033,21 @@ export type Pozvanka = {
   platiDo: string;
   /** Šest znaků k opsání pod QR; uplatní pozvánku stejně jako `kod`. */
   kratkyKod: string;
+  /** U QR na regatu: regata a její poslední den (`2027-08-15`). */
+  zavodId?: number | null;
+  regata?: string | null;
+  regataDo?: string | null;
 };
+
+/** Regata, na kterou jde dát QR na regatu (`GET /ja/lode/{lod}/klice/regaty`). */
+export type RegataProKlic = S['RegataProKlicDto'];
+
+/**
+ * Regaty, na které je loď přihlášená a které neskončily. Jen pro majitele
+ * a kapitána; jiným server odpoví 403 a appka pak QR na regatu nenabídne.
+ */
+export const nactiRegatyProKlic = (lod: number) =>
+  nactiZaSebe<RegataProKlic[]>(`/ja/lode/${lod}/klice/regaty`);
 
 /** Lodě, ke kterým přihlášený patří — i s rolí, podle níž se pozná, kdo smí vydávat klíče. */
 export const nactiMojeLode = () => nactiZaSebe<MojeLod[]>('/ja/lode');
@@ -1036,8 +1060,8 @@ export const nactiMujPohar = () => nactiZaSebe<MujPohar>('/ja/pohar');
 export const nactiKliceLodi = (lod: number) => nactiZaSebe<KlicLodi[]>(`/ja/lode/${lod}/klice`);
 
 /** Vytvoří pozvánku. <b>Kód se vrací jednou</b> — podruhé ho nikdo nezjistí. */
-export const pozviKlicem = (lod: number, jmeno: string | null) =>
-  posliZaSebe<Pozvanka>(`/ja/lode/${lod}/klice`, { jmeno });
+export const pozviKlicem = (lod: number, jmeno: string | null, zavodId: number | null = null) =>
+  posliZaSebe<Pozvanka>(`/ja/lode/${lod}/klice`, zavodId ? { jmeno, zavodId } : { jmeno });
 
 /**
  * Zapne nebo vypne sledování u jednoho klíče. Vratné — na rozdíl od odebrání.

@@ -14,7 +14,15 @@ import { posledniZnameni } from '@/lib/hlaseni';
 import { pismoNaVyplni, sPruhlednosti } from '@/lib/kontrast';
 import { ukazkaBezi } from '@/lib/ukazka';
 import { nadpisKonce, platiKonec, podtitulKonce } from '@/lib/konec-dne';
-import { klic as nactiKlic, nastavSledovani, type Klic } from '@/lib/klic';
+import {
+  denDoVety,
+  klic as nactiKlic,
+  klicNaRegatu,
+  nastavSledovani,
+  prazskyDen,
+  stalyKlic,
+  type Klic,
+} from '@/lib/klic';
 import { hlasim, obnovHlaseni, vypniHlaseni, type Hlasim } from '@/lib/tracker/hlasim-se';
 import { jeTrvala, vetaPotize } from '@/lib/tracker/duvod';
 import { stavNahravani } from '@/lib/tracker/nahravani';
@@ -85,6 +93,25 @@ export default function Zavodnik() {
   useEffect(() => {
     if (odpoved?.stav === 'nejede') void nactiKlic().then(setMuj);
   }, [odpoved?.stav]);
+
+  // <b>Tlumená řádka pod jménem lodi</b> (ZÁVĚR ergonomie, bod 11 a
+  // posádka na regatu, bod 2): v době regaty na lodi B připomene stálý
+  // klíč, klíč na regatu vydaný předem řekne odkdy.
+  const [podJmenem, setPodJmenem] = useState<string | null>(null);
+  useEffect(() => {
+    void Promise.all([stalyKlic(), klicNaRegatu()]).then(([staly, r]) => {
+      const ted = Date.now();
+      if (!r || r.ukoncenoV) return setPodJmenem(null);
+      if (ted < Date.parse(r.platiOd)) {
+        return setPodJmenem(`Od ${denDoVety(prazskyDen(r.platiOd))} za loď ${r.lodNazev}.`);
+      }
+      setPodJmenem(
+        staly
+          ? `Stálý klíč: loď ${staly.lodNazev}, po regatě se vrátí.`
+          : 'Po regatě telefon za žádnou loď nevysílá.',
+      );
+    });
+  }, [odpoved]);
 
   // <b>Vteřinový tik jen kvůli ukázce.</b> Nabídka přeskoku se musí
   // přepočítat, jak se blíží další troubení, a obrazovka posádky jinak
@@ -324,6 +351,8 @@ export default function Zavodnik() {
             </Text>
           ) : null}
         </View>
+
+        {podJmenem ? <Text style={{ color: t.tlumeny, marginTop: 4 }}>{podJmenem}</Text> : null}
 
         {/* Kdo z posádky má klíč, stojí v kartě *Telefony na lodi* —
             tam je u každého i to, jestli vysílá a kolik má baterie. Dva

@@ -4,20 +4,25 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
+import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   nactiKliceLodi,
   nactiMojeLode,
   nactiMujPohar,
+  nactiRegatyProKlic,
   odeberKlic,
+  OdmitnutoServerem,
   pozviKlicem,
   prepniSledovani,
   type KlicLodi,
   type Pozvanka,
+  type RegataProKlic,
 } from '@/lib/api';
 import { chcePrepsat, zaLod } from '@/lib/dialog-klice';
 import {
   adresaKlice,
+  denKratce,
   jeOdmitnuti,
   klic as nactiKlic,
   kratkyKodProOko,
@@ -41,6 +46,28 @@ import { casAMinuty } from '@/lib/tracker/formaty';
  * nemá, neskončí ve slepé uličce: adresa `orlickypohar://` by u něj neudělala
  * nic, kdežto stránka na webu ho pošle dál (Filip, 23. 10. 2026).
  */
+/**
+ * <b>Pruh uvnitř rámečku QR</b> (ZÁVĚR ergonomie, bod 7): loď, co sken
+ * udělá a platnost. Je v rámečku, aby se dostal i na snímek obrazovky,
+ * který kapitán pošle do skupiny. Bez barvy, písmo světlého motivu —
+ * rámeček je bílý i v tmavém režimu.
+ */
+export function radkyPruhu(
+  p: Pick<Pozvanka, 'platiDo' | 'regata' | 'regataDo'>,
+  lod: string | null,
+  cisloPlachty: string | null,
+): [string, string, string] {
+  const kdo = `Loď ${lod ?? ''}${cisloPlachty ? ` · ${cisloPlachty}` : ''}`.trim();
+  if (p.regata) {
+    return [
+      kdo,
+      `Vysílá za ni jen na regatu ${p.regata}`,
+      `pro 1 telefon · do ${p.regataDo ? denKratce(p.regataDo) : casAMinuty(Date.parse(p.platiDo))}`,
+    ];
+  }
+  return [kdo, 'Telefon bude vysílat polohu za ni', `pro 1 telefon · do ${casAMinuty(Date.parse(p.platiDo))}`];
+}
+
 export default function KliceLodi() {
   const t = useTheme();
   const { lod } = useLocalSearchParams<{ lod: string }>();
@@ -67,6 +94,9 @@ export default function KliceLodi() {
   // Za kterou loď vysílá tenhle telefon (uložený klíč), nebo `null`.
   const [muj, setMuj] = useState<Klic | null>(null);
   const [vysilam, setVysilam] = useState(false);
+  // Regaty, na které jde dát QR na regatu — jen majiteli a kapitánovi.
+  const [regaty, setRegaty] = useState<RegataProKlic[]>([]);
+  const [plachta, setPlachta] = useState<string | null>(null);
 
   const nacti = useCallback(async () => {
     if (!Number.isFinite(lodId)) return;
@@ -83,7 +113,10 @@ export default function KliceLodi() {
       setKlice(k);
       const moje = lode?.find((l) => l.lodId === lodId);
       setNazev(moje?.nazev ?? null);
-      setSmiSpravovat(moje?.role === 'Majitel' || moje?.role === 'Kapitan');
+      setPlachta(moje?.cisloPlachty ?? null);
+      const spravuje = moje?.role === 'Majitel' || moje?.role === 'Kapitan';
+      setSmiSpravovat(spravuje);
+      setRegaty(spravuje ? ((await nactiRegatyProKlic(lodId).catch(() => null)) ?? []) : []);
       setSmiVydavat(moje !== undefined && moje.role !== 'Fanousek');
       setChyba(null);
     } catch (e) {
@@ -97,10 +130,10 @@ export default function KliceLodi() {
     void nacti();
   }, [nacti]);
 
-  async function pozvi() {
+  async function pozvi(zavodId: number | null = null) {
     setDelam(true);
     try {
-      const p = await pozviKlicem(lodId, null);
+      const p = await pozviKlicem(lodId, null, zavodId);
       if (p === null) {
         setChyba('Nikdo není přihlášený. Klepni nahoře na Účet a zadej kód k účtu z webu.');
         return;
@@ -108,7 +141,12 @@ export default function KliceLodi() {
       setPozvanka(p);
       await nacti();
     } catch (e) {
-      setChyba(e instanceof Error ? e.message : 'QR pro telefon se nepodařilo ukázat.');
+      // 409 u QR na regatu nese větu v `chyba` (loď na regatu přihlášená není).
+      const veta =
+        e instanceof OdmitnutoServerem && e.stav === 409
+          ? (e.telo as { chyba?: string } | null)?.chyba
+          : null;
+      setChyba(veta ?? (e instanceof Error ? e.message : 'QR pro telefon se nepodařilo ukázat.'));
     } finally {
       setDelam(false);
     }
@@ -170,6 +208,19 @@ export default function KliceLodi() {
                 s tmavým kódem na světlém podkladu. */}
             <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 16, borderRadius: 12 }}>
               <QRCode value={adresaKlice(pozvanka.kod)} size={220} />
+              {radkyPruhu(pozvanka, nazev, plachta).map((radek, i) => (
+                <Text
+                  key={i}
+                  style={{
+                    color: i === 0 ? Colors.light.text : Colors.light.tlumeny,
+                    fontWeight: i === 0 ? '700' : '400',
+                    textAlign: 'center',
+                    maxWidth: 220,
+                    marginTop: i === 0 ? 12 : 2,
+                  }}>
+                  {radek}
+                </Text>
+              ))}
             </View>
             {/* Krátký kód pro toho, kdo skenovat nemůže (ZÁVĚR, krok 1).
                 Po trojicích a s číslicemi stejné šířky, ať se opisuje
@@ -199,6 +250,13 @@ export default function KliceLodi() {
               QR uvidíš jenom teď, server si ho neukládá. Když obrazovku zavřeš, ukaž nový.
               Komu appka chybí, tomu se na té adrese ukáže, kde ji vzít.
             </Text>
+            {/* Jeden QR, jeden telefon (ZÁVĚR ergonomie, bod 7): další
+                telefon dostane vlastní, se stejnou regatou. */}
+            <Akce
+              text={delam ? 'Připravuji…' : pozvanka.regata ? 'Další QR na regatu' : 'Další QR pro telefon'}
+              onPress={() => void pozvi(pozvanka.zavodId ?? null)}
+              pracuje={delam}
+            />
             <Akce text="Hotovo" onPress={() => setPozvanka(null)} />
           </Karta>
         </>
@@ -237,6 +295,25 @@ export default function KliceLodi() {
             pracuje={delam}
             vypnuto={vysilam}
           />
+          {/* <b>QR na regatu</b> (posádka na regatu, ZÁVĚR bod 2): pro toho,
+              kdo jinak jezdí na své lodi a dnes jede s tebou. Telefon pak
+              vysílá za tuhle loď jen po dobu regaty a pak se vrátí ke své. */}
+          {smiSpravovat && regaty.length > 0 ? (
+            <>
+              <Text style={{ color: t.text, marginTop: 16 }}>
+                Jede s tebou někdo jen na jednu regatu? Dej mu QR na regatu. Po regatě jeho
+                telefon zase vysílá za jeho loď.
+              </Text>
+              {regaty.map((r) => (
+                <Akce
+                  key={r.zavodId}
+                  text={`Ukázat QR na regatu ${r.nazev}`}
+                  onPress={() => void pozvi(r.zavodId)}
+                  vypnuto={delam || vysilam}
+                />
+              ))}
+            </>
+          ) : null}
         </Karta>
       ) : (
         <Karta>
@@ -262,6 +339,12 @@ export default function KliceLodi() {
             <Text style={{ color: t.text, fontWeight: '600' }}>
               {k.jmeno ?? `Telefon #${k.id}`}
             </Text>
+            {/* Štítek bez barvy (ZÁVĚR ergonomie, bod 6). */}
+            {k.regata ? (
+              <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
+                na regatu {k.regata}
+              </Text>
+            ) : null}
             <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
               spárován {casAMinuty(Date.parse(k.vydanV))}
               {k.posledniPouzitiV
