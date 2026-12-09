@@ -464,7 +464,8 @@ K nim, bez námitky kteréhokoliv oboru:
 > správy, okno regaty odmítne místo 404; přihlášení ze správy a Mého účtu
 > nese `?kam=` (`lib/prihlaseni-zpet.ts`); nová regata a úprava termínu mají
 > na očích název, termín a pořadatele, zbytek v rozbalení; tabule pod prahem
-> je rozcestník s vývěskou a věta „Právě se jede" visí jen v den regaty
+> je rozcestník s vývěskou — práh jen pro telefon (759 × 459), ne
+> 999 × 561: televize 960 × 540 by jinak přišla o tabuli (pravidlo 8) — a věta „Právě se jede" visí jen v den regaty
 > (A2, bod 12). Nápověda podle role je rozcestník po rolích nahoře, který
 > už stál; stránka appky nabízí od várky 8. 12.
 > **Zbývá:** `kam` v Mých lodích a na `/prihlaseni` (oblast koordinace

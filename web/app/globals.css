@@ -8021,12 +8021,13 @@ span.rp-stitek { cursor: default; }
 .projednani-vzato td { color: var(--tlumeny, #6b7280); text-decoration: line-through; }
 .projednani-vzato td:last-child { text-decoration: none; }
 
-/* Tabule na malé obrazovce (revize webu, bod 12). Práh je týž jako
-   v `tabule/jen-velka.tsx`: pod ním má písmo tabule méně než 10 px. */
+/* Tabule na telefonu (revize webu, bod 12). Práh je týž jako
+   v `tabule/jen-velka.tsx` — užší než v závěru revize, ať televize
+   960 × 540 dostane tabuli (AGENTS.md, pravidlo 8). */
 .tabule-mala { display: none; padding: 1rem; max-width: 40rem; margin: 0 auto; }
 .tabule-mala .seznam a { display: inline-block; padding: 0.6rem 0; }
 .zprava-vystraha-mala b { color: var(--text); }
-@media (max-width: 999px), (max-height: 561px) {
+@media (max-width: 759px), (max-height: 459px) {
   .tabule-mala { display: block; }
   .tabule-velka { display: none; }
 }
