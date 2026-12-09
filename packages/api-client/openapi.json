@@ -1578,8 +1578,8 @@
                 "tags": [
                     "Kl\u00ed\u010de"
                 ],
-                "summary": "Vym\u011bn\u00ed pozv\u00e1nku z QR za mobiln\u00ed kl\u00ed\u010d k lodi",
-                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed \u2014 to je cel\u00fd smysl. Pozv\u00e1nka je jednor\u00e1zov\u00e1 a plat\u00ed 48 hodin. Vymy\u0161len\u00e1, propadl\u00e1 i u\u017e uplatn\u011bn\u00e1 d\u00e1vaj\u00ed tut\u00e9\u017e odpov\u011b\u010f, aby se z n\u00ed nedalo nic vy\u010d\u00edst.",
+                "summary": "Vym\u011bn\u00ed pozv\u00e1nku z QR nebo kr\u00e1tk\u00fd k\u00f3d za mobiln\u00ed kl\u00ed\u010d k lodi",
+                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed \u2014 to je cel\u00fd smysl. Pozv\u00e1nka je jednor\u00e1zov\u00e1 a plat\u00ed 48 hodin. `kod` je dlouh\u00e9 tajemstv\u00ed z QR, nebo \u0161estiznakov\u00fd kr\u00e1tk\u00fd k\u00f3d. Nepro\u0161l\u00e1 pozv\u00e1nka vrac\u00ed 400 s d\u016fvodem `pouzita`, `vyprsela`, nebo `neplatna`. Kr\u00e1tk\u00fd k\u00f3d hl\u00edd\u00e1 limit pokus\u016f na adresu i celkem; po vy\u010derp\u00e1n\u00ed 429 s d\u016fvodem `limit`. Dlouh\u00e9 tajemstv\u00ed se nepo\u010d\u00edt\u00e1.",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -1602,7 +1602,75 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request"
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/klice/nahled": {
+            "post": {
+                "tags": [
+                    "Kl\u00ed\u010de"
+                ],
+                "summary": "\u0158ekne, za jakou lo\u010f by pozv\u00e1nka telefon napojila, a nic nespot\u0159ebuje",
+                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed, jako uplatn\u011bn\u00ed. Pro dialog \u201ePos\u00edlat za lo\u010f B?\u201c p\u0159ed p\u0159eps\u00e1n\u00edm st\u00e1l\u00e9ho kl\u00ed\u010de. `kod` je tajemstv\u00ed z QR nebo kr\u00e1tk\u00fd k\u00f3d; v t\u011ble, ne v adrese, proto\u017ee je to p\u0159\u00edstupov\u00fd \u00fadaj. Ka\u017ed\u00fd n\u00e1hled se po\u010d\u00edt\u00e1 do limitu pokus\u016f kr\u00e1tk\u00e9ho k\u00f3du.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NahledPozvankyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NahledPozvankyDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -8204,7 +8272,7 @@
                     "Kl\u00ed\u010de"
                 ],
                 "summary": "Vytvo\u0159\u00ed pozv\u00e1nku pro \u010dlena pos\u00e1dky",
-                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR. \u010citeln\u00fd je jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk.",
+                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR a kr\u00e1tk\u00fd k\u00f3d k ops\u00e1n\u00ed pod n\u011bj. Oba jsou \u010diteln\u00e9 jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk.",
                 "parameters": [
                     {
                         "name": "lod",
@@ -11924,6 +11992,55 @@
                     }
                 }
             },
+            "NahledPozvankyDto": {
+                "required": [
+                    "lodId",
+                    "lodNazev",
+                    "cisloPlachty",
+                    "jmeno",
+                    "platiDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lodNazev": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "platiDo": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "NahledPozvankyVstup": {
+                "required": [
+                    "kod"
+                ],
+                "type": "object",
+                "properties": {
+                    "kod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "NahravkaDto": {
                 "required": [
                     "id",
@@ -12408,6 +12525,21 @@
                         "items": {
                             "$ref": "#/components/schemas/NavrhDto"
                         }
+                    }
+                }
+            },
+            "NeplatnaPozvankaDto": {
+                "required": [
+                    "chyba",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "chyba": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
                     }
                 }
             },
@@ -13799,7 +13931,8 @@
                     "id",
                     "kod",
                     "jmeno",
-                    "platiDo"
+                    "platiDo",
+                    "kratkyKod"
                 ],
                 "type": "object",
                 "properties": {
@@ -13819,6 +13952,9 @@
                     "platiDo": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "kratkyKod": {
+                        "type": "string"
                     }
                 }
             },
@@ -17207,7 +17343,8 @@
                     "klic",
                     "lodId",
                     "lodNazev",
-                    "jmeno"
+                    "jmeno",
+                    "cisloPlachty"
                 ],
                 "type": "object",
                 "properties": {
@@ -17222,6 +17359,12 @@
                         "type": "string"
                     },
                     "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "cisloPlachty": {
                         "type": [
                             "null",
                             "string"

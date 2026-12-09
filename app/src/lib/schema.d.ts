@@ -1901,8 +1901,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Vymění pozvánku z QR za mobilní klíč k lodi
-         * @description Bez přihlášení — to je celý smysl. Pozvánka je jednorázová a platí 48 hodin. Vymyšlená, propadlá i už uplatněná dávají tutéž odpověď, aby se z ní nedalo nic vyčíst.
+         * Vymění pozvánku z QR nebo krátký kód za mobilní klíč k lodi
+         * @description Bez přihlášení — to je celý smysl. Pozvánka je jednorázová a platí 48 hodin. `kod` je dlouhé tajemství z QR, nebo šestiznakový krátký kód. Neprošlá pozvánka vrací 400 s důvodem `pouzita`, `vyprsela`, nebo `neplatna`. Krátký kód hlídá limit pokusů na adresu i celkem; po vyčerpání 429 s důvodem `limit`. Dlouhé tajemství se nepočítá.
          */
         post: {
             parameters: {
@@ -1931,7 +1931,79 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/klice/nahled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Řekne, za jakou loď by pozvánka telefon napojila, a nic nespotřebuje
+         * @description Bez přihlášení, jako uplatnění. Pro dialog „Posílat za loď B?“ před přepsáním stálého klíče. `kod` je tajemství z QR nebo krátký kód; v těle, ne v adrese, protože je to přístupový údaj. Každý náhled se počítá do limitu pokusů krátkého kódu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NahledPozvankyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NahledPozvankyDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
                 };
             };
         };
@@ -7997,7 +8069,7 @@ export interface paths {
         put?: never;
         /**
          * Vytvoří pozvánku pro člena posádky
-         * @description Vrátí kód pro QR. Čitelný je jen tady a už nikdy — ukládá se otisk.
+         * @description Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen tady a už nikdy — ukládá se otisk.
          */
         post: {
             parameters: {
@@ -9745,6 +9817,18 @@ export interface components {
             prevzeti: components["schemas"]["PrevzetiKapitanaDto"][];
             predane?: null | components["schemas"]["PredanaLodDto"][];
         };
+        NahledPozvankyDto: {
+            /** Format: int32 */
+            lodId: number;
+            lodNazev: string;
+            cisloPlachty: null | string;
+            jmeno: null | string;
+            /** Format: date-time */
+            platiDo: string;
+        };
+        NahledPozvankyVstup: {
+            kod: null | string;
+        };
         NahravkaDto: {
             /** Format: uuid */
             id: string;
@@ -9867,6 +9951,10 @@ export interface components {
             /** Format: int32 */
             cislo: number;
             navrhy: components["schemas"]["NavrhDto"][];
+        };
+        NeplatnaPozvankaDto: {
+            chyba: string;
+            duvod: string;
         };
         NovaLodVstup: {
             nazev: string;
@@ -10208,6 +10296,7 @@ export interface components {
             jmeno: null | string;
             /** Format: date-time */
             platiDo: string;
+            kratkyKod: string;
         };
         PraceDto: {
             /** Format: double */
@@ -11093,6 +11182,7 @@ export interface components {
             lodId: number;
             lodNazev: string;
             jmeno: null | string;
+            cisloPlachty: null | string;
         };
         UplatneniVstup: {
             kod: string;
