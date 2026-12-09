@@ -630,7 +630,7 @@ mlčí, přestože `r.stavVysledku` má v ruce.
 číslům. Je to jedna značka na kartu místo dvaceti v tabulce, a drží se
 u toho, čeho se stav týká — potvrzuje se celá sada, ne řádek.
 
-Nakreslené v `Pauza` a `Main`, 16 px vedle nadpisku karty:
+Nakreslené 16 px vedle nadpisku karty:
 
 | stav | značka |
 |---|---|
@@ -660,11 +660,32 @@ vedle sebe (0,8 / 1,2 / 2,0 s): *„může být to klidné, to když tak uspůso
 později."* Tabule visí na stěně celý den, takže tohle je ta sázka: pohyb musí
 jít poznat, ale nesmí přetahovat pozornost z toho, co se zrovna jede.
 
-**Nakreslené je to na `Pauza` a `Main`, na zbylých pět desek se značka záměrně
-nedokresluje** (Filip, 10. 12. 2026). Podoba je tím rozhodnutá a zbytek se
-dotáhne, až se tabule bude stavět v kódu — tam je stav v ruce
-(`stavVysledku` přes `web/lib/tabule.ts:207`) a nakreslí se rovnou všude,
-místo aby se sedmkrát opravovala maketa.
+**Dokresleno na šesti deskách ze sedmi** (Filip, 10. 12. 2026 — nejdřív to
+nechal na dvou, pak řekl dokreslit). Kam a podle čeho:
+
+| deska | kde | značka |
+|---|---|---|
+| `Main` | 1. rozjížďka, odjetá | revize |
+| `Pauza` | 1. rozjížďka · 2. rozjížďka | revize · potvrzeno |
+| `Po-dojeti` | 1. i 2. rozjížďka | revize u obou |
+| `Zavod-bez-poloh` | 1. · 2. rozjížďka | revize · potvrzeno |
+| `Zavod-mapa` | 1. rozjížďka | revize |
+| `Konec` | „Dojeto · potvrzeno rozhodčím" | potvrzeno |
+| `Rank` | — | žádná |
+
+**Rozhoduje text, který na desce stojí**, ne odhad, co by asi už bylo
+podepsané: kde je *„potvrzeno"*, je fajfka, kde stojí jen *„Odjeto"* nebo
+*„zapisuje se"*, točí se revize, a kde se rozjížďka ještě jede nebo je
+plánovaná, není značka žádná. Proto má `Po-dojeti` točící se obě — je to
+minuta po dojetí a potvrzeno tam nemá co být.
+
+**`Rank` značku nedostal schválně.** Jeho jediná hlavička rozjížďky je
+identifikační pásek v rohu (`Izolepa · 3. rozjížďka · 22 lodí`) s
+`opacity: 0.5`, který pojmenovává desku, ne stav jedné sady výsledků. Značka
+v něm by tvrdila něco o celém poli, a to pole se na té desce mění po scénách.
+Až se tabule bude stavět v kódu, stav je v ruce (`stavVysledku` přes
+`web/lib/tabule.ts:207`) a tohle místo se rozhodne podle toho, co panel
+zrovna ukazuje.
 
 **Tím značka říká tři věci třemi kanály**: tvar (nedovřený obrys proti
 uzavřenému kruhu), pohyb (běží proti stojí) a teprve pak barva. Potvrzená

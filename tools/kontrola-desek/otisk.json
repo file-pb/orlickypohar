@@ -3,15 +3,15 @@
   "nazev": "Režie tabule — návrh podob",
   "odkaz": "https://claude.ai/artifact/SkU337ZtyHzLLaGjVGj8H4",
   "slug": "d0861c0e-034b-4668-ab90-9266b1f7529f",
-  "verze": "1796857639-382d",
+  "verze": "1796857982-c1e0",
   "zmereno": "2026-12-10",
   "desky": {
-    "Konec.dc.html": "573251f1420e3bfd5b6cc1fbf379ccde952e3449d71035f3480f1948553266f5",
+    "Konec.dc.html": "3efd728b23268ff077121154e4a0778456fa7a3577fa302e1e05a5e408f6792c",
     "Main.dc.html": "25fb1e1cdafdc141cb5a84d1462cee93f37d6fa05074f22a55eed084e3262c64",
     "Pauza.dc.html": "06a29969d52450aad8d9ed48a17870f485055c120819f407f6ce25641cd693cc",
-    "Po-dojeti.dc.html": "8069155bdbed82769c1966d016c6f5b1ffb811b214e6231aad0a2e790e72d3d8",
+    "Po-dojeti.dc.html": "3586c109c43fe938f3df6b0147084d949dc2dba75d6ec7e741e6264a8c75672f",
     "Rank.dc.html": "a5db593e5dde6988fbf48a79e0dce34a6a1add958780300b5ff1947c744ac67c",
-    "Zavod-bez-poloh.dc.html": "5d444542d7c7ae6ce8b9cd128ca856abe2f21355ab3bd78fb2ff90195890dc30",
-    "Zavod-mapa.dc.html": "059ddabac0ad5c408a15a997fd0f7f89044262051845a6480fe8cdd1b32561e0"
+    "Zavod-bez-poloh.dc.html": "f2a3dc1c678f0871f2c5cdf794de27c51c654c6bd02e1f9626dbcff8df429f04",
+    "Zavod-mapa.dc.html": "ef635beec998bf9476fa056483519369daeb7de27f4e08f591dc2302626989c1"
   }
 }
