@@ -456,12 +456,21 @@ K nim, bez námitky kteréhokoliv oboru:
 > formulář té lodi i s hláškou; osobní údaje jako seznam místo dvou
 > tabulek; výsledky regaty a průběžné pořadí odkazují na tabulku kódů
 > v pravidlech ročníku (`#kody`).
-> **Zbývá postavit** (od menšího): nápověda podle role, jedna podoba
-> chyby, A3 (kód pod číslem),
-> návrat `kam` u ~46 odkazů, kalendář vrátí hodnoty, stránka appky, nová regata se třemi poli,
-> A2 (rozcestník tabule), dojetá dlaždice v cíli zůstane (pravidlo 7 —
-> počká na Filipa).
-> Výřez fotek a dvě vady okem chtějí Filipův pohled.
+> **Várka 9.–10. 12.:** texty správy zkrácené (hlášky „nemáš přístup"
+> jednou větou s odkazem Kdo co smí); kód pod číslem týmž písmem a škrt
+> závorkou (A3, bod 13); kalendář po chybě vrátí formulář vyplněný a otevře
+> ho u té regaty; jedna podoba chyby — hlášky bez slova API, `error.tsx`
+> „Stránka se teď nedaří načíst", 404 vede do historie a na rozcestník
+> správy, okno regaty odmítne místo 404; přihlášení ze správy a Mého účtu
+> nese `?kam=` (`lib/prihlaseni-zpet.ts`); nová regata a úprava termínu mají
+> na očích název, termín a pořadatele, zbytek v rozbalení; tabule pod prahem
+> je rozcestník s vývěskou a věta „Právě se jede" visí jen v den regaty
+> (A2, bod 12). Nápověda podle role je rozcestník po rolích nahoře, který
+> už stál; stránka appky nabízí od várky 8. 12.
+> **Zbývá:** `kam` v Mých lodích a na `/prihlaseni` (oblast koordinace
+> posádek), cílová obrazovka — „Do ročníku" v prázdném stavu, opakování
+> při 401 a dojetá dlaždice (pravidlo 7, počká na Filipa). Výřez fotek
+> a dvě vady okem chtějí Filipův pohled.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
