@@ -505,6 +505,10 @@ function StavTelefonu({
   const potiz = stav.zaznam ? stavNahravani(stav.zaznam.id)?.potiz ?? null : null;
   const vetaOdmitnuti =
     stav.zaznam && jeTrvala(potiz) ? vetaPotize(potiz, stav.zaznam.lod) : null;
+  // Vysílání může vypnout i kapitán ze své obrazovky; telefon to pozná
+  // až z odmítnutí serveru. Pak tlačítko nabízí zapnout, ne vypnout.
+  const vypnutoServerem = potiz === 'vysilani-vypnute';
+  const nabidnoutZapnuti = pozastaveno || vypnutoServerem;
 
   return (
     <Karta>
@@ -624,7 +628,7 @@ function StavTelefonu({
       {nahrava || hlasi || pozastaveno ? (
         <Pressable
           onPress={() => {
-            if (nahrava || hlasi) {
+            if (!nabidnoutZapnuti) {
               Alert.alert(
                 'Vypnout vysílání polohy?',
                 'Telefon přestane zaznamenávat i vysílat. Ve stopě tím vznikne díra — '
@@ -653,7 +657,7 @@ function StavTelefonu({
             <ActivityIndicator color={t.tlumeny} />
           ) : (
             <Text style={{ color: t.text, fontWeight: '600' }}>
-              {pozastaveno ? 'Zapnout vysílání polohy' : 'Vypnout vysílání polohy'}
+              {nabidnoutZapnuti ? 'Zapnout vysílání polohy' : 'Vypnout vysílání polohy'}
             </Text>
           )}
         </Pressable>
