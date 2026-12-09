@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Baterie } from '@/components/baterie';
 import { Odpocet } from '@/components/odpocet';
+import { PrepinacKategorii } from '@/components/prepinac-kategorii';
 import { PruhUznani } from '@/components/pruh-uznani';
 import { Sdilet, sRokem } from '@/components/sdilet';
 import {
@@ -652,6 +653,11 @@ export default function Zastavka() {
     : undefined;
 
   const kategorie = [...new Set(data?.poradi.map((v) => v.kategorie) ?? [])];
+  // Přepínač kategorií nad výsledky, jako v pořadí seriálu: k Nad7m se
+  // jinak došlo jen scrollováním přes celé Race. `null` je Vše.
+  const [vybranaKategorie, setVybranaKategorie] = useState<string | null>(null);
+  const zobrazenaKategorie =
+    vybranaKategorie !== null && kategorie.includes(vybranaKategorie) ? vybranaKategorie : null;
 
   return (
     <ScrollView
@@ -795,17 +801,30 @@ export default function Zastavka() {
               <PrihlaseneLode lode={data.lode} />
             </>
           ) : (
-            kategorie.map((k) => (
-              <View key={k}>
-                <Sekce>{k}</Sekce>
-                {data.poradi
-                  .filter((v) => v.kategorie === k)
-                  .sort((a, b) => a.poradi - b.poradi)
-                  .map((v) => (
-                    <Lod key={v.lod} vysledek={v} zavod={data} />
-                  ))}
-              </View>
-            ))
+            <>
+              {kategorie.length > 1 ? (
+                <View style={{ marginTop: 8 }}>
+                  <PrepinacKategorii
+                    kategorie={kategorie}
+                    vybrana={zobrazenaKategorie}
+                    onVyber={setVybranaKategorie}
+                  />
+                </View>
+              ) : null}
+              {kategorie
+                .filter((k) => zobrazenaKategorie === null || k === zobrazenaKategorie)
+                .map((k) => (
+                  <View key={k}>
+                    <Sekce>{k}</Sekce>
+                    {data.poradi
+                      .filter((v) => v.kategorie === k)
+                      .sort((a, b) => a.poradi - b.poradi)
+                      .map((v) => (
+                        <Lod key={v.lod} vysledek={v} zavod={data} />
+                      ))}
+                  </View>
+                ))}
+            </>
           )}
 
           {!uVody && data.poradi.length > 0 ? (
