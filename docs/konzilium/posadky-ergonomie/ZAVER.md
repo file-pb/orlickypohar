@@ -236,7 +236,25 @@ volného jména s osobou, obrazovku hostů, QR na regatu pro víc telefonů.
    sezónou 2027. Pořadí kroků se tím nemění, jen nic nehoří.
 5. **Commit dokumentů obou konzilií:** až bude jasno. Je, tímto závěrem.
 
-### Scénáře kapitána (kód, 9. 12. 2026)
+6. **„Skončit na lodi B“ zůstává** (10. 12. 2026, bod 10). Filip si nechal
+   vysvětlit případ dvoudenní regaty a řekl „nechat".
+
+### Krok 3 postavený 10. 12. 2026 (55ff0a4f, 389cc305)
+
+- Server: `KlicLodi.ZavodId`, `PlatiOd` (pražská půlnoc prvního dne),
+  `PlatiDo` (poledne dne po regatě, kvůli dvacetičtyřhodinovce). QR na regatu
+  vydá jen majitel nebo kapitán a jen na regatu, na kterou je loď přihlášená;
+  pozvánka nepřežije regatu. Zaniklý klíč z výpisu kapitána zmizí.
+- Appka: druhý slot, v době regaty má přednost. Záznam trasy jde klíčem podle
+  svého začátku, takže body z lodi B neodejdou pod lodí A ani po „Skončit".
+  Věta po skenu, „Od soboty … za loď B" na kartě i v *Klíči k lodi*, pruh
+  uvnitř rámečku QR, „Další QR na regatu", štítek „na regatu X" u telefonu.
+- **Neudělané a proč:** zápis hosta jménem do přihlášky lodi B patří ke
+  kroku 4 (posádka jako seznam osob; dnes je volný text). QR na regatu na
+  kartě prezence a právo pořadatele jsou krok 3b. Web QR na regatu
+  nevystavuje, vydává se z appky kapitána (bod 8).
+
+
 
 | Kdo | Jak dnes dostane loď | Co dělá u stolu |
 |---|---|---|
