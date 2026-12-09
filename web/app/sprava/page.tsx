@@ -5,6 +5,7 @@ import { nactiSerie } from "@/lib/api";
 import { nactiJa } from "@/lib/ja";
 import { NAZVY_ROLI, polozkyWebu, prava, roleVRocniku, rocniky } from "@/lib/co-smim";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function Sprava() {
       <>
         {hlava}
         <p className="prazdno">
-          Na správu se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu se musíš <Link href={prihlaseniZpet("/sprava")}>přihlásit</Link>.
         </p>
       </>
     );

@@ -8,6 +8,7 @@ import { datumClanku } from "@/app/datum";
 import { NEJVIC_MB, nactiSmernice, visi, type Smernice } from "@/lib/smernice";
 import { nazevZastavky } from "@/lib/kalendar";
 import { stahniAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export default async function SmerniceZastavky({ params, searchParams }: Paramet
 
       {stav === "neprihlasen" || stav === "odmitnut" ? (
         <p className="prazdno">
-          Na vyvěšení směrnice se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na vyvěšení směrnice se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/smernice/${zavod}`)}>přihlásit</Link>.
         </p>
       ) : stav === "nesmi" ? (
         <p className="prazdno">

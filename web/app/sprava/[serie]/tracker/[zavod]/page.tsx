@@ -30,6 +30,7 @@ import {
   uzavriAkce,
   vydejZpravuAkce,
 } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
@@ -92,7 +93,7 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       <div className="tracker-strana">
         {hlava}
         <p className="prazdno">
-          Na živé polohy lodí se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na živé polohy lodí se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/tracker/${zavod}`)}>přihlásit</Link>.
         </p>
       </div>
     );

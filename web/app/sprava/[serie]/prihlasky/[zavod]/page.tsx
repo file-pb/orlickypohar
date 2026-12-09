@@ -19,6 +19,7 @@ import { nactiPolohy } from "@/lib/polohy";
 import { nactiZavod } from "@/lib/api";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
 import { Fronta, Listina, MimoZavod, Schema, type Telefony } from "./karta";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -117,7 +118,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
       <>
         {hlava}
         <p className="prazdno">
-          Na správu přihlášek se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu přihlášek se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/prihlasky/${zavod}`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -127,7 +128,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/prihlasky/${zavod}`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

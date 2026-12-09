@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { odeberKlic, vystavKod } from "@/lib/klice-uctu";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 /**
  * Vystaví kód a vrátí se s ním v adrese — stránka ho pak ukáže jako QR
@@ -11,7 +12,7 @@ import { odeberKlic, vystavKod } from "@/lib/klice-uctu";
 export async function vystavKodAkce() {
   const { stav, data } = await vystavKod();
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet("/muj-ucet"));
   if (stav !== "ok" || !data)
     redirect(`/muj-ucet?chyba=${encodeURIComponent("Kód se nepovedlo vystavit.")}`);
 
@@ -23,7 +24,7 @@ export async function odeberKlicAkce(formular: FormData) {
   const id = Number(formular.get("klic") ?? 0);
   const { stav } = await odeberKlic(id);
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet("/muj-ucet"));
   redirect(
     stav === "ok"
       ? "/muj-ucet?stav=odebrano"

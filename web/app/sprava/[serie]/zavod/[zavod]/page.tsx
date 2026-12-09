@@ -10,6 +10,7 @@ import { kamNaRegate, polozkyZastavky, prava } from "@/lib/co-smim";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function RegataVeSprave({
   const { serie, zavod } = await params;
   const zpravy = await searchParams;
   const { ja } = await nactiJa();
-  if (!ja) redirect("/prihlaseni");
+  if (!ja) redirect(prihlaseniZpet(`/sprava/${serie}/zavod/${zavod}`));
 
   // Název, termín a stav regaty. Čte se kalendář, protože ho smí číst každý,
   // kdo se na úkony regaty dostane — rozhodčí, správce i pořadatel jediné

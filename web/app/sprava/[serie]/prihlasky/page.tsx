@@ -19,6 +19,7 @@ import {
   vratPredaniAkce,
   vyndejPrihlaskuAkce,
 } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
 export const dynamic = "force-dynamic";
@@ -150,11 +151,11 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
         <p className="prazdno">
           {stav === "odmitnut" ? (
             <>
-              Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+              Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/prihlasky`)}>Přihlas se znovu</Link>.
             </>
           ) : (
             <>
-              Přihlášky uvidíš po <Link href="/prihlaseni">přihlášení</Link>.
+              Přihlášky uvidíš po <Link href={prihlaseniZpet(`/sprava/${serie}/prihlasky`)}>přihlášení</Link>.
             </>
           )}
         </p>

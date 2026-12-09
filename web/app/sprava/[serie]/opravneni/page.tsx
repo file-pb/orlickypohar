@@ -16,6 +16,7 @@ import {
 } from "@/lib/sprava";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { udelAkce, odeberAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -84,7 +85,7 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
       <>
         {hlava}
         <p className="prazdno">
-          Na správu oprávnění se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu oprávnění se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/opravneni`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -98,7 +99,7 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
         {hlava}
         <p className="prazdno">
           Přihlášení vypršelo — API tvůj token nepřijalo.{" "}
-          <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          <Link href={prihlaseniZpet(`/sprava/${serie}/opravneni`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

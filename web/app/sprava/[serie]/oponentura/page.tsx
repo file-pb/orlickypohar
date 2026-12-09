@@ -3,6 +3,7 @@ import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { okamzik } from "@/app/datum";
 import { NAZVY_STAVU, nactiSady, type SadaShrnuti } from "@/lib/oponentura";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function SadyOtazek({ params }: Parametry) {
 
       {stav === "neprihlasen" || stav === "odmitnut" ? (
         <p className="prazdno">
-          Na otázky se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na otázky se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/oponentura`)}>přihlásit</Link>.
         </p>
       ) : stav === "nesmi" ? (
         <p className="prazdno">

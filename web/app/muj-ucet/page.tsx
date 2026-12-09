@@ -7,6 +7,7 @@ import { adresaNapojeni, mojeKlice, stavTelefonu, type KlicUctu } from "@/lib/kl
 import { kodKOpsani } from "@/lib/kod-k-opsani";
 import { ucetUPoskytovatele } from "@/lib/oidc";
 import { vystavKodAkce, odeberKlicAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function MujUcet({ searchParams }: Parametry) {
         <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Můj účet" }]} />
         <h1>Můj účet</h1>
         <p>
-          Tahle stránka je pro přihlášené. <Link href="/prihlaseni">Přihlas se</Link>.
+          Tahle stránka je pro přihlášené. <Link href={prihlaseniZpet("/muj-ucet")}>Přihlas se</Link>.
         </p>
       </Boky>
     );

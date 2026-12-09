@@ -20,6 +20,7 @@ import { IKONA_KDO, KartaRozjizdky, Osa, obrazRozjizdky } from "./karta";
 import { I, SpriteIkon } from "@/app/sprava/ikony";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -190,7 +191,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          Na správu výsledků se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu výsledků se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -200,7 +201,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

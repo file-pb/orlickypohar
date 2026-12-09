@@ -21,6 +21,7 @@ import {
   type Polozka,
   type Udelena,
 } from "@/lib/co-smim";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function RozcestnikRocniku({
       <>
         {hlava}
         <p className="prazdno">
-          Na správu se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu se musíš <Link href={prihlaseniZpet(`/sprava/${serie}`)}>přihlásit</Link>.
         </p>
       </>
     );

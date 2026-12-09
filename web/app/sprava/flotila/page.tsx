@@ -4,6 +4,7 @@ import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { nactiFlotilu, nactiPublikace, type DruhIdentity, type Publikace, type RadekFlotily } from "@/lib/flotila";
 import { AKTIVNI_DNI, VERDIKTY, jeAktivni, jedeNa, venku, verdikt, veta } from "@/lib/flotila-cteni";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Flotila — správa" };
@@ -57,7 +58,7 @@ export default async function Flotila() {
       <>
         {hlava}
         <p className="prazdno">
-          Musíš se <Link href="/prihlaseni">přihlásit</Link>.
+          Musíš se <Link href={prihlaseniZpet("/sprava/flotila")}>přihlásit</Link>.
         </p>
       </>
     );

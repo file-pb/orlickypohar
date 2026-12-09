@@ -29,6 +29,7 @@ import { SeznamTrati } from "./vyber-trati";
 import { SpriteTrati, IT } from "./ikony-trati";
 import { cislaTrati, prvku } from "@/lib/karta-trati";
 import { ctiPohled } from "@/lib/pohled-mapky";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -232,7 +233,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
 
       {stav === "neprihlasen" || stav === "odmitnut" ? (
         <p className="prazdno">
-          Na stavění bójí se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na stavění bójí se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/boje/${zavod}`)}>přihlásit</Link>.
         </p>
       ) : stav === "nesmi" ? (
         <p className="prazdno">

@@ -6,6 +6,7 @@ import { okamzik } from "@/app/datum";
 import { NAZVY_STAVU, nactiSadu, type Otazka } from "@/lib/oponentura";
 import { Hlas } from "./hlas";
 import { dokonciAkce, odpovedAkce, smazHlasAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -77,7 +78,7 @@ export default async function SadaOtazek({ params, searchParams }: Parametry) {
 
       {stav === "neprihlasen" || stav === "odmitnut" ? (
         <p className="prazdno">
-          Na otázky se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na otázky se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/oponentura/${sada}`)}>přihlásit</Link>.
         </p>
       ) : stav === "nesmi" ? (
         <p className="prazdno">

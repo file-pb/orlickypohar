@@ -5,6 +5,7 @@ import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { nactiNaklady, type NakladovaPolozka } from "@/lib/naklady";
 import { GrafDnu } from "./graf";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Co web stojí — správa" };
@@ -47,7 +48,7 @@ export default async function Naklady() {
       <>
         {hlava}
         <p className="prazdno">
-          Musíš se <Link href="/prihlaseni">přihlásit</Link>.
+          Musíš se <Link href={prihlaseniZpet("/sprava/naklady")}>přihlásit</Link>.
         </p>
       </>
     );

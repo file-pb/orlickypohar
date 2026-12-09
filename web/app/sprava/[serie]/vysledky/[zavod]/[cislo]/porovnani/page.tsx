@@ -5,6 +5,7 @@ import { Vypadek } from "@/app/vypadek";
 import { nactiNavrhy, nactiZapis, type Navrh, type NavrhRadek } from "@/lib/vysledky";
 import { KonceptVPorovnani } from "../koncept-ukazka";
 import { pouzijNavrhAkce, prevezmiRadkyAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
         <h1>Porovnání zápisů</h1>
         <p className="prazdno">
           {stav === "odmitnut" ? "Přihlášení vypršelo. " : "Na porovnání zápisů se musíš "}
-          <Link href="/prihlaseni">{stav === "odmitnut" ? "Přihlas se znovu" : "přihlásit"}</Link>.
+          <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}/${cislo}/porovnani`)}>{stav === "odmitnut" ? "Přihlas se znovu" : "přihlásit"}</Link>.
         </p>
       </>
     );

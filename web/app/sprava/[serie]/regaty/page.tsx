@@ -8,6 +8,7 @@ import { nactiJa } from "@/lib/ja";
 import { nactiSerie } from "@/lib/api";
 import { nactiZastavky, type ZastavkaVysledky } from "@/lib/vysledky";
 import { jenSveZastavky, prava, smi, type Udelena } from "@/lib/co-smim";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function RegatyRocniku({
         <Drobecky cesta={drobeckySpravy(serie)} />
         <h1>Regaty ročníku</h1>
         <p className="prazdno">
-          Na správu se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/regaty`)}>přihlásit</Link>.
         </p>
       </>
     );

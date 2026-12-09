@@ -6,6 +6,7 @@ import { datum } from "@/app/datum";
 import { nactiPoradatele, souradniceTextem } from "@/lib/poradatele";
 import { SpravaObrazku } from "@/app/sprava/obrazek";
 import { ulozAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          Na správu pořadatele se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu pořadatele se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/poradatele/${slug}`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -75,7 +76,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/poradatele/${slug}`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

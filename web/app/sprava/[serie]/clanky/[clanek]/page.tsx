@@ -6,6 +6,7 @@ import { STAVY, jeWeb, nactiClanek, nactiPrehled, nazevStavu, type StavClanku } 
 import { SpravaObrazku } from "@/app/sprava/obrazek";
 import { ulozAkce, stavAkce, nahrajDoTelaAkce } from "../akce";
 import { NEJVIC_MB, obrazkyVTele } from "@/lib/fotky";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         {hlava}
         <h1>Úprava článku</h1>
         <p className="prazdno">
-          Na úpravu se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na úpravu se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/clanky/${slug}`)}>přihlásit</Link>.
         </p>
       </>
     );

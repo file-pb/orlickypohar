@@ -14,6 +14,7 @@ import {
 } from "@/lib/vysledky";
 import { odeberPapirAkce, papirAkce, presunAkce, zapisAkce, zPapiruAkce } from "./akce";
 import { KonceptVZapisu } from "./koncept-v-zapisu";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -84,7 +85,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <>
         {hlava}
         <p className="prazdno">
-          Na zápis výsledků se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na zápis výsledků se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}/${cislo}`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -94,7 +95,7 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}/${cislo}`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

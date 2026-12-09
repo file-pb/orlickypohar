@@ -6,6 +6,7 @@ import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
 import { nactiZastavky } from "@/lib/vysledky";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function SpravaVysledku({
       <>
         {hlava}
         <p className="prazdno">
-          Na správu výsledků se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu výsledků se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -53,7 +54,7 @@ export default async function SpravaVysledku({
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );

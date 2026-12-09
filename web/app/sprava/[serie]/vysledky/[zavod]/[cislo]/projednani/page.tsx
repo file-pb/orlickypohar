@@ -11,6 +11,7 @@ import {
 } from "@/lib/vysledky";
 import { dataTrackeru } from "@/app/sprava/[serie]/tracker/[zavod]/panel";
 import { MapaZaznamu } from "./mapa";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +94,7 @@ export default async function ProjednaniProtestu({ params, searchParams }: Param
       <>
         {hlava}
         <p className="prazdno">
-          K projednání se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          K projednání se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky/${zavod}/${cislo}/projednani`)}>přihlásit</Link>.
         </p>
       </>
     );

@@ -7,6 +7,7 @@ import { Vypadek } from "@/app/vypadek";
 import { datumClanku } from "@/app/datum";
 import { STAVY, jeWeb, nactiPrehled, nazevStavu, type ClanekRadek, type StavClanku } from "@/lib/clanky";
 import { zalozAkce, stavAkce } from "./akce";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       <>
         {hlava}
         <p className="prazdno">
-          Na psaní novinek se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na psaní novinek se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/clanky`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -82,7 +83,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/clanky`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );
