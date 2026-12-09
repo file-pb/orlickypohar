@@ -107,7 +107,10 @@ export function Kebab() {
           ho lidé hledají; obrazovka za ním řekne, že se to dělá kódem
           z webu. Neplatí na něj `prihlasovaniJde`: kód na poskytovateli
           nezávisí, a appka bez jeho adresy by se jinak nenapojila vůbec. */}
-      {ucet && !ucet.prihlasen ? (
+      {/* Na obrazovkách, které přihlášení samy nabízejí, by druhé tlačítko
+          jen překrylo nadpis — v simulátoru 9. 12. 2026 leželo přes
+          „Účet a nastavení" i jeho podtitul. */}
+      {ucet && !ucet.prihlasen && cesta !== '/ucet' && cesta !== '/mam-kod' ? (
         <Pressable
           onPress={() => jdi('/mam-kod')}
           accessibilityRole="button"

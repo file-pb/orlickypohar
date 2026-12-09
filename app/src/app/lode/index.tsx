@@ -56,7 +56,13 @@ export default function MojeLode() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Kde jsou tvoje lodě v poháru">Moje lodě a posádka</Nadpis>
+      {/* Bez účtu stojí vpravo nahoře i <i>Přihlásit</i> a delší nadpis
+          by se o něj uřízl (simulátor 9. 12. 2026: „Moje lodě a posádk"). */}
+      <Nadpis
+        tlumene="Kde jsou tvoje lodě v poháru"
+        odsazeniVpravo={pohar === null ? 150 : undefined}>
+        Moje lodě a posádka
+      </Nadpis>
 
       {nacita ? <Nacitani /> : null}
 

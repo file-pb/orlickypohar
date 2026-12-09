@@ -217,7 +217,16 @@ function Klepaci({
     <Pressable
       onPress={onPress}
       disabled={vypnuto}
-      style={({ pressed }) => [s.terc, ...styl, pressed && !vypnuto ? { opacity: 0.6 } : null]}>
+      // <b>Pod `Link asChild` jen plochý objekt.</b> Slot v expo-routeru
+      // slučuje styl rozbalením objektu (`expo-router/build/ui/Slot.js`),
+      // takže funkce i pole se ztratí — řádek s `href` přišel o podlahu
+      // 44 pt i o linku (simulátor 9. 12. 2026, Účet: řádky slepené na
+      // sebe). Zmáčknutí tam nezprůhlední, výška a linka platí.
+      style={
+        href
+          ? StyleSheet.flatten([s.terc, ...styl])
+          : ({ pressed }) => [s.terc, ...styl, pressed && !vypnuto ? { opacity: 0.6 } : null]
+      }>
       {children}
     </Pressable>
   );
