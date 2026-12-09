@@ -12,7 +12,9 @@ import Link from "next/link";
 export default function Chyba({ reset }: { error: Error; reset: () => void }) {
   return (
     <>
-      <h1>Výsledky se teď nedaří načíst</h1>
+      {/* Ne „výsledky": tahle stránka chytá chybu kdekoliv, i ve správě
+          (revize webu, 3-ux bod 5; `vypadek.tsx` to tak říká od 10. 10.). */}
+      <h1>Stránka se teď nedaří načíst</h1>
       <p className="podtitulek">
         Nejspíš je to chvilkový výpadek na naší straně, ne chyba u tebe.
       </p>
@@ -22,8 +24,8 @@ export default function Chyba({ reset }: { error: Error; reset: () => void }) {
         </button>
         <br />
         <br />
-        Když to nepomůže, zkus <Link href="/">začít od ročníků</Link> za chvíli
-        znovu.
+        Když to nepomůže, zkus to za chvíli znovu, nebo začni na{" "}
+        <Link href="/">úvodní stránce</Link>.
       </p>
     </>
   );

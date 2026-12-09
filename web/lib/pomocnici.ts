@@ -41,7 +41,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Pomocníky u startu a cíle zaškrtává rozhodčí ročníku.";
   if (odpoved.status === 404) return "Regata nebo ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 export async function nactiPomocniky(
@@ -94,6 +94,6 @@ export async function nastavPomoc(
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

@@ -43,7 +43,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na lodě tohohle ročníku nemáš práva správce.";
   if (odpoved.status === 404) return "Taková loď v ročníku není.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 async function cti<T>(cesta: string): Promise<{ stav: Stav; data?: T }> {
@@ -88,7 +88,7 @@ async function zapis(cesta: string, metoda: "PUT" | "DELETE", telo?: unknown) {
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 

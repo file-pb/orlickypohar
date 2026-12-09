@@ -36,7 +36,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403 || odpoved.status === 404) return "K tomuhle obrázku přístup nemáš.";
   if (odpoved.status === 413) return `Fotka může mít nejvýš ${NEJVIC_MB} MB.`;
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 /** Vrací chybu k zobrazení, nebo `null`, když se povedlo. */
@@ -66,7 +66,7 @@ export async function nahrajObrazek(
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -82,7 +82,7 @@ export async function odeberObrazek(serie: string, druh: DruhObrazku, klic: stri
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -127,7 +127,7 @@ export async function nahrajObrazekDoTela(
     const obrazek = (await odpoved.json()) as Obrazek;
     return { adresa: obrazek.velky };
   } catch {
-    return { chyba: "API se nedaří zavolat." };
+    return { chyba: "Server teď neodpovídá. Zkus to znovu." };
   }
 }
 

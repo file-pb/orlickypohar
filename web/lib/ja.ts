@@ -63,7 +63,7 @@ async function nactiJaZeServeru(): Promise<Sezeni> {
     return { ja: null, duvod: duvodZHlavicky(odpoved.headers.get("www-authenticate")) };
   } catch {
     // Nedostupné API nesmí shodit hlavičku na veřejné stránce.
-    return { ja: null, duvod: "API se nedaří zavolat." };
+    return { ja: null, duvod: "Server teď neodpovídá. Zkus to znovu." };
   }
 }
 

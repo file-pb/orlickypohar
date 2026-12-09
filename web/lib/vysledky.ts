@@ -143,7 +143,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na tenhle krok ve workflow nemáš práva.";
   if (odpoved.status === 404) return "Rozjížďka, regata nebo ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 const kam = (serie: string, cesta = "") =>
@@ -439,7 +439,7 @@ export async function nahrajPapir(
     if (odpoved.ok) return null;
     return odpoved.status === 413 ? `Fotka může mít nejvýš ${NEJVIC_MB} MB.` : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -462,7 +462,7 @@ export async function odeberPapir(
     );
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -499,6 +499,6 @@ async function posli(
       cache: "no-store",
     });
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

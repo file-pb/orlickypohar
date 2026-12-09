@@ -29,7 +29,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Pustit ročník ven smí správce ročníku.";
   if (odpoved.status === 404) return "Ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 export async function nactiRocnik(serie: string): Promise<{ stav: Stav; rocnik?: SerieSprava }> {
@@ -76,6 +76,6 @@ export async function publikujRocnik(
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

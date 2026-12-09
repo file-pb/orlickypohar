@@ -81,7 +81,7 @@ async function posli(url: string, telo: unknown): Promise<VysledekZapisu> {
         ? "Uznat výsledky smí rozhodčí ročníku."
         : odpoved.status === 401
           ? "Přihlášení vypršelo. Přihlas se prosím znovu."
-          : `API odpovědělo ${odpoved.status}.`;
+          : `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
   return { chyba: veta, konflikt: odpoved.status === 409 };
 }
 

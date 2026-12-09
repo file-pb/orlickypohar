@@ -14,12 +14,14 @@ export default function Nenalezeno() {
     <>
       <h1>Tady nic není</h1>
       <p className="podtitulek">
-        Stránka neexistuje — nebo ještě není zveřejněná.
+        Stránka neexistuje, ještě není zveřejněná, nebo k ní nemáš přístup.
       </p>
+      {/* Sem končí i článek ve správě, ke kterému člověk nesmí — „nenašlo se"
+          a „nesmíš" splývají schválně. Proto věta, která platí pro obojí,
+          a ročníky v historii: na úvodu žádný seznam ročníků není. */}
       <p className="prazdno">
-        Zkus <Link href="/">seznam ročníků</Link>. Pokud jsi šel z odkazu na
-        konkrétní závod, může být ještě neveřejný; výsledky se zveřejňují,
-        až je rozhodčí uzavře.
+        Ročníky najdeš v <Link href="/historie">historii série</Link>. Ve
+        správě ti <Link href="/sprava">rozcestník</Link> ukáže, co smíš.
       </p>
     </>
   );

@@ -61,7 +61,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na psaní tady nemáš práva.";
   if (odpoved.status === 404) return "Článek nebo ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 const kam = (serie: string, cesta = "") =>
@@ -152,7 +152,7 @@ export async function zaloz(
     if (!odpoved.ok) return { chyba: await hlaska(odpoved) };
     return { slug: ((await odpoved.json()) as ClanekRadek).slug };
   } catch {
-    return { chyba: "API se nedaří zavolat." };
+    return { chyba: "Server teď neodpovídá. Zkus to znovu." };
   }
 }
 
@@ -191,6 +191,6 @@ async function zapis(adresa: string, metoda: string, telo: unknown): Promise<str
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

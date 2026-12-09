@@ -22,8 +22,8 @@ export const CEKAT_MS = 15_000;
 function duvodSelhani(chyba: unknown): string {
   const jmeno = chyba instanceof Error ? chyba.name : "";
   return jmeno === "TimeoutError" || jmeno === "AbortError"
-    ? `API neodpovědělo do ${Math.round(CEKAT_MS / 1000)} s. Zkus to prosím znovu.`
-    : "API se nedaří zavolat.";
+    ? `Server neodpověděl do ${Math.round(CEKAT_MS / 1000)} s. Zkus to znovu.`
+    : "Server teď neodpovídá. Zkus to znovu.";
 }
 
 export type BarvaBoje = components["schemas"]["BarvaBoje"];
@@ -116,7 +116,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Bóje smí stavět pořadatel téhle regaty nebo rozhodčí ročníku.";
   if (odpoved.status === 404) return "Tahle regata neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 async function nacti(

@@ -77,7 +77,7 @@ async function hlaska(odpoved: Response) {
 
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na tenhle ročník nemáš práva správce.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 export async function nactiPrehled(
@@ -142,7 +142,7 @@ export async function udel(
       ? null
       : { chyba: await hlaska(odpoved), ucetNeni: odpoved.status === 404 };
   } catch {
-    return { chyba: "API se nedaří zavolat.", ucetNeni: false };
+    return { chyba: "Server teď neodpovídá. Zkus to znovu.", ucetNeni: false };
   }
 }
 
@@ -162,7 +162,7 @@ export async function odeber(serie: string, id: number): Promise<string | null> 
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -220,7 +220,7 @@ export async function udelNaWebu(vstup: { email: string; role: Role }): Promise<
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -236,6 +236,6 @@ export async function odeberZWebu(id: number): Promise<string | null> {
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

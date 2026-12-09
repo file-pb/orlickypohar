@@ -46,8 +46,8 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 413) return `Směrnice může mít nejvýš ${NEJVIC_MB} MB.`;
   const konec = telo.trim().slice(0, 200);
   return konec
-    ? `API odpovědělo ${odpoved.status}: ${konec}`
-    : `API odpovědělo ${odpoved.status}.`;
+    ? `Nepovedlo se (${odpoved.status}): ${konec}`
+    : `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 /**
@@ -111,7 +111,7 @@ export async function stahniSmernici(
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -138,6 +138,6 @@ export async function vyvesSmernici(
     });
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

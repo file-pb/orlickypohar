@@ -110,7 +110,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Přihlášky na tuhle regatu spravuje její pořadatel.";
   if (odpoved.status === 404) return "Loď, regata nebo ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 const kam = (serie: string, zavod: string, cesta = "") =>
@@ -218,6 +218,6 @@ async function posli(adresa: string, telo: unknown, metoda = "POST"): Promise<Re
       cache: "no-store",
     });
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

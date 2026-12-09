@@ -102,8 +102,8 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 413) return `Nahrávka může mít nejvýš ${NEJVIC_MB} MB.`;
   const konec = telo.trim().slice(0, 200);
   return konec
-    ? `API odpovědělo ${odpoved.status}: ${konec}`
-    : `API odpovědělo ${odpoved.status}.`;
+    ? `Nepovedlo se (${odpoved.status}): ${konec}`
+    : `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 async function stav(odpoved: Response): Promise<Stav | null> {
@@ -186,7 +186,7 @@ export async function odpovez(
     );
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -223,7 +223,7 @@ export async function nahrajHlas(
     );
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -247,7 +247,7 @@ export async function smazHlas(
     );
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
@@ -276,7 +276,7 @@ export async function dokonci(
     );
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 

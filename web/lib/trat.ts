@@ -148,7 +148,7 @@ export async function posunTrat(
       return krok === "prijeti" || krok === "vraceni"
         ? "Přijmout nebo vrátit trať smí jen rozhodčí ročníku."
         : "Do trati smí sáhnout pořadatel téhle regaty nebo rozhodčí ročníku.";
-    return `API odpovědělo ${odpoved.status}.`;
+    return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
   };
 
   return { chyba: await chyba() };
@@ -357,7 +357,7 @@ async function posli(adresa: string, metoda: string, telo?: unknown): Promise<st
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403)
     return "Do trati smí sáhnout pořadatel téhle regaty nebo rozhodčí ročníku.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 export type TratNaVyber = components["schemas"]["TratNaVyberDto"];
@@ -449,7 +449,7 @@ export async function odvazTrat(
           ? "Přihlášení vypršelo. Přihlas se prosím znovu."
           : odpoved.status === 403
             ? "Do trati smí sáhnout pořadatel téhle regaty nebo rozhodčí ročníku."
-            : `API odpovědělo ${odpoved.status}.`),
+            : `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`),
       potvrdit: odpoved.status === 409 && telo?.potvrdit === true,
     };
   } catch {
@@ -497,7 +497,7 @@ export async function zahodTrat(
           ? "Přihlášení vypršelo. Přihlas se prosím znovu."
           : odpoved.status === 403
             ? "Do trati smí sáhnout pořadatel téhle regaty nebo rozhodčí ročníku."
-            : `API odpovědělo ${odpoved.status}.`),
+            : `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`),
       potvrdit: odpoved.status === 409 && telo?.potvrdit === true,
     };
   } catch {

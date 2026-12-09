@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { Stav } from "@/app/stav";
@@ -51,7 +52,15 @@ export default async function RegataVeSprave({
   // zastávky (`KalendarEndpoints.PohledAsync`).
   const { stav, prehled } = await nactiKalendar(serie);
   if (stav === "vypadek") return <Vypadek co="Regata" />;
-  if (stav === "neni" || stav === "nesmi") notFound();
+  if (stav === "neni") notFound();
+  // Nesmíš není „neexistuje": odmítnutí stejným tvarem jako jinde ve správě.
+  if (stav === "nesmi")
+    return (
+      <p className="prazdno">
+        K regatám tohoto ročníku nemáš přístup — o roli požádej správce ročníku.{" "}
+        <Link href="/napoveda#role">Kdo co smí</Link>.
+      </p>
+    );
 
   const radek = prehled?.zastavky.find((z) => z.slug === zavod);
   if (!radek) notFound();
@@ -126,7 +135,12 @@ export default async function RegataVeSprave({
       {radek.stav === "Zruseny" ? (
         <p className="prazdno">Zrušeno. Nic se tu nezapisuje.</p>
       ) : (
-        ukony.length === 0 && <p className="prazdno">U téhle regaty nemáš žádný úkon.</p>
+        ukony.length === 0 && (
+          <p className="prazdno">
+            U téhle regaty nemáš žádný úkon — o roli požádej správce ročníku.{" "}
+            <Link href="/napoveda#role">Kdo co smí</Link>.
+          </p>
+        )
       )}
 
       {/* Zrušená regata nemá agendy, ale stav má — a tady je jediné místo,

@@ -71,7 +71,7 @@ export async function ulozPoradatele(
       cache: "no-store",
     });
   } catch {
-    return { chyba: "API se nedaří zavolat." };
+    return { chyba: "Server teď neodpovídá. Zkus to znovu." };
   }
 
   if (odpoved.ok) return { slug: ((await odpoved.json()) as PoradatelSprava).poradatel.slug };
@@ -86,7 +86,7 @@ export async function ulozPoradatele(
   if (odpoved.status === 401) return { chyba: "Přihlášení vypršelo. Přihlas se prosím znovu." };
   if (odpoved.status === 403) return { chyba: "Medailonek tohohle pořadatele upravovat nemůžeš." };
   if (odpoved.status === 404) return { chyba: "Pořadatel v tomhle ročníku nic nepořádá." };
-  return { chyba: `API odpovědělo ${odpoved.status}.` };
+  return { chyba: `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.` };
 }
 
 /**

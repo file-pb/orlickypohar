@@ -70,7 +70,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na tuhle změnu v kalendáři nemáš práva.";
   if (odpoved.status === 404) return "Regata nebo ročník neexistuje.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 const kam = (serie: string, cesta = "") =>
@@ -188,6 +188,6 @@ async function zapis(adresa: string, metoda: string, telo: unknown): Promise<str
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }

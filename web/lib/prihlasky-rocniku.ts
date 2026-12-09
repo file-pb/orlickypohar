@@ -45,7 +45,7 @@ async function hlaska(odpoved: Response) {
   if (odpoved.status === 401) return "Přihlášení vypršelo. Přihlas se prosím znovu.";
   if (odpoved.status === 403) return "Na přihlášky tohohle ročníku nemáš práva.";
   if (odpoved.status === 404) return "Taková přihláška v ročníku není.";
-  return `API odpovědělo ${odpoved.status}.`;
+  return `Nepovedlo se (chyba ${odpoved.status}). Zkus to znovu.`;
 }
 
 /** Přehled přihlášek ročníku. Fronty jsou nahoře, seřazené serverem. */
@@ -95,7 +95,7 @@ async function zapis(cesta: string, metoda: "PUT" | "POST" | "DELETE", telo?: un
 
     return odpoved.ok ? null : await hlaska(odpoved);
   } catch {
-    return "API se nedaří zavolat.";
+    return "Server teď neodpovídá. Zkus to znovu.";
   }
 }
 
