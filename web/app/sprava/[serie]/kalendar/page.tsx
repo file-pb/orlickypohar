@@ -23,6 +23,7 @@ import { nactiJa } from "@/lib/ja";
 import { polozkyZastavky, prava, type Udelena } from "@/lib/co-smim";
 import { publikaceAkce, publikaceRocnikuAkce, stavAkce, ulozAkce, zalozAkce } from "./akce";
 import { nactiRozepsany, type Rozepsany } from "./rozepsany";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -97,7 +98,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
       <>
         {hlava}
         <p className="prazdno">
-          Na správu kalendáře se musíš <Link href="/prihlaseni">přihlásit</Link>.
+          Na správu kalendáře se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/kalendar`)}>přihlásit</Link>.
         </p>
       </>
     );
@@ -107,7 +108,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášení vypršelo. <Link href="/prihlaseni">Přihlas se znovu</Link>.
+          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/kalendar`)}>Přihlas se znovu</Link>.
         </p>
       </>
     );
@@ -300,151 +301,6 @@ function Pole({
         <input type="date" name="datum" required defaultValue={v("datum", zastavka?.datum)} />
       </label>
 
-      <label>
-        Poslední den
-        <input type="date" name="datumKonce" defaultValue={v("datumKonce", zastavka?.datumKonce ?? undefined)} />
-        <span className="poznamka">Jen u vícedenní regaty.</span>
-      </label>
-
-      <label>
-        Typ
-        <input
-          name="typ"
-          maxLength={60}
-          defaultValue={v("typ", zastavka?.typ ?? undefined)}
-          placeholder="okruhový, vytrvalostní, Izolepa"
-        />
-      </label>
-
-      {/* Akce se nevyhodnocuje, nemá výsledky — volba by u ní nic
-          neznamenala. */}
-      {!akce && (
-        <label>
-          Vyhodnocení
-          <select name="vyhodnoceni" defaultValue={v("vyhodnoceni", zastavka?.vyhodnoceni ?? "PoKategoriich")}>
-            {(Object.keys(VYHODNOCENI) as Vyhodnoceni[]).map((v) => (
-              <option key={v} value={v} title={VYHODNOCENI[v].popis}>
-                {VYHODNOCENI[v].stitek}
-              </option>
-            ))}
-          </select>
-          <span className="poznamka">
-            Do poháru jdou body vždycky po kategoriích. Tohle rozhoduje jen o tom,
-            jaké tabulky regata vyhlásí. Jak se body počítají, je{" "}
-            <Link href="/pravidla">v pravidlech</Link>.
-          </span>
-        </label>
-      )}
-
-      {/* Počty do poháru. Do 16. 10. 2026 je nesl jen import ročníku, takže
-          regata vypsaná klikáním měla navždy škrty 0 a koeficient 1,0 —
-          u okruhové regaty je přitom obvyklý jeden škrt. Akce se do poháru
-          nepočítá, takže se u ní neptáme. */}
-      {!akce && (
-        <>
-          <label>
-            Škrtá se nejhorších rozjížděk
-            <input
-              type="number"
-              name="pocetSkrtu"
-              min={0}
-              max={20}
-              step={1}
-              defaultValue={v("pocetSkrtu", zastavka?.pocetSkrtu ?? 0)}
-            />
-            <span className="poznamka">
-              Kolik nejhorších rozjížděk se lodi škrtá ve výsledku regaty.
-              Okruhový závod typicky 1, vytrvalostní 0.
-            </span>
-          </label>
-
-          <label>
-            Koeficient do poháru
-            <input
-              type="number"
-              name="koeficientDoSerie"
-              min={0.1}
-              max={10}
-              step={0.1}
-              defaultValue={v("koeficientDoSerie", zastavka?.koeficientDoSerie ?? 1)}
-            />
-            <span className="poznamka">
-              Váha regaty v ročníku, běžně 1. Dvojka znamená dvojnásobné body.
-            </span>
-          </label>
-
-          {/* <b>Výběr, ne zaškrtávátko.</b> Nezaškrtnuté políčko se
-              neodešle vůbec a tenhle formulář má prázdno znamenat
-              „neměnit" — vypnutí procesního děje by tedy nešlo uložit. */}
-          {/* <b>Nová regata začíná se zapnutým</b> (Filip, 27. 10. 2026).
-              Tabule v hospodě jinak celý závod v cíli nic neukáže a na
-              konci přijde jediná karta, že jsou výsledky venku — a to je
-              přesně ta chvíle, kvůli které se na tabuli kouká. Existující
-              regata si drží, co má: přepsat pořadateli nastavení při
-              úpravě termínu by bylo horší než konzervativní výchozí
-              hodnota. */}
-          <label>
-            Kdy ukazovat předběžné výsledky
-            <select
-              name="procesniDej"
-              defaultValue={v("procesniDej", (zastavka ? zastavka.procesniDej : true) ? "ano" : "ne")}
-            >
-              <option value="ne">Až rozjížďka dojede</option>
-              <option value="ano">Hned, i během rozjížďky</option>
-            </select>
-            <span className="poznamka">
-              Dojetá rozjížďka jde ven sama jako předběžná. Se zapnutým
-              přepínačem jsou na tabuli a na stránce regaty vidět i dojezdy
-              rozjížďky, která se ještě jede — taky jako předběžné. Do poháru
-              jdou výsledky až uznané.
-            </span>
-          </label>
-
-          {/* <b>Spor dvou zadání, uzavřený přepínačem</b> (Filip,
-              21. 11. 2026). Miloš: *„úpravu výsledků smí provést pouze
-              rozhodčí"*; Filip 16. 10.: *„pořadatel, dokud je zápis
-              otevřený"*. Výchozí je Milošova věta — u nové i u existující
-              regaty, protože sloupec vznikl s `false`. Platí to na zápis
-              dojezdů odevšad, z webu i z appky; úkony u vody (velení,
-              procedura, start, konec) pořadateli zůstávají. */}
-          <label>
-            Dojezdy smí zapisovat
-            <select
-              name="poradatelZapisujeVysledky"
-              defaultValue={v("poradatelZapisujeVysledky", zastavka?.poradatelZapisujeVysledky ? "ano" : "ne")}
-            >
-              <option value="ne">Jen rozhodčí a pomocníci u vody</option>
-              <option value="ano">I pořadatel regaty</option>
-            </select>
-            <span className="poznamka">
-              Týká se zápisu dojezdů z cíle, z webu i z appky. Velení,
-              startovní proceduru a konec rozjížďky pořadatel smí tak jako
-              tak; správce ročníku a pomocník zaškrtnutý rozhodčím taky.
-            </span>
-          </label>
-
-          {/* <b>Uznat smí i pořadatel, jen kde se to povolí</b> (Filip,
-              4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne
-              defaultně"*). Výběr, ne zaškrtávátko — ze stejného důvodu jako
-              procesní děj výš. */}
-          <label>
-            Výsledky smí uznat
-            <select
-              name="poradatelUznava"
-              defaultValue={v("poradatelUznava", zastavka?.poradatelUznava ? "ano" : "ne")}
-            >
-              <option value="ne">Jen rozhodčí ročníku a správce</option>
-              <option value="ano">Výsledky smí uznat i pořadatel</option>
-            </select>
-            <span className="poznamka">
-              Uznáním jdou výsledky regaty do pořadí poháru a závodníkům
-              přijde upozornění. Hodí se u regat, které startuje pořadatel
-              bez rozhodčího.
-            </span>
-          </label>
-        </>
-      )}
-
       <label className="siroke">
         Pořadatel
         <input
@@ -454,6 +310,161 @@ function Pole({
           placeholder="YC Písek"
         />
       </label>
+
+      {/* <b>Tři pole na očích, zbytek v rozbalení</b> (revize webu, 7-psycholog
+          bod 8): zakládání termínu chtělo deset odpovědí dřív, než bylo na
+          co odpovídat, a úprava termínu dávala koeficient pod prst každému,
+          kdo jen posouvá datum. Výchozí hodnoty zůstávají; po chybě se
+          rozbalení otevře, ať je vidět, co se vrátilo. */}
+      <details className="pravidla-regaty" open={!!rozepsane}>
+        <summary>{akce ? "Další údaje" : "Další údaje a pravidla regaty"}</summary>
+        <div className="pravidla-regaty-pole">
+          <label>
+            Poslední den
+            <input type="date" name="datumKonce" defaultValue={v("datumKonce", zastavka?.datumKonce ?? undefined)} />
+            <span className="poznamka">Jen u vícedenní regaty.</span>
+          </label>
+
+          <label>
+            Typ
+            <input
+              name="typ"
+              maxLength={60}
+              defaultValue={v("typ", zastavka?.typ ?? undefined)}
+              placeholder="okruhový, vytrvalostní, Izolepa"
+            />
+          </label>
+
+          {/* Akce se nevyhodnocuje, nemá výsledky — volba by u ní nic
+              neznamenala. */}
+          {!akce && (
+            <label>
+              Vyhodnocení
+              <select name="vyhodnoceni" defaultValue={v("vyhodnoceni", zastavka?.vyhodnoceni ?? "PoKategoriich")}>
+                {(Object.keys(VYHODNOCENI) as Vyhodnoceni[]).map((v) => (
+                  <option key={v} value={v} title={VYHODNOCENI[v].popis}>
+                    {VYHODNOCENI[v].stitek}
+                  </option>
+                ))}
+              </select>
+              <span className="poznamka">
+                Do poháru jdou body vždycky po kategoriích. Tohle rozhoduje jen o tom,
+                jaké tabulky regata vyhlásí. Jak se body počítají, je{" "}
+                <Link href="/pravidla">v pravidlech</Link>.
+              </span>
+            </label>
+          )}
+
+          {/* Počty do poháru. Do 16. 10. 2026 je nesl jen import ročníku, takže
+              regata vypsaná klikáním měla navždy škrty 0 a koeficient 1,0 —
+              u okruhové regaty je přitom obvyklý jeden škrt. Akce se do poháru
+              nepočítá, takže se u ní neptáme. */}
+          {!akce && (
+            <>
+              <label>
+                Škrtá se nejhorších rozjížděk
+                <input
+                  type="number"
+                  name="pocetSkrtu"
+                  min={0}
+                  max={20}
+                  step={1}
+                  defaultValue={v("pocetSkrtu", zastavka?.pocetSkrtu ?? 0)}
+                />
+                <span className="poznamka">
+                  Kolik nejhorších rozjížděk se lodi škrtá ve výsledku regaty.
+                  Okruhový závod typicky 1, vytrvalostní 0.
+                </span>
+              </label>
+
+              <label>
+                Koeficient do poháru
+                <input
+                  type="number"
+                  name="koeficientDoSerie"
+                  min={0.1}
+                  max={10}
+                  step={0.1}
+                  defaultValue={v("koeficientDoSerie", zastavka?.koeficientDoSerie ?? 1)}
+                />
+                <span className="poznamka">
+                  Váha regaty v ročníku, běžně 1. Dvojka znamená dvojnásobné body.
+                </span>
+              </label>
+
+              {/* <b>Výběr, ne zaškrtávátko.</b> Nezaškrtnuté políčko se
+                  neodešle vůbec a tenhle formulář má prázdno znamenat
+                  „neměnit" — vypnutí procesního děje by tedy nešlo uložit. */}
+              {/* <b>Nová regata začíná se zapnutým</b> (Filip, 27. 10. 2026).
+                  Tabule v hospodě jinak celý závod v cíli nic neukáže a na
+                  konci přijde jediná karta, že jsou výsledky venku — a to je
+                  přesně ta chvíle, kvůli které se na tabuli kouká. Existující
+                  regata si drží, co má: přepsat pořadateli nastavení při
+                  úpravě termínu by bylo horší než konzervativní výchozí
+                  hodnota. */}
+              <label>
+                Kdy ukazovat předběžné výsledky
+                <select
+                  name="procesniDej"
+                  defaultValue={v("procesniDej", (zastavka ? zastavka.procesniDej : true) ? "ano" : "ne")}
+                >
+                  <option value="ne">Až rozjížďka dojede</option>
+                  <option value="ano">Hned, i během rozjížďky</option>
+                </select>
+                <span className="poznamka">
+                  Dojetá rozjížďka jde ven sama jako předběžná. Se zapnutým
+                  přepínačem jsou na tabuli a na stránce regaty vidět i dojezdy
+                  rozjížďky, která se ještě jede — taky jako předběžné. Do poháru
+                  jdou výsledky až uznané.
+                </span>
+              </label>
+
+              {/* <b>Spor dvou zadání, uzavřený přepínačem</b> (Filip,
+                  21. 11. 2026). Miloš: *„úpravu výsledků smí provést pouze
+                  rozhodčí"*; Filip 16. 10.: *„pořadatel, dokud je zápis
+                  otevřený"*. Výchozí je Milošova věta — u nové i u existující
+                  regaty, protože sloupec vznikl s `false`. Platí to na zápis
+                  dojezdů odevšad, z webu i z appky; úkony u vody (velení,
+                  procedura, start, konec) pořadateli zůstávají. */}
+              <label>
+                Dojezdy smí zapisovat
+                <select
+                  name="poradatelZapisujeVysledky"
+                  defaultValue={v("poradatelZapisujeVysledky", zastavka?.poradatelZapisujeVysledky ? "ano" : "ne")}
+                >
+                  <option value="ne">Jen rozhodčí a pomocníci u vody</option>
+                  <option value="ano">I pořadatel regaty</option>
+                </select>
+                <span className="poznamka">
+                  Týká se zápisu dojezdů z cíle, z webu i z appky. Velení,
+                  startovní proceduru a konec rozjížďky pořadatel smí tak jako
+                  tak; správce ročníku a pomocník zaškrtnutý rozhodčím taky.
+                </span>
+              </label>
+
+              {/* <b>Uznat smí i pořadatel, jen kde se to povolí</b> (Filip,
+                  4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne
+                  defaultně"*). Výběr, ne zaškrtávátko — ze stejného důvodu jako
+                  procesní děj výš. */}
+              <label>
+                Výsledky smí uznat
+                <select
+                  name="poradatelUznava"
+                  defaultValue={v("poradatelUznava", zastavka?.poradatelUznava ? "ano" : "ne")}
+                >
+                  <option value="ne">Jen rozhodčí ročníku a správce</option>
+                  <option value="ano">Výsledky smí uznat i pořadatel</option>
+                </select>
+                <span className="poznamka">
+                  Uznáním jdou výsledky regaty do pořadí poháru a závodníkům
+                  přijde upozornění. Hodí se u regat, které startuje pořadatel
+                  bez rozhodčího.
+                </span>
+              </label>
+            </>
+          )}
+        </div>
+      </details>
     </>
   );
 }

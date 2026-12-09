@@ -3620,6 +3620,12 @@ details.uprava-samostatna > summary {
   cursor: pointer; font-size: var(--pismo-drobne); color: var(--tlumeny); width: fit-content; margin-bottom: 0.75rem;
 }
 details.uprava-samostatna > summary:hover { color: var(--voda); }
+/* Pravidla regaty v kalendáři: rozbalení uvnitř formuláře termínu přes celou
+   šířku, uvnitř tatáž mřížka jako formulář. */
+.formular.dvojice > details.pravidla-regaty { grid-column: 1 / -1; }
+details.pravidla-regaty > summary { cursor: pointer; color: var(--tlumeny); padding: 0.75rem 0; width: fit-content; }
+details.pravidla-regaty > summary:hover { color: var(--voda); }
+.pravidla-regaty-pole { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; margin-top: 0.5rem; }
 
 /* Nezveřejněná zastávka. Čárkovaně jako koncept článku: obojí znamená
    „existuje, ale venku to není" a mají se poznat jedním pohledem. */
@@ -8014,3 +8020,13 @@ span.rp-stitek { cursor: default; }
 .projednani-stul table { font-size: inherit; }
 .projednani-vzato td { color: var(--tlumeny, #6b7280); text-decoration: line-through; }
 .projednani-vzato td:last-child { text-decoration: none; }
+
+/* Tabule na malé obrazovce (revize webu, bod 12). Práh je týž jako
+   v `tabule/jen-velka.tsx`: pod ním má písmo tabule méně než 10 px. */
+.tabule-mala { display: none; padding: 1rem; max-width: 40rem; margin: 0 auto; }
+.tabule-mala .seznam a { display: inline-block; padding: 0.6rem 0; }
+.zprava-vystraha-mala b { color: var(--text); }
+@media (max-width: 999px), (max-height: 561px) {
+  .tabule-mala { display: block; }
+  .tabule-velka { display: none; }
+}
