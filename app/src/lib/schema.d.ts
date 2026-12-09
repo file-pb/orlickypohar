@@ -8169,8 +8169,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Vytvoří pozvánku pro člena posádky
-         * @description Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen tady a už nikdy — ukládá se otisk.
+         * Vytvoří pozvánku pro člena posádky, nebo QR na regatu
+         * @description Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen tady a už nikdy — ukládá se otisk. S `zavodId` je to **QR na regatu**: telefon pak posílá za loď jen po dobu té regaty a vrátí se ke svému stálému klíči. Ten vydá jen majitel nebo kapitán a jen na regatu, na kterou je loď přihlášená a která neskončila; jinak 409 s větou.
          */
         post: {
             parameters: {
@@ -8196,8 +8196,58 @@ export interface paths {
                         "application/json": components["schemas"]["PozvankaDto"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KlicNaRegatuChybaDto"];
+                    };
+                };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ja/lode/{lod}/klice/regaty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Regaty, na které jde dát QR na regatu
+         * @description Majitel nebo kapitán. Regaty, na které je loď přihlášená, nejsou zrušené a ještě neskončily.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lod: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegataProKlicDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9429,19 +9479,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -9638,6 +9675,19 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         /** Format: binary */
         IFormFile: string;
         JaDto: {
@@ -9683,6 +9733,11 @@ export interface components {
             posledniPouzitiV: null | string;
             sleduje: boolean;
             odebran: boolean;
+            /** Format: int32 */
+            zavodId?: null | number;
+            regata?: null | string;
+            /** Format: date-time */
+            platiDo?: null | string;
         };
         KliceLodiDto: {
             /** Format: int32 */
@@ -9690,6 +9745,9 @@ export interface components {
             lod: string;
             cisloPlachty: null | string;
             klice: components["schemas"]["KlicDto"][];
+        };
+        KlicNaRegatuChybaDto: {
+            chyba: string;
         };
         KlicUctuDto: {
             /** Format: int32 */
@@ -9927,6 +9985,13 @@ export interface components {
             jmeno: null | string;
             /** Format: date-time */
             platiDo: string;
+            /** Format: int32 */
+            zavodId?: null | number;
+            regata?: null | string;
+            /** Format: date */
+            regataOd?: null | string;
+            /** Format: date */
+            regataDo?: null | string;
         };
         NahledPozvankyVstup: {
             kod: null | string;
@@ -10390,6 +10455,8 @@ export interface components {
         };
         PozvaniVstup: {
             jmeno: null | string;
+            /** Format: int32 */
+            zavodId?: null | number;
         };
         PozvankaDto: {
             /** Format: int32 */
@@ -10399,6 +10466,13 @@ export interface components {
             /** Format: date-time */
             platiDo: string;
             kratkyKod: string;
+            /** Format: int32 */
+            zavodId?: null | number;
+            regata?: null | string;
+            /** Format: date */
+            regataOd?: null | string;
+            /** Format: date */
+            regataDo?: null | string;
         };
         PraceDto: {
             /** Format: double */
@@ -10731,6 +10805,15 @@ export interface components {
             /** Format: date */
             datum: string;
             ucast: null | components["schemas"]["StavUcasti"];
+        };
+        RegataProKlicDto: {
+            /** Format: int32 */
+            zavodId: number;
+            nazev: string;
+            /** Format: date */
+            datum: string;
+            /** Format: date */
+            datumKonce: null | string;
         };
         RegistraceLodiDto: {
             /** Format: int32 */
@@ -11291,6 +11374,15 @@ export interface components {
             lodNazev: string;
             jmeno: null | string;
             cisloPlachty: null | string;
+            /** Format: int32 */
+            zavodId?: null | number;
+            regata?: null | string;
+            /** Format: date-time */
+            platiOd?: null | string;
+            /** Format: date-time */
+            platiDo?: null | string;
+            /** Format: date */
+            regataDo?: null | string;
         };
         UplatneniVstup: {
             kod: string;

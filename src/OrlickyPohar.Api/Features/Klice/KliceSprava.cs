@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Appka;
 using OrlickyPohar.Api.Features.Lode;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Features.Klice;
@@ -13,30 +14,61 @@ namespace OrlickyPohar.Api.Features.Klice;
 /// Šest znaků k opsání pod QR, v abecedě kódu do posádky. Uplatní pozvánku
 /// stejně jako <paramref name="Kod"/>; platí stejně dlouho a jednou.
 /// </param>
-public record PozvankaDto(int Id, string Kod, string? Jmeno, DateTimeOffset PlatiDo, string KratkyKod);
+/// <param name="Regata">
+/// U QR na regatu její název, jinak <c>null</c>. Kvůli pruhu pod QR:
+/// „Na regatu X za loď B · pro 1 telefon · do ne 13. 12.".
+/// </param>
+/// <param name="RegataDo">Poslední den regaty; pruh pod QR píše „do …".</param>
+public record PozvankaDto(
+    int Id, string Kod, string? Jmeno, DateTimeOffset PlatiDo, string KratkyKod,
+    int? ZavodId = null, string? Regata = null, DateOnly? RegataOd = null, DateOnly? RegataDo = null);
 
 /// <summary>Klíč, jak ho vidí kapitán ve výpisu. Bez tajemství.</summary>
+/// <param name="Regata">U klíče na regatu její název; stálý klíč <c>null</c>.</param>
+/// <param name="PlatiDo">Do kdy klíč na regatu platí; stálý klíč <c>null</c>.</param>
 public record KlicDto(
     int Id,
     string? Jmeno,
     DateTimeOffset VydanV,
     DateTimeOffset? PosledniPouzitiV,
     bool Sleduje,
-    bool Odebran);
+    bool Odebran,
+    int? ZavodId = null,
+    string? Regata = null,
+    DateTimeOffset? PlatiDo = null);
 
 /// <summary>Klíče jedné lodi, jak je vidí pořadatel regaty.</summary>
 public record KliceLodiDto(int LodId, string Lod, string? CisloPlachty, List<KlicDto> Klice);
 
 /// <summary>Co appka dostane po uplatnění pozvánky.</summary>
 /// <param name="CisloPlachty">Číslo plachty lodi, ať appka nemusí ukazovat jen jméno.</param>
-public record UplatneniDto(string Klic, int LodId, string LodNazev, string? Jmeno, string? CisloPlachty);
+/// <param name="ZavodId">U klíče na regatu regata; stálý klíč <c>null</c>.</param>
+/// <param name="PlatiOd">
+/// Od kdy klíč na regatu platí. Do té doby telefon dál posílá za stálý
+/// klíč a karta závodníka píše „Od so 13. 12. za loď B".
+/// </param>
+/// <param name="PlatiDo">Do kdy platí; pak se telefon sám vrátí ke stálému klíči.</param>
+public record UplatneniDto(
+    string Klic, int LodId, string LodNazev, string? Jmeno, string? CisloPlachty,
+    int? ZavodId = null, string? Regata = null, DateTimeOffset? PlatiOd = null, DateTimeOffset? PlatiDo = null,
+    DateOnly? RegataDo = null);
 
 /// <summary>
 /// Náhled pozvánky: za jakou loď by telefon posílal. <b>Nic nespotřebuje.</b>
 /// Appka podle něj před přepsáním stálého klíče napíše „Posílat za loď B?“.
 /// </summary>
 public record NahledPozvankyDto(
-    int LodId, string LodNazev, string? CisloPlachty, string? Jmeno, DateTimeOffset PlatiDo);
+    int LodId, string LodNazev, string? CisloPlachty, string? Jmeno, DateTimeOffset PlatiDo,
+    int? ZavodId = null, string? Regata = null, DateOnly? RegataOd = null, DateOnly? RegataDo = null);
+
+/// <summary>
+/// Regata, na kterou smí kapitán lodi dát QR na regatu: loď je na ni
+/// přihlášená a ještě neskončila.
+/// </summary>
+public record RegataProKlicDto(int ZavodId, string Nazev, DateOnly Datum, DateOnly? DatumKonce);
+
+/// <summary>Proč QR na regatu vystavit nejde. <c>Chyba</c> je věta pro člověka.</summary>
+public record KlicNaRegatuChybaDto(string Chyba);
 
 /// <summary>
 /// Proč pozvánka neprošla. <c>Duvod</c>: <c>pouzita</c> (vyměnil ji už jiný
@@ -77,6 +109,55 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     /// nevyužitá nesmí ležet jako trvalý vstup do lodi.
     /// </summary>
     public static readonly TimeSpan PlatnostPozvanky = TimeSpan.FromHours(48);
+
+    /// <summary>
+    /// <b>Klíč na regatu zaniká v poledne dne po regatě.</b> Ne o půlnoci:
+    /// dvacetičtyřhodinovka končí ráno (okno může trvat až
+    /// <see cref="Okna.OknoRegaty.NejvicHodin"/> hodin) a telefon, který by
+    /// se o půlnoci vrátil ke stálému klíči, by zbytek trasy poslal za
+    /// cizí loď. Mimo okno se stejně nic nezaznamenává.
+    /// </summary>
+    public static DateTimeOffset KonecKliceNaRegatu(DateOnly posledniDen)
+    {
+        var poledne = posledniDen.AddDays(1).ToDateTime(new TimeOnly(12, 0));
+        // V UTC: Npgsql jiný posun do `timestamptz` nezapíše (AGENTS.md, pasti).
+        return new DateTimeOffset(poledne, Praha.Zona.GetUtcOffset(poledne)).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// Klíč na regatu platí od pražské půlnoci prvního dne. QR vydaný večer
+    /// předem tak telefon nepřepne hned: do rána posílá za stálý klíč.
+    /// </summary>
+    public static DateTimeOffset ZacatekKliceNaRegatu(DateOnly prvniDen)
+    {
+        var pulnoc = prvniDen.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(pulnoc, Praha.Zona.GetUtcOffset(pulnoc)).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// Stavy účasti, se kterými se dá dát QR na regatu: loď je přihlášená,
+    /// i když ji pořadatel ještě nepřijal. Kapitán shání posádku předem.
+    /// </summary>
+    private static readonly StavUcasti[] PrihlasenaNaRegatu =
+        [StavUcasti.Prihlasena, StavUcasti.Potvrzena, StavUcasti.Pozadavek, StavUcasti.KDoplneni];
+
+    /// <summary>
+    /// Regaty, na které smí kapitán lodi dát QR na regatu: loď je na ně
+    /// přihlášená, nejsou zrušené a ještě neskončily (pražský den).
+    /// </summary>
+    public async Task<List<RegataProKlicDto>> RegatyProKlicAsync(int lodId, CancellationToken ct)
+    {
+        var dnes = Praha.Den(cas.GetUtcNow());
+        return await db.Ucasti
+            .Where(u => u.Prihlaska!.LodId == lodId
+                && PrihlasenaNaRegatu.Contains(u.Stav)
+                && u.Zavod!.Stav != StavZavodu.Zruseny
+                && (u.Zavod.DatumKonce ?? u.Zavod.Datum) >= dnes)
+            .OrderBy(u => u.Zavod!.Datum)
+            .Select(u => new RegataProKlicDto(u.ZavodId, u.Zavod!.Nazev, u.Zavod.Datum, u.Zavod.DatumKonce))
+            .Distinct()
+            .ToListAsync(ct);
+    }
 
     /// <summary>
     /// Kdo smí vydávat klíče k lodi — majitel nebo kapitán. Je to tentýž
@@ -133,7 +214,7 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     /// </para>
     /// </summary>
     public async Task<PozvankaDto> PozviAsync(
-        int lodId, Guid kdo, string? jmeno, CancellationToken ct)
+        int lodId, Guid kdo, string? jmeno, CancellationToken ct, RegataProKlicDto? regata = null)
     {
         for (var pokus = 1; ; pokus++)
         {
@@ -148,21 +229,31 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             }
 
             var ted = cas.GetUtcNow();
+            var platiDo = ted + PlatnostPozvanky;
+            // Pozvánka na regatu nesmí přežít regatu samu.
+            if (regata is not null)
+            {
+                var konec = KonecKliceNaRegatu(regata.DatumKonce ?? regata.Datum);
+                if (konec < platiDo) platiDo = konec;
+            }
             var p = new PozvankaKlice
             {
                 LodId = lodId,
                 Otisk = Otisk(kod),
                 OtiskKratky = otiskKratky,
                 Jmeno = string.IsNullOrWhiteSpace(jmeno) ? null : jmeno.Trim(),
+                ZavodId = regata?.ZavodId,
                 VydalUcetId = kdo,
                 VydanaV = ted,
-                PlatiDo = ted + PlatnostPozvanky,
+                PlatiDo = platiDo,
             };
             db.Pozvanky.Add(p);
             try
             {
                 await db.SaveChangesAsync(ct);
-                return new PozvankaDto(p.Id, kod, p.Jmeno, p.PlatiDo, kratky);
+                return new PozvankaDto(
+                    p.Id, kod, p.Jmeno, p.PlatiDo, kratky,
+                    regata?.ZavodId, regata?.Nazev, regata?.Datum, regata is null ? null : regata.DatumKonce ?? regata.Datum);
             }
             catch (DbUpdateException e) when (pokus < PokusuOKratkyKod
                 && e.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
@@ -194,7 +285,7 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     {
         // Bez sledování: spotřeba jde podmíněným zápisem mimo změnový tracker
         // a sledovaná instance by pak v témže kontextu dál tvrdila „neuplatněná".
-        IQueryable<PozvankaKlice> dotaz = db.Pozvanky.AsNoTracking().Include(p => p.Lod);
+        IQueryable<PozvankaKlice> dotaz = db.Pozvanky.AsNoTracking().Include(p => p.Lod).Include(p => p.Zavod);
         if (JeKratkyKod(kod))
         {
             var upraveny = Kody.Uprav(kod);
@@ -224,7 +315,9 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     {
         var (p, duvod) = await NajdiPozvankuAsync(kod, ct);
         if (duvod is not null || p is null) return (null, duvod ?? DuvodPozvanky.Neplatna);
-        return (new NahledPozvankyDto(p.LodId, p.Lod?.Nazev ?? "", p.Lod?.CisloPlachty, p.Jmeno, p.PlatiDo), null);
+        return (new NahledPozvankyDto(
+            p.LodId, p.Lod?.Nazev ?? "", p.Lod?.CisloPlachty, p.Jmeno, p.PlatiDo,
+            p.ZavodId, p.Zavod?.Nazev, p.Zavod?.Datum, p.Zavod is null ? null : p.Zavod.DatumKonce ?? p.Zavod.Datum), null);
     }
 
     /// <summary>
@@ -258,19 +351,26 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
         if (spotrebovano == 0) return (null, DuvodPozvanky.Pouzita);
 
         var klic = Tajemstvi();
-        db.Klice.Add(new KlicLodi
+        var z = pozvanka.Zavod;
+        var posledniDen = z is null ? (DateOnly?)null : z.DatumKonce ?? z.Datum;
+        var novy = new KlicLodi
         {
             LodId = pozvanka.LodId,
             Otisk = Otisk(klic),
             Jmeno = pozvanka.Jmeno,
             VydalUcetId = pozvanka.VydalUcetId,
             VydanV = ted,
-        });
+            ZavodId = z?.Id,
+            PlatiOd = z is null ? null : ZacatekKliceNaRegatu(z.Datum),
+            PlatiDo = posledniDen is { } d ? KonecKliceNaRegatu(d) : null,
+        };
+        db.Klice.Add(novy);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
         return (new UplatneniDto(
-            klic, pozvanka.LodId, pozvanka.Lod?.Nazev ?? "", pozvanka.Jmeno, pozvanka.Lod?.CisloPlachty), null);
+            klic, pozvanka.LodId, pozvanka.Lod?.Nazev ?? "", pozvanka.Jmeno, pozvanka.Lod?.CisloPlachty,
+            novy.ZavodId, z?.Nazev, novy.PlatiOd, novy.PlatiDo, posledniDen), null);
     }
 
     /// <summary>Hlavička, ve které telefon posílá svůj klíč.</summary>
@@ -302,9 +402,9 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     {
         var otisk = Otisk(klic);
         var nalezeny = await db.Klice.FirstOrDefaultAsync(k => k.Otisk == otisk, ct);
-        if (nalezeny is null || !nalezeny.Platny) return null;
-
         var ted = cas.GetUtcNow();
+        if (nalezeny is null || !nalezeny.PlatnyV(ted)) return null;
+
         nalezeny.PosledniPouzitiV = ted;
         if (verze is not null) VerzeAppky.Zapis(nalezeny, verze, ted);
         await db.SaveChangesAsync(ct);
@@ -355,7 +455,10 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
 
         var otisk = Otisk(hodnota);
         var nalezeny = await db.Klice.FirstOrDefaultAsync(k => k.Otisk == otisk, ct);
-        return nalezeny is { OdebranV: null } ? nalezeny : null;
+        // Klíč na regatu po jejím konci zanikl — telefon o sobě nic nového nezjistí.
+        return nalezeny is { OdebranV: null } && (nalezeny.PlatiDo is null || cas.GetUtcNow() < nalezeny.PlatiDo)
+            ? nalezeny
+            : null;
     }
 
     /// <summary>
@@ -409,13 +512,21 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<KlicDto>> SeznamAsync(int lodId, CancellationToken ct) =>
-        await db.Klice
-            .Where(k => k.LodId == lodId)
+    /// <summary>
+    /// <b>Klíč na regatu, která skončila, se nevypisuje</b>: zanikl sám
+    /// a kapitán s ním nemá co dělat.
+    /// </summary>
+    public async Task<List<KlicDto>> SeznamAsync(int lodId, CancellationToken ct)
+    {
+        var ted = cas.GetUtcNow();
+        return await db.Klice
+            .Where(k => k.LodId == lodId && (k.PlatiDo == null || k.PlatiDo > ted))
             .OrderBy(k => k.VydanV)
             .Select(k => new KlicDto(
-                k.Id, k.Jmeno, k.VydanV, k.PosledniPouzitiV, k.Sleduje, k.OdebranV != null))
+                k.Id, k.Jmeno, k.VydanV, k.PosledniPouzitiV, k.Sleduje, k.OdebranV != null,
+                k.ZavodId, k.Zavod != null ? k.Zavod.Nazev : null, k.PlatiDo))
             .ToListAsync(ct);
+    }
 
     /// <summary>
     /// Dočasné odepnutí z trackingu, nebo zase připnutí. Člen posádky
@@ -455,14 +566,17 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             })
             .ToListAsync(ct);
 
+        // Klíče na jiné regaty se pořadatele téhle netýkají.
         var klice = await db.Klice
-            .Where(k => lode.Select(l => l.LodId).Contains(k.LodId))
+            .Where(k => lode.Select(l => l.LodId).Contains(k.LodId)
+                && (k.PlatiDo == null || k.ZavodId == zavodId))
             .OrderBy(k => k.VydanV)
             .Select(k => new
             {
                 k.LodId,
                 Dto = new KlicDto(
-                    k.Id, k.Jmeno, k.VydanV, k.PosledniPouzitiV, k.Sleduje, k.OdebranV != null),
+                    k.Id, k.Jmeno, k.VydanV, k.PosledniPouzitiV, k.Sleduje, k.OdebranV != null,
+                    k.ZavodId, k.Zavod != null ? k.Zavod.Nazev : null, k.PlatiDo),
             })
             .ToListAsync(ct);
 

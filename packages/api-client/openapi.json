@@ -8376,8 +8376,8 @@
                 "tags": [
                     "Kl\u00ed\u010de"
                 ],
-                "summary": "Vytvo\u0159\u00ed pozv\u00e1nku pro \u010dlena pos\u00e1dky",
-                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR a kr\u00e1tk\u00fd k\u00f3d k ops\u00e1n\u00ed pod n\u011bj. Oba jsou \u010diteln\u00e9 jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk.",
+                "summary": "Vytvo\u0159\u00ed pozv\u00e1nku pro \u010dlena pos\u00e1dky, nebo QR na regatu",
+                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR a kr\u00e1tk\u00fd k\u00f3d k ops\u00e1n\u00ed pod n\u011bj. Oba jsou \u010diteln\u00e9 jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk. S `zavodId` je to **QR na regatu**: telefon pak pos\u00edl\u00e1 za lo\u010f jen po dobu t\u00e9 regaty a vr\u00e1t\u00ed se ke sv\u00e9mu st\u00e1l\u00e9mu kl\u00ed\u010di. Ten vyd\u00e1 jen majitel nebo kapit\u00e1n a jen na regatu, na kterou je lo\u010f p\u0159ihl\u00e1\u0161en\u00e1 a kter\u00e1 neskon\u010dila; jinak 409 s v\u011btou.",
                 "parameters": [
                     {
                         "name": "lod",
@@ -8413,6 +8413,52 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PozvankaDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/KlicNaRegatuChybaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ja/lode/{lod}/klice/regaty": {
+            "get": {
+                "tags": [
+                    "Kl\u00ed\u010de"
+                ],
+                "summary": "Regaty, na kter\u00e9 jde d\u00e1t QR na regatu",
+                "description": "Majitel nebo kapit\u00e1n. Regaty, na kter\u00e9 je lo\u010f p\u0159ihl\u00e1\u0161en\u00e1, nejsou zru\u0161en\u00e9 a je\u0161t\u011b neskon\u010dily.",
+                "parameters": [
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RegataProKlicDto"
+                                    }
                                 }
                             }
                         }
@@ -10098,54 +10144,6 @@
                     }
                 }
             },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
-                    }
-                }
-            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -10914,6 +10912,54 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "IFormFile": {
                 "type": "string",
                 "format": "binary"
@@ -11078,6 +11124,26 @@
                     },
                     "odebran": {
                         "type": "boolean"
+                    },
+                    "zavodId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "regata": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "platiDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -11108,6 +11174,17 @@
                         "items": {
                             "$ref": "#/components/schemas/KlicDto"
                         }
+                    }
+                }
+            },
+            "KlicNaRegatuChybaDto": {
+                "required": [
+                    "chyba"
+                ],
+                "type": "object",
+                "properties": {
+                    "chyba": {
+                        "type": "string"
                     }
                 }
             },
@@ -12133,6 +12210,33 @@
                     "platiDo": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "zavodId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "regata": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "regataOd": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
+                    },
+                    "regataDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
                     }
                 }
             },
@@ -14032,6 +14136,13 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "zavodId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -14064,6 +14175,33 @@
                     },
                     "kratkyKod": {
                         "type": "string"
+                    },
+                    "zavodId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "regata": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "regataOd": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
+                    },
+                    "regataDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
                     }
                 }
             },
@@ -15425,6 +15563,35 @@
                                 "$ref": "#/components/schemas/StavUcasti"
                             }
                         ]
+                    }
+                }
+            },
+            "RegataProKlicDto": {
+                "required": [
+                    "zavodId",
+                    "nazev",
+                    "datum",
+                    "datumKonce"
+                ],
+                "type": "object",
+                "properties": {
+                    "zavodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "datum": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "datumKonce": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
                     }
                 }
             },
@@ -17503,6 +17670,40 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "zavodId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "regata": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "platiOd": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "platiDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "regataDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
                     }
                 }
             },

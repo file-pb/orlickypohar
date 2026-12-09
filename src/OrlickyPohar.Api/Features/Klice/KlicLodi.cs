@@ -34,6 +34,28 @@ public class KlicLodi : IHlasiVerzi
     public Lod? Lod { get; set; }
 
     /// <summary>
+    /// <b>Klíč na regatu</b> (konzilium posádky na regatu, ZÁVĚR bod 2):
+    /// regata, na kterou kapitán lodi B dal QR člověku, který jinak jezdí
+    /// jinde. <c>null</c> je stálý klíč. Telefon ho drží ve druhém slotu
+    /// a v jeho době má přednost před stálým; trvalá vazba k lodi B
+    /// nevzniká.
+    /// </summary>
+    public int? ZavodId { get; set; }
+    public Zavody.Zavod? Zavod { get; set; }
+
+    // Smazaná regata nechá ZavodId prázdné (SetNull), PlatiDo ale zůstane:
+    // klíč na regatu se proto pozná podle PlatiDo, ne podle ZavodId.
+
+    /// <summary>Od kdy klíč na regatu platí: pražská půlnoc prvního dne regaty.</summary>
+    public DateTimeOffset? PlatiOd { get; set; }
+
+    /// <summary>
+    /// Do kdy klíč na regatu platí. Pak zaniká sám a telefon se vrátí ke
+    /// stálému klíči (<see cref="KliceSprava.KonecKliceNaRegatu"/>).
+    /// </summary>
+    public DateTimeOffset? PlatiDo { get; set; }
+
+    /// <summary>
     /// Otisk tajemství, ne tajemství samo.
     /// <para>
     /// <b>Hodnota klíče se ukládá jen jako otisk</b>, stejně jako heslo.
@@ -110,6 +132,12 @@ public class KlicLodi : IHlasiVerzi
     /// <summary>Klíč, kterým se smí posílat: existuje, není odebraný a sleduje.</summary>
     public bool Platny => OdebranV is null && Sleduje;
 
+    /// <summary>
+    /// Platí klíč v daném okamžiku? U stálého je to <see cref="Platny"/>;
+    /// klíč na regatu po <see cref="PlatiDo"/> zanikl.
+    /// </summary>
+    public bool PlatnyV(DateTimeOffset kdy) => Platny && (PlatiDo is null || kdy < PlatiDo);
+
     // --- Na čem telefon jede (X-Appka-Verze) -------------------------------
     // Popis polí je u rozhraní. Předpona „Verze" je schválně: `Otisk`
     // výš je otisk tajemství, ne otisk appky.
@@ -179,6 +207,13 @@ public class PozvankaKlice
 
     /// <summary>Jméno člena posádky, jak ho zadal kapitán.</summary>
     public string? Jmeno { get; set; }
+
+    /// <summary>
+    /// Regata, na kterou pozvánka dá <b>klíč na regatu</b>. <c>null</c>
+    /// znamená stálý klíč.
+    /// </summary>
+    public int? ZavodId { get; set; }
+    public Zavody.Zavod? Zavod { get; set; }
 
     public Guid VydalUcetId { get; set; }
     public DateTimeOffset VydanaV { get; set; }

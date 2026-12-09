@@ -662,6 +662,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // pohodlí. Unikátní proto, že tentýž otisk znamená totéž tajemství.
         klic.HasIndex(x => x.Otisk).IsUnique();
         klic.HasIndex(x => x.LodId);
+        // Regata klíče na regatu. Smazaná regata klíč nebere s sebou:
+        // klíč je doklad, kdo za loď posílal, a po konci regaty stejně
+        // neplatí.
+        klic.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
+            .OnDelete(DeleteBehavior.SetNull);
         VerzeAppky(klic);
 
         var okno = b.Entity<Features.Okna.OknoRegaty>();
@@ -710,6 +715,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         pozvanka.HasIndex(x => x.Otisk).IsUnique();
         pozvanka.Property(x => x.OtiskKratky).HasMaxLength(64);
         pozvanka.HasIndex(x => x.OtiskKratky).IsUnique();
+        pozvanka.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         var klicUctu = b.Entity<Features.Klice.KlicUctu>();
         klicUctu.Property(x => x.Otisk).HasMaxLength(64).IsRequired();

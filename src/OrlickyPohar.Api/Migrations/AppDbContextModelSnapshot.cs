@@ -596,6 +596,12 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTimeOffset?>("PlatiDo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PlatiOd")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("PosledniPouzitiV")
                         .HasColumnType("timestamp with time zone");
 
@@ -639,6 +645,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateTimeOffset>("VydanV")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("ZavodId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LodId");
@@ -647,6 +656,8 @@ namespace OrlickyPohar.Api.Migrations
                         .IsUnique();
 
                     b.HasIndex("VydalId");
+
+                    b.HasIndex("ZavodId");
 
                     b.ToTable("Klice");
                 });
@@ -789,6 +800,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateTimeOffset>("VydanaV")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("ZavodId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LodId");
@@ -798,6 +812,8 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.HasIndex("OtiskKratky")
                         .IsUnique();
+
+                    b.HasIndex("ZavodId");
 
                     b.ToTable("Pozvanky");
                 });
@@ -3093,9 +3109,16 @@ namespace OrlickyPohar.Api.Migrations
                         .WithMany()
                         .HasForeignKey("VydalId");
 
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", "Zavod")
+                        .WithMany()
+                        .HasForeignKey("ZavodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Lod");
 
                     b.Navigation("Vydal");
+
+                    b.Navigation("Zavod");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Klice.KlicUctu", b =>
@@ -3128,7 +3151,14 @@ namespace OrlickyPohar.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", "Zavod")
+                        .WithMany()
+                        .HasForeignKey("ZavodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Lod");
+
+                    b.Navigation("Zavod");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Lode.KontaktOsoby", b =>

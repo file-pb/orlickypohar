@@ -9,7 +9,11 @@ using OrlickyPohar.Api.Features.Sprava;
 namespace OrlickyPohar.Api.Features.Klice;
 
 /// <summary>Jméno člena posádky, jak ho zadává kapitán. Víc o něm vědět nepotřebujeme.</summary>
-public record PozvaniVstup(string? Jmeno);
+/// <param name="ZavodId">
+/// Regata, na kterou má QR dát <b>klíč na regatu</b> (konzilium posádky na
+/// regatu, ZÁVĚR bod 2). Prázdné znamená stálý klíč, jako dřív.
+/// </param>
+public record PozvaniVstup(string? Jmeno, int? ZavodId = null);
 
 /// <summary>
 /// Kód, který telefon mění za klíč: dlouhé tajemství z QR, nebo krátký kód
@@ -118,10 +122,21 @@ public static class KliceEndpoints
 
         g.MapPost("/", PozviAsync)
             .Produces<PozvankaDto>(StatusCodes.Status201Created)
-            .WithSummary("Vytvoří pozvánku pro člena posádky")
+            .Produces<KlicNaRegatuChybaDto>(StatusCodes.Status409Conflict)
+            .WithSummary("Vytvoří pozvánku pro člena posádky, nebo QR na regatu")
             .WithDescription(
                 "Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen " +
-                "tady a už nikdy — ukládá se otisk.");
+                "tady a už nikdy — ukládá se otisk. S `zavodId` je to **QR na regatu**: " +
+                "telefon pak posílá za loď jen po dobu té regaty a vrátí se ke svému " +
+                "stálému klíči. Ten vydá jen majitel nebo kapitán a jen na regatu, na " +
+                "kterou je loď přihlášená a která neskončila; jinak 409 s větou.");
+
+        g.MapGet("/regaty", RegatyAsync)
+            .Produces<List<RegataProKlicDto>>()
+            .WithSummary("Regaty, na které jde dát QR na regatu")
+            .WithDescription(
+                "Majitel nebo kapitán. Regaty, na které je loď přihlášená, nejsou " +
+                "zrušené a ještě neskončily.");
 
         g.MapPost("/{klic:int}/sledovani", SledujAsync)
             .Produces(StatusCodes.Status204NoContent)
@@ -349,8 +364,29 @@ public static class KliceEndpoints
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
         if (!await klice.SmiVydavatAsync(lod, uzivatel, ct)) return Results.Forbid();
 
-        var pozvanka = await klice.PozviAsync(lod, uzivatel, vstup?.Jmeno, ct);
+        RegataProKlicDto? regata = null;
+        if (vstup?.ZavodId is { } zavodId)
+        {
+            // QR na regatu vydá jen majitel nebo kapitán (ZÁVĚR bod 2):
+            // posádka i držitel klíče bez účtu ne.
+            if (!await klice.SmiSpravovatAsync(lod, uzivatel, ct)) return Results.Forbid();
+            regata = (await klice.RegatyProKlicAsync(lod, ct)).FirstOrDefault(r => r.ZavodId == zavodId);
+            if (regata is null)
+                return Results.Conflict(new KlicNaRegatuChybaDto(
+                    "Na tuhle regatu loď přihlášená není, nebo už skončila. QR na regatu jde jen na regatu, kterou loď jede."));
+        }
+
+        var pozvanka = await klice.PozviAsync(lod, uzivatel, vstup?.Jmeno, ct, regata);
         return Results.Created($"/ja/lode/{lod}/klice", pozvanka);
+    }
+
+    private static async Task<IResult> RegatyAsync(
+        int lod, ClaimsPrincipal kdo, Rozsahy rozsahy, KliceSprava klice, CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
+        if (!await klice.SmiSpravovatAsync(lod, uzivatel, ct)) return Results.Forbid();
+
+        return Results.Ok(await klice.RegatyProKlicAsync(lod, ct));
     }
 
     private static async Task<IResult> SledujAsync(
