@@ -184,22 +184,49 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
                   {l.cisloPlachty && ` · ${l.cisloPlachty}`} — v poháru, stačí přihlásit. Pořadatel
                   ji zapíše do startovní listiny.
                 </p>
-                {/* Kormidelník (konzilium vstup kapitána, ZAVER bod 10):
-                    předvyplněný přihlášeným, takže v obvyklém případě
-                    žádné pole navíc. Kormidluje-li syn, přepíše se. */}
+                {/* Počet osob na palubě (konzilium posadka-na-regatu, ZAVER
+                    bod 5): bezpečnostní údaj, podle kterého se při převržení
+                    počítají lidé. Předvyplněný z minula, kapitán ho jen
+                    potvrdí. */}
                 <label>
-                  Kormidelník
+                  Počet osob na palubě
                   <input
-                    name="kormidelnik"
-                    maxLength={161}
+                    name="pocetOsob"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={30}
                     defaultValue={
-                      rozepsana?.lodId === l.lodId
-                        ? (rozepsana.kormidelnik ?? "")
-                        : (ja?.zobrazovane ?? "")
+                      (rozepsana?.lodId === l.lodId ? rozepsana.pocetOsob : l.pocetOsobZMinula) ??
+                      undefined
                     }
-                    autoComplete="name"
                   />
                 </label>
+                {/* Kormidelník (konzilium vstup kapitána, ZAVER bod 10) je
+                    předvyplněný přihlášeným a v obvyklém případě se na něj
+                    nesahá. Proto pod rozbalovačem: jiný kormidelník —
+                    syn, kamarád, kterému majitel loď půjčil — je výjimka
+                    a hlavní tok nemá zdržovat (Filip, 9. 12. 2026). Pole
+                    v zavřeném rozbalovači se odešle taky. */}
+                <details open={rozepsana?.lodId === l.lodId && !!rozepsana.kormidelnik && rozepsana.kormidelnik !== ja?.zobrazovane}>
+                  <summary>Kormidluje někdo jiný než ty?</summary>
+                  <label>
+                    Kormidelník
+                    <input
+                      name="kormidelnik"
+                      maxLength={161}
+                      defaultValue={
+                        rozepsana?.lodId === l.lodId
+                          ? (rozepsana.kormidelnik ?? "")
+                          : (ja?.zobrazovane ?? "")
+                      }
+                      autoComplete="name"
+                    />
+                  </label>
+                  <p className="poznamka">
+                    Kdo kormidluje, je na regatě kapitánem lodi. Ty pak smíš jet v posádce jiné.
+                  </p>
+                </details>
                 <label>
                   Posádka
                   <input

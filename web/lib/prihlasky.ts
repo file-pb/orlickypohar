@@ -201,6 +201,13 @@ export async function smazPrihlasku(serie: string, zavod: string, prihlaskaId: n
   return odpoved.ok ? null : await hlaska(odpoved);
 }
 
+/** Vyřadí člověka z posádky lodi na regatu (konflikt rolí). */
+export async function vyradZPosadky(serie: string, zavod: string, clenId: number): Promise<string | null> {
+  const odpoved = await posli(kam(serie, zavod, `/posadka/${clenId}`), undefined, "DELETE");
+  if (typeof odpoved === "string") return odpoved;
+  return odpoved.ok ? null : await hlaska(odpoved);
+}
+
 /** Odpověď API, nebo hláška, když se k němu vůbec nedošlo. */
 async function posli(adresa: string, telo: unknown, metoda = "POST"): Promise<Response | string> {
   const t = await token();

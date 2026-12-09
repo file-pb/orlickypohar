@@ -44,6 +44,8 @@ type Parametry = {
     stav?: string;
     lod?: string;
     nastav?: StavUcasti;
+    /** Jméno vyřazeného člena posádky na regatu. */
+    clen?: string;
     nova?: string;
     nazev?: string;
     kategorie?: string;
@@ -232,7 +234,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         ))}
       {zpravy.stav && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
-          {hotovo(zpravy.stav, zpravy.lod, zpravy.nastav)}
+          {hotovo(zpravy.stav, zpravy.lod, zpravy.nastav, zpravy.clen)}
         </p>
       )}
       {zpravy.pomoc && !zpravy.chyba && (
@@ -506,7 +508,7 @@ function PomocUVody({
 }
 
 /** Věta po zápisu. Skládá se tady, protože akce zná jen jméno a stav. */
-function hotovo(stav: string, lod?: string, nastav?: StavUcasti) {
+function hotovo(stav: string, lod?: string, nastav?: StavUcasti, clen?: string) {
   const kdo = lod ?? "Loď";
 
   switch (stav) {
@@ -522,6 +524,8 @@ function hotovo(stav: string, lod?: string, nastav?: StavUcasti) {
       return `${kdo}: startovné uloženo.`;
     case "smazano":
       return `${kdo}: přihláška smazaná.`;
+    case "vyrazen":
+      return `${clen ?? "Člověk"} už v posádce lodi ${lod ?? ""} není.`;
     default:
       return "Hotovo.";
   }

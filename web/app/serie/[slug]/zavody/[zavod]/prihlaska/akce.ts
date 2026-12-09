@@ -29,6 +29,7 @@ export async function prihlasZUctuAkce(formular: FormData) {
     poznamka: text(formular, "poznamka") ?? null,
     souhlas: formular.get("souhlas") === "on",
     kormidelnik: text(formular, "kormidelnik") ?? null,
+    pocetOsob: Number(formular.get("pocetOsob")) || null,
   };
   const chyba = await prihlasZUctu(serie, zavod, vstup);
 
@@ -42,6 +43,7 @@ export async function prihlasZUctuAkce(formular: FormData) {
       zavod,
       lodId,
       kormidelnik: vstup.kormidelnik,
+      pocetOsob: vstup.pocetOsob,
       posadka: vstup.posadka,
       poznamka: vstup.poznamka,
     };

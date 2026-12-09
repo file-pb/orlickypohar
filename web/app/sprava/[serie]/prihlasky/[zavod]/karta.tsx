@@ -12,6 +12,7 @@ import {
 import type { PolohaLodi } from "@/lib/polohy";
 import {
     smazAkce,
+    vyradZPosadkyAkce,
     startovneAkce,
     stavLodiAkce,
     zapsatProvereneAkce,
@@ -435,6 +436,16 @@ function Fakta({
                     tr="pozor"
                 />
             )}
+            {/* Konflikt rolí je vidět i ve sbaleném řádku: rozhodčí ho
+                má rozseknout, ne objevit náhodou v detailu. */}
+            {l.konflikty && l.konflikty.length > 0 && (
+                <Fakt
+                    n="ty"
+                    text="dvě role"
+                    title={l.konflikty.map((k) => k.veta).join(" ")}
+                    tr="pozor"
+                />
+            )}
             {l.rozhodlRozhodci && (
                 <Fakt
                     n="kladivko"
@@ -585,12 +596,34 @@ function Detail({
                         </span>
                     </div>
                 )}
+                {/* Počet osob na palubě: podle něj se při převržení
+                    počítají lidé (posádka na regatu, ZÁVĚR bod 5). */}
+                {l.pocetOsob != null && (
+                    <div className="rz-fc">
+                        <I n="ty" />
+                        <span>
+                            <b>{l.pocetOsob}</b>
+                            <small>osob na palubě</small>
+                        </span>
+                    </div>
+                )}
                 {l.posadka && (
                     <div className="rz-fc">
                         <I n="plachta" />
                         <span>
                             <b>{l.posadka}</b>
                             <small>posádka</small>
+                        </span>
+                    </div>
+                )}
+                {/* Posádka na regatu jménem: kdo naskenoval QR na regatu
+                    nebo koho zapsal pořadatel. Stálá posádka tu není. */}
+                {l.clenove && l.clenove.length > 0 && (
+                    <div className="rz-fc">
+                        <I n="plachta" />
+                        <span>
+                            <b>{l.clenove.map((c) => c.jmeno).join(", ")}</b>
+                            <small>na tuhle regatu</small>
                         </span>
                     </div>
                 )}
@@ -724,6 +757,31 @@ function Detail({
                         </form>
                     </details>
                 ))}
+                {/* <b>Konflikt rolí</b> (Filip, 9. 12. 2026): člen posádky je
+                    na téže regatě kapitánem jiné lodi. Rozhodne rozhodčí
+                    nebo pořadatel; systém nabídne volbu, sám nevolí. Druhá
+                    volba — loď nejede — je odhlášení výš. */}
+                {l.konflikty?.map((k) => {
+                    const clen = l.clenove?.find((c) => c.id === k.clenId)?.jmeno ?? "";
+                    return (
+                        <div key={k.clenId} className="rz-fc siroky chybi">
+                            <I n="ty" />
+                            <span>
+                                <b>{k.veta}</b>
+                                <DruheKlepnuti
+                                    shrnuti="Jede na své lodi…"
+                                    veta={`${clen} zmizí z posádky lodi ${l.lod} na tuhle regatu.`}
+                                    tlacitko={`Vyřadit z posádky lodi ${l.lod}`}
+                                    akce={vyradZPosadkyAkce}
+                                >
+                                    <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                                    <input type="hidden" name="clenId" value={k.clenId} />
+                                    <input type="hidden" name="clen" value={clen} />
+                                </DruheKlepnuti>
+                            </span>
+                        </div>
+                    );
+                })}
                 {/* <b>Smazání chce druhé klepnutí s větou následku</b> (revize
             webu, `ZAVER.md`, *Druhé klepnutí*): omyl nejde vrátit. */}
                 {l.smiSmazat && (

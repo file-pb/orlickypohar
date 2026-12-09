@@ -448,6 +448,21 @@ if _otevrene:
     if _volna:
         _z["ucasti"].append({"lod": _volna, "kormidelnik": None, "posadka": None, "stav": "Pozadavek"})
 
+# Posádka na regatu jménem a jeden konflikt rolí (krok 4, 10. 12. 2026):
+# u první přihlášené lodi regaty dne dva hosté, z nichž jeden je na téže
+# regatě kapitánem jiné lodi. Ať jde kartu přihlášek ukázat i s volbou.
+_dnes = [z for z in D["zavody"] if z.get("stav") == "Vypsany"]
+if _dnes:
+    _zd = min(_dnes, key=lambda z: z["poradi"])
+    _pr = [u for u in _zd["ucasti"] if u.get("stav") in ("Prihlasena", "Potvrzena")]
+    if len(_pr) >= 2:
+        _pr[0]["pocetOsob"] = 3
+        _pr[0]["clenove"] = [
+            {"id": 9001, "jmeno": "Jarda Host", "puvod": "QrNaRegatu", "maUcet": True},
+            {"id": 9002, "jmeno": "Tomáš Kapitán", "puvod": "Prihlaska", "maUcet": True,
+             "kapitanLodi": _pr[1]["lod"]},
+        ]
+
 
 
 def jmeno(klic):
@@ -3239,6 +3254,13 @@ def lod_na_zastavce(z, lod, smi=True):
             "duvod": u.get("duvod") if u else None,
             "kapitan": (u or {}).get("kapitan"), "email": (u or {}).get("email"),
             "telefon": (u or {}).get("telefon"), "posadka": (u or {}).get("posadka"),
+            # Posádka na regatu a konflikt rolí, jako `LodNaZastavceDto` od 10. 12. 2026.
+            "pocetOsob": (u or {}).get("pocetOsob"),
+            "clenove": [{k: c[k] for k in ("id", "jmeno", "puvod", "maUcet")}
+                        for c in (u or {}).get("clenove", [])] or None,
+            "konflikty": [{"clenId": c["id"],
+                           "veta": f'{c["jmeno"]} je v posádce a zároveň kapitánem lodi {nazvy(c["kapitanLodi"])}. Rozhodni, kde jede.'}
+                          for c in (u or {}).get("clenove", []) if c.get("kapitanLodi")] or None,
             "poznamka": (u or {}).get("poznamka"), "podanoV": (u or {}).get("podanoV"),
             "zaplaceno": (u or {}).get("zaplaceno", False),
             # Souhlas s pravidly a vlastním nebezpečím (nález R9,
@@ -7228,6 +7250,17 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
                           r'/trat/(\d+)$', urlparse(self.path).path)):
             return self.trat_zahod(m.group(1), int(m.group(2)))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
+                          r'/lode/posadka/(\d+)$', urlparse(self.path).path)):
+            cid = int(m.group(2))
+            for z in D["zavody"]:
+                for u in z["ucasti"] if z["slug"] == m.group(1) else []:
+                    if any(c["id"] == cid for c in u.get("clenove", [])):
+                        u["clenove"] = [c for c in u["clenove"] if c["id"] != cid]
+                        self.send_response(204)
+                        self.end_headers()
+                        return None
+            return self.send_error(404)
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
                           r'/klice/(\d+)$', urlparse(self.path).path)):
             k = klic_regaty(m.group(1), int(m.group(2)))

@@ -12,6 +12,7 @@ export type Rozepsana = {
   zavod: string;
   lodId: number;
   kormidelnik: string | null;
+  pocetOsob?: number | null;
   posadka: string | null;
   poznamka: string | null;
 };

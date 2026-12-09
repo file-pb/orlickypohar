@@ -6,6 +6,7 @@ import {
   prepniLod,
   prihlas,
   smazPrihlasku,
+  vyradZPosadky,
   zapisStartovne,
   type StavUcasti,
 } from "@/lib/prihlasky";
@@ -190,6 +191,22 @@ export async function smazAkce(formular: FormData) {
   const chyba = await smazPrihlasku(serie, zavod, Number(text(formular, "prihlaskaId")));
 
   redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "smazano", lod }));
+}
+
+/**
+ * Pořadatel nebo rozhodčí vyřadí člověka z posádky lodi na regatu — jedna
+ * ze dvou voleb u konfliktu rolí (Filip, 9. 12. 2026). Druhá, loď nejede,
+ * je obyčejné odhlášení.
+ */
+export async function vyradZPosadkyAkce(formular: FormData) {
+  const serie = text(formular, "serie");
+  const zavod = text(formular, "zavod");
+  const lod = text(formular, "lod");
+  const clen = text(formular, "clen");
+
+  const chyba = await vyradZPosadky(serie, zavod, Number(text(formular, "clenId")));
+
+  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "vyrazen", lod, clen }));
 }
 
 /**
