@@ -22,6 +22,7 @@ import { nactiRocnik } from "@/lib/rocnik";
 import { nactiJa } from "@/lib/ja";
 import { polozkyZastavky, prava, type Udelena } from "@/lib/co-smim";
 import { publikaceAkce, publikaceRocnikuAkce, stavAkce, ulozAkce, zalozAkce } from "./akce";
+import { nactiRozepsany, type Rozepsany } from "./rozepsany";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -64,6 +65,9 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
   // Odkazy u regaty se nabízejí podle práv, ne všem stejně — kalendář vidí
   // i pořadatel jediné zastávky a u cizích regat by to byly slepé odkazy.
   const udelena = prava(ja);
+  // Odmítnutý formulář se vrátí vyplněný — jen s chybou, jinak je cookie stará.
+  const rozepsany = zpravy.chyba ? await nactiRozepsany(serie) : null;
+  const chybaUZavodu = rozepsany?.zavod && zpravy.kde === rozepsany.zavod ? rozepsany.zavod : null;
 
   // Výpadek nesmí spolknout výsledek zápisu: když se nepovede načíst
   // kalendář, ale akce něco vzkázala, musí to být vidět nad výpadkem.
@@ -139,7 +143,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
         </Link>
       </nav>
 
-      {zpravy.chyba && (
+      {zpravy.chyba && !chybaUZavodu && (
         <p className="hlaska chyba" role="alert">
           {zpravy.chyba}
         </p>
@@ -218,7 +222,7 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
           <form action={zalozAkce} className="formular dvojice">
             <input type="hidden" name="serie" value={serie} />
             <input type="hidden" name="zpet" value={naAkcich ? "akce" : ""} />
-            <Pole akce={naAkcich} />
+            <Pole akce={naAkcich} rozepsane={rozepsany?.zavod === "" ? rozepsany.pole : undefined} />
             <button type="submit">
               {naAkcich ? "Založit akci" : "Založit do předběžného kalendáře"}
             </button>
@@ -244,7 +248,12 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
         <ul className="seznam">
           {zastavky.map((z) => (
             <li key={z.slug}>
-              <Zastavka serie={serie} zastavka={z} udelena={udelena} />
+              <Zastavka
+                serie={serie}
+                zastavka={z}
+                udelena={udelena}
+                chyba={chybaUZavodu === z.slug ? { text: zpravy.chyba!, pole: rozepsany!.pole } : undefined}
+              />
             </li>
           ))}
         </ul>
@@ -257,7 +266,17 @@ export default async function SpravaKalendare({ params, searchParams }: Parametr
  * Pole regaty. Tentýž tvar při zakládání i úpravě — jsou to tytéž údaje
  * a dva různé formuláře by se rozešly v tom, co je povinné.
  */
-function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) {
+function Pole({
+  zastavka,
+  akce,
+  rozepsane,
+}: {
+  zastavka?: ZastavkaRadek;
+  akce?: boolean;
+  /** Co člověk napsal, než to API odmítlo — má přednost před uloženým. */
+  rozepsane?: Rozepsany["pole"];
+}) {
+  const v = <T,>(klic: string, ulozeno: T) => (rozepsane ? rozepsane[klic] : ulozeno);
   return (
     <>
       <label className="siroke">
@@ -266,7 +285,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
           name="nazev"
           required
           maxLength={120}
-          defaultValue={zastavka?.nazev}
+          defaultValue={v("nazev", zastavka?.nazev)}
           placeholder={akce ? "Setkání u Radavy" : "Radavská regata"}
         />
         {zastavka && (
@@ -278,12 +297,12 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
 
       <label>
         Termín
-        <input type="date" name="datum" required defaultValue={zastavka?.datum} />
+        <input type="date" name="datum" required defaultValue={v("datum", zastavka?.datum)} />
       </label>
 
       <label>
         Poslední den
-        <input type="date" name="datumKonce" defaultValue={zastavka?.datumKonce ?? undefined} />
+        <input type="date" name="datumKonce" defaultValue={v("datumKonce", zastavka?.datumKonce ?? undefined)} />
         <span className="poznamka">Jen u vícedenní regaty.</span>
       </label>
 
@@ -292,7 +311,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
         <input
           name="typ"
           maxLength={60}
-          defaultValue={zastavka?.typ ?? undefined}
+          defaultValue={v("typ", zastavka?.typ ?? undefined)}
           placeholder="okruhový, vytrvalostní, Izolepa"
         />
       </label>
@@ -302,7 +321,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
       {!akce && (
         <label>
           Vyhodnocení
-          <select name="vyhodnoceni" defaultValue={zastavka?.vyhodnoceni ?? "PoKategoriich"}>
+          <select name="vyhodnoceni" defaultValue={v("vyhodnoceni", zastavka?.vyhodnoceni ?? "PoKategoriich")}>
             {(Object.keys(VYHODNOCENI) as Vyhodnoceni[]).map((v) => (
               <option key={v} value={v} title={VYHODNOCENI[v].popis}>
                 {VYHODNOCENI[v].stitek}
@@ -331,7 +350,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
               min={0}
               max={20}
               step={1}
-              defaultValue={zastavka?.pocetSkrtu ?? 0}
+              defaultValue={v("pocetSkrtu", zastavka?.pocetSkrtu ?? 0)}
             />
             <span className="poznamka">
               Kolik nejhorších rozjížděk se lodi škrtá ve výsledku regaty.
@@ -347,7 +366,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
               min={0.1}
               max={10}
               step={0.1}
-              defaultValue={zastavka?.koeficientDoSerie ?? 1}
+              defaultValue={v("koeficientDoSerie", zastavka?.koeficientDoSerie ?? 1)}
             />
             <span className="poznamka">
               Váha regaty v ročníku, běžně 1. Dvojka znamená dvojnásobné body.
@@ -368,7 +387,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
             Kdy ukazovat předběžné výsledky
             <select
               name="procesniDej"
-              defaultValue={(zastavka ? zastavka.procesniDej : true) ? "ano" : "ne"}
+              defaultValue={v("procesniDej", (zastavka ? zastavka.procesniDej : true) ? "ano" : "ne")}
             >
               <option value="ne">Až rozjížďka dojede</option>
               <option value="ano">Hned, i během rozjížďky</option>
@@ -392,7 +411,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
             Dojezdy smí zapisovat
             <select
               name="poradatelZapisujeVysledky"
-              defaultValue={zastavka?.poradatelZapisujeVysledky ? "ano" : "ne"}
+              defaultValue={v("poradatelZapisujeVysledky", zastavka?.poradatelZapisujeVysledky ? "ano" : "ne")}
             >
               <option value="ne">Jen rozhodčí a pomocníci u vody</option>
               <option value="ano">I pořadatel regaty</option>
@@ -412,7 +431,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
             Výsledky smí uznat
             <select
               name="poradatelUznava"
-              defaultValue={zastavka?.poradatelUznava ? "ano" : "ne"}
+              defaultValue={v("poradatelUznava", zastavka?.poradatelUznava ? "ano" : "ne")}
             >
               <option value="ne">Jen rozhodčí ročníku a správce</option>
               <option value="ano">Výsledky smí uznat i pořadatel</option>
@@ -431,7 +450,7 @@ function Pole({ zastavka, akce }: { zastavka?: ZastavkaRadek; akce?: boolean }) 
         <input
           name="poradatel"
           maxLength={120}
-          defaultValue={zastavka?.poradatel ?? undefined}
+          defaultValue={v("poradatel", zastavka?.poradatel ?? undefined)}
           placeholder="YC Písek"
         />
       </label>
@@ -443,10 +462,13 @@ function Zastavka({
   serie,
   zastavka,
   udelena,
+  chyba,
 }: {
   serie: string;
   zastavka: ZastavkaRadek;
   udelena: Udelena[];
+  /** Odmítnutá úprava téhle regaty: hláška a co v ní bylo napsané. */
+  chyba?: { text: string; pole: Rozepsany["pole"] };
 }) {
   const zrusena = zastavka.stav === "Zruseny";
   const akce = zastavka.druh === "Akce";
@@ -567,13 +589,18 @@ function Zastavka({
       )}
 
       {zastavka.smiUpravit && (
-        <details className="uprava">
+        <details className="uprava" id={`termin-${zastavka.slug}`} open={!!chyba}>
           <summary>Upravit termín a údaje</summary>
+          {chyba && (
+            <p className="hlaska chyba" role="alert">
+              {chyba.text}
+            </p>
+          )}
           <form action={ulozAkce} className="formular dvojice">
             <input type="hidden" name="serie" value={serie} />
             <input type="hidden" name="zavod" value={zastavka.slug} />
             <input type="hidden" name="zpet" value={zpet} />
-            <Pole zastavka={zastavka} akce={akce} />
+            <Pole zastavka={zastavka} akce={akce} rozepsane={chyba?.pole} />
             <button type="submit">Uložit</button>
             {zastavka.stav !== "Planovany" && (
               <p className="poznamka">

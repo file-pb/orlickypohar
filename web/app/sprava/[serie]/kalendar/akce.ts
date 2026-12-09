@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   prepniStav,
@@ -10,6 +11,7 @@ import {
   type Vyhodnoceni,
 } from "@/lib/kalendar";
 import { publikujRocnik } from "@/lib/rocnik";
+import { ROZEPSANY } from "./rozepsany";
 
 /**
  * Zápisy z obrazovky kalendáře. Serverové akce, ne javascript v prohlížeči:
@@ -76,6 +78,25 @@ function vstupZFormulare(formular: FormData) {
   };
 }
 
+/** Pole, která formulář termínu nese a po chybě se mají vrátit. */
+const POLE = [
+  "nazev", "datum", "datumKonce", "typ", "poradatel", "vyhodnoceni", "pocetSkrtu",
+  "koeficientDoSerie", "procesniDej", "poradatelZapisujeVysledky", "poradatelUznava",
+];
+
+/** Odmítnutý zápis si formulář zapamatuje, úspěšný ho zapomene. */
+async function zapamatuj(serie: string, zavod: string, formular: FormData | null) {
+  const jar = await cookies();
+  if (!formular) {
+    jar.delete(ROZEPSANY);
+    return;
+  }
+  const pole = Object.fromEntries(POLE.map((k) => [k, String(formular.get(k) ?? "").slice(0, 200)]));
+  jar.set(ROZEPSANY, JSON.stringify({ serie, zavod, pole }), {
+    httpOnly: true, secure: true, sameSite: "lax", maxAge: 600,
+  });
+}
+
 export async function zalozAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const druh = tab(formular);
@@ -87,10 +108,12 @@ export async function zalozAkce(formular: FormData) {
   // hlásí i úprava termínu jiné regaty.
   const kdeZalozeni = { druh, kde: "zalozeni" };
 
-  if (!vstup.nazev) redirect(kam(serie, { chyba: "Vyplň název.", ...kdeZalozeni }));
-  if (!vstup.datum) redirect(kam(serie, { chyba: "Vyplň termín.", ...kdeZalozeni }));
-
-  const chyba = await zaloz(serie, vstup);
+  const chyba = !vstup.nazev
+    ? "Vyplň název."
+    : !vstup.datum
+      ? "Vyplň termín."
+      : await zaloz(serie, vstup);
+  await zapamatuj(serie, "", chyba ? formular : null);
   redirect(
     kam(serie, chyba ? { chyba, ...kdeZalozeni } : { stav: "zalozeno", co: vstup.nazev, druh }),
   );
@@ -102,10 +125,14 @@ export async function ulozAkce(formular: FormData) {
   const druh = tab(formular);
   const vstup = vstupZFormulare(formular);
 
-  if (!vstup.datum) redirect(kam(serie, { chyba: "Vyplň termín.", druh }));
-
-  const chyba = await uloz(serie, zavod, vstup);
-  redirect(kam(serie, chyba ? { chyba, druh } : { stav: "ulozeno", co: vstup.nazev, druh }));
+  const chyba = !vstup.datum ? "Vyplň termín." : await uloz(serie, zavod, vstup);
+  await zapamatuj(serie, zavod, chyba ? formular : null);
+  // Po chybě zpátky k té regatě: formulář úpravy je u ní, ne nahoře.
+  redirect(
+    chyba
+      ? `${kam(serie, { chyba, druh, kde: zavod })}#termin-${zavod}`
+      : kam(serie, { stav: "ulozeno", co: vstup.nazev, druh }),
+  );
 }
 
 export async function stavAkce(formular: FormData) {
