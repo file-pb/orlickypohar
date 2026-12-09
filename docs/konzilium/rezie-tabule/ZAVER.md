@@ -634,9 +634,33 @@ Nakreslené v `Pauza` a `Main`, 16 px vedle nadpisku karty:
 
 | stav | značka |
 |---|---|
-| čeká na rozhodčího | **přerušovaný kroužek**, šedý — obrys, který se ještě neuzavřel |
-| potvrzeno | **plný kroužek s fajfkou**, zelený (`#58c98c`, táž barva jako slovo) |
+| prochází revizí | **přerušovaný kroužek**, šedý, a po jeho čárkách **obíhá světlo** |
+| potvrzeno | **plný kroužek s fajfkou**, zelený (`#58c98c`, táž barva jako slovo), stojí |
 | nejela se | **nic** — není co potvrzovat |
+
+**Ten pohyb si vyžádal Filip** (9. 12. 2026): *„kdyby prostě byl jeden ten
+puntík na něm, nebo jedna ta čárka vždycky zvýrazněná a točila se dokola, tak
+to vlastně ukazuje aktivní prvek, kde prostě probíhá nějaká revize."*
+
+Vyšlo to levně, protože kroužek **osm čárek už měl**. Nekreslí se tedy nic
+nového: nad ním leží druhý kroužek s jedinou čárkou v bílé
+(`stroke-dasharray="3.5 53.049"`) a ten skáče `calcMode="discrete"` po osmi
+krocích po 45°, takže světlo sedne vždy na jednu z čárek a nikdy není rozmazané
+mezi dvěma. Zbytek kroužku zůstává přesně jak byl, včetně `#9aa3ac` a
+`3.5 3.5` — *„to kolečko neměnit, jenom ho zanimovat"* (Filip, 9. 12. 2026,
+po tom, co jsem čárky nejdřív ztmavil, aby ta svítící vynikla).
+
+Je to **SMIL v samotném SVG**, ne CSS ani JS: deska je inline-styled a `<style>`
+v hlavičce nemá, takže animace musí být uvnitř značky. Tabule navíc visí na
+stěně celý den, a jeden `animateTransform` na kroužek je jedna z mála věcí,
+kterou si k tomu může dovolit.
+
+Tempo je zatím **1,2 s na oběh**; vybráno z 0,8 / 1,2 / 2,0 s, které Filip
+viděl vedle sebe.
+
+**Tím značka říká tři věci třemi kanály**: tvar (nedovřený obrys proti
+uzavřenému kruhu), pohyb (běží proti stojí) a teprve pak barva. Potvrzená
+rozjížďka se nehýbe vůbec, takže oko se chytne tam, kde se něco děje.
 
 Význam nese **tvar, ne barva**: nedovřený kruh proti uzavřenému. Je to totéž
 pravidlo, kvůli kterému má alert nadpisek slovem — *„barva sama o sobě význam
