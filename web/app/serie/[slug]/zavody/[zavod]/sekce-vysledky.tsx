@@ -134,8 +134,12 @@ function bunka(b?: Bunka) {
   if (!b?.body) return "—";
   return (
     <>
-      {body(b.body.body)}
-      {b.vysledek?.kod && <span className="znacka">{b.vysledek.kod.toUpperCase()}</span>}
+      {b.body.skrtnuto ? <>({body(b.body.body)})</> : body(b.body.body)}
+      {b.vysledek?.kod && (
+        <span className={b.vysledek.kod.toUpperCase() === "DNC" ? "kod-pod nebyla" : "kod-pod"}>
+          {b.vysledek.kod.toUpperCase()}
+        </span>
+      )}
     </>
   );
 }

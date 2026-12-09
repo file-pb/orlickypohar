@@ -105,7 +105,7 @@ export default async function Poradi({ params, searchParams }: Parametry) {
       )}
 
       <p className="poznamka">
-        Vítěz regaty má 0 bodů, druhý 1 — vyhrává nejnižší součet. Přeškrtnuté jsou
+        Vítěz regaty má 0 bodů, druhý 1 — vyhrává nejnižší součet. V závorce jsou
         škrty; řadí se podle sloupce <b>po škrtu</b>. <code>DNC</code> — loď na regatě
         nebyla, <code>DSQ</code> — diskvalifikace (20 bodů). Ostatní v{" "}
         <Link href={`/serie/${slug}/pravidla#kody`}>tabulce kódů</Link>.{" "}
@@ -173,8 +173,10 @@ function Tabulka({
                         undefined
                       }
                     >
-                      {b ?? "—"}
-                      {kod && <sup className="kod-serie">{kod}</sup>}
+                      {/* Škrt závorkou, kód pod číslem týmž písmem (ZAVER
+                          revize webu, bod 13): přeškrtnutý kód nešel přečíst. */}
+                      {skrtnuto ? `(${b ?? "—"})` : (b ?? "—")}
+                      {kod && <span className={kod === "DNC" ? "kod-pod nebyla" : "kod-pod"}>{kod}</span>}
                     </td>
                   );
                 })}

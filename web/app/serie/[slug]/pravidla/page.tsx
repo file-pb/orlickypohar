@@ -99,7 +99,7 @@ export default async function PravidlaRocniku({ params }: Parametry) {
                   ? `${p.pocetSkrtu} nejhorší regaty`
                   : `${p.pocetSkrtu} nejhorších regat`}
             </b>
-            . Přeškrtnuté číslo se do celkového součtu nepočítá.
+            . Číslo v závorce se do celkového součtu nepočítá.
           </>
         )}{" "}
         {odjetych === 0

@@ -1043,9 +1043,14 @@ td.kod { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
 .majitel { font-size: var(--pismo-popisek); color: var(--tlumeny); font-weight: 400; }
 /* Kód závodních pravidel u bodů: body platí, kód říká, odkud jsou. */
 .znacka { font-size: var(--pismo-popisek); color: var(--tlumeny); margin-left: 0.3rem; letter-spacing: 0.03em; }
-td.skrtnuto { color: var(--tlumeny); text-decoration: line-through; }
-/* Kód u bodů v seriálu (DNC, DSQ): malý, aby nepřebil číslo. */
-.kod-serie { font-size: 0.6em; margin-left: 0.15em; color: var(--tlumeny); letter-spacing: 0.02em; }
+/* Škrt nese závorka kolem čísla, ne přeškrtnutí: přes čáru se kód pod
+   číslem nedal přečíst (revize webu, bod 13). */
+td.skrtnuto { color: var(--tlumeny); }
+/* Kód pod číslem týmž písmem — kód je fakt, body jsou z něj odvozené.
+   DNC tlumeně, rozhodnutí (DSQ, DNF, OCS, RDG) v barvě textu. Pod číslem
+   přidá řádku 17 px, vedle něj by přidal tabulce 135 px. */
+.kod-pod { display: block; line-height: 1.1; letter-spacing: 0.02em; color: var(--text); }
+.kod-pod.nebyla { color: var(--tlumeny); }
 td.cislo { font-variant-numeric: tabular-nums; }
 .mimo-serii { color: var(--tlumeny); font-weight: 400; }
 

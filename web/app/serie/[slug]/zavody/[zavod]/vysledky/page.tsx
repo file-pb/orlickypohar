@@ -99,7 +99,7 @@ export default async function Vysledky({ params, searchParams }: Parametry) {
             {aktivni === CELKEM
               ? "Čísla v rozjížďkách jsou body — pořadí v celém poli, bez ohledu na kategorii."
               : "Čísla v rozjížďkách jsou body — pořadí v této kategorii, ne v celém poli."}
-            {detail.pocetSkrtu > 0 && " Škrtnutá rozjížďka je přeškrtnutá a do součtu se nepočítá."}
+            {detail.pocetSkrtu > 0 && " Škrtnutá rozjížďka je v závorce a do součtu se nepočítá."}
             {detail.rozjizdky.some((r) => !r.doSerie) && " Rozjížďka s * se nepočítá do poháru."}{" "}
             <Link href={`/serie/${slug}/pravidla#kody`}>Co znamenají kódy</Link>
             {" · "}
