@@ -240,9 +240,16 @@ Předchozí oddíl říkal „upozornění pořadateli". Filip to zpřesnil na
   konflikt a **rozhodne rozhodčí nebo pořadatel**: buď jede jako kapitán
   a z posádky vypadne, nebo loď nepřihlásí, protože už jede jinde. Systém tu
   volbu nabídne, sám nevolí.
-- **Dočasný kapitán** (majitel dá loď kamarádovi a sám jede jinde) je
-  **vedlejší funkce u přihlášky, ne hlavní cesta**: umožnit, ale nenabízet
-  mezi hlavními volbami. Filip neví, jak často to nastává.
+- **Dočasný kapitán** (majitel půjčí loď kamarádovi a sám jede jinde) je
+  **výjimka**: jde to, ale jen pod rozbalovačem dole nebo stranou, nikdy
+  jako volba v hlavní nabídce přihlášky ani na kartě prezence. Filip:
+  *„nechci ho nabízet jako alternativu, která bude svítit na rozhodčího jako
+  standardní volba… zamotali bychom formulář tak, že by ho Miloš nechtěl
+  používat."*
+- **Měřítko přihlášky a prezence je Milošova rychlost:** jasné, intuitivní,
+  co nejméně psaní, naklikat, pozdravit se s lidmi, hotovo. Každá výjimka
+  (dočasný kapitán, konflikt role) se ukáže jen tomu řádku, kterého se týká,
+  a hlavní tok nezdržuje.
 
 Platí dál: GPS ani mez v metrech o ničem nerozhodují; trasy téže lodi se
 nesloučí. Stavba patří ke kroku 4 (`posadky-ergonomie/ZAVER.md`): bez
