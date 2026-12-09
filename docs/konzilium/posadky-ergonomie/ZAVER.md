@@ -265,6 +265,45 @@ volného jména s osobou, obrazovku hostů, QR na regatu pro víc telefonů.
 | **Kapitán jede na cizí lodi** | QR nebo krátký kód klíče na regatu od kapitána té lodi (krok 3), do té doby QR pro telefon | nic, záloha je QR na regatu na kartě (3b) |
 | **Telefon bez účtu** | QR nebo krátký kód pro telefon | nic |
 
+## Krok 4 postavený 10. 12. 2026 (3ff682dd, af1fbe07, a976a0d2)
+
+**Server.** Účast nese `PocetOsob` a posádku na regatu jménem
+(`ClenPosadky`: jméno, účet, odkud se tam vzal). Telefon si pamatuje
+**držitele** (`KlicLodi.DrzitelUcetId`): účet přihlášený v appce, když
+pozvánku uplatnil, nikdy podle jména. Sken QR na regatu zapíše člověka do
+posádky lodi B (jméno z pozvánky, jinak z účtu). Pravidlo **jedné role**
+z 9. 12. stojí ve třech místech:
+
+1. kapitán jiné lodi téže regaty QR na regatu neuplatní, pozvánka zůstane
+   pro jiný telefon;
+2. kapitán, který přihlásí svou loď, z posádek jiných lodí téže regaty
+   vypadne;
+3. co se sejde jinak (třeba když ho zapsal pořadatel), vidí správa jako
+   konflikt a rozhodne rozhodčí nebo pořadatel: vyřadit z posádky
+   (`DELETE …/lode/posadka/{clen}`), nebo odhlásit loď.
+
+Konflikt pozná systém **jen u účtu**. Člověk zapsaný jen jménem žádný
+konflikt nevyvolá. Je to schválně, protože jmenovec by se přilepil na
+cizí loď.
+
+**Web.** V přihlášce je pole *Počet osob na palubě*, předvyplněné
+z poslední přihlášky lodi. Kormidelník je pod rozbalovačem *Kormidluje
+někdo jiný než ty?*. Na kartě přihlášek najdeš počet osob, posádku na
+regatu, odznak *dvě role* ve sbaleném řádku a v detailu volbu *Jede na své
+lodi…* na druhé klepnutí.
+
+**Appka.** Telefony lodi jsou po skupinách: *Stálá posádka*, *Na regatu
+X* i se jmény těch, kdo jedou.
+
+**Co zbývá:**
+
+- Krok 3b: QR na regatu na kartě prezence a právo pořadatele.
+- Krok 2b: který telefon má pravdu. Teď už má podklad, kapitánův telefon
+  se pozná přes `DrzitelUcetId` a kormidelníka účasti.
+- Ověřit kroky 3 a 4 na telefonu proti regatě s přihlášenou lodí, protože
+  produkce takovou zatím nemá. Karta i formulář jsou ověřené v náhledu
+  proti mocku.
+
 ## Co se při stavbě zapomene první
 
 - **1-ergonomie:** **čtečka na *Klíči k lodi* musí být vidět i se
