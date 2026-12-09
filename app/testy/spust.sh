@@ -64,6 +64,11 @@ echo
 echo "== Klíč k účtu =="
 "${NODE[@]}" ./klic-uctu.test.ts
 
+# Jedna čtečka: pozvánka ke klíči, napojení účtu, kód do posádky.
+echo
+echo "== Čtečka QR =="
+"${NODE[@]}" ./ctecka.test.ts
+
 # Kdy se appka sama restartuje do nové verze, co si pamatuje a co hlásí
 # serveru. `TZ` kvůli času poslední kontroly, který se skládá z místních složek.
 echo

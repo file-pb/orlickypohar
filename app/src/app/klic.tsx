@@ -1,14 +1,19 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Akce, Karta, Nadpis, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
+import { chcePrepsat, zaLod as zaLodNazev } from '@/lib/dialog-klice';
 import {
+  jeOdmitnuti,
+  kodPozvankyZeVstupu,
   klic as nactiKlic,
+  nahled,
   nastavSledovani,
   sledovani,
   uplatni,
+  vetaOdmitnuti,
   zapomen,
   type Klic,
 } from '@/lib/klic';
@@ -26,40 +31,11 @@ import {
  * je pro nás zdvojení zdroje polohy, ne seznam registrovaných.
  */
 
-/** Jméno lodi vždy za slovem „loď“, které nese pád — jméno se neskloňuje. */
-const zaLod = (k: Klic) => (k.lodNazev ? `loď ${k.lodNazev}` : 'svou loď');
-
-/**
- * <b>Dialog předem, ne lítost potom</b> (konzilium *posádky-ergonomie*,
- * ZÁVĚR bod 3). Nový klíč starý přepíše a staré tajemství zmizí
- * (`uplatni` v `lib/klic.ts`), takže „vrátit" nejde nabídnout až po skenu.
- *
- * <b>Proč obecná věta a ne „za loď B"</b>: pozvánka je náhodné tajemství
- * a server z ní drží jen otisk (`KliceSprava.Tajemstvi`/`Otisk`). Adresa
- * v QR nese jen `kod`, žádnou loď, a endpoint, který by loď ukázal bez
- * uplatnění, neexistuje. Kterou loď pozvánka dá, se tedy pozná až jejím
- * spotřebováním — proto se ptáme pokaždé, když telefon klíč už drží,
- * a tatáž loď se poznat nedá. Server se kvůli tomu v kroku 0 nemění.
- *
- * „Nechat" pozvánku nespotřebuje a server nevolá.
- */
-function chcePrepsat(stary: Klic): Promise<boolean> {
-  return new Promise((hotovo) => {
-    Alert.alert(
-      'Vysílat za jinou loď?',
-      `Telefon teď vysílá polohu za ${zaLod(stary)}. Novou pozvánkou může začít vysílat za jinou `
-        + `loď a za ${zaLod(stary)} přestane. Zpátky to půjde jen přes novou pozvánku.`,
-      [
-        { text: `Nechat ${zaLod(stary)}`, style: 'cancel', onPress: () => hotovo(false) },
-        { text: 'Vysílat za loď z QR', style: 'destructive', onPress: () => hotovo(true) },
-      ],
-      { cancelable: true, onDismiss: () => hotovo(false) },
-    );
-  });
-}
+const zaLod = (k: Klic) => zaLodNazev(k.lodNazev);
 
 export default function KlicObrazovka() {
   const t = useTheme();
+  const router = useRouter();
   const { kod: kodZOdkazu } = useLocalSearchParams<{ kod?: string }>();
 
   const [muj, setMuj] = useState<Klic | null>(null);
@@ -99,23 +75,42 @@ export default function KlicObrazovka() {
   }, [nacti]);
 
   const uplatniKod = useCallback(
-    async (hodnota: string) => {
-      if (!hodnota.trim()) return;
-      // První klíč jde bez dialogu; kdo už za loď vysílá, toho se ptáme.
-      const stary = await nactiKlic();
-      if (stary && !(await chcePrepsat(stary))) {
-        setZprava(`Telefon dál vysílá polohu za ${zaLod(stary)}.`);
-        return;
-      }
+    async (vstup: string) => {
+      const hodnota = kodPozvankyZeVstupu(vstup);
+      if (!hodnota) return;
       setDelam(true);
       setZprava(null);
       try {
+        // První klíč jde bez dialogu; kdo už za loď vysílá, toho se ptáme.
+        // <b>Nejdřív náhled</b> (`/klice/nahled`, nic nespotřebuje): dialog
+        // tak jmenuje loď B a tatáž loď projde bez otázky.
+        const stary = await nactiKlic();
+        if (stary) {
+          let nova: string | null = null;
+          let tataz = false;
+          try {
+            const n = await nahled(hodnota);
+            if (jeOdmitnuti(n)) {
+              setZprava(vetaOdmitnuti(n.duvod));
+              return;
+            }
+            nova = n.lodNazev || null;
+            tataz = n.lodId === stary.lodId;
+          } catch {
+            // Náhled nejde přečíst (síť, porucha): obecný dialog jako dřív.
+          }
+          if (!tataz && !(await chcePrepsat(stary.lodNazev, nova))) {
+            setZprava(`Telefon dál vysílá polohu za ${zaLod(stary)}.`);
+            return;
+          }
+        }
         const novy = await uplatni(hodnota);
-        if (novy === null) {
-          setZprava('Pozvánka neplatí — je prošlá, nebo už ji někdo uplatnil. Potřebuješ nový QR pro telefon od kohokoli z lodi.');
+        if (jeOdmitnuti(novy)) {
+          setZprava(vetaOdmitnuti(novy.duvod));
           return;
         }
         setMuj(novy);
+        setSleduje(await sledovani());
         setKod('');
       } catch (e) {
         setZprava(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
@@ -142,16 +137,30 @@ export default function KlicObrazovka() {
 
       {muj ? (
         <>
-          {/* Typografie jako karta identity v `zavodnik.tsx` (22/800).
-              Číslo plachty vedle jména tu chybí jen proto, že ho
-              `/klice/uplatnit` nevrací a uložený klíč ho tedy nezná. */}
+          {/* Typografie jako karta identity v `zavodnik.tsx` (22/800,
+              číslo plachty 18/700 vedle jména). Číslo chybí u klíče
+              uloženého před 9. 12. 2026, kdy ho `/klice/uplatnit` nevracel. */}
           <Karta>
             <Text style={{ color: t.tlumeny, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 }}>
               VYSÍLÁŠ ZA LOĎ
             </Text>
-            <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', marginTop: 2 }}>
-              {muj.lodNazev}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 2 }}>
+              <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', flexShrink: 1 }}>
+                {muj.lodNazev}
+              </Text>
+              {muj.cisloPlachty ? (
+                <Text
+                  style={{
+                    color: t.tlumeny,
+                    fontSize: 18,
+                    fontWeight: '700',
+                    marginLeft: 8,
+                    fontVariant: ['tabular-nums'],
+                  }}>
+                  {muj.cisloPlachty}
+                </Text>
+              ) : null}
+            </View>
             {muj.jmeno ? (
               <Text style={{ color: t.tlumeny, marginTop: 2 }}>{muj.jmeno}</Text>
             ) : null}
@@ -213,15 +222,25 @@ export default function KlicObrazovka() {
       {/* <b>Pole je vidět i se stálým klíčem</b> (ZÁVĚR bod 2): dřív se
           schovalo a na jinou loď se odsud přejít nedalo. Přepsání hlídá
           dialog v `uplatniKod`. */}
-      <Sekce>{muj ? 'Jiná loď? Zadej kód pozvánky' : 'Nebo zadej kód pozvánky'}</Sekce>
+      <Sekce>{muj ? 'Jiná loď? Naskenuj QR pro telefon' : 'Nebo naskenuj QR pro telefon'}</Sekce>
       <Karta>
+        {/* <b>Jedna čtečka</b> (ZÁVĚR bod 2): hledáček žije v *Účtu*
+            a QR pro telefon pošle zpátky sem, i s dialogem před přepsáním. */}
+        <Akce
+          text="Naskenovat QR"
+          onPress={() => router.push({ pathname: '/mam-kod', params: { skenovat: '1' } })}
+          vypnuto={delam}
+        />
+        <Text style={{ color: t.tlumeny, marginTop: 12 }}>
+          Kdo nemůže skenovat, opíše šest znaků pod QR pro telefon.
+        </Text>
         <TextInput
           value={kod}
           onChangeText={setKod}
-          autoCapitalize="none"
+          autoCapitalize="characters"
           autoCorrect={false}
           editable={!delam}
-          placeholder="kód pozvánky"
+          placeholder="kód pozvánky, např. ABC DEF"
           placeholderTextColor={t.tlumeny}
           style={{ color: t.text, paddingVertical: 8 }}
         />

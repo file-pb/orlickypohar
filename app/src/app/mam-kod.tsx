@@ -1,6 +1,6 @@
 import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
@@ -16,10 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Akce, Karta, Nadpis } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
+import { adresaPripojeni, poznejQr, type DruhQr } from '@/lib/ctecka';
 import {
   DELKA,
   jmenoUctu,
-  kodZeSkenu,
   kodZeVstupu,
   napoj,
   zapomenKlic,
@@ -29,25 +29,12 @@ import { zapomenOpravneni } from '@/lib/opravneni';
 
 const WEB = 'https://orlickypohar.klihovka.cz';
 
-/** Věta pro šestiznakový kód do posádky, který sem někdo opsal nebo naskenoval. */
+/** Věta pro šestiznakový kód do posádky, který sem někdo opsal. */
 const VETA_POSADKA = 'Tohle je kód do posádky lodi. Zadává se na webu v Přidat se do posádky.';
-const VETA_KLIC = 'Tohle je QR pro telefon, patří na obrazovku Klíč k lodi.';
-
-/**
- * Cizí QR, který appka pozná. <b>Hledáček nesmí mlčet</b> (konzilium
- * *posádky-ergonomie*, ZÁVĚR bod 2): kód do posádky z webu
- * (`/pripojeni#kod=…`, `web/lib/pripojeni.ts`) i QR pro telefon
- * (`/klic?kod=…`, `adresaKlice`) dřív přeskočil bez jediného slova.
- * Neznámé QR (vedlejší stránka na monitoru) se přeskakují dál.
- *
- * Do kroku 1, kdy přijde jedna čtečka pro všechno, jen řekne, kam QR patří.
- */
-type CiziQr = { druh: 'posadka' } | { druh: 'klic'; kod: string };
-function poznejCiziQr(data: string): CiziQr | null {
-  if (/[#?&]kod=/i.test(data) && /\/pripojeni\b/i.test(data)) return { druh: 'posadka' };
-  const klic = /(?:\/\/[^/?#]+\/klic|^orlickypohar:\/\/klic)\?(?:[^#]*&)?kod=([^&#\s]+)/i.exec(data);
-  return klic ? { druh: 'klic', kod: decodeURIComponent(klic[1]) } : null;
-}
+/** Kód do posádky z QR, appka bez účtu: web se otevře sám, tohle stojí pod tím. */
+const VETA_POSADKA_WEB = 'Do posádky se přidáš na webu. Otevřel se ti v prohlížeči, kód je už vyplněný.';
+/** QR, který appka nezná (ZÁVĚR bod 2: hledáček nemlčí). */
+const VETA_CIZI = 'Tohle není QR Orlického poháru.';
 
 /**
  * Účet — napojení telefonu na účet místo přihlašování. Dřív *Mám kód*;
@@ -81,8 +68,10 @@ export default function MamKod() {
   const [hledacek, setHledacek] = useState(false);
   const [doNastaveni, setDoNastaveni] = useState(false);
   const [opravneni, zadejOpravneni] = useCameraPermissions();
-  // Cizí QR, který hledáček právě vidí — místo ticha věta, kam patří.
-  const [cizi, setCizi] = useState<CiziQr | null>(null);
+  // Hledáček právě vidí QR, který není náš — místo ticha věta.
+  const [cizi, setCizi] = useState(false);
+  // Z *Klíče k lodi* se sem chodí jen pro hledáček (jedna čtečka).
+  const { skenovat } = useLocalSearchParams<{ skenovat?: string }>();
 
   // Hledáček hlásí nález mnohokrát za sekundu, dokud QR vidí. Bez zámku
   // by se napojení poslalo několikrát a druhý pokus by dopadl na „kód už
@@ -137,27 +126,43 @@ export default function MamKod() {
   );
 
   /**
+   * Co dělat s rozpoznaným QR — jediné místo pro foťák i galerii
+   * (*jedna čtečka*, ZÁVĚR bod 2, krok 1):
+   * - pozvánka ke klíči → *Klíč k lodi*, ta se před přepsáním sama zeptá;
+   * - kód do posádky → web `/pripojeni#kod=…`. S účtem se tam člověk
+   *   rovnou přidá, bez účtu dostane větu, že se přidává na webu;
+   * - napojení účtu → `napojKodem`, jako dřív.
+   */
+  const nalozS = async (qr: DruhQr) => {
+    setHledacek(false);
+    if (qr.druh === 'klic') {
+      router.replace({ pathname: '/klic', params: { kod: qr.kod } });
+      return;
+    }
+    if (qr.druh === 'posadka') {
+      setChyba(kdo ? null : VETA_POSADKA_WEB);
+      await Linking.openURL(adresaPripojeni(qr.kod));
+      return;
+    }
+    await napojKodem(qr.kod);
+  };
+
+  /**
    * Nález z hledáčku. <b>Cizí QR hledáček nezavře</b>, běží dál: foťák
    * namířený na monitor chytne i QR z vedlejší stránky a zavřít kvůli tomu
    * hledáček s chybou by znamenalo hlásit „neplatný kód" nad obrazovkou, na
-   * které ten platný je. Co je náš kód, rozhoduje `kodZeSkenu`. QR, které
-   * appka pozná jako cizí (kód do posádky, QR pro telefon), dostane větu
-   * v hledáčku; neznámé se přeskočí.
+   * které ten platný je. Neznámý QR dostane v hledáčku větu, ať čtečka
+   * nemlčí.
    */
   const naNalez = ({ data }: { data: string }) => {
     if (zamek.current) return;
-    // Cizí QR se pozná dřív, než se z adresy zkusí vyškrábat kód k účtu.
-    const druh = poznejCiziQr(data);
-    if (druh) {
-      setCizi((dosud) => (dosud?.druh === druh.druh ? dosud : druh));
+    const qr = poznejQr(data);
+    if (!qr) {
+      setCizi(true);
       return;
     }
-    const nas = kodZeSkenu([{ data }]);
-    if (!nas) return;
-
     zamek.current = true;
-    setHledacek(false);
-    void napojKodem(nas).finally(() => {
+    void nalozS(qr).finally(() => {
       zamek.current = false;
     });
   };
@@ -183,9 +188,19 @@ export default function MamKod() {
     }
 
     zamek.current = false;
-    setCizi(null);
+    setCizi(false);
     setHledacek(true);
   };
+
+  // Hledáček rovnou, když sem poslal *Klíč k lodi*. Jednou, ne při
+  // každém překreslení.
+  const otevreno = useRef(false);
+  useEffect(() => {
+    if (skenovat !== '1' || otevreno.current) return;
+    otevreno.current = true;
+    void otevriHledacek();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skenovat]);
 
   /**
    * QR z obrázku. Tahle cesta je tu kvůli snímku obrazovky: kód přijde ve
@@ -201,36 +216,22 @@ export default function MamKod() {
       if (vybrane.canceled) return;
 
       const nalezy = await scanFromURLAsync(vybrane.assets[0].uri, ['qr']);
-      const nas = kodZeSkenu(nalezy);
-      if (!nas) {
-        const druh = nalezy
-          .map((n: { data: string }) => poznejCiziQr(n.data))
-          .find((d: CiziQr | null) => d !== null);
-        if (druh?.druh === 'klic') {
-          prejdiNaKlic(druh.kod);
-          return;
-        }
-        if (druh) {
-          setChyba(VETA_POSADKA);
-          return;
-        }
+      // Na jedné fotce bývá víc QR; bere se první, který je náš.
+      const qr = nalezy
+        .map((n: { data: string }) => poznejQr(n.data))
+        .find((d: DruhQr | null) => d !== null);
+      if (!qr) {
         setChyba(
-          'Na tom obrázku kód k účtu není. Musí na něm být celý QR kód z Mého účtu, ne jen jeho část.',
+          'Na tom obrázku QR Orlického poháru není. Musí na něm být celý QR, ne jen jeho část.',
         );
         return;
       }
-      await napojKodem(nas);
+      await nalozS(qr);
     } catch {
       // Obrázek se nemusí dát přečíst (formát, oprávnění, prázdný výběr).
       // Opsání z ruky zůstává, takže se tím nic nekončí.
       setChyba('Ten obrázek přečíst nešlo. Zkus jiný, nebo kód opiš.');
     }
-  };
-
-  /** QR pro telefon patří na *Klíč k lodi*; ta se před přepsáním klíče sama zeptá. */
-  const prejdiNaKlic = (kodKlice: string) => {
-    setHledacek(false);
-    router.replace({ pathname: '/klic', params: { kod: kodKlice } });
   };
 
   const odpoj = async () => {
@@ -329,26 +330,10 @@ export default function MamKod() {
           />
           <View style={[s.rada, { paddingTop: okraje.top + 8 }]}>
             <Text style={s.vysvetleni}>
-              {cizi?.druh === 'posadka'
-                ? VETA_POSADKA
-                : cizi?.druh === 'klic'
-                  ? VETA_KLIC
-                  : 'Namiř na QR kód v Mém účtu na webu.'}
+              {cizi
+                ? VETA_CIZI
+                : 'Namiř na QR z Orlického poháru: z Mého účtu, QR pro telefon, nebo kód do posádky.'}
             </Text>
-            {cizi?.druh === 'klic' ? (
-              <Pressable
-                onPress={() => prejdiNaKlic(cizi.kod)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  s.zrusit,
-                  { position: 'relative', marginTop: 12, backgroundColor: t.papir },
-                  pressed && { opacity: 0.6 },
-                ]}>
-                <Text style={[s.zrusitText, { color: pismoNaVyplni(t, t.papir) }]}>
-                  Otevřít Klíč k lodi
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
           <Pressable
             onPress={() => setHledacek(false)}

@@ -138,7 +138,7 @@ export default function Zavodnik() {
               ? 'Nepovedlo se zjistit, co se dnes jede.'
               : odpoved?.stav === 'nejede'
                 ? muj?.lodNazev
-                  ? `Vysíláš za loď ${muj.lodNazev}. Loď dnes nejede.`
+                  ? `Vysíláš za loď ${muj.lodNazev}${muj.cisloPlachty ? ` (${muj.cisloPlachty})` : ''}. Loď dnes nejede.`
                   : 'Vysíláš za svou loď. Loď dnes nejede.'
                 : 'Telefon za žádnou loď nevysílá. Naskenuj QR od kapitána lodi, se kterou dnes jedeš.'
           }

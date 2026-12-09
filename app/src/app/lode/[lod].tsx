@@ -15,7 +15,17 @@ import {
   type KlicLodi,
   type Pozvanka,
 } from '@/lib/api';
-import { adresaKlice } from '@/lib/klic';
+import { chcePrepsat, zaLod } from '@/lib/dialog-klice';
+import {
+  adresaKlice,
+  jeOdmitnuti,
+  klic as nactiKlic,
+  kratkyKodProOko,
+  uplatni,
+  vetaOdmitnuti,
+  type Klic,
+} from '@/lib/klic';
+import { jmenoUctu } from '@/lib/klic-uctu';
 import { casAMinuty } from '@/lib/tracker/formaty';
 
 /**
@@ -52,19 +62,27 @@ export default function KliceLodi() {
   // Loď, kterou rozhodčí ještě nepřijal, telefony nepáruje (konzilium vstup
   // kapitána, ZAVER bod 12). Příznak dává server.
   const [azPoSchvaleni, setAzPoSchvaleni] = useState(false);
+  // Jméno lodi pro tlačítko „Vysílat polohu za loď X z tohohle telefonu".
+  const [nazev, setNazev] = useState<string | null>(null);
+  // Za kterou loď vysílá tenhle telefon (uložený klíč), nebo `null`.
+  const [muj, setMuj] = useState<Klic | null>(null);
+  const [vysilam, setVysilam] = useState(false);
 
   const nacti = useCallback(async () => {
     if (!Number.isFinite(lodId)) return;
     setNacita(true);
     try {
-      const [k, lode, pohar] = await Promise.all([
+      const [k, lode, pohar, klicTelefonu] = await Promise.all([
         nactiKliceLodi(lodId),
         nactiMojeLode(),
         nactiMujPohar().catch(() => null),
+        nactiKlic(),
       ]);
+      setMuj(klicTelefonu);
       setAzPoSchvaleni(!!pohar?.lode.find((l) => l.lodId === lodId)?.telefonyAzPoSchvaleni);
       setKlice(k);
       const moje = lode?.find((l) => l.lodId === lodId);
+      setNazev(moje?.nazev ?? null);
       setSmiSpravovat(moje?.role === 'Majitel' || moje?.role === 'Kapitan');
       setSmiVydavat(moje !== undefined && moje.role !== 'Fanousek');
       setChyba(null);
@@ -96,6 +114,43 @@ export default function KliceLodi() {
     }
   }
 
+  /**
+   * <b>Tlačítko A</b> (konzilium *posádky-ergonomie*, ZÁVĚR bod 1): QR na
+   * vlastním displeji se naskenovat nedá, takže appka pozvánku vystaví
+   * a hned sama uplatní. Server se nemění: `pozviKlicem` + `uplatni`.
+   *
+   * Dialog před přepsáním jde <b>před</b> vystavením — loď známe, náhled
+   * netřeba, a „Nechat" tak nenechá na lodi viset nevyužitou pozvánku.
+   */
+  async function vysilatZTohoTelefonu() {
+    setVysilam(true);
+    setChyba(null);
+    try {
+      const stary = await nactiKlic();
+      if (stary && stary.lodId !== lodId && !(await chcePrepsat(stary.lodNazev, nazev))) {
+        setChyba(`Telefon dál vysílá polohu za ${zaLod(stary.lodNazev)}.`);
+        return;
+      }
+      // Jméno účtu k pozvánce, ať je v seznamu telefonů vidět, čí je.
+      const p = await pozviKlicem(lodId, await jmenoUctu());
+      if (p === null) {
+        setChyba('Nikdo není přihlášený. Klepni nahoře na Účet a zadej kód k účtu z webu.');
+        return;
+      }
+      const u = await uplatni(p.kod);
+      if (jeOdmitnuti(u)) {
+        setChyba(vetaOdmitnuti(u.duvod));
+        return;
+      }
+      setMuj(u);
+      await nacti();
+    } catch (e) {
+      setChyba(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
+    } finally {
+      setVysilam(false);
+    }
+  }
+
   const zive = klice?.filter((k) => !k.odebran) ?? [];
 
   return (
@@ -116,6 +171,30 @@ export default function KliceLodi() {
             <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 16, borderRadius: 12 }}>
               <QRCode value={adresaKlice(pozvanka.kod)} size={220} />
             </View>
+            {/* Krátký kód pro toho, kdo skenovat nemůže (ZÁVĚR, krok 1).
+                Po trojicích a s číslicemi stejné šířky, ať se opisuje
+                bez počítání znaků. */}
+            {pozvanka.kratkyKod ? (
+              <>
+                <Text
+                  selectable
+                  accessibilityLabel={`Kód ${pozvanka.kratkyKod.split('').join(' ')}`}
+                  style={{
+                    color: t.text,
+                    fontSize: 32,
+                    fontWeight: '800',
+                    letterSpacing: 4,
+                    textAlign: 'center',
+                    marginTop: 16,
+                    fontVariant: ['tabular-nums'],
+                  }}>
+                  {kratkyKodProOko(pozvanka.kratkyKod)}
+                </Text>
+                <Text style={{ color: t.tlumeny, marginTop: 4, textAlign: 'center' }}>
+                  Kdo nemůže skenovat, opíše kód v appce v Klíči k lodi.
+                </Text>
+              </>
+            ) : null}
             <Text style={{ color: t.tlumeny, marginTop: 16, fontSize: 12 }}>
               QR uvidíš jenom teď, server si ho neukládá. Když obrazovku zavřeš, ukaž nový.
               Komu appka chybí, tomu se na té adrese ukáže, kde ji vzít.
@@ -129,6 +208,26 @@ export default function KliceLodi() {
         </Karta>
       ) : smiVydavat ? (
         <Karta>
+          {/* Tlačítko A jen majiteli a kapitánovi a jen pro tenhle telefon
+              (Filip 9. 12.: předání jinému je QR nebo krátký kód). */}
+          {smiSpravovat && muj?.lodId === lodId ? (
+            <Text style={{ color: t.text, marginBottom: 12 }}>
+              Tenhle telefon vysílá polohu za {zaLod(nazev ?? muj.lodNazev)}.
+            </Text>
+          ) : smiSpravovat ? (
+            <View style={{ marginBottom: 12 }}>
+              <Akce
+                text={
+                  vysilam
+                    ? 'Připravuji…'
+                    : `Vysílat polohu za ${zaLod(nazev)} z tohohle telefonu`
+                }
+                onPress={() => void vysilatZTohoTelefonu()}
+                pracuje={vysilam}
+                vypnuto={delam}
+              />
+            </View>
+          ) : null}
           <Text style={{ color: t.text }}>
             QR pro telefon platí 48 hodin a jde naskenovat jednou. Každý telefon potřebuje svůj.
           </Text>
@@ -136,6 +235,7 @@ export default function KliceLodi() {
             text={delam ? 'Připravuji…' : 'Ukázat QR pro telefon'}
             onPress={() => void pozvi()}
             pracuje={delam}
+            vypnuto={vysilam}
           />
         </Karta>
       ) : (

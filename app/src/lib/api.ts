@@ -1002,7 +1002,14 @@ export type KlicLodi = {
   sleduje: boolean;
   odebran: boolean;
 };
-export type Pozvanka = { id: number; kod: string; jmeno: string | null; platiDo: string };
+export type Pozvanka = {
+  id: number;
+  kod: string;
+  jmeno: string | null;
+  platiDo: string;
+  /** Šest znaků k opsání pod QR; uplatní pozvánku stejně jako `kod`. */
+  kratkyKod: string;
+};
 
 /** Lodě, ke kterým přihlášený patří — i s rolí, podle níž se pozná, kdo smí vydávat klíče. */
 export const nactiMojeLode = () => nactiZaSebe<MojeLod[]>('/ja/lode');
