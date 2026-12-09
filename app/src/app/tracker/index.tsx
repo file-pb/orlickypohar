@@ -136,7 +136,7 @@ function Panel({
       {/* Pozastavení je páka pro posádku, ne pro pořadatele: někdy je potřeba
           soukromí vynutit. V trase vznikne díra a to je záměr. */}
       <Akce
-        text={bezi.stav === 'pozastaveny' ? 'Pokračovat ve sledování' : 'Pozastavit sledování'}
+        text={bezi.stav === 'pozastaveny' ? 'Pokračovat ve vysílání' : 'Pozastavit vysílání'}
         onPress={onPrepni}
       />
       {bezi.stav === 'pozastaveny' ? (
@@ -411,7 +411,7 @@ export default function Tracker() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Záznam se nahrává lodi, ke které je telefon spárovaný">Trasa</Nadpis>
+      <Nadpis tlumene="Záznam se nahrává lodi, ke které je telefon spárovaný">Záznam trasy</Nadpis>
 
       {bezi ? (
         <Karta>
@@ -457,7 +457,7 @@ export default function Tracker() {
           tady a teď. Proto vlastní nadpis a ne přílepek ke kartě záznamu. */}
       {bezi ? (
         <>
-          <Sekce>Sledování</Sekce>
+          <Sekce>Vysílání polohy</Sekce>
           <Panel bezi={bezi} gps={gps} naPozadi={naPozadi} onPrepni={prepniSledovani} />
         </>
       ) : null}

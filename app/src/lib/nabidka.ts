@@ -1,58 +1,75 @@
 /**
- * Co je v nabídce pod kebabem.
+ * Co je v nabídce pod třemi tečkami.
  *
- * <b>Od 26. 11. 2026 je to režie, ne navigace.</b> *Moje regata*, *Stavba
- * trati* a dřívější *Ročníky* se přestěhovaly na rozcestník
- * (`lib/rozcestnik.ts`), protože to jsou odpovědi na „co teď budeš dělat".
- * Tady zůstává to, co se vyřizuje jednou za sezónu — účet, lodě, klíč —
- * a ukázky, dokud se bez nich nedá zkoušet.
+ * <b>Od 9. 12. 2026 podle stavu telefonu, ne podle role</b> (konzilium
+ * `docs/konzilium/rozcestnik-appky/ZAVER.md`, oddíl B). Nabídka nabobtnala
+ * na čtrnáct řádků a 73 % výšky obrazovky (Filip: *„nabobtnalo… chtělo by
+ * to zeštíhlit"*). Zůstávají tři až pět trvalých řádků a k nim nejvýš čtyři
+ * podmíněné — každý jen ve stavu, kdy je co dělat: běží ukázka, telefon
+ * vysílá polohu, nepřihlášený telefon potřebuje klíč k lodi. Role řeší
+ * rozcestník (`lib/rozcestnik.ts`).
  *
- * <b>Sledování zůstává na obou místech schválně.</b> Komu se rozcestník
- * přeskakuje, pro toho je nabídka jediná cesta k výsledkům.
+ * <b>Co odešlo a kam:</b> *Mám kód* (dělá totéž *Přihlásit* v hlavičce,
+ * přihlášenému Účet), *Záznam trasy*, obě ukázky a odkaz na web (Účet),
+ * řádek s verzí (popis Účtu a stavový řádek nahoře, `kebab.tsx`).
  *
  * <b>Pravidlo zvlášť od vykreslování</b>, stejně jako u rolí a u startu:
  * tohle se dá ověřit bez telefonu (`app/testy/nabidka.test.ts`).
  * Komponenta v `components/kebab.tsx` z toho jen dělá řádky.
  */
-import type { Ja } from './api';
 
-export type PolozkaNabidky = { text: string; cil: string; popis?: string };
+export type PolozkaNabidky = {
+  text: string;
+  /** Cesta, nebo `ukazka:konec` — tu kebab neotvírá, ale vypíná ukázku. */
+  cil: string;
+  popis?: string;
+  /** Stav vpravo („běží"). */
+  hodnota?: string;
+};
 
-/** Kam se dá odsud jít. Pořadí je podle toho, jak často se tam chodí. */
-export const KAM: PolozkaNabidky[] = [
-  // <b>Domů musí být v nabídce</b> (Filip, 7. 11. 2026: *„hele jak se
-  // budu dostávat zpět na landing?"*). Hlavička se nekreslí, takže
-  // jediná cesta zpátky bylo gesto — a z cíle rozjížďky je to gest
-  // několik. Nabídka je na každé obrazovce, tak ať vede i domů.
-  //
-  // <b>Komu se rozcestník přeskakuje, tomu Domů vede na jeho obrazovku</b>,
-  // ne na rozcestí — kořen se přesměruje podle týchž pravidel. Je to tak
-  // správně: pro závodníka *je* domov jeho regata.
-  { text: 'Domů', cil: '/', popis: 'úvodní obrazovka' },
-  // <b>Sledování, ne „Ročníky".</b> Na rozcestníku se ta věc jmenuje
-  // takhle, a jedno jméno pro jednu věc je levnější než dvě pro tutéž.
-  // <b>V nabídce zůstat musí</b>, i když je to zároveň dlaždice: kdo má
-  // rozcestník přeskočený, nemá odsud jinou cestu k výsledkům.
-  { text: 'Sledování', cil: '/rocniky', popis: 'kalendář, výsledky, pořadí seriálu' },
-  { text: 'Moje lodě a posádka', cil: '/lode' },
-  // <b>Mám kód je cesta dovnitř</b> (Filip, 26. 11. 2026): appka se
-  // nepřihlašuje u poskytovatele, telefon se napojí kódem z webu.
-  // Stojí nad klíčem k lodi, protože bez účtu se nedostaneš nikam,
-  // kdežto klíč k lodi řeší jednu věc.
-  { text: 'Mám kód', cil: '/mam-kod', popis: 'napojit telefon na účet z webu' },
-  { text: 'Klíč k lodi', cil: '/klic' },
-  { text: 'Záznam trasy', cil: '/tracker' },
-  { text: 'Účet a nastavení', cil: '/ucet', popis: 'oprávnění, zvuk na startu, verze appky' },
-];
+export const KONEC_UKAZKY = 'ukazka:konec';
+
+export type StavTelefonu = {
+  prihlasen: boolean;
+  ukazka: boolean;
+  /** Telefon právě posílá polohu lodi (běžící záznam trasy). */
+  vysila: boolean;
+  /** Kde nabídka visí — řádek na právě otevřenou obrazovku se nekreslí. */
+  cesta: string;
+  /** Popis řádku Účtu: celá věta o verzi (`verzeKratce`), nebo nic. */
+  verze: string | null;
+};
 
 /**
- * Nabídka. <b>Na oprávněních už nezávisí</b> — všechno, co se podle rolí
- * měnilo, je na rozcestníku.
- *
- * Parametr tu zůstává schválně: `components/kebab.tsx` si `/ja` načítá tak
- * jako tak kvůli jménu, a až sem přibude něco, co role rozlišují (zakládání
- * účtů, pozvánky), bude kam sáhnout bez přepisování volajících.
+ * Nabídka. Pořadí: nejdřív únik z běžícího stavu, pak cesty podle toho,
+ * jak často se tam chodí.
  */
-export function nabidka(_ja: Ja | null): PolozkaNabidky[] {
-  return KAM;
+export function nabidka(s: StavTelefonu): PolozkaNabidky[] {
+  const p: PolozkaNabidky[] = [];
+
+  // Únik z běžícího stavu stojí nahoře: kdo ukázku nezná, má vidět, jak
+  // z ní ven, dřív než cokoliv jiného.
+  if (s.ukazka) p.push({ text: 'Ukončit ukázku', cil: KONEC_UKAZKY, popis: 'vrátí appku na server', hodnota: 'běží' });
+
+  // Po regatě už *Jedu závod* na rozcestníku není, a tohle je pak jediná
+  // cesta k vypnutí polohy (`5-jachting`).
+  if (s.vysila) p.push({ text: 'Vysílání polohy', cil: '/tracker', popis: 'tady se vypíná', hodnota: 'běží' });
+
+  // <b>Domů musí být v nabídce</b> (Filip, 7. 11. 2026): hlavička se
+  // nekreslí, a z cíle rozjížďky je zpátky gest několik.
+  p.push({ text: 'Domů', cil: '/' });
+  // <b>Sledování v nabídce zůstat musí</b>: komu se rozcestník přeskakuje,
+  // nemá odsud jinou cestu k výsledkům. Z řízení vede do čtení.
+  p.push({ text: 'Sledování', cil: '/rocniky', popis: 'kalendář, výsledky, pořadí seriálu' });
+  p.push({ text: 'Moje lodě a posádka', cil: '/lode' });
+  // Posádka s pozvánkou od kapitána bývá bez účtu; přihlášený má klíč
+  // uvnitř *Moje lodě a posádka*.
+  if (!s.prihlasen) p.push({ text: 'Klíč k lodi', cil: '/klic', popis: 'QR nebo kód od kapitána' });
+  p.push({
+    text: 'Účet a nastavení',
+    cil: '/ucet',
+    popis: s.verze ?? 'zvuk na startu, ukázka, verze appky',
+  });
+
+  return p.filter((x) => x.cil !== s.cesta);
 }

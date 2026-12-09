@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 
 import type { Ja } from '../src/lib/api.ts';
-import { dlazdice, kamRovnou, type Stav } from '../src/lib/rozcestnik.ts';
+import { dlazdice, kamRovnou, type RegataVKalendari, type Stav } from '../src/lib/rozcestnik.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -172,6 +172,87 @@ zkus('editor webu nevelí a nestaví', () => {
   // Editor píše o závodech, nezasahuje do nich.
   const d = dlazdice({ ja: ja([{ role: 'Editor', serie: '2027' }], [], ['Editor']), dnes: null });
   assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+});
+
+// ---------- okno řízení a stavby (konzilium 9. 12. 2026, ZAVER.md A-3, A-4)
+
+/** Poledne pražského času v daný den. */
+const den = (iso: string) => Date.parse(`${iso}T10:00:00Z`);
+const RADAVA: RegataVKalendari = {
+  serie: '2027',
+  slug: 'radava',
+  nazev: 'Radavská regata',
+  datum: '2027-06-12',
+  datumKonce: '2027-06-13',
+  stav: 'Vypsany',
+};
+const ZAHAJENI: RegataVKalendari = {
+  serie: '2027',
+  slug: 'zahajeni',
+  nazev: 'Zahájení sezóny',
+  datum: '2027-05-01',
+  datumKonce: null,
+  stav: 'Odjety',
+};
+const KAL = [ZAHAJENI, RADAVA];
+const poradatel = ja([{ role: 'Organizator', serie: '2027', zavod: 'radava' }]);
+const rozhodci = ja([{ role: 'Rozhodci', serie: '2027' }]);
+
+zkus('pořadatel v lednu přistane na Sledování, ne ve staviteli', () => {
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-01-15') });
+  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+  assert.equal(kamRovnou(d), '/rocniky');
+});
+
+zkus('den před regatou se staví, ale neřídí', () => {
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-06-11') });
+  assert.deepEqual(d.map((x) => x.klic), ['stavim', 'sledovani']);
+  assert.equal(kamRovnou(d), '/serie/2027/zavody/radava/stavba');
+});
+
+zkus('ve dnech regaty se řídí i staví — rozcestník', () => {
+  for (const iso of ['2027-06-12', '2027-06-13']) {
+    const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den(iso) });
+    assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani'], iso);
+    assert.equal(d[0].cil, '/serie/2027/zavody/radava?rizeni=1');
+    assert.equal(d[0].kontext, 'Radavská regata');
+    assert.equal(kamRovnou(d), null);
+  }
+});
+
+zkus('den po regatě už nic', () => {
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-06-14') });
+  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+});
+
+zkus('pořadatel jiné zastávky v den cizí regaty neřídí', () => {
+  const kdo = ja([{ role: 'Organizator', serie: '2027', zavod: 'zahajeni' }]);
+  const d = dlazdice({ ja: kdo, dnes: null, kalendar: KAL, ted: den('2027-06-12') });
+  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+});
+
+zkus('rozhodčí ročníku řídí kteroukoli dnešní zastávku', () => {
+  // Zástup za nemocného kolegu: server ho pustí (SmiUVody), appka taky.
+  const d = dlazdice({ ja: rozhodci, dnes: null, kalendar: KAL, ted: den('2027-06-12') });
+  assert.equal(d[0].klic, 'velim');
+  assert.equal(d[0].cil, '/serie/2027/zavody/radava?rizeni=1');
+});
+
+zkus('zrušená regata okno nedává', () => {
+  const zrusena = { ...RADAVA, stav: 'Zruseny' };
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: [zrusena], ted: den('2027-06-12') });
+  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+});
+
+zkus('závodník v den regaty s kalendářem dál jde rovnou na svou loď', () => {
+  const d = dlazdice({ ja: ja(), dnes: DNES, kalendar: [], ted: den('2027-06-12') });
+  assert.equal(kamRovnou(d), '/zavodnik');
+});
+
+zkus('bez kalendáře se dlaždice velitele ukážou jako dřív', () => {
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: null, ted: den('2027-01-15') });
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani']);
+  assert.equal(d[0].cil, '/serie/2027/zavody/radava?rizeni=1');
 });
 
 console.log(`  ${prosly} prošlo`);

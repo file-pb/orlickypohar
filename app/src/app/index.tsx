@@ -4,10 +4,11 @@ import { Image, Pressable, ScrollView, Text, useColorScheme, View } from 'react-
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
-import { nactiDnesniRegatu } from '@/lib/api';
+import { nactiDnesniRegatu, nactiSerie, nactiSerii, type Ja } from '@/lib/api';
 import { jePrihlasen } from '@/lib/identita';
 import { mojeOpravneni } from '@/lib/opravneni';
-import { dlazdice, kamRovnou, type Dlazdice } from '@/lib/rozcestnik';
+import { dlazdice, kamRovnou, type Dlazdice, type RegataVKalendari } from '@/lib/rozcestnik';
+import { veliNekde } from '@/lib/role';
 
 /**
  * Domovská obrazovka: rozcestník podle toho, kdo appku zapnul.
@@ -30,8 +31,9 @@ import { dlazdice, kamRovnou, type Dlazdice } from '@/lib/rozcestnik';
  * ho jinam, než chtěl.
  *
  * <b>Dva dotazy, oba levné.</b> `/ja` drží minutu (`lib/opravneni.ts`),
- * `/lod/dnes` je tentýž dotaz, kterým žije obrazovka posádky. Víc jich tu
- * být nemá: tohle je první obrazovka po spuštění a na vodě je signál drahý.
+ * `/lod/dnes` je tentýž dotaz, kterým žije obrazovka posádky. Třetí, kalendář
+ * ročníku, se posílá jen tomu, kdo někde velí nebo staví: bez něj by se
+ * nepoznalo okno řízení (konzilium 9. 12. 2026).
  */
 export default function Domu() {
   const t = useTheme();
@@ -50,7 +52,24 @@ export default function Domu() {
   useZmenaUctu(obnovJa);
   const { data: dnes, chyba: chybaDnes, nacita: nacitaDnes } = useData(nactiDnesniRegatu);
 
-  const nacita = nacitaJa || nacitaDnes || nacitaUcet;
+  // <b>Kalendář ročníků, kde ten člověk velí nebo staví</b> — podle něj se
+  // pozná okno řízení (konzilium 9. 12. 2026, `ZAVER.md` A-3, A-4). Kdo
+  // nevelí nikde, na něj nečeká: dotaz se nepošle a `[]` znamená „nic".
+  const klicJa = ja ? JSON.stringify([ja.opravneni, ja.kdePomaha, ja.web]) : 'nikdo';
+  const {
+    data: kalendar,
+    chyba: chybaKalendar,
+    nacita: nacitaKalendar,
+  } = useData(
+    async () => ({ pro: klicJa, regaty: await nactiKalendar(ja ?? null) }),
+    [klicJa],
+  );
+  // <b>Kalendář patří k rolím, pro které se načetl.</b> Po příchodu `/ja`
+  // proběhne jedno vykreslení, než se nový dotaz vůbec spustí — se starým
+  // prázdným kalendářem by rozcestník velitele přeskočil na Sledování.
+  const kalendarSedi = kalendar?.pro === klicJa;
+
+  const nacita = nacitaJa || nacitaDnes || nacitaUcet || nacitaKalendar || !kalendarSedi;
   // „Jisté" neznamená „něco přišlo". Nepřihlášený dostane `null` bez chyby
   // a to je plnohodnotná odpověď; chyba je naopak neznalost.
   // <b>Spor se nepřeskakuje.</b> Token v telefonu je, ale `/ja` nic
@@ -59,11 +78,14 @@ export default function Domu() {
   // bez jediného slova. Přesně to se stalo 26. 11. 2026 a hledalo se to
   // v serverových logech, protože bez tokenu se `/ja` ani neodesílá.
   const spor = prihlasen === true && ja === null;
-  const jiste = !nacita && !chybaJa && !chybaDnes && !spor;
+  const jiste = !nacita && !chybaJa && !chybaDnes && !chybaKalendar && !spor;
 
   const d = dlazdice({
     ja: ja ?? null,
     dnes: dnes ? { lod: dnes.lod, cisloPlachty: dnes.cisloPlachty } : null,
+    // Nenačtený kalendář je „nevíme", ne „nic": dlaždice velitele se pak
+    // ukážou bez okna a rozcestník se nepřeskočí (`jiste`).
+    kalendar: chybaKalendar || !kalendarSedi ? null : kalendar.regaty,
   });
 
   const rovnou = jiste ? kamRovnou(d) : null;
@@ -149,6 +171,37 @@ export default function Domu() {
         ))}
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * Zastávky ročníků, kde ten člověk má roli nebo pomáhá.
+ *
+ * <b>Jeden dotaz na ročník</b>, a jen tomu, kdo někde velí nebo staví —
+ * fanouškovi ani závodníkovi se nic navíc neposílá. Správce celého webu
+ * ročník nemá; bere se nejnovější ročník ze seznamu, protože regata, kterou
+ * dnes řídí, leží v něm.
+ */
+async function nactiKalendar(ja: Ja | null): Promise<RegataVKalendari[]> {
+  const serie = new Set<string>();
+  for (const o of ja?.opravneni ?? []) if (o.serie) serie.add(o.serie);
+  for (const z of ja?.kdePomaha ?? []) serie.add(z.serie);
+  if (serie.size === 0 && !veliNekde(ja)) return [];
+  if ((ja?.web ?? []).includes('Spravce')) {
+    const vsechny = (await nactiSerie()) ?? [];
+    const rok = Math.max(0, ...vsechny.map((x) => x.rok));
+    for (const x of vsechny) if (x.rok === rok) serie.add(x.slug);
+  }
+  const detaily = await Promise.all([...serie].map((s) => nactiSerii(s)));
+  return detaily.flatMap((x) =>
+    (x?.zavody ?? []).map((z) => ({
+      serie: x!.slug,
+      slug: z.slug,
+      nazev: z.nazev,
+      datum: z.datum,
+      datumKonce: z.datumKonce,
+      stav: z.stav,
+    })),
   );
 }
 

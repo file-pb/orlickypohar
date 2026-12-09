@@ -133,7 +133,7 @@ export default function CilovaObrazovka() {
           <Akce
             text="‹ Zpět na panel"
             onPress={() =>
-              router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
+              router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}?rizeni=1`)
             }
           />
         </>

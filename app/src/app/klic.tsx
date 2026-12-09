@@ -117,7 +117,7 @@ export default function KlicObrazovka() {
               klíč k lodi*). Je to ta půlka odebrání, která nemá čekat na
               kapitána — řeší past „telefon, který zůstal v autě" z té strany,
               kde o ní člověk ví první. */}
-          <Sekce>Sledování</Sekce>
+          <Sekce>Vysílání polohy</Sekce>
           <Karta>
             <Text style={{ color: t.text }}>
               {sleduje === null
@@ -131,7 +131,7 @@ export default function KlicObrazovka() {
               závod se nemusíš párovat znovu.
             </Text>
             <Akce
-              text={sleduje ? 'Odepnout se ze sledování' : 'Připnout se zpátky'}
+              text={sleduje ? 'Vypnout vysílání polohy' : 'Zapnout vysílání polohy'}
               onPress={() => {
                 void prepniSledovani();
               }}

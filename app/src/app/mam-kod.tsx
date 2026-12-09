@@ -90,7 +90,12 @@ export default function MamKod() {
         if (!jmeno) {
           // Vymyšlený, propadlý i už uplatněný kód dopadnou stejně — tak
           // to odpovídá server a rada je ve všech třech případech táž.
-          setChyba('Kód neplatí. Vystav si na webu nový — platí jen pár minut a jednou.');
+          // Druhá věta pro pozvánku k lodi (konzilium 9. 12. 2026, ZAVER.md
+          // B-2): má stejnou abecedu, a dokud ji tahle obrazovka nepozná,
+          // nesmí o platné pozvánce jen tvrdit, že neplatí.
+          setChyba(
+            'Kód neplatí. Vystav si na webu nový — platí jen pár minut a jednou. Je to pozvánka od kapitána? Ta patří do Klíče k lodi.',
+          );
           return;
         }
 
@@ -189,7 +194,7 @@ export default function MamKod() {
         tlumene="Appka se nepřihlašuje heslem. Kód nebo QR si vystav na webu, ve svém účtu."
         naZpet={() => router.back()}
         zpetKam="Zpátky">
-        Mám kód
+        Přihlášení kódem z webu
       </Nadpis>
 
       {kdo ? (

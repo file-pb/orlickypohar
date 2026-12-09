@@ -168,7 +168,7 @@ export default function KliceLodi() {
             </Text>
 
             <Text style={{ color: k.sleduje ? t.stavVypsany : t.tlumeny, marginTop: 8 }}>
-              {k.sleduje ? 'Sleduje se' : 'Sledování vypnuté'}
+              {k.sleduje ? 'Vysílá polohu' : 'Vysílání vypnuté'}
             </Text>
 
             {smiSpravovat ? (
@@ -176,7 +176,7 @@ export default function KliceLodi() {
               {/* Vypnout sledování je vratné: na tuhle regatu nejede, ale
                   v posádce zůstává a příště se nemusí párovat znovu. */}
               <Radek
-                text={k.sleduje ? 'Vypnout sledování' : 'Zapnout sledování'}
+                text={k.sleduje ? 'Vypnout vysílání' : 'Zapnout vysílání'}
                 barva={t.voda}
                 vedleSebe
                 onPress={() => {
@@ -209,7 +209,7 @@ export default function KliceLodi() {
       'Odebrat klíč?',
       'Klíč zanikne a nedá se oživit — telefon se bude muset spárovat znovu. '
         + 'Co má rozdělané a neodeslané, už nedoplní. '
-        + 'Pro jednu regatu stačí vypnout sledování.',
+        + 'Pro jednu regatu stačí vypnout vysílání polohy.',
       [
         { text: 'Zrušit', style: 'cancel' },
         {

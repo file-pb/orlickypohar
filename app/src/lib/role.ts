@@ -212,3 +212,24 @@ export function postava(ja: Ja | null, maLode: boolean): Postava {
   if (ja && maLode) return 'kapitan';
   return 'ctenar';
 }
+
+/**
+ * <b>Smí tenhle člověk řídit právě tuhle regatu?</b> Panel startu, cíl,
+ * hlavička velitele.
+ *
+ * <b>Proč to není `veliNekde`</b> (konzilium 9. 12. 2026,
+ * `docs/konzilium/rozcestnik-appky/ZAVER.md`, bod A-2). Obrazovka regaty se
+ * dosud přepínala podle role <i>kdekoliv</i>, takže pořadatel jedné zastávky
+ * dostal panel startu na každé regatě — i na loňské a cizí — a výsledky
+ * žádné z nich neviděl. Filip: *„člověk co dá sledování se octne v řízení
+ * regaty"*.
+ *
+ * <b>Tytéž vstupy jako server</b> (`SmiUVodyAsync`): pořadatel téhle
+ * zastávky, rozhodčí ročníku na kterékoli jeho zastávce (zástup za
+ * nemocného kolegu), zaškrtnutý pomocník, správce. Je to přesně síto
+ * `smiStavet`, a proto se tu nepočítá znovu: dvě kopie téhož pravidla se
+ * rozejdou při první změně.
+ */
+export function veliTady(ja: Ja | null, serie: string, zavod: string): boolean {
+  return smiStavet(ja, serie, zavod);
+}
