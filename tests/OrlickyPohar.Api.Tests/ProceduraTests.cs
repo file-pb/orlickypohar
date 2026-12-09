@@ -258,4 +258,58 @@ public class ProceduraTests
         Assert.Equal(CasKlienta.Posun.Neuveden, neuveden);
         Assert.Equal(doruceno, bezCasu);
     }
+
+    // ---- 8a: druhé Spustit nad běžícím odpočtem (konzilium 9. 12. 2026) ----
+
+    /// <summary>
+    /// <b>Odpočet nechává rozjížďku plánovanou</b>, takže kontrola stavu
+    /// <c>Probiha</c> druhé spuštění nechytila a start se posunul o tolik,
+    /// kolik už odpočet běžel. Druhý telefon, zastaralá obrazovka, fronta
+    /// po výpadku sítě.
+    /// </summary>
+    [Theory]
+    [InlineData(5)]   // právě spuštěno
+    [InlineData(3)]   // uprostřed odpočtu
+    [InlineData(0.5)] // půl minuty před startem
+    public void Spustit_podruhe_behem_odpoctu_nejde(double doStartuMin)
+    {
+        var start = Ted.AddMinutes(doStartuMin);
+
+        var chyba = Procedura.ProcNejde(
+            DruhProcedury.Spustit, StavRozjizdky.Planovana, start, ted: Ted, delkaMinut: 5);
+
+        Assert.NotNull(chyba);
+        Assert.Contains("už běží", chyba);
+    }
+
+    /// <summary>
+    /// Plánovaný start dál než délka procedury odpočet není — startér ho
+    /// smí předběhnout spuštěním hned. A bez času startu se spouští vždycky.
+    /// </summary>
+    [Theory]
+    [InlineData(20.0)]
+    [InlineData(5.5)]
+    [InlineData(null)]
+    public void Spustit_mimo_odpocet_jde(double? doStartuMin)
+    {
+        DateTimeOffset? start = doStartuMin is { } m ? Ted.AddMinutes(m) : null;
+
+        Assert.Null(Procedura.ProcNejde(
+            DruhProcedury.Spustit, StavRozjizdky.Planovana, start, ted: Ted, delkaMinut: 5));
+    }
+
+    /// <summary>
+    /// Hranici odpočtu určuje délka procedury té regaty, ne pětka napevno:
+    /// osm minut před startem běží desetiminutová procedura, pětiminutová ne.
+    /// </summary>
+    [Fact]
+    public void Odpocet_se_meri_delkou_procedury_te_regaty()
+    {
+        var start = Ted.AddMinutes(8);
+
+        Assert.True(Procedura.BeziOdpocet(start, Ted, 10));
+        Assert.False(Procedura.BeziOdpocet(start, Ted, 5));
+        // Start, který už padl, odpočet není — tam je hlášení startu.
+        Assert.False(Procedura.BeziOdpocet(Ted.AddSeconds(-1), Ted, 5));
+    }
 }

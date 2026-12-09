@@ -480,7 +480,8 @@ public static class VysledkyEndpoints
 
     private static async Task<IResult> ProceduraAsync(
         string serie, string zavod, int cislo, [FromBody] ProceduraVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, PomocniciSprava pomocnici, CancellationToken ct)
+        Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, VeleniSprava veleni,
+        PomocniciSprava pomocnici, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
             return Results.NotFound();
@@ -488,11 +489,14 @@ public static class VysledkyEndpoints
         var (rozsah, rozjizdka) = nalezena;
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
 
-        if (await zapis.ProceduraAsync(rozjizdka, vstup.Druh, vstup.ZapsanoV, ct) is { } chyba)
+        // Velitelský čas: odložit a odvolat jen ten, kdo velí (8c).
+        var ja = await rozsahy.UzivatelIdAsync(kdo, ct);
+        var velitel = await veleni.KdoVeliAsync(rozsah.ZavodId!.Value, ct);
+
+        if (await zapis.ProceduraAsync(rozjizdka, vstup.Druh, vstup.ZapsanoV, ct, ja, velitel) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
-        return Results.Ok(await zapis.NactiAsync(
-            rozjizdka, poradatel: true, ct, await rozsahy.UzivatelIdAsync(kdo, ct)));
+        return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, ja));
     }
 
     private static async Task<IResult> CilZTrasovaniAsync(
@@ -622,7 +626,7 @@ public static class VysledkyEndpoints
     private static async Task<IResult> PridejRozjizdkuAsync(
         string serie, string zavod, [FromBody] NovaRozjizdkaVstup? vstup, ClaimsPrincipal kdo,
         Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, PomocniciSprava pomocnici, TimeProvider cas,
-        CancellationToken ct)
+        HttpRequest pozadavek, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
@@ -634,8 +638,14 @@ public static class VysledkyEndpoints
                 !poradatel && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct)))
             return Results.Forbid();
 
+        // <b>Z vody jen ve dnech regaty</b> (8b). Appka nese hlavičku
+        // verze s každým požadavkem (`sit.ts`), web ji nemá — a web přidává
+        // rozjížďku i po regatě, aby do ní přepsal papír. Hlavička tu
+        // nic nepovoluje, jen zapíná přísnější kontrolu; kdo ji vynechá,
+        // dostane totéž, co smí z webu.
+        var zVody = !string.IsNullOrWhiteSpace(pozadavek.Headers[Appka.VerzeAppky.Hlavicka]);
         var (rozjizdka, chyba) = await zapis.PridejRozjizdkuAsync(
-            rozsah.ZavodId.Value, ct, vstup?.DoSerie ?? true);
+            rozsah.ZavodId.Value, ct, vstup?.DoSerie ?? true, zVody);
         if (chyba is not null) return Results.BadRequest(new { error = chyba });
 
         return Results.Created(

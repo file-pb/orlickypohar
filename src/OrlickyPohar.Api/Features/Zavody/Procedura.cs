@@ -126,11 +126,18 @@ public static class Procedura
     /// rozjížďky se počítá od svěšení, takže cokoliv jiného by tu minutu
     /// obešlo.
     /// </param>
+    /// <param name="ted">
+    /// Chvíle úkonu. Bez ní se nepozná běžící odpočet (<see cref="BeziOdpocet"/>)
+    /// a druhé spuštění se neodmítne — tak se chová jen volání, které čas nezná.
+    /// </param>
+    /// <param name="delkaMinut">Délka procedury regaty; hvězdička u ZPJ 26.</param>
     public static string? ProcNejde(
         DruhProcedury druh,
         StavRozjizdky stav,
         DateTimeOffset? startV,
-        DateTimeOffset? opakovacOd = null) =>
+        DateTimeOffset? opakovacOd = null,
+        DateTimeOffset? ted = null,
+        int delkaMinut = DelkaVychozi) =>
         (druh, stav) switch
         {
             (_, StavRozjizdky.Zrusena) =>
@@ -150,6 +157,17 @@ public static class Procedura
             // které podle prvního odpočtu najíždějí, vzalo minuty.
             (DruhProcedury.Spustit, StavRozjizdky.Probiha) =>
                 "Rozjížďka už jede. Na nový start je všeobecné odvolání.",
+
+            // <b>Totéž během odpočtu</b> (konzilium nad rozcestníkem appky,
+            // 9. 12. 2026, požadavek 8a). Odpočet nechává rozjížďku
+            // plánovanou (`StavPo`), takže řádek nad tímhle ho nechytil
+            // a druhé *Spustit* — druhý telefon, zastaralá obrazovka,
+            // fronta po výpadku sítě — posunulo start o tolik, kolik už
+            // odpočet běžel. Startér, který chce jiný čas, start odloží.
+            (DruhProcedury.Spustit, StavRozjizdky.Planovana)
+                when ted is { } t && BeziOdpocet(startV, t, delkaMinut) =>
+                "Startovní procedura už běží. Druhé spuštění by posunulo start "
+                + "lodím, které podle odpočtu najíždějí. Chceš-li jiný čas, start odlož.",
 
             (DruhProcedury.Odlozit, StavRozjizdky.Probiha) =>
                 "Rozjížďka už odstartovala, takže se neodkládá (ZPJ 27.3 platí před startem). "
@@ -173,6 +191,19 @@ public static class Procedura
 
             _ => null,
         };
+
+    /// <summary>
+    /// <b>Běží startovní procedura?</b> Od vyzývacího znamení (start mínus
+    /// délka procedury) do startu. Stejná hranice jako u konce dne
+    /// (<see cref="KonecDne.Roztrid"/>), aby server o běžícím odpočtu
+    /// nemluvil na dvou místech dvojím jazykem.
+    /// <para>
+    /// Plánovaný start dál v budoucnu odpočet není: startér ho smí
+    /// předběhnout spuštěním procedury hned.
+    /// </para>
+    /// </summary>
+    public static bool BeziOdpocet(DateTimeOffset? startV, DateTimeOffset ted, int delkaMinut) =>
+        startV is { } start && start > ted && start - TimeSpan.FromMinutes(delkaMinut) <= ted;
 
     /// <summary>
     /// Nový čas startu po tom úkonu. <c>null</c> znamená „žádný" — tedy

@@ -791,6 +791,12 @@ public class ZapisSprava(
     }
 
     /// <summary>
+    /// Proč se z vody nestartuje ani neohlašuje: regata se dnes nejede (8b).
+    /// </summary>
+    public const string MimoDenRegaty =
+        "Regata se dnes nejede. Startovat a ohlašovat rozjížďky jde jen ve dnech regaty.";
+
+    /// <summary>
     /// <b>Startovní procedura a její přerušení</b> (nálezy R5 a R12,
     /// 28. 10. 2026). Spustí odpočet, odloží start podle ZPJ 27.3, nebo
     /// všeobecně odvolá podle ZPJ 29.2. Vrací text chyby, nebo <c>null</c>.
@@ -813,15 +819,17 @@ public class ZapisSprava(
     /// serverový čas; mimo rozumné okno taky (<see cref="Spolecne.CasKlienta"/>).
     /// </param>
     public async Task<string?> ProceduraAsync(
-        Rozjizdka rozjizdka, DruhProcedury druh, DateTimeOffset? zapsanoV, CancellationToken ct)
+        Rozjizdka rozjizdka, DruhProcedury druh, DateTimeOffset? zapsanoV, CancellationToken ct,
+        /// <summary>
+        /// Kdo úkon dělá, a kdo velí — stejně jako u <see cref="StartAsync"/>.
+        /// <c>null</c> u <paramref name="kdo"/> znamená „neřeší se".
+        /// </summary>
+        Guid? kdo = null, Guid? velitel = null)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
         if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
             return uznana;
         if (Zapis.ProcNejdePrepsat(zavod.Stav, rozjizdka.StavVysledku) is { } zamceno) return zamceno;
-
-        if (Procedura.ProcNejde(druh, rozjizdka.Stav, rozjizdka.StartV, rozjizdka.OpakovacOd)
-            is { } nejde) return nejde;
 
         // <b>„Teď" je chvíle stisku, ne chvíle doručení.</b> Odpočet běží
         // na telefonu startéra a ten úkon podrží, dokud nemá signál; se
@@ -829,6 +837,29 @@ public class ZapisSprava(
         // posádky slyšely. Pravidlo se tím neobchází — z téhle chvíle se
         // čas pořád počítá podle ZPJ 26, resp. 29.2.
         var (ted, _) = Spolecne.CasKlienta.Kdy(zapsanoV, cas.GetUtcNow());
+
+        // Druhé *Spustit* nad běžícím odpočtem se pozná podle téže chvíle
+        // stisku: z fronty po výpadku dorazí pozdě, ale stisknuté bylo
+        // během odpočtu (8a).
+        if (Procedura.ProcNejde(druh, rozjizdka.Stav, rozjizdka.StartV, rozjizdka.OpakovacOd,
+                ted, zavod.DelkaProceduryMin)
+            is { } nejde) return nejde;
+
+        // <b>Odložit a odvolat jen ten, kdo velí</b> (8c). Spuštění se
+        // tím nemění — to hlídá appka tlačítkem a server druhé spuštění.
+        if (druh is DruhProcedury.Odlozit or DruhProcedury.Odvolat or DruhProcedury.OpakovacDolu
+            && kdo is { } dela
+            && Veleni.ProcNesmiPrerusit(velitel, dela) is { } cizi)
+            return cizi;
+
+        // <b>Spustit jen ve dnech regaty</b> (8b): od prvního do posledního
+        // vypsaného dne, stejně jako appka (`jeDenRegaty` v `konec-dne.ts`)
+        // — tedy bez běžícího okna, které pouští konec dne po půlnoci.
+        // Druhý telefon nebo zastaralá obrazovka jinak rozjedou odpočet
+        // na regatě, která se dnes nejede, s pushem a nahráváním trasy.
+        if (druh == DruhProcedury.Spustit
+            && !KonecDne.JeDenRegaty(zavod.Datum, zavod.DatumKonce, ted, oknoBezi: false))
+            return MimoDenRegaty;
 
         // <b>Po konci dne se nestartuje</b> (Jedeme do přístavu, AP nad A).
         // Starší appka nebo zastaralá obrazovka o konci neví a nabídne
@@ -1001,19 +1032,28 @@ public class ZapisSprava(
     /// </para>
     /// </summary>
     public async Task<(Rozjizdka? Rozjizdka, string? Chyba)> PridejRozjizdkuAsync(
-        int zavodId, CancellationToken ct, bool doSerie = true)
+        int zavodId, CancellationToken ct, bool doSerie = true,
+        /// <summary>
+        /// Ohlašuje se z vody (appka, *Pojede se další?*)? Pak jen ve dnech
+        /// regaty (8b). Web přidává rozjížďku i po regatě, aby do ní
+        /// přepsal papír, a tomu se okno nevnucuje.
+        /// </summary>
+        bool zVody = false)
     {
         await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
         await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
 
         var zavod = await db.Zavody
             .Where(z => z.Id == zavodId)
-            .Select(z => new { z.Stav, z.Druh, Uznana = z.VysledkyUznanoV != null })
+            .Select(z => new { z.Stav, z.Druh, z.Datum, z.DatumKonce, Uznana = z.VysledkyUznanoV != null })
             .FirstAsync(ct);
 
         if ((Kalendar.ProcNejdePoharove(zavod.Druh) ?? Zapis.ProcNejdeNaZavod(zavod.Stav)
              ?? Uznani.ProcNejdeUkon(UkonNadRegatou.OhlaseniRozjizdky, zavod.Uznana)) is { } chyba)
             return (null, chyba);
+
+        if (zVody && !KonecDne.JeDenRegaty(zavod.Datum, zavod.DatumKonce, cas.GetUtcNow(), oknoBezi: false))
+            return (null, MimoDenRegaty);
 
         var cislo = (await db.Rozjizdky.Where(r => r.ZavodId == zavodId).MaxAsync(r => (int?)r.Cislo, ct) ?? 0) + 1;
 

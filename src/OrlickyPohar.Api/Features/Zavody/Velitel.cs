@@ -96,6 +96,27 @@ public static class Veleni
     public static string? ProcNesmiPrepsatStart(Guid? velitel, Guid kdo, bool startUzJe) =>
         velitel is { } v && v != kdo && startUzJe ? NeniVelitel : null;
 
+    public const string NeniVelitelPreruseni =
+        "Odložit a odvolat start smí jen ten, kdo velí. Chceš-li to udělat ty, převezmi velení.";
+
+    /// <summary>
+    /// Proč tenhle člověk nesmí start odložit, odvolat ani svěsit
+    /// opakovač — nebo <c>null</c>.
+    /// <para>
+    /// <b>Proč</b> (konzilium nad rozcestníkem appky, 9. 12. 2026,
+    /// požadavek 8c): odklad i odvolání mění čas, kterým se měří celé
+    /// pole, stejně jako ruční zápis startu (<see cref="ProcNesmiPrepsatStart"/>).
+    /// Svěšení opakovače patří k odvolání — z něj vzniká nový čas startu.
+    /// </para>
+    /// <para>
+    /// <b>Zástup nic neblokuje</b>: velení jde převzít kdykoliv
+    /// (<see cref="ProcNejdePrevzit"/>), i se záznamem, kdo a kdy.
+    /// A regata bez velitele se chová jako dřív.
+    /// </para>
+    /// </summary>
+    public static string? ProcNesmiPrerusit(Guid? velitel, Guid kdo) =>
+        velitel is { } v && v != kdo ? NeniVelitelPreruseni : null;
+
     /// <summary>
     /// Smí tenhle člověk převzít velení? <b>Kdykoliv, i uprostřed
     /// odpočtu</b> — jen ne sám sobě.

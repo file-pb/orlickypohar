@@ -86,4 +86,26 @@ public class VeleniTests
     {
         Assert.NotNull(Veleni.ProcNejdePrevzit(Hlavni, Hlavni));
     }
+
+    // ---- 8c: odložit a odvolat jen velitel (konzilium 9. 12. 2026) ----
+
+    /// <summary>
+    /// Odklad a odvolání mění čas, kterým se měří celé pole — stejně jako
+    /// ruční zápis startu. Cizí startér je nesmí; cesta je převzetí velení.
+    /// </summary>
+    [Fact]
+    public void Slave_neodlozi_ani_neodvola()
+    {
+        var chyba = Veleni.ProcNesmiPrerusit(Hlavni, Slave);
+
+        Assert.NotNull(chyba);
+        Assert.Contains("převezmi velení", chyba);
+    }
+
+    [Fact]
+    public void Velitel_odlozi_a_bez_velitele_kdokoliv()
+    {
+        Assert.Null(Veleni.ProcNesmiPrerusit(Hlavni, Hlavni));
+        Assert.Null(Veleni.ProcNesmiPrerusit(null, Slave));
+    }
 }
