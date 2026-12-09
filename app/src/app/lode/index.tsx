@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 
-import { Akce, Karta, Nacitani, Nadpis, Sekce } from '@/components/ui';
+import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { nactiMujPohar, type MujPohar } from '@/lib/api';
 import { datum } from '@/lib/datum';
@@ -56,7 +56,7 @@ export default function MojeLode() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Kde jsou tvoje lodě v poháru">Moje lodě</Nadpis>
+      <Nadpis tlumene="Kde jsou tvoje lodě v poháru">Moje lodě a posádka</Nadpis>
 
       {nacita ? <Nacitani /> : null}
 
@@ -153,6 +153,9 @@ export default function MojeLode() {
           naskenuje a od té chvíle jeho telefon vysílá polohu za tu loď.
         </Text>
       </Karta>
+      {/* <b>Klíč k lodi bydlí tady</b> (konzilium 9. 12. 2026, ZAVER.md
+          B): v tečkách ho má jen nepřihlášený, přihlášený ho najde u lodí. */}
+      <Radek text="Klíč k lodi" popis="QR nebo kód od kapitána" href="/klic" />
     </ScrollView>
   );
 }

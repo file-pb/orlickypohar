@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { prepniUkazku } from '@/components/prepni-ukazku';
 import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
+import { ukazkaBezi } from '@/lib/ukazka';
 import { VerzeAppky } from '@/components/verze-appky';
 import { ZvukNastaveni } from '@/components/zvuk-nastaveni';
 import { useTheme } from '@/hooks/use-theme';
@@ -38,6 +40,7 @@ export default function Ucet() {
   const [nacita, setNacita] = useState(true);
   const [chyba, setChyba] = useState<string | null>(null);
   const router = useRouter();
+  const [ukazka, setUkazka] = useState(ukazkaBezi());
 
   const nacti = useCallback(async () => {
     setNacita(true);
@@ -73,7 +76,7 @@ export default function Ucet() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
       <Nadpis tlumene="Přihlášení je potřeba jen k zadávání, čtení funguje bez něj">
-        Účet
+        Účet a nastavení
       </Nadpis>
 
       {nacita ? <Nacitani /> : null}
@@ -140,10 +143,23 @@ export default function Ucet() {
           hledal start i sledování; sem za nimi jde ten, kdo je potřebuje —
           a klíč potřebuje i člověk bez účtu, proto stojí mimo `ja`. */}
       <Sekce>Telefon</Sekce>
-      <Radek text="Moje lodě" href="/lode" />
-      <Radek text="Klíč k lodi" href="/klic" />
+      <Radek text="Moje lodě a posádka" href="/lode" />
+      <Radek text="Klíč k lodi" popis="QR nebo kód od kapitána" href="/klic" />
       <Radek text="Záznam trasy" popis="zkouška" href="/tracker" />
-      <Radek text="orlickypohar.klihovka.cz" href="https://orlickypohar.klihovka.cz" hodnota="web" />
+      {/* <b>Ukázka a web se sem přestěhovaly z teček</b> (konzilium
+          9. 12. 2026, ZAVER.md B). Ukázka je jedna položka a otevře
+          rozcestník: z něj jde předvést pohled diváka, rozhodčího
+          i posádky. Holá doména nebyla jméno, proto *Web poháru*. */}
+      <Radek
+        text={ukazka ? 'Ukončit ukázku' : 'Ukázka'}
+        popis={ukazka ? 'vrátí appku na server' : 'appka bez serveru, z přibalených dat'}
+        hodnota={ukazka ? 'běží' : undefined}
+        barvaHodnoty={ukazka ? t.voda : undefined}
+        onPress={() => {
+          if (prepniUkazku(router, !ukazka)) setUkazka(ukazkaBezi());
+        }}
+      />
+      <Radek text="Web poháru ↗" href="https://orlickypohar.klihovka.cz" />
 
       {/* <b>Zvuk se nastavuje tady, ne na panelu startu</b> (Filip,
           8. 11. 2026). Mimo `ja` schválně: troubí telefon, ne účet. */}

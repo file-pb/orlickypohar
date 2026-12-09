@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radek } from '@/components/ui';
@@ -10,13 +10,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { jePrihlasen, relaceVyprsela } from '@/lib/identita';
 import { pismoNaVyplni } from '@/lib/kontrast';
-import { nabidka } from '@/lib/nabidka';
-import { mojeOpravneni, zapomenOpravneni } from '@/lib/opravneni';
-import { kamVUkazce, ukazkaBezi, vypniUkazku, zapniUkazku } from '@/lib/ukazka';
+import { KONEC_UKAZKY, nabidka } from '@/lib/nabidka';
+import { mojeOpravneni } from '@/lib/opravneni';
+import { prepniUkazku } from '@/components/prepni-ukazku';
+import { NEJDELSI_JIZDA_S } from '@/lib/start';
+import { bezicZaznam } from '@/lib/tracker/zaznam';
+import { ukazkaBezi } from '@/lib/ukazka';
 import * as Updates from 'expo-updates';
 import { useUpdates } from 'expo-updates';
 
-import { nactiPamet, stavJs } from '@/lib/aktualizace';
+import { CERSTVE_OVERENO_MS, nactiPamet, predChvili, stavJs, type StavJs } from '@/lib/aktualizace';
 import { puvod, verzeKratce } from '@/lib/verze';
 
 /**
@@ -33,17 +36,17 @@ import { puvod, verzeKratce } from '@/lib/verze';
  * 30. 10. 2026 našlo třicetkrát (`tools/kontrola-dotyku.py`).
  */
 
-const WEB = 'https://orlickypohar.klihovka.cz';
-
 export function Kebab() {
   const t = useTheme();
   const router = useRouter();
   const okraje = useSafeAreaInsets();
   const [otevreno, setOtevreno] = useState(false);
+  const cesta = usePathname();
   const [vUkazce, setVUkazce] = useState(ukazkaBezi());
+  const [vysila, setVysila] = useState(vysilaTed());
   // Oprávnění se drží minutu (`lib/opravneni.ts`); nabídka je na každé
   // obrazovce a dotaz za přechod by na vodě stál čekání u každého klepnutí.
-  const { data: ja, obnov: obnovOpravneni } = useData(mojeOpravneni);
+  const { obnov: obnovOpravneni } = useData(mojeOpravneni);
   const { data: ucet, obnov: obnovUcet } = useData(async () => ({
     prihlasen: ukazkaBezi() || (await jePrihlasen()),
     vyprselo: !ukazkaBezi() && (await relaceVyprsela()),
@@ -76,6 +79,7 @@ export function Kebab() {
       })
     : null;
   const verze = verzeKratce(nabidkaData?.nase ?? null, puvod().otisk, js, Date.now(), novaVerze);
+  const stavovy = js ? stavovyRadek(js, Date.now()) : null;
 
   // Zavřít dřív, než se někam jde: jinak by nabídka zůstala viset nad
   // obrazovkou, na kterou se právě přešlo.
@@ -122,6 +126,8 @@ export function Kebab() {
       <Pressable
         onPress={() => {
           setOtevreno(true);
+          setVUkazce(ukazkaBezi());
+          setVysila(vysilaTed());
           // <b>Ptát se až při otevření, ne jednou při startu.</b> Kebab
           // visí v kořenovém rozvržení, takže se připojí jedinkrát za běh
           // aplikace — a `useData` načítá právě tehdy. Kdo v tu chvíli
@@ -161,21 +167,24 @@ export function Kebab() {
             s.panel,
             { backgroundColor: t.papir, borderColor: t.linka, paddingTop: okraje.top + 8 },
           ]}>
-          {/* <b>Nová verze nahoře, ne v patičce.</b> Po nativní změně se
-              appka sama neaktualizuje, a kdo tu řádku nevidí, jede dál na
-              starém balíčku — přesně ten stav, kvůli kterému to vzniklo
-              (Filip, 26. 11. 2026: *„aby se to nemuselo odhadovat"*). */}
+          {/* <b>Stavový řádek nahoře, jen když je co dělat</b> (konzilium
+              9. 12. 2026, ZAVER.md B-3). Nová verze v obchodě, stažená
+              verze čekající na restart, nouzové spuštění, odmítnutá verze
+              nebo dlouho neověřená. V normálním stavu tu není nic a verze
+              je v popisu *Účet a nastavení*. Nahoře proto, že kdo tu řádku
+              nevidí, jede dál na starém (Filip, 26. 11. 2026: *„aby se to
+              nemuselo odhadovat"*). */}
           {novaVerze && novaVerze.druh !== 'nic' ? (
             <Radek
               text="Nová verze appky"
               popis={
                 novaVerze.druh === 'aktualizovat'
-                  ? `${novaVerze.cisloBalicku ? `balíček č. ${novaVerze.cisloBalicku} — ` : ''}stáhne se přímo tady`
+                  ? 'stáhne se přímo tady'
                   : novaVerze.druh === 'dokoncit'
                     ? 'stahuje se — appka se pak sama restartuje'
                     : novaVerze.playNenabizi
                       ? 'Play ji tomuhle telefonu ještě nenabídl'
-                      : `${novaVerze.cisloBalicku ? `balíček č. ${novaVerze.cisloBalicku} ` : ''}v Obchodě Play`
+                      : 'v Obchodě Play'
               }
               hodnota="aktualizovat"
               barvaHodnoty={t.voda}
@@ -184,114 +193,84 @@ export function Kebab() {
                 nabidniAktualizaci(novaVerze);
               }}
             />
-          ) : null}
-          {nabidka(ja ?? null).map((k) => (
-            <Radek key={k.cil} text={k.text} popis={k.popis} onPress={() => jdi(k.cil)} />
-          ))}
-          {/* <b>Ukázkový režim.</b> Appka se odpojí od serveru a jede
-              z přibalených dat; nahoře o sobě dá vědět proužkem. Po
-              přepnutí se zásobník obrazovek zahodí — jinak by na nich
-              zůstala data z toho druhého světa.
-
-              <b>Zapnutí vede na závod, ne domů.</b> Vedlo domů, a tam je
-              od 7. 11. 2026 jen logo — takže člověk klepl na *Ukázkový
-              režim*, dostal proužek *„UKÁZKA — NIC SE NEODESÍLÁ"* nad
-              prázdnou obrazovkou a neměl co číst než to, že ukázka běží
-              a neukazuje nic. (Filip, 7. 11. 2026, se snímkem: *„Ukázka
-              tvrdí že běží ale neběží nic."*) Komentář o kus níž na tuhle
-              past upozorňoval a řešil ji druhou položkou — jenže první
-              zůstala slepá a klepne se na ni dřív.
-
-              <b>Vede na obrazovku rozhodčího</b>, ne posádky (Filip,
-              7. 11. 2026: *„za tímto odkazem má být ukázkový režim pro
-              rozhodčího"*). Ukázka stojí na jedné identitě, `Organizator`
-              jednoho závodu, a start, cíl a trať jsou to, co se v ní dá
-              dělat; posádka má vlastní položku hned pod tím. Cestu
-              odvozuje `kamVUkazce()` ze snímku, aby se nerozešla, až se
-              snímek pořídí znovu.
-
-              Vypnutí vede domů dál: tam se člověk vrací do appky, ne do
-              ukázky. */}
-          <Radek
-            text={vUkazce ? 'Ukončit ukázku' : 'Ukázkový režim'}
-            popis={
-              vUkazce
-                ? 'vrátí appku na server'
-                : 'appka bez serveru, z přibalených dat'
-            }
-            hodnota={vUkazce ? 'běží' : undefined}
-            barvaHodnoty={vUkazce ? t.voda : undefined}
-            onPress={() => {
-              setOtevreno(false);
-              if (vUkazce) vypniUkazku();
-              else zapniUkazku();
-              // Ukázka má vlastní identitu, takže držená odpověď `/ja`
-              // po přepnutí platit přestane.
-              zapomenOpravneni();
-              setVUkazce(ukazkaBezi());
-              // <b>`dismissAll` jen když je co zavřít.</b> Bez té
-              // podmínky vyhodí navigace *„The action 'POP_TO_TOP' was
-              // not handled"* a `replace` za ní se nemusí provést — pak
-              // se režim přepne uvnitř, ale obrazovka o tom neví.
-              // Viděno v simulátoru 7. 11. 2026.
-              if (router.canDismiss()) router.dismissAll();
-              const zavod = vUkazce ? null : kamVUkazce();
-              if (zavod)
-                router.replace({
-                  pathname: '/serie/[slug]/zavody/[zavod]',
-                  params: { slug: zavod.serie, zavod: zavod.zavod },
-                });
-              else router.replace(vUkazce ? '/' : '/zavodnik');
-            }}
-          />
-
-          {/* <b>Ukázka očima posádky.</b> Filip, 7. 11. 2026: *„do kebabu
-              asi dej i odkaz na ukázku aplikace závodníka."* Jedna cesta
-              rovnou na obrazovku posádky — a když ukázka už běží, jen tam
-              přejde.
-
-              Přepínač výš míří na závod, tedy na tutéž ukázku očima
-              rozhodčího; tahle položka je ta druhá polovina a je potřeba
-              i uvnitř běžící ukázky, kdy přepínač výš naopak vypíná. */}
-          <Radek
-            text="Ukázka pro závodníka"
-            popis="jak appku vidí posádka na vodě"
-            onPress={() => {
-              setOtevreno(false);
-              if (!ukazkaBezi()) zapniUkazku();
-              setVUkazce(true);
-              if (router.canDismiss()) router.dismissAll();
-              router.replace('/zavodnik');
-            }}
-          />
-
-          <Radek
-            text="orlickypohar.klihovka.cz"
-            hodnota="web"
-            onPress={() => {
-              setOtevreno(false);
-              void Linking.openURL(WEB);
-            }}
-          />
-          {/* Na čem appka jede, bez hledání o dvě obrazovky hloub. Klepnutí
-              vede na *Účet a nastavení*, kde je celá sekce i hledání novinek. */}
-          {verze ? (
-            <Pressable
+          ) : stavovy ? (
+            <Radek
+              text={stavovy.text}
+              popis={stavovy.popis}
+              barvaHodnoty={t.vystraha}
+              hodnota="!"
               onPress={() => jdi('/ucet')}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.verze, pressed && { opacity: 0.5 }]}>
-              <Text style={[s.verzeText, { color: t.tlumeny }]}>{verze}</Text>
-            </Pressable>
+            />
           ) : null}
+          {nabidka({
+            prihlasen: ucet?.prihlasen ?? false,
+            ukazka: vUkazce,
+            vysila,
+            cesta,
+            verze,
+          }).map((k) => (
+            <Radek
+              key={k.cil}
+              text={k.text}
+              popis={k.popis}
+              hodnota={k.hodnota}
+              barvaHodnoty={k.hodnota ? t.voda : undefined}
+              onPress={() => {
+                if (k.cil !== KONEC_UKAZKY) return jdi(k.cil);
+                setOtevreno(false);
+                if (prepniUkazku(router, false)) setVUkazce(false);
+              }}
+            />
+          ))}
+          {/* <b>Zavřít ztlumené</b> (ZAVER.md B, `2-design`): tučné a modré
+              bylo nejtěžším prvkem nabídky, přitom nikam nevede. Klepnutí
+              vedle zavírá taky. */}
           <Pressable
             onPress={() => setOtevreno(false)}
             style={({ pressed }) => [s.zavrit, pressed && { opacity: 0.5 }]}>
-            <Text style={[s.zavritText, { color: t.voda }]}>Zavřít</Text>
+            <Text style={[s.zavritText, { color: t.tlumeny }]}>Zavřít</Text>
           </Pressable>
         </View>
       </Modal>
     </View>
   );
+}
+
+/**
+ * Vysílá telefon právě polohu? Záznam starší než nejdelší možná jízda je
+ * zapomenutý, ne běžící — stejně jako v `aktualizator.tsx`.
+ */
+function vysilaTed(): boolean {
+  try {
+    const z = bezicZaznam();
+    return z !== null && Date.now() - z.zacatek <= NEJDELSI_JIZDA_S * 1000;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Stavový řádek lidskou řečí, nebo `null`, když je všechno v pořádku.
+ * „Otisk" ani „balíček č." sem nepatří (`4-jazyk`); ty jsou v Účtu.
+ */
+function stavovyRadek(js: StavJs, ted: number): { text: string; popis: string } | null {
+  switch (js.druh) {
+    case 'pripravena':
+      return { text: 'Nová verze čeká na restart', popis: 'použije se sama, až appka nic nedrží' };
+    case 'nouzove':
+      return { text: 'Appka jede na starší verzi', popis: 'stažená verze se nenačetla' };
+    case 'odmitnuta':
+      return { text: 'Appka jede na starší verzi', popis: 'poslední nová verze se nevzala' };
+    case 'neovereno':
+      // Na vodě kontrola padá často; svítit má teprve dlouhé neověření.
+      if (js.naposledyOk && ted - js.naposledyOk < CERSTVE_OVERENO_MS) return null;
+      return {
+        text: 'Verzi se nedaří ověřit',
+        popis: js.naposledyOk ? `naposledy ${predChvili(ted, js.naposledyOk)}` : 'zatím se to nepovedlo',
+      };
+    default:
+      return null;
+  }
 }
 
 const s = StyleSheet.create({
@@ -337,9 +316,6 @@ const s = StyleSheet.create({
   },
   prihlasitText: { fontSize: 14, fontWeight: '700' },
 
-  // Řádek s verzí je klepací, takže 44 pt i přes drobné písmo.
-  verze: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  verzeText: { fontSize: 12 },
   zavrit: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  zavritText: { fontSize: 16, fontWeight: '700' },
+  zavritText: { fontSize: 16, fontWeight: '400' },
 });

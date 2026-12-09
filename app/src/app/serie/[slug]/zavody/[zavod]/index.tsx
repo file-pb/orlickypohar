@@ -43,7 +43,7 @@ import {
   type ZavodDetail,
 } from '@/lib/api';
 import { pismoNaVyplni } from '@/lib/kontrast';
-import { veliNekde } from '@/lib/role';
+import { veliTady } from '@/lib/role';
 import { baterieProcent, obnovBaterii } from '@/lib/tracker/baterie';
 import {
   nactiCekajici,
@@ -111,7 +111,11 @@ const POLOHY_MS = 15_000;
 const OBNOVA_MS = 30_000;
 
 export default function Zastavka() {
-  const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
+  const { slug, zavod, rizeni } = useLocalSearchParams<{
+    slug: string;
+    zavod: string;
+    rizeni?: string;
+  }>();
   const t = useTheme();
   const router = useRouter();
   const { data, chyba, nacita, obnov, obnovTise } = useData(
@@ -203,7 +207,21 @@ export default function Zastavka() {
    * Platí jen pro velitele a jen s rozjížďkou v panelu: čtenář regaty
    * ani velitel mezi rozjížďkami o nic nepřijdou.
    */
-  const uVody = veliNekde(ja ?? null);
+  //
+  // <b>Kdy a komu</b> (konzilium 9. 12. 2026,
+  // `docs/konzilium/rozcestnik-appky/ZAVER.md`, bod A-2): jedna hodnota
+  // `ridim` = smí řídit <i>tuhle</i> regatu ∧ je den regaty ∧ přišel
+  // dlaždicí *Velím regatě* (`?rizeni=1`). Dřív stačila role kdekoliv,
+  // takže ze Sledování se pořadatel octl v řízení cizí, loňské regaty
+  // a výsledky žádné neviděl. Jak řízení vypadá, se tím nemění (pravidlo 7).
+  //
+  // Dokud detail nedorazil, platí vstup a právo: okno se ověří hned, jak
+  // přijde datum, a do té doby obrazovka jen načítá.
+  const ridim =
+    rizeni === '1' &&
+    veliTady(ja ?? null, slug, zavod) &&
+    (data ? jeDenRegaty(data.datum, data.datumKonce, Date.now()) : true);
+  const uVody = ridim;
 
   // <b>Kolik lodí vysílá polohu</b> — řádek v panelu startu z návrhu.
   // Ptá se jen velitel a jen tehdy, když panel něco drží: čtenáři regaty
@@ -365,13 +383,13 @@ export default function Zastavka() {
 
   // Proceduru spouští jen ten, kdo velí. Práva hlídá server; tohle jen
   // neukazuje tlačítko tomu, komu nepatří — obrazovku regaty čte každý.
-  const spustit = veliNekde(ja ?? null)
+  const spustit = ridim
     ? (cislo: number) => zadej(cislo, 'Spustit')
     : undefined;
 
   // <b>Start se neohlašuje rukou.</b> Odpočet doběhl, tím rozjížďka
   // odstartovala — appka to serveru řekne sama (viz `ohlasStart`).
-  const ohlas = veliNekde(ja ?? null)
+  const ohlas = ridim
     ? async (cislo: number) => {
         // Posílá se čas, na který odpočet došel, ne „teď": mezi nulou
         // a doručením je latence a u vody i výpadek, a bez něj by se
@@ -386,7 +404,7 @@ export default function Zastavka() {
   // skutečný start — jedním endpointem, protože rozdíl mezi plánovaným
   // a padlým startem je jedině v tom, jestli ten čas už přišel
   // (`ZapisSprava`). Dvě cesty k témuž by se rozešly.
-  const zapisCasStartu = veliNekde(ja ?? null)
+  const zapisCasStartu = ridim
     ? async (cislo: number, kdy: number) => {
         setChybaStartu(null);
         try {
@@ -406,7 +424,7 @@ export default function Zastavka() {
   // podržet ve frontě: číslo rozjížďky určuje server, takže bez odpovědi
   // není co očíslovat. Proto se odmítnutí i nedoručení ukazují stejně —
   // obojí znamená „nestalo se, zkus to znovu".
-  const ohlasit = veliNekde(ja ?? null)
+  const ohlasit = ridim
     ? async () => {
         setChybaStartu(null);
         try {
@@ -573,10 +591,10 @@ export default function Zastavka() {
   // ho rozhodčí vzal zpět. Ptá se jen velitel, stejně jako na tresty.
   const { data: predcasneVPanelu, obnov: obnovZapisPanelu } = useData(
     () =>
-      cisloVPanelu === null || !veliNekde(ja ?? null)
+      cisloVPanelu === null || !ridim
         ? Promise.resolve(null)
         : nactiPredcasneStarty(slug, zavod, cisloVPanelu),
-    [slug, zavod, cisloVPanelu, veliNekde(ja ?? null)],
+    [slug, zavod, cisloVPanelu, ridim],
   );
 
   // <b>Vzít zpět a odčinění, které ještě neodešly</b> (`na-vode-fronta.ts`).
@@ -629,7 +647,7 @@ export default function Zastavka() {
   const trestyVPanelu = trestyDoPruhu(tresty ?? undefined, cekaNaVode);
 
   // Odložení a odvolání jdou do téže fronty jako spuštění.
-  const ukon = veliNekde(ja ?? null)
+  const ukon = ridim
     ? (cislo: number, druh: UkonProcedury) => zadej(cislo, druh)
     : undefined;
 
@@ -694,7 +712,7 @@ export default function Zastavka() {
               appka nedohoní — a je to <b>vlastní</b> baterie, tedy ta
               výjimka z pravidla, že si ji uživatel vidí nativně: ruku má
               na houkačce a do stavového řádku se nekouká. */}
-          {veliNekde(ja ?? null) ? (
+          {ridim ? (
             <HlavickaVelitele
               serie={slug}
               zavod={zavod}
@@ -720,26 +738,26 @@ export default function Zastavka() {
             naUkon={ukon}
             naOhlaseni={ohlasit}
             naCasStartu={zapisCasStartu}
-            naPredcasnyStart={veliNekde(ja ?? null) ? (c) => otevriVyber(c, 'Ocs') : undefined}
-            naTrest={veliNekde(ja ?? null) ? otevriVyber : undefined}
+            naPredcasnyStart={ridim ? (c) => otevriVyber(c, 'Ocs') : undefined}
+            naTrest={ridim ? otevriVyber : undefined}
             tresty={trestyVPanelu}
             ocs={ocsVPanelu}
             cekaNaVode={cekaNaVode.length}
             naOdcineniOcs={
-              veliNekde(ja ?? null) ? (prihlaska) => naVodu({ co: 'odcineni', prihlaska }) : undefined
+              ridim ? (prihlaska) => naVodu({ co: 'odcineni', prihlaska }) : undefined
             }
-            naVzitZpetOcs={veliNekde(ja ?? null) ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
-            naVzitZpetTrest={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
-            naVykonano={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'vykonano', trest }) : undefined}
-            naVratVykonani={veliNekde(ja ?? null) ? (trest) => naVodu({ co: 'vykonanoZpet', trest }) : undefined}
-            naZruseni={veliNekde(ja ?? null) ? setRuseni : undefined}
+            naVzitZpetOcs={ridim ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
+            naVzitZpetTrest={ridim ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
+            naVykonano={ridim ? (trest) => naVodu({ co: 'vykonano', trest }) : undefined}
+            naVratVykonani={ridim ? (trest) => naVodu({ co: 'vykonanoZpet', trest }) : undefined}
+            naZruseni={ridim ? setRuseni : undefined}
             naCil={
-              veliNekde(ja ?? null)
+              ridim
                 ? () => router.push(`/serie/${slug}/zavody/${zavod}/cil`)
                 : undefined
             }
             naTrat={
-              veliNekde(ja ?? null)
+              ridim
                 ? () => router.push(`/serie/${slug}/zavody/${zavod}/trat`)
                 : undefined
             }

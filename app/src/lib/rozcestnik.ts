@@ -16,7 +16,8 @@
  * cesty.
  */
 import type { Ja } from './api';
-import { kdeStavi, kdeVeli, veliNekde } from './role';
+import { denVPraze, jeDenRegaty } from './konec-dne';
+import { kdeStavi, kdeVeli, smiStavet, veliNekde, veliTady } from './role';
 
 /** Čím se dlaždice pozná v testu i v `key`. */
 export type KlicDlazdice = 'velim' | 'stavim' | 'zavod' | 'sledovani';
@@ -41,7 +42,66 @@ export type Dlazdice = {
 export type Stav = {
   ja: Ja | null;
   dnes: { lod: string; cisloPlachty: string | null } | null;
+  /**
+   * Zastávky ročníků, kde ten člověk má roli — podle nich se pozná, jestli
+   * je dnes co řídit nebo stavět. `undefined`/`null` znamená <b>nevíme</b>
+   * (kalendář se nenačetl): pak se dlaždice velitele ukážou jako dřív, bez
+   * okna. Ukázat víc je menší škoda než velitele v den regaty schovat.
+   */
+  kalendar?: RegataVKalendari[] | null;
+  /** Kdy se rozcestník kreslí. Parametr kvůli testům. */
+  ted?: number;
 };
+
+export type RegataVKalendari = {
+  serie: string;
+  slug: string;
+  nazev: string;
+  datum: string;
+  datumKonce: string | null;
+  stav?: string;
+};
+
+/** Cesta do řízení. `rizeni=1` je vstup z dlaždice (ZAVER.md, bod A-2). */
+export function cestaDoRizeni(serie: string, zavod: string): string {
+  return `/serie/${serie}/zavody/${zavod}?rizeni=1`;
+}
+
+/** Den před `datum` ve tvaru rok-měsíc-den. */
+function denPred(datum: string): string {
+  const [r, m, d] = datum.split('-').map(Number);
+  return new Date(Date.UTC(r, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * <b>Okno dlaždic velitele</b> (konzilium 9. 12. 2026, `ZAVER.md`, body
+ * A-3 a A-4). Řídí se jen ve dnech regaty, staví se den předem a ve dnech
+ * regaty. Okno dostanou <b>obě</b> dlaždice: kdyby ho měla jen jedna,
+ * pravidlo jediné možnosti by pořadatele v lednu poslalo rovnou do
+ * stavitele.
+ */
+export function regatyVOkne(
+  ja: Ja | null,
+  kalendar: RegataVKalendari[],
+  ted: number,
+): { ridit: RegataVKalendari[]; stavet: RegataVKalendari[] } {
+  const dnes = denVPraze(ted);
+  const ziva = kalendar.filter((r) => r.stav !== 'Zruseny');
+  const ridit = ziva.filter(
+    (r) => jeDenRegaty(r.datum, r.datumKonce, ted) && veliTady(ja, r.serie, r.slug),
+  );
+  const pomaha = new Set((ja?.kdePomaha ?? []).map((z) => `${z.serie}/${z.zavod}`));
+  const stavet = ziva
+    .filter(
+      (r) =>
+        (jeDenRegaty(r.datum, r.datumKonce, ted) || denPred(r.datum) === dnes) &&
+        smiStavet(ja, r.serie, r.slug),
+    )
+    // Zastávka, kam ho dnes poslali jako pomocníka, má přednost — stejně
+    // jako v `kdeStavi`.
+    .sort((a, b) => Number(pomaha.has(`${b.serie}/${b.slug}`)) - Number(pomaha.has(`${a.serie}/${a.slug}`)));
+  return { ridit, stavet };
+}
 
 /**
  * Dlaždice shora dolů. Prázdné to nikdy není — <b>sledování je podlaha</b>.
@@ -62,49 +122,76 @@ export type Stav = {
  * se za tou dlaždicí dělá. Jediná výjimka je *Jedu závod*: jméno lodi
  * a číslo plachty už v odpovědi `/lod/dnes` jsou.
  */
-export function dlazdice({ ja, dnes }: Stav): Dlazdice[] {
+export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdice[] {
   const d: Omit<Dlazdice, 'hlavni'>[] = [];
 
-  if (veliNekde(ja)) {
-    const kde = kdeVeli(ja)!;
-    d.push({
-      klic: 'velim',
-      nazev: 'Velím regatě',
-      kontext: kde.zavod
-        ? 'start, cíl, rozjížďky'
-        : kde.serie
-          ? 'vyber regatu, které velíš'
-          : 'vyber ročník a regatu',
-      // Správce celého webu nemá ani ročník, tak ať si vybere; stejně jako
-      // u stavby je vybrat za něj ten první horší než nechat ho rozhodnout.
-      cil: kde.zavod
-        ? `/serie/${kde.serie}/zavody/${kde.zavod}`
-        : kde.serie
-          ? `/serie/${kde.serie}`
-          : '/rocniky',
-    });
-  }
+  if (kalendar) {
+    // <b>Kalendář známe: dlaždice velitele jen v okně.</b> Mimo něj nemá
+    // velitel nad podlahou nic a appka mu otevře Sledování.
+    const { ridit, stavet } = regatyVOkne(ja, kalendar, ted);
+    if (ridit.length > 0) {
+      const r = ridit[0];
+      d.push({
+        klic: 'velim',
+        nazev: 'Velím regatě',
+        kontext: ridit.map((x) => x.nazev).join(' · '),
+        cil: cestaDoRizeni(r.serie, r.slug),
+      });
+    }
+    if (stavet.length > 0) {
+      const r = stavet[0];
+      d.push({
+        klic: 'stavim',
+        nazev: 'Stavím trať',
+        kontext: `${r.nazev} · pípni značky z lodi`,
+        cil: `/serie/${r.serie}/zavody/${r.slug}/stavba`,
+      });
+    }
+  } else {
+    // <b>Kalendář neznáme</b> — dlaždice jako před oknem. Řízení se i tak
+    // otevře jen tam, kde obrazovka regaty sama pozná den regaty.
+    if (veliNekde(ja)) {
+      const kde = kdeVeli(ja)!;
+      d.push({
+        klic: 'velim',
+        nazev: 'Velím regatě',
+        kontext: kde.zavod
+          ? 'start, cíl, rozjížďky'
+          : kde.serie
+            ? 'vyber regatu, které velíš'
+            : 'vyber ročník a regatu',
+        // Správce celého webu nemá ani ročník, tak ať si vybere; stejně jako
+        // u stavby je vybrat za něj ten první horší než nechat ho rozhodnout.
+        cil:
+          kde.zavod && kde.serie
+            ? cestaDoRizeni(kde.serie, kde.zavod)
+            : kde.serie
+              ? `/serie/${kde.serie}`
+              : '/rocniky',
+      });
+    }
 
-  // Stavba má tytéž tři případy jako v nabídce pod kebabem: zastávka,
-  // ročník bez zastávky, a správce webu bez ročníku. Vybrat za člověka
-  // první regatu ročníku by znamenalo pípat do cizí.
-  const stavi = kdeStavi(ja);
-  if (stavi) {
-    d.push({
-      klic: 'stavim',
-      nazev: 'Stavím trať',
-      kontext: stavi.zavod
-        ? 'pípni značky z lodi'
-        : stavi.serie
-          ? 'vyber regatu, kde stavíš'
-          : 'vyber ročník a regatu',
-      cil:
-        stavi.serie && stavi.zavod
-          ? `/serie/${stavi.serie}/zavody/${stavi.zavod}/stavba`
+    // Stavba má tři případy: zastávka, ročník bez zastávky, a správce webu
+    // bez ročníku. Vybrat za člověka první regatu ročníku by znamenalo
+    // pípat do cizí.
+    const stavi = kdeStavi(ja);
+    if (stavi) {
+      d.push({
+        klic: 'stavim',
+        nazev: 'Stavím trať',
+        kontext: stavi.zavod
+          ? 'pípni značky z lodi'
           : stavi.serie
-            ? `/serie/${stavi.serie}/stavba`
-            : '/rocniky',
-    });
+            ? 'vyber regatu, kde stavíš'
+            : 'vyber ročník a regatu',
+        cil:
+          stavi.serie && stavi.zavod
+            ? `/serie/${stavi.serie}/zavody/${stavi.zavod}/stavba`
+            : stavi.serie
+              ? `/serie/${stavi.serie}/stavba`
+              : '/rocniky',
+      });
+    }
   }
 
   // <b>Závod se nabízí podle dnešního dne, ne podle vlastnictví lodi.</b>
