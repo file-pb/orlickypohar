@@ -136,14 +136,17 @@ export function upozorneniZastavky(
   const probiha = zavod.rozjizdky.find(
     (r) => r.stav === "Probiha" && (!konec || jedeDoopravdy(r, Date.now())),
   );
-  if (probiha)
+  // Jen v den regaty (revize webu, bod 12): na ukázkových datech tvrdila
+  // věta v listopadu, že se jede. A neříká „na tabuli" — na telefonu adresa
+  // tabule vykreslí rozcestník.
+  if (probiha && jedeSeDnes(zavod))
     u.push({
       klic: "probiha",
       nalehave: true,
       text: (
         <>
           <b>Právě se jede {probiha.cislo}. rozjížďka.</b>{" "}
-          <Link href={kam.tabule}>Sledovat na tabuli →</Link>
+          <Link href={kam.tabule}>Sledovat →</Link>
         </>
       ),
     });

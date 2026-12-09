@@ -4,6 +4,8 @@ import { snimekZavodu } from "@/lib/tabule";
 import { spojniceProTabuli, trasaMereni } from "@/lib/trasa-mereni";
 import { Vypadek } from "@/app/vypadek";
 import { Obrazovka } from "./obrazovka";
+import { JenVelka } from "./jen-velka";
+import { Rozcestnik } from "./rozcestnik";
 
 export const dynamic = "force-dynamic";
 
@@ -54,13 +56,18 @@ export default async function Tabule({ params }: Parametry) {
     if (!detail) notFound();
 
     return (
-      <Obrazovka
-        serie={slug}
-        zavod={zavod}
-        prvni={sTrasou(snimekZavodu(detail, trat, zpravy))}
-        poradiSerie={serie?.kategorie ?? null}
-        serieNazev={serie ? `${serie.nazev} — průběžné pořadí série` : null}
-      />
+      <>
+        <Rozcestnik nazev={detail.nazev} serie={slug} zavod={zavod} zpravy={zpravy ?? []} />
+        <JenVelka>
+          <Obrazovka
+            serie={slug}
+            zavod={zavod}
+            prvni={sTrasou(snimekZavodu(detail, trat, zpravy))}
+            poradiSerie={serie?.kategorie ?? null}
+            serieNazev={serie ? `${serie.nazev} — průběžné pořadí série` : null}
+          />
+        </JenVelka>
+      </>
     );
   } catch (e) {
     if (e instanceof ApiNedostupne) return <Vypadek co="Tabule" />;
