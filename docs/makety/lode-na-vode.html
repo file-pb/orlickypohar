@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lodě na vodě — maketa</title>
+<style>
+/* VOICE: rozhodčí nebo pořadatel na člunu, telefon v jedné ruce; odpověď napřed, nástroje pod čarou.
+   IDEA: verdikt o poli — „je někdo, na koho se čeká?" — a jen pak mapa.
+   PICTURE: flotila lodiček jedním obrazem, pod ní jménem jen lodě, na které se čeká.
+   COLOUR and TYPE: tokeny správy (globals.css); červená existuje jednou — pro jediný výstražný stav.
+   LAYOUT: telefon 390 pt; dnešek a návrh vedle sebe, pod 900 px pod sebou.
+   Podklad: docs/konzilium/lode-zive/ZAVER.md (čísla bodů v popiskách). */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--ok:light-dark(#1c7d4d,#58c98c);--vystraha:light-dark(#a8433a,#e2726a);--pozor:light-dark(#e8900c,#e8a33d);
+--pozor-pismo:light-dark(#a05d00,#e8a33d);--polohy:light-dark(#8a6080,#8f6c86);--zvyr:light-dark(#f3f0ea,#232830)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem}
+h2{font-size:22px;margin:2.6rem 0 .3rem}
+p.uvod{max-width:70ch;color:var(--tlumeny);margin:.2rem 0 0}
+a{color:var(--voda)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:28px;justify-content:start;margin-top:1rem}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.telefon{background:var(--pozadi);border:1px solid var(--linka);border-radius:22px;padding:12px;width:100%;max-width:390px}
+.telefon>.popis{font-size:13px;color:var(--tlumeny);margin:0 0 8px;font-weight:600}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* ---------- hlava regaty (beze změny) ---------- */
+.drob{font-size:13px;color:var(--tlumeny);margin:0 0 6px}
+.pruh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.pruh span{font-size:12.5px;font-weight:600;border:1px solid var(--linka);border-left:3px solid var(--tlumeny);border-radius:6px;padding:6px 6px;min-height:34px;display:flex;align-items:center}
+.pruh span.akt{border-color:var(--polohy);border-left-color:var(--polohy);background:color-mix(in srgb,var(--polohy) 12%,var(--papir))}
+.nadpis{font-size:18px;font-weight:700;margin:0 0 10px}
+.nadpis small{font-weight:400;color:var(--polohy)}
+/* ---------- osa dne ---------- */
+.osa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0 8px}
+.z{position:relative;text-align:center;font-size:12px;color:var(--tlumeny);line-height:1.2}
+.z::before{content:"";position:absolute;top:15px;left:-50%;right:50%;height:3px;background:var(--linka)}
+.z:first-child::before{display:none}
+.z .kr{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;margin:0 auto 2px;border-radius:50%;background:var(--papir);border:2.5px solid var(--c,var(--linka));color:var(--c,var(--tlumeny))}
+.z .kr svg.i{width:15px;height:15px}
+.z b{display:block;color:var(--text);font-size:12px}
+.z.ok{--c:var(--ok)}.z.ok::before{background:var(--ok)}.z.ok .kr{background:var(--ok);color:var(--papir)}
+.z.ted{--c:var(--voda)}.z.ted::before{background:var(--ok)}.z.ted .kr{background:var(--voda);color:var(--papir);box-shadow:0 0 0 4px color-mix(in srgb,var(--voda) 20%,transparent)}
+/* ---------- verdikt, pás, flotila ---------- */
+.verdikt{font-size:21px;line-height:1.2;font-weight:750;margin:2px 0 8px;display:flex;gap:8px;align-items:flex-start}
+.verdikt svg.i{width:24px;height:24px;margin-top:1px}
+.verdikt.v{color:var(--vystraha)}.verdikt.klid{color:var(--text)}
+.stare{background:var(--pozor);color:#1a1d21;border-radius:10px;padding:10px 12px;font-weight:700;font-size:16px;line-height:1.25;margin:2px 0 8px;display:flex;gap:8px}
+.stare small{display:block;font-weight:500;font-size:13px}
+.pas{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;margin:0 0 6px}
+.pas span{display:inline-flex;align-items:center;gap:4px;min-height:30px}
+.pas b{font-variant-numeric:tabular-nums}
+.flotila{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 8px;padding:6px 8px;background:var(--papir);border:1px solid var(--linka);border-radius:10px}
+.cas{font-size:12px;color:var(--tlumeny);margin:-2px 0 8px}
+/* lodička: tvar nese úroveň (ZAVER bod 3) */
+svg.l{width:20px;height:20px;stroke-width:1.8}
+svg.l-ok{color:var(--ok);fill:var(--ok)}
+svg.l-cil{color:var(--ok);fill:color-mix(in srgb,var(--ok) 35%,transparent)}
+svg.l-poz{color:var(--pozor-pismo)}
+svg.l-v{color:var(--vystraha)}
+svg.l-mimo{color:var(--tlumeny)}
+svg.l-nez{color:var(--tlumeny);stroke-dasharray:2 2}
+/* ---------- fronta ---------- */
+.fronta{display:grid;gap:4px;margin-bottom:8px}
+.radek{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border-radius:10px;background:var(--papir);border:1px solid var(--linka);text-decoration:none;color:inherit}
+.radek b{display:block;font-size:15px;line-height:1.2}
+.radek small{display:block;color:var(--tlumeny);font-size:13px;line-height:1.25}
+.radek .t{font-size:12px;color:var(--tlumeny);border:1px solid var(--linka);border-radius:999px;padding:0 7px;white-space:nowrap}
+.radek.v{border-color:color-mix(in srgb,var(--vystraha) 45%,transparent);background:color-mix(in srgb,var(--vystraha) 8%,var(--papir))}
+.radek.v b{color:var(--vystraha)}
+.dalsi{font-size:14px;padding:4px 10px;min-height:44px;display:flex;align-items:center}
+/* ---------- tlačítka ---------- */
+.tah{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:10px;border:0;background:var(--voda);color:var(--papir);font:inherit;font-weight:700;font-size:16px;margin:4px 0 6px}
+.tah.obrys{background:transparent;color:var(--text);border:1.5px solid var(--linka);font-weight:600}
+.tah.v{background:var(--vystraha)}
+.pozn{font-size:12.5px;color:var(--tlumeny);text-align:center;margin:-2px 0 8px}
+.potvrd{background:var(--zvyr);border:1px solid var(--linka);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px}
+.potvrd p{margin:0 0 8px}
+.potvrd .volba{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--linka);font-size:14px}
+.potvrd .volba em{font-style:normal;color:var(--voda);font-weight:600}
+.potvrd .dole{display:flex;justify-content:flex-end;margin-top:8px}
+.potvrd .dole .tah{width:auto;padding:0 18px;margin:0}
+/* ---------- záložky, mapa ---------- */
+.zalozky{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linka);border-radius:10px;overflow:hidden;margin:6px 0 6px}
+.zalozky span{min-height:44px;display:grid;place-items:center;font-weight:600;font-size:14px;color:var(--tlumeny)}
+.zalozky span.akt{background:var(--text);color:var(--papir)}
+.mapa{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--linka);background:color-mix(in srgb,var(--voda) 14%,var(--papir))}
+.mapa.zaz{border:3px solid var(--polohy)}
+.zazhlava{background:var(--polohy);color:#fff;border-radius:10px 10px 0 0;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14.5px;margin-top:6px}
+.zazhlava a{color:#fff;font-weight:600;font-size:13.5px;min-height:36px;display:flex;align-items:center;border:1px solid #fff8;border-radius:8px;padding:0 10px;text-decoration:none}
+.posuv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;margin:6px 0}
+.posuv span{min-height:44px;display:grid;place-items:center;border:1px solid var(--linka);border-radius:8px;font-size:13px;font-weight:600}
+.posuv i{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--polohy) 38%,var(--linka) 38%)}
+.zivesbal{font-size:13px;color:var(--tlumeny);border:1px dashed var(--linka);border-radius:8px;padding:6px 10px;margin:6px 0}
+/* ---------- sbalené nástroje ---------- */
+.cara{border-top:1px solid var(--linka);margin:12px 0 6px}
+details.sb{background:var(--papir);border:1px solid var(--linka);border-radius:10px;margin:4px 0}
+details.sb>summary{list-style:none;min-height:48px;display:grid;grid-template-columns:20px minmax(0,1fr) 12px;gap:8px;align-items:center;padding:4px 12px;cursor:pointer}
+details.sb>summary::-webkit-details-marker{display:none}
+details.sb>summary b{font-size:14.5px;display:block;line-height:1.2}
+details.sb>summary small{color:var(--tlumeny);font-size:12.5px;display:block;line-height:1.25}
+details.sb>summary::after{content:"›";color:var(--tlumeny);font-size:20px}
+details.sb[open]>summary::after{transform:rotate(90deg)}
+details.sb .uvnitr{padding:0 12px 10px;font-size:14px}
+.lod{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--linka);font-size:14px}
+.lod small{color:var(--tlumeny);font-size:12.5px}
+.bat{display:inline-block;width:9px;height:15px;border:1.5px solid currentColor;border-radius:2px;position:relative;vertical-align:-2px;color:var(--tlumeny)}
+.bat::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:var(--b);background:currentColor}
+.odep{display:block;width:100%;min-height:44px;margin:6px 0 2px;border-radius:8px;border:1.5px solid var(--linka);background:transparent;font:inherit;font-weight:600;color:var(--text)}
+.mala{font-size:12.5px;color:var(--tlumeny);margin:0}
+/* ---------- dnešek ---------- */
+.nalez{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.nalez li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:14px;background:var(--papir);border:1px solid var(--linka);border-radius:10px;padding:8px 10px}
+.nalez li i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--vystraha);color:var(--papir);font-style:normal;font-weight:700;font-size:12px}
+.nalez b{display:block}.nalez small{color:var(--tlumeny);font-size:13px}
+.snimek{width:100%;border-radius:10px;border:1px solid var(--linka);margin-bottom:8px}
+/* ---------- slovník, otázky ---------- */
+table{border-collapse:collapse;font-size:14px;margin-top:.6rem;max-width:780px;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--linka);vertical-align:middle}
+th{font-size:12.5px;color:var(--tlumeny);font-weight:600}
+ol.otazky{max-width:76ch;padding-left:1.3rem}
+ol.otazky li{margin:.5rem 0}
+.odchylka{max-width:76ch;font-size:14px;color:var(--tlumeny)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="lod" viewBox="0 0 24 24"><path d="M12 3v13"/><path d="M12 4 5 14h7z"/><path d="M13 7l5 7h-5z"/><path d="M3 17h18l-2.5 3.5h-13z"/></symbol>
+<symbol id="lodx" viewBox="0 0 24 24"><path d="M12 3v13"/><path d="M12 4 5 14h7z"/><path d="M13 7l5 7h-5z"/><path d="M3 17h18l-2.5 3.5h-13z"/><path d="M3 3l18 18" stroke-width="2.4"/></symbol>
+<symbol id="cil" viewBox="0 0 24 24"><path d="M5 21V4"/><rect x="5" y="4" width="14" height="9"/><path d="M5 8.5h14M9.7 4v9M14.3 4v9"/></symbol>
+<symbol id="zamek" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="hodiny" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="hotovo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="telefon" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+<symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></symbol>
+<symbol id="odpojit" viewBox="0 0 24 24"><path d="M9 15 15 9"/><path d="M10 6.5 12.5 4a4 4 0 0 1 5.5 5.5L15.5 12M8.5 12 6 14.5A4 4 0 0 0 11.5 20l2.5-2.5"/><path d="M3 3l3 3M18 18l3 3"/></symbol>
+<symbol id="papir" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></symbol>
+<symbol id="ty" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+<symbol id="zpet" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></symbol>
+</svg>
+
+<section class="band">
+<h1>Lodě na vodě — maketa revize</h1>
+<p class="uvod">Obrazovka správy regaty, dnes „Lodě živě" / „Tracker regaty". Filip 9. 12.: <i>„totální nepřehlednost, nedá se moc pochopit, o co jde"</i>. Sedm oborů, tři kola: <a href="../konzilium/lode-zive/ZAVER.md">ZAVER.md</a>. Data jsou z mocku ročníku <code>2026-nanecisto</code> (11 lodí zkušební regaty). Měřeno a kresleno při 390 pt.</p>
+
+<h2>Den běží — dnešek a návrh</h2>
+<p class="uvod">Test ze závěru: kdo vidí horních ~300 px pod hlavou, musí říct, ve které fázi je den a jestli se na někoho čeká.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">DNES · 2 758 px, šest oddílů stejné váhy</p>
+    <img class="snimek" src="../konzilium/lode-zive/navrh/dnes-390-hlava.jpg" alt="Dnešní hlava obrazovky při 390 pt: pod pruhem úkonů hned formulář Co je vidět">
+    <ul class="nalez">
+      <li><i>1</i><div><b>Nahoře nastavení, ne odpověď</b><small>Po hlavě (y ≈ 290) stojí formulář „Co je vidět" — věc, která se dělá jednou před rozpravou.</small></div></li>
+      <li><i>2</i><div><b>„Hlásí se celé pole?" nemá odpověď</b><small>Žádný součet; stav je pátý sloupec tabulky mimo obraz (574 px v 375 px); „X z N má telefon" až na y ≈ 2 350.</small></div></li>
+      <li><i>3</i><div><b>Úkon dne 1,5–2,5 obrazovky dole</b><small>Rozprava y = 1 258, s mapou ~2 150; mezi ní a hlavou mapa s <code>touch-action: none</code>.</small></div></li>
+      <li><i>4</i><div><b>Při výpadku lže „hlásí se · před 8 s"</b><small>Stáří se počítá proti času posledního úspěšného snímku.</small></div></li>
+      <li><i>5</i><div><b>Bez trati zmizí i pole</b><small>Jen věta „Trať nemá dva prvky".</small></div></li>
+      <li><i>6</i><div><b>„Nehlásí se" slévá pět situací</b><small>Bez telefonu, odepnutý, vybitý, ještě nevyplula, dojela — jedno slovo, jedna barva.</small></div></li>
+      <li><i>7</i><div><b>Čtyři jména obrazovky</b><small>Tracker regaty · Živé polohy lodí · Lodě živě · polohy.</small></div></li>
+    </ul>
+  </div>
+
+  <div class="telefon" id="bezi">
+    <p class="popis">NÁVRH · den běží, pořadatel, 11 lodí</p>
+    <p class="drob">Domů › Správa › Ročník › Zkušební regata</p>
+    <div class="pruh"><span>Rozjížďky</span><span>Přihlášky</span><span>Vypsání</span><span>P. směrnice</span><span>Z. trať</span><span class="akt">Lodě na vodě</span></div>
+    <p class="nadpis">Zkušební regata <small>— Lodě na vodě</small></p>
+
+    <div class="osa">
+      <div class="z ok"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Nastaveno</b>zamčeno 8:40</div>
+      <div class="z ted"><span class="kr"><svg class="i"><use href="#signal"/></svg></span><b>Den běží</b>do 23:00</div>
+      <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Uzavření</b>pořadatel</div>
+    </div>
+
+    <p class="verdikt v"><svg class="i"><use href="#lodx"/></svg>1 loď se přestala hlásit: LUNA</p>
+    <div class="pas">
+      <span><svg class="i l l-ok"><use href="#lod"/></svg>hlásí se <b>6</b></span>
+      <span><svg class="i l l-v"><use href="#lodx"/></svg>přestala se hlásit <b>1</b></span>
+      <span><svg class="i l l-poz"><use href="#lod"/></svg>telefon mlčí <b>1</b></span>
+      <span><svg class="i l l-cil"><use href="#lod"/></svg>v cíli <b>1</b></span>
+      <span><svg class="i l l-mimo"><use href="#lod"/></svg>bez telefonu <b>1</b></span>
+      <span><svg class="i l l-mimo"><use href="#lod"/></svg>zatím nic <b>1</b></span>
+    </div>
+    <div class="flotila" aria-label="Flotila: 11 lodí podle stavu">
+      <svg class="i l l-v"><use href="#lodx"/></svg><svg class="i l l-poz"><use href="#lod"/></svg><svg class="i l l-mimo"><use href="#lod"/></svg><svg class="i l l-mimo"><use href="#lod"/></svg><svg class="i l l-cil"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg><svg class="i l l-ok"><use href="#lod"/></svg>
+    </div>
+
+    <div class="fronta">
+      <a class="radek v" href="#luna"><svg class="i l l-v"><use href="#lodx"/></svg><span><b>LUNA · přestala se hlásit</b><small>naposled u 3, před 7 min</small></span><span class="t">Pod 7 m</span></a>
+      <a class="radek" href="#sendy"><svg class="i l l-poz"><use href="#lod"/></svg><span><b>SENDY · telefon mlčí 3 min</b><small>naposled mezi 2 a 3</small></span><span class="t">Pod 7 m</span></a>
+      <a class="radek" href="#varianta"><svg class="i l l-mimo"><use href="#lod"/></svg><span><b>Varianta · bez telefonu</b><small>spáruje kapitán v Mých lodích</small></span><span class="t">Pod 7 m</span></a>
+      <a class="dalsi" href="#vse">a další 1 ›</a>
+    </div>
+    <p class="cas">Stav z 11:42:05 · před 3 s · dojezdy 2. rozjížďky: 1 zapsaný</p>
+
+    <button class="tah obrys" type="button"><svg class="i"><use href="#zamek"/></svg>Uzavřít den…</button>
+
+    <div class="zalozky"><span class="akt">Živě</span><span>Záznam</span></div>
+    <svg class="mapa" viewBox="0 0 360 220" role="img" aria-label="Mapa: trať a lodě">
+      <path d="M0 160 C60 120 90 170 150 140 S260 60 360 90 V220 H0z" fill="color-mix(in srgb, var(--ok) 10%, transparent)"/>
+      <path d="M70 175 L180 40 L290 150 Z" fill="none" stroke="var(--tlumeny)" stroke-dasharray="5 4"/>
+      <g fill="#e8b400" stroke="#0006"><circle cx="70" cy="175" r="6"/><circle cx="180" cy="40" r="6"/><circle cx="290" cy="150" r="6"/></g>
+      <g font-size="11" fill="var(--text)"><text x="80" y="190">start</text><text x="190" y="36">1</text><text x="300" y="150">2</text></g>
+      <g fill="var(--ok)"><circle cx="120" cy="120" r="5"/><circle cx="150" cy="90" r="5"/><circle cx="210" cy="80" r="5"/><circle cx="240" cy="110" r="5"/><circle cx="160" cy="70" r="5"/><circle cx="260" cy="130" r="5"/></g>
+      <circle cx="275" cy="160" r="6" fill="none" stroke="var(--vystraha)" stroke-width="2.5"/><text x="232" y="180" font-size="11" fill="var(--vystraha)" font-weight="700">LUNA 7 min</text>
+      <circle cx="235" cy="120" r="5" fill="none" stroke="var(--pozor-pismo)" stroke-width="2"/>
+    </svg>
+
+    <details class="sb" id="vse"><summary><svg class="i l l-ok"><use href="#lod"/></svg><span><b>Všech 11 lodí</b><small>podle stavu · u každé telefon a baterie</small></span></summary>
+      <div class="uvnitr">
+        <div class="lod" id="luna"><svg class="i l l-v"><use href="#lodx"/></svg><span><b>LUNA</b> <small>CZE 430 · přestala se hlásit · u 3, před 7 min</small></span><span class="bat" style="--b:20%" title="baterie 18 %"></span></div>
+        <div class="lod" id="sendy"><svg class="i l l-poz"><use href="#lod"/></svg><span><b>SENDY</b> <small>CZE 204 · telefon mlčí 3 min</small></span><span class="bat" style="--b:60%"></span></div>
+        <div class="lod"><svg class="i l l-ok"><use href="#lod"/></svg><span><b>JOY</b> <small>CZE 457 · hlásí se</small></span><span class="bat" style="--b:80%"></span></div>
+        <details class="sb" open style="margin:4px 0 6px"><summary><svg class="i l l-ok"><use href="#lod"/></svg><span><b>MAMBA</b><small>CZE 222 · hlásí se · telefon Petra, baterie 64 %</small></span></summary>
+          <div class="uvnitr">
+            <button class="odep" type="button"><svg class="i" style="vertical-align:-3px"><use href="#odpojit"/></svg> Odepnout telefon Petra</button>
+            <p class="mala">Platí i pro další regaty, dokud ho nikdo nepřipne. Za běžící rozjížďky se zeptá ještě jednou: z téhle rozjížďky pak nebude stopa. Párování a odebrání dělá kapitán v <a href="#">Mých lodích</a>.</p>
+          </div>
+        </details>
+        <p class="mala">… a dalších 7 lodí</p>
+      </div>
+    </details>
+
+    <div class="cara"></div>
+    <details class="sb"><summary><svg class="i"><use href="#zamek"/></svg><span><b>Kdo polohy uvidí</b><small>posádky jen sebe · ven nic · zamčeno 8:40</small></span></summary><div class="uvnitr"><p class="mala">Teď smí jen rozhodčí, jen zpřísnit a s důvodem.</p></div></details>
+    <details class="sb"><summary><svg class="i"><use href="#papir"/></svg><span><b>Zprávy na tabuli</b><small>1 zpráva · uvidí tabule v klubovně</small></span></summary><div class="uvnitr"><p class="mala">Formulář zprávy a seznam vyvěšených (beze změny, jen pod čarou).</p></div></details>
+  </div>
+</div>
+
+<h2>Čtyři další chvíle dne</h2>
+<p class="uvod">Kresleno jen to, co se mění; hlava regaty a sbalené nástroje jsou stejné jako výš.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">DEN NEBĚŽÍ · po klepnutí na „Otevřít den" (bod 11)</p>
+    <div class="osa">
+      <div class="z ted"><span class="kr"><svg class="i"><use href="#ty"/></svg></span><b>Nastavení</b>na tobě</div>
+      <div class="z"><span class="kr"><svg class="i"><use href="#signal"/></svg></span><b>Den běží</b>—</div>
+      <div class="z"><span class="kr"><svg class="i"><use href="#zamek"/></svg></span><b>Uzavření</b>—</div>
+    </div>
+    <p class="verdikt klid"><svg class="i"><use href="#hodiny"/></svg>Dnes se zatím nic nezaznamenává</p>
+    <div class="pas"><span><svg class="i l l-mimo"><use href="#lod"/></svg>zatím nic <b>9</b></span><span><svg class="i l l-mimo"><use href="#lod"/></svg>bez telefonu <b>2</b></span></div>
+    <p class="cas">Telefony posílají polohu až po otevření dne.</p>
+    <button class="tah" type="button"><svg class="i"><use href="#start"/></svg>Otevřít den</button>
+    <p class="pozn">obvykle při rozpravě</p>
+    <div class="potvrd">
+      <p><b>Zamkne se, co tady vybereš.</b> Telefony od teď posílají polohu. Rozšířit to potom nepůjde, jen zpřísnit s důvodem.</p>
+      <div class="volba">Posádky na vodě vidí <em>jen sebe ▾</em></div>
+      <div class="volba">Živý přenos na web a tabuli <em>ne</em></div>
+      <div class="volba">Stopy po regatě vidí každý <em>ne</em></div>
+      <div class="volba">Délka dne <em>14 h ▾</em></div>
+      <div class="dole"><button class="tah" type="button">Otevřít den</button></div>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">STARÁ DATA · 2 nepovedené obnovy, 10 s (bod 8)</p>
+    <div class="stare"><svg class="i" style="width:22px;height:22px"><use href="#hodiny"/></svg><span>Stav z 11:42 · před 6 min<small>Spojení se nedaří. Co vidíš, je stará poloha — nevíme, jestli se někdo přestal hlásit.</small></span></div>
+    <div class="pas"><span><svg class="i l l-nez"><use href="#lod"/></svg>neznámo <b>11</b></span></div>
+    <div class="flotila">
+      <svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg><svg class="i l l-nez"><use href="#lod"/></svg>
+    </div>
+    <p class="cas">Zelená ani červená se nekreslí. Pruh zmizí s první povedenou obnovou.</p>
+    <button class="tah obrys" type="button"><svg class="i"><use href="#zamek"/></svg>Uzavřít den…</button>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">ZÁZNAM · nad protestem (bod 14)</p>
+    <div class="zalozky"><span>Živě</span><span class="akt">Záznam</span></div>
+    <div class="zazhlava"><span>Záznam 2. rozjížďky · 11:32–12:18</span><a href="#bezi"><svg class="i"><use href="#zpet"/></svg>&nbsp;Zpět na živě</a></div>
+    <svg class="mapa zaz" viewBox="0 0 360 200" role="img" aria-label="Záznam: stopy lodí" style="border-radius:0 0 10px 10px">
+      <path d="M70 165 L180 35 L290 140 Z" fill="none" stroke="var(--tlumeny)" stroke-dasharray="5 4"/>
+      <g fill="#e8b400" stroke="#0006"><circle cx="70" cy="165" r="6"/><circle cx="180" cy="35" r="6"/><circle cx="290" cy="140" r="6"/></g>
+      <path d="M75 160 C110 120 140 90 172 48" fill="none" stroke="var(--polohy)" stroke-width="2.5"/>
+      <path d="M80 168 C120 140 150 100 168 60" fill="none" stroke="var(--voda)" stroke-width="2.5"/>
+      <text x="12" y="20" font-size="12" font-weight="700" fill="var(--polohy)">11:49:20</text>
+    </svg>
+    <div class="posuv"><span>−10 s</span><i></i><span>+10 s</span></div>
+    <a class="radek" href="#bezi" style="min-height:44px"><svg class="i"><use href="#zpet"/></svg><span><b>Zpět na živě</b></span><span></span></a>
+    <p class="zivesbal">Živě teď: hlásí se 6 · přestala se hlásit 1 (LUNA) · stav z 12:31</p>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">UZAVŘÍT DEN · po prvním klepnutí (bod 12)</p>
+    <button class="tah obrys" type="button"><svg class="i"><use href="#zamek"/></svg>Uzavřít den…</button>
+    <div class="potvrd">
+      <p><b>Podle telefonů jsou na vodě ještě 2 lodě:</b> LUNA (přestala se hlásit, naposled u 3), SENDY. Po uzavření je přestaneš vidět.</p>
+      <p>2. rozjížďka nemá uzavřené dojezdy.</p>
+      <p class="mala">Jestli jsou všichni na břehu, rozhoduje komise, ne telefony.</p>
+      <div class="dole"><button class="tah v" type="button">Uzavřít den</button></div>
+    </div>
+    <p class="mala">Rozhodčí bez role pořadatele tu tlačítko nemá; místo něj: „Uzavře pořadatel, nebo samo do 90 min po <i>Jedeme do přístavu</i>."</p>
+  </div>
+</div>
+
+<h2>Slovník stavů (bod 3)</h2>
+<table>
+  <tr><th>lodička</th><th>úroveň</th><th>slovo</th><th>kdy</th></tr>
+  <tr><td><svg class="i l l-ok"><use href="#lod"/></svg></td><td>v pořádku</td><td>hlásí se</td><td>poloha do 2 min</td></tr>
+  <tr><td><svg class="i l l-cil"><use href="#lod"/></svg></td><td>v pořádku</td><td>v cíli</td><td>jen zapsaný dojezd, nikdy z GPS</td></tr>
+  <tr><td><svg class="i l l-poz"><use href="#lod"/></svg></td><td>pozor</td><td>telefon mlčí 3 min</td><td>poloha 2–5 min</td></tr>
+  <tr><td><svg class="i l l-v"><use href="#lodx"/></svg></td><td><b>výstraha — jediná</b></td><td>přestala se hlásit</td><td>dnes poslala polohu, 5 min nic, bez dojezdu</td></tr>
+  <tr><td><svg class="i l l-mimo"><use href="#lod"/></svg></td><td>mimo</td><td>zatím nic · bez telefonu · telefon odepnutý · mimo závod · RET</td><td>klidné, úkol na břehu</td></tr>
+  <tr><td><svg class="i l l-nez"><use href="#lod"/></svg></td><td>neznámo</td><td>—</td><td>stará nebo nenačtená data</td></tr>
+</table>
+
+<h2>Co potřebuje tvoje rozhodnutí</h2>
+<ol class="otazky">
+  <li><b>Souhlasíš s maketou jako podkladem ke stavbě?</b> Bez souhlasu nezačínám.</li>
+  <li><b>Jméno „Lodě na vodě" i v dlaždici a titulku?</b> Tvary dlaždic jsou tvoje z 29. 10.; konzilium jednomyslně.</li>
+  <li><b>Odebrání klíče z obrazovky dne pryč</b> (zůstane kapitánovi v Mých lodích, tady jen odepnout/připnout)?</li>
+  <li><b>Odepnutí telefonu: pro regatu, nebo napořád?</b> Dnes napořád a telefon se umí připnout sám. První stavba dá jen větu o rozsahu; změna na „jen tahle regata" je změna modelu.</li>
+  <li><b>Vidí posádky zprávy z tabule v appce?</b> Jestli ne, druh „výstraha" dostane větu „uvidí tabule, ne lodě na vodě".</li>
+  <li><b>Oprava API v téže várce:</b> uzavřít den jen pořadatel i na serveru (dnes API pustí i rozhodčího) — beru to, pokud neřekneš jinak.</li>
+</ol>
+
+<h2>Odchylky makety od závěru</h2>
+<p class="odchylka"><b>Uzavřít den za jízdy</b> je obrysové tlačítko, ne plné „tlačítko tahu": za jízdy tah patří appce (bod 7) a plné tlačítko na místě ranního „Otevřít den" by ruka trefila ze zvyku (7-psycholog, kolo 2). Moderátorské rozhodnutí. <b>Posuvník ±10 s</b> v záznamu je z kola 1 (1-ergonomie), v závěru jen jako drobnost. Mapa je schematická — skutečná je beze změny (<code>mapa-trackeru.tsx</code>, pravidlo 8).</p>
+</section>
+</body>
+</html>
