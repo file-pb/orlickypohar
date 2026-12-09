@@ -245,4 +245,24 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
         Assert.Equal(Veleni.NeniVelitelPreruseni, await zapis.ProceduraAsync(
             r, DruhProcedury.OpakovacDolu, DateTimeOffset.UtcNow, default, kolega, hlavni));
     }
+
+    /// <summary>
+    /// Rozhodčí ročníku smí k vodě na každé zastávce, ale velení převezme
+    /// jen ve dnech regaty — na loňské nebo březnové regatě start nejede.
+    /// </summary>
+    [Fact]
+    public async Task Veleni_mimo_den_regaty_prevzit_nejde()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var veleni = sp.GetRequiredService<VeleniSprava>();
+        var (minula, _) = await RegataAsync(db, Dnes.AddDays(-30));
+        var (pristi, _) = await RegataAsync(db, Dnes.AddDays(7));
+        var rozhodci = await UzivatelAsync(db, "Rozhodčí ročníku");
+
+        Assert.Equal(Veleni.MimoDenRegaty, await veleni.PrevezmiAsync(minula.Id, rozhodci, default));
+        Assert.Equal(Veleni.MimoDenRegaty, await veleni.PrevezmiAsync(pristi.Id, rozhodci, default));
+        Assert.Null(await veleni.KdoVeliAsync(minula.Id, default));
+    }
 }

@@ -104,6 +104,18 @@ public class VeleniSprava(AppDbContext db, TimeProvider cas)
 
         if (Veleni.ProcNejdePrevzit(stavajici?.UzivatelId, kdo) is { } nejde) return nejde;
 
+        // <b>Jen ve dnech regaty</b> (konzilium nad rozcestníkem appky,
+        // 9. 12. 2026, 8c). Rozhodčí ročníku smí k vodě na každé zastávce
+        // kvůli zástupu za nemocného kolegu — a appka mu proto na loňské
+        // nebo březnové regatě nabízela „velí X — převzít". Převzít start,
+        // který se dnes nejede, nemá smysl, a velení by pak drželo
+        // odklad a odvolání v rukou někoho, kdo u vody není. Okno je totéž
+        // jako u spuštění procedury (`ZapisSprava.MimoDenRegaty`).
+        var den = await db.Zavody.Where(z => z.Id == zavodId)
+            .Select(z => new { z.Datum, z.DatumKonce }).FirstAsync(ct);
+        if (!KonecDne.JeDenRegaty(den.Datum, den.DatumKonce, ted, oknoBezi: false))
+            return Veleni.MimoDenRegaty;
+
         if (stavajici is not null)
         {
             stavajici.DoV = ted;

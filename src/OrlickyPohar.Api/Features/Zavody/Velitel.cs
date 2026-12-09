@@ -96,6 +96,9 @@ public static class Veleni
     public static string? ProcNesmiPrepsatStart(Guid? velitel, Guid kdo, bool startUzJe) =>
         velitel is { } v && v != kdo && startUzJe ? NeniVelitel : null;
 
+    public const string MimoDenRegaty =
+        "Regata se dnes nejede, takže není čemu velet. Velení jde převzít jen ve dnech regaty.";
+
     public const string NeniVelitelPreruseni =
         "Odložit a odvolat start smí jen ten, kdo velí. Chceš-li to udělat ty, převezmi velení.";
 
