@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { Sdilet } from '@/components/sdilet';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
@@ -9,6 +10,8 @@ import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { nactiMojeLode, nactiPoradi, type PoradiLodi } from '@/lib/api';
 import { body } from '@/lib/body';
 import { jePrihlasen } from '@/lib/identita';
+import { pismoNaVyplni } from '@/lib/kontrast';
+import { barvaTridy } from '@/lib/tridy';
 import { ukazkaBezi } from '@/lib/ukazka';
 
 /**
@@ -41,6 +44,16 @@ export default function Poradi() {
     data?.kategorie.flatMap((k) =>
       k.lode.filter((l) => mojeNazvy.has(l.lod)).map((l) => ({ kategorie: k.kategorie, lod: l })),
     ) ?? [];
+
+  // <b>Přepínač kategorií nahoře</b> (Filip, 10. 12. 2026: *„někdo si
+  // klepne rovnou do té svý"*). Bez něj se ke druhé kategorii došlo jen
+  // scrollováním přes celou první, a že pod Race něco je, nikomu nedošlo.
+  // Výchozí je kategorie vlastní lodi; kdo žádnou nemá, vidí všechno.
+  // `undefined` znamená „ještě nevybral", `null` je Vše.
+  const [vybrana, setVybrana] = useState<string | null | undefined>(undefined);
+  const neprazdne = data?.kategorie.filter((k) => k.lode.length > 0) ?? [];
+  const chtena = vybrana === undefined ? (pripnute[0]?.kategorie ?? null) : vybrana;
+  const kategorie = neprazdne.some((k) => k.kategorie === chtena) ? chtena : null;
 
   const prazdno = data?.kategorie.every((k) => k.lode.length === 0) ?? false;
 
@@ -76,6 +89,13 @@ export default function Poradi() {
             </View>
           </View>
         ) : null}
+        {neprazdne.length > 1 ? (
+          <PrepinacKategorii
+            kategorie={neprazdne.map((k) => k.kategorie)}
+            vybrana={kategorie}
+            onVyber={setVybrana}
+          />
+        ) : null}
       </View>
 
       {/* Přilepený blok jede pod plovoucími tlačítky (Přihlásit, nabídka),
@@ -97,8 +117,8 @@ export default function Poradi() {
         <>
           {prazdno ? <Prazdno text="Zatím není odjetá žádná regata." /> : null}
 
-          {data.kategorie.map((k) =>
-            k.lode.length === 0 ? null : (
+          {neprazdne.map((k) =>
+            kategorie !== null && k.kategorie !== kategorie ? null : (
               <View key={k.kategorie}>
                 <Sekce>{k.kategorie}</Sekce>
                 {k.lode.map((l) => (
@@ -114,6 +134,82 @@ export default function Poradi() {
           </Text>
         </>
       ) : null}
+    </ScrollView>
+  );
+}
+
+/**
+ * Pilulky na jedné řádce, při víc kategoriích posuvné do strany. Terč
+ * 44 bodů (`tools/kontrola-dotyku.py`); tečka nese barvu třídy, kterou
+ * kategorie má i na webu a na tabuli.
+ */
+function PrepinacKategorii({
+  kategorie,
+  vybrana,
+  onVyber,
+}: {
+  kategorie: string[];
+  vybrana: string | null;
+  onVyber: (k: string | null) => void;
+}) {
+  const t = useTheme();
+  const volby: { klic: string | null; text: string }[] = [
+    { klic: null, text: 'Vše' },
+    ...kategorie.map((k) => ({ klic: k, text: k })),
+  ];
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      style={{ marginHorizontal: -16, marginTop: 4 }}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+      {volby.map((v) => {
+        const tato = v.klic === vybrana;
+        const tecka = v.klic ? barvaTridy(v.klic, t) : null;
+        return (
+          <Pressable
+            key={v.klic ?? '*'}
+            onPress={() => onVyber(v.klic)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tato }}
+            accessibilityLabel={v.klic ? `Kategorie ${v.text}` : 'Všechny kategorie'}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              paddingHorizontal: 16,
+              borderRadius: 22,
+              borderWidth: 1.5,
+              borderColor: tato ? t.voda : t.linka,
+              backgroundColor: tato ? t.voda : 'transparent',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              opacity: pressed ? 0.6 : 1,
+            })}>
+            {tecka ? (
+              <View
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: tecka,
+                  borderWidth: tato ? 1.5 : 0,
+                  borderColor: t.pozadi,
+                }}
+              />
+            ) : null}
+            <Text
+              style={{
+                color: tato ? pismoNaVyplni(t, t.voda) : t.text,
+                fontWeight: '600',
+                fontSize: 15,
+              }}>
+              {v.text}
+            </Text>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
