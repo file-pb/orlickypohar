@@ -43,7 +43,14 @@ z Filipových odpovědí jsou postavené a nasazené (22. 11.):
 > konání se ve vypsání pořád tiskne jako *neuvedené* (ověřeno na produkci
 > 22. 11.). Vyplnění těch sedmi kolonek ty tři body zaplní.
 
-## B) Čeká na Miloše — nic
+## B) Čeká na Miloše — přípravná vlajka (R39)
+
+**Přípravná vlajka u startu** (R39, 9. 12. 2026): Filip ji nechal na
+Milošovi a appka ji do jeho odpovědi nestaví. Do té doby se každý
+předčasný start zapisuje jako pod P (OCS, odčinění). Otázka je na konci
+soupisu v [`OTAZKY-MILOS.md`](OTAZKY-MILOS.md); kdyby se stavělo, Filip
+se přiklonil k P předvybrané se štítkem na panelu startu.
+
 
 Všech osm otázek oponentury rozhodčího je zodpovězených (poslední tři
 Filip 4. 12. 2026): přehled o lodích za jízdy patří na web a tabuli,
