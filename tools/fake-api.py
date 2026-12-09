@@ -33,7 +33,7 @@ KAT_PORADI = {k["nazev"]: k["poradi"] for k in D["kategorie"]}
 KAT_ID = {k["nazev"]: i + 1
           for i, k in enumerate(sorted(D["kategorie"], key=lambda k: k["poradi"]))}
 
-def _nasad_den_regaty():
+def _nasad_den_regaty(rano=False):
     """
     Regata, která se jede **dnes** — jen na vyžádání: `DEN_REGATY=1`.
 
@@ -97,6 +97,15 @@ def _nasad_den_regaty():
          "doSerie": True, "stavVysledku": "Navrzeno", "publikovano": False,
          "vysledky": []},
     ]
+    # `RANO_REGATY=1`: táž regata ráno před rozpravou — nic nevyjelo, tři
+    # lodě čekají na prezenci. Je na ní vidět Den regaty od prvního kroku
+    # (`web/lib/den-regaty.ts`), dokud se nestartuje.
+    if rano:
+        rozjizdky = [
+            {"cislo": c, "startV": None, "konecV": None, "stav": "Planovana",
+             "doSerie": True, "stavVysledku": "Navrzeno", "publikovano": False,
+             "vysledky": []}
+            for c in (1, 2, 3)]
     D["zavody"].append({
         "slug": "zkusebni-regata", "nazev": "Zkušební regata",
         "poradatel": D["zavody"][0]["poradatel"],
@@ -112,6 +121,8 @@ def _nasad_den_regaty():
 # `_nasad_konec_dne`.
 if os.environ.get("DEN_REGATY") or os.environ.get("KONEC_DNE"):
     _nasad_den_regaty()
+elif os.environ.get("RANO_REGATY"):
+    _nasad_den_regaty(rano=True)
 
 # Mock vznikl před workflow výsledků a o stavu zápisu neví. Doplní se
 # stejně, jako to dělá import: čísla ze sešitu rozhodčího jsou potvrzená

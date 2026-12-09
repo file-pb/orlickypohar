@@ -23,10 +23,21 @@ import {
  * není nevinné.
  */
 
-const kam = (serie: string, zavod: string, zprava: Record<string, string | undefined>) => {
+const kam = (
+  serie: string,
+  zavod: string,
+  zprava: Record<string, string | undefined>,
+  formular?: FormData,
+) => {
   const dotaz = new URLSearchParams();
   for (const [klic, hodnota] of Object.entries(zprava)) if (hodnota) dotaz.set(klic, hodnota);
   const konec = dotaz.size ? `?${dotaz}` : "";
+
+  // <b>Rozprava a nastavení se dělají i z Dne regaty</b> (krok 6 a 7) a po
+  // zápisu se má člověk vrátit tam, odkud klepl. Jen na stránku regaty ve
+  // správě — přesměrování jinam by z formuláře udělalo otevřené dveře.
+  const den = `/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(zavod)}`;
+  if (formular?.get("zpet") === "den") return `${den}${konec}`;
 
   return `/sprava/${encodeURIComponent(serie)}/tracker/${encodeURIComponent(zavod)}${konec}`;
 };
@@ -45,12 +56,17 @@ export async function rozpravaAkce(formular: FormData) {
   const trvani = zadane ? Number(zadane) : null;
 
   if (trvani !== null && (!Number.isFinite(trvani) || trvani <= 0))
-    redirect(kam(serie, zavod, { chyba: "Trvání se zadává v hodinách, číslem." }));
+    redirect(kam(serie, zavod, { chyba: "Trvání se zadává v hodinách, číslem." }, formular));
 
   const { stav, chyba } = await rozprava(serie, zavod, trvani);
 
   redirect(
-    kam(serie, zavod, stav === "ok" ? { stav: "otevreno" } : { chyba: procNejde(stav, chyba) }),
+    kam(
+      serie,
+      zavod,
+      stav === "ok" ? { stav: "otevreno" } : { chyba: procNejde(stav, chyba) },
+      formular,
+    ),
   );
 }
 
@@ -86,7 +102,12 @@ export async function nastaveniAkce(formular: FormData) {
   });
 
   redirect(
-    kam(serie, zavod, stav === "ok" ? { stav: "nastaveno" } : { chyba: procNejde(stav, chyba) }),
+    kam(
+      serie,
+      zavod,
+      stav === "ok" ? { stav: "nastaveno" } : { chyba: procNejde(stav, chyba) },
+      formular,
+    ),
   );
 }
 

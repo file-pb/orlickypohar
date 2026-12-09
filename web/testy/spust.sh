@@ -24,6 +24,10 @@ echo "== Panýlky rozjížděk =="
 node --experimental-strip-types ./rozjizdky.test.ts
 
 echo
+echo "== Den regaty: jízdní řád =="
+node --experimental-strip-types ./den-regaty.test.ts
+
+echo
 echo "== Karta rozjížďky v okně regaty =="
 node --experimental-strip-types ./karta.test.ts
 
@@ -50,9 +54,6 @@ echo
 echo "== Události tabule =="
 node --experimental-strip-types ./udalosti.test.ts
 
-echo
-echo "== Rozcestník regaty =="
-node --experimental-strip-types ./rozcestnik.test.ts
 
 echo
 echo "== Čtení souřadnic z adresy =="

@@ -5,9 +5,17 @@ import { Vypadek } from "@/app/vypadek";
 import { Stav } from "@/app/stav";
 import { datum } from "@/app/datum";
 import { nactiJa } from "@/lib/ja";
-import { nactiKalendar } from "@/lib/kalendar";
-import { kamNaRegate, polozkyZastavky, prava } from "@/lib/co-smim";
+import { nactiKalendar, type ZastavkaRadek } from "@/lib/kalendar";
+import { polozkyZastavky, prava, smi } from "@/lib/co-smim";
 import { nactiRozjizdky } from "@/lib/vysledky";
+import { nactiPrihlasky } from "@/lib/prihlasky";
+import { nactiSmernice, visi } from "@/lib/smernice";
+import { nactiKliceRegaty, nactiNastaveni, nactiOkna, NAZVY_VIDENI } from "@/lib/tracker";
+import { nactiTrate } from "@/lib/trat";
+import { nactiUznani } from "@/lib/uznani";
+import { nactiVypsani, nactiZavod } from "@/lib/api";
+import { denRegaty, hodiny } from "@/lib/den-regaty";
+import { DenRegaty } from "./den";
 import { PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
@@ -15,7 +23,7 @@ import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Regata — správa" };
+export const metadata = { title: "Den regaty — správa" };
 
 /**
  * <b>Regata ve správě má konečně vlastní stránku</b> (Filip, 29. 10. 2026).
@@ -41,7 +49,7 @@ export default async function RegataVeSprave({
 }: {
   params: Promise<{ serie: string; zavod: string }>;
   /** Výsledek zápisu z oddílu „Stav regaty" (`stav-regaty-akce.ts`). */
-  searchParams: Promise<{ chyba?: string; regata?: string }>;
+  searchParams: Promise<{ chyba?: string; regata?: string; stav?: string }>;
 }) {
   const { serie, zavod } = await params;
   const zpravy = await searchParams;
@@ -69,38 +77,14 @@ export default async function RegataVeSprave({
   const udelena = prava(ja);
   const ukony = polozkyZastavky(udelena, serie, zavod);
 
-  // <b>Rozcestník regaty nemá na co koukat.</b> Dlaždice se mezitím staly
-  // pruhem nad obsahem a pod ním nezbyl než nadpis a datum (Filip, 30. 10.
-  // 2026: *„tady jsi mluvil o prázdné landing obrazovce u správce"*).
-  // Stránka proto vede rovnou tam, kde se na té regatě zrovna pracuje.
-  //
-  // <b>Zrušená regata a pořadatel bez jediného úkonu zůstávají tady</b> —
-  // není kam je poslat a věta pod nadpisem je celá odpověď.
-  if (radek.stav !== "Zruseny" && ukony.length > 0) {
-    const kam = await kamNaRegate(ukony, serie, zavod, async () => {
-      // <b>„Odjetá" se čte i z rozjížďky, která zrovna jede.</b> Jakmile
-      // se jednou odstartovalo, těžiště práce je ve výsledcích — a
-      // přihlášky, na které by obrazovka vedla mezi startem a cílem, by
-      // byly krok zpátky. Když se rozjížďky nepodaří načíst, nejblíž
-      // pravdě zůstává, že se ještě nejelo.
-      const { data } = await nactiRozjizdky(serie, zavod);
-      return (data?.rozjizdky ?? []).some(
-        (r) => r.stav === "Probiha" || r.stav === "Dokoncena",
-      );
-    });
-    // <b>Zpráva o zápisu jde s sebou.</b> Zrušená regata se z téhle
-    // stránky vrací do plánu a hned nato odsud odchází na agendu —
-    // bez tohohle by věta „co se stalo" zůstala na stránce, kterou nikdo
-    // neuvidí.
-    if (kam) {
-      const dotaz = new URLSearchParams();
-      if (zpravy.chyba) dotaz.set("chyba", zpravy.chyba);
-      if (zpravy.regata) dotaz.set("regata", zpravy.regata);
-      redirect(
-        `${kam}${dotaz.size ? `?${dotaz}` : ""}${zpravy.regata && !zpravy.chyba ? "#stav-regaty" : ""}`,
-      );
-    }
-  }
+  // <b>Okno regaty je Den regaty</b> (Filip, 9. 12. 2026: *„ať mě provází
+  // tím dnem, jak to jde za sebou"*). Dřív stránka hned přesměrovala na
+  // přihlášky nebo výsledky, protože pod nadpisem nic nebylo; teď je tu
+  // jízdní řád dne a ostatní obrazovky jsou místa, kam posílá.
+  const den =
+    radek.stav !== "Zruseny" && ukony.length > 0
+      ? await nactiDen(serie, zavod, radek, udelena)
+      : null;
 
   return (
     <>
@@ -110,7 +94,7 @@ export default async function RegataVeSprave({
           regaty na témže místě. Zrušená regata nemá výsledky ani přihlášky
           a API je odmítne — dlaždice na ně by byly slib naprázdno. */}
       {radek.stav === "Zruseny" ? null : ukony.length === 0 ? null : (
-        <PruhUkonuRegaty serie={serie} zavod={zavod} />
+        <PruhUkonuRegaty serie={serie} zavod={zavod} aktivni="zavod" />
       )}
 
       {zpravy.chyba && (
@@ -133,6 +117,16 @@ export default async function RegataVeSprave({
         </p>
       </div>
 
+      {zpravy.stav && !zpravy.chyba && (
+        <p className="hlaska hotovo" role="status">
+          {zpravy.stav === "otevreno"
+            ? "Den otevřen. Listina je zamčená a telefony zaznamenávají."
+            : "Uloženo."}
+        </p>
+      )}
+
+      {den && <DenRegaty den={den.den} k={den.kontext} />}
+
       {radek.stav === "Zruseny" ? (
         <p className="prazdno">Zrušeno. Nic se tu nezapisuje.</p>
       ) : (
@@ -149,4 +143,124 @@ export default async function RegataVeSprave({
       <PataRegaty serie={serie} zavod={zavod} usek="zavod" hlaseni={zpravy.regata} />
     </>
   );
+}
+
+/** Dnešek v Praze jako „YYYY-MM-DD". Server jede v UTC, Orlík ne. */
+function dnesVPraze(ted: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(ted);
+}
+
+/**
+ * Všechno, z čeho se Den regaty skládá. Čte se naráz; co se nenačte,
+ * zůstane `undefined` a krok bude „neznámo", nikdy ✓.
+ */
+async function nactiDen(
+  serie: string,
+  zavod: string,
+  radek: ZastavkaRadek,
+  udelena: ReturnType<typeof prava>,
+) {
+  const ted = Date.now();
+  const [vypsani, prihlasky, smernice, klice, nastaveni, okna, trate, rozjizdky, detail, uznani] =
+    await Promise.all([
+      nactiVypsani(serie, zavod),
+      nactiPrihlasky(serie, zavod),
+      nactiSmernice(serie, zavod),
+      nactiKliceRegaty(serie, zavod),
+      nactiNastaveni(serie, zavod),
+      nactiOkna(serie, zavod),
+      nactiTrate(serie, zavod),
+      nactiRozjizdky(serie, zavod),
+      nactiZavod(serie, zavod, true),
+      nactiUznani(serie, zavod),
+    ]);
+
+  const lode = prihlasky.data?.lode;
+  const naZavode = new Set(
+    (lode ?? []).filter((l) => l.stav === "Prihlasena" || l.stav === "Potvrzena").map((l) => l.lodId),
+  );
+  const pole = klice.data?.filter((l) => naZavode.size === 0 || naZavode.has(l.lodId));
+  const sTelefonem = pole?.filter((l) => l.klice.some((x) => !x.odebran)) ?? [];
+  const rj = rozjizdky.data?.rozjizdky;
+
+  // Lhůta: z uznání, když na něj přihlášený má; jinak z rozjížděk —
+  // rozhoduje ta, která skončí nejpozději.
+  const limity = (rj ?? []).filter((r) => r.protestniLimit).map((r) => r.protestniLimit!);
+  const lhuta = uznani.data
+    ? { do: uznani.data.lhuta.do, uplynula: uznani.data.lhuta.uplynula }
+    : rj === undefined
+      ? undefined
+      : limity.length === 0
+        ? null
+        : {
+            do: limity.reduce((a, b) => (a > b ? a : b)),
+            uplynula: (rj ?? []).filter((r) => r.protestniLimit).every((r) => r.limitUplynul),
+          };
+
+  const verejneUznano = detail?.uznani?.uznanoV ?? radek.vysledkyUznanoV ?? null;
+  const vyzva = hodiny(radek.prvniVyzyvaciZnameni) || null;
+
+  const dnes = dnesVPraze(ted);
+  const od = radek.datum.slice(0, 10);
+  const doDne = (radek.datumKonce ?? radek.datum).slice(0, 10);
+
+  const den = denRegaty({
+    ted,
+    stavZavodu: radek.stav,
+    jeDenRegaty: dnes >= od && dnes <= doDne,
+    chybiVeVypsani: vypsani?.chybi,
+    uzaverkaPrihlasek: radek.uzaverkaPrihlasek,
+    prvniVyzyvaciZnameni: vyzva,
+    lode: lode?.map((l) => ({ lod: l.lod, stav: l.stav, zaplaceno: l.zaplaceno })),
+    smerniceVisi: smernice.data ? smernice.data.filter(visi).length : detail?.smernice?.length,
+    telefony: pole && {
+      sTelefonem: sTelefonem.length,
+      lodi: pole.length,
+      bez: pole.filter((l) => !sTelefonem.includes(l)).map((l) => l.lod),
+    },
+    videni: nastaveni.data && {
+      zamceno: nastaveni.data.zamceno,
+      zamcenoV: nastaveni.data.zamcenoV,
+      popis: `posádky vidí ${NAZVY_VIDENI[nastaveni.data.coVidiPosadky].split(" — ")[0]}${
+        nastaveni.data.zivyPrenosVen ? ", živě ven" : ", ven nic"
+      }`,
+    },
+    okna: okna.data,
+    trate: trate ?? undefined,
+    rozjizdky: rj,
+    konecDne: detail ? (detail.konecDne ?? null) : undefined,
+    lhuta,
+    uznani: uznani.data
+      ? { uznano: uznani.data.uznano, uznanoV: uznani.data.uznanoV, jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat }
+      : detail
+        ? { uznano: !!verejneUznano, uznanoV: verejneUznano, jdeUznat: false }
+        : undefined,
+  });
+
+  // Otevřít den jde jen ve dnech regaty a jen u vypsané nebo odjeté (závěr
+  // konzilia, bod 5). Uznaná regata se znovu neotevírá.
+  const procNeotevrit =
+    radek.stav !== "Vypsany" && radek.stav !== "Odjety"
+      ? "Den jde otevřít, až bude regata vypsaná."
+      : dnes < od || dnes > doDne
+        ? `Den jde otevřít jen v den regaty${od === doDne ? "" : "; regata trvá do " + doDne}.`
+        : verejneUznano
+          ? "Regata je uznaná, den se už neotevírá."
+          : null;
+
+  return {
+    den,
+    kontext: {
+      serie,
+      zavod,
+      nazev: radek.nazev,
+      lode: lode ?? [],
+      rozjizdky: rj ?? [],
+      nastaveni: nastaveni.data,
+      smiRozpravu:
+        smi(udelena, { role: "Organizator", serie, zavod }) || smi(udelena, { role: "Rozhodci", serie }),
+      procNeotevrit,
+      prvniVyzyvaciZnameni: vyzva,
+    },
+  };
 }

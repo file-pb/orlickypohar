@@ -63,6 +63,8 @@ const STRANKY = [
   `${R}/clanky`,
   `${R}/opravneni`,
   `${R}/zavod/radavska-regata`,
+  `${R}/zavod/zkusebni-regata`, // DEN_REGATY: Den regaty na vodě, karta rozjížděk
+  `${R}/zavod/izolepa`, // Den regaty po návratu: výsledky čekají na zamčení
   `${R}/prihlasky/jarni-vitr`,
   `${R}/prihlasky/zkusebni-regata`, // DEN_REGATY: nepotvrzené lodě, Smazat…
   `${R}/vysledky/zkusebni-regata`, // DEN_REGATY: nepodepsaná a jedoucí rozjížďka

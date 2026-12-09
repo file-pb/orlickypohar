@@ -8030,3 +8030,65 @@ span.rp-stitek { cursor: default; }
   .tabule-mala { display: block; }
   .tabule-velka { display: none; }
 }
+
+/* <b>Den regaty — jízdní řád dne</b> (maketa `docs/makety/den-regaty.html`,
+   druhá verze; `app/sprava/[serie]/zavod/[zavod]/den.tsx`). Čtyři místa,
+   na nich kroky; hotové zelené, na řadě modrý kroužek a karta, na vodě
+   tečkovaně (řídí appka), neznámo čárkovaně s otazníkem. */
+.dlazdice-sekci > li[data-polozka="zavod"] { --ukon: var(--ukon-uvod); }
+.den-regaty { margin: 0.5rem 0 1.5rem; max-width: 44rem; }
+.den-ted { font-size: var(--pismo-nadpis); font-weight: 700; line-height: 1.25; margin: 0 0 0.75rem; }
+.den-hotovo { text-align: center; padding: 0.5rem 0; }
+.den-hotovo-ik { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 0.5rem; border-radius: 50%; background: var(--stav-vypsany); color: var(--papir); }
+.den-hotovo-ik svg.rz-i { width: 28px; height: 28px; }
+.den-rad, .den-kroky { list-style: none; margin: 0; padding: 0; }
+.den-misto { margin: 0 0 0.6rem; }
+.den-misto-nadpis { display: flex; align-items: center; gap: 6px; margin: 0.6rem 0 0.15rem; font-size: var(--pismo-popisek); font-weight: 700; color: var(--tlumeny); text-transform: uppercase; letter-spacing: 0.02em; }
+.den-misto-nadpis small { font-weight: 400; text-transform: none; }
+.den-sbal { margin: 0; padding: 2px 0 2px 34px; min-height: 32px; display: flex; align-items: center; font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.den-krok { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 2px 0; }
+.den-krok::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: var(--linka); }
+.den-t { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--papir); border: 2px solid var(--tlumeny); color: var(--tlumeny); font-size: var(--pismo-popisek); font-weight: 800; }
+.den-t svg.rz-i { width: 14px; height: 14px; }
+.den-co { min-width: 0; }
+.den-co b { display: block; font-size: var(--pismo-drobne); }
+.den-co small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); line-height: 1.25; }
+.den-kdy { font-size: var(--pismo-popisek); color: var(--tlumeny); white-space: nowrap; }
+.den-krok.ok .den-t { background: var(--stav-vypsany); border-color: var(--stav-vypsany); color: var(--papir); }
+.den-krok.ok .den-co b { color: var(--tlumeny); font-weight: 600; }
+.den-krok.pozor .den-t { border-color: var(--pozor-pismo); color: var(--pozor-pismo); }
+.den-krok.nezname .den-t { border-style: dashed; }
+.den-krok.appka .den-t, .den-krok.bezi .den-t { border-style: dotted; border-color: var(--voda); color: var(--voda); }
+.den-krok.na-rade .den-t { background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 4px color-mix(in srgb, var(--voda) 22%, transparent); }
+.den-krok.na-rade .den-co b { color: var(--voda); }
+.den-karta { margin: 4px 0 8px 34px; padding: 10px 12px; background: var(--papir); border: 1.5px solid var(--voda); border-radius: var(--r); }
+.den-karta.appka { border-style: dashed; }
+.den-karta > p { margin: 0 0 6px; font-size: var(--pismo-drobne); }
+.den-regaty > .den-karta { margin-left: 0; }
+.den-veta { font-weight: 700; font-size: var(--pismo) !important; }
+.den-mala { font-size: var(--pismo-popisek) !important; color: var(--tlumeny); }
+.den-odkaz { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; margin: 6px 0 2px; border: 1.5px solid var(--linka); border-radius: var(--r); font-weight: 600; text-decoration: none; color: var(--text); }
+.den-odkaz:hover { border-color: var(--voda); }
+.den-flotila { display: flex; flex-wrap: wrap; gap: 3px; }
+.den-flotila svg.rz-i { width: 20px; height: 20px; }
+svg.den-l-ok { color: var(--stav-vypsany); fill: var(--stav-vypsany); }
+svg.den-l-ceka { color: var(--voda); }
+.den-radky { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; }
+.den-radky a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 4px 10px; border: 1px solid var(--linka); border-radius: var(--r-pole); text-decoration: none; color: inherit; }
+.den-radky a small { display: block; color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.den-radky a > span:last-child { color: var(--voda); font-size: var(--pismo-popisek); white-space: nowrap; }
+.den-mini { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 4px; }
+.den-mini li { border: 1px solid var(--linka); border-radius: var(--r-pole); padding: 4px 6px; text-align: center; font-size: var(--pismo-popisek); }
+.den-mini li b { display: block; }
+.den-mini li.jede { border-color: var(--voda); background: color-mix(in srgb, var(--voda) 10%, var(--papir)); }
+.den-videni { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--linka); }
+.den-videni p { margin: 0; }
+.den-videni label { display: grid; gap: 2px; min-height: 44px; align-content: center; font-size: var(--pismo-drobne); }
+.den-videni label.zaskrtnuti { display: flex; align-items: center; gap: 6px; }
+.den-videni select { min-height: 44px; }
+.den-vedlejsi { justify-self: start; min-height: 44px; }
+details.den-otevrit > summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r); background: var(--voda); color: var(--papir); font-weight: 700; cursor: pointer; list-style: none; }
+details.den-otevrit > summary::-webkit-details-marker { display: none; }
+details.den-otevrit[open] > summary { background: var(--zvyrazneni); color: var(--text); }
+details.den-otevrit form { margin: 6px 0 0 14px; padding: 10px 12px; background: var(--zvyrazneni); border: 1px solid var(--linka); border-radius: var(--r); }
+details.den-otevrit button { min-height: 44px; }

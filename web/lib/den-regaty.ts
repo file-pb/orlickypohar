@@ -1,0 +1,441 @@
+/**
+ * <b>Den regaty jako jízdní řád</b> (Filip, 9. 12. 2026; maketa
+ * `docs/makety/den-regaty.html`, druhá verze; závěr konzilia
+ * `docs/konzilium/pruvodce-dnem/ZAVER.md`).
+ *
+ * Čtrnáct kroků na čtyřech místech, v pořadí, jak jdou za sebou. Stav
+ * každého kroku se počítá z dat, nic se neodklikává ručně. Krok „na řadě"
+ * je první, který čeká na člověka; jen ten se na stránce rozbalí.
+ *
+ * <b>Neznámo není hotovo</b> (závěr, bod 9): co se nepodařilo načíst, je
+ * `nezname` a stojí za pohled, nikdy ✓.
+ *
+ * <b>Po rozpravě se příprava nedohání.</b> Kroky 1–6, které nedoběhly,
+ * jsou od rozpravy `pozor` — upozorní, ale den nezastaví; na řadě je pak
+ * to, co se dít doopravdy dá.
+ *
+ * Čisté funkce bez `@/` importů — testy webu běží na holém nodu.
+ */
+import type { components } from "./schema";
+
+type S = components["schemas"];
+
+export type Misto = "pred" | "rano" | "voda" | "navrat";
+
+export const NAZVY_MIST: Record<Misto, string> = {
+  pred: "Před regatou",
+  rano: "Ráno v klubovně",
+  voda: "Na vodě",
+  navrat: "Po návratu",
+};
+
+export type IdKroku =
+  | "vypsani"
+  | "prihlasky"
+  | "smernice"
+  | "prezence"
+  | "telefony"
+  | "videni"
+  | "rozprava"
+  | "trat"
+  | "rozjizdky"
+  | "pristav"
+  | "vysledky"
+  | "lhuta"
+  | "uznani"
+  | "vyhlaseni";
+
+/**
+ * - `hotovo` — z dat splněno;
+ * - `ceka` — čeká na člověka; první takový je na řadě;
+ * - `appka` — děje se v appce na vodě, web jen ukazuje;
+ * - `bezi` — běží čas (protestní lhůta), nikdo nic nedělá;
+ * - `pozor` — nezastaví den, ale stojí za pohled;
+ * - `nezname` — data se nenačetla;
+ * - `pozdeji` — přijde, teď se nedá nic dělat.
+ */
+export type StavKroku = "hotovo" | "ceka" | "appka" | "bezi" | "pozor" | "nezname" | "pozdeji";
+
+export type Krok = {
+  id: IdKroku;
+  cislo: number;
+  misto: Misto;
+  nazev: string;
+  stav: StavKroku;
+  /** Krátký řádek pod názvem. */
+  veta: string;
+  /** Kdy se to stalo nebo stane, „H:MM" nebo den. */
+  kdy?: string;
+};
+
+export type LodDne = { lod: string; stav: S["StavUcasti"] | null; zaplaceno: boolean };
+export type RozjizdkaDne = {
+  cislo: number;
+  stav: S["StavRozjizdky"];
+  stavVysledku: S["StavVysledku"];
+  startV: string | null;
+};
+export type OknoDne = { den: number; otevrenoV: string; zavrenoV: string | null; bezi: boolean };
+
+/**
+ * Všechno, z čeho se den skládá. `undefined` = nepodařilo se načíst (nebo
+ * na to přihlášený nemá právo) a krok bude `nezname`.
+ */
+export type VstupDne = {
+  ted: number;
+  stavZavodu: S["StavZavodu"];
+  /** Je dnes den regaty (nebo jeden z jejích dnů)? Pak se přihlášky dohánějí při prezenci. */
+  jeDenRegaty?: boolean;
+  /** Body vypsání, které chybí; prázdné = vypsání je úplné. */
+  chybiVeVypsani?: readonly string[];
+  uzaverkaPrihlasek?: string | null;
+  prvniVyzyvaciZnameni?: string | null;
+  lode?: readonly LodDne[];
+  smerniceVisi?: number;
+  /** Lodě na regatě: kolik má spárovaný telefon. */
+  telefony?: { sTelefonem: number; lodi: number; bez: readonly string[] };
+  videni?: { zamceno: boolean; zamcenoV: string | null; popis: string };
+  okna?: readonly OknoDne[];
+  trate?: readonly { stav: S["StavTrati"]; prijatoV: string | null }[];
+  rozjizdky?: readonly RozjizdkaDne[];
+  konecDne?: { v: string; regataKonci: boolean } | null;
+  lhuta?: { do: string | null; uplynula: boolean } | null;
+  uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean } | null;
+};
+
+export type Den = {
+  kroky: Krok[];
+  /** Krok na řadě, nebo `null`, když je den hotový nebo se teď čeká na vodu. */
+  naRade: IdKroku | null;
+  /** Všechno hotové: „Den je hotový. Nic na tebe nečeká." */
+  hotovo: boolean;
+  /** Velká věta nahoře: co je teď. */
+  ted: string;
+};
+
+/** „H:MM" v čase Orlíku — server jede v UTC, Orlík ne. */
+export function hodiny(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat("cs-CZ", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Europe/Prague",
+  }).format(t);
+}
+
+const NA_ZAVODE = new Set(["Prihlasena", "Potvrzena"]);
+const CEKA_NA_VYRIZENI = new Set(["Pozadavek", "KDoplneni"]);
+const DOJETA = new Set(["Dokoncena", "Zrusena"]);
+const ZAMCENE = new Set(["Schvaleno", "Potvrzeno", "Eliminovano"]);
+
+function lodi(n: number): string {
+  return n === 1 ? "loď" : n >= 2 && n <= 4 ? "lodě" : "lodí";
+}
+
+export function denRegaty(v: VstupDne): Den {
+  const kroky: Krok[] = [];
+  const pridej = (k: Omit<Krok, "cislo">) => kroky.push({ ...k, cislo: kroky.length + 1 });
+
+  const okna = v.okna ?? [];
+  const rozprava = okna.length > 0 ? okna.reduce((a, b) => (a.otevrenoV > b.otevrenoV ? a : b)) : null;
+  // Den se rozjel i tehdy, když rozprava v aplikaci chybí, ale na vodě se
+  // už startovalo — příprava se pak taky nedohání.
+  const odstartovano = (v.rozjizdky ?? []).some((r) => r.stav === "Probiha" || r.stav === "Dokoncena");
+  const poRozprave = rozprava !== null || v.stavZavodu === "Odjety" || odstartovano;
+  /** Příprava, která nedoběhla do rozpravy: upozorní, nezastaví. */
+  const priprava = (stav: StavKroku): StavKroku => (poRozprave && stav === "ceka" ? "pozor" : stav);
+
+  // 1 Vypsání
+  const vypsana = v.stavZavodu === "Vypsany" || v.stavZavodu === "Odjety";
+  pridej({
+    id: "vypsani",
+    misto: "pred",
+    nazev: "Vypsání",
+    ...(v.chybiVeVypsani === undefined && !vypsana
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : v.chybiVeVypsani && v.chybiVeVypsani.length > 0
+        ? {
+            // Vypsaná regata s mezerou ve vypsání jen upozorní: den se
+            // jet dá, jen se k tomu někdo bude ptát.
+            stav: vypsana ? "pozor" : priprava("ceka"),
+            veta: `${vypsana ? "vypsáno, " : ""}chybí: ${v.chybiVeVypsani.slice(0, 2).join(", ")}${
+              v.chybiVeVypsani.length > 2 ? ` a ${v.chybiVeVypsani.length - 2} další` : ""
+            }`,
+          }
+        : vypsana
+          ? { stav: "hotovo", veta: "vypsáno" }
+          : { stav: priprava("ceka"), veta: "úplné, čeká na vypsání" }),
+  });
+
+  // 2 Přihlášky
+  const lode = v.lode;
+  const kVyrizeni = lode?.filter((l) => l.stav && CEKA_NA_VYRIZENI.has(l.stav)).length ?? 0;
+  const naZavode = lode?.filter((l) => l.stav && NA_ZAVODE.has(l.stav)) ?? [];
+  pridej({
+    id: "prihlasky",
+    misto: "pred",
+    nazev: "Přihlášky",
+    ...(lode === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : kVyrizeni > 0
+        ? v.jeDenRegaty || poRozprave
+          ? { stav: "pozor", veta: `${kVyrizeni} ${kVyrizeni === 1 ? "čeká" : "čekají"} na vyřízení · vyřídíš při prezenci` }
+          : { stav: "ceka", veta: `${kVyrizeni} ${kVyrizeni === 1 ? "čeká" : "čekají"} na vyřízení` }
+        : naZavode.length === 0
+          ? { stav: priprava("ceka"), veta: "zatím žádná zapsaná loď" }
+          : { stav: "hotovo", veta: `${naZavode.length} ${lodi(naZavode.length)} zapsáno` }),
+  });
+
+  // 3 Směrnice
+  pridej({
+    id: "smernice",
+    misto: "pred",
+    nazev: "Plachetní směrnice",
+    ...(v.smerniceVisi === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : v.smerniceVisi > 0
+        ? { stav: "hotovo", veta: "visí" }
+        : { stav: "pozor", veta: "nevisí" }),
+  });
+
+  // 4 Prezence — „zapsaná" čeká na prezenci, „potvrzená" je na místě.
+  const cekaNaPrezenci = naZavode.filter((l) => l.stav === "Prihlasena");
+  const naMiste = naZavode.filter((l) => l.stav === "Potvrzena").length;
+  pridej({
+    id: "prezence",
+    misto: "rano",
+    nazev: "Prezence lodí",
+    ...(lode === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : naZavode.length === 0
+        ? { stav: "pozdeji", veta: "není koho odbavit" }
+        : cekaNaPrezenci.length > 0
+          ? {
+              stav: priprava("ceka"),
+              veta: `${naMiste} z ${naZavode.length} na místě · čeká se na ${cekaNaPrezenci
+                .slice(0, 3)
+                .map((l) => l.lod)
+                .join(", ")}${cekaNaPrezenci.length > 3 ? " a další" : ""}`,
+            }
+          : { stav: "hotovo", veta: `${naMiste} ${lodi(naMiste)} na místě` }),
+  });
+
+  // 5 Telefony — jen upozorní, nikdy nezastaví.
+  const t = v.telefony;
+  pridej({
+    id: "telefony",
+    misto: "rano",
+    nazev: "Telefony na lodích",
+    ...(t === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : t.lodi === 0
+        ? { stav: "pozdeji", veta: "zatím žádná loď" }
+        : t.sTelefonem >= t.lodi
+          ? { stav: "hotovo", veta: `všech ${t.lodi} má spárovaný telefon` }
+          : {
+              stav: "pozor",
+              veta: `${t.sTelefonem} z ${t.lodi} má telefon · bez: ${t.bez.slice(0, 3).join(", ")}${t.bez.length > 3 ? "…" : ""}`,
+            }),
+  });
+
+  // 6 Kdo uvidí polohy — zamkne ho rozprava. Do té doby je to krok, který
+  // se dělá spolu s rozpravou, ne před ní na čekačku: hotový „uložením" být
+  // nemůže, server neříká, jestli ho někdo viděl.
+  pridej({
+    id: "videni",
+    misto: "rano",
+    nazev: "Kdo uvidí polohy",
+    ...(v.videni === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : v.videni.zamceno
+        ? { stav: "hotovo", veta: v.videni.popis, kdy: hodiny(v.videni.zamcenoV) }
+        : poRozprave
+          ? { stav: "hotovo", veta: `platí: ${v.videni.popis}` }
+          : { stav: "pozdeji", veta: `${v.videni.popis} · na rozpravě se zamkne` }),
+  });
+
+  // 7 Rozprava
+  pridej({
+    id: "rozprava",
+    misto: "rano",
+    nazev: "Rozprava · otevřít den",
+    ...(v.okna === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : rozprava
+        ? {
+            stav: "hotovo",
+            veta: rozprava.bezi ? "den otevřen, telefony zaznamenávají" : "den otevřen",
+            kdy: hodiny(rozprava.otevrenoV),
+          }
+        : poRozprave
+          ? { stav: "pozor", veta: "na vodě se jede bez otevřeného dne · telefony nezaznamenávají" }
+          : {
+              stav: "ceka",
+              veta: v.prvniVyzyvaciZnameni
+                ? `před vyzývacím znamením ${v.prvniVyzyvaciZnameni}`
+                : "zamkne listinu a pustí telefony",
+            }),
+  });
+
+  // 8 Trať
+  const trate = v.trate;
+  const prijata = trate?.find((x) => x.stav === "Prijato" || x.prijatoV);
+  const hotova = trate?.find((x) => x.stav === "Hotovo");
+  pridej({
+    id: "trat",
+    misto: "voda",
+    nazev: "Trať",
+    ...(trate === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : prijata
+        ? { stav: "hotovo", veta: "přijatá", kdy: hodiny(prijata.prijatoV) }
+        : hotova
+          ? { stav: poRozprave ? "ceka" : "pozdeji", veta: "stavitel hlásí hotovo · přijmout do vyzývacího znamení" }
+          : { stav: poRozprave ? "appka" : "pozdeji", veta: trate.length ? "staví se v appce" : "zatím žádná, staví se v appce" }),
+  });
+
+  // 9 Rozjížďky
+  const rj = v.rozjizdky;
+  const jede = rj?.find((r) => r.stav === "Probiha");
+  const dojete = rj?.filter((r) => DOJETA.has(r.stav)) ?? [];
+  const vsechnyDojely = !!rj && rj.length > 0 && dojete.length === rj.length;
+  pridej({
+    id: "rozjizdky",
+    misto: "voda",
+    nazev: "Rozjížďky",
+    ...(rj === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : vsechnyDojely && (v.konecDne || v.stavZavodu === "Odjety")
+        ? { stav: "hotovo", veta: `${dojete.length} ${dojete.length === 1 ? "dojela" : "dojely"}` }
+        : jede
+          ? { stav: "appka", veta: `jede ${jede.cislo}. · start řídí appka`, kdy: "teď" }
+          : poRozprave
+            ? {
+                stav: "appka",
+                veta: rj.length === 0 ? "start řídí appka" : `${dojete.length} z ${rj.length} dojelo · start řídí appka`,
+              }
+            : {
+                stav: "pozdeji",
+                veta: v.prvniVyzyvaciZnameni ? `1. vyzývací znamení ${v.prvniVyzyvaciZnameni}` : "start řídí appka",
+              }),
+  });
+
+  // 10 Jedeme do přístavu
+  pridej({
+    id: "pristav",
+    misto: "voda",
+    nazev: "Jedeme do přístavu",
+    ...(v.konecDne
+      ? {
+          stav: "hotovo",
+          veta: v.konecDne.regataKonci ? "regata končí" : "pro dnešek",
+          kdy: hodiny(v.konecDne.v),
+        }
+      : v.stavZavodu === "Odjety"
+        ? { stav: "hotovo", veta: "regata je odjetá" }
+        : poRozprave
+          ? { stav: "appka", veta: "z appky · záznam poloh skončí do 90 min" }
+          : { stav: "pozdeji", veta: "z appky, po poslední rozjížďce" }),
+  });
+
+  // 11 Výsledky rozjížděk
+  const dokoncene = rj?.filter((r) => r.stav === "Dokoncena") ?? [];
+  const nezamcene = dokoncene.filter((r) => !ZAMCENE.has(r.stavVysledku));
+  const navratu = !!v.konecDne || v.stavZavodu === "Odjety";
+  pridej({
+    id: "vysledky",
+    misto: "navrat",
+    nazev: "Výsledky rozjížděk",
+    ...(rj === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : dokoncene.length === 0
+        ? { stav: "pozdeji", veta: "zatím nic dojeté" }
+        : nezamcene.length === 0
+          ? { stav: vsechnyDojely ? "hotovo" : "pozdeji", veta: `${dokoncene.length} z ${dokoncene.length} zamčené` }
+          : {
+              stav: navratu || vsechnyDojely ? "ceka" : "pozdeji",
+              veta: `${dokoncene.length - nezamcene.length} z ${dokoncene.length} zamčené`,
+            }),
+  });
+
+  // 12 Protestní lhůta
+  const l = v.lhuta;
+  const uznano = !!v.uznani?.uznano;
+  pridej({
+    id: "lhuta",
+    misto: "navrat",
+    nazev: "Protestní lhůta",
+    ...(uznano
+      ? { stav: "hotovo", veta: "uplynula" }
+      : l === undefined
+        ? { stav: "nezname", veta: "nedaří se načíst" }
+        : l === null || !l.do
+          ? { stav: "pozdeji", veta: "začne posledním dojezdem dne" }
+          : l.uplynula
+            ? { stav: "hotovo", veta: "uplynula", kdy: hodiny(l.do) }
+            : { stav: "bezi", veta: `běží do ${hodiny(l.do)}`, kdy: hodiny(l.do) }),
+  });
+
+  // 13 Uznání výsledků
+  pridej({
+    id: "uznani",
+    misto: "navrat",
+    nazev: "Uznání výsledků",
+    ...(v.uznani === undefined
+      ? { stav: "nezname", veta: "nedaří se načíst" }
+      : uznano
+        ? { stav: "hotovo", veta: "uznáno", kdy: hodiny(v.uznani?.uznanoV) }
+        : v.uznani?.jdeUznat
+          ? { stav: "ceka", veta: "z dat je všechno splněno" }
+          : { stav: "pozdeji", veta: "po lhůtě a po zamčení všech rozjížděk" }),
+  });
+
+  // 14 Vyhlášení — v datech se nezapisuje; pořadí je k vyhlášení, jakmile
+  // je uznané. Den nezdrží.
+  pridej({
+    id: "vyhlaseni",
+    misto: "navrat",
+    nazev: "Vyhlášení",
+    ...(uznano
+      ? { stav: "hotovo", veta: "pořadí je uznané, dá se vyhlásit" }
+      : { stav: "pozdeji", veta: "celkové pořadí a ceny" }),
+  });
+
+  const naRadeKrok = kroky.find((k) => k.stav === "ceka") ?? null;
+  const hotovo = kroky.every((k) => k.stav === "hotovo" || k.stav === "pozor");
+  const naVode = kroky.find((k) => k.stav === "appka" && k.id === "rozjizdky");
+  const lhutaBezi = kroky.find((k) => k.id === "lhuta" && k.stav === "bezi");
+
+  const ted = hotovo
+    ? "Den je hotový. Nic na tebe nečeká."
+    : naRadeKrok
+      ? vetaNaRade(naRadeKrok, nezamcene.length)
+      : naVode
+        ? jede
+          ? `Na vodě: jede ${jede.cislo}. rozjížďka. Řídí appka.`
+          : "Na vodě. Start řídí appka."
+        : lhutaBezi
+          ? `Běží protestní lhůta, ${lhutaBezi.veta.replace("běží ", "")}.`
+          : "Teď se čeká na vodu. Řídí appka.";
+
+  return { kroky, naRade: naRadeKrok?.id ?? null, hotovo, ted };
+}
+
+function vetaNaRade(k: Krok, nezamcenych: number): string {
+  switch (k.id) {
+    case "prezence":
+      return "Teď: prezence lodí.";
+    case "rozprava":
+      return "Teď: rozprava. Po ní otevři den.";
+    case "trat":
+      return "Teď: přijmout trať.";
+    case "vysledky":
+      return `Zpátky u stolu: ${nezamcenych} ${nezamcenych === 1 ? "rozjížďka čeká" : nezamcenych <= 4 ? "rozjížďky čekají" : "rozjížděk čeká"} na tebe.`;
+    case "uznani":
+      return "Teď: uznat výsledky.";
+    default:
+      return `Teď: ${k.nazev.toLowerCase()}.`;
+  }
+}

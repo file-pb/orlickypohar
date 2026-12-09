@@ -57,6 +57,15 @@
       "port": 8099
     },
     {
+      "name": "fake-api-prihlaseny-rano-regaty",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=8099 RANO_REGATY=1 python3 tools/fake-api.py"
+      ],
+      "port": 8099
+    },
+    {
       "name": "fake-api-uznani",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

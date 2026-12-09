@@ -1,0 +1,148 @@
+/**
+ * Den regaty jako jízdní řád — který krok je na řadě a co je hotové.
+ *
+ * Hlídá pořadí dne (maketa `docs/makety/den-regaty.html`), že neznámo
+ * nikdy není ✓, a že příprava po rozpravě den nezastaví.
+ */
+import assert from 'node:assert/strict';
+
+import { denRegaty, type VstupDne } from '../lib/den-regaty.ts';
+
+let prosly = 0;
+function zkus(nazev: string, f: () => void) {
+  try { f(); prosly += 1; console.log('  ok   ' + nazev); }
+  catch (e) { console.log('  CHYBA ' + nazev + ': ' + (e as Error).message); process.exitCode = 1; }
+}
+
+const rano = (extra: Partial<VstupDne> = {}): VstupDne => ({
+  ted: Date.parse('2026-12-12T08:15:00Z'),
+  stavZavodu: 'Vypsany',
+  chybiVeVypsani: [],
+  lode: [
+    { lod: 'PEZI', stav: 'Potvrzena', zaplaceno: true },
+    { lod: 'Andante', stav: 'Prihlasena', zaplaceno: true },
+  ],
+  smerniceVisi: 1,
+  telefony: { sTelefonem: 1, lodi: 2, bez: ['Andante'] },
+  videni: { zamceno: false, zamcenoV: null, popis: 'posádky jen sebe' },
+  okna: [],
+  trate: [],
+  rozjizdky: [{ cislo: 1, stav: 'Planovana', stavVysledku: 'Navrzeno', startV: null }],
+  konecDne: null,
+  lhuta: null,
+  uznani: { uznano: false, uznanoV: null, jdeUznat: false },
+  ...extra,
+});
+
+const krok = (d: ReturnType<typeof denRegaty>, id: string) => d.kroky.find((k) => k.id === id)!;
+
+zkus('je jich čtrnáct a jdou v pořadí dne', () => {
+  const d = denRegaty(rano());
+  assert.deepEqual(d.kroky.map((k) => k.id), [
+    'vypsani', 'prihlasky', 'smernice', 'prezence', 'telefony', 'videni', 'rozprava',
+    'trat', 'rozjizdky', 'pristav', 'vysledky', 'lhuta', 'uznani', 'vyhlaseni',
+  ]);
+  assert.deepEqual(d.kroky.map((k) => k.cislo), [...Array(14)].map((_, i) => i + 1));
+});
+
+zkus('ráno je na řadě prezence a jmenuje, na koho se čeká', () => {
+  const d = denRegaty(rano());
+  assert.equal(d.naRade, 'prezence');
+  assert.match(krok(d, 'prezence').veta, /1 z 2 na místě · čeká se na Andante/);
+  assert.equal(krok(d, 'telefony').stav, 'pozor', 'telefony nezastaví den');
+});
+
+zkus('po prezenci je na řadě rozprava', () => {
+  const d = denRegaty(rano({ lode: [{ lod: 'PEZI', stav: 'Potvrzena', zaplaceno: true }] }));
+  assert.equal(d.naRade, 'rozprava');
+});
+
+zkus('neznámo není hotovo', () => {
+  const d = denRegaty(rano({ lode: undefined, okna: undefined, uznani: undefined }));
+  for (const id of ['prihlasky', 'prezence', 'rozprava', 'uznani'])
+    assert.equal(krok(d, id).stav, 'nezname', id);
+  assert.equal(d.hotovo, false);
+});
+
+zkus('po rozpravě nedohnaná prezence upozorní, ale den nezastaví', () => {
+  const d = denRegaty(rano({
+    okna: [{ den: 1, otevrenoV: '2026-12-12T08:38:00Z', zavrenoV: null, bezi: true }],
+    videni: { zamceno: true, zamcenoV: '2026-12-12T08:38:00Z', popis: 'posádky jen sebe' },
+  }));
+  assert.equal(krok(d, 'prezence').stav, 'pozor');
+  assert.equal(krok(d, 'rozprava').stav, 'hotovo');
+  assert.equal(krok(d, 'rozprava').kdy, '9:38', 'čas je v čase Orlíku');
+  assert.equal(d.naRade, null, 'na vodě nemá web tah');
+  assert.match(d.ted, /appka/i);
+});
+
+const navrat = (extra: Partial<VstupDne> = {}) => rano({
+  lode: [{ lod: 'PEZI', stav: 'Potvrzena', zaplaceno: true }],
+  okna: [{ den: 1, otevrenoV: '2026-12-12T08:38:00Z', zavrenoV: null, bezi: true }],
+  videni: { zamceno: true, zamcenoV: '2026-12-12T08:38:00Z', popis: 'posádky jen sebe' },
+  trate: [{ stav: 'Prijato', prijatoV: '2026-12-12T09:05:00Z' }],
+  rozjizdky: [
+    { cislo: 1, stav: 'Dokoncena', stavVysledku: 'Schvaleno', startV: null },
+    { cislo: 2, stav: 'Dokoncena', stavVysledku: 'Navrzeno', startV: null },
+  ],
+  konecDne: { v: '2026-12-12T14:12:00Z', regataKonci: true },
+  lhuta: { do: '2026-12-12T16:12:00Z', uplynula: false },
+  ...extra,
+});
+
+zkus('po návratu čekají nezamčené rozjížďky', () => {
+  const d = denRegaty(navrat());
+  assert.equal(d.naRade, 'vysledky');
+  assert.match(d.ted, /1 rozjížďka čeká/);
+  assert.equal(krok(d, 'lhuta').stav, 'bezi');
+  assert.equal(krok(d, 'pristav').kdy, '15:12');
+});
+
+zkus('všechno zamčené a lhůta běží: nikdo nic nedělá', () => {
+  const d = denRegaty(navrat({
+    rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'Schvaleno', startV: null }],
+  }));
+  assert.equal(d.naRade, null);
+  assert.match(d.ted, /protestní lhůta, do 17:12/);
+});
+
+zkus('po lhůtě je na řadě uznání, po uznání je den hotový', () => {
+  const zamcene = [{ cislo: 1, stav: 'Dokoncena' as const, stavVysledku: 'Schvaleno' as const, startV: null }];
+  const pred = denRegaty(navrat({
+    rozjizdky: zamcene,
+    lhuta: { do: '2026-12-12T16:12:00Z', uplynula: true },
+    uznani: { uznano: false, uznanoV: null, jdeUznat: true },
+  }));
+  assert.equal(pred.naRade, 'uznani');
+
+  const po = denRegaty(navrat({
+    rozjizdky: zamcene,
+    lhuta: { do: '2026-12-12T16:12:00Z', uplynula: true },
+    uznani: { uznano: true, uznanoV: '2026-12-12T16:24:00Z', jdeUznat: false },
+  }));
+  assert.equal(po.hotovo, true);
+  assert.equal(po.ted, 'Den je hotový. Nic na tebe nečeká.');
+});
+
+zkus('rozjížďka jede bez rozpravy: příprava ani rozprava den nezastaví', () => {
+  const d = denRegaty(rano({
+    chybiVeVypsani: ['Dráha', 'Časy', 'Lhůta', 'Odvolání'],
+    rozjizdky: [{ cislo: 3, stav: 'Probiha', stavVysledku: 'Navrzeno', startV: null }],
+  }));
+  assert.equal(krok(d, 'vypsani').stav, 'pozor');
+  assert.match(krok(d, 'vypsani').veta, /a 2 další$/);
+  assert.equal(krok(d, 'prezence').stav, 'pozor');
+  assert.equal(krok(d, 'rozprava').stav, 'pozor');
+  assert.equal(d.naRade, null);
+  assert.equal(d.ted, 'Na vodě: jede 3. rozjížďka. Řídí appka.');
+});
+
+zkus('v den regaty přihláška z webu nezablokuje prezenci', () => {
+  const lode = [...rano().lode!, { lod: 'JOY', stav: 'Pozadavek' as const, zaplaceno: false }];
+  assert.equal(denRegaty(rano({ lode })).naRade, 'prihlasky', 'předem se vyřizuje');
+  const d = denRegaty(rano({ lode, jeDenRegaty: true }));
+  assert.equal(krok(d, 'prihlasky').stav, 'pozor');
+  assert.equal(d.naRade, 'prezence');
+});
+
+console.log(`\n${prosly} prošlo`);
