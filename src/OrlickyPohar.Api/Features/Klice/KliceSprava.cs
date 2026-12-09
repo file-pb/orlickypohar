@@ -8,7 +8,12 @@ using OrlickyPohar.Api.Features.Zavody;
 namespace OrlickyPohar.Api.Features.Klice;
 
 /// <summary>Pozvánka tak, jak ji dostane kapitán — <b>s čitelným kódem, jednou</b>.</summary>
-public record PozvankaDto(int Id, string Kod, string? Jmeno, DateTimeOffset PlatiDo);
+/// <param name="Kod">Dlouhé tajemství do QR.</param>
+/// <param name="KratkyKod">
+/// Šest znaků k opsání pod QR, v abecedě kódu do posádky. Uplatní pozvánku
+/// stejně jako <paramref name="Kod"/>; platí stejně dlouho a jednou.
+/// </param>
+public record PozvankaDto(int Id, string Kod, string? Jmeno, DateTimeOffset PlatiDo, string KratkyKod);
 
 /// <summary>Klíč, jak ho vidí kapitán ve výpisu. Bez tajemství.</summary>
 public record KlicDto(
@@ -23,7 +28,39 @@ public record KlicDto(
 public record KliceLodiDto(int LodId, string Lod, string? CisloPlachty, List<KlicDto> Klice);
 
 /// <summary>Co appka dostane po uplatnění pozvánky.</summary>
-public record UplatneniDto(string Klic, int LodId, string LodNazev, string? Jmeno);
+/// <param name="CisloPlachty">Číslo plachty lodi, ať appka nemusí ukazovat jen jméno.</param>
+public record UplatneniDto(string Klic, int LodId, string LodNazev, string? Jmeno, string? CisloPlachty);
+
+/// <summary>
+/// Náhled pozvánky: za jakou loď by telefon posílal. <b>Nic nespotřebuje.</b>
+/// Appka podle něj před přepsáním stálého klíče napíše „Posílat za loď B?“.
+/// </summary>
+public record NahledPozvankyDto(
+    int LodId, string LodNazev, string? CisloPlachty, string? Jmeno, DateTimeOffset PlatiDo);
+
+/// <summary>
+/// Proč pozvánka neprošla. <c>Duvod</c>: <c>pouzita</c> (vyměnil ji už jiný
+/// telefon), <c>vyprsela</c>, <c>neplatna</c> (taková neexistuje), u 429
+/// <c>limit</c>. <c>Chyba</c> je věta pro člověka.
+/// </summary>
+public record NeplatnaPozvankaDto(string Chyba, string Duvod);
+
+/// <summary>Důvody, proč pozvánka neprošla — hodnoty <see cref="NeplatnaPozvankaDto.Duvod"/>.</summary>
+public static class DuvodPozvanky
+{
+    public const string Pouzita = "pouzita";
+    public const string Vyprsela = "vyprsela";
+    public const string Neplatna = "neplatna";
+    public const string Limit = "limit";
+
+    public static NeplatnaPozvankaDto Dto(string duvod) => new(duvod switch
+    {
+        Pouzita => "Tuhle pozvánku už použil jiný telefon. Řekni si kapitánovi o novou.",
+        Vyprsela => "Pozvánka vypršela, platí 48 hodin. Řekni si kapitánovi o novou.",
+        Limit => "Moc pokusů o kód. Zkus to za hodinu, nebo naskenuj QR.",
+        _ => "Takovou pozvánku neznáme. Zkontroluj kód, má šest znaků.",
+    }, duvod);
+}
 
 /// <summary>
 /// Vydávání a rušení mobilních klíčů k lodi.
@@ -82,40 +119,143 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             v => v.LodId == lodId && v.UzivatelId == uzivatelId
                  && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan), ct);
 
-    /// <summary>Vytvoří pozvánku pro jednoho člena posádky. Kód vrátí jednou.</summary>
+    /// <summary>Kolikrát zkusit nový krátký kód, když se srazí s existujícím.</summary>
+    private const int PokusuOKratkyKod = 5;
+
+    /// <summary>
+    /// Vytvoří pozvánku pro jednoho člena posádky. Dlouhý i krátký kód vrátí
+    /// jednou.
+    /// <para>
+    /// Krátký kód se nesmí srazit s jiným: hlídá to unikátní index nad
+    /// otiskem. Kolize je při 10⁹ možnostech vzácná, takže se nejdřív
+    /// zeptá databáze a souběh, který by ji přesto trefil, zachytí index
+    /// a vystavení to zkusí znovu s jiným kódem.
+    /// </para>
+    /// </summary>
     public async Task<PozvankaDto> PozviAsync(
         int lodId, Guid kdo, string? jmeno, CancellationToken ct)
     {
-        var kod = Tajemstvi();
-        var ted = cas.GetUtcNow();
-        var p = new PozvankaKlice
+        for (var pokus = 1; ; pokus++)
         {
-            LodId = lodId,
-            Otisk = Otisk(kod),
-            Jmeno = string.IsNullOrWhiteSpace(jmeno) ? null : jmeno.Trim(),
-            VydalUcetId = kdo,
-            VydanaV = ted,
-            PlatiDo = ted + PlatnostPozvanky,
-        };
-        db.Pozvanky.Add(p);
-        await db.SaveChangesAsync(ct);
-        return new PozvankaDto(p.Id, kod, p.Jmeno, p.PlatiDo);
+            var kod = Tajemstvi();
+            var kratky = Kody.Novy();
+            var otiskKratky = Otisk(kratky);
+            if (await db.Pozvanky.AnyAsync(p => p.OtiskKratky == otiskKratky, ct))
+            {
+                if (pokus >= PokusuOKratkyKod)
+                    throw new InvalidOperationException("Krátký kód pozvánky se opakovaně srazil s existujícím.");
+                continue;
+            }
+
+            var ted = cas.GetUtcNow();
+            var p = new PozvankaKlice
+            {
+                LodId = lodId,
+                Otisk = Otisk(kod),
+                OtiskKratky = otiskKratky,
+                Jmeno = string.IsNullOrWhiteSpace(jmeno) ? null : jmeno.Trim(),
+                VydalUcetId = kdo,
+                VydanaV = ted,
+                PlatiDo = ted + PlatnostPozvanky,
+            };
+            db.Pozvanky.Add(p);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return new PozvankaDto(p.Id, kod, p.Jmeno, p.PlatiDo, kratky);
+            }
+            catch (DbUpdateException e) when (pokus < PokusuOKratkyKod
+                && e.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+            {
+                db.Entry(p).State = EntityState.Detached;
+            }
+        }
     }
 
     /// <summary>
-    /// Vymění pozvánku za klíč. Vrací `null`, když je pozvánka vymyšlená,
-    /// propadlá nebo už uplatněná — <b>všechny tři případy dávají tutéž
-    /// odpověď</b>, aby se z ní nedalo nic vyčíst.
+    /// Je zadaný řetězec krátký kód, a ne dlouhé tajemství z QR? Dlouhé má
+    /// 43 znaků; krátký šest a lidé do opisu přidávají mezery a pomlčky.
     /// </summary>
-    public async Task<UplatneniDto?> UplatniAsync(string kod, CancellationToken ct)
+    public static bool JeKratkyKod(string? kod) => (kod ?? "").Trim().Length <= 12;
+
+    /// <summary>
+    /// Najde pozvánku podle dlouhého tajemství nebo krátkého kódu a řekne,
+    /// proč neplatí — nebo <c>null</c> jako důvod, když platí.
+    /// <para>
+    /// <b>Důvody se rozlišují</b> (konzilium posádky, ZAVER bod 7): druhý sken
+    /// téhož QR má dostat „Tenhle QR už použil jiný telefon", ne „neplatí".
+    /// Dřív se to schválně slévalo, aby z odpovědi nešlo nic vyčíst. U dlouhého
+    /// tajemství ze 32 bajtů není co hádat; u krátkého kódu hádání brzdí
+    /// <see cref="LimitKratkehoKodu"/> a „použitá" útočníkovi nedá klíč.
+    /// </para>
+    /// </summary>
+    public async Task<(PozvankaKlice? Pozvanka, string? Duvod)> NajdiPozvankuAsync(
+        string? kod, CancellationToken ct)
     {
-        var otisk = Otisk(kod);
-        var pozvanka = await db.Pozvanky
-            .Include(p => p.Lod)
-            .FirstOrDefaultAsync(p => p.Otisk == otisk, ct);
+        // Bez sledování: spotřeba jde podmíněným zápisem mimo změnový tracker
+        // a sledovaná instance by pak v témže kontextu dál tvrdila „neuplatněná".
+        IQueryable<PozvankaKlice> dotaz = db.Pozvanky.AsNoTracking().Include(p => p.Lod);
+        if (JeKratkyKod(kod))
+        {
+            var upraveny = Kody.Uprav(kod);
+            if (upraveny.Length != Kody.Delka) return (null, DuvodPozvanky.Neplatna);
+            var otisk = Otisk(upraveny);
+            dotaz = dotaz.Where(p => p.OtiskKratky == otisk);
+        }
+        else
+        {
+            var otisk = Otisk(kod!.Trim());
+            dotaz = dotaz.Where(p => p.Otisk == otisk);
+        }
+
+        var pozvanka = await dotaz.FirstOrDefaultAsync(ct);
+        if (pozvanka is null) return (null, DuvodPozvanky.Neplatna);
+        if (pozvanka.UplatnenaV is not null) return (pozvanka, DuvodPozvanky.Pouzita);
+        if (pozvanka.PlatiDo <= cas.GetUtcNow()) return (pozvanka, DuvodPozvanky.Vyprsela);
+        return (pozvanka, null);
+    }
+
+    /// <summary>
+    /// Náhled pozvánky: loď, číslo plachty a jméno. <b>Nic nespotřebuje</b>
+    /// a nic nezapíše; neplatná pozvánka vrátí důvod.
+    /// </summary>
+    public async Task<(NahledPozvankyDto? Nahled, string? Duvod)> NahledAsync(
+        string? kod, CancellationToken ct)
+    {
+        var (p, duvod) = await NajdiPozvankuAsync(kod, ct);
+        if (duvod is not null || p is null) return (null, duvod ?? DuvodPozvanky.Neplatna);
+        return (new NahledPozvankyDto(p.LodId, p.Lod?.Nazev ?? "", p.Lod?.CisloPlachty, p.Jmeno, p.PlatiDo), null);
+    }
+
+    /// <summary>
+    /// Vymění pozvánku za klíč. Vrací <c>null</c>, když neprošla; důvod
+    /// řekne <see cref="ZkusUplatnitAsync"/>.
+    /// </summary>
+    public async Task<UplatneniDto?> UplatniAsync(string kod, CancellationToken ct) =>
+        (await ZkusUplatnitAsync(kod, ct)).Uplatneni;
+
+    /// <summary>
+    /// Vymění pozvánku — dlouhým tajemstvím z QR, nebo krátkým kódem — za
+    /// klíč. Když neprojde, vrátí důvod (<see cref="DuvodPozvanky"/>).
+    /// <para>
+    /// <b>Spotřebuje se podmíněným zápisem</b>, ne přečtením a uložením: dva
+    /// telefony se stejným QR ve stejné chvíli by si jinak oba přečetly
+    /// neuplatněnou pozvánku a oba dostaly klíč. Klíč a spotřeba jdou
+    /// v jedné transakci.
+    /// </para>
+    /// </summary>
+    public async Task<(UplatneniDto? Uplatneni, string? Duvod)> ZkusUplatnitAsync(
+        string? kod, CancellationToken ct)
+    {
+        var (pozvanka, duvod) = await NajdiPozvankuAsync(kod, ct);
+        if (duvod is not null || pozvanka is null) return (null, duvod ?? DuvodPozvanky.Neplatna);
 
         var ted = cas.GetUtcNow();
-        if (pozvanka is null || !pozvanka.Uplatnitelna(ted)) return null;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var spotrebovano = await db.Pozvanky
+            .Where(p => p.Id == pozvanka.Id && p.UplatnenaV == null)
+            .ExecuteUpdateAsync(n => n.SetProperty(p => p.UplatnenaV, ted), ct);
+        if (spotrebovano == 0) return (null, DuvodPozvanky.Pouzita);
 
         var klic = Tajemstvi();
         db.Klice.Add(new KlicLodi
@@ -126,10 +266,11 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             VydalUcetId = pozvanka.VydalUcetId,
             VydanV = ted,
         });
-        pozvanka.UplatnenaV = ted;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
-        return new UplatneniDto(klic, pozvanka.LodId, pozvanka.Lod?.Nazev ?? "", pozvanka.Jmeno);
+        return (new UplatneniDto(
+            klic, pozvanka.LodId, pozvanka.Lod?.Nazev ?? "", pozvanka.Jmeno, pozvanka.Lod?.CisloPlachty), null);
     }
 
     /// <summary>Hlavička, ve které telefon posílá svůj klíč.</summary>

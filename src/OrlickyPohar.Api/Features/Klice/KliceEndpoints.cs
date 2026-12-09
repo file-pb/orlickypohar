@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
+using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Appka;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Sprava;
@@ -10,8 +11,14 @@ namespace OrlickyPohar.Api.Features.Klice;
 /// <summary>Jméno člena posádky, jak ho zadává kapitán. Víc o něm vědět nepotřebujeme.</summary>
 public record PozvaniVstup(string? Jmeno);
 
-/// <summary>Kód z QR, který telefon mění za klíč.</summary>
+/// <summary>
+/// Kód, který telefon mění za klíč: dlouhé tajemství z QR, nebo krátký kód
+/// k opsání (šest znaků, mezery a pomlčky nevadí).
+/// </summary>
 public record UplatneniVstup(string Kod);
+
+/// <summary>Kód pozvánky, na kterou se telefon jen dívá: tajemství z QR nebo krátký kód.</summary>
+public record NahledPozvankyVstup(string? Kod);
 
 /// <summary>
 /// Mobilní klíče k lodi.
@@ -23,22 +30,43 @@ public record UplatneniVstup(string Kod);
 /// <para>
 /// <b>Uplatnění pozvánky je jediný endpoint bez přihlášení</b>, a musí být:
 /// kdyby ho vyžadovalo, posádka by účet potřebovala a celý smysl QR by padl.
-/// Chrání ho to, že pozvánka je jednorázová a krátkodobá.
+/// Chrání ho to, že pozvánka je jednorázová a krátkodobá. Totéž platí pro
+/// náhled pozvánky, který nic nespotřebuje; krátký kód i náhled navíc hlídá
+/// <see cref="LimitKratkehoKodu"/>.
 /// </para>
 /// </summary>
 public static class KliceEndpoints
 {
     public static void MapKlice(this IEndpointRouteBuilder app)
     {
+        // <b>Jeden endpoint pro QR i krátký kód</b>, ne dva: appka má jednu
+        // čtečku a jedno pole (konzilium posádky, ZAVER bod 2) a obojí je
+        // tatáž pozvánka. Starý klient posílá dlouhé tajemství do téhož pole
+        // a dostane totéž co dřív; status 400 se nemění, přibyl jen důvod.
         app.MapPost("/klice/uplatnit", UplatniAsync)
             .WithTags("Klíče")
             .Produces<UplatneniDto>()
-            .Produces(StatusCodes.Status400BadRequest)
-            .WithSummary("Vymění pozvánku z QR za mobilní klíč k lodi")
+            .Produces<NeplatnaPozvankaDto>(StatusCodes.Status400BadRequest)
+            .Produces<NeplatnaPozvankaDto>(StatusCodes.Status429TooManyRequests)
+            .WithSummary("Vymění pozvánku z QR nebo krátký kód za mobilní klíč k lodi")
             .WithDescription(
                 "Bez přihlášení — to je celý smysl. Pozvánka je jednorázová a platí " +
-                "48 hodin. Vymyšlená, propadlá i už uplatněná dávají tutéž odpověď, " +
-                "aby se z ní nedalo nic vyčíst.");
+                "48 hodin. `kod` je dlouhé tajemství z QR, nebo šestiznakový krátký " +
+                "kód. Neprošlá pozvánka vrací 400 s důvodem `pouzita`, `vyprsela`, " +
+                "nebo `neplatna`. Krátký kód hlídá limit pokusů na adresu i celkem; " +
+                "po vyčerpání 429 s důvodem `limit`. Dlouhé tajemství se nepočítá.");
+
+        app.MapPost("/klice/nahled", NahledAsync)
+            .WithTags("Klíče")
+            .Produces<NahledPozvankyDto>()
+            .Produces<NeplatnaPozvankaDto>(StatusCodes.Status400BadRequest)
+            .Produces<NeplatnaPozvankaDto>(StatusCodes.Status429TooManyRequests)
+            .WithSummary("Řekne, za jakou loď by pozvánka telefon napojila, a nic nespotřebuje")
+            .WithDescription(
+                "Bez přihlášení, jako uplatnění. Pro dialog „Posílat za loď B?“ před " +
+                "přepsáním stálého klíče. `kod` je tajemství z QR nebo krátký kód; " +
+                "v těle, ne v adrese, protože je to přístupový údaj. Každý náhled se " +
+                "počítá do limitu pokusů krátkého kódu.");
 
         // <b>Vlastní sledování si telefon řídí sám</b>, a taky bez
         // přihlášení: plán žádá, aby si ten, kdo odjíždí, vypnul záznam sám
@@ -91,7 +119,9 @@ public static class KliceEndpoints
         g.MapPost("/", PozviAsync)
             .Produces<PozvankaDto>(StatusCodes.Status201Created)
             .WithSummary("Vytvoří pozvánku pro člena posádky")
-            .WithDescription("Vrátí kód pro QR. Čitelný je jen tady a už nikdy — ukládá se otisk.");
+            .WithDescription(
+                "Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen " +
+                "tady a už nikdy — ukládá se otisk.");
 
         g.MapPost("/{klic:int}/sledovani", SledujAsync)
             .Produces(StatusCodes.Status204NoContent)
@@ -190,11 +220,33 @@ public static class KliceEndpoints
             : Results.NotFound();
     }
 
-    private static async Task<Results<Ok<UplatneniDto>, BadRequest<string>>> UplatniAsync(
-        UplatneniVstup vstup, KliceSprava klice, CancellationToken ct) =>
-        await klice.UplatniAsync(vstup.Kod ?? "", ct) is { } k
-            ? TypedResults.Ok(k)
-            : TypedResults.BadRequest("Pozvánka neplatí.");
+    private static async Task<IResult> UplatniAsync(
+        UplatneniVstup vstup, HttpContext ctx, KliceSprava klice, AppDbContext db, TimeProvider cas,
+        CancellationToken ct)
+    {
+        var kod = vstup.Kod ?? "";
+        if (KliceSprava.JeKratkyKod(kod)
+            && !await LimitKratkehoKodu.PustAsync(db, LimitKratkehoKodu.Ip(ctx), cas.GetUtcNow(), ct))
+            return Results.Json(DuvodPozvanky.Dto(DuvodPozvanky.Limit), statusCode: StatusCodes.Status429TooManyRequests);
+
+        var (uplatneni, duvod) = await klice.ZkusUplatnitAsync(kod, ct);
+        return uplatneni is not null
+            ? Results.Ok(uplatneni)
+            : Results.BadRequest(DuvodPozvanky.Dto(duvod ?? DuvodPozvanky.Neplatna));
+    }
+
+    private static async Task<IResult> NahledAsync(
+        NahledPozvankyVstup vstup, HttpContext ctx, KliceSprava klice, AppDbContext db, TimeProvider cas,
+        CancellationToken ct)
+    {
+        if (!await LimitKratkehoKodu.PustAsync(db, LimitKratkehoKodu.Ip(ctx), cas.GetUtcNow(), ct))
+            return Results.Json(DuvodPozvanky.Dto(DuvodPozvanky.Limit), statusCode: StatusCodes.Status429TooManyRequests);
+
+        var (nahled, duvod) = await klice.NahledAsync(vstup.Kod, ct);
+        return nahled is not null
+            ? Results.Ok(nahled)
+            : Results.BadRequest(DuvodPozvanky.Dto(duvod ?? DuvodPozvanky.Neplatna));
+    }
 
     private static async Task<Results<Ok<SledovaniDto>, UnauthorizedHttpResult>>
         StavSledovaniAsync(HttpContext ctx, KliceSprava klice, CancellationToken ct)

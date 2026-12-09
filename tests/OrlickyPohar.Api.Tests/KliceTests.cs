@@ -236,14 +236,17 @@ public class KliceTests(PostgresFixture fixture)
         Assert.Null(druhy);
     }
 
+    /// <summary>
+    /// Vymyšlená pozvánka klíč nedá a od použité se liší důvodem
+    /// (konzilium posádky, ZAVER bod 7; do 9. 12. 2026 se to slévalo).
+    /// </summary>
     [Fact]
-    public async Task Vymyslena_pozvanka_dopadne_stejne_jako_uplatnena()
+    public async Task Vymyslena_pozvanka_vrati_neplatna()
     {
         var (_, klice) = Sluzby();
 
-        // Obojí vrací null: z odpovědi se nesmí dát vyčíst, jestli kód
-        // existoval.
         Assert.Null(await klice.UplatniAsync("tohle-nikdy-nebylo", default));
+        Assert.Equal(DuvodPozvanky.Neplatna, (await klice.ZkusUplatnitAsync("tohle-nikdy-nebylo", default)).Duvod);
     }
 
     [Fact]

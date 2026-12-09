@@ -42,6 +42,12 @@ public class OchranaZapisuTests(PostgresFixture fx)
             + "mobilní klíč k lodi), takže přihlášení by ho popřelo. Chrání ji "
             + "jednorázovost, 48hodinová platnost a to, že kód je tajemství "
             + "z generátoru náhody (Features/Klice/KliceEndpoints.cs)",
+        ["POST /klice/nahled/"] =
+            "náhled pozvánky před přepsáním stálého klíče („Posílat za loď B?“) — "
+            + "telefon v tu chvíli nemá k nové lodi nic, stejně jako u uplatnění. "
+            + "Nic nespotřebuje ani nezapíše kromě pokusu do limitu; hádání brzdí "
+            + "limit pokusů na adresu i celkem (Features/Klice/LimitKratkehoKodu.cs). "
+            + "POST, ne GET, aby přístupový údaj nešel do adresy a logů",
         // Klíč nese koncové lomítko — tak ho skládá `CestaZeVzoru.Normalizuj`.
         ["PUT /zarizeni/"] =
             "registrace telefonu k veřejným upozorněním — plán (Dvě úrovně "
