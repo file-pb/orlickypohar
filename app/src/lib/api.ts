@@ -905,12 +905,32 @@ export type OdpovedKlicem<T> =
  * Klíčem, ne přihlášením: telefon posádky je spárovaný s lodí, a účet
  * by znamenal, že ho musí mít každý člen posádky zvlášť.
  *
- * Vrací `null` ve dvou různých případech, které se tu schválně
- * neodlišují: telefon nemá klíč, nebo dnes loď nikde nejede (204).
- * Obrazovka se v obou zachová stejně — nemá co ukázat — a rozlišovat
- * je by znamenalo dva prázdné stavy tam, kde stačí jeden.
+ * Vrací `null`, když není co ukázat. <b>Proč</b> — telefon nemá klíč,
+ * nebo loď dnes nejede — říká `nactiDnesniRegatuPodrobne`.
  */
 export async function nactiDnesniRegatu(): Promise<ZavodnikDnes | null> {
+  const v = await nactiDnesniRegatuPodrobne();
+  return v.stav === 'ok' ? v.data : null;
+}
+
+/**
+ * Odpověď `/lod/dnes` s důvodem, proč není co ukázat.
+ *
+ * <b>Dva prázdné stavy, ne jeden</b> (konzilium *posádky-ergonomie*,
+ * ZÁVĚR bod 11). Dřív se 401 i 204 slily do jednoho `null` a karta
+ * závodníka pak členovi posádky bez klíče tvrdila, že jeho loď dnes
+ * nejede. Bez klíče potřebuje QR, s klíčem nepotřebuje nic.
+ */
+export type DnesniRegata =
+  | { stav: 'ok'; data: ZavodnikDnes }
+  /** 401: telefon klíč nemá, nebo ho na lodi odebrali. */
+  | { stav: 'bez-klice' }
+  /** 204: klíč platí, ale loď dnes nikde nejede. */
+  | { stav: 'nejede' }
+  /** Jiná chyba serveru. Výpadek sítě se hází jako dřív. */
+  | { stav: 'chyba' };
+
+export async function nactiDnesniRegatuPodrobne(): Promise<DnesniRegata> {
   // <b>Bez klíče se neodchází předčasně.</b> Dotaz se pošle tak jako
   // tak: v ukázce ho obslouží přibalený snímek, kde žádný klíč není,
   // a mimo ni odpoví server 401 — což je tentýž prázdný stav. Kdyby se
@@ -922,9 +942,11 @@ export async function nactiDnesniRegatu(): Promise<ZavodnikDnes | null> {
       ? { accept: 'application/json', 'x-klic-lodi': k }
       : { accept: 'application/json' },
   });
-  if (!odpoved.ok || odpoved.status === 204) return null;
+  if (odpoved.status === 401) return { stav: 'bez-klice' };
+  if (odpoved.status === 204) return { stav: 'nejede' };
+  if (!odpoved.ok) return { stav: 'chyba' };
 
-  return (await odpoved.json()) as ZavodnikDnes;
+  return { stav: 'ok', data: (await odpoved.json()) as ZavodnikDnes };
 }
 
 /**

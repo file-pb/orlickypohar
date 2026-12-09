@@ -29,8 +29,30 @@ import { zapomenOpravneni } from '@/lib/opravneni';
 
 const WEB = 'https://orlickypohar.klihovka.cz';
 
+/** Věta pro šestiznakový kód do posádky, který sem někdo opsal nebo naskenoval. */
+const VETA_POSADKA = 'Tohle je kód do posádky lodi. Zadává se na webu v Přidat se do posádky.';
+const VETA_KLIC = 'Tohle je QR pro telefon, patří na obrazovku Klíč k lodi.';
+
 /**
- * Mám kód — napojení telefonu na účet místo přihlašování.
+ * Cizí QR, který appka pozná. <b>Hledáček nesmí mlčet</b> (konzilium
+ * *posádky-ergonomie*, ZÁVĚR bod 2): kód do posádky z webu
+ * (`/pripojeni#kod=…`, `web/lib/pripojeni.ts`) i QR pro telefon
+ * (`/klic?kod=…`, `adresaKlice`) dřív přeskočil bez jediného slova.
+ * Neznámé QR (vedlejší stránka na monitoru) se přeskakují dál.
+ *
+ * Do kroku 1, kdy přijde jedna čtečka pro všechno, jen řekne, kam QR patří.
+ */
+type CiziQr = { druh: 'posadka' } | { druh: 'klic'; kod: string };
+function poznejCiziQr(data: string): CiziQr | null {
+  if (/[#?&]kod=/i.test(data) && /\/pripojeni\b/i.test(data)) return { druh: 'posadka' };
+  const klic = /(?:\/\/[^/?#]+\/klic|^orlickypohar:\/\/klic)\?(?:[^#]*&)?kod=([^&#\s]+)/i.exec(data);
+  return klic ? { druh: 'klic', kod: decodeURIComponent(klic[1]) } : null;
+}
+
+/**
+ * Účet — napojení telefonu na účet místo přihlašování. Dřív *Mám kód*;
+ * přejmenováno podle slovníku konzilia *posádky-ergonomie* (ZÁVĚR bod 5),
+ * aby se holé „kód" nepletlo s kódem do posádky.
  *
  * <b>Proč tohle místo přihlášení</b> (Filip, 26. 11. 2026): *„na zitadel
  * uživatele tahat nechci… rád bych, aby se dalo přihlásit přímo v apce."*
@@ -59,6 +81,8 @@ export default function MamKod() {
   const [hledacek, setHledacek] = useState(false);
   const [doNastaveni, setDoNastaveni] = useState(false);
   const [opravneni, zadejOpravneni] = useCameraPermissions();
+  // Cizí QR, který hledáček právě vidí — místo ticha věta, kam patří.
+  const [cizi, setCizi] = useState<CiziQr | null>(null);
 
   // Hledáček hlásí nález mnohokrát za sekundu, dokud QR vidí. Bez zámku
   // by se napojení poslalo několikrát a druhý pokus by dopadl na „kód už
@@ -77,6 +101,12 @@ export default function MamKod() {
     async (cisty: string) => {
       if (cisty.length === 0) {
         setChyba('Zadej kód ze svého účtu na webu.');
+        return;
+      }
+      // Kód k účtu má 8 znaků, kód do posádky 6. Serveru se takový
+      // neposílá: „Kód neplatí, vystav si nový" by tu bylo nepravdivé.
+      if (cisty.length === 6) {
+        setChyba(VETA_POSADKA);
         return;
       }
 
@@ -107,13 +137,21 @@ export default function MamKod() {
   );
 
   /**
-   * Nález z hledáčku. <b>Cizí QR se mlčky přeskočí</b>, hledáček běží dál:
-   * foťák namířený na monitor chytne i QR z vedlejší stránky a zavřít kvůli
-   * tomu hledáček s chybou by znamenalo hlásit „neplatný kód" nad obrazovkou,
-   * na které ten platný je. Co je náš kód, rozhoduje `kodZeSkenu`.
+   * Nález z hledáčku. <b>Cizí QR hledáček nezavře</b>, běží dál: foťák
+   * namířený na monitor chytne i QR z vedlejší stránky a zavřít kvůli tomu
+   * hledáček s chybou by znamenalo hlásit „neplatný kód" nad obrazovkou, na
+   * které ten platný je. Co je náš kód, rozhoduje `kodZeSkenu`. QR, které
+   * appka pozná jako cizí (kód do posádky, QR pro telefon), dostane větu
+   * v hledáčku; neznámé se přeskočí.
    */
   const naNalez = ({ data }: { data: string }) => {
     if (zamek.current) return;
+    // Cizí QR se pozná dřív, než se z adresy zkusí vyškrábat kód k účtu.
+    const druh = poznejCiziQr(data);
+    if (druh) {
+      setCizi((dosud) => (dosud?.druh === druh.druh ? dosud : druh));
+      return;
+    }
     const nas = kodZeSkenu([{ data }]);
     if (!nas) return;
 
@@ -145,6 +183,7 @@ export default function MamKod() {
     }
 
     zamek.current = false;
+    setCizi(null);
     setHledacek(true);
   };
 
@@ -164,6 +203,17 @@ export default function MamKod() {
       const nalezy = await scanFromURLAsync(vybrane.assets[0].uri, ['qr']);
       const nas = kodZeSkenu(nalezy);
       if (!nas) {
+        const druh = nalezy
+          .map((n: { data: string }) => poznejCiziQr(n.data))
+          .find((d: CiziQr | null) => d !== null);
+        if (druh?.druh === 'klic') {
+          prejdiNaKlic(druh.kod);
+          return;
+        }
+        if (druh) {
+          setChyba(VETA_POSADKA);
+          return;
+        }
         setChyba(
           'Na tom obrázku kód k účtu není. Musí na něm být celý QR kód z Mého účtu, ne jen jeho část.',
         );
@@ -175,6 +225,12 @@ export default function MamKod() {
       // Opsání z ruky zůstává, takže se tím nic nekončí.
       setChyba('Ten obrázek přečíst nešlo. Zkus jiný, nebo kód opiš.');
     }
+  };
+
+  /** QR pro telefon patří na *Klíč k lodi*; ta se před přepsáním klíče sama zeptá. */
+  const prejdiNaKlic = (kodKlice: string) => {
+    setHledacek(false);
+    router.replace({ pathname: '/klic', params: { kod: kodKlice } });
   };
 
   const odpoj = async () => {
@@ -189,7 +245,7 @@ export default function MamKod() {
         tlumene="Appka se nepřihlašuje heslem. Kód nebo QR si vystav na webu, ve svém účtu."
         naZpet={() => router.back()}
         zpetKam="Zpátky">
-        Mám kód
+        Účet
       </Nadpis>
 
       {kdo ? (
@@ -226,7 +282,7 @@ export default function MamKod() {
           // Celou adresu z QR to taky vezme, `kodZeVstupu` si kód vybere.
           style={{
             color: t.text,
-            borderColor: t.linka,
+            borderColor: t.hranicePole,
             borderWidth: 1,
             borderRadius: 10,
             padding: 12,
@@ -272,7 +328,27 @@ export default function MamKod() {
             onBarcodeScanned={naNalez}
           />
           <View style={[s.rada, { paddingTop: okraje.top + 8 }]}>
-            <Text style={s.vysvetleni}>Namiř na QR kód v Mém účtu na webu.</Text>
+            <Text style={s.vysvetleni}>
+              {cizi?.druh === 'posadka'
+                ? VETA_POSADKA
+                : cizi?.druh === 'klic'
+                  ? VETA_KLIC
+                  : 'Namiř na QR kód v Mém účtu na webu.'}
+            </Text>
+            {cizi?.druh === 'klic' ? (
+              <Pressable
+                onPress={() => prejdiNaKlic(cizi.kod)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.zrusit,
+                  { position: 'relative', marginTop: 12, backgroundColor: t.papir },
+                  pressed && { opacity: 0.6 },
+                ]}>
+                <Text style={[s.zrusitText, { color: pismoNaVyplni(t, t.papir) }]}>
+                  Otevřít Klíč k lodi
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
           <Pressable
             onPress={() => setHledacek(false)}

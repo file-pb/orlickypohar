@@ -84,13 +84,13 @@ export default function KliceLodi() {
     try {
       const p = await pozviKlicem(lodId, null);
       if (p === null) {
-        setChyba('Nikdo není přihlášený — klepni nahoře na Přihlásit a zadej kód z webu.');
+        setChyba('Nikdo není přihlášený. Klepni nahoře na Účet a zadej kód k účtu z webu.');
         return;
       }
       setPozvanka(p);
       await nacti();
     } catch (e) {
-      setChyba(e instanceof Error ? e.message : 'Pozvánku se nepodařilo vystavit.');
+      setChyba(e instanceof Error ? e.message : 'QR pro telefon se nepodařilo ukázat.');
     } finally {
       setDelam(false);
     }
@@ -100,7 +100,9 @@ export default function KliceLodi() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Posádka naskenuje QR a telefon se spáruje s lodí">Klíče posádky</Nadpis>
+      <Nadpis tlumene="Posádka naskenuje QR a telefon začne vysílat polohu za tuhle loď">
+        Telefony na lodi
+      </Nadpis>
 
       {pozvanka ? (
         <>
@@ -115,8 +117,8 @@ export default function KliceLodi() {
               <QRCode value={adresaKlice(pozvanka.kod)} size={220} />
             </View>
             <Text style={{ color: t.tlumeny, marginTop: 16, fontSize: 12 }}>
-              Kód uvidíš jenom teď — server si ho neukládá. Když obrazovku zavřeš, vystav novou
-              pozvánku. Komu appka chybí, tomu se na té adrese ukáže, kde ji vzít.
+              QR uvidíš jenom teď, server si ho neukládá. Když obrazovku zavřeš, ukaž nový.
+              Komu appka chybí, tomu se na té adrese ukáže, kde ji vzít.
             </Text>
             <Akce text="Hotovo" onPress={() => setPozvanka(null)} />
           </Karta>
@@ -128,10 +130,10 @@ export default function KliceLodi() {
       ) : smiVydavat ? (
         <Karta>
           <Text style={{ color: t.text }}>
-            Pozvánka platí 48 hodin a dá se uplatnit jednou. Každý telefon potřebuje svou.
+            QR pro telefon platí 48 hodin a jde naskenovat jednou. Každý telefon potřebuje svůj.
           </Text>
           <Akce
-            text={delam ? 'Vystavuji…' : 'Vystavit pozvánku'}
+            text={delam ? 'Připravuji…' : 'Ukázat QR pro telefon'}
             onPress={() => void pozvi()}
             pracuje={delam}
           />
@@ -150,7 +152,7 @@ export default function KliceLodi() {
 
       {!nacita && zive.length === 0 ? (
         <Karta>
-          <Text style={{ color: t.tlumeny }}>Zatím žádný. Vystav pozvánku a dej ji posádce.</Text>
+          <Text style={{ color: t.tlumeny }}>Zatím žádný. Ukaž QR pro telefon a dej ho posádce naskenovat.</Text>
         </Karta>
       ) : null}
 
@@ -168,15 +170,15 @@ export default function KliceLodi() {
             </Text>
 
             <Text style={{ color: k.sleduje ? t.stavVypsany : t.tlumeny, marginTop: 8 }}>
-              {k.sleduje ? 'Sleduje se' : 'Sledování vypnuté'}
+              {k.sleduje ? 'Vysílá polohu' : 'Vysílání polohy vypnuté'}
             </Text>
 
             {smiSpravovat ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-              {/* Vypnout sledování je vratné: na tuhle regatu nejede, ale
+              {/* Vypnout vysílání polohy je vratné: na tuhle regatu nejede, ale
                   v posádce zůstává a příště se nemusí párovat znovu. */}
               <Radek
-                text={k.sleduje ? 'Vypnout sledování' : 'Zapnout sledování'}
+                text={k.sleduje ? 'Vypnout vysílání' : 'Zapnout vysílání'}
                 barva={t.voda}
                 vedleSebe
                 onPress={() => {
@@ -189,7 +191,7 @@ export default function KliceLodi() {
               />
 
               <Radek
-                text="Odebrat"
+                text="Odebrat telefon"
                 barva={t.stavZruseny}
                 vedleSebe
                 onPress={() => potvrdOdebrani(k)}
@@ -206,10 +208,10 @@ export default function KliceLodi() {
 
   function potvrdOdebrani(k: KlicLodi) {
     Alert.alert(
-      'Odebrat klíč?',
+      'Odebrat telefon?',
       'Klíč zanikne a nedá se oživit — telefon se bude muset spárovat znovu. '
         + 'Co má rozdělané a neodeslané, už nedoplní. '
-        + 'Pro jednu regatu stačí vypnout sledování.',
+        + 'Pro jednu regatu stačí vypnout vysílání polohy.',
       [
         { text: 'Zrušit', style: 'cancel' },
         {

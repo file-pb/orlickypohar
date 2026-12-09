@@ -72,7 +72,9 @@ export default function MojeLode() {
         <Karta>
           <Text style={{ color: t.text }}>Zatím u tebe žádná loď není.</Text>
           <Text style={{ color: t.tlumeny, marginTop: 8 }}>
-            Loď přihlásíš do poháru na webu. Jezdíš s někým? Nech si od kapitána ukázat kód.
+            Loď přihlásíš do poháru na webu. Jezdíš s lodí pravidelně? Nech si od kapitána
+            ukázat kód do posádky a zadej ho na webu v Přidat se do posádky. Na jednu regatu ti
+            stačí QR pro telefon.
           </Text>
         </Karta>
       ) : null}
@@ -123,7 +125,7 @@ export default function MojeLode() {
                 </Text>
               ) : null}
               {smiVydavat(l.role) ? (
-                <Akce text="Telefony posádky" href={`/lode/${l.lodId}`} />
+                <Akce text="Telefony na lodi" href={`/lode/${l.lodId}`} />
               ) : null}
             </Karta>
           </View>
@@ -147,8 +149,8 @@ export default function MojeLode() {
       <Sekce>K čemu to je</Sekce>
       <Karta>
         <Text style={{ color: t.tlumeny }}>
-          Telefon posádky se k lodi páruje pozvánkou, ne účtem. Kapitán ji vystaví, posádka
-          naskenuje QR a od té chvíle se její trasy posílají téhle lodi.
+          Telefon se k lodi páruje QR pro telefon, ne účtem. Kdokoli z lodi ho ukáže, druhý ho
+          naskenuje a od té chvíle jeho telefon vysílá polohu za tu loď.
         </Text>
       </Karta>
     </ScrollView>

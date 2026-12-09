@@ -9,12 +9,12 @@ import { Preskok } from '@/components/preskok';
 import { Karta, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
-import { nactiDnesniRegatu, type ClenPosadky, type ZavodnikDnes } from '@/lib/api';
+import { nactiDnesniRegatuPodrobne, type ClenPosadky, type ZavodnikDnes } from '@/lib/api';
 import { posledniZnameni } from '@/lib/hlaseni';
 import { pismoNaVyplni, sPruhlednosti } from '@/lib/kontrast';
 import { ukazkaBezi } from '@/lib/ukazka';
 import { nadpisKonce, platiKonec, podtitulKonce } from '@/lib/konec-dne';
-import { nastavSledovani } from '@/lib/klic';
+import { klic as nactiKlic, nastavSledovani, type Klic } from '@/lib/klic';
 import { hlasim, obnovHlaseni, vypniHlaseni, type Hlasim } from '@/lib/tracker/hlasim-se';
 import { predJakDlouho } from '@/lib/tracker/stav';
 import { obnovZaznam, pozastavZaznam, bezicZaznam, otevrenyZaznam, type Zaznam } from '@/lib/tracker/zaznam';
@@ -66,7 +66,21 @@ function vetaStavu(d: ZavodnikDnes): string {
 
 export default function Zavodnik() {
   const t = useTheme();
-  const { data, nacita, chyba, obnov, obnovTise } = useData(nactiDnesniRegatu, []);
+  const {
+    data: odpoved,
+    nacita,
+    chyba,
+    obnov,
+    obnovTise,
+  } = useData(nactiDnesniRegatuPodrobne, []);
+  const data = odpoved?.stav === 'ok' ? odpoved.data : null;
+
+  // Uložený klíč říká, za kterou loď telefon vysílá, i když loď dnes
+  // nejede a `/lod/dnes` nevrátí nic (ZÁVĚR bod 11).
+  const [muj, setMuj] = useState<Klic | null>(null);
+  useEffect(() => {
+    if (odpoved?.stav === 'nejede') void nactiKlic().then(setMuj);
+  }, [odpoved?.stav]);
 
   // <b>Vteřinový tik jen kvůli ukázce.</b> Nabídka přeskoku se musí
   // přepočítat, jak se blíží další troubení, a obrazovka posádky jinak
@@ -113,15 +127,20 @@ export default function Zavodnik() {
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Stack.Screen options={{ title: 'Moje regata' }} />
         <Nadpis>Moje regata</Nadpis>
-        {/* <b>Dva důvody, jedna věta.</b> Telefon bez klíče a den bez
-            regaty vypadají pro posádku stejně: není co ukázat. Rozlišit
-            je by znamenalo dva prázdné stavy tam, kde stačí jeden —
-            a klíč se řeší na břehu, ne tady. */}
+        {/* <b>Dva důvody, dvě věty</b> (konzilium *posádky-ergonomie*,
+            ZÁVĚR bod 11). Dřív tu stála jedna — „Dnes tvoje loď nikde
+            nejede" — a lhala členovi posádky, který klíč nemá: jeho loď
+            jet může, jen za ni jeho telefon nevysílá. S klíčem žádné
+            tlačítko k párování nepatří, telefon je spárovaný správně. */}
         <Prazdno
           text={
-            chyba
+            chyba || odpoved?.stav === 'chyba'
               ? 'Nepovedlo se zjistit, co se dnes jede.'
-              : 'Dnes tvoje loď nikde nejede. Klíč k lodi vydá kapitán.'
+              : odpoved?.stav === 'nejede'
+                ? muj?.lodNazev
+                  ? `Vysíláš za loď ${muj.lodNazev}. Loď dnes nejede.`
+                  : 'Vysíláš za svou loď. Loď dnes nejede.'
+                : 'Telefon za žádnou loď nevysílá. Naskenuj QR od kapitána lodi, se kterou dnes jedeš.'
           }
         />
       </ScrollView>
@@ -269,6 +288,18 @@ export default function Zavodnik() {
           nejsou nic divného, a číslo na plachtě je to, čím se loď na vodě
           pozná. Proto je velké a vedle jména. */}
       <Karta>
+        {/* Návěští ve stylu „TELEFONY NA LODI": jméno pod ním je loď,
+            za kterou telefon vysílá teď (ZÁVĚR bod 11). */}
+        <Text
+          style={{
+            color: t.tlumeny,
+            fontSize: 11,
+            fontWeight: '700',
+            letterSpacing: 0.8,
+            marginBottom: 2,
+          }}>
+          VYSÍLÁŠ ZA LOĎ
+        </Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>{data.lod}</Text>
           {data.cisloPlachty ? (
@@ -455,7 +486,7 @@ function StavTelefonu({
     : hlasi
       ? 'Hlásí se a čeká na start'
       : pozastaveno
-        ? 'Vysílání pozastaveno'
+        ? 'Vysílání polohy vypnuté'
         : 'Nehlásí se';
 
   // Co o tomhle telefonu ví server. Je to jiná otázka než „co telefon
@@ -519,7 +550,7 @@ function StavTelefonu({
                 ? 'Všechno funguje'
                 : 'Poloha se neodesílá'
               : pozastaveno
-                ? 'Vysílání je vypnuté'
+                ? 'Vysílání polohy je vypnuté'
                 : 'Záznam není zapnutý'}
         </Text>
         {ja ? (
@@ -567,7 +598,7 @@ function StavTelefonu({
         // udělat, na břehu ano.
         <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 6 }}>
           {pozastaveno
-            ? 'Poloha se nevysílá a nezaznamenává. Zapnout to jde jedním klepnutím.'
+            ? 'Telefon polohu nevysílá ani nezaznamenává. Zapnout to jde jedním klepnutím.'
             : 'Telefon o dnešní regatě neví. Zapněte to v klubovně u zápisu — pak už na to '
               + 'posádka nesahá.'}
         </Text>
@@ -580,12 +611,12 @@ function StavTelefonu({
           onPress={() => {
             if (nahrava || hlasi) {
               Alert.alert(
-                'Pozastavit vysílání polohy?',
-                'Telefon přestane zaznamenávat i posílat. Ve stopě tím vznikne díra — '
+                'Vypnout vysílání polohy?',
+                'Telefon přestane zaznamenávat i vysílat. Ve stopě tím vznikne díra — '
                   + 'a při protestu je stopa to, čím se dokazuje, kde loď byla.',
                 [
                   { text: 'Nechat běžet', style: 'cancel' },
-                  { text: 'Pozastavit', style: 'destructive', onPress: () => void prepni(false) },
+                  { text: 'Vypnout', style: 'destructive', onPress: () => void prepni(false) },
                 ],
               );
             } else {
@@ -607,7 +638,7 @@ function StavTelefonu({
             <ActivityIndicator color={t.tlumeny} />
           ) : (
             <Text style={{ color: t.text, fontWeight: '600' }}>
-              {pozastaveno ? 'Zase vysílat polohu' : 'Pozastavit vysílání polohy'}
+              {pozastaveno ? 'Zapnout vysílání polohy' : 'Vypnout vysílání polohy'}
             </Text>
           )}
         </Pressable>

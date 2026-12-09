@@ -237,7 +237,7 @@ export default function DetailTrasy() {
                     } else if (!v.hotovo) {
                       Alert.alert(
                         'Chybí klíč k lodi',
-                        'Telefon není spárovaný s lodí. Naskenuj QR od kapitána na obrazovce Klíč k lodi.',
+                        'Telefon za žádnou loď neposílá. Naskenuj QR pro telefon od kohokoli z lodi na obrazovce Klíč k lodi.',
                       );
                     }
                   })
