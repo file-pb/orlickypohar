@@ -120,8 +120,7 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(71208, {kod.Id})", ct);
-        var obsazeno = await db.ZamluveniKodu.CountAsync(
-            z => z.KodId == kod.Id && (z.UplatnenoV != null || z.PlatiDo > ted), ct);
+        var obsazeno = await Obsazeno(db, kod.Id, ted).CountAsync(ct);
         if (obsazeno >= kod.StropUctu) return new(null, "vycerpan");
 
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
@@ -140,6 +139,31 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
         log.LogInformation("Zamluveno místo v posádce lodi {Lod}", kod.LodId);
         return new(new ZamluveniDto(token, lod.Nazev, zamluveni.PlatiDo), null);
     }
+
+    /// <summary>
+    /// Zamluvení, která drží místo ve <see cref="PripojovaciKod.StropUctu"/>:
+    /// čekající (ještě neuplatněná a platná) a uplatněná <b>nově založeným
+    /// účtem</b>.
+    /// <para>
+    /// <b>Strop počítá nové účty, ne lidi u lodi</b> (konzilium posádky,
+    /// ZAVER bod 2 a „Co se zapomene" 3-ux). Kdo zamluvil místo a pak na
+    /// webu zvolil „Už máš účet? Přihlas se", žádný účet nezaložil. Do
+    /// 9. 12. 2026 jeho uplatnění drželo místo navždy a druhý člen posádky
+    /// bez účtu dostal nepravdivé „Kód už použil někdo jiný".
+    /// </para>
+    /// <para>
+    /// Nový je účet, který API poprvé vidělo až po zamluvení
+    /// (<c>Uzivatel.ZalozenV</c> ≥ <c>Vzniklo</c>): zamluvení je první krok
+    /// před založením účtu, takže dřív vzniklý účet z kódu nevznikl. Počítá
+    /// se z dat, ne z příznaku, a proto to platí i pro uplatnění z doby před
+    /// opravou.
+    /// </para>
+    /// </summary>
+    internal static IQueryable<ZamluveniKodu> Obsazeno(AppDbContext db, int kodId, DateTimeOffset ted) =>
+        db.ZamluveniKodu.Where(z => z.KodId == kodId
+            && ((z.UplatnenoV == null && z.PlatiDo > ted)
+                || (z.UplatnenoV != null
+                    && db.Uzivatele.Any(u => u.Id == z.UzivatelId && u.ZalozenV >= z.Vzniklo))));
 
     /// <summary>
     /// Uplatní zamluvení přihlášeným účtem: připojí ho k lodi jako posádku,

@@ -51,8 +51,9 @@ public class PripojovaciKod
 /// <para>
 /// Kód platí čtvrt hodiny a vyplnit účet se do ní vejít nemusí. Proto se
 /// kód ověří a zamluví <b>dřív</b>, než se ukážou pole, a zamluvení drží
-/// hodinu. Každé zamluvení bere jedno místo ze <see cref="PripojovaciKod.StropUctu"/>;
-/// propadlé nevyužité místo se vrací.
+/// hodinu. Každé čekající zamluvení bere jedno místo ze <see cref="PripojovaciKod.StropUctu"/>;
+/// propadlé nevyužité místo se vrací a uplatnění účtem, který už existoval,
+/// ho vrací taky (<c>KodySprava.Obsazeno</c>).
 /// </para>
 /// <para>
 /// Do databáze jde jen otisk tokenu. Token sám leží v cookie prohlížeče

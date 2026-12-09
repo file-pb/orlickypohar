@@ -45,14 +45,14 @@ public class ZamluveniKoduTests(PostgresFixture fixture)
         return lod;
     }
 
-    private static async Task<Uzivatel> UcetAsync(AppDbContext db)
+    private static async Task<Uzivatel> UcetAsync(AppDbContext db, DateTimeOffset? zalozenV = null)
     {
         var u = new Uzivatel
         {
             Id = Guid.CreateVersion7(),
             Zobrazovane = "Účet",
             Email = $"zamluveni-{Guid.NewGuid():N}@example.test",
-            ZalozenV = DateTimeOffset.UtcNow,
+            ZalozenV = zalozenV ?? DateTimeOffset.UtcNow,
         };
         db.Uzivatele.Add(u);
         await db.SaveChangesAsync();
@@ -137,6 +137,39 @@ public class ZamluveniKoduTests(PostgresFixture fixture)
         var (_, chybaCizi) = await kody.PripojZamluvenimAsync(token, cizi.Id, default);
         Assert.Equal(Kody.ZamluveniPropadlo, chybaCizi);
         Assert.False(await db.VazbyKLodim.AnyAsync(v => v.LodId == lod.Id && v.UzivatelId == cizi.Id));
+    }
+
+    /// <summary>
+    /// <b>Existující účet místo ve stropu nebere</b> (konzilium posádky,
+    /// „Co se zapomene" 3-ux). Člověk zamluví místo, pak na webu zvolí „Už
+    /// máš účet? Přihlas se" — účet nezaložil, takže druhý člen posádky bez
+    /// účtu musí místo dostat, ne větu „Kód už použil někdo jiný".
+    /// </summary>
+    [Fact]
+    public async Task Zamluveni_existujicim_uctem_nebere_misto_ve_stropu()
+    {
+        var (db, kody, hodiny) = Sluzby();
+        var lod = await LodAsync(db);
+        var kapitan = await UcetAsync(db);
+        var stary = await UcetAsync(db, hodiny.Ted - TimeSpan.FromDays(30));
+        var kod = await kody.VystavAsync(lod.Id, kapitan.Id, default, stropUctu: 1);
+
+        var token = (await kody.ZamluvAsync(kod.Kod, default)).Zamluveni!.Token;
+        hodiny.Ted += TimeSpan.FromMinutes(2);
+        var (pripojeni, chyba) = await kody.PripojZamluvenimAsync(token, stary.Id, default);
+        Assert.Null(chyba);
+        Assert.False(pripojeni!.JizBylo);
+
+        // Druhý člen posádky, bez účtu: místo je pořád volné.
+        var druhy = await kody.ZamluvAsync(kod.Kod, default);
+        Assert.NotNull(druhy.Zamluveni);
+
+        // Ten založí účet až teď — a místo tím spotřebuje.
+        hodiny.Ted += TimeSpan.FromMinutes(2);
+        var novy = await UcetAsync(db, hodiny.Ted);
+        var (_, chybaNoveho) = await kody.PripojZamluvenimAsync(druhy.Zamluveni!.Token, novy.Id, default);
+        Assert.Null(chybaNoveho);
+        Assert.Equal("vycerpan", (await kody.ZamluvAsync(kod.Kod, default)).Chyba);
     }
 
     [Fact]
