@@ -655,8 +655,16 @@ v hlavičce nemá, takže animace musí být uvnitř značky. Tabule navíc vis�
 stěně celý den, a jeden `animateTransform` na kroužek je jedna z mála věcí,
 kterou si k tomu může dovolit.
 
-Tempo je zatím **1,2 s na oběh**; vybráno z 0,8 / 1,2 / 2,0 s, které Filip
-viděl vedle sebe.
+Tempo je **1,2 s na oběh** — rozhodnuto 10. 12. 2026 ze tří, které Filip viděl
+vedle sebe (0,8 / 1,2 / 2,0 s): *„může být to klidné, to když tak uspůsobíme
+později."* Tabule visí na stěně celý den, takže tohle je ta sázka: pohyb musí
+jít poznat, ale nesmí přetahovat pozornost z toho, co se zrovna jede.
+
+**Nakreslené je to na `Pauza` a `Main`, na zbylých pět desek se značka záměrně
+nedokresluje** (Filip, 10. 12. 2026). Podoba je tím rozhodnutá a zbytek se
+dotáhne, až se tabule bude stavět v kódu — tam je stav v ruce
+(`stavVysledku` přes `web/lib/tabule.ts:207`) a nakreslí se rovnou všude,
+místo aby se sedmkrát opravovala maketa.
 
 **Tím značka říká tři věci třemi kanály**: tvar (nedovřený obrys proti
 uzavřenému kruhu), pohyb (běží proti stojí) a teprve pak barva. Potvrzená
