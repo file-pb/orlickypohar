@@ -112,9 +112,10 @@ ZAVODY = [
     # Počet rozjížděk tady ale tohle číslo neurčuje: FxCK Cancer má
     # skutečnou výsledkovou listinu (`data/2026-fxck-cancer.json`) a z ní se
     # bere počet i výsledky (`odjeto_rozjizdek` níž). Listina má **dvě**
-    # rozjížďky, Filip 9. 12. 2026 uvedl tři. Dokud se to nerozhodne, platí
-    # listina — skutečný doklad má přednost před odhadem a číslo níž je jen
-    # záloha pro případ, že by listina zmizela.
+    # rozjížďky, Filip 9. 12. 2026 nejprve uvedl tři a pak rozhodl, že
+    # **platí listina** — skutečný doklad má přednost před odhadem. Číslo
+    # níž je jen záloha pro případ, že by listina zmizela; měnit ho samo
+    # o sobě nic nezmění.
     ("FxCK Cancer",     "Marina Orlík", date(2026, 7, 11), "okruhový",     2, "PoKategoriich", 1.0),
     # Pořadatel: Filip, 15. 9. 2026 — Yacht Club Písek, ne LK Radava.
     # Termín podle ruční startovní listiny od rozhodčího (CTL 260001,
