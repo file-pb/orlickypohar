@@ -267,7 +267,7 @@ function stavovyRadek(js: StavJs, ted: number): { text: string; popis: string } 
       // v simulátoru to 9. 12. 2026 svítilo hned po spuštění. Popis Účtu
       // „neověřeno" to říká tak jako tak.
       if (!js.naposledyOk || ted - js.naposledyOk < CERSTVE_OVERENO_MS) return null;
-      return { text: 'Verzi se nedaří ověřit', popis: `naposledy ${predChvili(ted, js.naposledyOk)}` };
+      return { text: 'Verzi se nedaří zjistit', popis: `naposledy ${predChvili(ted, js.naposledyOk)}` };
     default:
       return null;
   }
