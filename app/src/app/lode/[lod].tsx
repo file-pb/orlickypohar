@@ -31,6 +31,7 @@ import {
   type Klic,
 } from '@/lib/klic';
 import { jmenoUctu } from '@/lib/klic-uctu';
+import { skupinyTelefonu } from '@/lib/skupiny-telefonu';
 import { casAMinuty } from '@/lib/tracker/formaty';
 
 /**
@@ -333,55 +334,60 @@ export default function KliceLodi() {
         </Karta>
       ) : null}
 
-      {zive.map((k) => (
-        <View key={k.id} style={{ marginBottom: 12 }}>
-          <Karta>
-            <Text style={{ color: t.text, fontWeight: '600' }}>
-              {k.jmeno ?? `Telefon #${k.id}`}
-            </Text>
-            {/* Štítek bez barvy (ZÁVĚR ergonomie, bod 6). */}
-            {k.regata ? (
-              <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
-                na regatu {k.regata}
-              </Text>
-            ) : null}
-            <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
-              spárován {casAMinuty(Date.parse(k.vydanV))}
-              {k.posledniPouzitiV
-                ? ` · naposled se ozval ${casAMinuty(Date.parse(k.posledniPouzitiV))}`
-                : ' · zatím se neozval'}
-            </Text>
+      {/* <b>Po skupinách</b> (ZÁVĚR ergonomie, bod 6; krok 4c): stálá
+          posádka zvlášť, každá regata zvlášť i se jmény těch, kdo na ni
+          jedou. Skupinu nese nadpis, ne barva. */}
+      {skupinyTelefonu(zive, regaty).map((sk) => (
+        <View key={sk.zavodId ?? 'stala'} style={{ marginBottom: 4 }}>
+          <Text style={{ color: t.text, fontWeight: '700', marginBottom: 4 }}>{sk.nadpis}</Text>
+          {sk.jmena.length > 0 ? (
+            <Text style={{ color: t.tlumeny, marginBottom: 8 }}>Jede: {sk.jmena.join(', ')}</Text>
+          ) : null}
+          {sk.telefony.map((k) => (
+            <View key={k.id} style={{ marginBottom: 12 }}>
+              <Karta>
+                <Text style={{ color: t.text, fontWeight: '600' }}>
+                  {k.jmeno ?? `Telefon #${k.id}`}
+                </Text>
+                <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
+                  spárován {casAMinuty(Date.parse(k.vydanV))}
+                  {k.posledniPouzitiV
+                    ? ` · naposled se ozval ${casAMinuty(Date.parse(k.posledniPouzitiV))}`
+                    : ' · zatím se neozval'}
+                </Text>
 
-            <Text style={{ color: k.sleduje ? t.stavVypsany : t.tlumeny, marginTop: 8 }}>
-              {k.sleduje ? 'Vysílá polohu' : 'Vysílání polohy vypnuté'}
-            </Text>
+                <Text style={{ color: k.sleduje ? t.stavVypsany : t.tlumeny, marginTop: 8 }}>
+                  {k.sleduje ? 'Vysílá polohu' : 'Vysílání polohy vypnuté'}
+                </Text>
 
-            {smiSpravovat ? (
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-              {/* Vypnout vysílání polohy je vratné: na tuhle regatu nejede, ale
-                  v posádce zůstává a příště se nemusí párovat znovu. */}
-              <Radek
-                text={k.sleduje ? 'Vypnout vysílání' : 'Zapnout vysílání'}
-                barva={t.voda}
-                vedleSebe
-                onPress={() => {
-                  void prepniSledovani(lodId, k.id, !k.sleduje)
-                    .then(nacti)
-                    .catch((e: unknown) =>
-                      Alert.alert('Nešlo to', e instanceof Error ? e.message : String(e)),
-                    );
-                }}
-              />
+                {smiSpravovat ? (
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                  {/* Vypnout vysílání polohy je vratné: na tuhle regatu nejede, ale
+                      v posádce zůstává a příště se nemusí párovat znovu. */}
+                  <Radek
+                    text={k.sleduje ? 'Vypnout vysílání' : 'Zapnout vysílání'}
+                    barva={t.voda}
+                    vedleSebe
+                    onPress={() => {
+                      void prepniSledovani(lodId, k.id, !k.sleduje)
+                        .then(nacti)
+                        .catch((e: unknown) =>
+                          Alert.alert('Nešlo to', e instanceof Error ? e.message : String(e)),
+                        );
+                    }}
+                  />
 
-              <Radek
-                text="Odebrat telefon"
-                barva={t.stavZruseny}
-                vedleSebe
-                onPress={() => potvrdOdebrani(k)}
-              />
+                  <Radek
+                    text="Odebrat telefon"
+                    barva={t.stavZruseny}
+                    vedleSebe
+                    onPress={() => potvrdOdebrani(k)}
+                  />
+                </View>
+                ) : null}
+              </Karta>
             </View>
-            ) : null}
-          </Karta>
+          ))}
         </View>
       ))}
 
