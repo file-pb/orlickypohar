@@ -846,7 +846,7 @@ export default function Zastavka() {
           </Text>
           <Text style={{ color: t.tlumeny, paddingHorizontal: 16, paddingBottom: 8 }}>
             {vyber?.ukon === 'Ocs'
-              ? 'Zapíše se OCS. Omyl vezmeš zpět klepnutím na loď v pruhu pod panelem.'
+              ? 'Zapíše se OCS. Vrátí-li se, klepni na ni v pruhu pod panelem; omyl vezmeš zpět podržením.'
               : `Zapíše se ${vyber?.ukon === 'Otacka360' ? 'jedna otáčka' : 'dvě otáčky'}. Pořadí to nemění.`}
           </Text>
 
