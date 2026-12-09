@@ -16,14 +16,18 @@ public record PrihlaskaKapitanaVstup(
     // Kdo bude kormidlovat, jménem a příjmením (konzilium vstup kapitána,
     // ZAVER bod 10). Prázdné = přihlášený sám. Ve startovní listině
     // a výsledcích regaty stojí kormidelník, v pořadí poháru majitel lodi.
-    string? Kormidelnik = null);
+    string? Kormidelnik = null,
+    // Počet osob na palubě (ZÁVĚR posádka na regatu, bod 5). Aditivně.
+    int? PocetOsob = null);
 
 /// <summary>
 /// Loď přihlášeného (majitel nebo kapitán), jak stojí vůči jedné regatě.
 /// <c>ProcNe</c> prázdné znamená, že ji jde přihlásit.
 /// </summary>
+/// <param name="PocetOsobZMinula">Počet osob z poslední přihlášky lodi, k předvyplnění.</param>
 public record LodKapitanaNaRegatuDto(
-    int LodId, string Lod, string? CisloPlachty, StavPrihlasky? Rocnik, StavUcasti? Regata, string? ProcNe);
+    int LodId, string Lod, string? CisloPlachty, StavPrihlasky? Rocnik, StavUcasti? Regata, string? ProcNe,
+    int? PocetOsobZMinula = null);
 
 /// <summary>
 /// <b>Přihláška schváleného kapitána na regatu</b> (`VSTUP-LODI.md`,
@@ -50,6 +54,7 @@ public record LodKapitanaNaRegatuDto(
 public static class PrihlaskaKapitana
 {
     public const int PosadkaNejvic = 400;
+    public const int PocetOsobNejvic = 30;
     public const int PoznamkaNejvic = 1000;
     public const string Ceka = "Přihláška na regatu už čeká, až ji pořadatel potvrdí.";
     public const string BezPrava = "K téhle lodi nemáš právo kapitána. Přihlásí ji její majitel nebo kapitán.";

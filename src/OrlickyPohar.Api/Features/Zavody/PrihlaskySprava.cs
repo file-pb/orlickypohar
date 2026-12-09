@@ -65,7 +65,19 @@ public record LodNaZastavceDto(
     /// (<see cref="PrihlaskaKapitana"/>), ne neznámý člověk z formuláře.
     /// Loď už je prověřená — stačí potvrdit, že na téhle regatě je.
     /// </summary>
-    bool ZUctuKapitana = false);
+    bool ZUctuKapitana = false,
+    /// <summary>Počet osob na palubě z přihlášky (ZÁVĚR posádka na regatu, bod 5).</summary>
+    int? PocetOsob = null,
+    /// <summary>Posádka na regatu jménem — jen ti, kdo nejsou stálá posádka.</summary>
+    IReadOnlyList<ClenPosadkyNaRegatuDto>? Clenove = null,
+    /// <summary>
+    /// <b>Konflikt rolí</b>: člen téhle posádky je na regatě kapitánem jiné
+    /// lodi. Rozhoduje rozhodčí nebo pořadatel (Filip, 9. 12. 2026).
+    /// </summary>
+    IReadOnlyList<KonfliktRoleDto>? Konflikty = null);
+
+/// <summary>Člen posádky, který je na téže regatě kapitánem jiné lodi.</summary>
+public record KonfliktRoleDto(int ClenId, string Veta);
 
 /// <summary>
 /// Jedna změna stavu pro obrazovku. <c>Kdo</c> prázdný znamená „z webu".
@@ -381,6 +393,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     .Select(p => (StavPrihlasky?)p.Stav).FirstOrDefault(),
                 Regata = db.Ucasti.Where(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == l.Id)
                     .Select(u => (StavUcasti?)u.Stav).FirstOrDefault(),
+                PocetOsob = db.Ucasti.Where(u => u.Prihlaska!.LodId == l.Id && u.PocetOsob != null)
+                    .OrderByDescending(u => u.PodanoV).Select(u => u.PocetOsob).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -390,7 +404,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 l.Id, l.Nazev, l.CisloPlachty, l.Rocnik, l.Regata,
                 l.Regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
                 : l.Regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
-                : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik) ?? zamceno)),
+                : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik) ?? zamceno,
+                l.PocetOsob)),
         ];
     }
 
@@ -473,7 +488,10 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                           ?? db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
         }
         ucast.Kormidelnik = kormidelnik;
+        if (vstup.PocetOsob is { } pocet && pocet is < 1 or > PrihlaskaKapitana.PocetOsobNejvic)
+            return (null, $"Počet osob na palubě je 1 až {PrihlaskaKapitana.PocetOsobNejvic}.");
         ucast.Posadka = Prazdne(vstup.Posadka);
+        ucast.PocetOsob = vstup.PocetOsob;
         ucast.Poznamka = Prazdne(vstup.Poznamka);
         ucast.KontaktEmail = email;
         ucast.KontaktTelefon = osoba is null
@@ -485,6 +503,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         ucast.SouhlasVerze = Souhlas.Verze;
 
         await db.SaveChangesAsync(ct);
+
+        // <b>Na regatě jedna role</b> (Filip, 9. 12. 2026): kdo přihlásil svou
+        // loď a kormidluje ji, z posádek jiných lodí téže regaty vypadne.
+        if (kormidelnik?.UserId is { } kapitan)
+            await new PosadkaNaRegatu(db, cas).VyradZJinychAsync(kapitan, zavodId, ucast.Id, ct);
+
         return (ucast.Id, null);
     }
 
@@ -765,11 +789,15 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             })
             .ToListAsync(ct);
 
+        var posadka = new PosadkaNaRegatu(db, cas);
+        var clenove = await posadka.ClenoveAsync(zavodId, ct);
+        var konflikty = await posadka.KonfliktyAsync(zavodId, ct);
+
         var ucasti = await db.Ucasti
             .Where(u => u.ZavodId == zavodId && (jenPrihlaska == null || u.PrihlaskaId == jenPrihlaska))
             .Select(u => new
             {
-                u.PrihlaskaId, u.Stav, MaVysledky = db.Vysledky.Any(v => v.UcastId == u.Id),
+                u.Id, u.PocetOsob, u.PrihlaskaId, u.Stav, MaVysledky = db.Vysledky.Any(v => v.UcastId == u.Id),
                 Duvod = u.Zmeny.OrderByDescending(z => z.Id).Select(z => z.Duvod).FirstOrDefault(),
                 RozhodlRozhodci = u.Zmeny.OrderByDescending(z => z.Id).Select(z => z.Rozhodci).FirstOrDefault(),
                 Kapitan = u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
@@ -820,7 +848,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     p.LodId,
                     u?.SouhlasV,
                     u?.RozhodlRozhodci ?? false,
-                    u?.ZUctu ?? false);
+                    u?.ZUctu ?? false,
+                    u?.PocetOsob,
+                    u is null ? null : clenove.GetValueOrDefault(u.Id),
+                    u is null || !konflikty.TryGetValue(u.Id, out var k)
+                        ? null
+                        : [.. k.Select(x => new KonfliktRoleDto(x.ClenId, x.Veta))]);
             })
             .ToList();
     }

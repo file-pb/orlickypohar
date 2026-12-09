@@ -75,6 +75,7 @@ try
     builder.Services.AddScoped<VeleniSprava>();
     builder.Services.AddScoped<PomocniciSprava>();
     builder.Services.AddScoped<PrihlaskySprava>();
+    builder.Services.AddScoped<PosadkaNaRegatu>();
     builder.Services.AddScoped<PoradateleSprava>();
     builder.Services.AddScoped<FotkySprava>();
     // Náklady na provoz a servis: čte je ze souboru, který zapisuje přehled

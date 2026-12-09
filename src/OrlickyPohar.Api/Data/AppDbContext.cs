@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Zavod> Zavody => Set<Zavod>();
     public DbSet<Poradatel> Poradatele => Set<Poradatel>();
     public DbSet<Ucast> Ucasti => Set<Ucast>();
+    public DbSet<ClenPosadky> ClenovePosadky => Set<ClenPosadky>();
 
     /// <summary>
     /// Kdo kdy velel startu které regaty — řada záznamů, ne přepisovaný
@@ -447,6 +448,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         ucast.Property(x => x.Poznamka).HasMaxLength(1000);
         ucast.Property(x => x.PoznavaciZnak).HasMaxLength(Zapis.ZnakNejvic);
         ucast.Property(x => x.StartovnePoznamka).HasMaxLength(200);
+
+        var clen = b.Entity<ClenPosadky>();
+        clen.ToTable("ClenovePosadky");
+        clen.Property(x => x.Jmeno).HasMaxLength(120).IsRequired();
+        clen.HasOne(x => x.Ucast).WithMany(x => x.Clenove).HasForeignKey(x => x.UcastId)
+            .OnDelete(DeleteBehavior.Cascade);
+        // Konflikt rolí se hledá podle účtu: „v čí posádce je tenhle člověk".
+        clen.HasIndex(x => x.UzivatelId);
+        // Jeden účet je v posádce téže lodi na téže regatě jednou.
+        clen.HasIndex(x => new { x.UcastId, x.UzivatelId }).IsUnique()
+            .HasFilter("\"UzivatelId\" IS NOT NULL");
 
         var navrh = b.Entity<ZapisNavrh>();
         navrh.ToTable("ZapisyNavrhu");

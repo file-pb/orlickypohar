@@ -46,6 +46,15 @@ public class KlicLodi : IHlasiVerzi
     // Smazaná regata nechá ZavodId prázdné (SetNull), PlatiDo ale zůstane:
     // klíč na regatu se proto pozná podle PlatiDo, ne podle ZavodId.
 
+    /// <summary>
+    /// <b>Čí je telefon</b> (ergonomie posádek, bod 1; krok 4): účet, který byl
+    /// v appce přihlášený, když telefon pozvánku uplatnil. Nikdy podle jména.
+    /// Prázdné u telefonu bez účtu a u klíčů z doby před 10. 12. 2026.
+    /// Podle toho se pozná kapitánův telefon (posádka na regatu, rozhodnutí
+    /// Filipa z 9. 12. večer).
+    /// </summary>
+    public Guid? DrzitelUcetId { get; set; }
+
     /// <summary>Od kdy klíč na regatu platí: pražská půlnoc prvního dne regaty.</summary>
     public DateTimeOffset? PlatiOd { get; set; }
 

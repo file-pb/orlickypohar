@@ -6109,6 +6109,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/lode/posadka/{clen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Vyřadí člověka z posádky lodi na regatu
+         * @description Pro konflikt rolí: člen posádky je na téže regatě kapitánem své lodi (Filip, 9. 12. 2026). Pořadatel regaty nebo rozhodčí. Druhá volba — loď nejede — je odhlášení lodi přes `/stav`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    clen: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/lode/{prihlaska}/stav": {
         parameters: {
             query?: never;
@@ -9558,6 +9599,13 @@ export interface components {
             ozvalSeV: null | string;
             vysila: boolean;
         };
+        ClenPosadkyNaRegatuDto: {
+            /** Format: int32 */
+            id: number;
+            jmeno: string;
+            puvod: components["schemas"]["PuvodClena"];
+            maUcet: boolean;
+        };
         /** @enum {unknown} */
         CoVidiPosadky: "Nic" | "JenSebe" | "IOstatni";
         DavkaDto: {
@@ -9829,6 +9877,11 @@ export interface components {
             pustit: boolean;
             okolnosti?: null | components["schemas"]["OkolnostiVstup"];
         };
+        KonfliktRoleDto: {
+            /** Format: int32 */
+            clenId: number;
+            veta: string;
+        };
         LhutaUznaniDto: {
             /** Format: date-time */
             zaklad: null | string;
@@ -9871,6 +9924,8 @@ export interface components {
             rocnik: null | components["schemas"]["StavPrihlasky"];
             regata: null | components["schemas"]["StavUcasti"];
             procNe: null | string;
+            /** Format: int32 */
+            pocetOsobZMinula?: null | number;
         };
         LodKObnoveDto: {
             /** Format: int32 */
@@ -9917,6 +9972,10 @@ export interface components {
             rozhodlRozhodci: boolean;
             /** @default false */
             zUctuKapitana: boolean;
+            /** Format: int32 */
+            pocetOsob?: null | number;
+            clenove?: null | components["schemas"]["ClenPosadkyNaRegatuDto"][];
+            konflikty?: null | components["schemas"]["KonfliktRoleDto"][];
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -10624,6 +10683,8 @@ export interface components {
             /** @default false */
             souhlas: boolean;
             kormidelnik?: null | string;
+            /** Format: int32 */
+            pocetOsob?: null | number;
         };
         PrihlaskaRocnikuDto: {
             /** Format: int32 */
@@ -10782,6 +10843,8 @@ export interface components {
             publikovano: boolean;
         };
         /** @enum {unknown} */
+        PuvodClena: "Prihlaska" | "QrNaRegatu" | "Poradatel";
+        /** @enum {unknown} */
         PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne" | "Registrace";
         RadaHladinyDto: {
             rozsah: string;
@@ -10814,6 +10877,7 @@ export interface components {
             datum: string;
             /** Format: date */
             datumKonce: null | string;
+            clenove?: null | string[];
         };
         RegistraceLodiDto: {
             /** Format: int32 */

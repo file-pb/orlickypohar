@@ -235,16 +235,45 @@ public static class KliceEndpoints
             : Results.NotFound();
     }
 
+    /// <summary>
+    /// Účet appky, která pozvánku uplatňuje, když ho posílá. Endpoint je bez
+    /// přihlášení, takže se výchozí politika nespustí — schémata se zkusí
+    /// tady, ve stejném pořadí: token, pak klíč k účtu.
+    /// <para>
+    /// <b>Nepovinné a bez chyby.</b> Neplatný nebo chybějící doklad znamená
+    /// telefon bez účtu, ne odmítnutí: pozvánka je oprávnění sama.
+    /// </para>
+    /// </summary>
+    private static async Task<Guid?> UcetZPozadavkuAsync(HttpContext ctx, Rozsahy rozsahy, CancellationToken ct)
+    {
+        foreach (var schema in new[] { Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme, KlicUctuHandler.Schema })
+        {
+            try
+            {
+                var vysledek = await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions
+                    .AuthenticateAsync(ctx, schema);
+                if (vysledek.Succeeded && vysledek.Principal is { } p
+                    && await rozsahy.UzivatelIdAsync(p, ct) is { } id)
+                    return id;
+            }
+            catch (InvalidOperationException)
+            {
+                // Schéma není zaregistrované (API bez identity) — telefon bez účtu.
+            }
+        }
+        return null;
+    }
+
     private static async Task<IResult> UplatniAsync(
         UplatneniVstup vstup, HttpContext ctx, KliceSprava klice, AppDbContext db, TimeProvider cas,
-        CancellationToken ct)
+        Rozsahy rozsahy, CancellationToken ct)
     {
         var kod = vstup.Kod ?? "";
         if (KliceSprava.JeKratkyKod(kod)
             && !await LimitKratkehoKodu.PustAsync(db, LimitKratkehoKodu.Ip(ctx), cas.GetUtcNow(), ct))
             return Results.Json(DuvodPozvanky.Dto(DuvodPozvanky.Limit), statusCode: StatusCodes.Status429TooManyRequests);
 
-        var (uplatneni, duvod) = await klice.ZkusUplatnitAsync(kod, ct);
+        var (uplatneni, duvod) = await klice.ZkusUplatnitAsync(kod, ct, await UcetZPozadavkuAsync(ctx, rozsahy, ct));
         return uplatneni is not null
             ? Results.Ok(uplatneni)
             : Results.BadRequest(DuvodPozvanky.Dto(duvod ?? DuvodPozvanky.Neplatna));

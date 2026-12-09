@@ -65,7 +65,12 @@ public record NahledPozvankyDto(
 /// Regata, na kterou smí kapitán lodi dát QR na regatu: loď je na ni
 /// přihlášená a ještě neskončila.
 /// </summary>
-public record RegataProKlicDto(int ZavodId, string Nazev, DateOnly Datum, DateOnly? DatumKonce);
+/// <param name="Clenove">
+/// Kdo jede s lodí na tuhle regatu jménem — skupina „Na regatu X“ v seznamu
+/// kapitána (ergonomie posádek, bod 6). Stálá posádka tu není.
+/// </param>
+public record RegataProKlicDto(
+    int ZavodId, string Nazev, DateOnly Datum, DateOnly? DatumKonce, IReadOnlyList<string>? Clenove = null);
 
 /// <summary>Proč QR na regatu vystavit nejde. <c>Chyba</c> je věta pro člověka.</summary>
 public record KlicNaRegatuChybaDto(string Chyba);
@@ -84,12 +89,18 @@ public static class DuvodPozvanky
     public const string Vyprsela = "vyprsela";
     public const string Neplatna = "neplatna";
     public const string Limit = "limit";
+    /// <summary>
+    /// QR na regatu naskenoval telefon kapitána jiné lodi téže regaty — na
+    /// regatě jedna role (Filip, 9. 12. 2026).
+    /// </summary>
+    public const string KapitanJinde = "kapitan-jinde";
 
     public static NeplatnaPozvankaDto Dto(string duvod) => new(duvod switch
     {
         Pouzita => "Tuhle pozvánku už použil jiný telefon. Řekni si kapitánovi o novou.",
         Vyprsela => "Pozvánka vypršela, platí 48 hodin. Řekni si kapitánovi o novou.",
         Limit => "Moc pokusů o kód. Zkus to za hodinu, nebo naskenuj QR.",
+        KapitanJinde => "Na tuhle regatu jedeš jako kapitán své lodi. Do posádky jiné lodi tě přidat nejde. Když máš jet tady, domluv se s rozhodčím.",
         _ => "Takovou pozvánku neznáme. Zkontroluj kód, má šest znaků.",
     }, duvod);
 }
@@ -148,15 +159,23 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     public async Task<List<RegataProKlicDto>> RegatyProKlicAsync(int lodId, CancellationToken ct)
     {
         var dnes = Praha.Den(cas.GetUtcNow());
-        return await db.Ucasti
+        var ucasti = await db.Ucasti
             .Where(u => u.Prihlaska!.LodId == lodId
                 && PrihlasenaNaRegatu.Contains(u.Stav)
                 && u.Zavod!.Stav != StavZavodu.Zruseny
                 && (u.Zavod.DatumKonce ?? u.Zavod.Datum) >= dnes)
             .OrderBy(u => u.Zavod!.Datum)
-            .Select(u => new RegataProKlicDto(u.ZavodId, u.Zavod!.Nazev, u.Zavod.Datum, u.Zavod.DatumKonce))
-            .Distinct()
+            .Select(u => new
+            {
+                u.ZavodId, u.Zavod!.Nazev, u.Zavod.Datum, u.Zavod.DatumKonce,
+                Clenove = u.Clenove.OrderBy(c => c.ZapsanoV).Select(c => c.Jmeno).ToList(),
+            })
             .ToListAsync(ct);
+        return
+        [
+            .. ucasti.DistinctBy(u => u.ZavodId)
+                .Select(u => new RegataProKlicDto(u.ZavodId, u.Nazev, u.Datum, u.DatumKonce, u.Clenove)),
+        ];
     }
 
     /// <summary>
@@ -337,11 +356,28 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     /// v jedné transakci.
     /// </para>
     /// </summary>
+    /// <param name="ucet">
+    /// Účet přihlášený v appce, která pozvánku uplatňuje — <c>null</c> u
+    /// telefonu bez účtu. Zapíše se jako držitel telefonu a u QR na regatu
+    /// jako člen posádky; nikdy se nehledá podle jména.
+    /// </param>
     public async Task<(UplatneniDto? Uplatneni, string? Duvod)> ZkusUplatnitAsync(
-        string? kod, CancellationToken ct)
+        string? kod, CancellationToken ct, Guid? ucet = null)
     {
         var (pozvanka, duvod) = await NajdiPozvankuAsync(kod, ct);
         if (duvod is not null || pozvanka is null) return (null, duvod ?? DuvodPozvanky.Neplatna);
+
+        // QR na regatu: účast lodi B na té regatě, do jejíž posádky se zapíše.
+        var posadka = new PosadkaNaRegatu(db, cas);
+        int? ucastB = pozvanka.ZavodId is { } zid
+            ? await db.Ucasti.Where(u => u.ZavodId == zid && u.Prihlaska!.LodId == pozvanka.LodId)
+                .Select(u => (int?)u.Id).FirstOrDefaultAsync(ct)
+            : null;
+        // <b>Na regatě jedna role</b>: kapitán jiné lodi téže regaty se do
+        // posádky nepřidá. Pozvánka se nespotřebuje — patří jinému telefonu.
+        if (ucet is { } u0 && pozvanka.ZavodId is { } z0 && ucastB is { } b0
+            && await posadka.KapitanJinde(u0, z0, b0, ct) is not null)
+            return (null, DuvodPozvanky.KapitanJinde);
 
         var ted = cas.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -363,9 +399,22 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             ZavodId = z?.Id,
             PlatiOd = z is null ? null : ZacatekKliceNaRegatu(z.Datum),
             PlatiDo = posledniDen is { } d ? KonecKliceNaRegatu(d) : null,
+            DrzitelUcetId = ucet,
         };
         db.Klice.Add(novy);
         await db.SaveChangesAsync(ct);
+
+        // <b>Jeden sken, zápis do posádky</b> (posádka na regatu, ZÁVĚR bod 2):
+        // jméno z pozvánky, jinak z účtu. Bez jména i bez účtu není co psát.
+        if (ucastB is { } b)
+        {
+            var jmeno = pozvanka.Jmeno
+                ?? (ucet is { } uu
+                    ? await db.Uzivatele.Where(x => x.Id == uu).Select(x => x.Zobrazovane).FirstOrDefaultAsync(ct)
+                    : null);
+            if (!string.IsNullOrWhiteSpace(jmeno))
+                await posadka.PridejAsync(b, jmeno, ucet, PuvodClena.QrNaRegatu, ucet, ct);
+        }
         await tx.CommitAsync(ct);
 
         return (new UplatneniDto(

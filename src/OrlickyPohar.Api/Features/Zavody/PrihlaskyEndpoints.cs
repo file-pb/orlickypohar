@@ -53,6 +53,14 @@ public static class PrihlaskyEndpoints
                 "které vznikly jen kvůli ní. Rozhodčí kdykoliv, pořadatel do rozpravy " +
                 "a jen přihlášku, o které naposledy nerozhodl rozhodčí.");
 
+        g.MapDelete("/posadka/{clen:int}", VyradZPosadkyAsync)
+            .Produces(StatusCodes.Status204NoContent)
+            .WithSummary("Vyřadí člověka z posádky lodi na regatu")
+            .WithDescription(
+                "Pro konflikt rolí: člen posádky je na téže regatě kapitánem své lodi " +
+                "(Filip, 9. 12. 2026). Pořadatel regaty nebo rozhodčí. " +
+                "Druhá volba — loď nejede — je odhlášení lodi přes `/stav`.");
+
         g.MapPost("/{prihlaska:int}/stav", StavAsync)
             .Produces<LodNaZastavceDto>()
             .WithSummary("Přepne stav přihlášky lodi")
@@ -89,6 +97,19 @@ public static class PrihlaskyEndpoints
         var (nenalezeno, chyba) = await sprava.SmazAsync(rozsah.ZavodId.Value, prihlaska, ct, role);
         if (nenalezeno) return Results.NotFound();
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
+    }
+
+    private static async Task<IResult> VyradZPosadkyAsync(
+        string serie, string zavod, int clen, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, PrihlaskySprava sprava, PosadkaNaRegatu posadka, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (await RoleAsync(kdo, rozsahy, sprava, rozsah, ct) is null) return Results.Forbid();
+
+        return await posadka.VyradAsync(rozsah.ZavodId.Value, clen, ct)
+            ? Results.NoContent()
+            : Results.NotFound();
     }
 
     private static async Task<IResult> PrehledAsync(

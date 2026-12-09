@@ -838,6 +838,59 @@ public class Ucast
     public string? StartovnePoznamka { get; set; }
 
     public List<ZmenaUcasti> Zmeny { get; set; } = [];
+
+    /// <summary>
+    /// <b>Počet osob na palubě</b> (konzilium posádka na regatu, ZÁVĚR bod 5).
+    /// Bezpečnostní údaj: podle něj se při převržení počítají lidé. Smí se
+    /// předvyplnit z minula. <c>null</c> = nezadáno.
+    /// </summary>
+    public int? PocetOsob { get; set; }
+
+    /// <summary>Posádka na regatu jménem — jen ti, kdo nejsou stálá posádka.</summary>
+    public List<ClenPosadky> Clenove { get; set; } = [];
+}
+
+/// <summary>Odkud se člověk do posádky na regatu dostal.</summary>
+public enum PuvodClena
+{
+    /// <summary>Kapitán ho napsal do přihlášky.</summary>
+    Prihlaska = 0,
+
+    /// <summary>Naskenoval QR na regatu od kapitána té lodi.</summary>
+    QrNaRegatu = 1,
+
+    /// <summary>Zapsal ho pořadatel nebo rozhodčí.</summary>
+    Poradatel = 2,
+}
+
+/// <summary>
+/// <b>Člověk v posádce lodi na jednu regatu</b> (ergonomie posádek, krok 4).
+/// Stálá posádka se sem nepíše; jen ten, kdo jede jinak než obvykle.
+/// <para>
+/// <b>Účet je jediná vazba na osobu</b> (<see cref="UzivatelId"/>). Jméno se
+/// s nikým nepáruje (9-rizika): jmenovec by se přilepil na cizí loď. Bez
+/// účtu člověk na regatě žádný konflikt rolí nevyvolá — nejde ho poznat.
+/// </para>
+/// </summary>
+public class ClenPosadky
+{
+    public int Id { get; set; }
+
+    public int UcastId { get; set; }
+    public Ucast? Ucast { get; set; }
+
+    /// <summary>Jméno, jak ho kdo napsal. Jen k zobrazení.</summary>
+    public required string Jmeno { get; set; }
+
+    /// <summary>Účet toho člověka, když ho známe — z telefonu, ne ze jména.</summary>
+    public Guid? UzivatelId { get; set; }
+
+    public PuvodClena Puvod { get; set; }
+
+    public DateTimeOffset ZapsanoV { get; set; }
+
+    /// <summary>Kdo ho zapsal. Prázdné u skenu QR bez účtu.</summary>
+    public Guid? ZapsalId { get; set; }
 }
 
 /// <summary>

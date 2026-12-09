@@ -581,6 +581,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int?>("BaterieProcent")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("DrzitelUcetId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Jmeno")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
@@ -2176,6 +2179,45 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("PokusyOVstup", (string)null);
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ClenPosadky", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Jmeno")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Puvod")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UcastId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UzivatelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ZapsalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ZapsanoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UzivatelId");
+
+                    b.HasIndex("UcastId", "UzivatelId")
+                        .IsUnique()
+                        .HasFilter("\"UzivatelId\" IS NOT NULL");
+
+                    b.ToTable("ClenovePosadky", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Pomocnik", b =>
                 {
                     b.Property<int>("Id")
@@ -2376,6 +2418,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("character varying(40)");
 
                     b.Property<int?>("KormidelnikId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PocetOsob")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("PodanoV")
@@ -3621,6 +3666,17 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Trasa");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ClenPosadky", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Ucast", "Ucast")
+                        .WithMany("Clenove")
+                        .HasForeignKey("UcastId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ucast");
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Pomocnik", b =>
                 {
                     b.HasOne("OrlickyPohar.Api.Features.Zavody.Zavod", "Zavod")
@@ -3948,6 +4004,8 @@ namespace OrlickyPohar.Api.Migrations
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Ucast", b =>
                 {
+                    b.Navigation("Clenove");
+
                     b.Navigation("Zmeny");
                 });
 

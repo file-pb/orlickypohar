@@ -176,6 +176,121 @@ public class KlicNaRegatuTests(PostgresFixture fixture)
         Assert.Equal(KliceSprava.KonecKliceNaRegatu(pole.Den.AddDays(1)), p.PlatiDo);
     }
 
+    /// <summary>
+    /// Druhá loď na téže regatě, kterou kormidluje osoba s účtem
+    /// <paramref name="kapitan"/> — „kapitán jiné lodi".
+    /// </summary>
+    private static async Task<int> LodAAsync(AppDbContext db, Pole pole, Guid kapitan)
+    {
+        var znacka = Guid.NewGuid().ToString("N")[..8];
+        var osoba = await db.Osoby.FirstOrDefaultAsync(o => o.UserId == kapitan)
+            ?? db.Osoby.Add(new Osoba { Jmeno = "Kapitán", Prijmeni = $"A{znacka}", UserId = kapitan }).Entity;
+        await db.SaveChangesAsync();
+        var lod = new Lod { Nazev = $"LOĎ A {znacka}", MajitelId = osoba.Id };
+        db.Lode.Add(lod);
+        await db.SaveChangesAsync();
+        var zavod = await db.Zavody.SingleAsync(z => z.Id == pole.ZavodId);
+        var kategorie = await db.Kategorie.FirstAsync(k => k.SerieId == zavod.SerieId);
+        var prihlaska = new Prihlaska
+        {
+            SerieId = zavod.SerieId, LodId = lod.Id, KategorieId = kategorie.Id, Stav = StavPrihlasky.Schvalena,
+        };
+        db.Prihlasky.Add(prihlaska);
+        await db.SaveChangesAsync();
+        var ucast = new Ucast
+        {
+            ZavodId = pole.ZavodId, PrihlaskaId = prihlaska.Id, Stav = StavUcasti.Prihlasena, KormidelnikId = osoba.Id,
+        };
+        db.Ucasti.Add(ucast);
+        await db.SaveChangesAsync();
+        return ucast.Id;
+    }
+
+    private static async Task<Guid> UcetBezTokenuAsync(AppDbContext db)
+    {
+        var u = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Petr Host" };
+        db.Uzivatele.Add(u);
+        await db.SaveChangesAsync();
+        return u.Id;
+    }
+
+    [Fact]
+    public async Task Sken_qr_na_regatu_s_uctem_zapise_drzitele_i_clena_posadky()
+    {
+        var (db, klice, _) = Sluzby();
+        var pole = await PoleAsync(db);
+        var host = await UcetBezTokenuAsync(db);
+        var regata = (await klice.RegatyProKlicAsync(pole.LodId, default)).Single();
+        var p = await klice.PozviAsync(pole.LodId, pole.Kapitan, null, default, regata);
+
+        var (u, duvod) = await klice.ZkusUplatnitAsync(p.Kod, default, host);
+
+        Assert.Null(duvod);
+        var klic = await db.Klice.AsNoTracking().SingleAsync(k => k.ZavodId == pole.ZavodId && k.LodId == pole.LodId);
+        Assert.Equal(host, klic.DrzitelUcetId);
+        var clen = await db.ClenovePosadky.AsNoTracking().SingleAsync(c => c.UzivatelId == host);
+        Assert.Equal("Petr Host", clen.Jmeno);
+        Assert.Equal(PuvodClena.QrNaRegatu, clen.Puvod);
+    }
+
+    [Fact]
+    public async Task Kapitan_jine_lodi_te_regaty_se_do_posadky_nepridava_a_pozvanka_zustane()
+    {
+        var (db, klice, _) = Sluzby();
+        var pole = await PoleAsync(db);
+        var kapitanA = await UcetBezTokenuAsync(db);
+        await LodAAsync(db, pole, kapitanA);
+        var regata = (await klice.RegatyProKlicAsync(pole.LodId, default)).Single();
+        var p = await klice.PozviAsync(pole.LodId, pole.Kapitan, "Jarda", default, regata);
+
+        var (u, duvod) = await klice.ZkusUplatnitAsync(p.Kod, default, kapitanA);
+
+        Assert.Null(u);
+        Assert.Equal(DuvodPozvanky.KapitanJinde, duvod);
+        Assert.Null((await db.Pozvanky.AsNoTracking().SingleAsync(x => x.Id == p.Id)).UplatnenaV);
+        // Telefon bez účtu tutéž pozvánku uplatní: jméno se s nikým nepáruje.
+        var (u2, d2) = await klice.ZkusUplatnitAsync(p.Kod, default);
+        Assert.Null(d2);
+        Assert.NotNull(u2);
+    }
+
+    [Fact]
+    public async Task Konflikt_roli_vidi_sprava_a_prihlaska_kapitana_ho_z_posadky_vyradi()
+    {
+        var (db, _, _) = Sluzby();
+        var pole = await PoleAsync(db);
+        var kapitanA = await UcetBezTokenuAsync(db);
+        var ucastA = await LodAAsync(db, pole, kapitanA);
+        var ucastB = await db.Ucasti.Where(u => u.ZavodId == pole.ZavodId && u.Prihlaska!.LodId == pole.LodId)
+            .Select(u => u.Id).SingleAsync();
+        var posadka = new PosadkaNaRegatu(db, TimeProvider.System);
+        // Do posádky B se dostal dřív, než loď A přihlásil (třeba zapsal pořadatel).
+        await posadka.PridejAsync(ucastB, "Kapitán A", kapitanA, PuvodClena.Poradatel, null, default);
+
+        var konflikty = await posadka.KonfliktyAsync(pole.ZavodId, default);
+        var k = Assert.Single(konflikty[ucastB]);
+        Assert.Contains("kapitánem lodi LOĎ A", k.Veta);
+
+        var odkud = await posadka.VyradZJinychAsync(kapitanA, pole.ZavodId, ucastA, default);
+        Assert.Single(odkud);
+        Assert.Empty(await posadka.KonfliktyAsync(pole.ZavodId, default));
+    }
+
+    [Fact]
+    public async Task Uplatneni_z_appky_s_uctem_zna_drzitele_telefonu()
+    {
+        var (host, hostId) = await UcetAsync("host");
+        var (db, klice, _) = Sluzby();
+        var pole = await PoleAsync(db);
+        var p = await klice.PozviAsync(pole.LodId, pole.Kapitan, null, default);
+
+        var odpoved = await host.PostAsJsonAsync("/klice/uplatnit", new { kod = p.Kod });
+
+        odpoved.EnsureSuccessStatusCode();
+        var klic = await db.Klice.AsNoTracking().SingleAsync(k => k.LodId == pole.LodId);
+        Assert.Equal(hostId, klic.DrzitelUcetId);
+    }
+
     [Fact]
     public async Task Qr_na_regatu_vyda_jen_kapitan_a_jen_na_regatu_kterou_lod_jede()
     {
