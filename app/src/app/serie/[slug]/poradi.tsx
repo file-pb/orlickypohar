@@ -5,8 +5,11 @@ import { Sdilet } from '@/components/sdilet';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
+import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { nactiMojeLode, nactiPoradi, type PoradiLodi } from '@/lib/api';
 import { body } from '@/lib/body';
+import { jePrihlasen } from '@/lib/identita';
+import { ukazkaBezi } from '@/lib/ukazka';
 
 /**
  * Průběžné pořadí. Na telefonu se tabulka devíti sloupců nevejde, a hlavně
@@ -26,6 +29,13 @@ export default function Poradi() {
 
   // Nepřihlášený nebo bez lodi dostane null; chyba tady nesmí shodit pořadí.
   const { data: moje } = useData(() => nactiMojeLode().catch(() => null), []);
+  // Rezerva vpravo nahoře na plovoucí Přihlásit, jako v `rocniky.tsx`:
+  // bez ní leze řádek s ročníkem pod tlačítko. Po přihlášení zmizí s ním.
+  const { data: ucet, obnov: obnovUcet } = useData(
+    async () => ({ prihlasen: ukazkaBezi() || (await jePrihlasen()) }),
+    [],
+  );
+  useZmenaUctu(obnovUcet);
   const mojeNazvy = new Set((moje ?? []).map((l) => l.nazev));
   const pripnute =
     data?.kategorie.flatMap((k) =>
@@ -47,11 +57,14 @@ export default function Poradi() {
         {chyba ? <Chyba text={chyba} onZkusZnovu={obnov} /> : null}
         {data ? (
           // Sdílet na konci bloku nadpisu, ne v jeho první řádce: tu vpravo
-          // zabírá plovoucí Přihlásit a tři tečky. Nadpis drží svých 44 bodů
-          // vpravo jako jinde a ikona je stojí místo nich, dole u ročníku.
+          // zabírá plovoucí Přihlásit a tři tečky. Ikona stojí dole u ročníku
+          // a její sloupec nahradí 44 bodů, které Nadpis jinak nechává tečkám.
           <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
             <View style={{ flex: 1 }}>
               <Nadpis
+                // Ikona Sdílet vpravo už drží 44 bodů na tři tečky; tady se
+                // přidává jen zbytek na Přihlásit (150 celkem, jako jinde).
+                odsazeniVpravo={ucet && !ucet.prihlasen ? 106 : 0}
                 tlumene={`${data.nazev} · po ${data.zastavky.length} ${
                   data.zastavky.length === 1 ? 'odjeté regatě' : 'odjetých regatách'
                 }`}>
