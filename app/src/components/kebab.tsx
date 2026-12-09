@@ -263,11 +263,11 @@ function stavovyRadek(js: StavJs, ted: number): { text: string; popis: string } 
       return { text: 'Appka jede na starší verzi', popis: 'poslední nová verze se nevzala' };
     case 'neovereno':
       // Na vodě kontrola padá často; svítit má teprve dlouhé neověření.
-      if (js.naposledyOk && ted - js.naposledyOk < CERSTVE_OVERENO_MS) return null;
-      return {
-        text: 'Verzi se nedaří ověřit',
-        popis: js.naposledyOk ? `naposledy ${predChvili(ted, js.naposledyOk)}` : 'zatím se to nepovedlo',
-      };
+      // Bez jediného úspěšného ověření (čerstvá instalace) se nesvítí:
+      // v simulátoru to 9. 12. 2026 svítilo hned po spuštění. Popis Účtu
+      // „neověřeno" to říká tak jako tak.
+      if (!js.naposledyOk || ted - js.naposledyOk < CERSTVE_OVERENO_MS) return null;
+      return { text: 'Verzi se nedaří ověřit', popis: `naposledy ${predChvili(ted, js.naposledyOk)}` };
     default:
       return null;
   }

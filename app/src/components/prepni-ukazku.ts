@@ -2,6 +2,7 @@ import type { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { prekazkyTed } from '@/components/aktualizator';
+import { ohlasZmenuUctu } from '@/lib/klic-uctu';
 import { zapomenOpravneni } from '@/lib/opravneni';
 import { popisPrekazky } from '@/lib/restart';
 import { vypniUkazku, zapniUkazku } from '@/lib/ukazka';
@@ -33,6 +34,9 @@ export function prepniUkazku(router: ReturnType<typeof useRouter>, zapnout: bool
   // Ukázka má vlastní identitu, takže držená odpověď `/ja` po přepnutí
   // platit přestane.
   zapomenOpravneni();
+  // Hlavička s *Přihlásit* visí nad zásobníkem a o přepnutí by se jinak
+  // nedozvěděla: v simulátoru 9. 12. 2026 svítila nad běžící ukázkou.
+  ohlasZmenuUctu();
   // <b>`dismissAll` jen když je co zavřít.</b> Bez té podmínky vyhodí
   // navigace *„The action 'POP_TO_TOP' was not handled"* a `replace` za ní
   // se nemusí provést (simulátor, 7. 11. 2026).
