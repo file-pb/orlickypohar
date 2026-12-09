@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Den regaty — maketa</title>
+<style>
+/* VOICE: rozhodčí u počítače v klubovně a s telefonem v přístavu; průvodce, ne poručník.
+   IDEA: den jako jedna linka pěti zastávek — co svítí, to je na řadě; jedno tlačítko naráz.
+   PICTURE: osa dne nahoře, pod ní karta rozsvícené zastávky; na vodě tah patří appce.
+   COLOUR and TYPE: tokeny správy (globals.css); modrá = na řadě, zelená = hotovo, čárkovaná = neznámo.
+   LAYOUT: telefon 390 pt po zastávkách; jedna široká plocha 1280 px pro počítač na břehu.
+   Podklad: docs/konzilium/pruvodce-dnem/ZAVER.md (čísla bodů v popiskách). */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--ok:light-dark(#1c7d4d,#58c98c);--vystraha:light-dark(#a8433a,#e2726a);--pozor:light-dark(#e8900c,#e8a33d);
+--pozor-pismo:light-dark(#a05d00,#e8a33d);--polohy:light-dark(#8a6080,#8f6c86);--zvyr:light-dark(#f3f0ea,#232830)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1320px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem}
+h2{font-size:22px;margin:2.6rem 0 .3rem}
+p.uvod{max-width:72ch;color:var(--tlumeny);margin:.2rem 0 0}
+a{color:var(--voda)}
+.par{display:grid;grid-template-columns:repeat(auto-fill,minmax(0,390px));gap:24px;margin-top:1rem}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.telefon{background:var(--pozadi);border:1px solid var(--linka);border-radius:22px;padding:12px;width:100%;max-width:390px}
+.popis{font-size:13px;color:var(--tlumeny);margin:0 0 8px;font-weight:600}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+/* hlava regaty */
+.drob{font-size:13px;color:var(--tlumeny);margin:0 0 6px}
+.pruh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.pruh span{font-size:12px;font-weight:600;border:1px solid var(--linka);border-left:3px solid var(--tlumeny);border-radius:6px;padding:4px 6px;min-height:34px;display:flex;align-items:center}
+.pruh span.akt{border-color:var(--voda);border-left-color:var(--voda);background:color-mix(in srgb,var(--voda) 12%,var(--papir))}
+.nadpis{font-size:18px;font-weight:700;margin:0}
+.den{font-size:13px;color:var(--tlumeny);margin:0 0 8px}
+/* osa dne */
+.osa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:4px 0 10px}
+.z{position:relative;text-align:center;font-size:11.5px;color:var(--tlumeny);line-height:1.2;text-decoration:none}
+.z::before{content:"";position:absolute;top:19px;left:-50%;right:50%;height:3px;background:var(--tlumeny);opacity:.5}
+.z:first-child::before{display:none}
+.z .kr{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;margin:0 auto 3px;border-radius:50%;background:var(--papir);border:2.5px solid var(--tlumeny);color:var(--tlumeny)}
+.z .kr svg.i{width:18px;height:18px;vertical-align:0}
+.z b{display:block;color:var(--text);font-size:11.5px;letter-spacing:-.1px}
+.z.ok::before{background:var(--ok);opacity:1}.z.ok .kr{background:var(--ok);border-color:var(--ok);color:var(--papir)}
+.z.ted::before{background:var(--ok);opacity:1}.z.ted .kr{background:var(--voda);border-color:var(--voda);color:var(--papir);box-shadow:0 0 0 5px color-mix(in srgb,var(--voda) 22%,transparent)}
+.z.nez .kr{border-style:dashed}.z.nez .kr::after{content:"?";position:absolute;font-weight:800;font-size:15px}
+.z.nez .kr svg{opacity:0}
+.z .kotva{position:absolute;z-index:2;top:8px;left:-12px;width:24px;height:24px;border-radius:50%;background:var(--papir);border:2px solid var(--pozor-pismo);color:var(--pozor-pismo);display:grid;place-items:center}
+.z .kotva.plna{background:var(--ok);border-color:var(--ok);color:var(--papir)}
+.z .kotva svg.i{width:13px;height:13px;vertical-align:0}
+/* karta zastávky */
+.karta{background:var(--papir);border:1px solid var(--linka);border-radius:14px;padding:12px}
+.veta{font-size:19px;line-height:1.22;font-weight:750;margin:0 0 4px}
+.tahna{font-size:14px;margin:0 0 4px}
+.tahna b{color:var(--voda)}
+.podle{font-size:12px;color:var(--tlumeny);margin:0 0 10px}
+.tah{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:10px;border:0;background:var(--voda);color:var(--papir);font:inherit;font-weight:700;font-size:16px;margin:2px 0 8px}
+.tah.mal{width:auto;padding:0 18px;margin:0}
+.pod{margin:-2px 0 10px 18px;background:var(--zvyr);border:1px solid var(--linka);border-radius:10px;padding:10px 12px;font-size:14px}
+.pod p{margin:0 0 8px}
+.pod .volba{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--linka)}
+.pod .volba em{font-style:normal;color:var(--voda);font-weight:600}
+.pod .dole{display:flex;justify-content:flex-end;margin-top:8px}
+/* dlaždice kontrol */
+.dl{display:grid;gap:4px}
+.d{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px;padding:4px 10px;border:1px solid var(--linka);border-radius:10px;text-decoration:none;color:inherit;font-size:14px}
+.d small{display:block;color:var(--tlumeny);font-size:12.5px;line-height:1.25}
+.d .s{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:800;font-size:13px}
+.d.ok .s{background:var(--ok);color:var(--papir)}
+.d.up .s{border:2px solid var(--pozor-pismo);color:var(--pozor-pismo)}
+.d.ne .s{background:var(--vystraha);color:var(--papir)}
+.d.nez .s{border:2px dashed var(--tlumeny);color:var(--tlumeny)}
+.d .k{font-size:13px;color:var(--voda);white-space:nowrap}
+.dalsi{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-top:8px;padding:0 12px;border:1.5px solid var(--linka);border-radius:10px;font-weight:600;text-decoration:none;color:var(--text)}
+/* na vodě */
+.pas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 8px}
+.pas span{border:1px solid var(--linka);border-radius:8px;padding:6px;font-size:12.5px;text-align:center;line-height:1.25}
+.pas span b{display:block;font-size:13.5px}
+.pas .jede{border-color:var(--voda);background:color-mix(in srgb,var(--voda) 10%,var(--papir))}
+.pas .dojeta b{color:var(--ok)}
+.pole{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid var(--linka);border-radius:10px;text-decoration:none;color:inherit;font-size:14px}
+.pole b{font-size:15px}
+.pole .flot{margin-left:auto;display:flex;gap:2px;color:var(--ok)}
+.pole .flot svg.i{width:13px;height:13px;fill:var(--ok)}
+.app{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--voda) 10%,var(--papir));border:1px dashed var(--voda);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px}
+.app .ik{width:36px;height:36px;border-radius:50%;background:var(--voda);color:var(--papir);display:grid;place-items:center;flex:none}
+.stav{font-size:12.5px;color:var(--tlumeny);display:flex;gap:6px;align-items:center;margin-top:8px}
+/* výsledky */
+.predel{border-left:4px solid var(--pozor-pismo);padding:4px 10px;margin:0 0 10px;font-size:14px}
+.predel b{display:block}
+.predel small{color:var(--tlumeny)}
+.lhuta{margin:6px 0 10px}
+.lhuta .osl{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ok) 100%,var(--linka) 0)}
+.lhuta .osl.bezi{background:linear-gradient(90deg,var(--pozor) 62%,var(--linka) 62%)}
+.lhuta div{display:flex;justify-content:space-between;font-size:12px;color:var(--tlumeny);margin-top:2px}
+.splneno{background:color-mix(in srgb,var(--ok) 9%,var(--papir));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
+.mala{font-size:12.5px;color:var(--tlumeny);margin:4px 0 0}
+/* hotovo */
+.hotovo{text-align:center;padding:18px 8px 10px}
+.hotovo .ik{width:64px;height:64px;border-radius:50%;background:var(--ok);color:var(--papir);display:grid;place-items:center;margin:0 auto 10px}
+.hotovo .ik svg.i{width:32px;height:32px;vertical-align:0}
+.hotovo p.veta{font-size:21px}
+.souhrn{list-style:none;padding:0;margin:10px 0 0;text-align:left;font-size:14px}
+.souhrn li{display:flex;gap:8px;min-height:32px;align-items:center;border-top:1px solid var(--linka)}
+.vystraha{background:var(--vystraha);color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;font-size:16px;line-height:1.25;margin:0 0 8px}
+.vystraha small{display:block;font-weight:500;font-size:13px}
+/* počítač */
+.pc{border:1px solid var(--linka);border-radius:14px;background:var(--pozadi);padding:18px 22px;margin-top:1rem;max-width:1280px}
+.pc .osa{max-width:900px;margin:8px 0 16px}
+.pc .z .kr{width:48px;height:48px}.pc .z::before{top:23px}.pc .z b{font-size:14px}.pc .z{font-size:13px}
+.pc .z .kotva{top:12px}
+.pcm{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+@media(max-width:900px){.pcm{grid-template-columns:minmax(0,1fr)}}
+.bok{display:grid;gap:10px}
+.bok .karta h3{margin:0 0 6px;font-size:15px}
+.mini{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--tlumeny);min-height:32px}
+.mini i{flex:1;height:4px;border-radius:2px;background:var(--ok)}
+.mini i.c{background:var(--linka)}
+.mini i.t{background:var(--voda)}
+ol.otazky{max-width:78ch;padding-left:1.3rem}ol.otazky li{margin:.5rem 0}
+.odchylka{max-width:78ch;font-size:14px;color:var(--tlumeny)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="papir" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="ty" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+<symbol id="plachta" viewBox="0 0 24 24"><path d="M11 3v15H4z"/><path d="M13 6l6 12h-6z"/><path d="M3 21h18"/></symbol>
+<symbol id="vysledky" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+<symbol id="hotovo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="pohar" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9.5 17h5v4h-5z"/></symbol>
+<symbol id="kotva" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 14a7 7 0 0 0 14 0"/></symbol>
+<symbol id="zamek" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></symbol>
+<symbol id="lod" viewBox="0 0 24 24"><path d="M12 3v13"/><path d="M12 4 5 14h7z"/><path d="M13 7l5 7h-5z"/><path d="M3 17h18l-2.5 3.5h-13z"/></symbol>
+<symbol id="telefon" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+<symbol id="hodiny" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></symbol>
+<symbol id="zpet" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></symbol>
+</svg>
+
+<section class="band">
+<h1>Den regaty — maketa průvodce dnem</h1>
+<p class="uvod">Filip 9. 12.: <i>„má-li panel být průvodcem dne, ať mě vede — od otevření přes rozpravu, start, výsledky až po uzavření, a pak na pivko; co nejkratší, co nejméně práce, co nejjasnější."</i> Sedm oborů, tři kola: ZAVER.md v <code>docs/konzilium/pruvodce-dnem/</code>. Bydlí v okně regaty, které dnes jen přesměrovává. Data z mocku ročníku <code>2026-nanecisto</code>, zkušební regata, 11 lodí.</p>
+
+<h2>Pět zastávek dne na telefonu</h2>
+<p class="uvod">Svítí jedna zastávka. Pod osou karta té, co svítí, a v ní nejvýš jedno nevratné tlačítko. Na kteroukoli zastávku jde klepnout a podívat se (odkaz, bez javascriptu).</p>
+<div class="par">
+
+  <div class="telefon">
+    <p class="popis">1 · PŘÍPRAVA · sobota 8:10, pořadatel (bod 2, 5)</p>
+    <p class="drob">Domů › Správa › Ročník › Zkušební regata</p>
+    <div class="pruh"><span class="akt">Den</span><span>Rozjížďky</span><span>Přihlášky</span><span>Vypsání</span><span>P. směrnice</span><span>Z. trať</span><span>Lodě na vodě</span></div>
+    <p class="nadpis">Zkušební regata</p>
+    <p class="den">sobota 12. 12. · 1. den z 1</p>
+    <div class="osa">
+      <a class="z ted" href="#"><span class="kr"><svg class="i"><use href="#papir"/></svg></span><b>Příprava</b>na řadě</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#ty"/></svg></span><b>Rozprava</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#plachta"/></svg></span><b>Na vodě</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#vysledky"/></svg></span><b>Výsledky</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>čeká</a>
+    </div>
+    <div class="karta">
+      <p class="veta">Nic nebrání rozpravě. Dvě věci stojí za pohled.</p>
+      <p class="podle">stav z 8:10:05</p>
+      <div class="dl">
+        <a class="d up" href="#"><span class="s">!</span><span><b>Trať čeká na přijetí</b><small>stavitel hlásí hotovo v 7:52 · přijímá rozhodčí</small></span><span class="k">Trať ›</span></a>
+        <a class="d up" href="#"><span class="s">!</span><span><b>2 přihlášky nevyřízené</b><small>po rozpravě je vyřídí jen rozhodčí</small></span><span class="k">Přihlášky ›</span></a>
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>Vypsáno</b><small>od 20. 11.</small></span><span></span></a>
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>Směrnice visí</b><small>verze 2 · od pátku 18:20</small></span><span></span></a>
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>Telefony 9 z 11 lodí</b><small>Andante a Varianta bez telefonu</small></span><span class="k">Lodě ›</span></a>
+        <a class="d nez" href="#"><span class="s">?</span><span><b>Velitel a pomocník</b><small>nenačetlo se · zkus obnovit</small></span><span></span></a>
+      </div>
+      <a class="dalsi" href="#rozprava">Jdeme na rozpravu<span>›</span></a>
+    </div>
+  </div>
+
+  <div class="telefon" id="rozprava">
+    <p class="popis">2 · ROZPRAVA · po prvním klepnutí (bod 4, 5)</p>
+    <div class="osa">
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#papir"/></svg></span><b>Příprava</b>2 upozornění</a>
+      <a class="z ted" href="#"><span class="kr"><svg class="i"><use href="#ty"/></svg></span><b>Rozprava</b>na řadě</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#plachta"/></svg></span><b>Na vodě</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#vysledky"/></svg></span><b>Výsledky</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>čeká</a>
+    </div>
+    <div class="karta">
+      <p class="veta">Až skončí rozprava, otevři den.</p>
+      <p class="tahna">Na tahu: <b>ty</b> · telefony začnou posílat polohu</p>
+      <button class="tah" type="button"><svg class="i"><use href="#ty"/></svg>Otevřít den</button>
+      <div class="pod">
+        <p><b>Otevřít den Zkušební regaty (sobota 12. 12.)?</b> Startovní listinu pak mění jen rozhodčí. Posádky uvidí jen sebe, ven nic. Telefony od teď posílají polohu.</p>
+        <p class="mala">Visí: trať nepřijatá · 2 přihlášky nevyřízené. Omyl jde vrátit do 15 min, dokud nepadne start.</p>
+        <div class="volba">Posádky na vodě vidí <em>jen sebe ▾</em></div>
+        <div class="volba">Živý přenos na web a tabuli <em>ne ▾</em></div>
+        <div class="volba">Stopy po regatě vidí každý <em>ne ▾</em></div>
+        <div class="dole"><button class="tah mal" type="button">Otevřít den a zamknout listinu</button></div>
+      </div>
+      <p class="mala">Rozhodčí přijme trať v appce nebo tady: <a href="#">Trať ›</a></p>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">3 · NA VODĚ · 11:42, tah má appka (bod 2, 10, 11)</p>
+    <div class="osa">
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Příprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Rozprava</b>8:40</a>
+      <a class="z ted" href="#"><span class="kr"><svg class="i"><use href="#plachta"/></svg></span><b>Na vodě</b>2. jede</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#vysledky"/></svg></span><b>Výsledky</b>čeká</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>čeká</a>
+    </div>
+    <div class="karta">
+      <div class="app"><span class="ik"><svg class="i"><use href="#start"/></svg></span><span><b>Na tahu: appka na vodě</b><br>velí Petr Malý · start řídí appka, i ze břehu</span></div>
+      <div class="pas">
+        <span class="dojeta"><b>1. dojela</b>10:12–10:58</span>
+        <span class="jede"><b>2. jede</b>od 11:04</span>
+        <span><b>3. plánovaná</b>po 2.</span>
+      </div>
+      <a class="pole" href="#"><svg class="i"><use href="#lod"/></svg><span><b>Hlásí se všech 9 lodí s telefonem</b><br><small>Lodě na vodě ›</small></span><span class="flot"><svg class="i"><use href="#lod"/></svg><svg class="i"><use href="#lod"/></svg><svg class="i"><use href="#lod"/></svg><svg class="i"><use href="#lod"/></svg><svg class="i"><use href="#lod"/></svg></span></a>
+      <p class="mala">Dojezdy jdou zapsat i odsud: <a href="#">Cíl 2. rozjížďky ›</a></p>
+      <p class="stav"><svg class="i"><use href="#signal"/></svg>záznam poloh do 22:40 · stav z 11:42:05</p>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">4 · VÝSLEDKY · 17:20, po lhůtě, druhé klepnutí (bod 7)</p>
+    <div class="osa">
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Příprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Rozprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Na vodě</b>3 dojely</a>
+      <a class="z ted" href="#"><span class="kotva plna"><svg class="i"><use href="#kotva"/></svg></span><span class="kr"><svg class="i"><use href="#vysledky"/></svg></span><b>Výsledky</b>uznat</a>
+      <a class="z" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>čeká</a>
+    </div>
+    <div class="karta">
+      <div class="predel"><b>Do přístavu 15:12 · regata končí</b><small>vrátit už nejde · záznam poloh skončil 16:42</small></div>
+      <div class="dl">
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>3 rozjížďky zamčené</b></span><span></span></a>
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>Nic k revizi</b></span><span></span></a>
+      </div>
+      <div class="lhuta"><div><span>protestní lhůta</span><span>uplynula 17:12</span></div><div class="osl"></div></div>
+      <div class="splneno">Z dat je všechno splněno. Jestli neleží protest, víš jen ty.</div>
+      <p class="tahna">Na tahu: <b>rozhodčí</b></p>
+      <button class="tah" type="button"><svg class="i"><use href="#pohar"/></svg>Uznat výsledky</button>
+      <div class="pod">
+        <p><b>Uznávám. Žádný protest ani žádost o nápravu nečeká na projednání.</b></p>
+        <p class="mala">Uznání zamkne zápis a pošle lodím upozornění. Jde vzít zpět. Věta se uloží do historie uznání.</p>
+        <div class="dole"><button class="tah mal" type="button">Uznat výsledky Zkušební regaty</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">5 · HOTOVO · rozsvítí ho data, ne tlačítko (bod 6)</p>
+    <div class="osa">
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Příprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Rozprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Na vodě</b>15:12</a>
+      <a class="z ok" href="#"><span class="kotva plna"><svg class="i"><use href="#kotva"/></svg></span><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Výsledky</b>17:24</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#pohar"/></svg></span><b>Hotovo</b>17:24</a>
+    </div>
+    <div class="karta hotovo">
+      <div class="ik"><svg class="i"><use href="#pohar"/></svg></div>
+      <p class="veta">Den je hotový. Nic na tebe nečeká.</p>
+      <ul class="souhrn">
+        <li><svg class="i"><use href="#plachta"/></svg>3 rozjížďky · 11 lodí · uznáno 17:24</li>
+        <li><svg class="i"><use href="#signal"/></svg>záznam poloh skončil 16:42</li>
+        <li><svg class="i"><use href="#hodiny"/></svg>žádost o nápravu bodování do ne 17:24 — pak vezmi uznání zpět</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">VARIANTY · vícedenní regata a rozpor (bod 3, 8)</p>
+    <p class="den">sobota 12. 12. · <b>1. den ze 2</b></p>
+    <div class="osa">
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Příprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Rozprava</b>8:40</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Na vodě</b>15:12</a>
+      <a class="z ok" href="#"><span class="kotva plna"><svg class="i"><use href="#kotva"/></svg></span><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Výsledky</b>lhůta 17:12</a>
+      <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>1. den</a>
+    </div>
+    <div class="karta" style="margin-bottom:12px">
+      <p class="veta">1. den hotový · zítra rozprava 9:30 · uznání po 2. dni</p>
+      <p class="podle">lhůta za 1. den uplynula 17:12 · stav z 17:30</p>
+    </div>
+    <p class="popis">ROZPOR · jede se, ale den není otevřený</p>
+    <div class="vystraha">Jede se, ale den není otevřený — telefony nezaznamenávají.<small>2. rozjížďka startovala 11:04 · okno dnes neběží</small></div>
+    <button class="tah" type="button"><svg class="i"><use href="#ty"/></svg>Otevřít den</button>
+  </div>
+</div>
+
+<h2>Počítač na břehu · 1280 px</h2>
+<p class="uvod">Stejná osa přes šířku, vlevo karta zastávky s tahem, vpravo přehled rozjížděk a lodí. Na vodě je tah v appce; po návratu čeká u počítače tohle.</p>
+<div class="pc">
+  <p class="drob">Domů › Správa › Ročník 2026 › Zkušební regata</p>
+  <div class="pruh" style="grid-template-columns:repeat(7,minmax(0,140px))"><span class="akt">Den</span><span>Rozjížďky</span><span>Přihlášky</span><span>Vypsání</span><span>P. směrnice</span><span>Z. trať</span><span>Lodě na vodě</span></div>
+  <p class="nadpis" style="font-size:24px">Zkušební regata</p>
+  <p class="den">sobota 12. 12. · 1. den z 1 · 15:40</p>
+  <div class="osa">
+    <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Příprava</b>8:40</a>
+    <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Rozprava</b>8:40</a>
+    <a class="z ok" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Na vodě</b>3 dojely</a>
+    <a class="z ted" href="#"><span class="kotva"><svg class="i"><use href="#kotva"/></svg></span><span class="kr"><svg class="i"><use href="#vysledky"/></svg></span><b>Výsledky</b>na řadě</a>
+    <a class="z" href="#"><span class="kr"><svg class="i"><use href="#hotovo"/></svg></span><b>Hotovo</b>čeká</a>
+  </div>
+  <div class="pcm">
+    <div class="karta">
+      <div class="predel"><b>Do přístavu 15:12 · regata končí · vrátit jde do 15:27</b><small>Vrácení odemkne odložené rozjížďky, ale odjetou regatu ani zamčené zápisy nevrátí.</small></div>
+      <p class="veta">Na tebe čeká 2. rozjížďka: dva zápisy z cíle se liší.</p>
+      <p class="tahna">Na tahu: <b>rozhodčí</b> · pak lhůta do 17:12</p>
+      <div class="dl">
+        <a class="d up" href="#"><span class="s">!</span><span><b>2. rozjížďka · zápisy se liší u 2 lodí</b><small>Jana a Petr zapsali JOY a LUNA v jiném pořadí</small></span><span class="k">Porovnat ›</span></a>
+        <a class="d up" href="#"><span class="s">!</span><span><b>3. rozjížďka · papír nepřepsaný</b><small>fotka z 15:02</small></span><span class="k">Přepsat ›</span></a>
+        <a class="d ok" href="#"><span class="s">✓</span><span><b>1. rozjížďka zamčená</b><small>11:20</small></span><span></span></a>
+      </div>
+      <div class="lhuta"><div><span>protestní lhůta od 15:12</span><span>do 17:12</span></div><div class="osl bezi"></div></div>
+      <p class="mala">Uznat půjde po lhůtě a po zamčení všech rozjížděk. Tlačítko se do té doby nekreslí.</p>
+    </div>
+    <div class="bok">
+      <div class="karta"><h3>Rozjížďky</h3>
+        <div class="mini">1.<i></i><i></i><i></i><i></i><i></i> zamčená</div>
+        <div class="mini">2.<i></i><i></i><i></i><i class="t"></i><i class="c"></i> výsledky</div>
+        <div class="mini">3.<i></i><i></i><i></i><i class="t"></i><i class="c"></i> výsledky</div>
+      </div>
+      <div class="karta"><h3>Lodě</h3>
+        <p class="mala" style="margin:0">11 na regatě · 9 s telefonem · záznam poloh skončí 16:42 · <a href="#">Lodě na vodě ›</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Co potřebuje tvoje rozhodnutí</h2>
+<ol class="otazky">
+  <li><b>Souhlasíš s maketou jako podkladem ke stavbě?</b> Bez souhlasu nezačínám.</li>
+  <li><b>Start z počítače (Z1):</b> držet „start jen z appky, i ze břehu"? Doporučení <b>ano</b>: časy startu se řídí vlajkami a OCS vidí jen ten na čáře; dvě místa velení = dvě pravdy o startu.</li>
+  <li><b>Omylem otevřený den vrátit do 15 min</b>, dokud nepadl start? Doporučení 7 : 0 <b>ano</b> — dnes otevření dne zamkne startovní listinu napořád.</li>
+  <li><b>Konec dne = zastávka Hotovo</b> (uznáno, nebo uplynulá lhůta dne), tlačítko „Uzavřít den" zmizí a vypnutí poloh se jmenuje „Ukončit záznam poloh". Souhlas?</li>
+  <li><b>Otevíráš den na počítači, nebo i telefonem v přístavu?</b> Maketa kreslí obojí; jestli jen počítač, telefon stačí pro Na vodě a Výsledky.</li>
+  <li><b>Kdo sedí u počítače, když jsi na vodě</b> — pořadatel, nebo nikdo?</li>
+  <li><b>Protestní lhůta ve směrnici poháru</b> běží od posledního dojezdu rozjížďky, dne, nebo od signálu „dnes už ne"?</li>
+</ol>
+
+<h2>Odchylky makety od závěru</h2>
+<p class="odchylka"><b>Jak se z Přípravy dostane na Otevřít den.</b> Ráno svítí Příprava bez nevratného tlačítka (to byl důvod hlasu pro pět zastávek). Rozprava proto rozsvítí tlačítko až po klepnutí „Jdeme na rozpravu" — jedno klepnutí, ale vědomé. Příprava se vyplní až s otevřením dne (podmínka 2-design), do té doby nese počet upozornění. Moderátorský výklad, v závěru výslovně není. <b>Brána uznání</b> je v maketě zjednodušená na dvě dlaždice, lhůtu a větu; skutečná se přestěhuje celá (<code>brana.tsx</code>). <b>Přehled vpravo na počítači</b> (rozjížďky, lodě) je návrh 2-design z kola 1, v závěru jen naznačený. Mapa Lodí na vodě tu není schválně: zastávka Na vodě nese jen verdikt a odkaz.</p>
+</section>
+</body>
+</html>
