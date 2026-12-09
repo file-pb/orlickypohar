@@ -351,7 +351,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             is { } zamekRocniku)
             return (null, zamekRocniku);
 
-        Zaznamenej(ucast, ucast.Stav, na, kdo, duvod, rozhodci);
+        var ze = ucast.Stav;
+        Zaznamenej(ucast, ze, na, kdo, duvod, rozhodci);
         ucast.Stav = na;
 
         // Potvrzení neznámé lodi je zároveň schválení do poháru — loď
@@ -365,9 +366,55 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                                                    && u.Stav != StavUcasti.Odmitnuta, ct))
             PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Odmitnuta, cas.GetUtcNow(), kdo, rozhodci, duvod);
 
+        if (ZpravaKapitanovi.Posila(ze, na))
+            await ZaradZpravuKapitanoviAsync(zavod, ucast, ze, na, duvod, ct);
+
+        // Změna i zpráva jedním uložením — outbox (Upozorneni/Odeslani.cs).
         await db.SaveChangesAsync(ct);
 
         return ((await LodeAsync(zavod.SerieId, zavodId, role, poRozprave, jenPrihlaska: prihlaskaId, ct)).Single(), null);
+    }
+
+    /// <summary>
+    /// Zařadí zprávu kapitánovi do outboxu. <b>Neukládá</b> — uloží ji
+    /// <see cref="PrepniAsync"/> spolu se změnou stavu, takže buď obojí,
+    /// nebo nic. Viz <see cref="ZpravaKapitanovi"/>.
+    /// </summary>
+    private async Task ZaradZpravuKapitanoviAsync(
+        Zavod zavod, Ucast ucast, StavUcasti ze, StavUcasti na, string? duvod, CancellationToken ct)
+    {
+        var lodId = ucast.Prihlaska!.LodId;
+        var lod = await db.Lode.Where(l => l.Id == lodId)
+            .Select(l => new { l.Nazev, MajitelUcet = l.Majitel == null ? null : l.Majitel.UserId })
+            .FirstAsync(ct);
+        var serie = await db.Serie.Where(x => x.Id == zavod.SerieId).Select(x => x.Slug).FirstAsync(ct);
+
+        // Push: majitel a kapitáni lodi z vazeb, a kdo požadavek poslal ze
+        // svého účtu. Zařízení se hledají podle účtu (Zarizeni.UzivatelId),
+        // nikdy podle veřejného odběru — důvod odmítnutí patří jen lodi.
+        var ucty = await db.VazbyKLodim
+            .Where(v => v.LodId == lodId && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
+            .Select(v => v.UzivatelId)
+            .ToListAsync(ct);
+        var zadatel = await db.Set<ZmenaUcasti>()
+            .Where(z => z.UcastId == ucast.Id && z.Na == StavUcasti.Pozadavek && z.UzivatelId != null)
+            .OrderByDescending(z => z.Id).Select(z => z.UzivatelId).FirstOrDefaultAsync(ct);
+        if (lod.MajitelUcet is { } m) ucty.Add(m);
+        if (zadatel is { } z) ucty.Add(z);
+
+        var upozorneni = new Upozorneni.UpozorneniSprava(db, cas);
+        var text = ZpravaKapitanovi.Text(ze, na, lod.Nazev, duvod)!;
+        var cesta = $"/serie/{serie}/zavody/{zavod.Slug}";
+        foreach (var ucet in ucty.Distinct())
+            upozorneni.Zarad(Upozorneni.Odbery.Ucet(ucet), zavod.Nazev, text, cesta);
+
+        // E-mail: kontakt z přihlášky, jinak poslední známý kontakt
+        // kormidelníka — tentýž, který vidí pořadatel na kartě (LodeAsync).
+        var email = ucast.KontaktEmail ?? await db.Set<KontaktOsoby>()
+            .Where(k => k.OsobaId == ucast.KormidelnikId)
+            .OrderByDescending(k => k.ZadanoV).Select(k => k.Email).FirstOrDefaultAsync(ct);
+        if (ZpravaKapitanovi.Adresa(email) is { } adresa)
+            upozorneni.ZaradEmail(adresa, $"{zavod.Nazev}: {lod.Nazev}", text, cesta);
     }
 
     /// <summary>

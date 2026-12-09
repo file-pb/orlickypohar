@@ -24,7 +24,7 @@ import { ukazkaBezi } from './ukazka';
  * přihlašovala, a dva doklady naráz znamenají dvě odpovědi na otázku,
  * kdo volá.
  */
-async function hlavickySebe(): Promise<Record<string, string> | null> {
+export async function hlavickySebe(): Promise<Record<string, string> | null> {
   if (ukazkaBezi()) return { authorization: 'Bearer ukazka' };
 
   const klic = await klicUctu();

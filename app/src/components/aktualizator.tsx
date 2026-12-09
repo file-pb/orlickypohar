@@ -17,7 +17,8 @@ import { overSpojeni, stavSite, zapisuVLetu } from '@/lib/sit';
 import { NEJDELSI_JIZDA_S } from '@/lib/start';
 import { bezicZaznam } from '@/lib/tracker/zaznam';
 import { ukazkaBezi } from '@/lib/ukazka';
-import { obnovRegistraci } from '@/lib/upozorneni';
+import { naZmenuUctu } from '@/lib/klic-uctu';
+import { obnovPoZmeneUctu, obnovRegistraci } from '@/lib/upozorneni';
 import { nastavCekajici } from '@/lib/verze-hlavicka';
 
 /** Kolik času dostane ověření spojení těsně před restartem. Volba. */
@@ -114,6 +115,12 @@ export function Aktualizator() {
     }, 20_000);
     return () => clearTimeout(registrace);
   }, []);
+
+  // Telefon napojený na účet dostává i zprávy jen pro něj (přihlášky jeho
+  // lodí); server se o změně účtu musí dozvědět novou registrací.
+  useEffect(() => naZmenuUctu(() => {
+    if (!ukazkaBezi()) void obnovPoZmeneUctu();
+  }), []);
 
   const zkontroluj = useCallback(async (rozestupMs: number) => {
     if (!Updates.isEnabled || ukazkaBezi() || pracuje.current || zaneprazdneno.current) return;

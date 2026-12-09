@@ -153,6 +153,7 @@ try
     // změna. Odesílá se jen tam, kde je to zapnuté: testy ani vývoj nemají
     // volat Expo a nezapnutá úloha znamená, že fronta jen roste a čeká.
     builder.Services.AddScoped<UpozorneniSprava>();
+    builder.Services.AddSingleton<Posta>();
     builder.Services.AddHttpClient<ExpoPush>(c =>
     {
         c.BaseAddress = new Uri("https://exp.host");

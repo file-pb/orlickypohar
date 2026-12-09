@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 
+import { hlavickySebe } from './api';
 import { slozOdbery } from './odbery';
 import { sit } from './sit';
 
@@ -16,6 +17,11 @@ import { sit } from './sit';
  * <b>Push token není identita, je to adresa.</b> Komu zpráva patří, se
  * pozná z odběru; čí je telefon, řeší u trasy mobilní klíč (`lib/klic.ts`).
  * Nejsou to dvě cesty k témuž — token říká „kam doručit", klíč „co smí".
+ *
+ * <b>Napojený telefon jde s klíčem účtu</b> (9. 12. 2026). Server ho pak
+ * přiřadí účtu a pošle na něj i zprávy jen pro něj — třeba že pořadatel
+ * vrátil přihlášku lodi k doplnění. Registrace bez klíče přiřazení zruší,
+ * proto se po každé změně účtu posílá znovu (`obnovPoZmeneUctu`).
  *
  * <b>V Expo Go to nefunguje.</b> Od SDK 53 tam push není; jeho nativní
  * binárka nemá jak přijmout token. Zkouší se v APK (`npm run apk`), stejně
@@ -83,16 +89,19 @@ export async function prihlasKOdberu(odbery: string[], vynutit = false): Promise
 
   const platforma = Platform.OS === 'ios' ? 'Ios' : 'Android';
   const telo = JSON.stringify({ token, platforma, odbery });
+  const sebe = await hlavickySebe().catch(() => null);
 
   // Server zápis přijímá opakovaně, ale volat ho při každém startu je
-  // zbytečné — posílá se, jen když se token nebo odběry změnily.
+  // zbytečné — posílá se, jen když se token, odběry nebo účet změnily.
+  // Do paměti jde jen „s účtem / bez", nikdy klíč sám.
+  const stav = JSON.stringify({ token, platforma, odbery, ucet: sebe !== null });
   const posledni = await SecureStore.getItemAsync(ULOZENY).catch(() => null);
-  if (!vynutit && posledni === telo) return { stav: 'prihlaseno', odbery };
+  if (!vynutit && posledni === stav) return { stav: 'prihlaseno', odbery };
 
   try {
     const odpoved = await sit('/zarizeni', {
       method: 'PUT',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(sebe ?? {}) },
       body: telo,
     });
     if (!odpoved.ok) {
@@ -103,7 +112,7 @@ export async function prihlasKOdberu(odbery: string[], vynutit = false): Promise
     return { stav: 'nejde', duvod: `Server se nepodařilo zavolat: ${e}` };
   }
 
-  await SecureStore.setItemAsync(ULOZENY, telo).catch(() => {});
+  await SecureStore.setItemAsync(ULOZENY, stav).catch(() => {});
   return { stav: 'prihlaseno', odbery };
 }
 
@@ -159,6 +168,23 @@ export async function obnovRegistraci(): Promise<void> {
     if (vysledek.stav === 'prihlaseno') await SecureStore.setItemAsync(ULOZENA_VERZE, verze);
   } catch {
     // Příště se to zkusí znovu.
+  }
+}
+
+/**
+ * Po napojení, odpojení nebo odhlášení účtu zopakuje registraci, aby server
+ * věděl, komu telefon patří. Jako `obnovRegistraci` se <b>nikdy neptá na
+ * oprávnění</b> a nedělá nic u telefonu, který k upozorněním přihlášený
+ * není. Chyba se polyká; příští změna nebo nová verze to zkusí znovu.
+ */
+export async function obnovPoZmeneUctu(): Promise<void> {
+  try {
+    const odbery = await naposledyPrihlaseno();
+    if (odbery === null) return;
+    if (!(await Notifications.getPermissionsAsync()).granted) return;
+    await prihlasKOdberu(odbery, true);
+  } catch {
+    // Příště.
   }
 }
 

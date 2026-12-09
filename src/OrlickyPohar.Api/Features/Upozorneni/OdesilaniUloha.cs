@@ -45,7 +45,8 @@ public class OdesilaniUloha(
                 var odeslano = await KoloAsync(
                     scope.ServiceProvider.GetRequiredService<UpozorneniSprava>(),
                     scope.ServiceProvider.GetRequiredService<ExpoPush>(),
-                    log, stop);
+                    log, stop,
+                    scope.ServiceProvider.GetRequiredService<Posta>());
 
                 if (odeslano > 0) log.LogInformation("Odesláno {Pocet} upozornění", odeslano);
             }
@@ -85,13 +86,31 @@ public class OdesilaniUloha(
     /// zkoušet jen přes hodiny.
     /// </summary>
     public static async Task<int> KoloAsync(
-        UpozorneniSprava sprava, ExpoPush push, ILogger log, CancellationToken ct)
+        UpozorneniSprava sprava, ExpoPush push, ILogger log, CancellationToken ct, Posta? posta = null)
     {
-        var fronta = await sprava.CekajiciAsync(ct);
+        var emaily = posta?.Zapnuto == true;
+        var fronta = await sprava.CekajiciAsync(ct, emaily);
         var odeslano = 0;
 
         foreach (var ukol in fronta)
         {
+            if (ukol.Druh == DruhOdeslani.Email)
+            {
+                try
+                {
+                    await posta!.PosliAsync(ukol.Odber, ukol.Titulek, ukol.Text, ukol.Cesta, ct);
+                    await sprava.HotovoAsync(ukol, ct);
+                    odeslano++;
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // Neplatná adresa i výpadek SMTP: zkusit znovu, po pěti
+                    // pokusech vzdát. Adresa je z přihlášky, kterou psal člověk.
+                    await sprava.NepovedloSeAsync(ukol, e.Message, ct);
+                }
+                continue;
+            }
+
             var tokeny = await sprava.TokenyAsync(ukol.Odber, ct);
 
             // <b>Žádné zařízení není úspěch, ne chyba.</b> Odběr, který

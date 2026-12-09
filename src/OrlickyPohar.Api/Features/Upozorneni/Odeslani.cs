@@ -1,10 +1,17 @@
 namespace OrlickyPohar.Api.Features.Upozorneni;
 
-/// <summary>Kam zpráva míří. Zatím jen push; e-maily přibudou jako další druh.</summary>
+/// <summary>Kam zpráva míří.</summary>
 public enum DruhOdeslani
 {
     /// <summary>Push do appky přes Expo Push Notification Service.</summary>
     Push = 0,
+
+    /// <summary>
+    /// E-mail přes SMTP (<see cref="Posta"/>). <see cref="Odeslani.Odber"/>
+    /// je pak adresa, <see cref="Odeslani.Titulek"/> předmět. Od 9. 12. 2026,
+    /// zpráva kapitánovi o přihlášce: dojde i tomu, kdo appku nemá.
+    /// </summary>
+    Email = 1,
 }
 
 /// <summary>
@@ -42,7 +49,9 @@ public class Odeslani
 
     /// <summary>
     /// Komu to patří — odběr, podle kterého se hledají zařízení.
-    /// Tvar <c>serie:{slug}</c> nebo <c>zavod:{slug}</c>; viz <see cref="Odbery"/>.
+    /// Tvar <c>serie:{slug}</c>, <c>zavod:{slug}</c> nebo <c>ucet:{id}</c>;
+    /// viz <see cref="Odbery"/>. U e-mailu (<see cref="DruhOdeslani.Email"/>)
+    /// adresa příjemce.
     /// </summary>
     public required string Odber { get; set; }
 

@@ -47,6 +47,21 @@ public class Zarizeni : IHlasiVerzi
     /// </summary>
     public required string Odbery { get; set; }
 
+    /// <summary>
+    /// Čí je to telefon — účet, jehož klíčem (nebo tokenem) se při
+    /// registraci prokázal. <c>null</c> u telefonu bez účtu.
+    ///
+    /// <para>
+    /// <b>Jediná cesta ke zprávě „pro tebe".</b> Odběry jsou veřejné
+    /// a neověřené, takže po nich nesmí jít nic, co patří jen jedné lodi —
+    /// třeba důvod odmítnuté přihlášky. Vazba se proto nastavuje jen
+    /// z ověřené identity a <b>každá registrace bez ní ji maže</b>: telefon,
+    /// který klíč zapomněl, už zprávy účtu dostávat nemá
+    /// (9. 12. 2026, zpráva kapitánovi o přihlášce).
+    /// </para>
+    /// </summary>
+    public Guid? UzivatelId { get; set; }
+
     public DateTimeOffset ZapsanoV { get; set; }
 
     /// <summary>Naposledy se ozvalo. Podle toho se uklízejí mrtvá zařízení.</summary>
@@ -99,6 +114,15 @@ public static class Odbery
     public static string Serie(string slug) => $"serie:{slug}";
 
     public static string Zavod(string slug) => $"zavod:{slug}";
+
+    /// <summary>
+    /// Zprávy jednomu účtu. <b>Nedá se odebírat</b> — <see cref="ProcNejdeZapsat"/>
+    /// ho z registrace nepustí; zařízení k němu patří přes
+    /// <see cref="Zarizeni.UzivatelId"/>, ne přes sloupec odběrů.
+    /// </summary>
+    public static string Ucet(Guid uzivatelId) => $"{PredponaUctu}{uzivatelId:D}";
+
+    public const string PredponaUctu = "ucet:";
 
     /// <summary>
     /// Odběry do sloupce. <b>Řadí a odstraňuje duplicity</b>, aby se tentýž

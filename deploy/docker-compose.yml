@@ -95,6 +95,14 @@ services:
       # a čeká se jen na první zaregistrovaný telefon. Vypnuté by se fronta
       # plnila a nikdo by si toho nevšiml.
       Upozorneni__Odesilat: "true"
+      # E-maily z outboxu (zpráva kapitánovi o přihlášce, 9. 12. 2026). Táž
+      # schránka a server jako Zitadel; kontejnery smějí ven jen na tenhle
+      # cíl (egress.sh, VYJIMKY_KONTEJNERY). Heslo je v secrets níž —
+      # prázdný soubor = e-maily čekají ve frontě, nic se neztratí.
+      Upozorneni__SmtpHost: "smtp.zoner.com"
+      Upozorneni__SmtpPort: "587"
+      Upozorneni__SmtpUzivatel: "orlickypohar@klihovka.cz"
+      Upozorneni__WebAdresa: "https://${APP_NAME}.${PLATFORM_DOMAIN:?}"
       # Vlastní doména na bucketu. Jednoúrovňová, ze stejného důvodu jako API.
       Fotky__VerejnaAdresa: "https://${APP_NAME}-foto.${PLATFORM_DOMAIN:?}"
       # Co provoz a servis stojí — obrazovka pro správce webu. Čísla počítá
@@ -378,6 +386,11 @@ secrets:
     file: ./secrets/Fotky__KlicId
   Fotky__Klic:
     file: ./secrets/Fotky__Klic
+  # Heslo ke schránce orlickypohar@klihovka.cz na smtp.zoner.com. Musí na
+  # serveru existovat před nasazením (UID 1654), jinak API nenaběhne;
+  # prázdné znamená „e-maily neposílat" a čekají ve frontě, dokud nepřibude.
+  Upozorneni__SmtpHeslo:
+    file: ./secrets/Upozorneni__SmtpHeslo
   # Servisní účet `pohar-prihlaseni` v Zitadelu, role IAM_LOGIN_CLIENT,
   # token platí do 4. 12. 2027. Soubor patří UID 1001 (uživatel `web`
   # v kontejneru), ne 1654 jako ostatní — jinak ho web nepřečte a stránka

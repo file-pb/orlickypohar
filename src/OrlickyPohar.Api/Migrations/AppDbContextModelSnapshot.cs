@@ -1984,8 +1984,8 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.Property<string>("Odber")
                         .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
 
                     b.Property<DateTimeOffset?>("OdeslanoV")
                         .HasColumnType("timestamp with time zone");
@@ -2046,6 +2046,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("UzivatelId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("VerzeAktualizace")
                         .HasColumnType("uuid");
 
@@ -2081,6 +2084,8 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("UzivatelId");
 
                     b.ToTable("Zarizeni");
                 });
@@ -3664,6 +3669,14 @@ namespace OrlickyPohar.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Trasa");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Upozorneni.Zarizeni", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
+                        .WithMany()
+                        .HasForeignKey("UzivatelId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.ClenPosadky", b =>

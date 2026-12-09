@@ -41,6 +41,24 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     }
 
     /// <summary>
+    /// Přidá e-mail k odeslání. <b>Neukládá</b> — viz poznámka u třídy.
+    /// </summary>
+    public Odeslani ZaradEmail(string adresa, string predmet, string text, string? cesta = null)
+    {
+        var ukol = new Odeslani
+        {
+            Druh = DruhOdeslani.Email,
+            Odber = adresa.Trim(),
+            Titulek = predmet.Length > 120 ? predmet[..120] : predmet,
+            Text = text.Length > 400 ? text[..400] : text,
+            Cesta = cesta,
+            VzniklV = cas.GetUtcNow(),
+        };
+        db.Odeslani.Add(ukol);
+        return ukol;
+    }
+
+    /// <summary>
     /// Zapíše zařízení, nebo obnoví to, které už token má. Vrací text chyby.
     ///
     /// <para>
@@ -58,10 +76,15 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// orientační. Až za kontrolou tvaru tokenu — odmítnutá registrace
     /// nezapíše nic, ani verzi.
     /// </para>
+    /// <para>
+    /// <b>Účet se přepisuje vždycky</b> (<paramref name="uzivatelId"/>):
+    /// registrace bez ověřené identity vazbu maže. Viz
+    /// <see cref="Zarizeni.UzivatelId"/>.
+    /// </para>
     /// </summary>
     public async Task<string?> ZapisZarizeniAsync(
         string? token, PlatformaZarizeni platforma, IReadOnlyList<string> odbery, CancellationToken ct,
-        VerzeAppky? verze = null)
+        VerzeAppky? verze = null, Guid? uzivatelId = null)
     {
         if (Odbery.ProcNejdeZapsat(token, odbery) is { } chyba) return chyba;
 
@@ -85,6 +108,7 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             zarizeni.Odbery = Features.Upozorneni.Odbery.DoSloupce(odbery);
             zarizeni.NaposledyV = ted;
         }
+        zarizeni.UzivatelId = uzivatelId;
 
         if (verze is not null) VerzeAppky.Zapis(zarizeni, verze, ted);
 
@@ -99,26 +123,45 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// Vzdané se neberou a ty s <c>ZkusitPo</c> v budoucnu taky ne: po
     /// chybě se čeká, aby se při výpadku Expa nevolalo v těsné smyčce.
     /// </para>
+    /// <para>
+    /// <b>E-maily jen se zapnutou poštou</b> (<paramref name="emaily"/>).
+    /// Bez hesla k SMTP čekají a do dávky se nepočítají — jinak by jich
+    /// padesát zablokovalo push, který odejít může.
+    /// </para>
     /// </summary>
-    public Task<List<Odeslani>> CekajiciAsync(CancellationToken ct)
+    public Task<List<Odeslani>> CekajiciAsync(CancellationToken ct, bool emaily = true)
     {
         var ted = cas.GetUtcNow();
         return db.Odeslani
             .Where(o => o.OdeslanoV == null && !o.Vzdano && (o.ZkusitPo == null || o.ZkusitPo <= ted))
+            .Where(o => emaily || o.Druh != DruhOdeslani.Email)
             .OrderBy(o => o.VzniklV).ThenBy(o => o.Id)
             .Take(Features.Upozorneni.Odbery.DavkaOdeslani)
             .ToListAsync(ct);
     }
 
-    /// <summary>Tokeny zařízení, která tenhle odběr mají.</summary>
-    public Task<List<string>> TokenyAsync(string odber, CancellationToken ct) =>
-        db.Zarizeni
+    /// <summary>
+    /// Tokeny zařízení, která tenhle odběr mají. Odběr účtu
+    /// (<see cref="Odbery.Ucet"/>) se hledá podle vlastníka zařízení,
+    /// ne ve sloupci odběrů.
+    /// </summary>
+    public Task<List<string>> TokenyAsync(string odber, CancellationToken ct)
+    {
+        if (odber.StartsWith(Features.Upozorneni.Odbery.PredponaUctu, StringComparison.Ordinal))
+        {
+            if (!Guid.TryParse(odber[Features.Upozorneni.Odbery.PredponaUctu.Length..], out var ucet))
+                return Task.FromResult(new List<string>());
+            return db.Zarizeni.Where(z => z.UzivatelId == ucet).Select(z => z.Token).ToListAsync(ct);
+        }
+
+        return db.Zarizeni
             // `LIKE` nad sloupcem s čárkami: hledá se odběr jako celá
             // položka, ne podřetězec — jinak by „serie:2026" chytilo
             // i „serie:2026-nanecisto".
             .Where(z => (z.Odbery + ",").Contains(odber + ","))
             .Select(z => z.Token)
             .ToListAsync(ct);
+    }
 
     /// <summary>Označí úkol za odeslaný.</summary>
     public async Task HotovoAsync(Odeslani ukol, CancellationToken ct)

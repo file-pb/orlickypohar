@@ -635,10 +635,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // zaregistroval.
         zarizeni.HasIndex(x => x.Token).IsUnique();
         zarizeni.Property(x => x.Odbery).HasMaxLength(2000).IsRequired();
+        // Zpráva účtu hledá zařízení podle vlastníka. Smazaný účet vazbu
+        // zahodí, telefon zůstane s veřejnými odběry.
+        zarizeni.HasIndex(x => x.UzivatelId);
+        zarizeni.HasOne<Features.Identita.Uzivatel>().WithMany().HasForeignKey(x => x.UzivatelId)
+            .OnDelete(DeleteBehavior.SetNull);
         VerzeAppky(zarizeni);
 
         var odeslani = b.Entity<Features.Upozorneni.Odeslani>();
-        odeslani.Property(x => x.Odber).HasMaxLength(120).IsRequired();
+        // 254 = nejdelší e-mailová adresa (RFC 5321); odběry jsou kratší.
+        odeslani.Property(x => x.Odber).HasMaxLength(254).IsRequired();
         odeslani.Property(x => x.Titulek).HasMaxLength(120).IsRequired();
         odeslani.Property(x => x.Text).HasMaxLength(400).IsRequired();
         odeslani.Property(x => x.Cesta).HasMaxLength(300);
