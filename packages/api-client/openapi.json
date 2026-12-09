@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/"
+            "url": "http://orlickypohar-api.klihovka.cz/"
         }
     ],
     "paths": {
@@ -1783,6 +1783,57 @@
                     },
                     "401": {
                         "description": "Unauthorized"
+                    }
+                }
+            }
+        },
+        "/klice/rozpoznat": {
+            "post": {
+                "tags": [
+                    "Kl\u00ed\u010de"
+                ],
+                "summary": "\u0158ekne, jestli je k\u00f3d k \u00fa\u010dtu, pozv\u00e1nka k lodi, nebo k\u00f3d do pos\u00e1dky",
+                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed a nic nespot\u0159ebuje. `druh` je `ucet`, `pozvanka`, nebo `posadka`. \u0160estiznakov\u00fd k\u00f3d se hled\u00e1 a po\u010d\u00edt\u00e1 do limitu pokus\u016f kr\u00e1tk\u00e9ho k\u00f3du (429 s d\u016fvodem `limit`); nezn\u00e1m\u00fd vrac\u00ed 400 s d\u016fvodem `neplatna`.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RozpoznaniKoduVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RozpoznaniKoduDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NeplatnaPozvankaDto"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -10047,6 +10098,54 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -10812,54 +10911,6 @@
                                 "type": "string"
                             }
                         }
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
                     }
                 }
             },
@@ -15858,6 +15909,31 @@
                     "publikovano": {
                         "type": "boolean",
                         "default": true
+                    }
+                }
+            },
+            "RozpoznaniKoduDto": {
+                "required": [
+                    "druh"
+                ],
+                "type": "object",
+                "properties": {
+                    "druh": {
+                        "type": "string"
+                    }
+                }
+            },
+            "RozpoznaniKoduVstup": {
+                "required": [
+                    "kod"
+                ],
+                "type": "object",
+                "properties": {
+                    "kod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

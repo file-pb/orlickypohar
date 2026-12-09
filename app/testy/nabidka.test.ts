@@ -29,14 +29,9 @@ zkus('přihlášený v klidu má čtyři řádky', () => {
   assert.deepEqual(texty({}), ['Domů', 'Sledování', 'Moje lodě a posádka', 'Účet a nastavení']);
 });
 
-zkus('nepřihlášený navíc klíč k lodi', () => {
-  assert.deepEqual(texty({ prihlasen: false }), [
-    'Domů',
-    'Sledování',
-    'Moje lodě a posádka',
-    'Klíč k lodi',
-    'Účet a nastavení',
-  ]);
+zkus('nepřihlášený má totéž: pozvánku pozná Přihlásit (B-2)', () => {
+  assert.deepEqual(texty({ prihlasen: false }), texty({}));
+  assert.ok(!texty({ prihlasen: false }).includes('Klíč k lodi'));
 });
 
 zkus('co odešlo, tu není', () => {

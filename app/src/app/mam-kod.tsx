@@ -26,11 +26,15 @@ import {
 } from '@/lib/klic-uctu';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { zapomenOpravneni } from '@/lib/opravneni';
+import { coSKodem, rozpoznej } from '@/lib/rozpoznani-kodu';
 
 const WEB = 'https://orlickypohar.klihovka.cz';
 
-/** Věta pro šestiznakový kód do posádky, který sem někdo opsal. */
-const VETA_POSADKA = 'Tohle je kód do posádky lodi. Zadává se na webu v Přidat se do posádky.';
+/** Kód, který nemá délku žádného z našich. */
+const VETA_DELKA = 'Kód z webu má osm znaků, pozvánka od kapitána i kód do posádky šest.';
+/** Šestiznakový kód, o kterém server nerozhodl (síť, ukázka). */
+const VETA_NEVIM =
+  'Šest znaků má pozvánka od kapitána (patří do Klíče k lodi) i kód do posádky (zadává se na webu). Který to je, teď zjistit nejde — zkontroluj připojení.';
 /** Kód do posádky z QR, appka bez účtu: web se otevře sám, tohle stojí pod tím. */
 const VETA_POSADKA_WEB = 'Do posádky se přidáš na webu. Otevřel se ti v prohlížeči, kód je už vyplněný.';
 /** QR, který appka nezná (ZÁVĚR bod 2: hledáček nemlčí). */
@@ -51,6 +55,12 @@ const VETA_CIZI = 'Tohle není QR Orlického poháru.';
  * obrazovku, obrázek z galerie, nebo opsání z ruky — všechny tři vedou do
  * `napojKodem`, takže se chybové stavy ani držený klíč nevětví podle toho,
  * odkud kód přišel.
+ *
+ * <b>Jeden vstup pro všechny druhy kódu</b> (konzilium nad rozcestníkem,
+ * 9. 12. 2026, ZAVER.md B-2). Opsaná pozvánka od kapitána tu dřív dostala
+ * „kód neplatí", přestože platila. Kód k účtu se pozná podle délky, šest
+ * znaků rozliší server (`lib/rozpoznani-kodu.ts`): pozvánka jde do *Klíče
+ * k lodi*, kód do posádky na web — stejně jako z QR.
  *
  * Pořadí na obrazovce je pořadí podle četnosti: u počítače je nejblíž
  * namířit foťák, snímek obrazovky ve zprávě je druhý nejčastější a opsání
@@ -88,20 +98,45 @@ export default function MamKod() {
    */
   const napojKodem = useCallback(
     async (cisty: string) => {
-      if (cisty.length === 0) {
-        setChyba('Zadej kód ze svého účtu na webu.');
+      const co = coSKodem(cisty);
+      if (co === 'prazdny') {
+        setChyba('Zadej kód ze svého účtu na webu, nebo pozvánku od kapitána.');
         return;
       }
-      // Kód k účtu má 8 znaků, kód do posádky 6. Serveru se takový
-      // neposílá: „Kód neplatí, vystav si nový" by tu bylo nepravdivé.
-      if (cisty.length === 6) {
-        setChyba(VETA_POSADKA);
+      if (co === 'delka') {
+        setChyba(VETA_DELKA);
         return;
       }
 
       setPracuje(true);
       setChyba(null);
       try {
+        if (co === 'zeptat') {
+          const r = await rozpoznej(cisty);
+          if ('druh' in r && r.druh === 'pozvanka') {
+            // *Klíč k lodi* se před přepsáním stálého klíče sám zeptá.
+            router.replace({ pathname: '/klic', params: { kod: cisty } });
+            return;
+          }
+          if ('druh' in r && r.druh === 'posadka') {
+            setChyba(kdo ? null : VETA_POSADKA_WEB);
+            await Linking.openURL(adresaPripojeni(cisty));
+            return;
+          }
+          if ('odmitnuto' in r) {
+            setChyba(
+              r.duvod === 'limit'
+                ? 'Moc pokusů o kód. Zkus to za hodinu, nebo naskenuj QR.'
+                : 'Takový kód neznáme. Zkontroluj ho, nebo si řekni o nový.',
+            );
+            return;
+          }
+          if ('nevim' in r) {
+            setChyba(VETA_NEVIM);
+            return;
+          }
+        }
+
         // Vizitka do seznamu na webu, ať se pozná, který telefon odebrat.
         // <b>Jen systém, ne jméno zařízení</b>: na to je potřeba nativní
         // `expo-device` a nic se podle téhle vizitky nerozhoduje.
@@ -109,12 +144,8 @@ export default function MamKod() {
         if (!jmeno) {
           // Vymyšlený, propadlý i už uplatněný kód dopadnou stejně — tak
           // to odpovídá server a rada je ve všech třech případech táž.
-          // Druhá věta pro pozvánku k lodi (konzilium 9. 12. 2026, ZAVER.md
-          // B-2): má stejnou abecedu, a dokud ji tahle obrazovka nepozná,
-          // nesmí o platné pozvánce jen tvrdit, že neplatí.
-          setChyba(
-            'Kód neplatí. Vystav si na webu nový — platí jen pár minut a jednou. Je to pozvánka od kapitána? Ta patří do Klíče k lodi.',
-          );
+          // Osm znaků má jen kód k účtu, pozvánku sem už nepošle nic.
+          setChyba('Kód neplatí. Vystav si na webu nový — platí jen pár minut a jednou.');
           return;
         }
 
@@ -127,7 +158,7 @@ export default function MamKod() {
         setPracuje(false);
       }
     },
-    [router],
+    [router, kdo],
   );
 
   /**
@@ -248,7 +279,7 @@ export default function MamKod() {
   return (
     <View style={{ flex: 1, backgroundColor: t.pozadi, padding: 16 }}>
       <Nadpis
-        tlumene="Appka se nepřihlašuje heslem. Kód nebo QR si vystav na webu, ve svém účtu."
+        tlumene="Appka se nepřihlašuje heslem. Kód nebo QR si vystav na webu, ve svém účtu. Pozvánku od kapitána sem opiš taky."
         naZpet={() => router.back()}
         zpetKam="Zpátky">
         Přihlášení kódem z webu
@@ -281,7 +312,7 @@ export default function MamKod() {
         <TextInput
           value={kod}
           onChangeText={setKod}
-          placeholder={`${DELKA} znaků, např. JKM6 2Q7P`}
+          placeholder={`${DELKA} znaků z webu, nebo 6 od kapitána`}
           placeholderTextColor={t.tlumeny}
           autoCapitalize="characters"
           autoCorrect={false}
@@ -297,7 +328,7 @@ export default function MamKod() {
           }}
         />
         <Akce
-          text={pracuje ? 'Napojuji…' : 'Napojit'}
+          text={pracuje ? 'Ověřuji…' : 'Pokračovat'}
           onPress={() => void napojKodem(kodZeVstupu(kod))}
           pracuje={pracuje}
         />

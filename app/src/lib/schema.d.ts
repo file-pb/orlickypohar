@@ -2152,6 +2152,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/klice/rozpoznat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Řekne, jestli je kód k účtu, pozvánka k lodi, nebo kód do posádky
+         * @description Bez přihlášení a nic nespotřebuje. `druh` je `ucet`, `pozvanka`, nebo `posadka`. Šestiznakový kód se hledá a počítá do limitu pokusů krátkého kódu (429 s důvodem `limit`); neznámý vrací 400 s důvodem `neplatna`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RozpoznaniKoduVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RozpoznaniKoduDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NeplatnaPozvankaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ja/klice/kod": {
         parameters: {
             query?: never;
@@ -9368,6 +9429,19 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -9563,19 +9637,6 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -10802,6 +10863,12 @@ export interface components {
             stavVysledku?: components["schemas"]["StavVysledku"];
             /** @default true */
             publikovano: boolean;
+        };
+        RozpoznaniKoduDto: {
+            druh: string;
+        };
+        RozpoznaniKoduVstup: {
+            kod: null | string;
         };
         RozpravaVstup: {
             /** Format: int32 */

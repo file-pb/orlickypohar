@@ -6,12 +6,13 @@
  * na čtrnáct řádků a 73 % výšky obrazovky (Filip: *„nabobtnalo… chtělo by
  * to zeštíhlit"*). Zůstávají tři až pět trvalých řádků a k nim nejvýš čtyři
  * podmíněné — každý jen ve stavu, kdy je co dělat: běží ukázka, telefon
- * vysílá polohu, nepřihlášený telefon potřebuje klíč k lodi. Role řeší
- * rozcestník (`lib/rozcestnik.ts`).
+ * vysílá polohu. Role řeší rozcestník (`lib/rozcestnik.ts`).
  *
  * <b>Co odešlo a kam:</b> *Mám kód* (dělá totéž *Přihlásit* v hlavičce,
  * přihlášenému Účet), *Záznam trasy*, obě ukázky a odkaz na web (Účet),
  * řádek s verzí (popis Účtu a stavový řádek nahoře, `kebab.tsx`).
+ * *Klíč k lodi* pro nepřihlášeného odešel, jakmile obrazovka za
+ * *Přihlásit* poznala pozvánku od kapitána sama (B-2, `mam-kod.tsx`).
  *
  * <b>Pravidlo zvlášť od vykreslování</b>, stejně jako u rolí a u startu:
  * tohle se dá ověřit bez telefonu (`app/testy/nabidka.test.ts`).
@@ -62,9 +63,6 @@ export function nabidka(s: StavTelefonu): PolozkaNabidky[] {
   // nemá odsud jinou cestu k výsledkům. Z řízení vede do čtení.
   p.push({ text: 'Sledování', cil: '/rocniky', popis: 'kalendář, výsledky, pořadí seriálu' });
   p.push({ text: 'Moje lodě a posádka', cil: '/lode' });
-  // Posádka s pozvánkou od kapitána bývá bez účtu; přihlášený má klíč
-  // uvnitř *Moje lodě a posádka*.
-  if (!s.prihlasen) p.push({ text: 'Klíč k lodi', cil: '/klic', popis: 'QR nebo kód od kapitána' });
   p.push({
     text: 'Účet a nastavení',
     cil: '/ucet',
