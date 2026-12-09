@@ -67,6 +67,8 @@ const STRANKY = [
   `${R}/zavod/izolepa`, // Den regaty po návratu: výsledky čekají na zamčení
   `${R}/prihlasky/jarni-vitr`,
   `${R}/prihlasky/zkusebni-regata`, // DEN_REGATY: nepotvrzené lodě, Smazat…
+  `${R}/prihlasky/zkusebni-regata?appka=8`, // panel „Kapitán do appky" otevřený: e-mail a Založit
+  `${R}/prihlasky/zkusebni-regata?appka=8&kod=ABCD2345&doKdy=2026-12-10T10:05:00Z`, // a po založení QR
   `${R}/vysledky/zkusebni-regata`, // DEN_REGATY: nepodepsaná a jedoucí rozjížďka
   `${R}/vysledky/jarni-vitr`, // uznaná: sbalené karty, „Vzít uznání zpět…"
   `${R}/vysledky/izolepa`, // uznání vzaté zpět: podmínky, rozhodnutí protestu

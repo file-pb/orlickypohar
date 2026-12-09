@@ -10,7 +10,9 @@ import {
     type StavUcasti,
 } from "@/lib/prihlasky";
 import type { PolohaLodi } from "@/lib/polohy";
+import { kodKOpsani } from "@/lib/kod-k-opsani";
 import {
+    doAppkyAkce,
     smazAkce,
     vyradZPosadkyAkce,
     startovneAkce,
@@ -226,7 +228,32 @@ type Spolecne = {
     zavod: string;
     polohy: Map<number, PolohaLodi> | null;
     telefony: Map<string, Telefony>;
+    /** Otevřený panel „Kapitán do appky" a co z něj vyšlo. */
+    appka?: Appka;
 };
+
+/**
+ * Stav panelu „Kapitán do appky" jedné lodi. Kód a QR jsou tu po úspěšném
+ * založení; chyba, když se nepovedlo — panel pak zůstává otevřený.
+ */
+export type Appka = {
+    prihlaskaId: number;
+    kod?: string;
+    doKdy?: string;
+    qr?: string;
+    chyba?: string;
+};
+
+/**
+ * Smí se u lodi nabídnout „Do appky"? Jen loď bez kapitána, která na regatu
+ * jede (zapsaná nebo na místě) — API to hlídá znovu (`KapitanUStoluSprava`).
+ */
+const doAppky = (l: LodNaZastavce) =>
+    l.bezKapitana && (l.stav === "Prihlasena" || l.stav === "Potvrzena");
+
+const adresaAppky = (s: Spolecne, l: LodNaZastavce) =>
+    `/sprava/${encodeURIComponent(s.serie)}/prihlasky/${encodeURIComponent(s.zavod)}` +
+    `?appka=${l.prihlaskaId}#lod-${l.prihlaskaId}`;
 
 /** Pole, která nese každý formulář u lodi. */
 export function Skryte({
@@ -409,7 +436,12 @@ function Fakta({
                 />
             )}
             {!listina && l.kapitan && (
-                <Fakt n="ty" text={l.kapitan} title={`Kapitán ${l.kapitan}`} />
+                <Fakt
+                    n="ty"
+                    text={l.kapitan}
+                    title={l.bezKapitana ? `Kapitán ${l.kapitan} nemá účet ani appku` : `Kapitán ${l.kapitan}`}
+                    tr={l.bezKapitana ? "rp-kap-ne" : undefined}
+                />
             )}
             {l.zaplaceno ? (
                 <Fakt n="penize" text="zaplaceno" title="Startovné zaplaceno" />
@@ -490,8 +522,11 @@ export function Radek({
                 : null;
 
     return (
-        <li className={`rp-r rp-r-${druh(l.stav)}${na ? " s-ukonem" : ""}`}>
-            <details className="rp-d">
+        <li
+            id={`lod-${l.prihlaskaId}`}
+            className={`rp-r rp-r-${druh(l.stav)}${na || doAppky(l) ? " s-ukonem" : ""}`}
+        >
+            <details className="rp-d" open={s.appka?.prihlaskaId === l.prihlaskaId || undefined}>
                 <summary>
                     <span className="rp-jm">
                         <b>{l.lod}</b>
@@ -527,6 +562,16 @@ export function Radek({
                             {tlacitko(l.stav, na)}
                         </button>
                     </form>
+                ) : doAppky(l) ? (
+                    <Link
+                        href={adresaAppky(s, l)}
+                        className="rz-btn sek rp-appka"
+                        title="Kapitán je u stolu: založit mu účet, udělat ho kapitánem a ukázat QR do appky"
+                        aria-label={`Do appky — kapitán lodi ${l.lod}`}
+                    >
+                        <I n="ty" />
+                        Do appky
+                    </Link>
                 ) : (
                     popisek && (
                         <span className={`rp-stav rp-stav-${druh(l.stav)}`}>
@@ -688,6 +733,8 @@ function Detail({
                 kód nezaloží účet (`StropUctu` 0). Kapitán má loď z přihlášky lodi,
                 ze shody e-mailu, nebo z převzetí přes správce. Na tomtéž místě
                 bude v kroku 3b QR na regatu. */}
+            {doAppky(l) && <DoAppky l={l} s={s} />}
+
             <div className="rp-ukony">
                 {dalsi
                     .filter((na) => !potrebujeDuvod(na))
@@ -1004,5 +1051,68 @@ export function MimoZavod({ lode, s }: { lode: LodNaZastavce[]; s: Spolecne }) {
                 ))}
             </ul>
         </details>
+    );
+}
+
+/**
+ * <b>Kapitán do appky u stolu</b> (Filip, 9. 12. 2026; maketa
+ * `docs/makety/karta-prihlasek.html`, panel Charlotte III). E-mail
+ * předvyplněný z přihlášky, jedno klepnutí založí účet, udělá kapitána
+ * a ukáže QR. Posádce pak QR vydává kapitán sám z appky.
+ */
+function DoAppky({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
+    const a = s.appka?.prihlaskaId === l.prihlaskaId ? s.appka : undefined;
+    const kdo = l.kapitan ?? l.majitel;
+
+    return (
+        <div className="rp-stul">
+            <h5>
+                <I n="ty" />
+                Kapitán do appky · {kdo}
+            </h5>
+            <div className="rp-krk" aria-hidden="true">
+                <I n="obalka" />e-mail<i>›</i>
+                <I n="ty" />účet + kapitán<i>›</i>
+                <I n="qr" />načte appkou<i>›</i>
+                <I n="signal" />posádce vydá QR sám
+            </div>
+            {a?.qr && a.kod ? (
+                <div className="rp-pak">
+                    <div className="qr" dangerouslySetInnerHTML={{ __html: a.qr }} />
+                    <div>
+                        <b>Namiř appkou</b>
+                        <small>
+                            Appka bude na kapitánově účtu, kapitán lodi {l.lod}. Kód k opsání{" "}
+                            <code>{kodKOpsani(a.kod)}</code>
+                            {a.doKdy && <> platí do {cas(a.doKdy)}</>}. Na e-mail přišel ověřovací
+                            odkaz; heslo k webu si nastaví přes „Zapomenuté heslo“.
+                        </small>
+                    </div>
+                </div>
+            ) : (
+                <form action={doAppkyAkce} className="rp-stul-f">
+                    <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                    <input type="hidden" name="jmeno" value={kdo} />
+                    {a?.chyba && (
+                        <p className="hlaska chyba" role="alert">
+                            {a.chyba}
+                        </p>
+                    )}
+                    <input
+                        type="email"
+                        name="email"
+                        required
+                        autoComplete="off"
+                        defaultValue={l.email ?? ""}
+                        placeholder="kapitanuv@email.cz"
+                        aria-label={`E-mail kapitána lodi ${l.lod}`}
+                    />
+                    <button type="submit" className="rz-btn">
+                        <I n="qr" />
+                        Založit a ukázat QR
+                    </button>
+                </form>
+            )}
+        </div>
     );
 }

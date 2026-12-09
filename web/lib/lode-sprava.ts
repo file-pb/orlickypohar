@@ -30,6 +30,7 @@ export const PUVOD: Record<S["PuvodVazby"], string> = {
   Narok: "žádost potvrzená kapitánem",
   Rucne: "určil správce",
   Registrace: "loď sám přihlásil do poháru",
+  UStolu: "u stolu založil pořadatel nebo rozhodčí",
 };
 
 async function hlaska(odpoved: Response) {

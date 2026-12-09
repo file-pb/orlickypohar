@@ -74,7 +74,13 @@ public record LodNaZastavceDto(
     /// <b>Konflikt rolí</b>: člen téhle posádky je na regatě kapitánem jiné
     /// lodi. Rozhoduje rozhodčí nebo pořadatel (Filip, 9. 12. 2026).
     /// </summary>
-    IReadOnlyList<KonfliktRoleDto>? Konflikty = null);
+    IReadOnlyList<KonfliktRoleDto>? Konflikty = null,
+    /// <summary>
+    /// Loď nemá majitele ani kapitána s účtem. U stolu ji pořadatel nebo
+    /// rozhodčí smí dát kapitánovi do appky (<see cref="Lode.KapitanUStoluSprava"/>).
+    /// Aditivně, na konci.
+    /// </summary>
+    bool BezKapitana = false);
 
 /// <summary>Člen posádky, který je na téže regatě kapitánem jiné lodi.</summary>
 public record KonfliktRoleDto(int ClenId, string Veta);
@@ -833,6 +839,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 p.Id, p.LodId, p.Lod!.Nazev, p.Lod.CisloPlachty, p.Lod.Typ,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
                 Kategorie = p.Kategorie!.Nazev, KategoriePoradi = p.Kategorie.Poradi,
+                BezKapitana = !db.VazbyKLodim.Any(v => v.LodId == p.LodId
+                    && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan)),
             })
             .ToListAsync(ct);
 
@@ -900,7 +908,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     u is null ? null : clenove.GetValueOrDefault(u.Id),
                     u is null || !konflikty.TryGetValue(u.Id, out var k)
                         ? null
-                        : [.. k.Select(x => new KonfliktRoleDto(x.ClenId, x.Veta))]);
+                        : [.. k.Select(x => new KonfliktRoleDto(x.ClenId, x.Veta))],
+                    p.BezKapitana);
             })
             .ToList();
     }

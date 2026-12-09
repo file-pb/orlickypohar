@@ -169,6 +169,25 @@ export async function prihlas(
   return { lod: (await odpoved.json()) as LodNaZastavce, nova: odpoved.status === 201 };
 }
 
+/**
+ * Kapitán do appky u stolu: z nového účtu u poskytovatele udělá kapitána
+ * lodi a vrátí kód napojení pro QR. Smí pořadatel regaty i rozhodčí, jen
+ * u lodi bez kapitána (Filip, 9. 12. 2026).
+ */
+export async function kapitanUStolu(
+  serie: string,
+  zavod: string,
+  prihlaskaId: number,
+  vstup: { subjekt: string; email: string; jmeno?: string },
+): Promise<{ chyba: string } | { kod: string; platiDo: string }> {
+  const odpoved = await posli(kam(serie, zavod, `/${prihlaskaId}/kapitan-u-stolu`), vstup);
+  if (typeof odpoved === "string") return { chyba: odpoved };
+  if (!odpoved.ok) return { chyba: await hlaska(odpoved) };
+
+  const { kod, platiDo } = (await odpoved.json()) as S["NapojeniKodDto"];
+  return { kod, platiDo };
+}
+
 export async function prepniLod(
   serie: string,
   zavod: string,

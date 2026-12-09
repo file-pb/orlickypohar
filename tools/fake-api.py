@@ -3284,6 +3284,10 @@ def lod_na_zastavce(z, lod, smi=True):
             # Rozhodl naposledy rozhodčí? Jako `LodNaZastavceDto.RozhodlRozhodci`.
             "rozhodlRozhodci": bool((u or {}).get("historie"))
                                and bool(u["historie"][-1].get("rozhodci")),
+            # Loď bez majitele i kapitána s účtem: u stolu jde dát kapitánovi
+            # do appky (`LodNaZastavceDto.BezKapitana`, 9. 12. 2026).
+            "bezKapitana": not any(v["lodId"] == PRIHLASKA_ID[lod]
+                                   and v["role"] in ("Majitel", "Kapitan") for v in VAZBY),
             "smiSmazat": bool(u) and smi and not vysledky
                          and u["stav"] in ("Pozadavek", "KDoplneni", "Odmitnuta"),
             "mozneStavy": [] if not u or not smi or not kdo else

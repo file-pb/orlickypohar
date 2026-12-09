@@ -123,6 +123,8 @@ try
     // Nárok na loď, který potvrzuje kapitán.
     builder.Services.AddScoped<NarokySprava>();
     builder.Services.AddScoped<KapitanstviSprava>();
+    // Kapitán do appky u stolu: účet, kapitánství a QR jedním úkonem.
+    builder.Services.AddScoped<KapitanUStoluSprava>();
     builder.Services.AddScoped<PrihlaskyRocnikuSprava>();
     builder.Services.AddScoped<KategorieLodiSprava>();
     // Bóje na trati: pípnutí polohy pořadatelem z webu i z appky.
@@ -294,6 +296,7 @@ try
         app.MapZpravy();
         app.MapKody();
         app.MapKapitanstvi();
+        app.MapKapitanUStolu();
         app.MapPrihlaskyRocniku();
         app.MapBoje();
         app.MapTrasy();

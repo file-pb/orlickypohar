@@ -18,7 +18,9 @@ import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
 import { nactiPolohy } from "@/lib/polohy";
 import { nactiZavod } from "@/lib/api";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
-import { Fronta, Listina, MimoZavod, Schema, type Telefony } from "./karta";
+import QRCode from "qrcode";
+import { adresaNapojeni } from "@/lib/klice-uctu";
+import { Fronta, Listina, MimoZavod, Schema, type Appka, type Telefony } from "./karta";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -56,6 +58,10 @@ type Parametry = {
     /** Zaškrtnutí pomocníka u startu a cíle (K8): co se stalo a komu. */
     pomoc?: string;
     kdoPomaha?: string;
+    /** Kapitán do appky u stolu: id přihlášky s otevřeným panelem, kód a do kdy platí. */
+    appka?: string;
+    kod?: string;
+    doKdy?: string;
   }>;
 };
 
@@ -151,7 +157,21 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   const prihlasene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "jede");
   const zrusene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "mimo");
   const volne = prehled.lode.filter((l) => !l.stav);
-  const spolecne = { serie, zavod, polohy, telefony };
+  // Kód napojení se vrací v adrese jako na Můj účet; QR se kreslí tady,
+  // komponenty karty jsou synchronní.
+  const appkaId = Number(zpravy.appka);
+  const appka: Appka | undefined = appkaId
+    ? {
+        prihlaskaId: appkaId,
+        kod: zpravy.kod,
+        doKdy: zpravy.doKdy,
+        chyba: zpravy.chyba,
+        qr: zpravy.kod
+          ? await QRCode.toString(adresaNapojeni(zpravy.kod), { type: "svg", margin: 1 })
+          : undefined,
+      }
+    : undefined;
+  const spolecne = { serie, zavod, polohy, telefony, appka };
 
   return (
     <>
@@ -168,7 +188,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         <Stav stav={prehled.stavZavodu} />
       </NadpisUkonu>
 
-      {zpravy.chyba && (
+      {zpravy.chyba && !appka && (
         <p className="hlaska chyba" role="alert">
           {zpravy.chyba}
         </p>

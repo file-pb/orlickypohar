@@ -7111,6 +7111,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/lode/{prihlaska}/kapitan-u-stolu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kapitán do appky u stolu: nový účet, kapitánství a kód napojení
+         * @description Pořadatel regaty nebo rozhodčí ročníku. Účet u poskytovatele identity založí volající předem a pošle jeho subjekt; vydavatel se bere z tokenu volajícího. Jen loď přihlášená na regatu a bez majitele i kapitána, jen účet, který aplikace ještě nezná. Vrací jednorázový kód napojení telefonu na nový účet.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    prihlaska: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KapitanUStoluVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NapojeniKodDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/prihlasky": {
         parameters: {
             query?: never;
@@ -9748,6 +9795,11 @@ export interface components {
             kdePomaha?: null | components["schemas"]["KdePomahaDto"][];
         };
         JsonElement: unknown;
+        KapitanUStoluVstup: {
+            subjekt: string;
+            email: string;
+            jmeno?: null | string;
+        };
         KategorieDto: {
             nazev: string;
             /** Format: int32 */
@@ -9976,6 +10028,8 @@ export interface components {
             pocetOsob?: null | number;
             clenove?: null | components["schemas"]["ClenPosadkyNaRegatuDto"][];
             konflikty?: null | components["schemas"]["KonfliktRoleDto"][];
+            /** @default false */
+            bezKapitana: boolean;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -10845,7 +10899,7 @@ export interface components {
         /** @enum {unknown} */
         PuvodClena: "Prihlaska" | "QrNaRegatu" | "Poradatel";
         /** @enum {unknown} */
-        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne" | "Registrace";
+        PuvodVazby: "Email" | "Kod" | "Narok" | "Rucne" | "Registrace" | "UStolu";
         RadaHladinyDto: {
             rozsah: string;
             /** Format: date-time */

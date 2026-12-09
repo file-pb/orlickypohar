@@ -35,6 +35,12 @@ public enum PuvodVazby
 
     /// <summary>Kapitán loď sám zaregistroval do ročníku ze svého účtu.</summary>
     Registrace = 5,
+
+    /// <summary>
+    /// Pořadatel nebo rozhodčí u prezence založil kapitánovi účet a udělal
+    /// ho kapitánem (<see cref="KapitanUStoluSprava"/>).
+    /// </summary>
+    UStolu = 6,
 }
 
 /// <summary>

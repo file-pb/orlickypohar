@@ -306,6 +306,46 @@ export async function zalozUcet(u: {
   }
 }
 
+/**
+ * Účet pro kapitána u stolu (`KapitanUStoluSprava` v API). Zakládá ho
+ * pořadatel nebo rozhodčí při prezenci, takže <b>bez hesla</b>: heslo zná
+ * jen kapitán. Poskytovatel mu pošle ověřovací mail a heslo k webu si
+ * nastaví přes „Zapomenuté heslo“ na stránce poskytovatele; appku má hned
+ * přes QR a heslo k ní nepotřebuje.
+ *
+ * Vrací `sub` nového účtu. <b>U Zitadelu je `sub` totéž co `userId`</b> —
+ * tahle znalost patří do tohohle adaptéru, API dostane jen `sub`.
+ */
+export async function zalozUcetUStolu(u: {
+  jmeno: string;
+  prijmeni: string;
+  email: string;
+  overeniUrl: string;
+}): Promise<{ subjekt: string } | { existuje: true } | { chyba: string }> {
+  const t = await token();
+  if (!t) return { chyba: "Účet teď založit nejde, přihlašování není nastavené." };
+
+  try {
+    const { userId } = await volej<{ userId: string }>(t, "/v2/users/human", "POST", {
+      username: u.email,
+      profile: { givenName: u.jmeno, familyName: u.prijmeni, preferredLanguage: "cs" },
+      email: { email: u.email, sendCode: { urlTemplate: u.overeniUrl } },
+    });
+    return { subjekt: userId };
+  } catch (e) {
+    if (e instanceof Odmitnuto) {
+      if (e.status === 409 || /already exists|AlreadyExists|taken/i.test(e.telo))
+        return { existuje: true };
+      if (e.status < 500) {
+        console.error("Založení účtu u stolu odmítnuto:", e.status, e.telo);
+        return { chyba: "Účet se nepodařilo založit. Zkontroluj e-mail." };
+      }
+    }
+    console.error("Založení účtu u stolu selhalo:", e instanceof Odmitnuto ? `${e.status} ${e.telo}` : e);
+    return { chyba: "Účet se teď nepodařilo založit. Zkus to prosím za chvíli." };
+  }
+}
+
 /** Ověří e-mail kódem z odkazu. Vrací chybu k zobrazení, nebo `null`. */
 export async function overEmail(uzivatel: string, kod: string): Promise<string | null> {
   const t = await token();

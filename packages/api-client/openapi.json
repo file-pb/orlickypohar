@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://orlickypohar-api.klihovka.cz/"
+            "url": "http://localhost/"
         }
     ],
     "paths": {
@@ -7240,6 +7240,65 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/lode/{prihlaska}/kapitan-u-stolu": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Kapit\u00e1n do appky u stolu: nov\u00fd \u00fa\u010det, kapit\u00e1nstv\u00ed a k\u00f3d napojen\u00ed",
+                "description": "Po\u0159adatel regaty nebo rozhod\u010d\u00ed ro\u010dn\u00edku. \u00da\u010det u poskytovatele identity zalo\u017e\u00ed volaj\u00edc\u00ed p\u0159edem a po\u0161le jeho subjekt; vydavatel se bere z tokenu volaj\u00edc\u00edho. Jen lo\u010f p\u0159ihl\u00e1\u0161en\u00e1 na regatu a bez majitele i kapit\u00e1na, jen \u00fa\u010det, kter\u00fd aplikace je\u0161t\u011b nezn\u00e1. Vrac\u00ed jednor\u00e1zov\u00fd k\u00f3d napojen\u00ed telefonu na nov\u00fd \u00fa\u010det.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "prihlaska",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/KapitanUStoluVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NapojeniKodDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/prihlasky": {
             "get": {
                 "tags": [
@@ -11079,6 +11138,27 @@
                 }
             },
             "JsonElement": {},
+            "KapitanUStoluVstup": {
+                "required": [
+                    "subjekt",
+                    "email"
+                ],
+                "type": "object",
+                "properties": {
+                    "subjekt": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "KategorieDto": {
                 "required": [
                     "nazev",
@@ -12037,6 +12117,10 @@
                         "items": {
                             "$ref": "#/components/schemas/KonfliktRoleDto"
                         }
+                    },
+                    "bezKapitana": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -15600,7 +15684,8 @@
                     "Kod",
                     "Narok",
                     "Rucne",
-                    "Registrace"
+                    "Registrace",
+                    "UStolu"
                 ]
             },
             "RadaHladinyDto": {

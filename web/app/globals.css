@@ -8093,3 +8093,19 @@ details.den-otevrit > summary::-webkit-details-marker { display: none; }
 details.den-otevrit[open] > summary { background: var(--zvyrazneni); color: var(--text); }
 details.den-otevrit form { margin: 6px 0 0 14px; padding: 10px 12px; background: var(--zvyrazneni); border: 1px solid var(--linka); border-radius: var(--r); }
 details.den-otevrit button { min-height: 44px; }
+/* Kapitán do appky u stolu (karta přihlášek, maketa panel Charlotte III). */
+.rp-f.rp-kap-ne { color: var(--voda); }
+.rp-hl .rp-appka { white-space: nowrap; gap: 4px; }
+.rp-stul { border: 2px solid color-mix(in srgb, var(--voda) 40%, var(--linka)); border-radius: var(--r); padding: 10px 12px; background: var(--papir); }
+.rp-stul h5 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: var(--pismo); }
+.rp-stul h5 svg { color: var(--voda); }
+.rp-krk { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--pismo-popisek); color: var(--tlumeny); margin-bottom: 6px; }
+.rp-krk svg { width: 14px; height: 14px; }
+.rp-krk i { font-style: normal; color: var(--voda); }
+.rp-stul-f { display: grid; gap: 8px; }
+.rp-stul-f input[type="email"] { min-height: 44px; font-size: var(--pismo); }
+.rp-stul-f .rz-btn { justify-self: start; }
+.rp-pak { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; }
+.rp-pak .qr { width: 112px; }
+.rp-pak b { display: block; font-size: var(--pismo); }
+.rp-pak small { display: block; font-size: var(--pismo-drobne); color: var(--tlumeny); line-height: 1.35; }

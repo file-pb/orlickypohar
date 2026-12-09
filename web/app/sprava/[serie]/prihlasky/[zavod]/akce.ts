@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import {
   NOVA,
+  kapitanUStolu,
   prepniLod,
   prihlas,
   smazPrihlasku,
@@ -10,6 +11,8 @@ import {
   zapisStartovne,
   type StavUcasti,
 } from "@/lib/prihlasky";
+import { naWebu } from "@/lib/oidc";
+import { zalozUcetUStolu } from "@/lib/prihlaseni-heslem";
 import { nastavPomoc } from "@/lib/pomocnici";
 import { napoveda } from "@/lib/verejna-prihlaska";
 import { podobneLode } from "@/lib/podobne-lode";
@@ -232,4 +235,53 @@ export async function pomocAkce(formular: FormData) {
       chyba ? { chyba } : { pomoc: pomaha ? "zaskrtnut" : "odskrtnut", kdoPomaha: jmeno },
     ),
   );
+}
+
+/**
+ * <b>Kapitán do appky u stolu</b> jedním klepnutím: účet u poskytovatele,
+ * kapitánství lodi a QR napojení appky (Filip, 9. 12. 2026).
+ *
+ * Kód se vrací v adrese stejně jako na Můj účet: platí pět minut, stránka
+ * ho ukáže jako QR a po zavření je pryč. `appka` drží otevřený panel lodi,
+ * i když se něco nepovede.
+ */
+export async function doAppkyAkce(formular: FormData) {
+  const serie = text(formular, "serie");
+  const zavod = text(formular, "zavod");
+  const prihlaskaId = Number(text(formular, "prihlaskaId"));
+  const appka = String(prihlaskaId);
+  const email = text(formular, "email");
+  const cele = text(formular, "jmeno");
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    redirect(kam(serie, zavod, { appka, chyba: "Napiš kapitánův e-mail." }));
+
+  // Poskytovatel chce jméno i příjmení zvlášť; z přihlášky je máme v jednom.
+  const [jmeno, ...zbytek] = (cele || email.split("@")[0]).split(/\s+/);
+  const prijmeni = zbytek.join(" ") || jmeno;
+
+  const ucet = await zalozUcetUStolu({
+    jmeno,
+    prijmeni,
+    email,
+    overeniUrl: naWebu("/registrace/overeni").toString() + "?uzivatel={{.UserID}}&kod={{.Code}}",
+  });
+  if ("existuje" in ucet)
+    redirect(
+      kam(serie, zavod, {
+        appka,
+        chyba:
+          "Na tenhle e-mail už účet je. Ať se kapitán přihlásí na webu a QR si ukáže v Můj účet; kapitánem ho udělá správce ročníku.",
+      }),
+    );
+  if ("chyba" in ucet) redirect(kam(serie, zavod, { appka, chyba: ucet.chyba }));
+
+  const vysledek = await kapitanUStolu(serie, zavod, prihlaskaId, {
+    subjekt: ucet.subjekt,
+    email,
+    jmeno: cele || undefined,
+  });
+  if ("chyba" in vysledek) redirect(kam(serie, zavod, { appka, chyba: vysledek.chyba }));
+
+  redirect(kam(serie, zavod, { appka, kod: vysledek.kod, doKdy: vysledek.platiDo }));
 }

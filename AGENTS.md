@@ -87,7 +87,10 @@ src/OrlickyPohar.Api/
   Features/Serial/            série, kategorie, přihlášky — celoroční rovina
   Features/Lode/              lodě a osoby; vazba účtu k lodi třemi cestami
                               (e-mail, kód, nárok) a kapitánství, které
-                              uděluje správce ročníku — ne pořadí u kódu
+                              uděluje správce ročníku — ne pořadí u kódu;
+                              výjimka KapitanUStolu.cs: lodi bez kapitána
+                              ho u prezence dá pořadatel i rozhodčí, s účtem
+                              a QR do appky jedním úkonem (9. 12. 2026)
   Features/Zavody/            závod, účast, rozjížďka, výsledek; kalendář,
                               přihlášky na zastávku, zápis a workflow výsledků,
                               zápis z vody: start, dojezdy s časem, poznávací
