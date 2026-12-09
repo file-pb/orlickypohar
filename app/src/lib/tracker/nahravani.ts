@@ -14,7 +14,9 @@
  * duplicit) i **č. 4** (přerušené nahrání se dá dokončit, i po restartu
  * appky — stav je v databázi, ne v paměti).
  */
-import { posliKlicem, posliKlicemPodrobne } from '../api';
+import { posliKlicem, posliKlicemPodrobne, type OdpovedKlicem } from '../api';
+import { tajemstvi } from '../klic';
+import { denTelefonu, jeTrvala, otiskKlice, stojiFronta } from './duvod';
 import {
   bodyKOdeslani,
   kolikCeka,
@@ -98,29 +100,54 @@ async function zalozAsync(z: Zaznam) {
 export type VysledekNahrani = {
   odeslano: number;
   zbyva: number;
-  /** `false` znamená, že telefon není spárovaný s lodí — ne chybu. */
+  /** `false` znamená, že telefon není spárovaný s lodí, nebo klíč neplatí — ne chybu. */
   klicPlati: boolean;
   /**
    * Proč se neodeslalo. `mimo-okno` není porucha: server trasu nevezme,
    * dokud pořadatel neudělal rozpravu. Zapisuje se dál a pošle se potom.
+   * Trvalé důvody (`duvod.ts`) frontu zastaví, body ale zůstávají.
    */
   potiz?: Potiz;
 };
 
 /**
+ * Zapíše odmítnutí a vrátí výsledek. U trvalého důvodu si zapamatuje klíč
+ * a den, aby živé odesílání vědělo, na jakou změnu čekat
+ * ({@link zkusZiveAsync}). <b>Body se nemažou</b> — jsou podklad k protestu.
+ */
+async function odmitnuto(
+  zaznamId: string,
+  odpoved: Exclude<OdpovedKlicem<unknown>, { stav: 'ok' }>,
+  odeslano: number,
+  ted: number,
+): Promise<VysledekNahrani> {
+  const potiz: Potiz = odpoved.stav;
+  const zastaveni = jeTrvala(potiz)
+    ? { klic: otiskKlice(await tajemstvi()), den: denTelefonu(ted) }
+    : null;
+  zapisPotiz(zaznamId, potiz, zastaveni);
+  return {
+    odeslano,
+    zbyva: kolikCeka(zaznamId),
+    klicPlati: potiz !== 'bez-klice' && potiz !== 'klic-neplatny',
+    potiz,
+  };
+}
+
+/**
  * Pošle, co čeká. Vrací se po vyprázdnění fronty, nebo při první chybě —
  * co se nepotvrdilo, zůstává ve frontě na příště.
  */
-export async function nahrajAsync(zaznamId: string): Promise<VysledekNahrani> {
+export async function nahrajAsync(
+  zaznamId: string,
+  /** Hodiny telefonu — podle nich se pamatuje den trvalého odmítnutí. */
+  ted: number = Date.now(),
+): Promise<VysledekNahrani> {
   const z = zaznam(zaznamId);
   if (!z) return { odeslano: 0, zbyva: 0, klicPlati: true };
 
   const zalozena = await zalozAsync(z);
-  if (zalozena.stav !== 'ok') {
-    const potiz: Potiz = zalozena.stav === 'mimo-okno' ? 'mimo-okno' : 'bez-klice';
-    zapisPotiz(zaznamId, potiz);
-    return { odeslano: 0, zbyva: kolikCeka(zaznamId), klicPlati: potiz === 'mimo-okno', potiz };
-  }
+  if (zalozena.stav !== 'ok') return odmitnuto(zaznamId, zalozena, 0, ted);
 
   // Server může mít víc, než si telefon pamatuje — třeba když se ztratila
   // odpověď na poslední dávku. Hranici proto nejdřív srovnáme podle něj.
@@ -132,13 +159,9 @@ export async function nahrajAsync(zaznamId: string): Promise<VysledekNahrani> {
     const davka = bodyKOdeslani(zaznamId, DAVKA);
     if (davka.length === 0) break;
 
-    const odpoved = await posliKlicem<DavkaOdpoved>(`/trasy/${z.id}/body`, davka.map(toVstup));
-    if (odpoved === null) {
-      zapisPotiz(zaznamId, 'bez-klice');
-      return {
-        odeslano, zbyva: kolikCeka(zaznamId), klicPlati: false, potiz: 'bez-klice',
-      };
-    }
+    const v = await posliKlicemPodrobne<DavkaOdpoved>(`/trasy/${z.id}/body`, davka.map(toVstup));
+    if (v.stav !== 'ok') return odmitnuto(zaznamId, v, odeslano, ted);
+    const odpoved = v.data;
 
     // Potvrzuje se podle odpovědi serveru, ne podle toho, co jsme poslali.
     if (odpoved.posledniBod != null) potvrzeno(zaznamId, odpoved.posledniBod);
@@ -177,12 +200,38 @@ export async function zkusZiveAsync(
     return { odeslano: 0, zbyva: kolikCeka(zaznamId), klicPlati: true, preskoceno: true };
   }
 
+  // <b>Trvalý důvod frontu zastaví</b> (krok 2a posádky na regatu). Klíč,
+  // který neplatí, se neoživí každou minutou znovu; čeká se na změnu —
+  // nový klíč, další den, zapnutí vysílání. Body zůstávají v telefonu.
+  if (jeTrvala(z.potiz)) {
+    const stoji = stojiFronta(
+      {
+        potiz: z.potiz,
+        klic: z.zastaveno_klic ?? null,
+        den: z.zastaveno_den ?? null,
+        posledniPokus: z.posledni_pokus,
+      },
+      otiskKlice(await tajemstvi()),
+      denTelefonu(ted),
+      ted,
+    );
+    if (stoji) {
+      return {
+        odeslano: 0,
+        zbyva: kolikCeka(zaznamId),
+        klicPlati: z.potiz !== 'klic-neplatny',
+        potiz: z.potiz,
+        preskoceno: true,
+      };
+    }
+  }
+
   // Čas pokusu se zapisuje předem: kdyby se zapsal až po odeslání, zabitý
   // proces by ho ztratil a po probuzení by se posílalo hned znovu.
   zapisPokus(zaznamId, ted);
 
   try {
-    return await nahrajAsync(zaznamId);
+    return await nahrajAsync(zaznamId, ted);
   } catch {
     zapisPotiz(zaznamId, 'sit');
     return { odeslano: 0, zbyva: kolikCeka(zaznamId), klicPlati: true, potiz: 'sit' };

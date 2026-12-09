@@ -5,6 +5,7 @@
 import type { components } from "./schema";
 import { token } from './identita';
 import { tajemstvi } from './klic';
+import { potizZOdmitnuti } from './tracker/duvod';
 import { HLAVICKA, klicUctu } from './klic-uctu';
 import { API, sit } from './sit';
 import { ukazkaBezi } from './ukazka';
@@ -897,7 +898,14 @@ export async function posliKlicem<T>(cesta: string, telo: unknown): Promise<T | 
 export type OdpovedKlicem<T> =
   | { stav: 'ok'; data: T }
   | { stav: 'bez-klice' }
-  | { stav: 'mimo-okno'; duvod: string };
+  | { stav: 'mimo-okno'; duvod: string }
+  /**
+   * Odmítnutí se strojovým důvodem ze serveru (`ChybaTrasy.duvod`, krok 2a
+   * posádky na regatu). Každý má vlastní stav — co s ním, říká
+   * `tracker/duvod.ts`. Starší server důvod neposílá a pak zůstává
+   * `bez-klice` / `mimo-okno` jako dřív.
+   */
+  | { stav: 'klic-neplatny' | 'vysilani-vypnute' | 'lod-dnes-nejede'; duvod: string };
 
 /**
  * <b>Co se dnes týká mojí lodi</b> (`GET /lod/dnes`).
@@ -979,10 +987,16 @@ export async function posliKlicemPodrobne<T>(
     body: JSON.stringify(telo),
   });
 
-  if (odpoved.status === 401) return { stav: 'bez-klice' };
-  if (odpoved.status === 409) {
-    const telo = (await odpoved.json().catch(() => null)) as { error?: string } | null;
-    return { stav: 'mimo-okno', duvod: telo?.error ?? 'Teď se nesmí zaznamenávat.' };
+  if (odpoved.status === 401 || odpoved.status === 409) {
+    const telo = (await odpoved.json().catch(() => null)) as
+      | { error?: string; duvod?: string } | null;
+    const potiz = potizZOdmitnuti(odpoved.status, telo?.duvod);
+    const veta = telo?.error ?? 'Teď se nesmí zaznamenávat.';
+    if (potiz === 'bez-klice') return { stav: 'bez-klice' };
+    if (potiz === 'klic-neplatny' || potiz === 'vysilani-vypnute' || potiz === 'lod-dnes-nejede') {
+      return { stav: potiz, duvod: veta };
+    }
+    return { stav: 'mimo-okno', duvod: veta };
   }
   if (!odpoved.ok) throw new Error(`API ${cesta} vrátilo ${odpoved.status}`);
   return { stav: 'ok', data: (await odpoved.json()) as T };

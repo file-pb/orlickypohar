@@ -99,7 +99,13 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
     /// porucha.
     /// </para>
     /// </summary>
-    public async Task<(TrasaDto? Trasa, string? Chyba)> ZalozAsync(
+    /// <returns>
+    /// Trasu, nebo důvod odmítnutí z <see cref="DuvodOdmitnutiTrasy"/>:
+    /// <c>lod-dnes-nejede</c>, když loď ten den podle přihlášek nikde
+    /// nezávodí, jinak <c>mimo-okno</c> (čeká se na rozpravu, nebo den
+    /// skončil). Odmítnutí je pořád jedno a totéž; důvod jen říká, které.
+    /// </returns>
+    public async Task<(TrasaDto? Trasa, string? Duvod)> ZalozAsync(
         KlicLodi klic, ZalozTrasuVstup vstup, CancellationToken ct)
     {
         var trasa = await db.Trasy
@@ -119,7 +125,20 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
             var okno = await okna.ProLodAsync(klic.LodId, zacatek, ct)
                        ?? await okna.ProLodAsync(klic.LodId, ted, ct);
 
-            if (okno is null) return (null, MimoOkno);
+            if (okno is null)
+            {
+                // <b>Které „mimo okno" to je.</b> Loď přihlášená na dnešní
+                // regatu čeká na rozpravu a telefon to má zkoušet dál; loď,
+                // která ten den nikde nejede, se nedočká a telefon má
+                // přestat. Den se bere jako v `ZavodnikSprava.DnesniAsync`
+                // (UTC), a to k začátku záznamu i k teď — ze stejného
+                // důvodu jako hledání okna výš.
+                var jede = await okna.JedeAsync(
+                    klic.LodId,
+                    DateOnly.FromDateTime(zacatek.UtcDateTime),
+                    DateOnly.FromDateTime(ted.UtcDateTime), ct);
+                return (null, jede ? DuvodOdmitnutiTrasy.MimoOkno : DuvodOdmitnutiTrasy.LodDnesNejede);
+            }
 
             trasa = new Trasa
             {

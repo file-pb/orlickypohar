@@ -180,6 +180,21 @@ public class OknaSprava(AppDbContext db, TimeProvider cas, NastaveniSprava nasta
     }
 
     /// <summary>
+    /// <b>Jede loď v některý z daných dnů podle přihlášek?</b> Účast ve
+    /// stavu, ve kterém se závodí, na nezrušené regatě, jejíž dny ten den
+    /// kryjí. Okno se tu neptá — tohle odpovídá na otázku „čeká loď na
+    /// rozpravu, nebo dnes vůbec nejede?", kterou samotné okno nerozliší
+    /// (`TrasySprava.ZalozAsync`, krok 2a posádky na regatu).
+    /// </summary>
+    public Task<bool> JedeAsync(int lodId, DateOnly den, DateOnly den2, CancellationToken ct) =>
+        db.Ucasti.AnyAsync(u =>
+            u.Prihlaska!.LodId == lodId
+            && NaZavode.Contains(u.Stav)
+            && u.Zavod!.Stav != StavZavodu.Zruseny
+            && ((u.Zavod.Datum <= den && (u.Zavod.DatumKonce ?? u.Zavod.Datum) >= den)
+                || (u.Zavod.Datum <= den2 && (u.Zavod.DatumKonce ?? u.Zavod.Datum) >= den2)), ct);
+
+    /// <summary>
     /// Okno, ve kterém tahle loď právě smí zaznamenávat. Hledá se přes
     /// účast: <b>loď, která v regatě není, nemá co trackovat.</b>
     /// <para>

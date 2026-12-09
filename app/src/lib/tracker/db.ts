@@ -71,7 +71,8 @@ function pripravSchema(d: SQLite.SQLiteDatabase) {
       -- v databázi ze stejného důvodu jako zbytek: úloha na pozadí se budí
       -- v novém JS kontextu, kde paměť předchozího běhu neexistuje.
       posledni_pokus INTEGER NOT NULL DEFAULT 0,
-      -- Proč poslední pokus nevyšel: 'sit', 'bez-klice', 'mimo-okno'.
+      -- Proč poslední pokus nevyšel: 'sit', 'bez-klice', 'mimo-okno',
+      -- 'klic-neplatny', 'vysilani-vypnute', 'lod-dnes-nejede' (duvod.ts).
       -- Posádka to má vidět, ne se to domýšlet z toho, že nic nevidí.
       potiz TEXT
     );
@@ -121,6 +122,10 @@ function pripravSchema(d: SQLite.SQLiteDatabase) {
   // Konec okna regaty na hodinách telefonu (Z3, 6. 12. 2026). Null znamená,
   // že ho server zatím neřekl — pak záznam končí jen rukou posádky.
   doplnSloupec(d, 'zaznam', 'konec_okna', 'INTEGER');
+  // Zastavená fronta při trvalém důvodu odmítnutí (krok 2a posádky,
+  // 9. 12. 2026): otisk klíče a den, kdy server odmítl. Viz `duvod.ts`.
+  doplnSloupec(d, 'zaznam', 'zastaveno_klic', 'TEXT');
+  doplnSloupec(d, 'zaznam', 'zastaveno_den', 'TEXT');
 }
 
 /**

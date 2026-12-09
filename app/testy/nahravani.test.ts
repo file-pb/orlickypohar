@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import * as Trezor from 'expo-secure-store';
 
 import {
-  bezicZaznam, kolikCeka, prehled, smazZaznam, ukonciPoOkne, ukonciZaznam, zalozZaznam, zapisBody,
-  zaznam,
+  bezicZaznam, kolikCeka, odblokujOdesilani, prehled, smazZaznam, ukonciPoOkne, ukonciZaznam,
+  zalozZaznam, zapisBody, zaznam,
 } from '../src/lib/tracker/zaznam.ts';
 import {
   dokonciNahraniAsync, nahrajAsync, stavNahravani, zkusZiveAsync, ZIVE_MS,
@@ -33,6 +33,11 @@ function falesnyServer() {
     mimoOkno: false,
     /** Za kolik ms končí okno trasy (`oknoKonciZaMs`); `null` = starší server. */
     konciZaMs: null as number | null,
+    /**
+     * Server odmítá založení i dávky tímhle statusem a důvodem (`duvod`
+     * chybí = starší server). Krok 2a posádky na regatu.
+     */
+    odmitni: null as null | { status: number; duvod?: string },
     /** Čím se poslední požadavek prokázal. Tím se měří, že jde klíč, ne token. */
     klice: [] as (string | undefined)[],
   };
@@ -45,6 +50,16 @@ function falesnyServer() {
     const cesta = String(url).replace(/^https?:\/\/[^/]+/, '');
     const odpoved = (telo: unknown) =>
       ({ ok: true, status: 200, json: async () => telo }) as unknown as Response;
+
+    if (stav.odmitni && init?.method === 'POST' && /^\/trasy(\/[^/]+\/body)?$/.test(cesta)) {
+      if (cesta === '/trasy') stav.zalozeni += 1; else stav.davky += 1;
+      const { status, duvod } = stav.odmitni;
+      return {
+        ok: false,
+        status,
+        json: async () => (duvod ? { error: 'věta serveru', duvod } : { error: 'věta serveru' }),
+      } as unknown as Response;
+    }
 
     if (cesta === '/trasy' && init?.method === 'POST') {
       const t = JSON.parse(init.body ?? '{}');
@@ -341,6 +356,129 @@ await zkus('starší server konec okna neřekne a záznam běží dál', async (
   await nahrajAsync(id);
   assert.equal(zaznam(id)!.konec_okna, null);
   assert.equal(ukonciPoOkne(id, Date.now() + 48 * 3600_000), false);
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+// ---------------------------------------------------------------------------
+// Důvod odmítnutí ze serveru (krok 2a posádky na regatu). Trvalý důvod
+// frontu zastaví a čeká na změnu, dočasný se zkouší dál jako dřív. Body se
+// nemažou nikdy — jsou podklad k protestu.
+// ---------------------------------------------------------------------------
+
+const trezor = Trezor as unknown as { nastav(k: string, v: string): void };
+
+await zkus('klíč, který neplatí, frontu zastaví až do nového klíče', async () => {
+  const id = trasaSBody(15);
+  const { stav } = falesnyServer();
+  stav.odmitni = { status: 401, duvod: 'klic-neplatny' };
+  const t0 = T0 + 30 * 60 * 1000;
+
+  const v = await zkusZiveAsync(id, t0);
+  assert.equal(v.potiz, 'klic-neplatny');
+  assert.equal(v.klicPlati, false);
+  assert.equal(stavNahravani(id)!.potiz, 'klic-neplatny');
+
+  // Minuta, hodina, další den: nic se neposílá a nic se neztratí.
+  for (const za of [ZIVE_MS, 60 * ZIVE_MS, 24 * 60 * ZIVE_MS]) {
+    const znovu = await zkusZiveAsync(id, t0 + za);
+    assert.equal(znovu.preskoceno, true, `po ${za} ms se nemělo posílat`);
+  }
+  assert.equal(stav.zalozeni, 1, 'na server se šlo jen jednou');
+  assert.equal(kolikCeka(id), 15, 'body zůstávají');
+
+  // Nový klíč je ta změna, na kterou se čekalo.
+  trezor.nastav('op_klic_lodi', 'nove-tajemstvi');
+  stav.odmitni = null;
+  const potom = await zkusZiveAsync(id, t0 + 25 * 60 * ZIVE_MS);
+  assert.equal(potom.odeslano, 15);
+  assert.equal(stavNahravani(id)!.potiz, null);
+  trezor.nastav('op_klic_lodi', 'tajemstvi');
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+await zkus('loď, která dnes nejede, čeká na další den', async () => {
+  const id = trasaSBody(8);
+  const { stav } = falesnyServer();
+  stav.odmitni = { status: 409, duvod: 'lod-dnes-nejede' };
+  const t0 = Date.parse('2027-06-26T09:00:00');
+
+  assert.equal((await zkusZiveAsync(id, t0)).potiz, 'lod-dnes-nejede');
+  assert.equal((await zkusZiveAsync(id, t0 + 3 * 60 * ZIVE_MS)).preskoceno, true);
+  assert.equal(stav.zalozeni, 1);
+
+  // Druhý den se to zkusí znovu — a zítra už loď jet může.
+  stav.odmitni = null;
+  const zitra = await zkusZiveAsync(id, Date.parse('2027-06-27T08:00:00'));
+  assert.equal(zitra.odeslano, 8);
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+await zkus('vypnuté vysílání se zkusí po čtvrt hodině a po zapnutí hned', async () => {
+  const id = trasaSBody(6);
+  const { stav } = falesnyServer();
+  stav.odmitni = { status: 401, duvod: 'vysilani-vypnute' };
+  const t0 = Date.parse('2027-06-26T10:00:00');
+
+  const v = await zkusZiveAsync(id, t0);
+  assert.equal(v.potiz, 'vysilani-vypnute');
+  assert.equal(v.klicPlati, true, 'klíč platí, jen je odepnutý');
+  assert.equal((await zkusZiveAsync(id, t0 + 5 * ZIVE_MS)).preskoceno, true);
+  assert.equal(stav.zalozeni, 1);
+
+  // Kapitán mohl vysílání zapnout ze své obrazovky: po čtvrt hodině se zkusí.
+  await zkusZiveAsync(id, t0 + 15 * ZIVE_MS);
+  assert.equal(stav.zalozeni, 2);
+
+  // Zapnutí v appce zastavení zruší a další kolo jde hned.
+  odblokujOdesilani();
+  stav.odmitni = null;
+  const potom = await zkusZiveAsync(id, t0 + 16 * ZIVE_MS);
+  assert.equal(potom.odeslano, 6);
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+await zkus('mimo okno se zkouší dál každou minutu, jako dřív', async () => {
+  const id = trasaSBody(4);
+  const { stav } = falesnyServer();
+  stav.odmitni = { status: 409, duvod: 'mimo-okno' };
+  const t0 = T0 + 50 * 60 * 1000;
+
+  assert.equal((await zkusZiveAsync(id, t0)).potiz, 'mimo-okno');
+  await zkusZiveAsync(id, t0 + ZIVE_MS);
+  assert.equal(stav.zalozeni, 2, 'dočasný stav se zkouší znovu');
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+await zkus('starší server bez důvodu a neznámý důvod: chování jako dřív', async () => {
+  const id = trasaSBody(4);
+  const { stav } = falesnyServer();
+  const t0 = T0 + 70 * 60 * 1000;
+
+  stav.odmitni = { status: 401 };
+  assert.equal((await zkusZiveAsync(id, t0)).potiz, 'bez-klice');
+  stav.odmitni = { status: 401, duvod: 'neco-noveho' };
+  assert.equal((await zkusZiveAsync(id, t0 + ZIVE_MS)).potiz, 'bez-klice');
+  stav.odmitni = { status: 409, duvod: 'neco-noveho' };
+  assert.equal((await zkusZiveAsync(id, t0 + 2 * ZIVE_MS)).potiz, 'mimo-okno');
+  assert.equal(stav.zalozeni, 3, 'nic z toho frontu nezastaví');
+  assert.equal(kolikCeka(id), 4);
+  ukonciZaznam(id); smazZaznam(id);
+});
+
+await zkus('klíč odebraný za jízdy: dávka se odmítne a fronta stojí', async () => {
+  const id = trasaSBody(250);
+  const { stav } = falesnyServer();
+  const t0 = T0 + 90 * 60 * 1000;
+  stav.selziPo = 1; // první dávka projde, pak „odebrání"
+  const prvni = await zkusZiveAsync(id, t0);
+  assert.equal(prvni.potiz, 'sit');
+
+  stav.selziPo = Number.POSITIVE_INFINITY;
+  stav.odmitni = { status: 401, duvod: 'klic-neplatny' };
+  const v = await zkusZiveAsync(id, t0 + ZIVE_MS);
+  assert.equal(v.potiz, 'klic-neplatny');
+  assert.equal(kolikCeka(id), 50, 'nepotvrzené body zůstávají');
+  assert.equal((await zkusZiveAsync(id, t0 + 2 * ZIVE_MS)).preskoceno, true);
   ukonciZaznam(id); smazZaznam(id);
 });
 

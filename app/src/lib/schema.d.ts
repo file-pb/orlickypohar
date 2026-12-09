@@ -7525,12 +7525,21 @@ export interface paths {
                         "application/json": components["schemas"]["TrasaDto"][];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
+                    };
+                };
             };
         };
         put?: never;
         /**
          * Založí trasu, nebo vrátí tu existující
-         * @description Idempotentní podle `lokalniId`, které si vyrábí telefon. Opakované volání druhou trasu nezaloží — na vodě signál padá a nahrání se bude opakovat. **Bez běžícího okna regaty trasa nevznikne** a vrací se 409: záznam smí běžet jen od rozpravy do uzavření závodního dne a jen lodi, která je v té regatě přihlášená. Doposílat do už založené trasy jde i potom.
+         * @description Idempotentní podle `lokalniId`, které si vyrábí telefon. Opakované volání druhou trasu nezaloží — na vodě signál padá a nahrání se bude opakovat. **Bez běžícího okna regaty trasa nevznikne** a vrací se 409: záznam smí běžet jen od rozpravy do uzavření závodního dne a jen lodi, která je v té regatě přihlášená. Doposílat do už založené trasy jde i potom. Proč se odmítlo, říká `duvod` (viz `ChybaTrasy`).
          */
         post: {
             parameters: {
@@ -7561,6 +7570,15 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
                     };
                 };
                 /** @description Conflict */
@@ -7626,12 +7644,23 @@ export interface paths {
                         "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
+                    };
                 };
             };
         };
@@ -7678,12 +7707,23 @@ export interface paths {
                         "application/json": components["schemas"]["TrasaDto"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["ChybaTrasy"];
+                    };
                 };
             };
         };
@@ -9535,6 +9575,7 @@ export interface components {
         };
         ChybaTrasy: {
             error: string;
+            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;

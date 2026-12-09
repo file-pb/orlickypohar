@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Akce, Karta, Prazdno, Radek, Sekce, Stitek } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { casAMinuty, rychlost, trvani, vzdalenost } from '@/lib/tracker/formaty';
+import { jeTrvala, vetaPotize } from '@/lib/tracker/duvod';
 import { posliGpx } from '@/lib/tracker/gpx';
 import { dokonciNahraniAsync, stavNahravani, type StavNahravani } from '@/lib/tracker/nahravani';
 import {
@@ -223,7 +224,12 @@ export default function DetailTrasy() {
                 dokonciNahraniAsync(id)
                   .then((v) => {
                     obnov();
-                    if (v.potiz === 'mimo-okno') {
+                    // Trvalé důvody mají vlastní větu ze `duvod.ts` —
+                    // tři stejné hlášky by vedly k novému párování.
+                    const veta = jeTrvala(v.potiz) ? vetaPotize(v.potiz, zaznam(id)?.lod ?? '') : null;
+                    if (veta) {
+                      Alert.alert('Trasa se teď neodešle', veta);
+                    } else if (v.potiz === 'mimo-okno') {
                       // Není to chyba telefonu: server trasu nevezme, dokud
                       // pořadatel neudělal rozpravu a neotevřel okno dne.
                       Alert.alert(

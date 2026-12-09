@@ -94,6 +94,13 @@ export function stavProuzku(
   if (nahr?.potiz === 'bez-klice') {
     return { druh: 'bezKlice', text: 'BEZ KLÍČE K LODI', vypln: 'stavZruseny' };
   }
+  if (nahr?.potiz === 'klic-neplatny') {
+    return { druh: 'bezKlice', text: 'KLÍČ K LODI NEPLATÍ', vypln: 'stavZruseny' };
+  }
+  // Vypnuté vysílání je volba, ne porucha — vypadá jako pozastavení.
+  if (nahr?.potiz === 'vysilani-vypnute') {
+    return { druh: 'pozastaveno', text: 'VYSÍLÁNÍ POLOHY VYPNUTÉ', vypln: 'zvyrazneni' };
+  }
 
   if (odesilani.svetlo === 'jede') {
     return { druh: 'vysila', text: 'VYSÍLÁ SE', vypln: 'jede' };

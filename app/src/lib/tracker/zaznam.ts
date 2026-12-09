@@ -35,16 +35,18 @@ export type Zaznam = {
    * neřekl. Viz {@link ukonciPoOkne}.
    */
   konec_okna: number | null;
+  /**
+   * Při trvalé potíži (`duvod.ts`, `jeTrvala`): otisk klíče a den telefonu,
+   * kdy server odmítl. Podle nich se pozná, že se něco změnilo a má smysl
+   * zkusit znovu. `null`, když fronta nestojí. Starší záznamy sloupce nemají.
+   */
+  zastaveno_klic?: string | null;
+  zastaveno_den?: string | null;
 };
 
-/**
- * Proč se neodeslalo.
- *
- * `mimo-okno` není porucha telefonu: server trasu nepřijme, dokud neběží
- * okno regaty. Posádka s tím nic nenadělá a nemá na to koukat jako na
- * červenou — zapisuje se dál a odešle se, až pořadatel udělá rozpravu.
- */
-export type Potiz = 'sit' | 'bez-klice' | 'mimo-okno';
+/** Proč se neodeslalo — popis jednotlivých stavů je v `duvod.ts`. */
+import type { Potiz } from './duvod';
+export type { Potiz } from './duvod';
 
 /** Bod tak, jak do zápisu přichází — z GPS i ze simulace stejně. */
 export type NovyBod = {
@@ -298,8 +300,31 @@ export function zapisPokus(zaznamId: string, kdy: number) {
   databaze().runSync('UPDATE zaznam SET posledni_pokus = ? WHERE id = ?', [kdy, zaznamId]);
 }
 
-export function zapisPotiz(zaznamId: string, potiz: Potiz | null) {
-  databaze().runSync('UPDATE zaznam SET potiz = ? WHERE id = ?', [potiz, zaznamId]);
+/**
+ * Zapíše, proč poslední pokus nevyšel. U trvalé potíže i to, za jakého
+ * klíče a kterého dne to bylo (`zastaveni`) — jinak se zastavení smaže.
+ */
+export function zapisPotiz(
+  zaznamId: string,
+  potiz: Potiz | null,
+  zastaveni: { klic: string; den: string } | null = null,
+) {
+  databaze().runSync(
+    'UPDATE zaznam SET potiz = ?, zastaveno_klic = ?, zastaveno_den = ? WHERE id = ?',
+    [potiz, zastaveni?.klic ?? null, zastaveni?.den ?? null, zaznamId],
+  );
+}
+
+/**
+ * Zruší zastavení fronty u všech záznamů — po zapnutí vysílání polohy
+ * v appce. Potíž zůstane vidět, dokud další pokus neřekne něco jiného;
+ * jen se ten pokus udělá hned, ne až za čtvrt hodiny nebo zítra.
+ */
+export function odblokujOdesilani() {
+  databaze().runSync(
+    'UPDATE zaznam SET zastaveno_klic = NULL, zastaveno_den = NULL, posledni_pokus = 0 '
+      + 'WHERE zastaveno_klic IS NOT NULL',
+  );
 }
 
 export function nahravaniHotovo(zaznamId: string) {

@@ -28,11 +28,13 @@ public static class TrasyEndpoints
 
         g.MapGet("/", MojeAsync)
             .Produces<List<TrasaDto>>()
+            .Produces<ChybaTrasy>(StatusCodes.Status401Unauthorized)
             .WithSummary("Vypíše trasy nahrané tímhle telefonem")
             .WithDescription("Včetně rozdělaných — podle `dokoncena` se pozná, co se ještě doposílá.");
 
         g.MapPost("/", ZalozAsync)
             .Produces<TrasaDto>()
+            .Produces<ChybaTrasy>(StatusCodes.Status401Unauthorized)
             .Produces<ChybaTrasy>(StatusCodes.Status409Conflict)
             .WithSummary("Založí trasu, nebo vrátí tu existující")
             .WithDescription(
@@ -41,13 +43,15 @@ public static class TrasyEndpoints
                 "bude opakovat. **Bez běžícího okna regaty trasa nevznikne** a vrací " +
                 "se 409: záznam smí běžet jen od rozpravy do uzavření závodního dne " +
                 "a jen lodi, která je v té regatě přihlášená. Doposílat do už " +
-                "založené trasy jde i potom.");
+                "založené trasy jde i potom. Proč se odmítlo, říká `duvod` " +
+                "(viz `ChybaTrasy`).");
 
         g.MapPost("/{lokalniId}/body", PridejAsync)
             // Tělo se v dokumentu pojmenuje ručně, protože handler ho bere
             // jako `JsonElement` — viz komentář u `PridejAsync`.
             .Accepts<List<BodVstup>>("application/json")
             .Produces<DavkaDto>()
+            .Produces<ChybaTrasy>(StatusCodes.Status401Unauthorized)
             .WithSummary("Přijme dávku bodů")
             .WithDescription(
                 "Idempotentní podle pořadového čísla bodu v telefonu: body, které " +
@@ -55,33 +59,48 @@ public static class TrasyEndpoints
 
         g.MapPost("/{lokalniId}/dokonceno", DokonciAsync)
             .Produces<TrasaDto>()
+            .Produces<ChybaTrasy>(StatusCodes.Status401Unauthorized)
             .WithSummary("Uzavře nahrávání trasy")
             .WithDescription("Do té doby je trasa rozdělaná a smí se do ní doposílat.");
     }
 
     /// <summary>
     /// Najde klíč podle hlavičky. `null` u chybějícího, neznámého,
-    /// odepnutého i odebraného — <b>všechny případy dopadnou stejně</b>, aby
-    /// se z odpovědi nedalo nic vyčíst.
+    /// odepnutého i odebraného klíče.
     /// </summary>
     private static Task<KlicLodi?> KlicAsync(
         HttpContext ctx, KliceSprava klice, CancellationToken ct) =>
         klice.ZHlavickyAsync(ctx, ct);
 
-    private static async Task<Results<Ok<List<TrasaDto>>, UnauthorizedHttpResult>> MojeAsync(
+    /// <summary>
+    /// <b>401 s důvodem.</b> Rozlišuje se jen odepnutý klíč
+    /// (<c>vysilani-vypnute</c>) — to se jeho držitel dozví i jinudy, viz
+    /// <see cref="KliceSprava.OdepnutyAsync"/>. Chybějící, neznámý
+    /// a odebraný klíč dopadnou stejně (<c>klic-neplatny</c>), aby se
+    /// z odpovědi nedalo vyčíst, který klíč kdy existoval.
+    /// </summary>
+    private static async Task<JsonHttpResult<ChybaTrasy>> NeplatiAsync(
+        HttpContext ctx, KliceSprava klice, CancellationToken ct) =>
+        TypedResults.Json(
+            DuvodOdmitnutiTrasy.Dto(await klice.OdepnutyAsync(ctx, ct)
+                ? DuvodOdmitnutiTrasy.VysilaniVypnute
+                : DuvodOdmitnutiTrasy.KlicNeplatny),
+            statusCode: StatusCodes.Status401Unauthorized);
+
+    private static async Task<Results<Ok<List<TrasaDto>>, JsonHttpResult<ChybaTrasy>>> MojeAsync(
         HttpContext ctx, KliceSprava klice, TrasySprava sprava, CancellationToken ct)
     {
-        if (await KlicAsync(ctx, klice, ct) is not { } klic) return TypedResults.Unauthorized();
+        if (await KlicAsync(ctx, klice, ct) is not { } klic) return await NeplatiAsync(ctx, klice, ct);
         return TypedResults.Ok(await sprava.MojeAsync(klic, ct));
     }
 
-    private static async Task<Results<Ok<TrasaDto>, UnauthorizedHttpResult, ValidationProblem,
+    private static async Task<Results<Ok<TrasaDto>, JsonHttpResult<ChybaTrasy>, ValidationProblem,
             Conflict<ChybaTrasy>>>
         ZalozAsync(
             ZalozTrasuVstup vstup, HttpContext ctx, KliceSprava klice, TrasySprava sprava,
             CancellationToken ct)
     {
-        if (await KlicAsync(ctx, klice, ct) is not { } klic) return TypedResults.Unauthorized();
+        if (await KlicAsync(ctx, klice, ct) is not { } klic) return await NeplatiAsync(ctx, klice, ct);
 
         if (string.IsNullOrWhiteSpace(vstup.LokalniId))
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
@@ -99,9 +118,9 @@ public static class TrasyEndpoints
                 ["lod"] = ["Jméno lodi chybí."],
             });
 
-        var (trasa, chyba) = await sprava.ZalozAsync(klic, vstup, ct);
+        var (trasa, duvod) = await sprava.ZalozAsync(klic, vstup, ct);
         return trasa is null
-            ? TypedResults.Conflict(new ChybaTrasy(chyba!))
+            ? TypedResults.Conflict(DuvodOdmitnutiTrasy.Dto(duvod!))
             : TypedResults.Ok(trasa);
     }
 
@@ -114,12 +133,13 @@ public static class TrasyEndpoints
     /// výsledek, ne metadata. Tvar se proto kontroluje až tady, za
     /// autorizací.
     /// </summary>
-    private static async Task<Results<Ok<DavkaDto>, NotFound, UnauthorizedHttpResult, ValidationProblem>>
+    private static async Task<Results<Ok<DavkaDto>, NotFound<ChybaTrasy>, JsonHttpResult<ChybaTrasy>,
+            ValidationProblem>>
         PridejAsync(
             string lokalniId, JsonElement? telo, HttpContext ctx, KliceSprava klice,
             TrasySprava sprava, CancellationToken ct)
     {
-        if (await KlicAsync(ctx, klice, ct) is not { } klic) return TypedResults.Unauthorized();
+        if (await KlicAsync(ctx, klice, ct) is not { } klic) return await NeplatiAsync(ctx, klice, ct);
 
         var body = Body(telo);
         if (body is null)
@@ -130,18 +150,19 @@ public static class TrasyEndpoints
 
         return await sprava.PridejAsync(klic, lokalniId, body, ct) is { } davka
             ? TypedResults.Ok(davka)
-            : TypedResults.NotFound();
+            : TypedResults.NotFound(DuvodOdmitnutiTrasy.Dto(DuvodOdmitnutiTrasy.TrasaNeznama));
     }
 
-    private static async Task<Results<Ok<TrasaDto>, NotFound, UnauthorizedHttpResult>> DokonciAsync(
-        string lokalniId, DokonceniVstup? vstup, HttpContext ctx, KliceSprava klice,
-        TrasySprava sprava, CancellationToken ct)
+    private static async Task<Results<Ok<TrasaDto>, NotFound<ChybaTrasy>, JsonHttpResult<ChybaTrasy>>>
+        DokonciAsync(
+            string lokalniId, DokonceniVstup? vstup, HttpContext ctx, KliceSprava klice,
+            TrasySprava sprava, CancellationToken ct)
     {
-        if (await KlicAsync(ctx, klice, ct) is not { } klic) return TypedResults.Unauthorized();
+        if (await KlicAsync(ctx, klice, ct) is not { } klic) return await NeplatiAsync(ctx, klice, ct);
 
         return await sprava.DokonciAsync(klic, lokalniId, vstup?.Konec, ct) is { } trasa
             ? TypedResults.Ok(trasa)
-            : TypedResults.NotFound();
+            : TypedResults.NotFound(DuvodOdmitnutiTrasy.Dto(DuvodOdmitnutiTrasy.TrasaNeznama));
     }
 
     /// <summary>Převede tělo na dávku. `null` u jiného tvaru než seznamu.</summary>
@@ -162,5 +183,43 @@ public static class TrasyEndpoints
 /// <summary>Kdy posádka záznam ukončila. Nepovinné — server si vystačí s tím, co má.</summary>
 public record DokonceniVstup(DateTimeOffset? Konec);
 
-/// <summary>Proč záznam nejde založit. Text je pro člověka na palubě.</summary>
-public record ChybaTrasy(string Error);
+/// <summary>
+/// Proč server trasu nebo dávku odmítl. <c>Error</c> je věta pro člověka,
+/// <c>Duvod</c> strojový důvod z <see cref="DuvodOdmitnutiTrasy"/> — podle
+/// něj telefon pozná, jestli má zkoušet dál, nebo počkat na změnu.
+/// <c>Duvod</c> přibyl 9. 12. 2026 (krok 2a posádky na regatu); starší
+/// server ho neposílá a appka se pak chová jako dřív.
+/// </summary>
+public record ChybaTrasy(string Error, string Duvod);
+
+/// <summary>
+/// Hodnoty <see cref="ChybaTrasy.Duvod"/>. <b>Žádné nové odmítnutí</b> —
+/// jen jména pro ta, která server dělal už předtím (podmínka 3-ux
+/// v <c>docs/konzilium/posadka-na-regatu/ZAVER.md</c>).
+/// </summary>
+public static class DuvodOdmitnutiTrasy
+{
+    /// <summary>401: klíč chybí, neexistuje, nebo ho na lodi odebrali.</summary>
+    public const string KlicNeplatny = "klic-neplatny";
+
+    /// <summary>401: klíč platí, ale je odepnutý ze sledování.</summary>
+    public const string VysilaniVypnute = "vysilani-vypnute";
+
+    /// <summary>409: loď ten den podle přihlášek nikde nezávodí.</summary>
+    public const string LodDnesNejede = "lod-dnes-nejede";
+
+    /// <summary>409: loď dnes jede, ale okno regaty neběží — před rozpravou, nebo po konci dne.</summary>
+    public const string MimoOkno = "mimo-okno";
+
+    /// <summary>404: tenhle klíč takovou trasu nezaložil.</summary>
+    public const string TrasaNeznama = "trasa-neznama";
+
+    public static ChybaTrasy Dto(string duvod) => new(duvod switch
+    {
+        KlicNeplatny => "Klíč k lodi neplatí. Řekni si o nový QR pro telefon.",
+        VysilaniVypnute => "Vysílání polohy je vypnuté.",
+        LodDnesNejede => "Loď dnes podle přihlášek nejede.",
+        TrasaNeznama => "Takovou trasu tenhle telefon nezaložil.",
+        _ => TrasySprava.MimoOkno,
+    }, duvod);
+}

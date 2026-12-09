@@ -16,8 +16,12 @@ import { ukazkaBezi } from '@/lib/ukazka';
 import { nadpisKonce, platiKonec, podtitulKonce } from '@/lib/konec-dne';
 import { klic as nactiKlic, nastavSledovani, type Klic } from '@/lib/klic';
 import { hlasim, obnovHlaseni, vypniHlaseni, type Hlasim } from '@/lib/tracker/hlasim-se';
+import { jeTrvala, vetaPotize } from '@/lib/tracker/duvod';
+import { stavNahravani } from '@/lib/tracker/nahravani';
 import { predJakDlouho } from '@/lib/tracker/stav';
-import { obnovZaznam, pozastavZaznam, bezicZaznam, otevrenyZaznam, type Zaznam } from '@/lib/tracker/zaznam';
+import {
+  obnovZaznam, odblokujOdesilani, pozastavZaznam, bezicZaznam, otevrenyZaznam, type Zaznam,
+} from '@/lib/tracker/zaznam';
 import { spustZaznamNaPozadi, zastavZaznamNaPozadi } from '@/lib/tracker/uloha';
 
 /**
@@ -456,6 +460,9 @@ function StavTelefonu({
       // Až za lokální změnou: kdyby se čekalo na server a ten nebyl,
       // posádka by zmáčkla „pozastavit" a telefon by vysílal dál.
       await nastavSledovani(vysilat);
+      // Zapnuté vysílání je změna, na kterou zastavená fronta čeká
+      // (`duvod.ts`): další odeslání se zkusí hned, ne za čtvrt hodiny.
+      if (vysilat) odblokujOdesilani();
     } catch (e) {
       Alert.alert(
         vysilat ? 'Nepovedlo se zapnout' : 'Nepovedlo se úplně vypnout',
@@ -492,6 +499,12 @@ function StavTelefonu({
   // Co o tomhle telefonu ví server. Je to jiná otázka než „co telefon
   // dělá": appka může zapisovat a přitom se k serveru nedostat.
   const ja = posadka.find((c) => c.ja);
+
+  // Proč se trasa neodesílá, když to server řekl a nemá smysl zkoušet
+  // dál (krok 2a posádky na regatu). Body přitom zůstávají v telefonu.
+  const potiz = stav.zaznam ? stavNahravani(stav.zaznam.id)?.potiz ?? null : null;
+  const vetaOdmitnuti =
+    stav.zaznam && jeTrvala(potiz) ? vetaPotize(potiz, stav.zaznam.lod) : null;
 
   return (
     <Karta>
@@ -571,7 +584,9 @@ function StavTelefonu({
         </Text>
       ) : null}
 
-      {nahrava ? (
+      {nahrava && vetaOdmitnuti ? (
+        <Text style={{ color: t.text, fontSize: 13, marginTop: 6 }}>{vetaOdmitnuti}</Text>
+      ) : nahrava ? (
         <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 6 }}>
           Po dojezdu ho ukonči v Trase. Do té doby na nic klepat nemusíš.
         </Text>

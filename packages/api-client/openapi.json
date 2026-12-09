@@ -7707,6 +7707,16 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -7715,7 +7725,7 @@
                     "Trasy"
                 ],
                 "summary": "Zalo\u017e\u00ed trasu, nebo vr\u00e1t\u00ed tu existuj\u00edc\u00ed",
-                "description": "Idempotentn\u00ed podle `lokalniId`, kter\u00e9 si vyr\u00e1b\u00ed telefon. Opakovan\u00e9 vol\u00e1n\u00ed druhou trasu nezalo\u017e\u00ed \u2014 na vod\u011b sign\u00e1l pad\u00e1 a nahr\u00e1n\u00ed se bude opakovat. **Bez b\u011b\u017e\u00edc\u00edho okna regaty trasa nevznikne** a vrac\u00ed se 409: z\u00e1znam sm\u00ed b\u011b\u017eet jen od rozpravy do uzav\u0159en\u00ed z\u00e1vodn\u00edho dne a jen lodi, kter\u00e1 je v t\u00e9 regat\u011b p\u0159ihl\u00e1\u0161en\u00e1. Dopos\u00edlat do u\u017e zalo\u017een\u00e9 trasy jde i potom.",
+                "description": "Idempotentn\u00ed podle `lokalniId`, kter\u00e9 si vyr\u00e1b\u00ed telefon. Opakovan\u00e9 vol\u00e1n\u00ed druhou trasu nezalo\u017e\u00ed \u2014 na vod\u011b sign\u00e1l pad\u00e1 a nahr\u00e1n\u00ed se bude opakovat. **Bez b\u011b\u017e\u00edc\u00edho okna regaty trasa nevznikne** a vrac\u00ed se 409: z\u00e1znam sm\u00ed b\u011b\u017eet jen od rozpravy do uzav\u0159en\u00ed z\u00e1vodn\u00edho dne a jen lodi, kter\u00e1 je v t\u00e9 regat\u011b p\u0159ihl\u00e1\u0161en\u00e1. Dopos\u00edlat do u\u017e zalo\u017een\u00e9 trasy jde i potom. Pro\u010d se odm\u00edtlo, \u0159\u00edk\u00e1 `duvod` (viz `ChybaTrasy`).",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -7749,6 +7759,16 @@
                     },
                     "409": {
                         "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7805,7 +7825,14 @@
                         }
                     },
                     "404": {
-                        "description": "Not Found"
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -7813,6 +7840,16 @@
                             "application/problem+json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
                                 }
                             }
                         }
@@ -7865,7 +7902,24 @@
                         }
                     },
                     "404": {
-                        "description": "Not Found"
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaTrasy"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -10796,11 +10850,15 @@
             },
             "ChybaTrasy": {
                 "required": [
-                    "error"
+                    "error",
+                    "duvod"
                 ],
                 "type": "object",
                 "properties": {
                     "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
                         "type": "string"
                     }
                 }

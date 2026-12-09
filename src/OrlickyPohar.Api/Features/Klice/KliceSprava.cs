@@ -312,6 +312,27 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     }
 
     /// <summary>
+    /// <b>Je klíč z hlavičky odepnutý ze sledování?</b> Ptá se jen ten, komu
+    /// <see cref="ZHlavickyAsync"/> vrátil <c>null</c> — a chce telefonu
+    /// říct proč (krok 2a posádky na regatu).
+    /// <para>
+    /// <b>Z odpovědi se nedá vyčíst nic nového.</b> Kladnou odpověď dostane
+    /// jen ten, kdo drží přesně tohle tajemství, a ten se totéž dozví
+    /// z <c>GET /klice/sledovani</c> (<see cref="ProSebeAsync"/> odepnutý
+    /// pouští). Chybějící, neznámý i odebraný klíč dopadnou stejně —
+    /// <c>false</c> —, takže zkoušení klíčů naslepo se nic nedozví.
+    /// </para>
+    /// </summary>
+    public async Task<bool> OdepnutyAsync(HttpContext ctx, CancellationToken ct)
+    {
+        var hodnota = ctx.Request.Headers[Hlavicka].ToString();
+        if (string.IsNullOrWhiteSpace(hodnota)) return false;
+
+        var otisk = Otisk(hodnota);
+        return await db.Klice.AnyAsync(k => k.Otisk == otisk && k.OdebranV == null && !k.Sleduje, ct);
+    }
+
+    /// <summary>
     /// Najde klíč, kterým se telefon hlásí <b>sám o sobě</b>: stačí, že
     /// existuje a není odebraný.
     /// <para>

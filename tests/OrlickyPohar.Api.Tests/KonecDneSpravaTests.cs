@@ -175,7 +175,7 @@ public class KonecDneSpravaTests(PostgresFixture fixture)
         var (nova, mimo) = await trasy.ZalozAsync(
             klic, new ZalozTrasuVstup("z3-po", "LUNA", null, ZdrojTrasy.Gps, cas.Ted), default);
         Assert.Null(nova);
-        Assert.Equal(TrasySprava.MimoOkno, mimo);
+        Assert.Equal(DuvodOdmitnutiTrasy.MimoOkno, mimo);
 
         // Doposlat ze dne jde dál, ale telefon slyší, že záznam má skončit.
         var pozde = await trasy.PridejAsync(klic, "z3", Bod(2, Ted.AddMinutes(30)), default);

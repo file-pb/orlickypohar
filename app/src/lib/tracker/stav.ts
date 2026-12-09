@@ -86,6 +86,19 @@ export function stavOdesilani(
   if (n.potiz === 'bez-klice') {
     return { svetlo: 'stoji', hodnota: `bez klíče k lodi · ${ceka}` };
   }
+  // Trvalé důvody (`duvod.ts`): fronta stojí, dokud se něco nezmění.
+  // Každý má vlastní řádek — tři stejné věty by vedly k novému párování
+  // a přepsanému stálému klíči (konzilium posádka na regatu, 7-psycholog).
+  if (n.potiz === 'klic-neplatny') {
+    return { svetlo: 'stoji', hodnota: `klíč k lodi už neplatí · ${ceka}` };
+  }
+  if (n.potiz === 'vysilani-vypnute') {
+    // Vypnuté vysílání je volba, ne porucha — tlumeně, jako pozastavení.
+    return { svetlo: 'pozastaveno', hodnota: `vysílání polohy vypnuté · ${ceka}` };
+  }
+  if (n.potiz === 'lod-dnes-nejede') {
+    return { svetlo: 'ceka', hodnota: `loď ${z.lod} dnes nejede · ${ceka}` };
+  }
   if (n.potiz === 'mimo-okno') {
     // Není to porucha telefonu: server trasu nevezme, dokud nebyla rozprava.
     return { svetlo: 'ceka', hodnota: `čeká na rozpravu · ${ceka}` };

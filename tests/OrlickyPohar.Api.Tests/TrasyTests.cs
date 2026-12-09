@@ -317,15 +317,19 @@ public class TrasyTests(PostgresFixture fixture)
     public async Task Bez_bezneho_okna_trasa_nevznikne()
     {
         var (db, trasy) = Sluzby();
-        var (kdo, _) = await KlicVRegateAsync(db, "J", sOknem: false);
+        var (kdo, zavod) = await KlicVRegateAsync(db, "J", sOknem: false);
+        // Regata je dnes: loď jede, jen okno ještě neběží. Jinak by
+        // odmítnutí neslo důvod „loď dnes nejede" (OdmitnutiTrasyTests).
+        zavod.Datum = DateOnly.FromDateTime(DateTime.UtcNow);
+        await db.SaveChangesAsync();
         var lokalni = $"t-{Guid.NewGuid():N}";
 
-        var (trasa, chyba) = await trasy.ZalozAsync(kdo, Vstup(lokalni), default);
+        var (trasa, duvod) = await trasy.ZalozAsync(kdo, Vstup(lokalni), default);
 
         // Záznam mimo okno regaty je sledovací zařízení, ne tracker —
         // přesně ta cesta přes hospodu domů z přejímací podmínky č. 5.
         Assert.Null(trasa);
-        Assert.Equal(TrasySprava.MimoOkno, chyba);
+        Assert.Equal(DuvodOdmitnutiTrasy.MimoOkno, duvod);
         Assert.False(await db.Trasy.AnyAsync(t => t.LokalniId == lokalni));
     }
 
