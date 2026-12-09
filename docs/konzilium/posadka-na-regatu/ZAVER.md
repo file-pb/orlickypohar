@@ -255,6 +255,41 @@ Platí dál: GPS ani mez v metrech o ničem nerozhodují; trasy téže lodi se
 nesloučí. Stavba patří ke kroku 4 (`posadky-ergonomie/ZAVER.md`): bez
 posádky na regatu jako seznamu osob nejde pravidlo uplatnit.
 
+### Rozhodl Filip 9. 12. 2026 večer: který telefon má pravdu (krok 2b)
+
+Otázka zněla, co ukáže veřejná mapa a tabule, když dva telefony jedné lodi
+hlásí různá místa. Filip nechce „nedostupná“, chce **logickou úvahu, která
+vadný telefon vyřadí**:
+
+- **Dva telefony:** pravdu má **kapitán**. Telefon člena posádky se z mapy
+  vyřadí a ten člověk si může vysílání vypnout.
+- **Tři a víc:** pravdu mají ty, které **ukazují totéž místo**. Telefon,
+  který jako jediný ukazuje jinde, se vyřadí — **pokud to není kapitán**.
+- **Vybočuje kapitán** a ostatní se shodnou: nic se samo nepřepne. Jde
+  **upozornění rozhodčímu**, že kapitánův telefon má asi potíž a polohu by
+  měl vést někdo z posádky; přepnutí **schválí rozhodčí**.
+- **Telefon na břehu** v době, kdy se jede, je ten vadný.
+- Kde se dějí nesmysly, postupuje se jinak, případ od případu — automatika
+  jen snižuje pravděpodobnost omylu, poslední slovo má člověk.
+
+Co z toho plyne pro stavbu, a co zůstává:
+
+- **Trasy se dál ukládají všechny a nikdy se nesloučí** (bod 6). Pravidlo
+  vybírá jen to, **kterou polohu ukáže** veřejná mapa a tabule; vyřazený
+  telefon nepřijde o trasu, podklad k protestu zůstane.
+- Tím se zužuje věta z odpoledne „GPS ani mez v metrech o ničem
+  nerozhodují“: o **osobách a rolích** dál nerozhodují (to je přihláška),
+  o **zobrazené poloze** ano. Kdy telefony „ukazují jiné místo“, určuje mez
+  sporu z bodu 7 (200 m, parametr regaty).
+- **Předpoklad, který dnes chybí: klíč neví, čí telefon je.** `KlicLodi`
+  zná loď, jméno a kdo ho vydal, ne osobu ani roli. Pravidlo „kapitán má
+  přednost“ proto potřebuje vazbu klíče na osobu na regatě — tedy posádku
+  jako seznam osob z kroku 4. Krok 2b se tím staví **po kroku 4**, nebo
+  s ním.
+- **Břeh nemá v kódu tvar.** Obrys nádrže v API není; náhradou je
+  vzdálenost od tratě regaty (boje) během rozjížďky. Přesný obrys Orlíku
+  až tehdy, kdyby náhrada dávala falešné poplachy.
+
 ## Co se při stavbě zapomene první
 
 - **1-ergonomie:** QR regatového klíče *nahradí* *Kód do posádky* na kartě
