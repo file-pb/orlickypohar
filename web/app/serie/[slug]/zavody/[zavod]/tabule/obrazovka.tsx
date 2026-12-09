@@ -791,8 +791,23 @@ const STAVY_ROZJIZDEK: Record<Snimek["rozjizdky"][number]["stav"], string> = {
   Zrusena: "zrušena",
 };
 
-/** Jak dlouho alert visí, než se usadí. Dost na přečtení přes místnost. */
-const ALERT_MS = 4500;
+/**
+ * Jak dlouho alert visí, než se usadí.
+ *
+ * <b>4,5 s bylo málo</b> (Filip, 9. 12. 2026: *„ty souboje/události jdou moc
+ * rychle po sobě, nedá se to tak rychle přečíst"*). Věta na tabuli má tři
+ * části — nadpisek, titulek a detail — a čte se přes místnost, často
+ * koutkem oka a od poloviny.
+ */
+const ALERT_MS = 7000;
+/**
+ * Ticho mezi dvěma alerty. <b>Druhá půlka téhož nálezu</b>: fronta se dřív
+ * vyprazdňovala bez mezery, takže při víc událostech najednou (v cíli jich
+ * přijde několik za jedno obnovení) naskakovala karta za kartou a divák
+ * neměl kdy přepnout pozornost zpátky na tabuli. Delší alert sám o sobě by
+ * to nespravil — jen by řetěz prodloužil.
+ */
+const ALERT_MEZERA_MS = 2000;
 
 /**
  * Alert doprostřed obrazovky (Filip, 15. 10. 2026: *„ideálně vyanimovat
@@ -807,16 +822,24 @@ const ALERT_MS = 4500;
  * a další z fronty nastoupí po něm.
  */
 function Alert({ udalost, hotovo }: { udalost?: Udalost; hotovo: () => void }) {
+  // Karta zmizí po `ALERT_MS`, ale z fronty se událost vyřadí až o mezeru
+  // později — tím vznikne to ticho mezi dvěma alerty.
+  const [odesla, setOdesla] = useState(false);
   useEffect(() => {
     if (!udalost) return;
-    const casovac = setTimeout(hotovo, ALERT_MS);
-    return () => clearTimeout(casovac);
+    setOdesla(false);
+    const zmizi = setTimeout(() => setOdesla(true), ALERT_MS);
+    const dalsi = setTimeout(hotovo, ALERT_MS + ALERT_MEZERA_MS);
+    return () => {
+      clearTimeout(zmizi);
+      clearTimeout(dalsi);
+    };
     // Časovač má běžet od chvíle, kdy se objevila tahle událost, takže
     // závisí jen na jejím klíči — `hotovo` se mezi vykresleními mění.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [udalost?.klic]);
 
-  if (!udalost) return null;
+  if (!udalost || odesla) return null;
 
   return (
     <>

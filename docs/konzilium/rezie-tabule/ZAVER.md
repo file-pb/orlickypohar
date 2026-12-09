@@ -585,6 +585,47 @@ desky proto nesmějí přerovnat, co dnes funguje — přidávají se tak, aby
 rozvržení, pořadí panelů a chování karuselu zůstaly, jak jsou. Zapsané je to
 jako pravidlo 8 v `AGENTS.md`, i s kotvami v kódu.
 
+### F9. Co Filip rozhodl nad deskami 9. 12. 2026
+
+Čtyři věci při procházení návrhu. Tři jsou hotové, čtvrtá čeká na podobu.
+
+**1. Události jdou moc rychle po sobě.** *„Nedá se to tak rychle přečíst."*
+Změřeno: alert visel `ALERT_MS = 4500` a **další z fronty nastupoval hned**
+(`obrazovka.tsx`, komponenta `Alert`) — při víc událostech najednou, což je
+v cíli běžné, naskakovala karta za kartou. Opraveno obojí: alert drží **7 s**
+a mezi dvěma je **2 s ticho** (`ALERT_MEZERA_MS`). Delší alert sám by to
+nespravil, jen by řetěz prodloužil.
+
+**2. Pauza nevysvětluje pravidla.** *„Tohle asi jsou informace, které není
+třeba vypisovat."* Z desky `Pauza` zmizely tři věty, všechny stejného druhu —
+výklad bodování: *„nejmíň vyhrává, vítěz bere nulu a na 24hodinovce −1"*,
+*„Kdo nepřijel, bere tolik bodů, kolik je lodí ve třídě"* a *„Na Izolepě se
+neškrtá; v poháru se škrtají dvě nejhorší zastávky ze sedmi"*.
+
+Zůstává to, co není pravidlo, ale **stav**: napětí v poháru („ve všech třech
+třídách dělí prvního od druhého jediný bod") a kdy se jede příště. Tím se
+zužuje S9: pauza je sice jediná chvíle, kdy má divák kapacitu, ale ta
+kapacita patří poháru, ne školení v bodování.
+
+**3. Na startu bez plachetních čísel.** *„Tadyto hezčí a bez těch plachetních
+čísel."* Sloupec `CZE xxx` z panelu *Na startu* pryč; uvolněné místo dostala
+jména (20 → 24 px, řádek 26 → 31 px). Pozor na jednu past: `FAR  STAR III`
+má v názvu **dvě mezery** schválně (`tools/gen-mock.py:12`) — spolu
+s diakritikou a `M@rtina` to jsou skutečná jména, na kterých se ověřuje, že
+rozvržení nerozsype. Zahladit je při úklidu je chyba, ne oprava.
+
+**4. Piktogram nepotvrzeno / potvrzeno.** *„Pokud nejsou data ještě potvrzena
+rozhodčím, tak bych někde ukazoval piktogram, že to je nepotvrzené, a pak že
+je to potvrzené — zkus to tam nějak hezky naznačit, aby to nerozbouralo tu
+grafiku."*
+
+Navazuje to na **S8**, které tutéž věc rozhodlo slovy: `ZAPIS` zůstává
+(*čerstvé z vody / u rozhodčího / potvrzeno / přepisuje se*) a `JAK_JISTE` se
+ruší. Piktogram je k tomu navíc, ne místo toho — slovo řekne i **proč** se to
+může změnit, značka je vidět na dálku. A platí pro něj ta nedokončená
+polovina S8: karta `venku` (`tabule-udalosti.ts:229`) o podepsanosti dodnes
+mlčí, přestože `r.stavVysledku` má v ruce. Podoba značky nakreslená není.
+
 ## Co se dělá bez sporu
 
 Nálezy podložené souborem a řádkem, které žádný obor nerozporoval. Řazeno
