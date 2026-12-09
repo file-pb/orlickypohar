@@ -37,7 +37,7 @@ const VETA_POSADKA_WEB = 'Do posádky se přidáš na webu. Otevřel se ti v pro
 const VETA_CIZI = 'Tohle není QR Orlického poháru.';
 
 /**
- * Účet — napojení telefonu na účet místo přihlašování. Dřív *Mám kód*;
+ * Přihlášení kódem z webu — napojení telefonu na účet místo přihlašování. Dřív *Mám kód*;
  * přejmenováno podle slovníku konzilia *posádky-ergonomie* (ZÁVĚR bod 5),
  * aby se holé „kód" nepletlo s kódem do posádky.
  *
@@ -251,7 +251,7 @@ export default function MamKod() {
         tlumene="Appka se nepřihlašuje heslem. Kód nebo QR si vystav na webu, ve svém účtu."
         naZpet={() => router.back()}
         zpetKam="Zpátky">
-        Účet
+        Přihlášení kódem z webu
       </Nadpis>
 
       {kdo ? (
