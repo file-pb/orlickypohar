@@ -195,6 +195,12 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
         var kolega = await UzivatelAsync(db, "Kolega");
 
         Assert.Null(await veleni.PrevezmiAsync(zavod.Id, hlavni, default));
+
+        // Spustit smí jen ten, kdo velí — appka na to spoléhá.
+        Assert.Equal(Veleni.NeniVelitel, await zapis.ProceduraAsync(
+            r, DruhProcedury.Spustit, DateTimeOffset.UtcNow, default, kolega, hlavni));
+        Assert.Null(r.StartV);
+
         Assert.Null(await zapis.ProceduraAsync(
             r, DruhProcedury.Spustit, DateTimeOffset.UtcNow, default, hlavni, hlavni));
         await db.Entry(r).ReloadAsync();

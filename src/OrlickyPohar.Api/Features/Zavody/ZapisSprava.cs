@@ -845,12 +845,20 @@ public class ZapisSprava(
                 ted, zavod.DelkaProceduryMin)
             is { } nejde) return nejde;
 
-        // <b>Odložit a odvolat jen ten, kdo velí</b> (8c). Spuštění se
-        // tím nemění — to hlídá appka tlačítkem a server druhé spuštění.
+        // <b>Odložit a odvolat jen ten, kdo velí</b> (8c).
         if (druh is DruhProcedury.Odlozit or DruhProcedury.Odvolat or DruhProcedury.OpakovacDolu
             && kdo is { } dela
             && Veleni.ProcNesmiPrerusit(velitel, dela) is { } cizi)
             return cizi;
+
+        // <b>A spustit taky</b> (9. 12. 2026). Appka tlačítko ukazuje jen
+        // veliteli a spoléhá na to, že práva hlídá server — jenže ten
+        // spuštění pouštěl komukoliv u vody. Spuštění dává čas, kterým se
+        // měří pole, stejně jako ruční zápis startu (`ProcNesmiPrepsatStart`).
+        // Bez velitele se chová jako dřív.
+        if (druh == DruhProcedury.Spustit
+            && kdo is { } spousti && velitel is { } veli && veli != spousti)
+            return Veleni.NeniVelitel;
 
         // <b>Spustit jen ve dnech regaty</b> (8b): od prvního do posledního
         // vypsaného dne, stejně jako appka (`jeDenRegaty` v `konec-dne.ts`)
