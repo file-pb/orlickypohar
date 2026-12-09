@@ -224,6 +224,30 @@ rozhodčího nebo pořadatele."*
 - **Zbytkové riziko z bodu 8** tím Filip přijímá jinak, než se ptal: případ
   „neřekl to" chytí upozornění z přihlášky, ne heuristika z polohy.
 
+### Upřesnil Filip 9. 12. 2026 odpoledne: na regatě jedna role, volí se na přihlášce
+
+Předchozí oddíl říkal „upozornění pořadateli". Filip to zpřesnil na
+**pravidlo s jasnou volbou** — konflikt se nemá jen ukázat, má se rozhodnout:
+
+- **Na přihlášce člověk řekne, jak jede:** buď *jako kapitán své lodi*
+  (a loď přihlašuje), nebo *v posádce lodi X*. Jedno, ne obojí.
+- **Kapitán přihlásil svou loď na regatu** → do posádky jiné lodi téže regaty
+  ho přidat **nejde** (přidání skončí srozumitelnou větou), a kde v posádce
+  na tuhle regatu už figuroval, **z té posádky vypadne** — staví si vlastní.
+- **Svou loď nepřihlásil** → do posádky se může přidat kdykoliv, i QR,
+  bez prezence a bez rozhodčího.
+- **V posádce, a pak chce přihlásit svou loď** (prezence, rozhodčí) → je to
+  konflikt a **rozhodne rozhodčí nebo pořadatel**: buď jede jako kapitán
+  a z posádky vypadne, nebo loď nepřihlásí, protože už jede jinde. Systém tu
+  volbu nabídne, sám nevolí.
+- **Dočasný kapitán** (majitel dá loď kamarádovi a sám jede jinde) je
+  **vedlejší funkce u přihlášky, ne hlavní cesta**: umožnit, ale nenabízet
+  mezi hlavními volbami. Filip neví, jak často to nastává.
+
+Platí dál: GPS ani mez v metrech o ničem nerozhodují; trasy téže lodi se
+nesloučí. Stavba patří ke kroku 4 (`posadky-ergonomie/ZAVER.md`): bez
+posádky na regatu jako seznamu osob nejde pravidlo uplatnit.
+
 ## Co se při stavbě zapomene první
 
 - **1-ergonomie:** QR regatového klíče *nahradí* *Kód do posádky* na kartě
