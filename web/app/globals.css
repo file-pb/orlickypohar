@@ -8066,8 +8066,8 @@ span.rp-stitek { cursor: default; }
 .den-karta.appka { border-style: dashed; }
 .den-karta > p { margin: 0 0 6px; font-size: var(--pismo-drobne); }
 .den-regaty > .den-karta { margin-left: 0; }
-.den-veta { font-weight: 700; font-size: var(--pismo) !important; }
-.den-mala { font-size: var(--pismo-popisek) !important; color: var(--tlumeny); }
+.den-veta, .den-karta > .den-veta { font-weight: 700; font-size: var(--pismo); }
+.den-mala, .den-karta > .den-mala { font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .den-odkaz { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; margin: 6px 0 2px; border: 1.5px solid var(--linka); border-radius: var(--r); font-weight: 600; text-decoration: none; color: var(--text); }
 .den-odkaz:hover { border-color: var(--voda); }
 .den-flotila { display: flex; flex-wrap: wrap; gap: 3px; }
