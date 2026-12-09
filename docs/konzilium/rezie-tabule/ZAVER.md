@@ -624,7 +624,24 @@ Navazuje to na **S8**, které tutéž věc rozhodlo slovy: `ZAPIS` zůstává
 ruší. Piktogram je k tomu navíc, ne místo toho — slovo řekne i **proč** se to
 může změnit, značka je vidět na dálku. A platí pro něj ta nedokončená
 polovina S8: karta `venku` (`tabule-udalosti.ts:229`) o podepsanosti dodnes
-mlčí, přestože `r.stavVysledku` má v ruce. Podoba značky nakreslená není.
+mlčí, přestože `r.stavVysledku` má v ruce.
+
+**Místo rozhodl Filip týž den: do hlavičky rozjížďky**, ne k jednotlivým
+číslům. Je to jedna značka na kartu místo dvaceti v tabulce, a drží se
+u toho, čeho se stav týká — potvrzuje se celá sada, ne řádek.
+
+Nakreslené v `Pauza` a `Main`, 16 px vedle nadpisku karty:
+
+| stav | značka |
+|---|---|
+| čeká na rozhodčího | **přerušovaný kroužek**, šedý — obrys, který se ještě neuzavřel |
+| potvrzeno | **plný kroužek s fajfkou**, zelený (`#58c98c`, táž barva jako slovo) |
+| nejela se | **nic** — není co potvrzovat |
+
+Význam nese **tvar, ne barva**: nedovřený kruh proti uzavřenému. Je to totéž
+pravidlo, kvůli kterému má alert nadpisek slovem — *„barva sama o sobě význam
+nenese"* (`obrazovka.tsx`, komentář u `NADPISKY`). Slovo pod tím zůstává, jak
+rozhodlo S8; značka je pro pohled z dálky, slovo pro toho, kdo čte.
 
 ## Co se dělá bez sporu
 
