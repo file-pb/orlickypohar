@@ -6800,6 +6800,16 @@ class H(BaseHTTPRequestHandler):
                                    "start odvolané rozjížďky začíná všeobecným odvoláním.")
         if druh == "Spustit" and stav == "Probiha":
             return self.chyba(400, "Rozjížďka už jede. Na nový start je všeobecné odvolání.")
+        # Totéž během odpočtu (`Procedura.BeziOdpocet`, požadavek 8a,
+        # 9. 12. 2026): odpočet nechává rozjížďku plánovanou a druhé
+        # spuštění by start posunulo.
+        if druh == "Spustit" and stav == "Planovana" and r.get("startV"):
+            from datetime import datetime, timedelta
+            start = datetime.fromisoformat(r["startV"].replace("Z", "+00:00"))
+            if start - timedelta(minutes=z.get("delkaProceduryMin", 5)) <= _ted() < start:
+                return self.chyba(400, "Startovní procedura už běží. Druhé spuštění by posunulo "
+                                       "start lodím, které podle odpočtu najíždějí. Chceš-li "
+                                       "jiný čas, start odlož.")
         if druh == "Odlozit" and stav == "Probiha":
             return self.chyba(400, "Rozjížďka už odstartovala, takže se neodkládá "
                                    "(ZPJ 27.3 platí před startem). Po startu je na to "
