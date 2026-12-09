@@ -1,8 +1,9 @@
 namespace OrlickyPohar.Api.Features.Vstup;
 
 /// <summary>
-/// Jeden pokus o vstup — založení účtu z webu. Drží se jen pro limity
-/// (<see cref="LimitVstupu"/>) a po dvou dnech se maže (<see cref="UklidVstupu"/>).
+/// Jeden pokus o vstup — založení účtu z webu, nebo krátký kód pozvánky ke
+/// klíči. Drží se jen pro limity (<see cref="LimitVstupu"/>,
+/// <c>Klice.LimitKratkehoKodu</c>) a po dvou dnech se maže (<see cref="UklidVstupu"/>).
 /// <para>
 /// <b>E-mail se neukládá</b>, jen otisk SHA-256 malými písmeny: limit potřebuje
 /// poznat stejnou adresu, ne ji přečíst. IP se ukládá, jak přišla — po dvou
@@ -33,4 +34,10 @@ public enum DruhPokusu
 
     /// <summary>Založený účet kdekoliv. Globální strop, ať zbude pošta i na obnovu hesla.</summary>
     Ucet,
+
+    /// <summary>
+    /// Pokus o krátký kód pozvánky ke klíči nebo o náhled pozvánky, klíčem
+    /// je IP (<c>Klice.LimitKratkehoKodu</c>). Sdílí tabulku i dvoudenní úklid.
+    /// </summary>
+    KodKlice,
 }

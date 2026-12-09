@@ -773,6 +773,10 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("OtiskKratky")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset>("PlatiDo")
                         .HasColumnType("timestamp with time zone");
 
@@ -790,6 +794,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.HasIndex("LodId");
 
                     b.HasIndex("Otisk")
+                        .IsUnique();
+
+                    b.HasIndex("OtiskKratky")
                         .IsUnique();
 
                     b.ToTable("Pozvanky");

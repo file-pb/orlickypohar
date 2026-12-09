@@ -708,6 +708,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         pozvanka.Property(x => x.Otisk).HasMaxLength(64).IsRequired();
         pozvanka.Property(x => x.Jmeno).HasMaxLength(120);
         pozvanka.HasIndex(x => x.Otisk).IsUnique();
+        pozvanka.Property(x => x.OtiskKratky).HasMaxLength(64);
+        pozvanka.HasIndex(x => x.OtiskKratky).IsUnique();
 
         var klicUctu = b.Entity<Features.Klice.KlicUctu>();
         klicUctu.Property(x => x.Otisk).HasMaxLength(64).IsRequired();

@@ -157,6 +157,26 @@ public class PozvankaKlice
     /// <summary>Otisk kódu z QR. Čitelný kód existuje jen v tom QR.</summary>
     public required string Otisk { get; set; }
 
+    /// <summary>
+    /// Otisk <b>krátkého kódu</b> k opsání, který stojí pod QR (Filip,
+    /// 9. 12. 2026: „QR i krátký kód, obojí"). Šest znaků v abecedě kódu do
+    /// posádky (<c>Lode.Kody</c>), aby se člověk naučil jeden tvar.
+    /// <para>
+    /// Platí stejně dlouho jako pozvánka a spotřebuje se s ní. Je to slabé
+    /// tajemství (32⁶ ≈ 10⁹), proto ho chrání limit pokusů
+    /// (<see cref="LimitKratkehoKodu"/>), ne délka. Otisk SHA-256 drží
+    /// čitelný kód mimo databázi, ale proti zkoušení offline u šesti znaků
+    /// nestačí — chrání hlavně jednorázovost a 48 hodin platnosti.
+    /// </para>
+    /// <para>
+    /// <b>Unikátní napříč všemi pozvánkami, i spotřebovanými.</b> Platnost je
+    /// čas a ten do podmínky indexu nepatří; s jednotkami tisíc pozvánek
+    /// za rok je kolize vzácná a vystavení ji zopakuje. <c>null</c> mají
+    /// pozvánky z doby před krátkým kódem.
+    /// </para>
+    /// </summary>
+    public string? OtiskKratky { get; set; }
+
     /// <summary>Jméno člena posádky, jak ho zadal kapitán.</summary>
     public string? Jmeno { get; set; }
 
