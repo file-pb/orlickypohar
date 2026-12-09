@@ -299,6 +299,7 @@ try
         app.MapPolohy();
         app.MapNastaveniTrackeru();
         app.MapKlice();
+        app.MapRozpoznaniKodu();
         app.MapKliceRegaty();
         app.MapKliceUctu();
         app.MapTrat();

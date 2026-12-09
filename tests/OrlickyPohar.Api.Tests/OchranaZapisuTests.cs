@@ -48,6 +48,12 @@ public class OchranaZapisuTests(PostgresFixture fx)
             + "Nic nespotřebuje ani nezapíše kromě pokusu do limitu; hádání brzdí "
             + "limit pokusů na adresu i celkem (Features/Klice/LimitKratkehoKodu.cs). "
             + "POST, ne GET, aby přístupový údaj nešel do adresy a logů",
+        ["POST /klice/rozpoznat/"] =
+            "rozpoznání, kam opsaný kód patří (účet, pozvánka k lodi, kód do posádky) "
+            + "— obrazovka za Přihlásit ho volá právě proto, že telefon žádné přihlášení "
+            + "nemá. Nic nespotřebuje ani nezapíše kromě pokusu do limitu; šestiznakové "
+            + "vyhledání brzdí tentýž limit pokusů jako krátký kód pozvánky "
+            + "(Features/Klice/RozpoznaniKodu.cs)",
         // Klíč nese koncové lomítko — tak ho skládá `CestaZeVzoru.Normalizuj`.
         ["PUT /zarizeni/"] =
             "registrace telefonu k veřejným upozorněním — plán (Dvě úrovně "
