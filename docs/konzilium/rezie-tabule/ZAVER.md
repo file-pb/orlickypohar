@@ -660,8 +660,8 @@ vedle sebe (0,8 / 1,2 / 2,0 s): *„může být to klidné, to když tak uspůso
 později."* Tabule visí na stěně celý den, takže tohle je ta sázka: pohyb musí
 jít poznat, ale nesmí přetahovat pozornost z toho, co se zrovna jede.
 
-**Dokresleno na šesti deskách ze sedmi** (Filip, 10. 12. 2026 — nejdřív to
-nechal na dvou, pak řekl dokreslit). Kam a podle čeho:
+**Dokresleno na všech sedmi deskách** (Filip, 10. 12. 2026 — nejdřív to
+nechal na dvou, pak řekl dokreslit, Rank včetně). Kam a podle čeho:
 
 | deska | kde | značka |
 |---|---|---|
@@ -671,7 +671,7 @@ nechal na dvou, pak řekl dokreslit). Kam a podle čeho:
 | `Zavod-bez-poloh` | 1. · 2. rozjížďka | revize · potvrzeno |
 | `Zavod-mapa` | 1. rozjížďka | revize |
 | `Konec` | „Dojeto · potvrzeno rozhodčím" | potvrzeno |
-| `Rank` | — | žádná |
+| `Rank` | identifikační pásek v rohu | revize |
 
 **Rozhoduje text, který na desce stojí**, ne odhad, co by asi už bylo
 podepsané: kde je *„potvrzeno"*, je fajfka, kde stojí jen *„Odjeto"* nebo
@@ -679,13 +679,16 @@ podepsané: kde je *„potvrzeno"*, je fajfka, kde stojí jen *„Odjeto"* nebo
 plánovaná, není značka žádná. Proto má `Po-dojeti` točící se obě — je to
 minuta po dojetí a potvrzeno tam nemá co být.
 
-**`Rank` značku nedostal schválně.** Jeho jediná hlavička rozjížďky je
-identifikační pásek v rohu (`Izolepa · 3. rozjížďka · 22 lodí`) s
-`opacity: 0.5`, který pojmenovává desku, ne stav jedné sady výsledků. Značka
-v něm by tvrdila něco o celém poli, a to pole se na té desce mění po scénách.
-Až se tabule bude stavět v kódu, stav je v ruce (`stavVysledku` přes
-`web/lib/tabule.ts:207`) a tohle místo se rozhodne podle toho, co panel
-zrovna ukazuje.
+**`Rank` jsem nejdřív vynechat chtěl, Filip rozhodl jinak** a má to tak lepší
+smysl: deska ukazuje pořadí celého pole, které se právě rodí, takže značka
+*„čeká na rozhodčího"* je přesně to, co o něm platí. Sedí v jeho
+identifikačním pásku (`Izolepa · 3. rozjížďka · 22 lodí`), o jeden pixel
+menší (15 px) kvůli menšímu písmu pásku a s `opacity: 0.5` zděděnou po rodiči
+— pásek má zůstat tichý, takže i značka v něm svítí jen z poloviny. Mé
+původní námitce (pásek pojmenovává desku, ne sadu výsledků) zůstává jedna
+věc: až se tabule bude stavět v kódu, musí značka v tomhle místě poslouchat
+to, co panel **zrovna** ukazuje (`stavVysledku` přes `web/lib/tabule.ts:207`),
+protože pole se tu mění po scénách.
 
 **Tím značka říká tři věci třemi kanály**: tvar (nedovřený obrys proti
 uzavřenému kruhu), pohyb (běží proti stojí) a teprve pak barva. Potvrzená
