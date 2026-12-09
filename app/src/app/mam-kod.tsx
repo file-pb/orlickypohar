@@ -328,7 +328,7 @@ export default function MamKod() {
           }}
         />
         <Akce
-          text={pracuje ? 'Ověřuji…' : 'Pokračovat'}
+          text={pracuje ? 'Moment…' : 'Pokračovat'}
           onPress={() => void napojKodem(kodZeVstupu(kod))}
           pracuje={pracuje}
         />
