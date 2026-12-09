@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prihlasitNaRegatu } from "@/lib/slovnik-kapitana";
+import { JEN_TUHLE_REGATU, prihlasitNaRegatu } from "@/lib/slovnik-kapitana";
 import { notFound } from "next/navigation";
 import { nactiZavod, ApiNedostupne } from "@/lib/api";
 import { Drobecky } from "@/app/drobecky";
@@ -124,9 +124,9 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 
       {/* <b>Veřejný formulář bez účtu zmizel</b> (Filip, 5. 12. 2026).
           Byla to zadní dvířka, kterými se na regatu zahlásil kdokoliv.
-          Na regatu se loď přihlašuje z účtu kapitána; host, který přijede
-          jednou a do poháru nechce, se domluví s pořadatelem a ten ho
-          zapíše ve správě. */}
+          Na regatu se loď přihlašuje z účtu kapitána; loď, která přijede
+          jednou a do poháru nechce, domluví s pořadatelem a ten ji
+          zapíše ve správě. Slovo „host“ na obrazovce není (Filip, 9. 12. 2026). */}
       {!ja && (
         <>
           <p>
@@ -234,8 +234,8 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
       )}
 
       <p className="poznamka">
-        Jedeš jen tuhle regatu jako host a do poháru nechceš? Domluv se s pořadatelem
-        {zavod.poradatel ? ` (${zavod.poradatel})` : ""}, zapíše tě sám.
+        {JEN_TUHLE_REGATU} Domluv se s pořadatelem
+        {zavod.poradatel ? ` (${zavod.poradatel})` : ""}, loď zapíše sám.
       </p>
     </>
   );

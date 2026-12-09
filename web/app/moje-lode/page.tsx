@@ -21,7 +21,12 @@ import {
 import { vystaveny as vystavenyKod } from "@/lib/kod-v-cookie";
 import { adresaKlice, kliceLodi, type Klic } from "@/lib/klice";
 import {
+  KOD_DO_POSADKY,
+  POSADKA_A_TELEFONY,
+  TELEFON_NA_LOD,
+  UKAZAT_QR_PRO_TELEFON,
   VETA_NIC_NEMUSIS,
+  jsiVPosadce,
   kdoRozhoduje,
   prihlasitLodDoPoharu,
   prihlasitNaRegatu,
@@ -44,22 +49,18 @@ export const metadata = { title: "Moje lodě" };
 type Parametry = {
   searchParams: Promise<{
     lod?: string;
-    klic?: string;
-    klicDoKdy?: string;
     chyba?: string;
     stav?: string;
   }>;
 };
 
 const HLASKY: Record<string, string> = {
-  nove: "Hotovo, k lodi jsi připojený.",
-  uz: "K téhle lodi už jsi připojený, nic se nezměnilo.",
-  odebrano: "Člověk je od lodi odebraný.",
-  prijato: "Žádost je přijatá, člověk teď jezdí s tebou.",
-  sledujeme: "Telefon zase posílá polohu.",
+  odebrano: "Člověk už v posádce lodi není.",
+  prijato: "Žádost je přijatá, člověk je teď v posádce.",
+  sledujeme: "Telefon zase vysílá polohu.",
   nesledujeme:
-    "Telefon přestal posílat polohu. U lodi zůstává — až pojede, stačí to zase zapnout.",
-  "klic-odebran": "Telefon je odebraný. Bude se muset spárovat znovu.",
+    "Telefon přestal vysílat polohu. U lodi zůstává — až pojede, stačí to zase zapnout.",
+  "klic-odebran": "Telefon je odebraný a polohu za loď už nevysílá.",
   zamitnuto: "Žádost je zamítnutá. Znovu o tuhle loď žádat nemůže.",
   opraveno: "Přihláška je opravená a čeká na rozhodčího. Nic dalšího nemusíš.",
 };
@@ -112,7 +113,7 @@ const smiPrihlasit = (l: LodKapitana) => l.role === "Majitel" || l.role === "Kap
  * <b>Moje lodě</b> — jedno místo, kde kapitán vidí, kde v poháru je
  * (konzilium vstup kapitána, 5. 12. 2026, ZAVER bod 1). Kostra shora:
  * <i>Co teď</i>, karta lodi se štítkem stavu, od kdy, kdo rozhoduje a důvod
- * doslova, <i>Kdo se mnou jezdí</i> a výjimky v rozbalení.
+ * doslova, <i>Posádka a telefony</i> a výjimky v rozbalení.
  *
  * Do té doby stránka ukazovala jen roli a kapitán po registraci četl ticho.
  * Slova z modelu (nárok, vazba, klíč, požadavek) tu nejsou.
@@ -123,7 +124,7 @@ const smiPrihlasit = (l: LodKapitana) => l.role === "Majitel" || l.role === "Kap
  * končí v logu proxy.
  */
 export default async function MojeLode({ searchParams }: Parametry) {
-  const { lod, klic, klicDoKdy, chyba, stav } = await searchParams;
+  const { lod, chyba, stav } = await searchParams;
   const { stav: nacteno, data: pohar } = await mujPohar();
 
   if (nacteno === "neprihlasen" || nacteno === "odmitnut")
@@ -183,7 +184,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   // Telefony na palubě. Fanoušek na ně nemá právo, takže se na ně ani neptáme.
   const smiKlice = vybrana ? vybrana.role !== "Fanousek" : false;
-  // Loď, kterou rozhodčí ještě nepřijal: posádku připojit jde, telefony až
+  // Loď, kterou rozhodčí ještě nepřijal: posádku přidat jde, telefony až
   // po schválení (konzilium vstup kapitána, ZAVER bod 12). Příznak dává
   // server, ať karta nenabídne, co by odmítl.
   const azPoSchvaleni = !!pohar.lode.find((l) => l.lodId === vybrana?.lodId)?.telefonyAzPoSchvaleni;
@@ -196,8 +197,12 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   const vystaveny = vybrana ? await vystavenyKod("moje", vybrana.lodId) : null;
   const kod = vystaveny?.kod;
-  const doKdy = vystaveny?.doKdy;
   const qr = kod ? await QRCode.toString(adresaKodu(kod), { type: "svg", margin: 1 }) : null;
+  // QR pro telefon jede v cookie jako kód do posádky, ne v adrese
+  // (konzilium posadky-ergonomie, ZAVER krok 0): tajemství z `?klic=` leželo
+  // v logu proxy celých 48 hodin platnosti.
+  const vystavenyKlic = vybrana ? await vystavenyKod("klic", vybrana.lodId) : null;
+  const klic = vystavenyKlic?.kod;
   const qrKlice = klic
     ? await QRCode.toString(adresaKlice(klic), { type: "svg", margin: 1 })
     : null;
@@ -219,6 +224,17 @@ export default async function MojeLode({ searchParams }: Parametry) {
       {stav && HLASKY[stav] && (
         <p className="hlaska" role="status">
           {HLASKY[stav]}
+        </p>
+      )}
+      {/* Po kódu do posádky jen to, co platí: člověk je v posádce, ale
+          telefon za loď nevysílá, dokud ho nespáruje v appce (konzilium
+          posadky-ergonomie, 4-jazyk kolo 2, tabulka E). */}
+      {(stav === "nove" || stav === "uz") && vybrana && (
+        <p className="hlaska" role="status">
+          {stav === "uz"
+            ? `V posádce lodi ${vybrana.nazev} už jsi, nic se nezměnilo.`
+            : jsiVPosadce(vybrana.nazev)}{" "}
+          Tenhle telefon za ni zatím polohu nevysílá, na to je <Link href="/appka">appka</Link>.
         </p>
       )}
 
@@ -247,8 +263,8 @@ export default async function MojeLode({ searchParams }: Parametry) {
             </p>
           )}
           <p className="poznamka">
-            Jezdíš s někým? Nech si od kapitána ukázat kód a{" "}
-            <Link href="/pripojeni">připoj se</Link> —{" "}
+            Jezdíš s někým pravidelně? Nech si od kapitána ukázat kód do posádky a{" "}
+            <Link href="/pripojeni">přidej se do posádky</Link> —{" "}
             <Link href="/napoveda#moje-lod">jak na to</Link>.
           </p>
         </>
@@ -297,11 +313,11 @@ export default async function MojeLode({ searchParams }: Parametry) {
         </section>
       )}
 
-      {/* Moje žádosti o připojení jinam — bez nich člověk neví, jestli se
+      {/* Moje žádosti o místo v posádce jinde — bez nich člověk neví, jestli se
           o žádosti ví, nebo zapadla. Převzetí lodi je výš jako karta. */}
       {moje.filter((n) => !n.prevzeti).length > 0 && (
         <>
-          <h2>Moje žádosti o připojení</h2>
+          <h2>Moje žádosti o místo v posádce</h2>
           <ul className="seznam">
             {moje
               .filter((n) => !n.prevzeti)
@@ -321,7 +337,9 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
       {vybrana && (
         <>
-          <h2>Kdo se mnou jezdí na {vybrana.nazev}</h2>
+          <h2>
+            {POSADKA_A_TELEFONY} lodi {vybrana.nazev}
+          </h2>
           {!spravujeLod ? (
             <p className="prazdno">
               Kdo s lodí jezdí, vidí kapitán a majitel. Ty jsi posádka —{" "}
@@ -338,7 +356,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
                   {/* Výjimka v rozbalení, červená až ve druhém klepnutí. */}
                   <DruheKlepnuti
                     shrnuti="Odebrat…"
-                    veta={`${p.kdo} přestane patřit k lodi a neuvidí ji v Mých lodích. Zpátky ho vrátí jen nový kód.`}
+                    veta={`${p.kdo} už nebude v posádce lodi ${vybrana.nazev} a neuvidí ji v Mých lodích. Telefon, který případně veze, vysílá polohu za loď dál, dokud ho neodebereš zvlášť. Zpátky ho vrátí jen nový kód do posádky.`}
                     tlacitko={`Opravdu odebrat ${p.kdo} od lodi ${vybrana.nazev}`}
                     akce={odeberAkce}
                   >
@@ -351,8 +369,9 @@ export default async function MojeLode({ searchParams }: Parametry) {
                 <li key={`t${k.id}`}>
                   {k.jmeno ?? `Telefon ${k.id}`}{" "}
                   <span className="stitek">telefon</span>
-                  {!k.sleduje && <span className="stitek">neposílá polohu</span>}
+                  {/* Štítek nese jen druh věci, stav je údaj (ZAVER krok 0). */}
                   <span className="detail">
+                    {!k.sleduje && " · nevysílá polohu"}
                     {k.posledniPouzitiV
                       ? ` · poloha naposled ${datumClanku(k.posledniPouzitiV)}`
                       : " · zatím se neozval"}
@@ -365,12 +384,12 @@ export default async function MojeLode({ searchParams }: Parametry) {
                         <input type="hidden" name="klic" value={k.id} />
                         <input type="hidden" name="sleduje" value={k.sleduje ? "ne" : "ano"} />
                         <button type="submit">
-                          {k.sleduje ? "Vypnout posílání polohy" : "Zapnout posílání polohy"}
+                          {k.sleduje ? "Vypnout vysílání polohy" : "Zapnout vysílání polohy"}
                         </button>
                       </form>
                       <DruheKlepnuti
                         shrnuti="Odebrat telefon…"
-                        veta="Odebraný telefon už nic nedopošle, ani to, co má rozdělané. Vypnout posílání polohy jde vrátit, odebrat ne."
+                        veta="Odebraný telefon už nic nedopošle, ani to, co má rozdělané. Vypnout vysílání polohy jde vrátit, odebrat ne."
                         tlacitko={`Opravdu odebrat ${k.jmeno ?? "telefon"}`}
                         akce={odeberKlicAkce}
                       >
@@ -418,14 +437,14 @@ export default async function MojeLode({ searchParams }: Parametry) {
           {(spravujeLod || smiKlice) && (
             <PridatDoPosadky
               lodId={vybrana.lodId}
+              lodNazev={vybrana.nazev}
+              plachta={vybrana.cisloPlachty}
               smiKod={spravujeLod}
               smiTelefon={smiKlice}
               azPoSchvaleni={azPoSchvaleni}
               kod={kod}
-              doKdy={doKdy}
               qr={qr}
               klic={klic}
-              klicDoKdy={klicDoKdy}
               qrKlice={qrKlice}
             />
           )}
@@ -487,14 +506,14 @@ function KartaLodi({
       )}
       {smiPrihlasit(l) && !vybrana && (
         <p className="poznamka">
-          <Link href={`/moje-lode?lod=${l.lodId}`}>Kdo se mnou jezdí →</Link>
+          <Link href={`/moje-lode?lod=${l.lodId}`}>Posádka a telefony →</Link>
         </p>
       )}
       {/* Posádka se k telefonům na palubě dřív dostala jen adresou
           (konzilium nad revizí webu, 3-ux; 6. 12. 2026). */}
       {l.role === "Posadka" && !vybrana && (
         <p className="poznamka">
-          <Link href={`/moje-lode?lod=${l.lodId}`}>Loď a telefony →</Link>
+          <Link href={`/moje-lode?lod=${l.lodId}`}>Posádka a telefony →</Link>
         </p>
       )}
     </li>
@@ -504,59 +523,77 @@ function KartaLodi({
 /**
  * <b>Přidat do posádky</b> — kapitán odpoví na jednu otázku (ZAVER bod 8).
  * Dvě tlačítka přímo, s půl větou před klepnutím podle toho, co ví: kód
- * a pozvánka jsou výsledek, ne nadpis (7-psycholog).
+ * a QR jsou výsledek, ne nadpis (7-psycholog). Každý výsledek má vlastní
+ * nadpis a platnost stojí uvnitř rámečku QR, ať se dostane i na snímek do
+ * skupiny (konzilium posadky-ergonomie, ZAVER bod 7, 8-pr).
  */
 function PridatDoPosadky({
   lodId,
+  lodNazev,
+  plachta,
   smiKod,
   smiTelefon,
   kod,
-  doKdy,
   qr,
   klic,
-  klicDoKdy,
   qrKlice,
   azPoSchvaleni,
 }: {
   azPoSchvaleni: boolean;
   lodId: number;
+  lodNazev: string;
+  plachta?: string | null;
   smiKod: boolean;
   smiTelefon: boolean;
   kod?: string;
-  doKdy?: string;
   qr: string | null;
   klic?: string;
-  klicDoKdy?: string;
   qrKlice: string | null;
 }) {
+  const lodNaQr = `loď ${lodNazev}${plachta ? ` · ${plachta}` : ""}`;
   if (qr && kod)
     return (
       <>
-        <h3>Přidat do posádky</h3>
+        <h3>{KOD_DO_POSADKY}</h3>
         <p>
-          Ukaž tohle tomu, kdo s tebou jezdí: načte QR foťákem, nebo opíše kód.{" "}
-          {doKdy && <>Platí do {datumClanku(doKdy)}.</>}
+          Ukaž tohle tomu, kdo s tebou jezdí pravidelně: načte QR foťákem, nebo opíše kód do
+          posádky.
         </p>
         <p className="kod-velky">{kod}</p>
-        {/* SVG z knihovny, kreslí se na serveru a nikam se neposílá. */}
-        <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="qr s-pruhem">
+          {/* SVG z knihovny, kreslí se na serveru a nikam se neposílá. */}
+          <div dangerouslySetInnerHTML={{ __html: qr }} />
+          <p className="qr-pruh">
+            {lodNaQr}
+            <br />
+            přidá do stálé posádky
+            <br />
+            platí čtvrt hodiny · pro víc lidí
+          </p>
+        </div>
         <p className="poznamka">
-          Platí čtvrt hodiny a může ho použít víc lidí. Kdo ho zadá, uvidí loď u sebe v appce.
+          Kdo ho zadá, je ve stálé posádce a uvidí loď u sebe v appce. Na jednu regatu ukaž radši
+          QR pro telefon.
         </p>
       </>
     );
   if (qrKlice && klic)
     return (
       <>
-        <h3>Přidat do posádky</h3>
-        <p>
-          Ať si to načte foťákem v telefonu, který poveze.{" "}
-          {klicDoKdy && <>Platí do {datumClanku(klicDoKdy)}.</>}
-        </p>
-        <div className="qr" dangerouslySetInnerHTML={{ __html: qrKlice }} />
+        <h3>{TELEFON_NA_LOD}</h3>
+        <p>Ať si to načte foťákem v telefonu, který poveze.</p>
+        <div className="qr s-pruhem">
+          <div dangerouslySetInnerHTML={{ __html: qrKlice }} />
+          <p className="qr-pruh">
+            {lodNaQr}
+            <br />
+            telefon bude vysílat za tuhle loď
+            <br />
+            pro 1 telefon · platí 48 hodin
+          </p>
+        </div>
         <p className="poznamka">
-          Platí 48 hodin a jen pro jeden telefon. <b>Uvidíš to jenom teď</b> — po zavření stránky
-          je potřeba vystavit nový odkaz. Kdo appku nemá, dostane na té adrese návod, kde ji vzít.
+          Účet k tomu nepotřebuje. Kdo appku nemá, dostane po načtení návod, kde ji vzít.
         </p>
       </>
     );
@@ -567,13 +604,13 @@ function PridatDoPosadky({
         {smiKod && (
           <form action={vystavKodAkce} className="formular">
             <input type="hidden" name="lod" value={lodId} />
-            <p className="poznamka">Bude loď vidět u sebe v appce</p>
+            <p className="poznamka">Jezdí s lodí pravidelně, uvidí ji u sebe v appce</p>
             {/* Strop nových účtů z kódu (konzilium vstup návštěvníka, ZAVER
-                bod 4). Kdo účet má, se připojí vždycky; strop hlídá jen
+                bod 4). Kdo účet má, se přidá vždycky; strop hlídá jen
                 účty, které z kódu vzniknou. Nové účty pak kapitán vidí
                 níž v posádce a může je odebrat. */}
             <label>
-              Kolik z nich si s kódem založí účet
+              Kolik z nich si s kódem do posádky založí účet
               <select name="uctu" defaultValue="1">
                 <option value="0">nikdo, všichni účet mají</option>
                 <option value="1">jeden</option>
@@ -583,22 +620,22 @@ function PridatDoPosadky({
                 <option value="5">pět</option>
               </select>
             </label>
-            <button type="submit">Ukázat kód</button>
+            <button type="submit">Ukázat kód do posádky</button>
           </form>
         )}
         {smiTelefon && azPoSchvaleni && (
-          <p className="poznamka">Po schválení spáruješ telefony.</p>
+          <p className="poznamka">Telefony na loď přidáš po schválení.</p>
         )}
         {smiTelefon && !azPoSchvaleni && (
           <form action={pozviKlicemAkce} className="formular">
             <input type="hidden" name="lod" value={lodId} />
-            <p className="poznamka">Jen poveze telefon, který posílá polohu</p>
+            <p className="poznamka">Jede jen jednu regatu, nebo jen poveze telefon s polohou</p>
             <label>
               Čí telefon to je <span className="poznamka">(nepovinné)</span>
               <input type="text" name="jmeno" maxLength={60} placeholder="třeba Honza" />
             </label>
             <button type="submit" className="druhotne">
-              Poslat odkaz do telefonu
+              {UKAZAT_QR_PRO_TELEFON}
             </button>
           </form>
         )}

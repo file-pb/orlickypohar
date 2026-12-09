@@ -29,7 +29,7 @@ export type Pozvanka = components["schemas"]["PozvankaDto"];
  */
 export const adresaKlice = (kod: string) =>
   `${(process.env.WEB_URL ?? "https://orlickypohar.klihovka.cz").replace(/\/$/, "")}` +
-  `/klic?kod=${encodeURIComponent(kod)}`;
+  `/klic#kod=${encodeURIComponent(kod)}`;
 
 async function zavolej<T>(
   cesta: string,

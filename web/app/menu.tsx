@@ -56,8 +56,8 @@ export function Menu({
             Přihlášený je má v profilu (kruh s iniciálami), nepřihlášený
             by na nich našel jen výzvu k přihlášení. Druhá cesta k témuž
             tu brala řádek. */}
-        {/* <b>Posádka zůstává i kapitánovi v poháru</b> (Filip, 8. 12. 2026):
-            kapitán jedné lodi jede občas v posádce jiné, a tady zadá kód. */}
+        {/* Položka je jen pro stálou posádku, kdo jede jednu regatu na cizí
+            lodi, jde přes QR pro telefon (konzilium posadky-ergonomie, 9. 12. 2026). */}
         <OdkazJinam href="/pripojeni">Přidat se do posádky</OdkazJinam>
         {/* Appka je tu, ne u fandění: záznam trasy a upozornění na start
             jsou pro toho, kdo jede. Divákovi stačí web. */}

@@ -17,9 +17,6 @@ import {
 import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
 import { nactiPolohy } from "@/lib/polohy";
 import { nactiZavod } from "@/lib/api";
-import QRCode from "qrcode";
-import { adresaKodu } from "@/lib/pripojeni";
-import { vystaveny as vystavenyKod } from "@/lib/kod-v-cookie";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
 import { Fronta, Listina, MimoZavod, Schema, type Telefony } from "./karta";
 
@@ -53,8 +50,6 @@ type Parametry = {
     prijmeni?: string;
     cisloPlachty?: string;
     typ?: string;
-    /** Ke které lodi se vystavil kód; kód sám je v cookie. */
-    kodLod?: string;
     /** Zaškrtnutí pomocníka u startu a cíle (K8): co se stalo a komu. */
     pomoc?: string;
     kdoPomaha?: string;
@@ -89,18 +84,6 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
     (detail?.lode ?? []).map((u) => [u.lod, { telefonu: u.telefonu ?? 0, baterie: u.baterie ?? [] }]),
   );
 
-  // QR se kreslí na serveru do SVG — administrace zůstává bez javascriptu.
-  // Kód sám v adrese není (`lib/kod-v-cookie.ts`); adresa říká jen, ke které lodi.
-  const zCookie = zpravy.kodLod ? await vystavenyKod("sprava", Number(zpravy.kodLod)) : null;
-  const vystaveny = zCookie
-    ? {
-        kod: zCookie.kod,
-        lod: zpravy.kodLod,
-        doKdy: zCookie.doKdy,
-        // QR se kreslí na serveru do SVG — administrace zůstává bez javascriptu.
-        qr: await QRCode.toString(adresaKodu(zCookie.kod), { type: "svg", margin: 1 }),
-      }
-    : undefined;
 
   // Výpadek nesmí spolknout výsledek zápisu.
   if (stav === "vypadek")
@@ -165,7 +148,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   const prihlasene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "jede");
   const zrusene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "mimo");
   const volne = prehled.lode.filter((l) => !l.stav);
-  const spolecne = { serie, zavod, kod: vystaveny, polohy, telefony };
+  const spolecne = { serie, zavod, polohy, telefony };
 
   return (
     <>

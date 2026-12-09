@@ -14,7 +14,6 @@ import {
     smazAkce,
     startovneAkce,
     stavLodiAkce,
-    vystavKodAkce,
     zapsatProvereneAkce,
 } from "./akce";
 
@@ -31,14 +30,6 @@ import {
  * Tracker a baterie jsou <b>jen stav</b>: tady se neovládají. Klíče
  * vydává kapitán z appky, polohu ukazuje tracker.
  */
-
-/** Zrovna vystavený kód: u které lodi, dokdy platí a jeho QR. */
-export type VystavenyKod = {
-    kod: string;
-    lod?: string;
-    doKdy?: string;
-    qr: string | null;
-};
 
 /** Telefony lodi z veřejné účasti (to, co kreslí tabule). */
 export type Telefony = { telefonu: number; baterie: (number | null)[] };
@@ -232,7 +223,6 @@ export function Schema({
 type Spolecne = {
     serie: string;
     zavod: string;
-    kod?: VystavenyKod;
     polohy: Map<number, PolohaLodi> | null;
     telefony: Map<string, Telefony>;
 };
@@ -479,7 +469,6 @@ export function Radek({
 }) {
     if (!l.stav) return null;
     const na = hlavni(l);
-    const sKodem = s.kod && s.kod.lod === String(l.lodId);
     const popisek =
         l.stav === "Potvrzena"
             ? "na místě"
@@ -491,7 +480,7 @@ export function Radek({
 
     return (
         <li className={`rp-r rp-r-${druh(l.stav)}${na ? " s-ukonem" : ""}`}>
-            <details className="rp-d" open={sKodem || undefined}>
+            <details className="rp-d">
                 <summary>
                     <span className="rp-jm">
                         <b>{l.lod}</b>
@@ -508,7 +497,7 @@ export function Radek({
                     <Fakta l={l} s={s} listina={listina} />
                     {listina && <MiniOsa stav={l.stav} />}
                 </summary>
-                <Detail l={l} s={s} vynech={na} sKodem={!!sKodem} />
+                <Detail l={l} s={s} vynech={na} />
             </details>
             <div className="rp-hl">
                 {na ? (
@@ -542,17 +531,15 @@ export function Radek({
     );
 }
 
-/** Rozbalený detail: kdo, kontakt, startovné, kód do posádky, úkony, historie. */
+/** Rozbalený detail: kdo, kontakt, startovné, úkony, historie. */
 function Detail({
     l,
     s,
     vynech,
-    sKodem,
 }: {
     l: LodNaZastavce;
     s: Spolecne;
     vynech: StavUcasti | null;
-    sKodem: boolean;
 }) {
     const stav = l.stav!;
     const dalsi = l.mozneStavy.filter(
@@ -661,27 +648,13 @@ function Detail({
                 </button>
             </form>
 
-            {/* Připojovací kód rovnou od stolu: kapitán ho opíše nebo načte QR
-          a loď má v appce (Filip, 4. 10. 2026). Jen u lodí, které jedou. */}
-            {jede &&
-                (sKodem && s.kod ? (
-                    <Kod kod={s.kod.kod} doKdy={s.kod.doKdy} qr={s.kod.qr} />
-                ) : (
-                    <form action={vystavKodAkce}>
-                        <input type="hidden" name="serie" value={s.serie} />
-                        <input type="hidden" name="zavod" value={s.zavod} />
-                        <input type="hidden" name="lod" value={l.lodId} />
-                        <button
-                            type="submit"
-                            className="rz-btn sek rp-uk"
-                            title="Kód platí čtvrt hodiny. Kdo ho zadá, je posádka; kapitána určuje správce ročníku."
-                        >
-                            <I n="qr" />
-                            Kód do posádky
-                        </button>
-                    </form>
-                ))}
-
+            {/* <b>Kód do posádky tu není</b> (Filip, 9. 12. 2026, konzilium
+                posadky-ergonomie, ZAVER „Rozhodl Filip“ bod 3). Tlačítko
+                vzniklo 4. 10. pro kapitána u stolu, ale kapitánství mu nedá:
+                kód dává jen roli posádky (`Kody.RoleProNoveho`) a pořadatelův
+                kód nezaloží účet (`StropUctu` 0). Kapitán má loď z přihlášky lodi,
+                ze shody e-mailu, nebo z převzetí přes správce. Na tomtéž místě
+                bude v kroku 3b QR na regatu. */}
             <div className="rp-ukony">
                 {dalsi
                     .filter((na) => !potrebujeDuvod(na))
@@ -788,38 +761,6 @@ function Detail({
                     </ol>
                 </details>
             )}
-        </div>
-    );
-}
-
-/**
- * Vystavený kód u lodi: velkým písmem k opsání a QR k načtení. Jeden
- * řetězec ve dvou podobách (Filip, 4. 10. 2026) — bez signálu funguje opsání.
- */
-function Kod({
-    kod,
-    doKdy,
-    qr,
-}: {
-    kod: string;
-    doKdy?: string;
-    qr: string | null;
-}) {
-    const do_ = doKdy
-        ? `platí do ${new Date(doKdy).toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Prague" })}`
-        : "platí čtvrt hodiny";
-    return (
-        <div
-            className="rp-kod"
-            title="Kdo kód zadá, je posádka. Kapitána lodi určuje správce ročníku."
-        >
-            {qr && (
-                <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
-            )}
-            <span>
-                <b className="kod-velky">{kod}</b>
-                <small>kód do posádky · {do_}</small>
-            </span>
         </div>
     );
 }

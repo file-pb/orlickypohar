@@ -20,7 +20,7 @@ export async function vystavKodAkce(formular: FormData) {
   redirect(`/moje-lode?lod=${lod}`);
 }
 
-/** Odebere připojení k lodi. Posledního kapitána API odebrat nenechá. */
+/** Odebere člověka z lodi. Posledního kapitána API odebrat nenechá. */
 export async function odeberAkce(formular: FormData) {
   const lod = Number(formular.get("lod") ?? 0);
   const vazba = Number(formular.get("vazba") ?? 0);
@@ -51,10 +51,13 @@ export async function rozhodniNarokAkce(formular: FormData) {
 }
 
 /**
- * Vystaví pozvánku k mobilnímu klíči a vrátí se s kódem v adrese.
+ * Vystaví pozvánku k mobilnímu klíči a nechá ji v cookie, ne v adrese
+ * (`lib/kod-v-cookie.ts`): adresa končí v logu proxy. Dřív jela jako
+ * `?klic=` (konzilium posadky-ergonomie, ZAVER krok 0, 9. 12. 2026).
  *
- * <b>Kód se vrací jen jednou</b>, takže ho stránka musí ukázat hned; server
- * si ho neukládá, drží jen otisk. Vydat smí kdokoli z lodi, ne jen kapitán
+ * <b>Kód se vrací jen jednou</b> a server si ho neukládá, drží jen otisk.
+ * Cookie ho proto drží, dokud platí, nejdéle hodinu, a obnovení stránky
+ * QR ukáže znovu. Vydat smí kdokoli z lodi, ne jen kapitán
  * (Filip, 23. 10. 2026).
  */
 export async function pozviKlicemAkce(formular: FormData) {
@@ -66,13 +69,11 @@ export async function pozviKlicemAkce(formular: FormData) {
   if (stav !== "ok" || !data)
     redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`);
 
-  redirect(
-    `/moje-lode?lod=${lod}&klic=${encodeURIComponent(data.kod)}` +
-      `&klicDoKdy=${encodeURIComponent(data.platiDo)}`,
-  );
+  await zapamatujVystaveny("klic", { kod: data.kod, lod, doKdy: data.platiDo });
+  redirect(`/moje-lode?lod=${lod}`);
 }
 
-/** Zapne nebo vypne sledování u jednoho telefonu. Vratné. */
+/** Zapne nebo vypne vysílání polohy u jednoho telefonu. Vratné. */
 export async function prepniSledovaniAkce(formular: FormData) {
   const lod = Number(formular.get("lod") ?? 0);
   const klic = Number(formular.get("klic") ?? 0);

@@ -167,4 +167,41 @@ zkus('na webu nezbylo „registrace“ ani holé „Přihlásit“', () => {
   assert.deepEqual(nalezy, []);
 });
 
+/**
+ * <b>Posádka a telefony</b> (konzilium posadky-ergonomie, 9. 12. 2026,
+ * ZAVER bod 5). Slovo „host“ na obrazovce není vůbec, ani o lodi, ani
+ * o člověku (Filip): loď mimo pohár je „Jedeš jen tuhle regatu a do poháru
+ * nechceš?“. „Poslat odkaz do telefonu“ nic neposílal, je to „Ukázat QR pro
+ * telefon“. „Připojení k lodi“ je „Přidat se do posádky“. Jen web: appku
+ * dělá souběžně druhá část kroku 0.
+ *
+ * „host“ se hledá jako české slovo v textu: ne jako proměnná (`(host)`,
+ * `host ===`, `host.endsWith`) ani hlavička (`"host"`). Holé „kód“ test
+ * nehlídá — legitimně stojí v „kód do posádky“ rozepsaném přes řádky.
+ */
+export const HOST =
+  /(?<![\p{L}("'`._\-])[Hh]ost(?:a|ovi|em|é|ů|ům|y|ující\p{L}*)?(?![\p{L}"'`)(:]| ===| =|\.\p{L})/u;
+const ZAKAZANE_POSADKA = [HOST, /Poslat odkaz do telefonu/u, /Připojení k lodi/u];
+
+zkus('„host“ chytí text, ne proměnnou', () => {
+  for (const ano of ['Host na jednu regatu', 'jako host a do poháru', 'hostující loď', 'host, který přijede', 'je host.'])
+    assert.equal(HOST.test(ano), true, ano);
+  for (const ne of ['prelozit(host)', '(host) =>', 'if (host === "mapy.cz")', 'host.endsWith(".google.com")',
+    'headers.get("host")', 'hostitel', 'localhost', 'x-forwarded-host', 'Preklad = (host: string)'])
+    assert.equal(HOST.test(ne), false, ne);
+});
+
+zkus('na webu nezbylo „host“, „Poslat odkaz do telefonu“ ani „Připojení k lodi“', () => {
+  const nalezy: string[] = [];
+  for (const soubor of [...soubory(join(KOREN, 'web/app')), ...soubory(join(KOREN, 'web/lib'))]) {
+    const rel = relative(KOREN, soubor);
+    if (VYJIMKY[rel]) continue;
+    const radky = bezKomentaru(readFileSync(soubor, 'utf8')).split('\n');
+    radky.forEach((r, n) => {
+      if (ZAKAZANE_POSADKA.some((z) => z.test(r))) nalezy.push(`${rel}:${n + 1}: ${r.trim().slice(0, 100)}`);
+    });
+  }
+  assert.deepEqual(nalezy, []);
+});
+
 console.log(`\n${prosly} prošlo`);

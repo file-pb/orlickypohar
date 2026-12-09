@@ -12,8 +12,6 @@ import {
 import { nastavPomoc } from "@/lib/pomocnici";
 import { napoveda } from "@/lib/verejna-prihlaska";
 import { podobneLode } from "@/lib/podobne-lode";
-import { vystavKodPoradatel } from "@/lib/pripojeni";
-import { zapamatujVystaveny } from "@/lib/kod-v-cookie";
 
 /**
  * Zápisy z obrazovky přihlášek. Serverové akce, ne javascript v prohlížeči
@@ -192,31 +190,6 @@ export async function smazAkce(formular: FormData) {
   const chyba = await smazPrihlasku(serie, zavod, Number(text(formular, "prihlaskaId")));
 
   redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "smazano", lod }));
-}
-
-/**
- * Vystaví připojovací kód k lodi rovnou od stolu registrace.
- *
- * Kód se vrací v adrese, ne v session: stránka ho pak ukáže velkým písmem
- * i jako QR, dokud pořadatel neklikne jinam. Je to jednorázový údaj, který
- * stejně za čtvrt hodiny propadne.
- */
-export async function vystavKodAkce(formular: FormData) {
-  const serie = text(formular, "serie");
-  const zavod = text(formular, "zavod");
-  const lod = Number(formular.get("lod") ?? 0);
-
-  const { stav, data } = await vystavKodPoradatel(serie, lod);
-  if (stav !== "ok" || !data)
-    redirect(kam(serie, zavod, {
-      chyba: stav === "nesmi"
-        ? "Kód smí vystavit pořadatel regaty nebo rozhodčí ročníku."
-        : "Kód se nepovedlo vystavit.",
-    }));
-
-  // Kód do cookie, ne do adresy — adresa končí v logu proxy (`lib/kod-v-cookie.ts`).
-  await zapamatujVystaveny("sprava", { kod: data.kod, lod, doKdy: data.platiDo });
-  redirect(kam(serie, zavod, { kodLod: String(lod) }));
 }
 
 /**

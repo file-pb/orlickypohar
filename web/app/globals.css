@@ -972,6 +972,16 @@ td details.druhe-klepnuti[open] button { white-space: normal; }
 .kod-u-lodi .kod-velky { font-size: var(--pismo-nadpis); margin: 0.2rem 0; }
 .kod-u-lodi .qr { width: min(9rem, 40vw); }
 .qr svg { width: 100%; height: auto; display: block; background: #fdfbf7; border-radius: var(--r); padding: 0.4rem; }
+/* Pruh uvnitř rámečku QR (konzilium posadky-ergonomie, ZAVER bod 7):
+   loď, co sken udělá a platnost. Uvnitř, ne pod rámečkem, ať se dostane
+   i na snímek do skupiny. Bez barvy; písmo natvrdo tmavé, protože papír
+   rámečku je světlý v obou vzhledech. */
+.qr.s-pruhem { background: #fdfbf7; border-radius: var(--r); padding-bottom: 0.5rem; overflow: hidden; }
+.qr-pruh {
+  margin: 0; padding: 0 0.6rem; text-align: center;
+  font-size: var(--pismo-popisek); line-height: 1.35; color: #2b2b2b;
+  overflow-wrap: anywhere;
+}
 
 /* Štítek zdroje u přejatého článku nese i malé logo. Logo je dekorace vedle
    jména, ne náhrada za něj — proto `alt=""` a jméno zůstává textem. */
@@ -7952,10 +7962,6 @@ svg.rp-l-mimo { color: var(--tlumeny); opacity: 0.5; }
 }
 .rp-smazat > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--stav-zruseny); color: var(--stav-zruseny); font-weight: 600; font-size: var(--pismo-drobne); }
 .rp-smazat[open] { flex-basis: 100%; order: 10; }
-.rp-kod { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 8px; }
-.rp-kod .qr svg { display: block; width: 96px; height: 96px; }
-.rp-kod b { display: block; font-size: var(--pismo-titul); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
-.rp-kod small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .rp-historie > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--tlumeny); font-size: var(--pismo-drobne); cursor: pointer; }
 .rp-historie ol { margin: 0; padding-left: 1.2rem; font-size: var(--pismo-popisek); color: var(--tlumeny); }
 

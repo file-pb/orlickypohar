@@ -82,7 +82,7 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
       {/* Ročník se zveřejňuje jako kalendář dřív, než sezóna začne, takže
           nula přihlášených lodí je běžný stav, ne chyba dat. */}
       {tridy.length === 0 ? (
-        <p className="prazdno">Do ročníku se zatím nepřihlásila žádná loď.</p>
+        <p className="prazdno">Do poháru se zatím nepřihlásila žádná loď.</p>
       ) : (
         <>
           <TabyTrid

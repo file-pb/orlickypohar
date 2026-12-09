@@ -20,7 +20,18 @@
  *   „Přihlásit“ bez předmětu se na obrazovce nepíše. Sloveso „přihlásit se“
  *   jen tam, kde je na obrazovce pole hesla;
  * - slovo „registrace“ na obrazovce není: u svazu znamená licenci, u stolu
- *   na regatě je to <b>zápis</b>.
+ *   na regatě je to <b>zápis</b>;
+ * - <b>posádka a telefony: jedna věc, jedno jméno</b> (konzilium
+ *   posadky-ergonomie, 9. 12. 2026, ZAVER bod 5 a `4-jazyk-kolo2.md`
+ *   tabulka E). Holé „kód“ se nepíše, vždy <i>kód do posádky</i>; místo
+ *   „připojit“ <i>přidat (se) do posádky</i>; pozvánka ke klíči je na
+ *   obrazovce <i>Telefon na loď</i> a tlačítko <i>Ukázat QR pro telefon</i>;
+ *   sloveso telefonu je <i>vysílat polohu za loď X</i> a <i>vypnout /
+ *   zapnout vysílání polohy</i> (sjednoceno s appkou, konzilium
+ *   rozcestnik-appky), ne „sledování“, „posílání“ ani „odepnout“; nevratně
+ *   <i>odebrat telefon</i>. Slovo „host“ na obrazovce není vůbec (Filip,
+ *   9. 12. 2026): pohár počítá lodě, ne lidi. Jméno lodi se neskloňuje,
+ *   pád nese slovo „loď“ („na lodi Hvězda“).
  */
 
 /** Jméno soutěže. Jediné místo, kde by se měnilo na „série“. */
@@ -31,6 +42,30 @@ export const doPoharu = (rok: number | string) => `do poháru ${rok}`;
 
 /** Vstup k účtu v hlavičce — podstatné jméno, ne „Přihlásit“ (viz výš). */
 export const UCET = "Účet";
+
+/** Vstup do stálé posádky (menu, `/pripojeni`). */
+export const PRIDAT_SE_DO_POSADKY = "Přidat se do posádky";
+
+/** Šestiznakový kód s rolí posádky. Nikdy holé „kód“. */
+export const KOD_DO_POSADKY = "Kód do posádky";
+
+/** Kapitánův oddíl lodi na Mých lodích. */
+export const POSADKA_A_TELEFONY = "Posádka a telefony";
+
+/** Žádost bez kódu. */
+export const POZADAT_O_MISTO = "Požádat o místo v posádce";
+
+/** Nadpis výsledku pozvánky ke klíči a stránky `/klic`. */
+export const TELEFON_NA_LOD = "Telefon na loď";
+
+/** Tlačítko, které pozvánku ke klíči vystaví. Nic neposílá, jen ukáže. */
+export const UKAZAT_QR_PRO_TELEFON = "Ukázat QR pro telefon";
+
+/** Výsledek kódu do posádky — jen to, co platí. */
+export const jsiVPosadce = (lod: string) => `Jsi v posádce lodi ${lod}.`;
+
+/** Loď, která jede jednu regatu mimo pohár. Místo slova „host“. */
+export const JEN_TUHLE_REGATU = "Jedeš jen tuhle regatu a do poháru nechceš?";
 
 /** Podstatné jméno vstupu do soutěže. */
 export const prihlaskaDoPoharu = (rok: number | string) => `přihláška do poháru ${rok}`;

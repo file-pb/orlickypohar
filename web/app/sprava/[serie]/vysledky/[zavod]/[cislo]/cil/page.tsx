@@ -105,7 +105,7 @@ export default async function CilovaObrazovka({ params }: Parametry) {
         </>
       ) : zapis.lode.length === 0 ? (
         <p className="prazdno">
-          Do ročníku zatím není přihlášená žádná loď, takže není komu dojezd
+          Do poháru zatím není přihlášená žádná loď, takže není komu dojezd
           zapsat.
         </p>
       ) : (

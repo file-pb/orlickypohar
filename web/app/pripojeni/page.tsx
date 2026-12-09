@@ -8,6 +8,7 @@ import { maSezeni } from "@/lib/ja";
 import { nactiZamluveni } from "@/lib/zamluveni";
 import { pozadejAkce, pripojAkce } from "./akce";
 import { KodZKotvy } from "./kod-z-kotvy";
+import { KOD_DO_POSADKY, POZADAT_O_MISTO } from "@/lib/slovnik-kapitana";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -19,13 +20,13 @@ type Parametry = {
 };
 
 /**
- * Připojení k lodi kódem — cíl QR z papíru od pořadatele.
+ * Přidání do stálé posádky kódem — cíl QR od kapitána.
  *
  * <b>Stránka funguje i bez appky.</b> Kdo načte QR foťákem telefonu, skončí
  * tady v prohlížeči; kdo kód dostal na papíře, opíše ho do políčka. Appka
  * dělá totéž přes vlastní čtečku.
  *
- * Kód se předvyplní, ale nic se neodesílá samo: připojení k lodi je krok,
+ * Kód se předvyplní, ale nic se neodesílá samo: přidání do posádky je krok,
  * který má člověk potvrdit, ne něco, co se stane otevřením odkazu. Odkud
  * se vezme: z kotvy QR (`#kod=`, čte ji `KodZKotvy`), z cookie po chybě
  * nebo po přihlášení, a z `?kod=` jen kvůli starým odkazům — do adresy
@@ -50,12 +51,16 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       <span className="formular-bez-list" hidden />
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
       <h1>Přidat se do posádky</h1>
-      <p className="podtitulek">Kód ti dá kapitán lodi.</p>
+      {/* Cesta se dělí podle času, ne podle osoby (konzilium
+          posadky-ergonomie, ZAVER bod 4, 9. 12. 2026): kód do posádky dává
+          trvalou roli, na jednu regatu stačí QR pro telefon. */}
+      <p className="podtitulek">Jezdíš s lodí pravidelně? Zadej kód do posádky od kapitána.</p>
+      <p className="poznamka">
+        Jedeš jen na jednu regatu na cizí lodi? Kód nezadávej, udělal by z tebe stálou posádku.
+        Řekni si kapitánovi té lodi o QR pro telefon.
+      </p>
       {!prihlasen && (
-        <p className="poznamka">
-          Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď. Jen vezeš telefon s polohou?
-          Na to účet nepotřebuješ — kapitán ti z Mých lodí pošle odkaz do telefonu.
-        </p>
+        <p className="poznamka">Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď.</p>
       )}
 
       {chyba && (
@@ -65,14 +70,13 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       )}
       {zadost === "podana" && (
         <p className="hlaska" role="status">
-          Žádost je podaná. Teď ji musí přijmout kapitán lodi — do té doby
-          k lodi nepatříš.
+          Žádost čeká na kapitána lodi. Do té doby v posádce nejsi.
         </p>
       )}
 
       <form action={pripojAkce} className="formular">
         <label>
-          Kód
+          {KOD_DO_POSADKY}
           <input
             type="text"
             id="kod"
@@ -90,7 +94,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       </form>
 
       <p className="poznamka">
-        Kód platí čtvrt hodiny. Když vyprší, nech si vystavit nový — kapitán ho
+        Kód do posádky platí čtvrt hodiny. Když vyprší, nech si vystavit nový — kapitán ho
         najde v <Link href="/moje-lode">mých lodích</Link>.
       </p>
       {/* Dřív tu stálo, že první připojený je kapitán a že kapitán mění
@@ -98,8 +102,8 @@ export default async function Pripojeni({ searchParams }: Parametry) {
           `Posadka` a role u lodi mění jen správce ročníku
           (`KapitanstviEndpoints.SpravceAsync`). Oprava 9. 10. 2026. */}
       <p className="poznamka">
-        Kdo zadá kód, je <b>posádka</b> — kapitána lodi určuje správce
-        ročníku. Jak se to celé má k sobě, je v{" "}
+        Kdo zadá kód do posádky, je ve <b>stálé posádce</b>. Kapitána lodi v poháru určuje
+        správce poháru. Jak se to celé má k sobě, je v{" "}
         <Link href="/napoveda#moje-lod">nápovědě</Link>.
       </p>
 
@@ -108,10 +112,10 @@ export default async function Pripojeni({ searchParams }: Parametry) {
           z přihlášení stane kormidelník*). */}
       {prihlasen && lode.length > 0 && (
         <>
-          <h2>Kód nemáš?</h2>
+          <h2>Kód do posádky nemáš?</h2>
           <p>
-            Vyber loď, se kterou jedeš. Žádost uvidí její kapitán a přijme ji;
-            do té doby k lodi nepatříš.
+            Vyber loď, se kterou jezdíš. Žádost uvidí její kapitán a přijme ji.
+            Do té doby v posádce nejsi.
           </p>
           <form action={pozadejAkce} className="formular">
             <label>
@@ -136,7 +140,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
                 placeholder="Např. jedu s vámi jako posádka"
               />
             </label>
-            <button type="submit">Požádat o připojení</button>
+            <button type="submit">{POZADAT_O_MISTO}</button>
           </form>
           <p className="poznamka">
             Když kapitán žádost zamítne, znovu o tuhle loď požádat nejde —
@@ -163,9 +167,9 @@ function UcetZKodu({
     <Boky>
       <span className="formular-bez-list" hidden />
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
-      <h1>Přidat se do posádky {z.lod}</h1>
+      <h1>Přidat se do posádky lodi {z.lod}</h1>
       <p className="hlaska" role="status">
-        Kód platí. Loď {z.lod} na tebe počká, dokud formulář nedopíšeš.
+        Kód do posádky platí. Loď {z.lod} na tebe počká, dokud formulář nedopíšeš.
       </p>
       {chyba && (
         <p className="hlaska chyba" role="alert">
@@ -201,7 +205,7 @@ function UcetZKodu({
           Web
           <input name="web" tabIndex={-1} autoComplete="off" />
         </label>
-        <button type="submit">Přidat se do posádky {z.lod}</button>
+        <button type="submit">Přidat se do posádky lodi {z.lod}</button>
         <p className="poznamka" style={{ margin: 0 }}>
           S tím ti vznikne účet, jen pro tuhle loď. Na e-mail ti pak přijde odkaz k adrese.
         </p>

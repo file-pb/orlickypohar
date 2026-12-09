@@ -9,20 +9,25 @@ import { cookies } from "next/headers";
  *
  * Kudy jezdil a kudy jezdí teď:
  *
- *  - **vystavený kód** (Moje lodě, přihlášky v správě) se po POST vracel
+ *  - **vystavený kód** (Moje lodě; v přihláškách správy do 9. 12. 2026) se po POST vracel
  *    v adrese přesměrování → teď v httpOnly cookie, dokud kód platí;
  *  - **rozepsaný kód** na `/pripojeni` se vracel po chybě a přes přihlášení
  *    → teď v cookie na čtvrt hodiny, tak dlouho, jak kód platí;
  *  - **QR** nese kód za `#` (`adresaKodu`): kotvu prohlížeč serveru
- *    neposílá, takže se do logu nedostane vůbec.
+ *    neposílá, takže se do logu nedostane vůbec;
+ *  - **QR pro telefon** (pozvánka ke klíči) jezdil jako `/moje-lode?klic=`
+ *    a `/klic?kod=` → teď cookie `klic` a `/klic#kod=` (`adresaKlice`),
+ *    konzilium posadky-ergonomie, ZAVER krok 0, 9. 12. 2026.
  *
  * Cookie je per účel a nese i loď, aby stránka neukázala kód jiné lodi,
  * než ke které byl vystaven.
  */
 
-const VYSTAVENY: Record<"moje" | "sprava", string> = {
+/** `klic` je QR pro telefon (pozvánka k mobilnímu klíči) na Mých lodích. */
+type Ucel = "moje" | "klic";
+const VYSTAVENY: Record<Ucel, string> = {
   moje: "op_kod_moje",
-  sprava: "op_kod_sprava",
+  klic: "op_klic_moje",
 };
 const ROZEPSANY = "op_kod_pripojeni";
 
@@ -40,12 +45,12 @@ function zbyva(doKdy: string): number {
   return Number.isFinite(s) ? Math.min(Math.max(s, 60), 3600) : CTVRT_HODINY;
 }
 
-export async function zapamatujVystaveny(kde: "moje" | "sprava", v: VystavenyKod) {
+export async function zapamatujVystaveny(kde: Ucel, v: VystavenyKod) {
   (await cookies()).set(VYSTAVENY[kde], JSON.stringify(v), volby(zbyva(v.doKdy)));
 }
 
 /** Vystavený kód k téhle lodi, nebo nic. Prošlý se neukáže, i kdyby cookie žila. */
-export async function vystaveny(kde: "moje" | "sprava", lod?: number): Promise<VystavenyKod | null> {
+export async function vystaveny(kde: Ucel, lod?: number): Promise<VystavenyKod | null> {
   const surovy = (await cookies()).get(VYSTAVENY[kde])?.value;
   if (!surovy) return null;
   try {

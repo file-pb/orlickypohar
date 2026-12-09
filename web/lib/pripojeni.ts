@@ -125,13 +125,6 @@ export async function odesliOpravu(
 export const vystavKod = (lod: number, uctu = 1) =>
   zavolej<Kod>(`/ja/lode/${lod}/kod?uctu=${uctu}`, { method: "POST" });
 
-/**
- * Vystaví kód jako pořadatel ročníku. Jiná cesta než u kapitána schválně:
- * u registrace loď kapitána ještě nemá, a pořadatel ho nemá kde vzít.
- */
-export const vystavKodPoradatel = (serie: string, lod: number) =>
-  zavolej<Kod>(`/sprava/serie/${encodeURIComponent(serie)}/lode/${lod}/kod`, { method: "POST" });
-
 /** Kdo je k lodi připojený. */
 export const pripojeniLodi = (lod: number) =>
   zavolej<Pripojeny[]>(`/ja/lode/${lod}/pripojeni`);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Boky } from "@/app/boky";
+import { JEN_TUHLE_REGATU } from "@/lib/slovnik-kapitana";
 
 export const metadata = {
   title: "Nápověda",
@@ -66,7 +67,7 @@ export default function Napoveda() {
           <li>
             <b>Pro závodníky:</b> <a href="#prihlasit-lod">přihlásit loď</a> ·{" "}
             <a href="#moje-lod">dostat se ke své lodi</a> ·{" "}
-            <a href="#posadka">připojit posádku</a>
+            <a href="#posadka">přidat posádku</a>
           </li>
           <li>
             <b>Pro pořadatele:</b> <a href="#kde-to-je">kde se co najde</a> ·{" "}
@@ -78,7 +79,7 @@ export default function Napoveda() {
           </li>
           <li>
             <b>Na vodě a v telefonu:</b> <a href="#trat">trať z bójí</a> ·{" "}
-            <a href="#tracking">sledování lodí</a> · <a href="#klice">klíč k lodi</a> ·{" "}
+            <a href="#tracking">sledování lodí</a> · <a href="#klice">telefon na loď</a> ·{" "}
             <a href="#tabule">tabule</a> · <a href="#upozorneni">upozornění</a> ·{" "}
             <a href="#appka">co umí appka</a>
           </li>
@@ -105,8 +106,8 @@ export default function Napoveda() {
         zapíše jedním klepnutím a teprve pak je loď vidět veřejně.
       </p>
       <p className="poznamka">
-        <b>Host na jednu regatu</b>, který do poháru nechce, se domluví s pořadatelem —
-        ten ho zapíše sám. Veřejný formulář bez účtu od prosince 2026 není.
+        <b>{JEN_TUHLE_REGATU}</b> Domluv se s pořadatelem, ten loď
+        zapíše sám. Veřejný formulář bez účtu od prosince 2026 není.
       </p>
 
       <h2 id="moje-lod">Jak se dostat ke své lodi</h2>
@@ -117,33 +118,39 @@ export default function Napoveda() {
           právě k jedné osobě, spáruje se účet s lodí při přihlášení.
         </li>
         <li>
-          <b>Připojovací kód.</b> Šest znaků s platností čtvrt hodiny, také jako
-          QR. Vystaví ho kapitán nebo majitel lodi v{" "}
-          <Link href="/moje-lode">Mých lodích</Link>, u zápisu i pořadatel
-          regaty. Zadává se na <Link href="/pripojeni">Připojení k lodi</Link>.
+          <b>Kód do posádky.</b> Šest znaků s platností čtvrt hodiny, také jako
+          QR. Ukáže ho kapitán nebo majitel lodi z{" "}
+          <Link href="/moje-lode">Mých lodí</Link>. Zadává se v{" "}
+          <Link href="/pripojeni">Přidat se do posádky</Link>. Je jen pro stálou
+          posádku: kdo jede jednu regatu na cizí lodi, kód nezadává a řekne si
+          kapitánovi té lodi o <a href="#klice">QR pro telefon</a>.
         </li>
         <li>
-          <b>Nárok s potvrzením.</b> Kdo kód nemá, požádá o loď a{" "}
-          <b>kapitán žádost potvrdí</b>. Zamítnutí je natrvalo — znovu o tutéž
-          loď požádat nejde.
+          <b>Žádost o místo v posádce.</b> Kdo kód do posádky nemá, požádá o místo
+          v posádce a <b>kapitán žádost přijme</b>. Zamítnutí je natrvalo — znovu
+          o tutéž loď požádat nejde.
         </li>
       </ol>
       <p className="poznamka">
-        Všechny tři dělají <b>posádku</b>. <b>Kapitána lodi určuje správce
-        ročníku</b>, protože vazba platí celý rok a napříč zastávkami; pověření
+        Všechny tři dělají <b>stálou posádku</b>. <b>Kapitána lodi v poháru určuje
+        správce poháru</b>, protože vazba platí celý rok a napříč regatami; pověření
         k jedné regatě na ni nedosáhne.
       </p>
 
-      <h2 id="posadka">Jak připojit posádku</h2>
+      <h2 id="posadka">Jak přidat posádku</h2>
       <p>
-        Kapitán nebo majitel lodi si v <Link href="/moje-lode">Mých lodích</Link>{" "}
-        nechá vystavit kód a ukáže ho posádce — na displeji nebo jako QR. Kód
-        platí čtvrt hodiny a <b>může ho použít víc lidí</b>, takže se jím
-        připojí celá posádka naráz.
+        Kapitán nebo majitel lodi klepne v <Link href="/moje-lode">Mých lodích</Link>{" "}
+        na <i>Ukázat kód do posádky</i> a ukáže ho posádce — na displeji nebo jako QR.
+        Kód do posádky platí čtvrt hodiny a <b>může ho použít víc lidí</b>, takže se
+        jím přidá celá stálá posádka naráz.
+      </p>
+      <p>
+        Kdo s lodí jede jen jednu regatu, nebo jen veze telefon, kód do posádky
+        nepotřebuje. Stačí mu <a href="#klice">QR pro telefon</a>.
       </p>
       <p className="poznamka">
         Role posádky se z webu nemění. Kdo má být kapitán, řekne{" "}
-        <a href="#role">správci ročníku</a>.
+        <a href="#role">správci poháru</a>.
       </p>
 
       <h2 id="kde-to-je">Kde se co ve správě najde</h2>
@@ -270,61 +277,55 @@ export default function Napoveda() {
         umí <i>živě</i> i <i>záznam</i> rozjížďky s posuvníkem času.
       </p>
 
-      <h2 id="klice">Telefon jako klíč k lodi</h2>
+      <h2 id="klice">Telefon na loď</h2>
       <p>
-        Aby telefon směl posílat polohy, musí být spárovaný s lodí. Dělá se to{" "}
-        <b>mobilním klíčem</b>, a je to oprávnění, ne přihlášení: kdo klíč má,
-        smí za tu loď nahrávat trasu. Za to, kdo ten člověk je, ručí ten, kdo
-        mu klíč dal — stejně jako když někdo půjčí klíč od loděnice.{" "}
-        <b>O posádce se nic nevede</b>, nanejvýš jméno, aby se vědělo, kdo je
-        kdo.
+        Aby telefon vysílal polohu za loď, musí od ní mít <b>klíč</b>. Je to
+        oprávnění, ne přihlášení: kdo klíč má, smí za tu loď vysílat polohu.
+        Telefon ho dostane z <b>QR pro telefon</b>, který mu ukáže kdokoli z lodi
+        (tlačítko <i>Ukázat QR pro telefon</i> v <Link href="/moje-lode">Mých lodích</Link>{" "}
+        nebo v appce). QR platí 48 hodin a jen pro jeden telefon. Za to, kdo ten
+        člověk je, ručí ten, kdo mu QR ukázal — stejně jako když někdo půjčí klíč
+        od loděnice. <b>O posádce se nic nevede</b>, nanejvýš jméno, aby se
+        vědělo, kdo je kdo.
       </p>
-      <div className="tabulka-obal">
-        <table>
-          <thead>
-            <tr>
-              <th>Co</th>
-              <th>Kdo smí</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>vydat pozvánku ke klíči</td>
-              <td>majitel, kapitán, <b>i posádka</b> — ale jen ta s účtem</td>
-            </tr>
-            <tr>
-              <td>vidět spárované telefony</td>
-              <td>majitel, kapitán; u své regaty i pořadatel a rozhodčí</td>
-            </tr>
-            <tr>
-              <td>vypnout sledování cizímu telefonu</td>
-              <td>majitel, kapitán; u své regaty i pořadatel a rozhodčí</td>
-            </tr>
-            <tr>
-              <td>vypnout a zase zapnout sledování <b>svému</b> telefonu</td>
-              <td>sám držitel klíče, i bez účtu</td>
-            </tr>
-            <tr>
-              <td>odebrat klíč</td>
-              <td>majitel, kapitán; u své regaty i pořadatel a rozhodčí</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      {/* Seznam místo tabulky: tabulka měla na telefonu 711 px a posouvala
+          se do strany (revize webu, 9. 12. 2026; konzilium posadky-ergonomie). */}
+      <dl className="udaje">
+        <div>
+          <dt>Ukázat QR pro telefon</dt>
+          <dd>majitel, kapitán, <b>i posádka</b> — ale jen ta s účtem</dd>
+        </div>
+        <div>
+          <dt>Vidět telefony na lodi</dt>
+          <dd>majitel, kapitán; u své regaty i pořadatel a rozhodčí</dd>
+        </div>
+        <div>
+          <dt>Vypnout vysílání polohy cizímu telefonu</dt>
+          <dd>majitel, kapitán; u své regaty i pořadatel a rozhodčí</dd>
+        </div>
+        <div>
+          <dt>Vypnout a zapnout vysílání polohy <b>svému</b> telefonu</dt>
+          <dd>ten, kdo telefon veze, i bez účtu</dd>
+        </div>
+        <div>
+          <dt>Odebrat telefon</dt>
+          <dd>majitel, kapitán; u své regaty i pořadatel a rozhodčí</dd>
+        </div>
+      </dl>
       <p className="poznamka">
-        <b>Vydat klíč smí víc lidí než ho vzít</b>, protože odebrání je zásah
-        do cizího telefonu a za posádku odpovídá kapitán. <b>Pořadatel na něj
-        dosáhne u své regaty</b> kvůli pasti „telefon zůstal v autě" — tu
-        vidí z vody právě on a kapitán o ní neví. Sáhne jen na klíče lodí,
-        které tu regatu jedou.
+        <b>Ukázat QR smí víc lidí, než kolik jich smí telefon odebrat</b>, protože
+        odebrání je zásah do cizího telefonu a za posádku odpovídá kapitán.{" "}
+        <b>Pořadatel na telefony dosáhne u své regaty</b> kvůli pasti „telefon
+        zůstal v autě" — tu vidí z vody právě on a kapitán o ní neví. Sáhne jen na
+        telefony lodí, které tu regatu jedou.
       </p>
       <p className="poznamka">
-        <b>Odepnout sledování není totéž co zapomenout klíč.</b> Zapomenutí
-        maže tajemství z telefonu a nikdo jiný se to nedozví; odepnutí je
-        stav na serveru, který uvidí i kapitán. Kdo odjíždí po prvním dni
-        domů, odepne se — a druhý den se zase připne. <b>Odebrání je
-        nevratné</b> a telefonu zavře cestu i k vlastní rozdělané trase, takže
-        co nestihl poslat, už nepošle.
+        <b>Vypnout vysílání polohy není totéž co smazat klíč v appce.</b> Smazání
+        maže klíč jen v telefonu a nikdo jiný se to nedozví; vypnutí je stav na
+        serveru, který uvidí i kapitán. Kdo odjíždí po prvním dni domů, vysílání
+        polohy vypne — a druhý den ho zase zapne. <b>Odebrat telefon je nevratné</b>{" "}
+        a telefonu zavře cestu i k vlastní rozdělané trase, takže co nestihl
+        poslat, už nepošle.
       </p>
 
       <h2 id="vysledky">Výsledky: od zápisu po web</h2>
