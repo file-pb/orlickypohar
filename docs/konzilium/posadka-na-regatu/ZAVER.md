@@ -199,6 +199,31 @@ Opravy z kola 2, nikdo je nerozporoval:
 3. **Zbytkové riziko z bodu 8**: přijímáš, že do heuristiky blízkosti
    vyřeší Filipův úvodní případ jen věta na telefonu?
 
+### Rozhodl Filip 9. 12. 2026 (otázky 2 a 3)
+
+**Spor nerozhoduje automatika ani mez v metrech. Rozhoduje člověk a pořadatel
+ho musí vidět.** Filip: *„když bude kapitán v posádce jiné lodi a ta jeho loď
+pojede zároveň, … musí to svítit, že ten člověk jede na dvou lodích. Na jedné
+že je kapitán a na druhé že je v posádce. A musí dojít ke korekci ze strany
+rozhodčího nebo pořadatele."*
+
+- **Znak je přihláška, ne GPS.** Kapitán, který jde do posádky jiné lodi,
+  svou loď na regatu nepřihlásí a u prezence ji nezapíše — pak se neděje nic.
+  Konflikt vzniká, jen když je **jeho loď na regatu přihlášená nebo zapsaná
+  na prezenci** a on je zároveň v posádce jiné lodi téže regaty (dohoda
+  u piva: startovné zaplacené, a sedne jinam).
+- **Výsledek je upozornění pořadateli a rozhodčímu**, ne automatický zásah:
+  nic se neodmítne, nic se nepřesune, nic nesloučí. Opravu dělá člověk.
+- **Odložení z bodu 9.5 tím padá**: kontrola konfliktu osob se staví, ale jako
+  upozornění, ne jako zákaz. Potřebuje posádku na regatu jako seznam osob
+  (bod 5, krok 4 v `posadky-ergonomie/ZAVER.md`), protože dnes je posádka
+  volný text a konflikt v něm nejde poznat.
+- **Mez 200 m (bod 7) nerozhoduje.** Dvě trasy téže lodi se dál ukládají
+  zvlášť a nikdy se nesloučí (bod 6); vzdálenost telefonů smí pořadateli
+  nanejvýš napovědět, ne vyhlásit spor sama.
+- **Zbytkové riziko z bodu 8** tím Filip přijímá jinak, než se ptal: případ
+  „neřekl to" chytí upozornění z přihlášky, ne heuristika z polohy.
+
 ## Co se při stavbě zapomene první
 
 - **1-ergonomie:** QR regatového klíče *nahradí* *Kód do posádky* na kartě
