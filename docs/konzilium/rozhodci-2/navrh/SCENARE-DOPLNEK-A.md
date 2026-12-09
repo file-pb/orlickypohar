@@ -90,6 +90,10 @@ Dnes: server zná kódy ZFP, UFD a BFD, ale ne vlajku, která visela
 (`Zavod.cs:256-261`). Appka na startu zapíše jen OCS (`api.ts:701-729`).
 Otevřené: 5-jachting navrhl výchozí P s možností změny. Pravidlo
 „nepředvybírat“ bylo rozhodnuté pro AP a N.
+Rozhodnuto 9. 12. 2026 (Filip): **nestaví se, dokud neodpoví Miloš.**
+Otázka je v `docs/OTAZKY-MILOS.md`; appka do té doby počítá s P (OCS
+a odčinění). Kdyby se stavělo, Filip se přiklonil k P předvybrané se
+štítkem na panelu startu, kterým se vlajka mění.
 Makety: `R39-A-Vlajka`, `R39-A-VlajkaU`.
 
 ### R40 — OCS loď se vrátila · **A**
