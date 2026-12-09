@@ -75,6 +75,9 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
 
         var ted = DateTimeOffset.UtcNow;
         Assert.Null(await zapis.ProceduraAsync(r, DruhProcedury.Spustit, ted, default));
+        // Čas z databáze, ne z paměti: Postgres drží mikrosekundy, .NET na
+        // Linuxu sto nanosekund — a CI by pak hlásilo posun, který není.
+        await db.Entry(r).ReloadAsync();
         var start = r.StartV;
         Assert.NotNull(start);
 
@@ -194,6 +197,7 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
         Assert.Null(await veleni.PrevezmiAsync(zavod.Id, hlavni, default));
         Assert.Null(await zapis.ProceduraAsync(
             r, DruhProcedury.Spustit, DateTimeOffset.UtcNow, default, hlavni, hlavni));
+        await db.Entry(r).ReloadAsync();
         var start = r.StartV;
 
         // Kolega bez velení neodloží.
