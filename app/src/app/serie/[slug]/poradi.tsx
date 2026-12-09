@@ -10,7 +10,6 @@ import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { nactiMojeLode, nactiPoradi, type PoradiLodi } from '@/lib/api';
 import { body } from '@/lib/body';
 import { jePrihlasen } from '@/lib/identita';
-import { pismoNaVyplni } from '@/lib/kontrast';
 import { barvaTridy } from '@/lib/tridy';
 import { ukazkaBezi } from '@/lib/ukazka';
 
@@ -179,9 +178,11 @@ function PrepinacKategorii({
               minHeight: 44,
               paddingHorizontal: 16,
               borderRadius: 22,
-              borderWidth: 1.5,
+              // Vybraná je obtažená, ne vyplněná: na plné modré by tmavá
+              // tečka Nad7m zmizela (simulátor, 10. 12. 2026).
+              borderWidth: tato ? 2.5 : 1.5,
               borderColor: tato ? t.voda : t.linka,
-              backgroundColor: tato ? t.voda : 'transparent',
+              backgroundColor: tato ? t.papir : 'transparent',
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
@@ -194,15 +195,13 @@ function PrepinacKategorii({
                   height: 10,
                   borderRadius: 5,
                   backgroundColor: tecka,
-                  borderWidth: tato ? 1.5 : 0,
-                  borderColor: t.pozadi,
                 }}
               />
             ) : null}
             <Text
               style={{
-                color: tato ? pismoNaVyplni(t, t.voda) : t.text,
-                fontWeight: '600',
+                color: tato ? t.voda : t.text,
+                fontWeight: tato ? '700' : '600',
                 fontSize: 15,
               }}>
               {v.text}
