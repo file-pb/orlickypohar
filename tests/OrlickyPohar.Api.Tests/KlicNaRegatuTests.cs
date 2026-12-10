@@ -349,4 +349,53 @@ public class KlicNaRegatuTests(PostgresFixture fixture)
         var nejede = await poradatel.PostAsJsonAsync(cesta, new { lodId = jinaLod.LodId });
         Assert.Equal(System.Net.HttpStatusCode.Conflict, nejede.StatusCode);
     }
+
+    /// <summary>
+    /// <b>Klíč natrvalo odebírá kapitán, rozhodčí nebo správce — pořadatel
+    /// regaty jen odepíná</b> (Filip, 10. 12. 2026). Odebrání platí pro loď
+    /// napořád, právo pořadatele jen pro jednu regatu.
+    /// </summary>
+    [Theory]
+    [InlineData("poradatel", System.Net.HttpStatusCode.Forbidden)]
+    [InlineData("rozhodci", System.Net.HttpStatusCode.NoContent)]
+    [InlineData("spravce", System.Net.HttpStatusCode.NoContent)]
+    public async Task Klic_natrvalo_neodebere_poradatel_jen_rozhodci_a_spravce(
+        string kdo, System.Net.HttpStatusCode cekam)
+    {
+        var (klient, ucetId) = await UcetAsync(kdo);
+        var (db, _, _) = Sluzby();
+        var pole = await PoleAsync(db);
+        var zavod = await db.Zavody.Include(z => z.Serie).SingleAsync(z => z.Id == pole.ZavodId);
+        db.Opravneni.Add(new Opravneni
+        {
+            UzivatelId = ucetId,
+            Role = kdo switch { "poradatel" => Role.Organizator, "rozhodci" => Role.Rozhodci, _ => Role.Spravce },
+            SerieId = zavod.SerieId,
+            ZavodId = kdo == "poradatel" ? zavod.Id : null,
+            UdelenoV = DateTimeOffset.UtcNow,
+        });
+        var klic = new KlicLodi
+        {
+            LodId = pole.LodId, Otisk = $"otisk-{Guid.NewGuid():N}", Jmeno = "Telefon v autě",
+            VydalUcetId = pole.Kapitan, VydanV = DateTimeOffset.UtcNow,
+        };
+        db.Klice.Add(klic);
+        await db.SaveChangesAsync();
+        var zaklad = $"/sprava/serie/{zavod.Serie!.Slug}/zastavky/{zavod.Slug}/klice/{klic.Id}";
+
+        var odpoved = await klient.DeleteAsync(zaklad);
+        Assert.Equal(cekam, odpoved.StatusCode);
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var kontrola = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var odebran = await kontrola.Klice.Where(k => k.Id == klic.Id).Select(k => k.OdebranV).SingleAsync();
+        Assert.Equal(cekam == System.Net.HttpStatusCode.NoContent, odebran is not null);
+
+        // Odepnout pořadatel dál smí — to je jeho cesta pro telefon v autě.
+        if (kdo == "poradatel")
+        {
+            var odepni = await klient.PostAsJsonAsync($"{zaklad}/sledovani", new { sleduje = false });
+            Assert.Equal(System.Net.HttpStatusCode.NoContent, odepni.StatusCode);
+        }
+    }
 }

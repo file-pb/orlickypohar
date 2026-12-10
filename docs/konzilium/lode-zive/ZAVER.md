@@ -279,6 +279,12 @@ dlaždice — otázka 3.
    regaty, dokud ho nikdo nepřipne") a připnout jde na webu i v appce.
 2. **Smí pořadatel zastávky rušit klíče lodí?** Konzilium doporučuje ne
    a odebrání z obrazovky dne vypouští (bod 13).
+   **Rozhodl Filip 10. 12. 2026: pořadatel jen odepíná; klíč natrvalo
+   odebírá kapitán, správce a rozhodčí.** API to drží od téhož dne
+   (`KliceEndpoints.OdeberVRegateAsync` chce roli rozhodčího ročníku,
+   správce ji má v sobě; test `Klic_natrvalo_neodebere_poradatel_…`).
+   Nepoužitá webová akce odebrání ze stránky Lodě na vodě je smazaná;
+   kapitán odebírá v Mých lodích.
 3. **Smím přejmenovat dlaždici na „Lodě na vodě"?** Tvary dlaždic jsou tvoje
    z 29. 10. (`co-smim.ts` ř. 122–125).
 4. **Vidí posádky zprávy z tabule v appce?** Jestli ne, druh „výstraha"

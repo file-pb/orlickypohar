@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import {
-  odeberKlicVRegate,
   stahniZpravu,
   vydejZpravu,
   type DruhZpravy,
@@ -167,19 +166,6 @@ export async function sledovaniAkce(formular: FormData) {
       zavod,
       stav === "ok" ? { stav: sleduje ? "pripnuto" : "odepnuto" } : { chyba: procNejde(stav, chyba) },
     ),
-  );
-}
-
-/** Odebrání je nevratné — a co telefon nestihl poslat, už nepošle. */
-export async function odeberKlicAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const klic = Number(formular.get("klic") ?? 0);
-
-  const { stav, chyba } = await odeberKlicVRegate(serie, zavod, klic);
-
-  redirect(
-    kam(serie, zavod, stav === "ok" ? { stav: "odebrano" } : { chyba: procNejde(stav, chyba) }),
   );
 }
 

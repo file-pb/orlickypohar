@@ -168,8 +168,6 @@ function hotovo(stav: string) {
       return "Telefon odepnutý — i pro další regaty, dokud ho někdo nepřipne.";
     case "pripnuto":
       return "Telefon zase zaznamenává.";
-    case "odebrano":
-      return "Klíč odebraný. Telefon se bude muset spárovat znovu.";
     default:
       return "Hotovo.";
   }

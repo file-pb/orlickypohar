@@ -192,7 +192,9 @@ public static class KliceEndpoints
         g.MapDelete("/{klic:int}", OdeberVRegateAsync)
             .Produces(StatusCodes.Status204NoContent)
             .WithSummary("Odebere klíč natrvalo")
-            .WithDescription("Pořadatel regaty, nebo rozhodčí. Klíč zaniká a nedá se oživit.");
+            .WithDescription(
+                "Rozhodčí ročníku nebo správce — pořadatel regaty ne, ten telefon jen odepíná. " +
+                "Klíč zaniká a nedá se oživit.");
     }
 
     /// <summary>Pořadatel té regaty, nebo rozhodčí ročníku — táž dvojice jako u poloh.</summary>
@@ -256,7 +258,11 @@ public static class KliceEndpoints
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
-        if (!await SmiNaRegateAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        // Odebrání je natrvalo a platí pro loď, ne pro regatu: pořadatel regaty
+        // ho proto nesmí (Filip, 10. 12. 2026, závěr Lodí živě, Co čeká na
+        // Filipa, bod 2). Rozhodčí ano; správce projde rolí rozhodčího sám.
+        if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct))
+            return Results.Forbid();
 
         if (await klice.NaRegateAsync(rozsah.ZavodId.Value, klic, ct) is not { } nalezeny)
             return Results.NotFound();

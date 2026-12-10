@@ -167,10 +167,6 @@ export const prepniSledovaniVRegate = (
     body: JSON.stringify({ sleduje }),
   });
 
-/** Odebere klíč natrvalo. Telefon se bude muset spárovat znovu. */
-export const odeberKlicVRegate = (serie: string, zavod: string, klic: number) =>
-  zavolej<void>(`${cesta(serie, zavod)}/klice/${klic}`, { method: "DELETE" });
-
 /** Hláška ke stavu, ať ji neskládá každá obrazovka zvlášť. */
 export function procNejde(stav: Stav, chyba?: string): string {
   if (chyba) return chyba;
