@@ -706,7 +706,8 @@ to ještě potvrzeno není"* a *„zapisuje se, nebo nepotvrzeno, bych udělal
 nějakou pastelovější barvou, jemnou, aby bylo vidět, že se ten stav ještě bude
 měnit"* (Filip, 10. 12. 2026). Potvrzený stav zůstává beze změny.
 
-**Pastel je `#8fc4da`.** Zelená `#58c98c` už znamená *potvrzeno* a oranžová
+**Pastel je `#8fc4da`** a Filip ho nad vykreslenými deskami potvrdil
+(*„ano, nech ji"*, 10. 12. 2026). Zelená `#58c98c` už znamená *potvrzeno* a oranžová
 `#e8a33d` *do poháru jde* — obě jsou obsazené, a pale oranžová by se s tou
 druhou pletla. Modrá je volná, nekřičí a proti zelené čte jako „zatím ne".
 Karta s točící se značkou tím říká stav slovem i barvou: kde stálo jen
