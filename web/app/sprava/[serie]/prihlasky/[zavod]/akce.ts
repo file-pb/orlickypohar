@@ -6,6 +6,7 @@ import {
   kapitanUStolu,
   prepniLod,
   prihlas,
+  qrNaRegatu,
   smazPrihlasku,
   vyradZPosadky,
   zapisStartovne,
@@ -194,6 +195,31 @@ export async function smazAkce(formular: FormData) {
   const chyba = await smazPrihlasku(serie, zavod, Number(text(formular, "prihlaskaId")));
 
   redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "smazano", lod }));
+}
+
+/**
+ * QR na regatu od stolu prezence (krok 3b). Tajemství pozvánky jde zpět
+ * v adrese, stejně jako kód u „Kapitán do appky": QR se kreslí na
+ * serveru a nikam se neukládá; pozvánka platí jen pro jeden telefon.
+ */
+export async function qrNaRegatuAkce(formular: FormData) {
+  const serie = text(formular, "serie");
+  const zavod = text(formular, "zavod");
+  const qrRegata = text(formular, "prihlaskaId");
+  const vysledek = await qrNaRegatu(serie, zavod, Number(text(formular, "lodId")), text(formular, "jmeno"));
+  // Kotva na loď: panel s QR je v detailu lodi, ne nahoře na stránce.
+  const kotva = `#lod-${qrRegata}`;
+  if ("chyba" in vysledek) redirect(kam(serie, zavod, { qrRegata, chyba: vysledek.chyba }) + kotva);
+  redirect(
+    kam(serie, zavod, {
+      qrRegata,
+      pozvanka: vysledek.kod,
+      kratky: vysledek.kratkyKod,
+      doKdy: vysledek.platiDo,
+      regataDo: vysledek.regataDo ?? undefined,
+      komu: vysledek.jmeno ?? undefined,
+    }) + kotva,
+  );
 }
 
 /**

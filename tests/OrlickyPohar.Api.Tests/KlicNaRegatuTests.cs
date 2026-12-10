@@ -312,4 +312,41 @@ public class KlicNaRegatuTests(PostgresFixture fixture)
         var stala = await posadka.PostAsJsonAsync($"/ja/lode/{pole.LodId}/klice", new { jmeno = "Jarda" });
         Assert.Equal(System.Net.HttpStatusCode.Created, stala.StatusCode);
     }
+
+    [Fact]
+    public async Task Qr_na_regatu_od_stolu_vyda_poradatel_te_regaty_jen_pro_lod_ktera_ji_jede()
+    {
+        var (poradatel, poradatelId) = await UcetAsync("poradatel");
+        var (posadka, posadkaId) = await UcetAsync("posadka");
+        var (db, _, _) = Sluzby();
+        var pole = await PoleAsync(db, null, posadkaId);
+        var zavod = await db.Zavody.Include(z => z.Serie).SingleAsync(z => z.Id == pole.ZavodId);
+        var cizi = await db.Zavody.SingleAsync(z => z.Id == pole.CiziZavodId);
+        db.Opravneni.Add(new Opravneni
+        {
+            UzivatelId = poradatelId, Role = Role.Organizator, SerieId = zavod.SerieId, ZavodId = zavod.Id,
+            UdelenoV = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
+        var cesta = $"/sprava/serie/{zavod.Serie!.Slug}/zastavky/{zavod.Slug}/klice/qr-na-regatu";
+
+        var ok = await poradatel.PostAsJsonAsync(cesta, new { lodId = pole.LodId, jmeno = "Jarda" });
+        Assert.Equal(System.Net.HttpStatusCode.Created, ok.StatusCode);
+        var p = await ok.Content.ReadFromJsonAsync<PozvankaDto>();
+        Assert.Equal(pole.ZavodId, p!.ZavodId);
+
+        // Na cizí regatě pořadatel téhle práva nemá.
+        var jinde = await poradatel.PostAsJsonAsync(
+            $"/sprava/serie/{zavod.Serie.Slug}/zastavky/{cizi.Slug}/klice/qr-na-regatu", new { lodId = pole.LodId });
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, jinde.StatusCode);
+
+        // Posádka lodi to od stolu nevydá.
+        var zPosadky = await posadka.PostAsJsonAsync(cesta, new { lodId = pole.LodId });
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, zPosadky.StatusCode);
+
+        // Loď, která jede jinou regatu, QR na tuhle nedostane.
+        var jinaLod = await PoleAsync(db);
+        var nejede = await poradatel.PostAsJsonAsync(cesta, new { lodId = jinaLod.LodId });
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, nejede.StatusCode);
+    }
 }

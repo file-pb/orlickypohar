@@ -13,6 +13,7 @@ import type { PolohaLodi } from "@/lib/polohy";
 import { kodKOpsani } from "@/lib/kod-k-opsani";
 import {
     doAppkyAkce,
+    qrNaRegatuAkce,
     smazAkce,
     vyradZPosadkyAkce,
     startovneAkce,
@@ -230,6 +231,34 @@ type Spolecne = {
     telefony: Map<string, Telefony>;
     /** Otevřený panel „Kapitán do appky" a co z něj vyšlo. */
     appka?: Appka;
+    /** Název regaty — do pruhu QR na regatu. */
+    zavodNazev?: string;
+    /** Otevřený panel „QR na regatu" (krok 3b) a co z něj vyšlo. */
+    qrRegaty?: QrRegaty;
+};
+
+/** Stav panelu „QR na regatu" jedné lodi. QR je tu po vydání pozvánky. */
+export type QrRegaty = {
+    prihlaskaId: number;
+    qr?: string;
+    kratky?: string;
+    doKdy?: string;
+    regataDo?: string;
+    komu?: string;
+    chyba?: string;
+};
+
+/** QR na regatu se dává lodi, která ji jede: zapsané nebo na místě. */
+const naRegatuQr = (l: LodNaZastavce) => l.stav === "Prihlasena" || l.stav === "Potvrzena";
+
+/** Krátký kód po trojicích, jako v appce (`kratkyKodProOko`). */
+const kratkyKodProOko = (kod: string) => (kod.length === 6 ? `${kod.slice(0, 3)} ${kod.slice(3)}` : kod);
+
+const DNY_KRATCE = ["ne", "po", "út", "st", "čt", "pá", "so"];
+/** `2027-08-15` → „ne 15. 8." — jako v appce (`denKratce`). */
+const denKratce = (den: string) => {
+    const [r, m, d] = den.split("-").map(Number);
+    return `${DNY_KRATCE[new Date(Date.UTC(r, m - 1, d)).getUTCDay()]} ${d}. ${m}.`;
 };
 
 /**
@@ -526,7 +555,14 @@ export function Radek({
             id={`lod-${l.prihlaskaId}`}
             className={`rp-r rp-r-${druh(l.stav)}${na || doAppky(l) ? " s-ukonem" : ""}`}
         >
-            <details className="rp-d" open={s.appka?.prihlaskaId === l.prihlaskaId || undefined}>
+            <details
+                className="rp-d"
+                open={
+                    s.appka?.prihlaskaId === l.prihlaskaId ||
+                    s.qrRegaty?.prihlaskaId === l.prihlaskaId ||
+                    undefined
+                }
+            >
                 <summary>
                     <span className="rp-jm">
                         <b>{l.lod}</b>
@@ -664,7 +700,7 @@ function Detail({
                 {/* Posádka na regatu jménem: kdo naskenoval QR na regatu
                     nebo koho zapsal pořadatel. Stálá posádka tu není. */}
                 {l.clenove && l.clenove.length > 0 && (
-                    <div className="rz-fc">
+                    <div className="rz-fc zalom">
                         <I n="plachta" />
                         <span>
                             <b>{l.clenove.map((c) => c.jmeno).join(", ")}</b>
@@ -732,8 +768,9 @@ function Detail({
                 kód dává jen roli posádky (`Kody.RoleProNoveho`) a pořadatelův
                 kód nezaloží účet (`StropUctu` 0). Kapitán má loď z přihlášky lodi,
                 ze shody e-mailu, nebo z převzetí přes správce. Na tomtéž místě
-                bude v kroku 3b QR na regatu. */}
+                je od kroku 3b QR na regatu. */}
             {doAppky(l) && <DoAppky l={l} s={s} />}
+            {naRegatuQr(l) && <QrNaRegatu l={l} s={s} />}
 
             <div className="rp-ukony">
                 {dalsi
@@ -811,7 +848,7 @@ function Detail({
                 {l.konflikty?.map((k) => {
                     const clen = l.clenove?.find((c) => c.id === k.clenId)?.jmeno ?? "";
                     return (
-                        <div key={k.clenId} className="rz-fc siroky chybi">
+                        <div key={k.clenId} className="rz-fc siroky chybi zalom">
                             <I n="ty" />
                             <span>
                                 <b>{k.veta}</b>
@@ -1114,5 +1151,110 @@ function DoAppky({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                 </form>
             )}
         </div>
+    );
+}
+
+/**
+ * <b>QR na regatu od stolu</b> (ergonomie posádek, ZÁVĚR bod 8, krok 3b).
+ * Záloha za appku kapitána: kdo jede jen dnes a QR od kapitána nemá,
+ * dostane ho tady. V rozbalovači, ať se řádek nezmění; náhled 112 px se
+ * klepnutím zvětší přes celou obrazovku (`:target`, bez javascriptu).
+ * Pruh je uvnitř rámečku, ať je i na snímku (bod 7).
+ */
+function QrNaRegatu({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
+    const q = s.qrRegaty?.prihlaskaId === l.prihlaskaId ? s.qrRegaty : undefined;
+    const cela = `qr-cela-${l.prihlaskaId}`;
+    const pruh = q?.qr
+        ? [
+              `Loď ${l.lod}${l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""}`,
+              `Vysílá za ni jen na regatu ${s.zavodNazev ?? ""}`.trim(),
+              `pro 1 telefon · do ${q.regataDo ? denKratce(q.regataDo) : q.doKdy ? cas(q.doKdy) : ""}`,
+          ]
+        : [];
+    const Ramecek = () => (
+        <>
+            <div dangerouslySetInnerHTML={{ __html: q?.qr ?? "" }} />
+            <p className="qr-pruh">
+                {pruh.map((r, i) => (
+                    <span key={i}>
+                        {i === 0 ? <b>{r}</b> : r}
+                        {i < pruh.length - 1 && <br />}
+                    </span>
+                ))}
+            </p>
+        </>
+    );
+    const formular = (tlacitko: string) => (
+        <form action={qrNaRegatuAkce} className="rp-stul-f">
+            <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+            <input type="hidden" name="lodId" value={l.lodId ?? ""} />
+            <label>
+                Jméno toho, kdo pojede (nepovinné)
+                <input name="jmeno" maxLength={120} autoComplete="off" />
+            </label>
+            <button type="submit" className="rz-btn">
+                <I n="qr" />
+                {tlacitko}
+            </button>
+        </form>
+    );
+
+    if (q?.qr)
+        return (
+            <div className="rp-stul">
+                <h5>
+                    <I n="qr" />
+                    QR na regatu · loď {l.lod}
+                </h5>
+                <div className="rp-pak">
+                    <a href={`#${cela}`} className="qr s-pruhem" aria-label="Zvětšit QR přes celou obrazovku">
+                        <Ramecek />
+                    </a>
+                    <div>
+                        <b>Ať to načte foťákem telefon, který poveze{q.komu ? ` (${q.komu})` : ""}.</b>
+                        <small>
+                            Klepnutím na QR ho zvětšíš.
+                            {q.kratky && (
+                                <>
+                                    {" "}Kdo skenovat nemůže, opíše v appce kód <code>{kratkyKodProOko(q.kratky)}</code>.
+                                </>
+                            )}{" "}
+                            Po regatě telefon zase vysílá za svou loď.
+                        </small>
+                    </div>
+                </div>
+                <div id={cela} className="qr-cela" role="dialog" aria-label={`QR na regatu, loď ${l.lod}`}>
+                    <div className="qr s-pruhem">
+                        <Ramecek />
+                    </div>
+                    {q.kratky && <p className="kod-velky">{kratkyKodProOko(q.kratky)}</p>}
+                    <a href={`#lod-${l.prihlaskaId}`} className="rz-btn">
+                        Zavřít
+                    </a>
+                </div>
+                <details className="rp-dalsi-qr">
+                    <summary>Další QR na regatu…</summary>
+                    {formular("Ukázat další QR")}
+                </details>
+            </div>
+        );
+
+    return (
+        <details className="rp-stul rp-qr-regata" open={q?.chyba ? true : undefined}>
+            <summary>
+                <I n="qr" />
+                QR na regatu…
+            </summary>
+            <p className="rp-qr-veta">
+                Pro toho, kdo jede s lodí {l.lod} jen dnes a QR od kapitána nemá. Telefon bude
+                vysílat za tuhle loď jen na tuhle regatu.
+            </p>
+            {q?.chyba && (
+                <p className="hlaska chyba" role="alert">
+                    {q.chyba}
+                </p>
+            )}
+            {formular("Ukázat QR na regatu")}
+        </details>
     );
 }

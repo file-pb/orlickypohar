@@ -6021,6 +6021,31 @@ class H(BaseHTTPRequestHandler):
                 return self.send_error(401)
             return self.sledovani_klice(int(m.group(1)), int(m.group(2)))
 
+        # QR na regatu od stolu prezence (krok 3b, 10. 12. 2026): jako
+        # `KliceEndpoints.QrNaRegatuOdStoluAsync` — pořadatel nebo rozhodčí,
+        # jen pro loď, která regatu jede (jinak 409 s větou).
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/klice/qr-na-regatu$', cesta)):
+            z = next((z for z in D["zavody"] if z["slug"] == m.group(1)), None)
+            if not z:
+                return self.send_error(404)
+            if not (smi_ted("Organizator", z["slug"]) or smi_ted("Rozhodci")):
+                return self.send_error(403)
+            from datetime import timedelta
+            telo = self.telo_zadosti() or {}
+            lod = next((l for l, i in PRIHLASKA_ID.items() if i == telo.get("lodId")), None)
+            if not lod or not any(u["lod"] == lod and u["stav"] in ("Prihlasena", "Potvrzena", "Pozadavek", "KDoplneni")
+                                  for u in z["ucasti"]):
+                return self.odpoved({"chyba": "Loď na tuhle regatu zapsaná není, nebo regata už skončila. "
+                                              "QR na regatu jde jen pro loď, která ji jede."}, 409)
+            jmeno = (telo.get("jmeno") or "").strip() or None
+            kod = f"poz-{len(POZVANKY) + 1}"
+            POZVANKY[kod] = {"lodId": telo["lodId"], "jmeno": jmeno, "uplatnena": False}
+            return self.odpoved(
+                {"id": len(POZVANKY), "kod": kod, "jmeno": jmeno, "kratkyKod": f"{len(POZVANKY):06d}",
+                 "platiDo": _iso(_ted() + timedelta(hours=48)), "zavodId": z.get("id"),
+                 "regata": z["nazev"], "regataOd": z["datum"], "regataDo": z.get("datumKonce") or z["datum"]},
+                201)
+
         if (m := re.match(r'^/ja/lode/(\d+)/klice$', cesta)):
             if not self.headers.get("authorization"):
                 return self.send_error(401)

@@ -8697,6 +8697,65 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/klice/qr-na-regatu": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vyd\u00e1 QR na regatu pro lo\u010f, kter\u00e1 ji jede \u2014 od stolu prezence",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku (ergonomie pos\u00e1dek, Z\u00c1V\u011aR bod 8: z\u00e1loha za appku kapit\u00e1na). Kl\u00ed\u010d plat\u00ed jen na tuhle regatu a pro jeden telefon. Lo\u010f, kter\u00e1 na regatu p\u0159ihl\u00e1\u0161en\u00e1 nen\u00ed, vr\u00e1t\u00ed 409.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QrNaRegatuVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PozvankaDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/KlicNaRegatuChybaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/klice/{klic}/sledovani": {
             "post": {
                 "tags": [
@@ -15687,6 +15746,24 @@
                     "Registrace",
                     "UStolu"
                 ]
+            },
+            "QrNaRegatuVstup": {
+                "required": [
+                    "lodId"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
             },
             "RadaHladinyDto": {
                 "required": [

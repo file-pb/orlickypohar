@@ -173,6 +173,15 @@ public static class KliceEndpoints
                 "„má celé pole zapnutý tracker?\", takže se vrací i loď, která nemá " +
                 "jediný klíč.");
 
+        g.MapPost("/qr-na-regatu", QrNaRegatuOdStoluAsync)
+            .Produces<PozvankaDto>(StatusCodes.Status201Created)
+            .Produces<KlicNaRegatuChybaDto>(StatusCodes.Status409Conflict)
+            .WithSummary("Vydá QR na regatu pro loď, která ji jede — od stolu prezence")
+            .WithDescription(
+                "Pořadatel regaty, nebo rozhodčí ročníku (ergonomie posádek, ZÁVĚR bod 8: " +
+                "záloha za appku kapitána). Klíč platí jen na tuhle regatu a pro jeden " +
+                "telefon. Loď, která na regatu přihlášená není, vrátí 409.");
+
         g.MapPost("/{klic:int}/sledovani", SledovaniRegatyAsync)
             .Produces(StatusCodes.Status204NoContent)
             .WithSummary("Odepne telefon ze sledování, nebo ho zase připne")
@@ -201,6 +210,28 @@ public static class KliceEndpoints
         if (!await SmiNaRegateAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
 
         return Results.Ok(await klice.ProRegatuAsync(rozsah.ZavodId.Value, ct));
+    }
+
+    /// <summary>Kterou loď a pro koho — jméno je nepovinné, jako u appky.</summary>
+    public record QrNaRegatuVstup(int LodId, string? Jmeno = null);
+
+    private static async Task<IResult> QrNaRegatuOdStoluAsync(
+        string serie, string zavod, QrNaRegatuVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        KliceSprava klice, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await SmiNaRegateAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
+
+        var regata = (await klice.RegatyProKlicAsync(vstup.LodId, ct))
+            .FirstOrDefault(r => r.ZavodId == rozsah.ZavodId);
+        if (regata is null)
+            return Results.Conflict(new KlicNaRegatuChybaDto(
+                "Loď na tuhle regatu zapsaná není, nebo regata už skončila. QR na regatu jde jen pro loď, která ji jede."));
+
+        var pozvanka = await klice.PozviAsync(vstup.LodId, uzivatel, vstup.Jmeno, ct, regata);
+        return Results.Created($"/sprava/serie/{serie}/zastavky/{zavod}/klice", pozvanka);
     }
 
     private static async Task<IResult> SledovaniRegatyAsync(

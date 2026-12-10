@@ -188,6 +188,29 @@ export async function kapitanUStolu(
   return { kod, platiDo };
 }
 
+/**
+ * QR na regatu od stolu prezence (ergonomie posádek, ZÁVĚR bod 8 a krok
+ * 3b): záloha za appku kapitána. Klíč platí jen na tuhle regatu a pro
+ * jeden telefon.
+ */
+export async function qrNaRegatu(
+  serie: string,
+  zavod: string,
+  lodId: number,
+  jmeno?: string,
+): Promise<{ chyba: string } | S["PozvankaDto"]> {
+  const adresa =
+    `${API}/sprava/serie/${encodeURIComponent(serie)}/zastavky/${encodeURIComponent(zavod)}/klice/qr-na-regatu`;
+  const odpoved = await posli(adresa, { lodId, jmeno: jmeno || null });
+  if (typeof odpoved === "string") return { chyba: odpoved };
+  if (odpoved.status === 409) {
+    const telo = (await odpoved.json().catch(() => null)) as { chyba?: string } | null;
+    return { chyba: telo?.chyba ?? "Loď na tuhle regatu zapsaná není." };
+  }
+  if (!odpoved.ok) return { chyba: await hlaska(odpoved) };
+  return (await odpoved.json()) as S["PozvankaDto"];
+}
+
 export async function prepniLod(
   serie: string,
   zavod: string,

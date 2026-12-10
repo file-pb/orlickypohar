@@ -20,7 +20,16 @@ import { nactiZavod } from "@/lib/api";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
 import QRCode from "qrcode";
 import { adresaNapojeni } from "@/lib/klice-uctu";
-import { Fronta, Listina, MimoZavod, Schema, type Appka, type Telefony } from "./karta";
+import { adresaKlice } from "@/lib/klice";
+import {
+  Fronta,
+  Listina,
+  MimoZavod,
+  Schema,
+  type Appka,
+  type QrRegaty,
+  type Telefony,
+} from "./karta";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -62,6 +71,12 @@ type Parametry = {
     appka?: string;
     kod?: string;
     doKdy?: string;
+    /** QR na regatu od stolu (krok 3b): id přihlášky, tajemství pozvánky a co k ní. */
+    qrRegata?: string;
+    pozvanka?: string;
+    kratky?: string;
+    regataDo?: string;
+    komu?: string;
   }>;
 };
 
@@ -171,7 +186,29 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           : undefined,
       }
     : undefined;
-  const spolecne = { serie, zavod, polohy, telefony, appka };
+  const qrId = Number(zpravy.qrRegata);
+  const qrRegaty: QrRegaty | undefined = qrId
+    ? {
+        prihlaskaId: qrId,
+        kratky: zpravy.kratky,
+        doKdy: zpravy.doKdy,
+        regataDo: zpravy.regataDo,
+        komu: zpravy.komu,
+        chyba: zpravy.chyba,
+        qr: zpravy.pozvanka
+          ? await QRCode.toString(adresaKlice(zpravy.pozvanka), { type: "svg", margin: 1 })
+          : undefined,
+      }
+    : undefined;
+  const spolecne = {
+    serie,
+    zavod,
+    zavodNazev: prehled.zavodNazev,
+    polohy,
+    telefony,
+    appka,
+    qrRegaty,
+  };
 
   return (
     <>
