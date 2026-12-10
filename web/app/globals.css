@@ -8167,7 +8167,7 @@ details.den-otevrit button { min-height: 44px; }
    existuje jednou — pro jediný výstražný stav (bod 2).
    ========================================================================== */
 .lnv { max-width: 44rem; }
-.lnv-verdikt { font-size: 1.3rem; line-height: 1.2; font-weight: 750; margin: 4px 0 8px; }
+.lnv-verdikt { font-size: var(--pismo-nadpis); line-height: 1.2; font-weight: 750; margin: 4px 0 8px; }
 .lnv-verdikt.vystraha { color: var(--stav-zruseny); }
 .lnv-stare {
   background: var(--pozor); color: #1a1d21; border-radius: var(--r); padding: 10px 12px;
@@ -8201,7 +8201,7 @@ svg.lnv-l-nez { color: var(--tlumeny); stroke-dasharray: 2 2; }
 .lnv-fronta a.vystraha { border-color: color-mix(in srgb, var(--stav-zruseny) 45%, transparent); background: color-mix(in srgb, var(--stav-zruseny) 8%, var(--papir)); }
 .lnv-fronta a.vystraha b { color: var(--stav-zruseny); }
 .lnv-fronta a.lnv-dalsi { display: flex; min-height: 44px; background: none; border: 0; color: var(--voda); }
-.lnv-trida { font-size: var(--pismo-popisek); color: var(--tlumeny); border: 1px solid var(--linka); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.lnv-trida { font-size: var(--pismo-popisek); color: var(--tlumeny); border: 1px solid var(--linka); border-radius: var(--r-stitek); padding: 0 7px; white-space: nowrap; }
 .lnv-cas { font-size: var(--pismo-popisek); color: var(--tlumeny); margin: 0 0 8px; }
 .lnv-tah {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
@@ -8216,7 +8216,7 @@ details.lnv-uzavrit > summary { min-height: 48px; display: flex; align-items: ce
 .lnv-zalozky button[aria-selected="true"] { background: var(--text); color: var(--papir); }
 .lnv-zaznam-hlava {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0;
-  background: var(--ukon-polohy); color: #fff; border-radius: var(--r) var(--r) 0 0; padding: 6px 10px;
+  background: var(--ukon-polohy); color: #fff; border-top-left-radius: var(--r); border-top-right-radius: var(--r); padding: 6px 10px;
 }
 .lnv-zaznam-hlava button, .lnv-zpet {
   min-height: 44px; padding: 0 12px; border-radius: var(--r); font: inherit; font-weight: 600; cursor: pointer;
@@ -8238,7 +8238,7 @@ details.lnv-lod > summary, details.lnv-sb > summary {
 }
 details.lnv-sb > summary { grid-template-columns: minmax(0, 1fr) 12px; }
 details.lnv-lod > summary::-webkit-details-marker, details.lnv-sb > summary::-webkit-details-marker { display: none; }
-details.lnv-lod > summary::after, details.lnv-sb > summary::after { content: "›"; color: var(--tlumeny); font-size: 1.25rem; }
+details.lnv-lod > summary::after, details.lnv-sb > summary::after { content: "›"; color: var(--tlumeny); font-size: var(--pismo-nadpis); }
 details.lnv-lod[open] > summary::after, details.lnv-sb[open] > summary::after { transform: rotate(90deg); }
 details.lnv-lod > summary b, details.lnv-sb > summary b { display: block; line-height: 1.2; }
 details.lnv-lod > summary small, details.lnv-sb > summary small { display: block; color: var(--tlumeny); font-size: var(--pismo-drobne); line-height: 1.25; }
