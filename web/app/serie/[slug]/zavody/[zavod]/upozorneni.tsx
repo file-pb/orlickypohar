@@ -166,6 +166,22 @@ export function upozorneniZastavky(
       ),
     });
 
+  // <b>Orientační čas</b> (Filip, 10. 12. 2026): kdy zhruba se začne, dokud
+  // skutečný start nikdo nespustil. Jen informace — proto „zhruba". Stojí
+  // i vedle startu předchozí rozjížďky: ten říká, co jede teď, tohle co potom.
+  const orientacni = konec
+    ? undefined
+    : zavod.rozjizdky.find((r) => r.stav === "Planovana" && !r.startV && r.orientacniStartV);
+  if (orientacni?.orientacniStartV)
+    u.push({
+      klic: "orientacni",
+      text: (
+        <>
+          {orientacni.cislo}. rozjížďka začne zhruba v {cas(orientacni.orientacniStartV)}.
+        </>
+      ),
+    });
+
   // Přestavba je přestávka v závodění. Po konci dne se na nic nečeká —
   // příznak, který zůstal viset, by tvrdil, že se ještě pojede.
   if (trat?.prestavba && !konec)

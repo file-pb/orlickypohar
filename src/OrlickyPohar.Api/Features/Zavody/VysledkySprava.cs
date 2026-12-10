@@ -52,7 +52,9 @@ public record RozjizdkaSpravaRadek(
     bool SmiZkratitLhutu = false,
     // Rozhodnutí protestů zapsaná u téhle rozjížďky (7. 12. 2026). Prázdné
     // znamená žádné; starší klienti pole nečtou.
-    IReadOnlyList<RozhodnutiProtestuDto>? Protesty = null);
+    IReadOnlyList<RozhodnutiProtestuDto>? Protesty = null,
+    // Orientační čas startu (10. 12. 2026): jen informace pro posádky.
+    DateTimeOffset? OrientacniStartV = null);
 
 /// <summary>
 /// Jedno rozhodnutí protestu u lodi: co platí teď a podle čeho. Kód, který
@@ -383,6 +385,27 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// Zařadí rozjížďku do poháru, nebo ji z něj vyndá. Výsledku závodu se
     /// to netýká — ten se počítá ze všech odjetých rozjížděk.
     /// </summary>
+    /// <summary>
+    /// Nastaví nebo smaže orientační čas startu. <b>Jen dokud se nejede</b>:
+    /// po startu platí skutečný čas a orientační by jen mátl.
+    /// </summary>
+    public async Task<string?> OrientacniStartAsync(
+        Rozjizdka rozjizdka, DateTimeOffset? orientacniStartV, CancellationToken ct)
+    {
+        await using var transakce = await db.Database.BeginTransactionAsync(ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        // Během odpočtu je rozjížďka pořád plánovaná, ale start už má.
+        if (rozjizdka.Stav != StavRozjizdky.Planovana || rozjizdka.StartV is not null)
+            return Zapis.OrientacniStartPoStartu;
+
+        rozjizdka.OrientacniStartV = orientacniStartV?.ToUniversalTime();
+        await db.SaveChangesAsync(ct);
+        await transakce.CommitAsync(ct);
+        return null;
+    }
+
     public async Task<string?> DoSerieAsync(Rozjizdka rozjizdka, bool doSerie, CancellationToken ct)
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);

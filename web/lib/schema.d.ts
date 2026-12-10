@@ -5151,6 +5151,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/orientacni-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Nastaví nebo smaže orientační čas startu rozjížďky
+         * @description Jen informace pro posádky, kdy zhruba se začne; start řídí appka. Smí, kdo smí rozjížďku ohlásit (pořadatel regaty, rozhodčí ročníku), a jen dokud se nejede.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OrientacniStartVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RozjizdkaSpravaRadek"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/pohar": {
         parameters: {
             query?: never;
@@ -9730,22 +9777,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOkna: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -9950,6 +9981,22 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
+        };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -10415,6 +10462,8 @@ export interface components {
         NovaRozjizdkaVstup: {
             /** @default true */
             doSerie: boolean;
+            /** Format: date-time */
+            orientacniStartV?: null | string;
         };
         ObnovaPrihlaskyVstup: {
             /** Format: int32 */
@@ -10520,6 +10569,10 @@ export interface components {
             zavod: null | string;
             /** Format: date-time */
             udelenoV: string;
+        };
+        OrientacniStartVstup: {
+            /** Format: date-time */
+            orientacniStartV: null | string;
         };
         OsobaVstup: {
             klic: string;
@@ -11138,6 +11191,8 @@ export interface components {
         Role: "Ctenar" | "Editor" | "Rozhodci" | "Spravce" | "Organizator";
         /** @enum {unknown} */
         RoleKLodi: "Majitel" | "Kapitan" | "Posadka" | "Fanousek";
+        /** @enum {unknown} */
+        RolePosadky: "Kormidelnik" | "Kapitan" | null;
         RozhodnutiPrevzetiVstup: {
             prijmout: boolean;
             /** @default false */
@@ -11169,6 +11224,8 @@ export interface components {
             stavVysledku?: components["schemas"]["StavVysledku"];
             /** Format: date-time */
             opakovacOd?: null | string;
+            /** Format: date-time */
+            orientacniStartV?: null | string;
         };
         RozjizdkaNaVyberDto: {
             /** Format: int32 */
@@ -11208,6 +11265,8 @@ export interface components {
             /** @default false */
             smiZkratitLhutu: boolean;
             protesty?: null | components["schemas"]["RozhodnutiProtestuDto"][];
+            /** Format: date-time */
+            orientacniStartV?: null | string;
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */
@@ -12457,8 +12516,6 @@ export interface components {
             rozdelaneTrasy: number;
             neco?: boolean;
         };
-        /** @enum {unknown} */
-        RolePosadky: "Kormidelnik" | "Kapitan" | null;
     };
     responses: never;
     parameters: never;

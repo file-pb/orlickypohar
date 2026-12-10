@@ -34,7 +34,12 @@ public record RozjizdkaDto(
     /// protože v tomhle stavu žádný čas startu neexistuje a odpočet by
     /// jinak jen zmizel. Aditivně, starší klienti ho nečtou.
     /// </summary>
-    DateTimeOffset? OpakovacOd = null);
+    DateTimeOffset? OpakovacOd = null,
+    /// <summary>
+    /// Orientační čas startu (10. 12. 2026): kdy zhruba se začne. Jen
+    /// informace, dokud rozjížďka nejede; start řídí appka.
+    /// </summary>
+    DateTimeOffset? OrientacniStartV = null);
 
 /// <summary>
 /// Loď, která na zastávku přijela — bez ohledu na to, jestli se už jelo.
@@ -447,7 +452,7 @@ public static class ZavodEndpoints
         var vsechny = await db.Rozjizdky
             .Where(r => r.ZavodId == zavod.Id)
             .OrderBy(r => r.Cislo)
-            .Select(r => new { r.Cislo, r.StartV, r.Stav, r.DoSerie, r.StavVysledku, r.OpakovacOd })
+            .Select(r => new { r.Cislo, r.StartV, r.Stav, r.DoSerie, r.StavVysledku, r.OpakovacOd, r.OrientacniStartV })
             .ToListAsync(ct);
 
         var podleCisla = radky.GroupBy(r => r.Cislo).ToDictionary(g => g.Key, g => g.ToList());
@@ -510,7 +515,8 @@ public static class ZavodEndpoints
                     v.Lod, v.Kategorie, v.Kormidelnik, v.PoradiVCili,
                     v.NamerenyCas == null ? null : (int)v.NamerenyCas.Value.TotalSeconds,
                     v.Kod)),
-            ], r.StavVysledku, r.OpakovacOd))
+            ], r.StavVysledku, r.OpakovacOd,
+                r.Stav == StavRozjizdky.Planovana && r.StartV is null ? r.OrientacniStartV : null))
             .ToList();
 
         // Kódy mají přihlášených do závodu + 1 (A5.2), takže je potřeba

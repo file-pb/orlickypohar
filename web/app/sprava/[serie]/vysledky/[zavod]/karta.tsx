@@ -12,6 +12,7 @@ import {
 } from "@/lib/karta-rozjizdky";
 import {
   odpojTratAkce,
+  orientacniStartAkce,
   poharAkce,
   stavAkce,
   stavTratiURozjizdkyAkce,
@@ -47,6 +48,11 @@ export type KartaProps = {
   /** Trať otevřená v detailu výběru (`?nahled=`), jen u téhle rozjížďky. */
   nahled?: number;
   vicDnu: boolean;
+  /**
+   * Smí ten, kdo se dívá, říct orientační čas startu? Tatáž brána jako
+   * ohlášení rozjížďky; stránka ji zná z `smiPridatRozjizdku`.
+   */
+  smiOhlasit?: boolean;
   /** Teď, v milisekundách — kvůli minutám u rozjížďky, která jede. */
   ted: number;
   /**
@@ -166,8 +172,10 @@ function Dlazdice({ r, vicDnu, ted }: { r: RozjizdkaRadek; vicDnu: boolean; ted:
       <span className="rz-dl-st">{SLOVO_DLAZDICE[r.stav]}</span>
       <span className="rz-dl-cis">{r.cislo}</span>
       <span className="rz-dl-cas">
-        {r.startV ? cas(r.startV) : "—"}
-        {vicDnu && r.startV && <small>{den(r.startV)}</small>}
+        {/* Orientační čas jen do startu a s „≈": je to slib, ne start
+            (Filip, 10. 12. 2026). */}
+        {r.startV ? cas(r.startV) : orientacni(r) ? `≈ ${cas(orientacni(r)!)}` : "—"}
+        {vicDnu && (r.startV ?? orientacni(r)) && <small>{den((r.startV ?? orientacni(r))!)}</small>}
         {minut !== null && <small>{minut} min</small>}
         {!r.doSerie && <small>mimo pohár</small>}
       </span>
@@ -337,7 +345,18 @@ function Skryte({ serie, zavod, cislo }: { serie: string; zavod: string; cislo: 
  * aby nebyly hádankou. Rozbalené jsou řádky s ikonou, názvem a následkem;
  * formulář se otevře až u vybraného řádku.
  */
-function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaProps) {
+/** Orientační čas startu, dokud rozjížďka nemá skutečný start. */
+const orientacni = (r: RozjizdkaRadek) =>
+  r.stav === "Planovana" && !r.startV ? (r.orientacniStartV ?? null) : null;
+
+/** Okamžik jako hodnota pole `datetime-local` v čase Orlíku. */
+const doPole = (iso: string) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(new Date(iso)).replace(" ", "T");
+
+function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit, ted }: KartaProps) {
   // „Podepsat" (→ Schvaleno) se nenabízí: zamyká konec dne a uznání.
   const mozne = r.mozneStavy.filter((na) => na !== "Schvaleno");
   const kroky = mozne.filter((na) => na !== "KRevizi" && na !== "Eliminovano");
@@ -350,6 +369,8 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaPro
     cipy.push(na === "Navrzeno" && r.stavVysledku === "Eliminovano"
       ? { ikona: "zpet", text: "vrátit do hry" }
       : { ikona: "hotovo", text: krokZe(r.stavVysledku, na).tlacitko.toLowerCase() });
+  const casUkon = !!smiOhlasit && r.stav === "Planovana" && !r.startV;
+  if (casUkon) cipy.push({ ikona: "hodiny", text: "čas" });
   if (tratUkony) cipy.push({ ikona: "odpojit", text: "trať" });
   if (r.smiDoPoharu) cipy.push({ ikona: "pohar", text: "pohár" });
   if (mozne.includes("Eliminovano")) cipy.push({ ikona: "zrus", text: "zrušit" });
@@ -405,6 +426,41 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi }: KartaPro
             </form>
           );
         })}
+
+        {casUkon && (
+          <Polozka
+            ikona="hodiny"
+            nazev="Orientační čas"
+            nasledek={
+              r.orientacniStartV
+                ? `≈ ${cas(r.orientacniStartV)} · zpřesnit nebo smazat · start řídí appka`
+                : "řekne posádkám, kdy zhruba se začne · start řídí appka"
+            }
+          >
+            <form action={orientacniStartAkce} className="rz-formular">
+              <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+              <label>
+                Kdy zhruba
+                <input
+                  type="datetime-local"
+                  name="orientacni"
+                  required
+                  defaultValue={doPole(r.orientacniStartV ?? new Date(ted).toISOString())}
+                />
+              </label>
+              <button type="submit" className="rz-btn">
+                <I n="hodiny" /> {r.orientacniStartV ? "Zpřesnit čas" : "Říct čas"}
+              </button>
+            </form>
+            {r.orientacniStartV && (
+              <form action={orientacniStartAkce} className="rz-formular">
+                <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+                <input type="hidden" name="smazat" value="ano" />
+                <button type="submit" className="rz-btn sek">Smazat čas</button>
+              </form>
+            )}
+          </Polozka>
+        )}
 
         {tratUkony && trat && (
           <Polozka ikona="trat" nazev="Trať" nasledek={`${NAZVY_STAVU[trat.stav]} · schválit, vrátit, odpojit`}>

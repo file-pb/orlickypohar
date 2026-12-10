@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
@@ -27,6 +29,9 @@ namespace OrlickyPohar.Api.Tests;
 public class StartovniProceduraSpravaTests(PostgresFixture fixture)
 {
     private static DateOnly Dnes => Praha.Den(DateTimeOffset.UtcNow);
+
+    private static readonly JsonSerializerOptions Json =
+        new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private static async Task<(Zavod Zavod, Rozjizdka Rozjizdka)> RegataAsync(
         AppDbContext db, DateOnly datum, DateOnly? datumKonce = null)
@@ -178,6 +183,77 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
         var web = fixture.KlientJako(subjekt, email: email);
         var zWebu = await web.PostAsJsonAsync(cesta, new { doSerie = true });
         Assert.Equal(HttpStatusCode.Created, zWebu.StatusCode);
+    }
+
+    /// <summary>
+    /// <b>Orientační čas startu</b> (Filip, 10. 12. 2026): web ho řekne při
+    /// přípravě rozjížďky a rozhodčí ho zpřesní. Je to jen informace —
+    /// po startu se změnit nedá a veřejně zmizí, platí skutečný start.
+    /// Posun schválně jiný než nula: do databáze jde UTC.
+    /// </summary>
+    [Fact]
+    public async Task Orientacni_cas_se_rekne_predem_a_po_startu_mizi()
+    {
+        var znacka = Guid.NewGuid().ToString("N")[..8];
+        var subjekt = $"orientace-{znacka}";
+        var email = $"{subjekt}@priklad.cz";
+        string serie, slug;
+        int zavodId;
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var sp = scope.ServiceProvider;
+            var db = sp.GetRequiredService<AppDbContext>();
+            var (zavod, _) = await RegataAsync(db, Dnes);
+            zavod.Publikovano = true;
+            var s = await db.Serie.SingleAsync(x => x.Id == zavod.SerieId);
+            s.Publikovano = true;
+            await db.SaveChangesAsync();
+            await sp.GetRequiredService<Uzivatele>().NajdiNeboZalozAsync(
+                TestoveTokeny.Vydavatel, subjekt, $"Účet {subjekt}", email, TimeProvider.System, default);
+            await sp.GetRequiredService<OpravneniSprava>()
+                .UdelAsync(zavod.SerieId, null, email, Role.Rozhodci, default);
+            serie = s.Slug;
+            slug = zavod.Slug;
+            zavodId = zavod.Id;
+        }
+
+        var web = fixture.KlientJako(subjekt, email: email);
+        var cesta = $"/sprava/serie/{serie}/vysledky/{slug}/rozjizdky";
+        var kolem = new DateTimeOffset(2026, 12, 10, 14, 0, 0, TimeSpan.FromHours(1));
+
+        var zalozena = await web.PostAsJsonAsync(cesta, new { doSerie = true, orientacniStartV = kolem });
+        Assert.Equal(HttpStatusCode.Created, zalozena.StatusCode);
+        var radek = await zalozena.Content.ReadFromJsonAsync<RozjizdkaSpravaRadek>(Json);
+        Assert.Equal(kolem, radek!.OrientacniStartV);
+        Assert.Equal(StavRozjizdky.Planovana, radek.Stav);
+        Assert.Null(radek.StartV);
+
+        var presneji = kolem.AddMinutes(20);
+        var zmena = await web.PutAsJsonAsync($"{cesta}/{radek.Cislo}/orientacni-start",
+            new { orientacniStartV = presneji });
+        Assert.Equal(HttpStatusCode.OK, zmena.StatusCode);
+        Assert.Equal(presneji, (await zmena.Content.ReadFromJsonAsync<RozjizdkaSpravaRadek>(Json))!.OrientacniStartV);
+
+        var verejne = await fixture.CreateClient().GetFromJsonAsync<ZavodDetailDto>($"/serie/{serie}/zavody/{slug}", Json);
+        Assert.Equal(presneji, verejne!.Rozjizdky.Single(r => r.Cislo == radek.Cislo).OrientacniStartV);
+
+        // Start řídí appka: po něm orientační čas neplatí.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var sp = scope.ServiceProvider;
+            var db = sp.GetRequiredService<AppDbContext>();
+            var r = await db.Rozjizdky.SingleAsync(x => x.ZavodId == zavodId && x.Cislo == radek.Cislo);
+            Assert.Null(await sp.GetRequiredService<ZapisSprava>()
+                .ProceduraAsync(r, DruhProcedury.Spustit, DateTimeOffset.UtcNow, default));
+        }
+
+        var poStartu = await web.PutAsJsonAsync($"{cesta}/{radek.Cislo}/orientacni-start",
+            new { orientacniStartV = (DateTimeOffset?)null });
+        Assert.Equal(HttpStatusCode.BadRequest, poStartu.StatusCode);
+
+        var poStartuVerejne = await fixture.CreateClient().GetFromJsonAsync<ZavodDetailDto>($"/serie/{serie}/zavody/{slug}", Json);
+        Assert.Null(poStartuVerejne!.Rozjizdky.Single(r => r.Cislo == radek.Cislo).OrientacniStartV);
     }
 
     // ---- 8c ----------------------------------------------------------------

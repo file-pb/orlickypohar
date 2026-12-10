@@ -7600,7 +7600,7 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 /* ---------- nová rozjížďka ---------- */
 .rz-karta.rz-nova {
   border: 2px dashed var(--linka); background: transparent;
-  grid-template-areas: "dl txt" "btn btn";
+  grid-template-areas: "dl txt" "btn btn" "pri pri";
 }
 .rz-nova > .rz-dl { grid-area: dl; }
 .rz-nova-t { grid-area: txt; }
@@ -7608,8 +7608,13 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-nova-t label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--tlumeny); font-size: var(--pismo-drobne); }
 .rz-nova-b { grid-area: btn; display: flex; flex-wrap: wrap; gap: 6px; }
 .rz-nova-b .rz-btn { width: auto; flex: 1 1 200px; margin-top: 0; }
+/* Připravit předem s orientačním časem: pod hlavní dvojicí, tlumeně. */
+.rz-nova-p { grid-area: pri; display: flex; flex-wrap: wrap; gap: 6px; align-items: end; border-top: 1px dashed var(--linka); padding-top: 8px; }
+.rz-nova-p label { display: grid; gap: 4px; flex: 1 1 200px; font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.rz-nova-p input { font: inherit; min-height: 44px; width: 100%; }
+.rz-nova-p .rz-btn { width: auto; flex: 0 1 auto; margin-top: 0; }
 @media (min-width: 900px) {
-  .rz-karta.rz-nova { grid-template-areas: "dl txt btn"; grid-template-columns: 76px minmax(0, 1fr) auto; }
+  .rz-karta.rz-nova { grid-template-areas: "dl txt btn" "dl pri pri"; grid-template-columns: 76px minmax(0, 1fr) auto; }
 }
 
 /* ---------- schéma regaty na telefonu ---------- */

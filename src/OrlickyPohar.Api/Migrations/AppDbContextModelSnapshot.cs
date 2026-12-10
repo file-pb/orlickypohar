@@ -2298,6 +2298,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("OpakovanychStartu")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("OrientacniStartV")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("PredbezneVyvesenoV")
                         .HasColumnType("timestamp with time zone");
 

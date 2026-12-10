@@ -311,8 +311,14 @@ export async function pridejRozjizdku(
   serie: string,
   zavod: string,
   doSerie = true,
+  /** Orientační čas startu jako ISO okamžik; jen informace pro posádky. */
+  orientacniStartV: string | null = null,
 ): Promise<{ chyba: string } | { cislo: number }> {
-  const odpoved = await posli(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky`), { doSerie }, "POST");
+  const odpoved = await posli(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky`),
+    { doSerie, orientacniStartV },
+    "POST",
+  );
 
   if (typeof odpoved === "string") return { chyba: odpoved };
   if (!odpoved.ok) return { chyba: await hlaska(odpoved) };
@@ -417,6 +423,23 @@ export async function zaradDoPoharu(
   doSerie: boolean,
 ): Promise<string | null> {
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/pohar`), { doSerie });
+}
+
+/**
+ * Orientační čas startu (10. 12. 2026): kdy zhruba se začne. Jen
+ * informace pro posádky, start řídí appka; `null` čas smaže.
+ */
+export async function nastavOrientacniStart(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  orientacniStartV: string | null,
+): Promise<string | null> {
+  return zapis(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/orientacni-start`),
+    { orientacniStartV },
+    "PUT",
+  );
 }
 
 /**

@@ -372,6 +372,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
                   naVyber={naVyber}
                   nahled={zpravy.cislo === String(r.cislo) ? nahled : undefined}
                   vicDnu={vicDnu}
+                  smiOhlasit={prehled.smiPridatRozjizdku}
                   ted={ted}
                   hlaska={hlaskaKarty && zpravy.cislo === String(r.cislo) ? hlaskaKarty : undefined}
                 />
@@ -455,6 +456,18 @@ function NovaRozjizdka({ serie, zavod, cislo }: { serie: string; zavod: string; 
           <I n="papir" /> Z papíru
         </button>
       </div>
+      {/* <b>Připravit předem</b> (Filip, 10. 12. 2026): rozjížďka se založí
+          a posádky uvidí, kdy zhruba se začne. Čas je jen orientační, rozhodčí
+          ho zpřesní; start řídí appka. */}
+      <div className="rz-nova-p">
+        <label>
+          Kdy zhruba
+          <input type="datetime-local" name="orientacni" />
+        </label>
+        <button type="submit" name="kam" value="pripravit" className="rz-btn sek" title="Předem: posádky uvidí orientační čas.">
+          <I n="hodiny" /> Připravit
+        </button>
+      </div>
     </form>
   );
 }
@@ -468,6 +481,14 @@ function hotovo(stav: string, cislo?: string, nastav?: StavVysledku) {
       return `${kdo} — ${nastav ? STAVY[nastav].popis : "hotovo."}`;
     case "protest":
       return `${kdo}: rozhodnutí protestu je v zápisu. Rozjížďku zamkne uznání.`;
+    case "pripravena":
+      return `${kdo} je připravená s orientačním časem. Start řídí appka.`;
+    case "pripravenaBezCasu":
+      return `${kdo} je připravená. Orientační čas jde říct v Dalších úkonech.`;
+    case "orientacni":
+      return `${kdo}: orientační čas je uložený.`;
+    case "orientacniSmazan":
+      return `${kdo}: orientační čas je smazaný.`;
     case "vPoharu":
       return `${kdo} se počítá do poháru.`;
     case "mimoPohar":

@@ -3037,6 +3037,8 @@ def rozjizdka_radek(r, zavod=None):
     organizator = smi("Organizator", zavod)
 
     return {"cislo": r["cislo"], "startV": r.get("startV"),
+            # Orientační čas startu (10. 12. 2026): jen informace.
+            "orientacniStartV": r.get("orientacniStartV"),
             "konecV": r.get("konecV"), "stav": r["stav"],
             "doSerie": r["doSerie"], "stavVysledku": r["stavVysledku"],
             "publikovano": r["publikovano"], "duvodRevize": r.get("duvodRevize"),
@@ -4960,6 +4962,9 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/lode/(\d+)/znak$', cesta)):
             return self.znak(m.group(1), int(m.group(2)))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
+                          r'/rozjizdky/(\d+)/orientacni-start$', cesta)):
+            return self.orientacni_start(m.group(1), int(m.group(2)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/papir$', cesta)):
             return self.nahraj_papir(m.group(1), int(m.group(2)))
@@ -7056,6 +7061,19 @@ class H(BaseHTTPRequestHandler):
         dto, chyba = vrat_konec_dne_regaty(z)
         return self.chyba(400, chyba) if chyba else self.odpoved(dto)
 
+    def orientacni_start(self, zavod, cislo):
+        """Orientační čas startu. Jako `VysledkySprava.OrientacniStartAsync`:
+        jen dokud rozjížďka nemá start."""
+        z = self.zastavka(zavod)
+        r = next((x for x in (z or {}).get("rozjizdky", []) if x["cislo"] == cislo), None)
+        if not r:
+            return None
+        if r["stav"] != "Planovana" or r.get("startV"):
+            return self.chyba(400, "Rozjížďka už nečeká na start. Orientační čas se říká jen předem, "
+                                   "teď platí skutečný start.")
+        r["orientacniStartV"] = self.telo_zadosti().get("orientacniStartV")
+        return self.odpoved(rozjizdka_radek(r, zavod))
+
     def pridej_rozjizdku(self, zavod):
         z = self.zastavka(zavod)
         if not z:
@@ -7068,7 +7086,8 @@ class H(BaseHTTPRequestHandler):
         # Nová rozjížďka je návrh a venku není — stejně jako v API.
         nova = {"cislo": max((r["cislo"] for r in z["rozjizdky"]), default=0) + 1,
                 "startV": None, "konecV": None, "stav": "Planovana",
-                "doSerie": self.telo_zadosti().get("doSerie", True) is not False,
+                "doSerie": (telo := self.telo_zadosti()).get("doSerie", True) is not False,
+                "orientacniStartV": telo.get("orientacniStartV"),
                 "stavVysledku": "Navrzeno", "publikovano": False, "vysledky": []}
         z["rozjizdky"].append(nova)
         return self.odpoved(rozjizdka_radek(nova, zavod), 201)
@@ -8236,6 +8255,8 @@ class H(BaseHTTPRequestHandler):
                         # i veřejně: vlajka visí na stěžni a posádky ji
                         # vidí, a v tom stavu žádný čas startu není.
                         "opakovacOd": r.get("opakovacOd"),
+                        "orientacniStartV": r.get("orientacniStartV")
+                        if r["stav"] == "Planovana" and not r.get("startV") else None,
                         "vysledky": [] if not venku(z, r) else [{
                             "lod": nazvy(v["lod"]),
                             "kategorie": KAT[v["lod"]],

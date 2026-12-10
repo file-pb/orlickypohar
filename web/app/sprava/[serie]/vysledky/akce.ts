@@ -6,6 +6,7 @@ import {
   zapisProtest,
   type KodVysledku,
   pridejRozjizdku,
+  nastavOrientacniStart,
   zaradDoPoharu,
   zkratLhutu,
   type StavVysledku,
@@ -202,14 +203,40 @@ export async function pridejRozjizdkuAkce(formular: FormData) {
   // Zaškrtávátko neodeslané = odškrtnuté. Výchozí je zaškrtnuté.
   const doSerie = formular.get("doSerie") === "ano";
   // Na vodě se jde rovnou do cílové obrazovky, doma na formulář z papíru.
+  // *Připravit* rozjížďku jen založí s orientačním časem a nechá ji na
+  // kartě: start pak řídí appka (Filip, 10. 12. 2026).
   const cil = formular.get("kam") === "cil";
+  const pripravit = formular.get("kam") === "pripravit";
+  const orientacni = pripravit ? okamzikZMistniho(String(formular.get("orientacni") ?? "")) : null;
 
-  const vysledek = await pridejRozjizdku(serie, zavod, doSerie);
+  const vysledek = await pridejRozjizdku(serie, zavod, doSerie, orientacni);
 
   if ("chyba" in vysledek) redirect(kam(serie, zavod, { chyba: vysledek.chyba }));
 
+  if (pripravit)
+    redirect(naKartu(serie, zavod, vysledek.cislo, { stav: orientacni ? "pripravena" : "pripravenaBezCasu" }));
+
   const zaklad = `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${vysledek.cislo}`;
   redirect(cil ? `${zaklad}/cil` : `${zaklad}?stav=nova`);
+}
+
+/**
+ * Orientační čas startu: zpřesnění, nebo smazání prázdným polem. Jen
+ * informace pro posádky; API ho po startu odmítne.
+ */
+export async function orientacniStartAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+  const smazat = formular.get("smazat") === "ano";
+  const zadany = String(formular.get("orientacni") ?? "");
+  const okamzik = smazat ? null : okamzikZMistniho(zadany);
+
+  if (!smazat && !okamzik)
+    redirect(naKartu(serie, zavod, cislo, { chyba: "Vyplň den a čas, kdy se zhruba začne." }));
+
+  const chyba = await nastavOrientacniStart(serie, zavod, cislo, okamzik);
+  redirect(naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: okamzik ? "orientacni" : "orientacniSmazan" }));
 }
 
 export async function poharAkce(formular: FormData) {

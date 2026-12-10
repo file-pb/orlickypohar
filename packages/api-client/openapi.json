@@ -4897,6 +4897,65 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/orientacni-start": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Nastav\u00ed nebo sma\u017ee orienta\u010dn\u00ed \u010das startu rozj\u00ed\u017e\u010fky",
+                "description": "Jen informace pro pos\u00e1dky, kdy zhruba se za\u010dne; start \u0159\u00edd\u00ed appka. Sm\u00ed, kdo sm\u00ed rozj\u00ed\u017e\u010fku ohl\u00e1sit (po\u0159adatel regaty, rozhod\u010d\u00ed ro\u010dn\u00edku), a jen dokud se nejede.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrientacniStartVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RozjizdkaSpravaRadek"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/pohar": {
             "post": {
                 "tags": [
@@ -10408,65 +10467,6 @@
                     }
                 }
             },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOkna": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
-                    }
-                }
-            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -11273,6 +11273,65 @@
                                 "type": "string"
                             }
                         }
+                    }
+                }
+            },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOkna": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
                     }
                 }
             },
@@ -13186,6 +13245,13 @@
                     "doSerie": {
                         "type": "boolean",
                         "default": true
+                    },
+                    "orientacniStartV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -13596,6 +13662,21 @@
                     },
                     "udelenoV": {
                         "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "OrientacniStartVstup": {
+                "required": [
+                    "orientacniStartV"
+                ],
+                "type": "object",
+                "properties": {
+                    "orientacniStartV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
                         "format": "date-time"
                     }
                 }
@@ -16146,6 +16227,13 @@
                     "Fanousek"
                 ]
             },
+            "RolePosadky": {
+                "enum": [
+                    "Kormidelnik",
+                    "Kapitan",
+                    null
+                ]
+            },
             "RozhodnutiPrevzetiVstup": {
                 "required": [
                     "prijmout"
@@ -16262,6 +16350,13 @@
                         "$ref": "#/components/schemas/StavVysledku"
                     },
                     "opakovacOd": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "orientacniStartV": {
                         "type": [
                             "null",
                             "string"
@@ -16402,6 +16497,13 @@
                         "items": {
                             "$ref": "#/components/schemas/RozhodnutiProtestuDto"
                         }
+                    },
+                    "orientacniStartV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -21156,13 +21258,6 @@
                         "type": "boolean"
                     }
                 }
-            },
-            "RolePosadky": {
-                "enum": [
-                    "Kormidelnik",
-                    "Kapitan",
-                    null
-                ]
             }
         }
     },

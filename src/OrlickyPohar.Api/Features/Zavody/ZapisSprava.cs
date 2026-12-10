@@ -1046,7 +1046,12 @@ public class ZapisSprava(
         /// regaty (8b). Web přidává rozjížďku i po regatě, aby do ní
         /// přepsal papír, a tomu se okno nevnucuje.
         /// </summary>
-        bool zVody = false)
+        bool zVody = false,
+        /// <summary>
+        /// Orientační čas startu, který se rozjížďce řekne předem (web,
+        /// *Připravit*). Jen informace; start řídí appka.
+        /// </summary>
+        DateTimeOffset? orientacniStartV = null)
     {
         await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
         await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
@@ -1074,6 +1079,7 @@ public class ZapisSprava(
             // Na vodě se rozhoduje, jestli rozjížďka jde do poháru — typicky
             // běh pro míčky na Izolepě ne (cílová obrazovka, 22. 9. 2026).
             DoSerie = doSerie,
+            OrientacniStartV = orientacniStartV?.ToUniversalTime(),
         };
 
         db.Rozjizdky.Add(rozjizdka);

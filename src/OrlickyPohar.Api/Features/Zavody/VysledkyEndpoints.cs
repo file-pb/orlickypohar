@@ -43,7 +43,10 @@ public record KonecVstup(
     Spolecne.OkolnostiVstup? Okolnosti = null);
 
 /// <summary>Nová rozjížďka. Bez těla jde do poháru, jako dřív.</summary>
-public record NovaRozjizdkaVstup(bool DoSerie = true);
+public record NovaRozjizdkaVstup(bool DoSerie = true, DateTimeOffset? OrientacniStartV = null);
+
+/// <summary>Orientační čas startu; <c>null</c> ho smaže.</summary>
+public record OrientacniStartVstup(DateTimeOffset? OrientacniStartV);
 
 /// <summary>Zařazení rozjížďky do poháru.</summary>
 public record DoSerieVstup(bool DoSerie);
@@ -245,6 +248,13 @@ public static class VysledkyEndpoints
                 "„končí teď\". Jen zkrátit: pozdější čas než dvě hodiny od dojezdu " +
                 "poslední lodi se odmítá, stejně jako lhůta u rozjížďky, ze které " +
                 "nikdo nedokončil, a lhůta, která už uplynula.");
+
+        g.MapPut("/{zavod}/rozjizdky/{cislo:int}/orientacni-start", OrientacniStartAsync)
+            .Produces<RozjizdkaSpravaRadek>()
+            .WithSummary("Nastaví nebo smaže orientační čas startu rozjížďky")
+            .WithDescription(
+                "Jen informace pro posádky, kdy zhruba se začne; start řídí appka. Smí, kdo smí " +
+                "rozjížďku ohlásit (pořadatel regaty, rozhodčí ročníku), a jen dokud se nejede.");
 
         g.MapPost("/{zavod}/rozjizdky/{cislo:int}/pohar", DoSerieAsync)
             .Produces<RozjizdkaSpravaRadek>()
@@ -645,7 +655,7 @@ public static class VysledkyEndpoints
         // dostane totéž, co smí z webu.
         var zVody = !string.IsNullOrWhiteSpace(pozadavek.Headers[Appka.VerzeAppky.Hlavicka]);
         var (rozjizdka, chyba) = await zapis.PridejRozjizdkuAsync(
-            rozsah.ZavodId.Value, ct, vstup?.DoSerie ?? true, zVody);
+            rozsah.ZavodId.Value, ct, vstup?.DoSerie ?? true, zVody, vstup?.OrientacniStartV);
         if (chyba is not null) return Results.BadRequest(new { error = chyba });
 
         return Results.Created(
@@ -865,6 +875,28 @@ public static class VysledkyEndpoints
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
     }
 
+    private static async Task<IResult> OrientacniStartAsync(
+        string serie, string zavod, int cislo, OrientacniStartVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, VysledkySprava sprava, PomocniciSprava pomocnici, TimeProvider cas,
+        CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
+            return Results.NotFound();
+
+        var (rozsah, rozjizdka) = nalezena;
+
+        // Tatáž brána jako u ohlášení: čas říká ten, kdo rozjížďku ohlašuje.
+        var poradatel = await SmiZapisovatAsync(kdo, rozsahy, rozsah, ct);
+        if (!Workflow.SmiOhlasitRozjizdku(
+                poradatel,
+                !poradatel && await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct)))
+            return Results.Forbid();
+
+        if (await sprava.OrientacniStartAsync(rozjizdka, vstup.OrientacniStartV, ct) is { } chyba)
+            return Results.BadRequest(new { error = chyba });
+        return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
+    }
+
     private static async Task<IResult> DoSerieAsync(
         string serie, string zavod, int cislo, DoSerieVstup vstup, ClaimsPrincipal kdo,
         Rozsahy rozsahy, VysledkySprava sprava, PomocniciSprava pomocnici, TimeProvider cas,
@@ -1070,7 +1102,8 @@ public static class VysledkyEndpoints
                 // ho pokrývá přes `Prava.Pokryva`, takže se neptá zvlášť.
                 SmiZkratitLhutu: Rozhodci
                                  && Protesty.Limit(posledniDojezd, r.ProtestniLhutaDo) is not null
-                                 && !Protesty.Uplynul(posledniDojezd, ted, r.ProtestniLhutaDo));
+                                 && !Protesty.Uplynul(posledniDojezd, ted, r.ProtestniLhutaDo),
+                OrientacniStartV: r.OrientacniStartV);
         }
     }
 

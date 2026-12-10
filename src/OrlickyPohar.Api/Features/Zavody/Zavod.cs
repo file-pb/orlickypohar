@@ -946,6 +946,14 @@ public class Rozjizdka : Fotky.IMaFotku
     public DateTimeOffset? StartV { get; set; }
 
     /// <summary>
+    /// <b>Orientační čas startu</b>, který se říká předem, aby posádky
+    /// věděly, kdy zhruba se začne (Filip, 10. 12. 2026). Jen informace:
+    /// start řídí appka a skutečný čas je <see cref="StartV"/>. Rozhodčí
+    /// ho smí zpřesnit, dokud se nejede; po startu už nic neříká.
+    /// </summary>
+    public DateTimeOffset? OrientacniStartV { get; set; }
+
+    /// <summary>
     /// Kolikrát se start téhle rozjížďky opakoval po <b>všeobecném
     /// odvolání</b> (ZPJ 29.2). Nula znamená, že se startovalo napoprvé.
     /// <para>

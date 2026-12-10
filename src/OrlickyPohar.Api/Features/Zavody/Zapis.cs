@@ -71,6 +71,9 @@ public static class Zapis
         _ => "Závod ještě není vypsaný. Výsledky se zapisují od vypsání.",
     };
 
+    public const string OrientacniStartPoStartu =
+        "Rozjížďka už nečeká na start. Orientační čas se říká jen předem, teď platí skutečný start.";
+
     public const string RevizeChybi =
         "Zápis přišel bez revize, ze které vycházel, a tím se ukládat nedá — "
         + "uložení maže lodě, které v sadě nejsou. Obnov stránku a ulož znovu.";
