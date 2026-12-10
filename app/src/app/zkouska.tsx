@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Odpocet } from '@/components/odpocet';
-import { Akce, Nadpis, Sekce } from '@/components/ui';
+import { Akce, Nadpis } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { startZUkonu, type UkonProcedury } from '@/lib/cekajici-start';
 
@@ -55,7 +55,11 @@ export default function Zkouska() {
         žádná rozjížďka se nezakládá a nikomu se nic nehlásí.
       </Text>
 
-      <Sekce>
+      {/* Obal je `View`, ne `Sekce`: ta je nadpis oddílu, tedy `<Text>`,
+          a panel v ní se skládal jako text — zúžený, s dlaždicemi mimo
+          obrazovku (Filip, Android, 10. 12. 2026). Panel tu stojí stejně
+          jako na obrazovce regaty, přímo ve sloupci. */}
+      <View>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
           {DELKY.map((m) => (
             <View key={m} style={{ flex: 1 }}>
@@ -79,7 +83,7 @@ export default function Zkouska() {
           naSpusteni={() => ukon(1, 'Spustit')}
           naUkon={ukon}
         />
-      </Sekce>
+      </View>
 
       {startV ? (
         <View style={{ marginTop: 16 }}>
