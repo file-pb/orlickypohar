@@ -20620,6 +20620,13 @@
                                 "$ref": "#/components/schemas/KonecDneVerejnyDto"
                             }
                         ]
+                    },
+                    "orientacniStartV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },

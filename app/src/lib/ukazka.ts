@@ -179,6 +179,8 @@ function nachystejZavodnika(data: Record<string, unknown>): void {
     rozjizdka: r?.cislo ?? null,
     stavRozjizdky: r?.stav ?? null,
     startV: r?.startV ?? null,
+    // Orientační čas jako na serveru: jen do startu.
+    orientacniStartV: r?.stav === 'Planovana' && !r.startV ? (r.orientacniStartV ?? null) : null,
     // T−20 proti času startu, jak ho počítá server (`Klice.Hlaseni`).
     nahravatOd: r?.startV
       ? new Date(Date.parse(r.startV) - 20 * 60_000).toISOString()

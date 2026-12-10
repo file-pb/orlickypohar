@@ -114,7 +114,13 @@ public record ZavodnikDto(
     /// místo „Čeká se“ ukáže konec dne — odložená rozjížďka tu totiž dál
     /// visí jako plánovaná, protože se pojede další den. Aditivně.
     /// </summary>
-    KonecDneVerejnyDto? KonecDne = null);
+    KonecDneVerejnyDto? KonecDne = null,
+    /// <summary>
+    /// <b>Orientační čas startu</b> (Filip, 10. 12. 2026): kdy zhruba se
+    /// začne, dokud rozjížďka nemá skutečný start. Jen informace; start
+    /// řídí appka rozhodčího. Aditivně.
+    /// </summary>
+    DateTimeOffset? OrientacniStartV = null);
 
 public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
 {
@@ -155,7 +161,8 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                 ? null
                 : KonecDne.Verejne(
                     zavod.KonecDneV, zavod.KonecDneDuvod, zavod.KonecDneRegataKonci,
-                    await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), cas.GetUtcNow()));
+                    await KonecDneSprava.PosledniRozpravaAsync(db, zavod.Id, ct), cas.GetUtcNow()),
+            rozjizdka is { Stav: StavRozjizdky.Planovana, StartV: null } ? rozjizdka.OrientacniStartV : null);
     }
 
     /// <summary>

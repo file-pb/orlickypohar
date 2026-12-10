@@ -12343,6 +12343,8 @@ export interface components {
             stavLodi: null | components["schemas"]["StavLodiDto"];
             pokyny: components["schemas"]["PokynDto"][];
             konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
+            /** Format: date-time */
+            orientacniStartV?: null | string;
         };
         ZavodShrnutiDto: {
             slug: string;

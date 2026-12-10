@@ -249,6 +249,17 @@ export default function Zavodnik() {
               minute: '2-digit',
             })}
           </Text>
+        ) : data.orientacniStartV && data.stavRozjizdky === 'Planovana' ? (
+          // <b>Orientační čas</b> (Filip, 10. 12. 2026): kdy zhruba se
+          // začne, dokud rozhodčí start nespustí. „Zhruba", protože je to
+          // slib, ne start — ten řídí appka rozhodčího.
+          <Text style={{ color: naVyplni, fontSize: 20, fontWeight: '700', marginTop: 8 }}>
+            {'Zhruba v '}
+            {new Date(data.orientacniStartV).toLocaleTimeString('cs-CZ', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </Text>
         ) : null}
 
         {/* <b>Poslední znamení</b> (návrh `Zavodnik-svetly.dc.html`:
