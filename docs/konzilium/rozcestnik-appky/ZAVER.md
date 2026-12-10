@@ -194,6 +194,12 @@ obrazovka i fronta po výpadku sítě.
 5. Dlaždice rozcestníku leží dole. Ve sloupci je hlavní nejníž nad
    *Sledováním*, mřížka 2×2 pořadí drží (`app/index.tsx`).
 
+**Změna 11. 12. 2026 (Filip):** bod 2 je zrušený (*„Ok tak nanečisto
+smázni"*). Obrazovka *Startovní procedura nanečisto* (`app/zkouska.tsx`)
+i její řádek v Účtu jsou pryč. Zkoušku startu i se zvukem nabízí Ukázka
+u regaty. Poslední kapkou byl rozbitý panel ve zkoušce: obrazovka se
+od 7. 11. neudržovala a panel startu mezitím dorostl.
+
 ## Navazující práce — vlastní úkoly
 
 - **Požadavky na API 8a–8c** (viz výš). 8a je chyba, kterou to celé
