@@ -200,8 +200,8 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
         {
             ZavodId = zavod.Id, Udalost = UdalostUznani.Uznano, Kdy = ted, KdoId = kdo,
             Duvod = sZkracenim && zavod.LhutaRegatyZkracenaDo == ted
-                ? $"Lhůta zkrácena: {zavod.LhutaRegatyDuvod}"
-                : null,
+                ? $"{Uznani.Prohlaseni} Lhůta zkrácena: {zavod.LhutaRegatyDuvod}"
+                : Uznani.Prohlaseni,
         });
 
         // <b>Jeden push, jen při přechodu na uznáno</b>, v téže transakci

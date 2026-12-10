@@ -288,4 +288,81 @@ public class OknaTests(PostgresFixture fixture)
         Assert.Equal(zavod.Slug, nase.Zavod);
         Assert.Equal("Okenní regata", nase.Nazev);
     }
+
+    // Rozprava je 15. 5. v 7:00 UTC, tedy 9:00 v Praze — den regaty.
+
+    [Fact]
+    public async Task Novy_den_brani_jen_omyl_zrusena_mimo_den_a_uznana()
+    {
+        var (db, okna, cas) = Sluzby();
+        var (zavod, _, _) = await RegataAsync(db);
+
+        Assert.Contains("není vypsaná", await okna.ProcNeotevritAsync(zavod.Id, default));
+
+        zavod.Stav = StavZavodu.Vypsany;
+        await db.SaveChangesAsync();
+        Assert.Null(await okna.ProcNeotevritAsync(zavod.Id, default));
+
+        // Den předem ne, ani o půlnoci vedle — bez ±1 dne.
+        cas.Ted = new DateTimeOffset(2027, 5, 14, 21, 30, 0, TimeSpan.Zero);
+        Assert.Equal("Nejde: Okenní regata je 15. 5., dnes je 14. 5.", await okna.ProcNeotevritAsync(zavod.Id, default));
+        cas.Ted = Rozprava;
+
+        // Odjetá se otevřít smí — jezdí se i na ní.
+        zavod.Stav = StavZavodu.Odjety;
+        await db.SaveChangesAsync();
+        Assert.Null(await okna.ProcNeotevritAsync(zavod.Id, default));
+
+        zavod.VysledkyUznanoV = Rozprava;
+        await db.SaveChangesAsync();
+        Assert.Contains("uznaná", await okna.ProcNeotevritAsync(zavod.Id, default));
+
+        zavod.Stav = StavZavodu.Zruseny;
+        await db.SaveChangesAsync();
+        Assert.Contains("zrušená", await okna.ProcNeotevritAsync(zavod.Id, default));
+    }
+
+    [Fact]
+    public async Task Omylem_otevreny_den_se_do_15_minut_vrati_cely()
+    {
+        var (db, okna, cas) = Sluzby();
+        var (zavod, _, kdo) = await RegataAsync(db);
+        await okna.OtevriAsync(zavod.Id, kdo, null, default);
+
+        cas.Ted = Rozprava.AddMinutes(10);
+        Assert.Null(await okna.VratAsync(zavod.Id, kdo, default));
+
+        Assert.False(await db.Okna.AnyAsync(o => o.ZavodId == zavod.Id));
+        var n = await db.NastaveniTrackeru.Include(x => x.Zmeny).AsNoTracking().SingleAsync(x => x.ZavodId == zavod.Id);
+        Assert.Null(n.ZamcenoV);
+        Assert.Contains(n.Zmeny, z => z.Duvod!.StartsWith("Omylem otevřený den vrácen"));
+
+        // Počítadlo dne se vrátilo: další rozprava je zase první den.
+        var (znovu, nove) = await okna.OtevriAsync(zavod.Id, kdo, null, default);
+        Assert.True(nove);
+        Assert.Equal(1, znovu.Den);
+    }
+
+    [Fact]
+    public async Task Den_po_15_minutach_ani_po_startu_vratit_nejde()
+    {
+        var (db, okna, cas) = Sluzby();
+        var (zavod, _, kdo) = await RegataAsync(db);
+        await okna.OtevriAsync(zavod.Id, kdo, null, default);
+
+        cas.Ted = Rozprava.AddMinutes(16);
+        Assert.Contains("déle než 15 minut", await okna.VratAsync(zavod.Id, kdo, default));
+
+        var (db2, okna2, cas2) = Sluzby();
+        var (zavod2, _, kdo2) = await RegataAsync(db2);
+        await okna2.OtevriAsync(zavod2.Id, kdo2, null, default);
+        db2.Rozjizdky.Add(new Rozjizdka
+        {
+            ZavodId = zavod2.Id, Cislo = 1, StartV = Rozprava.AddMinutes(5), Stav = StavRozjizdky.Probiha,
+        });
+        await db2.SaveChangesAsync();
+        cas2.Ted = Rozprava.AddMinutes(6);
+        Assert.Contains("padl start", await okna2.VratAsync(zavod2.Id, kdo2, default));
+        Assert.True(await db2.Okna.AnyAsync(o => o.ZavodId == zavod2.Id));
+    }
 }

@@ -183,7 +183,10 @@ public class UznaniSpravaTests(PostgresFixture fixture)
         var po = (await odpoved.Content.ReadFromJsonAsync<UznaniRegatyDto>(Json))!;
         Assert.True(po.Uznano);
         Assert.Equal($"Účet {r.Rozhodci}", po.Uznal);
-        Assert.Equal(UdalostUznani.Uznano, Assert.Single(po.Historie).Udalost);
+        var zaznam = Assert.Single(po.Historie);
+        Assert.Equal(UdalostUznani.Uznano, zaznam.Udalost);
+        // Prohlášení o protestech je doklad, co rozhodčí uznáním tvrdil (H5).
+        Assert.Equal(Uznani.Prohlaseni, zaznam.Duvod);
 
         var zavod = await ZavodAsync(r);
         Assert.NotNull(zavod.VysledkyUznanoV);
@@ -279,7 +282,7 @@ public class UznaniSpravaTests(PostgresFixture fixture)
         var blok = await BlokAsync(r);
         Assert.False(blok.JdeUznat);
         Assert.True(blok.JdeUznatSeZkracenim);
-        Assert.StartsWith("Protesty projednané.", blok.PredvyplnenyDuvod);
+        Assert.StartsWith("Všechny lodě se vzdaly protestu", blok.PredvyplnenyDuvod);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await UznejAsync(r)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await UznejAsync(r, duvod: blok.PredvyplnenyDuvod)).StatusCode);

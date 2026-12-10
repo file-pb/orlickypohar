@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Tracker;
 using OrlickyPohar.Api.Features.Zavody;
 
@@ -84,6 +85,12 @@ public class OknaSprava(AppDbContext db, TimeProvider cas, NastaveniSprava nasta
     {
         var ted = cas.GetUtcNow();
 
+        // <b>Souběh dvou rozprav naráz</b> (konzilium Průvodce dnem, bod 5):
+        // bez zámku by oba požadavky viděly „nic neběží" a založily dvě okna
+        // se stejným číslem dne. Stejné pořadí zámků jako konec dne.
+        await using var tx = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
         if (await BeziciAsync(zavodId, ted, ct) is { } uzBezi)
             return (Dto(uzBezi, ted), false);
 
@@ -111,8 +118,98 @@ public class OknaSprava(AppDbContext db, TimeProvider cas, NastaveniSprava nasta
         // půlka — a když se neodklikne vůbec, okno se neotevře, tracker
         // neběží a zůstane odemčené nastavení, které nemá na co působit.
         await nastaveni.ZamkniAsync(zavodId, ted, ct);
+        if (tx is not null) await tx.CommitAsync(ct);
 
         return (Dto(okno, ted), true);
+    }
+
+    /// <summary>Jak dlouho po rozpravě jde omylem otevřený den vrátit.</summary>
+    public static readonly TimeSpan VraceniDne = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// <b>Proč nový den otevřít nejde</b> (konzilium Průvodce dnem, bod 5).
+    /// Brání jen omyl: zrušená regata, regata mimo vypsanou a odjetou, dnešek
+    /// mimo dny regaty (bez ±1 dne) a uznaná regata. Vrací větu se jménem
+    /// regaty a dnem, nebo <c>null</c>. Běžící okno se tu nehodnotí — druhá
+    /// rozprava ho záměrně vrací.
+    /// </summary>
+    public async Task<string?> ProcNeotevritAsync(int zavodId, CancellationToken ct)
+    {
+        var z = await db.Zavody
+            .Where(x => x.Id == zavodId)
+            .Select(x => new { x.Nazev, x.Stav, x.Datum, x.DatumKonce, x.VysledkyUznanoV })
+            .FirstOrDefaultAsync(ct);
+        if (z is null) return "Taková regata není.";
+
+        var dnes = Praha.Den(cas.GetUtcNow());
+        var konec = z.DatumKonce ?? z.Datum;
+        static string D(DateOnly d) => $"{d.Day}. {d.Month}.";
+
+        if (z.Stav == StavZavodu.Zruseny) return $"Nejde: {z.Nazev} je zrušená.";
+        if (z.Stav is not (StavZavodu.Vypsany or StavZavodu.Odjety))
+            return $"Nejde: {z.Nazev} ještě není vypsaná.";
+        if (dnes < z.Datum || dnes > konec)
+            return $"Nejde: {z.Nazev} je {(konec == z.Datum ? D(z.Datum) : $"{D(z.Datum)}–{D(konec)}")}, dnes je {D(dnes)}";
+        if (z.VysledkyUznanoV is not null)
+            return $"Nejde: {z.Nazev} je uznaná. Den se otevře až po vzetí uznání zpět.";
+        return null;
+    }
+
+    /// <summary>
+    /// <b>Vrátí omylem otevřený den</b> (konzilium Průvodce dnem, otázka 2,
+    /// 7 : 0). Jen do <see cref="VraceniDne"/> od rozpravy a jen dokud se nic
+    /// nestalo: nepadl start, telefon neposlal trasu a nikdo nesáhl do
+    /// listiny. Pak okno smaže, odemkne nastavení, které tahle rozprava
+    /// zamkla, a tím i listinu a počítadlo dne. Poloviční vrácení není.
+    /// Do historie nastavení se zapíše, kdo a kdy den vrátil.
+    /// </summary>
+    public async Task<string?> VratAsync(int zavodId, Guid kdo, CancellationToken ct)
+    {
+        var ted = cas.GetUtcNow();
+        await using var tx = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
+        var okno = await db.Okna
+            .Where(o => o.ZavodId == zavodId)
+            .OrderByDescending(o => o.OtevrenoV)
+            .FirstOrDefaultAsync(ct);
+
+        if (okno is null || !okno.Bezi(ted)) return "Žádný otevřený den tu není.";
+        if (ted - okno.OtevrenoV > VraceniDne)
+            return $"Den je otevřený déle než {VraceniDne.TotalMinutes:0} minut, vrátit ho už nejde.";
+        if (await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId && r.StartV >= okno.OtevrenoV, ct))
+            return "Vrátit nejde: od otevření dne už padl start.";
+        if (await db.Trasy.AnyAsync(t => t.OknoId == okno.Id, ct))
+            return "Vrátit nejde: telefony už posílají trasu.";
+        if (await db.Ucasti.Where(u => u.ZavodId == zavodId).SelectMany(u => u.Zmeny)
+                .AnyAsync(z => z.Kdy >= okno.OtevrenoV, ct))
+            return "Vrátit nejde: od otevření dne se změnila startovní listina.";
+
+        db.Okna.Remove(okno);
+
+        var jine = await db.Okna.AnyAsync(o => o.ZavodId == zavodId && o.Id != okno.Id, ct);
+        var n = await db.NastaveniTrackeru.Include(x => x.Zmeny).FirstOrDefaultAsync(x => x.ZavodId == zavodId, ct);
+        if (n is not null && !jine && n.ZamcenoV == okno.OtevrenoV)
+        {
+            n.ZamcenoV = null;
+            n.Zmeny.Add(new ZmenaNastaveniTrackeru
+            {
+                Kdy = ted,
+                UzivatelId = kdo,
+                ZPosadky = n.CoVidiPosadky,
+                NaPosadky = n.CoVidiPosadky,
+                ZVen = n.ZivyPrenosVen,
+                NaVen = n.ZivyPrenosVen,
+                ZJizdy = n.JizdyPoRegateVerejne,
+                NaJizdy = n.JizdyPoRegateVerejne,
+                Duvod = $"Omylem otevřený den vrácen (rozprava v {Praha.Cas(okno.OtevrenoV):H:mm}).",
+                PoZamku = true,
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
+        return null;
     }
 
     /// <summary>

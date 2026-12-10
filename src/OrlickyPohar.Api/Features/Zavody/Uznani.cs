@@ -304,8 +304,21 @@ public static class Uznani
     /// <b>Předvyplněný důvod zkrácení</b> (4-jazyk, přijali 5 a 7). Čas je
     /// okamžik, kdy se blok načetl; uloží se ten, který klient pošle.
     /// </summary>
+    /// <remarks>
+    /// <b>Smí znít jen „všechny lodě se vzdaly protestu"</b> (konzilium
+    /// Průvodce dnem, 9. 12. 2026, bod 7): lhůtu dává směrnice a protest
+    /// podaný v původní lhůtě platí dál (ZPJ 90.2(c)). Pravidla ji zkrátit
+    /// nedovolují, takže věta nesmí tvrdit „projednané".
+    /// </remarks>
     public static string PredvyplnenyDuvod(DateTimeOffset ted) =>
-        $"Protesty projednané. V {Cas(ted)} po výzvě v klubovně se nikdo další nepřihlásil.";
+        $"Všechny lodě se vzdaly protestu (ověřeno v klubovně v {Cas(ted)}).";
+
+    /// <summary>
+    /// <b>Prohlášení, které rozhodčí stvrdí samotným uznáním</b> (konzilium
+    /// Průvodce dnem, H5, 7 : 0). Ukládá se do historie uznání: o protestech
+    /// systém neví nic, a po sporu je to jediný doklad, co rozhodčí tvrdil.
+    /// </summary>
+    public const string Prohlaseni = "Uznávám. Žádný protest ani žádost o nápravu nečeká na projednání.";
 
     /// <summary>
     /// <b>Co uznaná regata odmítne</b> (9-rizika-kolo2, oddíl D). Vrací větu

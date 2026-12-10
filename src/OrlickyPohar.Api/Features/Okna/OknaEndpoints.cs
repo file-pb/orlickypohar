@@ -14,6 +14,9 @@ namespace OrlickyPohar.Api.Features.Okna;
 /// přihlášení, telefon klíč.
 /// </para>
 /// </summary>
+/// <summary>Proč se den otevřít nebo vrátit nedá — věta pro člověka.</summary>
+public record ChybaOkna(string Error);
+
 public static class OknaEndpoints
 {
     public static void MapOkna(this IEndpointRouteBuilder app)
@@ -27,6 +30,7 @@ public static class OknaEndpoints
 
         g.MapPost("/rozprava", RozpravaAsync)
             .Produces<OknoDto>()
+            .Produces<ChybaOkna>(StatusCodes.Status409Conflict)
             .WithSummary("Rozpravou otevře okno závodního dne")
             .WithDescription(
                 "Pořadatel regaty, nebo rozhodčí. Od téhle chvíle smí trackery "
@@ -35,11 +39,20 @@ public static class OknaEndpoints
                 + "neuzavře; bez něj je to " + OknoRegaty.VychoziHodin + " hodin, nejvíc "
                 + OknoRegaty.NejvicHodin + ".");
 
+        g.MapPost("/vratit", VratAsync)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ChybaOkna>(StatusCodes.Status409Conflict)
+            .WithSummary("Vrátí omylem otevřený den")
+            .WithDescription(
+                "Pořadatel regaty, nebo rozhodčí. Jen do 15 minut od rozpravy, dokud nepadl "
+                + "start, nepřišla trasa a nikdo nesáhl do listiny. Okno zmizí, nastavení "
+                + "zobrazení i listina se odemknou. Jinak 409 s větou proč.");
+
         g.MapPost("/uzavrit", UzavriAsync)
             .Produces<OknoDto>()
             .WithSummary("Uzavře závodní den")
             .WithDescription(
-                "Pořadatel regaty, nebo rozhodčí. Tím se přestává zaznamenávat — mezi "
+                "Jen pořadatel regaty (Ukončit záznam poloh). Tím se přestává zaznamenávat — mezi "
                 + "dny se nesleduje. Uzavřít zavřené není chyba.\n\n"
                 + "V odpovědi je `zbylo`: **co po dni zůstalo otevřené** — rozjížďky, "
                 + "které pořád „běží\", a trasy, které telefon nedokončil. Nic se tím "
@@ -69,25 +82,50 @@ public static class OknaEndpoints
 
     private static async Task<IResult> RozpravaAsync(
         string serie, string zavod, RozpravaVstup? vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
-        OknaSprava sprava, CancellationToken ct)
+        OknaSprava sprava, TimeProvider cas, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
         if (!await SmiAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
+        // Brána omylu jen pro nový den; běžící okno vrací rozprava vždycky.
+        if (await sprava.BeziciAsync(rozsah.ZavodId.Value, cas.GetUtcNow(), ct) is null
+            && await sprava.ProcNeotevritAsync(rozsah.ZavodId.Value, ct) is { } proc)
+            return Results.Json(new ChybaOkna(proc), statusCode: StatusCodes.Status409Conflict);
+
         var (okno, _) = await sprava.OtevriAsync(
             rozsah.ZavodId.Value, uzivatel, vstup?.TrvaniHodin, ct);
         return Results.Ok(okno);
     }
 
-    private static async Task<IResult> UzavriAsync(
+    private static async Task<IResult> VratAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, OknaSprava sprava,
         CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
         if (!await SmiAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
+
+        return await sprava.VratAsync(rozsah.ZavodId.Value, uzivatel, ct) is { } proc
+            ? Results.Json(new ChybaOkna(proc), statusCode: StatusCodes.Status409Conflict)
+            : Results.NoContent();
+    }
+
+    /// <summary>
+    /// <b>Ukončit záznam poloh smí jen pořadatel regaty</b> (Z3 ze závěru
+    /// Lodí živě, potvrzeno konziliem Průvodce dnem, bod 6). Rozhodčí den
+    /// otevírá, ale okno poloh zavírá ten, kdo regatu pořádá.
+    /// </summary>
+    private static async Task<IResult> UzavriAsync(
+        string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, OknaSprava sprava,
+        CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Organizator, rozsah.SerieId, rozsah.ZavodId), ct))
+            return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
         return await sprava.UzavriAsync(rozsah.ZavodId.Value, uzivatel, ct) is { } okno
