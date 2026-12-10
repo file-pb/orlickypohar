@@ -118,7 +118,7 @@ services:
       # řádek, takže jeden účet u poskytovatele by tabulku nafukoval bez
       # konce. Překročení se loguje jako chyba, ne jako varování.
       Identita__NejvicUctu: "500"
-      Identita__NejvicUctuZaDen: "20"
+      Identita__NejvicUctuZaDen: "100"
       # Regata, u které se zapomnělo na konec dne, se po dvou dnech zavře
       # sama (Filip, 21. 11. 2026). Zavírá, nepodepisuje, a regatu, ve které
       # se nic nejelo, nechá stát.

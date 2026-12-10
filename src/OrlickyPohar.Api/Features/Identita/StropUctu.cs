@@ -40,11 +40,12 @@ public static class StropUctu
     public const int NejvicVychozi = 500;
 
     /// <summary>
-    /// Kolik účtů smí vzniknout za jeden den. Dvacet je pro ročník, do kterého
-    /// se hlásí desítky lidí, pořád víc než dost — a kolotoč tím spadne
-    /// z milionů řádků na dvacet.
+    /// Kolik účtů smí vzniknout za jeden den. Sto je pro den regaty, kdy si
+    /// účty zakládají posádky hromadně (Filip, 10. 12. 2026; dřív dvacet,
+    /// a to by regatu zastavilo) — a kolotoč tím pořád spadne z milionů
+    /// řádků na stovku.
     /// </summary>
-    public const int ZaDenVychozi = 20;
+    public const int ZaDenVychozi = 100;
 
     /// <summary>
     /// Proč účet nezakládat, nebo <c>null</c>, když to jde.
