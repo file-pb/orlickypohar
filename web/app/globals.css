@@ -8088,9 +8088,11 @@ svg.den-l-ceka { color: var(--voda); }
 .den-videni label.zaskrtnuti { display: flex; align-items: center; gap: 6px; }
 .den-videni select { min-height: 44px; }
 .den-vedlejsi { justify-self: start; min-height: 44px; }
-details.den-otevrit > summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r); background: var(--voda); color: var(--papir); font-weight: 700; cursor: pointer; list-style: none; }
+details.druhe-klepnuti.den-otevrit { width: auto; }
+details.druhe-klepnuti.den-otevrit > summary:hover { color: var(--papir); }
+details.druhe-klepnuti.den-otevrit > summary { display: flex; width: 100%; padding: 0 16px; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--r); background: var(--voda); color: var(--papir); font-weight: 700; font-size: var(--pismo); cursor: pointer; list-style: none; }
 details.den-otevrit > summary::-webkit-details-marker { display: none; }
-details.den-otevrit[open] > summary { background: var(--zvyrazneni); color: var(--text); }
+details.druhe-klepnuti.den-otevrit[open] > summary { background: var(--zvyrazneni); color: var(--text); }
 details.den-otevrit form { margin: 6px 0 0 14px; padding: 10px 12px; background: var(--zvyrazneni); border: 1px solid var(--linka); border-radius: var(--r); }
 details.den-otevrit button { min-height: 44px; }
 /* Kapitán do appky u stolu (karta přihlášek, maketa panel Charlotte III). */
