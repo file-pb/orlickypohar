@@ -2212,8 +2212,8 @@ th.vlevo, td.vlevo { text-align: left; }
    zelený rámeček a štítek v rohu, dlaždice nezmění výšku. */
 .cil-lod.cil-lod-blizi { position: relative; border-color: var(--jede); padding-top: 1.05rem; padding-bottom: 0.15rem; }
 .cil-lod-stitek {
-  position: absolute; top: 0.2rem; right: 0.45rem;
-  font-size: 0.7rem; font-weight: 700; color: var(--jede);
+  position: absolute; top: 0.25rem; right: 0.45rem; line-height: 1;
+  font-size: var(--pismo-popisek); font-weight: 700; color: var(--jede);
 }
 /* Třída barevným okrajem vlevo, stejně jako v appce (`app/src/lib/tridy.ts`).
    Neznámá třída nemá `--znak` a dostane obyčejnou linku. */
