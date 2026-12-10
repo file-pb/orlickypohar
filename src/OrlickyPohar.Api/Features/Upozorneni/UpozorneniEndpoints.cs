@@ -34,11 +34,11 @@ public static class UpozorneniEndpoints
 
     private static async Task<IResult> ZapisAsync(
         ZarizeniVstup vstup, HttpContext ctx, UpozorneniSprava sprava, Rozsahy rozsahy,
-        IAuthenticationSchemeProvider schemata, CancellationToken ct)
+        CancellationToken ct)
     {
         var chyba = await sprava.ZapisZarizeniAsync(
             vstup.Token, vstup.Platforma, vstup.Odbery ?? [], ct, VerzeAppky.Z(ctx),
-            await UcetAsync(ctx, rozsahy, schemata, ct));
+            await UcetAsync(ctx, rozsahy, ct));
 
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }
@@ -51,8 +51,14 @@ public static class UpozorneniEndpoints
     /// a účet se od zařízení odpojí.
     /// </summary>
     private static async Task<Guid?> UcetAsync(
-        HttpContext ctx, Rozsahy rozsahy, IAuthenticationSchemeProvider schemata, CancellationToken ct)
+        HttpContext ctx, Rozsahy rozsahy, CancellationToken ct)
     {
+        // <b>Ze služeb požadavku, ne jako parametr endpointu</b>: bez
+        // nastaveného přihlášení se poskytovatel schémat neregistruje
+        // a minimal API by pak při startu nevědělo, odkud parametr vzít
+        // (10. 12. 2026, PR CI „Nastartuje se API image doopravdy?“).
+        if (ctx.RequestServices.GetService<IAuthenticationSchemeProvider>() is not { } schemata)
+            return null;
         foreach (var schema in new[] { Klice.KlicUctuHandler.Schema, JwtBearerDefaults.AuthenticationScheme })
         {
             // Bez nastaveného poskytovatele identity schémata neexistují.
