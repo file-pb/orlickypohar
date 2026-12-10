@@ -4444,6 +4444,26 @@ class H(BaseHTTPRequestHandler):
 
         return self.odpoved(okno_dto(o))
 
+    def vrat_den(self, slug):
+        """
+        Omylem otevřený den zpátky — jako `OknaSprava.VratAsync`: do 15 minut
+        a dokud nepadl start. Mock nehlídá trasy ani změny listiny.
+        """
+        from datetime import datetime, timedelta, timezone
+
+        o = okno_bezici(slug)
+        if not o:
+            return self.chyba(409, "Žádný otevřený den tu není.")
+        od = datetime.fromisoformat(o["otevrenoV"].replace("Z", "+00:00"))
+        if datetime.now(timezone.utc) - od > timedelta(minutes=15):
+            return self.chyba(409, "Den je otevřený déle než 15 minut, vrátit ho už nejde.")
+        OKNA[slug].remove(o)
+        n = nastaveni_regaty(slug)
+        if not OKNA[slug] and n["zamcenoV"] == o["otevrenoV"]:
+            n["zamcenoV"] = None
+        self.send_response(204)
+        self.end_headers()
+
     def uzavri_den(self, slug):
         """Uzavřít zavřené není chyba."""
         o = okno_bezici(slug)
@@ -5999,6 +6019,10 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.ukon_vyhlas(m.group(1), int(m.group(2)))
+
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
+                          r'/okna/vratit$', cesta)):
+            return self.vrat_den(m.group(1))
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)'
                           r'/okna/uzavrit$', cesta)):

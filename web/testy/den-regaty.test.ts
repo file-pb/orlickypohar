@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { denRegaty, type VstupDne } from '../lib/den-regaty.ts';
+import { zeZ, denRegaty, type VstupDne } from '../lib/den-regaty.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -149,6 +149,39 @@ zkus('uznání nečeká, dokud rozjížďka nezamčená, i kdyby server pouště
   const d = denRegaty(navrat({ uznani: { uznano: false, uznanoV: null, jdeUznat: true } }));
   assert.equal(krok(d, 'uznani').stav, 'pozdeji');
   assert.equal(d.naRade, 'vysledky');
+});
+
+zkus('vícedenní: první den se neuznává, Hotovo rozsvítí lhůta dne', () => {
+  const zamcene = [{ cislo: 1, stav: 'Dokoncena' as const, stavVysledku: 'Schvaleno' as const, startV: null }];
+  const bezi = denRegaty(navrat({ rozjizdky: zamcene, vicedenni: { den: 1, z: 2 } }));
+  assert.equal(bezi.denZ, '1. den ze 2');
+  assert.equal(bezi.hotovo, false);
+  assert.equal(krok(bezi, 'uznani').veta, 'po 2. dni');
+
+  const po = denRegaty(navrat({
+    rozjizdky: zamcene,
+    vicedenni: { den: 1, z: 2 },
+    lhuta: { do: '2026-12-12T16:12:00Z', uplynula: true },
+    uznani: { uznano: false, uznanoV: null, jdeUznat: true },
+  }));
+  assert.equal(po.hotovo, true);
+  assert.equal(po.naRade, null);
+  assert.match(po.ted, /^1\. den je hotový.*uznání po 2\. dni/);
+});
+
+zkus('vícedenní: poslední den se uznává jako jednodenní', () => {
+  const d = denRegaty(navrat({
+    rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'Schvaleno', startV: null }],
+    vicedenni: { den: 2, z: 2 },
+    lhuta: { do: '2026-12-12T16:12:00Z', uplynula: true },
+    uznani: { uznano: false, uznanoV: null, jdeUznat: true },
+  }));
+  assert.equal(d.naRade, 'uznani');
+  assert.equal(d.denZ, '2. den ze 2');
+});
+
+zkus('předložka čísla: ze 2, z 5, ze 7', () => {
+  assert.deepEqual([2, 3, 5, 7, 12].map(zeZ), ['ze', 'ze', 'z', 'ze', 'z']);
 });
 
 console.log(`\n${prosly} prošlo`);

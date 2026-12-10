@@ -8134,3 +8134,28 @@ details.den-otevrit button { min-height: 44px; }
 .qr-cela:target .qr { width: min(22rem, 92vw); }
 .qr-cela:target .qr-pruh { font-size: var(--pismo); }
 .qr-cela .rz-btn { min-height: 44px; }
+/* Brána: čtvrtý tvar dlaždice — neznámo není ✓ (konzilium Průvodce dnem, bod 9). */
+.rz-pd.nezname { --c: var(--tlumeny); background: transparent; border: 2px dashed var(--tlumeny); }
+.rz-pd.nezname .rz-ik { border-style: dashed; }
+.rz-splneno { margin: 10px 0 0; font-weight: 600; }
+.prohlaseni-uznani { margin: 10px 0; padding: 8px 12px; border-left: 4px solid var(--voda); background: var(--zvyrazneni); font-weight: 600; }
+.den-videni { border: 1px solid var(--linka); border-radius: var(--r); padding: 8px 12px; margin: 0 0 8px; display: grid; gap: 6px; }
+.den-videni legend { font-weight: 700; padding: 0 4px; }
+.den-trvani { display: grid; gap: 4px; font-size: var(--pismo-drobne); }
+.den-trvani input { max-width: 8rem; min-height: 44px; }
+.den-vratit { margin: 2px 0 6px 34px; }
+.den-cislo { margin: 0 0 2px; font-size: var(--pismo-drobne); color: var(--tlumeny); font-weight: 600; }
+/* Pořadí k tisku na vyhlášení (krok 14 Dne regaty). */
+.tisk-trida { margin: 1.5rem 0; }
+@media print {
+  .hlavicka, .nahoru, .tisk-skryt, .drobecky { display: none !important; }
+  .tisk-trida { break-inside: avoid-page; }
+  .tisk-poradi h1 { margin-top: 0; }
+}
+/* Den regaty na širokém monitoru (konzilium Průvodce dnem, bod 4): dva
+   sloupce, ať je karta na řadě i při 1280 × 800 nad ohybem. Místa jdou
+   po řádcích: před regatou | ráno, na vodě | po návratu. */
+@media (min-width: 1100px) {
+  .den-regaty { max-width: none; }
+  .den-rad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+}

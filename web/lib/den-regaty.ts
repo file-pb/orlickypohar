@@ -101,6 +101,12 @@ export type VstupDne = {
   konecDne?: { v: string; regataKonci: boolean } | null;
   lhuta?: { do: string | null; uplynula: boolean } | null;
   uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean } | null;
+  /**
+   * <b>Vícedenní regata</b> (konzilium Průvodce dnem, bod 3): kolikátý den
+   * z kolika, z kalendáře. V den, který není poslední, se neuznává a Hotovo
+   * rozsvítí lhůta za ten den (`lhuta` pak nese lhůtu dne).
+   */
+  vicedenni?: { den: number; z: number };
 };
 
 export type Den = {
@@ -111,7 +117,14 @@ export type Den = {
   hotovo: boolean;
   /** Velká věta nahoře: co je teď. */
   ted: string;
+  /** U vícedenní regaty „2. den ze 2", jinak nic. */
+  denZ: string | null;
 };
+
+/** „ze 2", „z 5": předložka podle toho, jak se číslo čte (ze dvou, ze tří, ze sedmi). */
+export function zeZ(n: number): "ze" | "z" {
+  return [2, 3, 4, 7].includes(n) ? "ze" : "z";
+}
 
 /** „H:MM" v čase Orlíku — server jede v UTC, Orlík ne. */
 export function hodiny(iso: string | null | undefined): string {
@@ -360,7 +373,8 @@ export function denRegaty(v: VstupDne): Den {
             }),
   });
 
-  // 12 Protestní lhůta
+  // 12 Protestní lhůta (u vícedenní regaty mimo poslední den lhůta dne)
+  const mezidenni = !!v.vicedenni && v.vicedenni.den < v.vicedenni.z;
   const l = v.lhuta;
   const uznano = !!v.uznani?.uznano;
   pridej({
@@ -383,7 +397,9 @@ export function denRegaty(v: VstupDne): Den {
     id: "uznani",
     misto: "navrat",
     nazev: "Uznání výsledků",
-    ...(v.uznani === undefined
+    ...(mezidenni && !uznano
+      ? { stav: "pozdeji", veta: `po ${v.vicedenni!.z}. dni` }
+      : v.uznani === undefined
       ? { stav: "nezname", veta: "nedaří se načíst" }
       : uznano
         ? { stav: "hotovo", veta: "uznáno", kdy: hodiny(v.uznani?.uznanoV) }
@@ -400,16 +416,22 @@ export function denRegaty(v: VstupDne): Den {
     nazev: "Vyhlášení",
     ...(uznano
       ? { stav: "hotovo", veta: "pořadí je uznané, dá se vyhlásit" }
-      : { stav: "pozdeji", veta: "celkové pořadí a ceny" }),
+      : { stav: "pozdeji", veta: mezidenni ? "po posledním dni" : "celkové pořadí a ceny" }),
   });
 
   const naRadeKrok = kroky.find((k) => k.stav === "ceka") ?? null;
-  const hotovo = kroky.every((k) => k.stav === "hotovo" || k.stav === "pozor");
+  // Mimo poslední den se neuznává ani nevyhlašuje: Hotovo dne rozsvítí
+  // všechno ostatní, lhůta dne včetně.
+  const hotovo = kroky.every(
+    (k) => k.stav === "hotovo" || k.stav === "pozor" || (mezidenni && (k.id === "uznani" || k.id === "vyhlaseni")),
+  );
   const naVode = kroky.find((k) => k.stav === "appka" && k.id === "rozjizdky");
   const lhutaBezi = kroky.find((k) => k.id === "lhuta" && k.stav === "bezi");
 
   const ted = hotovo
-    ? "Den je hotový. Nic na tebe nečeká."
+    ? mezidenni
+      ? `${v.vicedenni!.den}. den je hotový. Nic na tebe nečeká · uznání po ${v.vicedenni!.z}. dni.`
+      : "Den je hotový. Nic na tebe nečeká."
     : naRadeKrok
       ? vetaNaRade(naRadeKrok, nezamcene.length)
       : naVode
@@ -420,7 +442,8 @@ export function denRegaty(v: VstupDne): Den {
           ? `Běží protestní lhůta, ${lhutaBezi.veta.replace("běží ", "")}.`
           : "Teď se čeká na vodu. Řídí appka.";
 
-  return { kroky, naRade: naRadeKrok?.id ?? null, hotovo, ted };
+  const denZ = v.vicedenni ? `${v.vicedenni.den}. den ${zeZ(v.vicedenni.z)} ${v.vicedenni.z}` : null;
+  return { kroky, naRade: naRadeKrok?.id ?? null, hotovo, ted, denZ };
 }
 
 function vetaNaRade(k: Krok, nezamcenych: number): string {

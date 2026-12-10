@@ -155,9 +155,29 @@ export default async function RegataVeSprave({
 }
 
 /** Dnešek v Praze jako „YYYY-MM-DD". Server jede v UTC, Orlík ne. */
+/**
+ * Do kdy jde omylem otevřený den vrátit: běžící okno mladší 15 minut, po
+ * jehož otevření nepadl start. Rozhoduje server; tohle jen říká, kdy má
+ * smysl nabídku ukázat.
+ */
+function vratitDo(
+  okna: { otevrenoV: string; bezi: boolean }[] | undefined,
+  rozjizdky: { startV?: string | null }[] | undefined,
+  ted: number,
+): string | null {
+  const okno = okna?.filter((o) => o.bezi).sort((a, b) => b.otevrenoV.localeCompare(a.otevrenoV))[0];
+  if (!okno) return null;
+  const od = Date.parse(okno.otevrenoV);
+  const doKdy = od + 15 * 60_000;
+  if (ted >= doKdy) return null;
+  if ((rozjizdky ?? []).some((r) => r.startV && Date.parse(r.startV) >= od)) return null;
+  return hodiny(new Date(doKdy).toISOString());
+}
+
 /** Věta po zápisu z Dne — rozprava a brána uznání v kroku 13. */
 const HLASKY: Record<string, (cislo?: string) => string> = {
   otevreno: () => "Den otevřen. Listina je zamčená a telefony zaznamenávají.",
+  vraceno: () => "Otevření dne je vrácené. Listina i nastavení poloh jsou zase odemčené.",
   protest: (c) => `${c ? `${c}. rozjížďka` : "Rozjížďka"}: rozhodnutí protestu je v zápisu. Rozjížďku zamkne uznání.`,
   uznano: () => "Výsledky regaty jsou uznané. Počítají se do poháru a závodníkům odešlo upozornění.",
   poznamka: () => "Věta pro veřejnost je uložená. Ukáže se nad předběžnými výsledky.",
@@ -209,10 +229,36 @@ async function nactiDen(
   const sTelefonem = pole?.filter((l) => l.klice.some((x) => !x.odebran)) ?? [];
   const rj = rozjizdky.data?.rozjizdky;
 
+  const dnes = dnesVPraze(ted);
+  const od = radek.datum.slice(0, 10);
+  const doDne = (radek.datumKonce ?? radek.datum).slice(0, 10);
+
+  // <b>Číslo dne z kalendáře</b>, ne z počtu oken (konzilium Průvodce dnem,
+  // bod 3): okno zavřené a znovu otevřené týž den by počítadlo posunulo.
+  const dnuCelkem = Math.round((Date.parse(doDne) - Date.parse(od)) / 86_400_000) + 1;
+  const kolikaty = Math.round((Date.parse(dnes) - Date.parse(od)) / 86_400_000) + 1;
+  const vicedenni =
+    dnuCelkem > 1 && kolikaty >= 1 && kolikaty <= dnuCelkem ? { den: kolikaty, z: dnuCelkem } : undefined;
+  const mezidenni = !!vicedenni && vicedenni.den < vicedenni.z;
+
+  // <b>Lhůta za den</b> mimo poslední den: jen rozjížďky, které dnes
+  // odstartovaly. Lhůta uznání je za celou regatu, a v sobotu večer by se
+  // tak žádná neukázala.
+  const dnesni = (rj ?? []).filter((r) => r.startV && dnesVPraze(Date.parse(r.startV)) === dnes);
+  const limityDne = dnesni.filter((r) => r.protestniLimit).map((r) => r.protestniLimit!);
+  const lhutaDne =
+    rj === undefined
+      ? undefined
+      : limityDne.length === 0
+        ? null
+        : { do: limityDne.reduce((a, b) => (a > b ? a : b)), uplynula: dnesni.filter((r) => r.protestniLimit).every((r) => r.limitUplynul) };
+
   // Lhůta: z uznání, když na něj přihlášený má; jinak z rozjížděk —
   // rozhoduje ta, která skončí nejpozději.
   const limity = (rj ?? []).filter((r) => r.protestniLimit).map((r) => r.protestniLimit!);
-  const lhuta = uznani.data
+  const lhuta = mezidenni
+    ? lhutaDne
+    : uznani.data
     ? { do: uznani.data.lhuta.do, uplynula: uznani.data.lhuta.uplynula }
     : rj === undefined
       ? undefined
@@ -226,9 +272,6 @@ async function nactiDen(
   const verejneUznano = detail?.uznani?.uznanoV ?? radek.vysledkyUznanoV ?? null;
   const vyzva = hodiny(radek.prvniVyzyvaciZnameni) || null;
 
-  const dnes = dnesVPraze(ted);
-  const od = radek.datum.slice(0, 10);
-  const doDne = (radek.datumKonce ?? radek.datum).slice(0, 10);
 
   const den = denRegaty({
     ted,
@@ -256,6 +299,7 @@ async function nactiDen(
     rozjizdky: rj,
     konecDne: detail ? (detail.konecDne ?? null) : undefined,
     lhuta,
+    vicedenni,
     uznani: uznani.data
       ? { uznano: uznani.data.uznano, uznanoV: uznani.data.uznanoV, jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat }
       : detail
@@ -287,6 +331,16 @@ async function nactiDen(
         smi(udelena, { role: "Organizator", serie, zavod }) || smi(udelena, { role: "Rozhodci", serie }),
       procNeotevrit,
       prvniVyzyvaciZnameni: vyzva,
+      datumDne: new Intl.DateTimeFormat("cs-CZ", {
+        timeZone: "Europe/Prague",
+        weekday: "long",
+        day: "numeric",
+        month: "numeric",
+      }).format(ted),
+      upozorneni: den.kroky
+        .filter((x) => (x.misto === "pred" || x.misto === "rano") && x.stav === "pozor" && x.id !== "rozprava")
+        .map((x) => x.nazev.toLowerCase()),
+      vratitDo: vratitDo(okna.data, rj, ted),
       brana:
         uznani.data && rj && rj.length > 0 ? (
           <BlokUznani

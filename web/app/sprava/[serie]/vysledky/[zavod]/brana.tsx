@@ -35,12 +35,14 @@ const SKUPINY: Skupina[] = [
     tip: "Dvě hodiny od posledního dojezdu. Zkrátit jde při uznání, s důvodem." },
 ];
 
-type Stav = "ok" | "ne" | "ceka";
+type Stav = "ok" | "ne" | "ceka" | "nezname";
 
 function stavSkupiny(kod: string, podminky: PodminkaUznani[]): { stav: Stav; polozky: PodminkaUznani[] } {
   const polozky = podminky.filter((p) => p.kod === kod);
   // Opravy: server je hlásí, jen když nějaká drží. Ticho znamená splněno.
-  if (polozky.length === 0) return { stav: "ok", polozky };
+  // <b>U ostatních skupin ticho není ✓</b> (konzilium Průvodce dnem, bod 9):
+  // server je posílá vždycky, takže chybějící skupina je neznámo.
+  if (polozky.length === 0) return { stav: kod === "revize" ? "ok" : "nezname", polozky };
   const nesplnene = polozky.filter((p) => !p.splnena);
   if (nesplnene.length === 0) return { stav: "ok", polozky };
   return { stav: nesplnene.every((p) => p.zkratitJde) ? "ceka" : "ne", polozky: nesplnene };
@@ -70,7 +72,7 @@ export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUzna
       <ul className="rz-podm">
         {SKUPINY.map((s) => {
           const { stav, polozky } = stavSkupiny(s.kod, podminky);
-          const znak = stav === "ok" ? "✓" : stav === "ceka" ? "◷" : "✗";
+          const znak = stav === "ok" ? "✓" : stav === "ceka" ? "◷" : stav === "nezname" ? "?" : "✗";
           const sRozjizdkou = polozky.filter((p) => p.rozjizdka !== null && p.rozjizdka !== undefined);
           return (
             <li key={s.kod} className={`rz-pd ${stav}`} title={s.tip}>
@@ -78,9 +80,11 @@ export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUzna
                 <I n={s.ikona} />
               </span>
               <div>
-                <b>{stav === "ok" ? s.nazev : s.ne}</b>
+                <b>{stav === "ok" ? s.nazev : stav === "nezname" ? `${s.nazev}?` : s.ne}</b>
                 <small>
-                  {stav !== "ok" && sRozjizdkou.length > 0
+                  {stav === "nezname"
+                    ? "neznámo — server to neposlal"
+                    : stav !== "ok" && sRozjizdkou.length > 0
                     ? sRozjizdkou.map((p) => (
                         <a key={p.rozjizdka} href={naKartu(p.rozjizdka ?? 0)} className="rz-pan" title={p.veta}>
                           {p.rozjizdka}
@@ -93,7 +97,10 @@ export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUzna
                         : (s.rada ?? bezNadpisu(polozky[0]?.veta, s.ne))}
                 </small>
               </div>
-              <span className="rz-zn" aria-label={stav === "ok" ? "splněno" : stav === "ceka" ? "čeká" : "nesplněno"}>
+              <span
+                className="rz-zn"
+                aria-label={stav === "ok" ? "splněno" : stav === "ceka" ? "čeká" : stav === "nezname" ? "neznámo" : "nesplněno"}
+              >
                 {znak}
               </span>
             </li>

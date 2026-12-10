@@ -6,7 +6,7 @@ import { NAZVY_MIST, type Den, type Krok, type Misto, type StavKroku } from "@/l
 import { NAZVY_VIDENI, type CoVidiPosadky, type Nastaveni } from "@/lib/tracker";
 import type { RozjizdkaRadek } from "@/lib/vysledky";
 import type { LodNaZastavce } from "@/lib/prihlasky";
-import { nastaveniAkce, rozpravaAkce } from "../../tracker/[zavod]/akce";
+import { rozpravaAkce, vratDenAkce } from "../../tracker/[zavod]/akce";
 
 /**
  * <b>Den regaty, obrazem</b> (maketa `docs/makety/den-regaty.html`, druhá
@@ -29,6 +29,12 @@ export type Kontext = {
   /** Proč se den otevřít nedá, i když je rozprava na řadě. */
   procNeotevrit: string | null;
   prvniVyzyvaciZnameni: string | null;
+  /** Den regaty slovy pro větu otevření: „sobota 12. 12.". */
+  datumDne: string;
+  /** Co z přípravy pořád visí (jen upozorní, nebrání). */
+  upozorneni: string[];
+  /** Do kdy jde omylem otevřený den vrátit („9:15"), nebo nic. */
+  vratitDo: string | null;
   /** Brána uznání (kroku 13), složená stránkou; `null`, když se nedá číst. */
   brana?: ReactNode;
 };
@@ -41,6 +47,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
   return (
     <section className="den-regaty" aria-label="Den regaty krok za krokem">
       <SpriteIkon />
+      {den.denZ && <p className="den-cislo">{den.denZ}</p>}
       {den.hotovo ? (
         <div className="den-hotovo">
           <span className="den-hotovo-ik">
@@ -75,6 +82,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                     <li key={x.id}>
                       <RadekKroku krok={x} naRade={x.id === den.naRade} />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
+                      {x.id === "rozprava" && x.stav === "hotovo" && <VratitDen k={k} />}
                       {/* Brána uznání bydlí v kroku 13 (Filip, 10. 12. 2026). Je
                           vidět od první dojeté rozjížďky: zapisuje se v ní
                           i protest, a po uznání v ní je „Vzít uznání zpět". */}
@@ -99,6 +107,9 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
           <p className="den-veta">Pořadí k vyhlášení</p>
           <Link className="den-odkaz" href={`/serie/${k.serie}/zavody/${k.zavod}`}>
             Výsledky regaty<span aria-hidden="true">›</span>
+          </Link>
+          <Link className="den-odkaz" href={`/sprava/${k.serie}/zavod/${k.zavod}/tisk`}>
+            Pořadí k tisku<span aria-hidden="true">›</span>
           </Link>
           <Link className="den-odkaz" href={`/serie/${k.serie}/zavody/${k.zavod}/tabule`}>
             Tabule v klubovně<span aria-hidden="true">›</span>
@@ -307,42 +318,6 @@ function KartaRozpravy({ k }: { k: Kontext }) {
 
   return (
     <div className="den-karta">
-      {n && !n.zamceno && (
-        <form action={nastaveniAkce} className="den-videni">
-          <input type="hidden" name="serie" value={k.serie} />
-          <input type="hidden" name="zavod" value={k.zavod} />
-          <input type="hidden" name="zpet" value="den" />
-          <p className="den-veta">Kdo uvidí polohy</p>
-          <label>
-            Posádky na vodě vidí
-            <select name="coVidiPosadky" defaultValue={n.coVidiPosadky}>
-              {volby.map((v) => (
-                <option key={v} value={v}>
-                  {NAZVY_VIDENI[v]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="zaskrtnuti">
-            <input type="checkbox" name="zivyPrenosVen" value="ano" defaultChecked={n.zivyPrenosVen} />{" "}
-            živě na web a tabuli, za jízdy
-          </label>
-          <label className="zaskrtnuti">
-            <input
-              type="checkbox"
-              name="jizdyPoRegateVerejne"
-              value="ano"
-              defaultChecked={n.jizdyPoRegateVerejne}
-            />{" "}
-            jízdy po regatě veřejně
-          </label>
-          <button type="submit" className="den-vedlejsi">
-            Uložit
-          </button>
-          <p className="den-mala">Do rozpravy se dá měnit. Po ní už jen zpřísnit, a to jen rozhodčí s důvodem.</p>
-        </form>
-      )}
-
       <p className="den-veta">Rozprava</p>
       <p>
         Na rozpravě oznamuješ
@@ -360,14 +335,20 @@ function KartaRozpravy({ k }: { k: Kontext }) {
       ) : k.procNeotevrit ? (
         <p className="den-mala">{k.procNeotevrit}</p>
       ) : (
+        // <b>Jeden formulář</b> (konzilium Průvodce dnem, bod 5): viditelnost
+        // poloh se volí v témž rozbalení jako otevření, samostatné Uložit
+        // není. Věta jmenuje regatu, den a jako první zámek listinu.
         <DruheKlepnuti
           shrnuti="Otevřít den…"
           nebezpecne={false}
           trida="den-otevrit"
           veta={
             <>
-              Zamkne se startovní listina ({naZavode} {naZavode === 1 ? "loď" : naZavode <= 4 ? "lodě" : "lodí"}),
-              dál ji mění jen rozhodčí. Zamkne se, kdo uvidí polohy. Telefony od teď posílají polohu.
+              Otevřít den regaty {k.nazev} ({k.datumDne})? Startovní listinu ({naZavode}{" "}
+              {naZavode === 1 ? "loď" : naZavode >= 2 && naZavode <= 4 ? "lodě" : "lodí"}) pak mění jen
+              rozhodčí. Zamkne se, kdo uvidí polohy. Telefony od teď posílají polohu.
+              {k.upozorneni.length > 0 && <> Pořád visí: {k.upozorneni.join(", ")}.</>} Omyl jde
+              vrátit do 15 minut, dokud nepadne start.
             </>
           }
           tlacitko={`Otevřít den regaty ${k.nazev} a zamknout listinu`}
@@ -376,8 +357,68 @@ function KartaRozpravy({ k }: { k: Kontext }) {
           <input type="hidden" name="serie" value={k.serie} />
           <input type="hidden" name="zavod" value={k.zavod} />
           <input type="hidden" name="zpet" value="den" />
+          {n && !n.zamceno && (
+            <fieldset className="den-videni">
+              <legend>Kdo uvidí polohy</legend>
+              <label>
+                Posádky na vodě vidí
+                <select name="coVidiPosadky" defaultValue={n.coVidiPosadky}>
+                  {volby.map((v) => (
+                    <option key={v} value={v}>
+                      {NAZVY_VIDENI[v]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="zaskrtnuti">
+                <input type="checkbox" name="zivyPrenosVen" value="ano" defaultChecked={n.zivyPrenosVen} />{" "}
+                živě na web a tabuli, za jízdy
+              </label>
+              <label className="zaskrtnuti">
+                <input
+                  type="checkbox"
+                  name="jizdyPoRegateVerejne"
+                  value="ano"
+                  defaultChecked={n.jizdyPoRegateVerejne}
+                />{" "}
+                jízdy po regatě veřejně
+              </label>
+            </fieldset>
+          )}
+          <label className="den-trvani">
+            Záznam poloh nejdéle hodin
+            <input name="trvaniHodin" type="number" min={1} max={36} inputMode="numeric" placeholder="14" />
+          </label>
         </DruheKlepnuti>
       )}
+    </div>
+  );
+}
+
+/**
+ * <b>Omylem otevřený den zpátky</b> (konzilium Průvodce dnem, otázka 2):
+ * do 15 minut a dokud nepadl start. Kdy to ještě jde, rozhoduje server;
+ * tady se jen ukáže, dokud to podle času dává smysl.
+ */
+function VratitDen({ k }: { k: Kontext }) {
+  if (!k.vratitDo || !k.smiRozpravu) return null;
+  return (
+    <div className="den-vratit">
+      <DruheKlepnuti
+        shrnuti={`Otevřeno omylem? Vrátit do ${k.vratitDo}…`}
+        veta={
+          <>
+            Okno dne zmizí, listina a nastavení poloh se odemknou a telefony přestanou posílat polohu.
+            Nejde, když už padl start nebo se změnila listina.
+          </>
+        }
+        tlacitko={`Vrátit otevření dne regaty ${k.nazev}`}
+        akce={vratDenAkce}
+      >
+        <input type="hidden" name="serie" value={k.serie} />
+        <input type="hidden" name="zavod" value={k.zavod} />
+        <input type="hidden" name="zpet" value="den" />
+      </DruheKlepnuti>
     </div>
   );
 }

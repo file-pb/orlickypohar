@@ -99,7 +99,14 @@ export const rozprava = (serie: string, zavod: string, trvaniHodin: number | nul
     body: JSON.stringify({ trvaniHodin }),
   });
 
-/** Konec závodního dne. Mezi dny se nesleduje. */
+/**
+ * Vrátí omylem otevřený den: jen do 15 minut od rozpravy a jen dokud nepadl
+ * start, nepřišla trasa a nikdo nesáhl do listiny. Hlídá to server.
+ */
+export const vratDen = (serie: string, zavod: string) =>
+  zavolej<void>(`${cesta(serie, zavod)}/okna/vratit`, { method: "POST" });
+
+/** Ukončí záznam poloh (zavře okno dne). Smí jen pořadatel regaty. */
 export const uzavri = (serie: string, zavod: string) =>
   zavolej<Okno>(`${cesta(serie, zavod)}/okna/uzavrit`, { method: "POST" });
 

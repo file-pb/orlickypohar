@@ -263,14 +263,14 @@ export default function Napoveda() {
 
       <h2 id="tracking">Sledování lodí na vodě</h2>
       <p>
-        Ve správě regaty <i>Živé polohy lodí</i>, pro <b>pořadatele nebo rozhodčího</b>.
-        Postup:
+        Ve správě regaty jde den krok za krokem v <i>Dni regaty</i>, pro{" "}
+        <b>pořadatele nebo rozhodčího</b>. Postup:
       </p>
       <ol className="seznam">
-        <li>nastavit, co je vidět venku a co uvidí posádky (nic / jen sebe / i ostatní);</li>
-        <li><b>rozprava</b> otevře závodní den — teprve pak server bere trasy;</li>
-        <li>odstartovat rozjížďku — polohy jdou ven jen během ní;</li>
-        <li>uzavřít den, i když se zapomnělo ukončit rozjížďku.</li>
+        <li>v kartě rozpravy nastavit, co je vidět venku a co uvidí posádky (nic / jen sebe / i ostatní);</li>
+        <li><b>otevřít den</b> na rozpravě — teprve pak server bere trasy; omyl jde do 15 minut vrátit;</li>
+        <li>odstartovat rozjížďku v appce — polohy jdou ven jen během ní;</li>
+        <li>po návratu záznam poloh skončí sám; pořadatel ho na <i>Lodích živě</i> smí ukončit dřív.</li>
       </ol>
       <p className="poznamka">
         Po rozpravě smí nastavení měnit jen rozhodčí, jen přísněji a s důvodem. Mapa

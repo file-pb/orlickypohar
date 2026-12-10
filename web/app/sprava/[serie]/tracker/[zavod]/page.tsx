@@ -24,7 +24,6 @@ import { dataTrackeru, PanelTrackeru } from "./panel";
 import {
   nastaveniAkce,
   odeberKlicAkce,
-  rozpravaAkce,
   sledovaniAkce,
   stahniZpravuAkce,
   uzavriAkce,
@@ -165,7 +164,7 @@ function hotovo(stav: string) {
     case "otevreno":
       return "Rozprava zapsaná — od téhle chvíle telefony zaznamenávají.";
     case "zavreno":
-      return "Závodní den uzavřený. Mezi dny se nesleduje.";
+      return "Záznam poloh ukončený. Mezi dny se nesleduje.";
     case "nastaveno":
       return "Nastavení uloženo.";
     case "vydano":
@@ -213,7 +212,7 @@ function ZavodniDen({
 
   return (
     <section className="tracker-den">
-      <h2>Závodní den</h2>
+      <h2>Záznam poloh</h2>
 
       {bezi ? (
         <>
@@ -229,7 +228,7 @@ function ZavodniDen({
             <form action={uzavriAkce} className="formular radkove">
               <input type="hidden" name="serie" value={serie} />
               <input type="hidden" name="zavod" value={zavod} />
-              <button type="submit">Uzavřít závodní den</button>
+              <button type="submit">Ukončit záznam poloh</button>
               <span className="poznamka">
                 Tím se přestane zaznamenávat. Doposlat už nahrané body jde i potom.
               </span>
@@ -243,26 +242,14 @@ function ZavodniDen({
       ) : (
         <>
           <p className="prazdno">
-            Zatím se nezaznamenává. <b>Rozprava</b> otevře závodní den a zamkne nastavení.
+            Zatím se nezaznamenává. Záznam pustí <b>otevření dne</b> na rozpravě, to zároveň zamkne nastavení.
           </p>
-          <form action={rozpravaAkce} className="formular radkove">
-            <input type="hidden" name="serie" value={serie} />
-            <input type="hidden" name="zavod" value={zavod} />
-            <label>
-              Potrvá hodin
-              <input
-                name="trvaniHodin"
-                type="number"
-                min={1}
-                max={36}
-                inputMode="numeric"
-                placeholder="14"
-              />
-            </label>
-            <button type="submit">Rozprava — otevřít den</button>
-          </form>
-          <p className="poznamka">
-            Bez vyplnění 14 hodin, nejvíc 36.
+          {/* <b>Otevřít den bydlí v Dni regaty</b> (konzilium Průvodce dnem,
+              bod 11): tam je i viditelnost a věta se zámky v jednom kroku. */}
+          <p>
+            <Link className="tlacitko" href={`/sprava/${serie}/zavod/${zavod}`}>
+              Otevřít den v Dni regaty
+            </Link>
           </p>
         </>
       )}

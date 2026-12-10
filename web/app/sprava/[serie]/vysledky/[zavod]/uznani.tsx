@@ -87,7 +87,7 @@ export function BlokUznani({
             <I n="zamek" />
           </span>
           <h2 id="uznani-nadpis">{uznani.uznano ? "Regata uznaná" : "Uznání regaty"}</h2>
-          {!uznani.uznano && <span className="rz-skore">{splneno} z 5</span>}
+          {!uznani.uznano && splneno < 5 && <span className="rz-skore">{splneno} z 5</span>}
         </div>
 
         {uznani.uznano ? (
@@ -95,7 +95,8 @@ export function BlokUznani({
             <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
             <Agenda radky={agenda} naKartu={naKartu} />
             <p className="poznamka">
-              Regata je v pořadí poháru. Opravit jde až po vzetí uznání zpět.
+              Regata je v pořadí poháru. Opravit jde až po vzetí uznání zpět. Žádost o nápravu
+              bodování jde podat do 24 h po vyvěšení výsledků (ZPJ 90.3(e)) — pak uznání vezmi zpět.
               {uznani.lhuta.duvodZkraceni && (
                 <> Lhůta zkrácena: {uznani.lhuta.duvodZkraceni}</>
               )}
@@ -132,6 +133,11 @@ export function BlokUznani({
           <Souhrn serie={serie} zavod={zavod} uznani={uznani} jinyDuvod={jinyDuvod} />
         ) : (
           <>
+            {/* <b>Skóre po splnění zmizí</b> (konzilium Průvodce dnem, bod 7):
+                brána o protestech neví, „5 z 5" by slibovalo víc. */}
+            {splneno === 5 && (
+              <p className="rz-splneno">Z dat je všechno splněno. Jestli neleží protest, víš jen ty.</p>
+            )}
             <DlazdicePodminek podminky={uznani.podminky} naKartu={naKartu} />
             <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
             <Agenda radky={agenda} naKartu={naKartu} />
@@ -294,6 +300,12 @@ function Souhrn({
         )}
       </dl>
 
+      {zkratit && uznani.lhuta.do && (
+        <p className="poznamka">
+          Pravidla lhůtu zkrátit nedovolují: protest podaný do {cas(uznani.lhuta.do)} platí dál — uznání pak
+          vezmi zpět.
+        </p>
+      )}
       {zkratit && (
         <fieldset className="volby-zkraceni">
           <legend>Proč se lhůta zkracuje</legend>
@@ -313,6 +325,11 @@ function Souhrn({
         </fieldset>
       )}
 
+      {/* <b>Prohlášení stvrdí samotný úkon</b> (konzilium Průvodce dnem, H5):
+          žádné zaškrtávátko; server větu uloží do historie uznání. */}
+      <blockquote className="prohlaseni-uznani">
+        Uznávám. Žádný protest ani žádost o nápravu nečeká na projednání.
+      </blockquote>
       <p className="poznamka">
         Výsledky půjdou do pořadí poháru a závodníkům přijde upozornění. Uznal: ty, teď.
       </p>

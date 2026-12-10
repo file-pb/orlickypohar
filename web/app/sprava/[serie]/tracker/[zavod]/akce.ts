@@ -11,6 +11,7 @@ import {
   rozprava,
   ulozNastaveni,
   uzavri,
+  vratDen,
   type CoVidiPosadky,
 } from "@/lib/tracker";
 
@@ -58,6 +59,21 @@ export async function rozpravaAkce(formular: FormData) {
   if (trvani !== null && (!Number.isFinite(trvani) || trvani <= 0))
     redirect(kam(serie, zavod, { chyba: "Trvání se zadává v hodinách, číslem." }, formular));
 
+  // <b>Viditelnost se volí v témž formuláři jako otevření</b> (konzilium
+  // Průvodce dnem, bod 5): Den regaty ji posílá s druhým klepnutím, takže
+  // se nejdřív uloží ona a teprve pak rozprava zamkne. Neprojde-li, den se
+  // neotevře — zamklo by se něco jiného, než člověk vybral.
+  if (formular.has("coVidiPosadky")) {
+    const ulozeno = await ulozNastaveni(serie, zavod, {
+      coVidiPosadky: String(formular.get("coVidiPosadky")) as CoVidiPosadky,
+      zivyPrenosVen: formular.get("zivyPrenosVen") === "ano",
+      jizdyPoRegateVerejne: formular.get("jizdyPoRegateVerejne") === "ano",
+      duvod: null,
+    });
+    if (ulozeno.stav !== "ok")
+      redirect(kam(serie, zavod, { chyba: procNejde(ulozeno.stav, ulozeno.chyba) }, formular));
+  }
+
   const { stav, chyba } = await rozprava(serie, zavod, trvani);
 
   redirect(
@@ -70,7 +86,19 @@ export async function rozpravaAkce(formular: FormData) {
   );
 }
 
-/** Konec závodního dne. Mezi dny se nesleduje. */
+/** Omylem otevřený den zpátky — do 15 minut, dokud se nic nestalo. */
+export async function vratDenAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+
+  const { stav, chyba } = await vratDen(serie, zavod);
+
+  redirect(
+    kam(serie, zavod, stav === "ok" ? { stav: "vraceno" } : { chyba: procNejde(stav, chyba) }, formular),
+  );
+}
+
+/** Ukončí záznam poloh. Mezi dny se nesleduje. */
 export async function uzavriAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
