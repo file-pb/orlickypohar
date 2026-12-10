@@ -678,6 +678,37 @@
                 }
             }
         },
+        "/ja/smazani": {
+            "post": {
+                "tags": [
+                    "Identita"
+                ],
+                "summary": "Sma\u017ee \u00fa\u010det p\u0159ihl\u00e1\u0161en\u00e9ho a zru\u0161\u00ed mu p\u0159ihl\u00e1\u0161en\u00ed u poskytovatele",
+                "description": "Nevratn\u00e9. V t\u011ble mus\u00ed p\u0159ij\u00edt p\u0159esn\u011b opsan\u00e9 potvrzovac\u00ed slovo. Zmiz\u00ed p\u0159ihl\u00e1\u0161en\u00ed, opr\u00e1vn\u011bn\u00ed, vazby k lod\u00edm, n\u00e1roky, pomocnictv\u00ed, velen\u00ed a osobn\u00ed kontakty; z\u00e1vodn\u00ed z\u00e1znamy z\u016fst\u00e1vaj\u00ed a ukazuj\u00ed na bezejmenn\u00fd \u00fa\u010det. Odpov\u011b\u010f je \u00fa\u010dtenka: \u010deho kolik ubylo a jestli se povedlo zru\u0161it i p\u0159ihl\u00e1\u0161en\u00ed u poskytovatele identity.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SmazaniUctuVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SmazaniUctuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ja/serie/{serie}/prihlaska": {
             "post": {
                 "tags": [
@@ -3735,7 +3766,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Posune regatu v jej\u00edm \u017eivotn\u00edm cyklu",
-                "description": "Pl\u00e1novan\u00fd \u2192 potvrzen\u00fd (rozhod\u010d\u00ed) \u2192 vypsan\u00fd \u2192 odjet\u00fd (organiz\u00e1tor), nebo zru\u0161en\u00fd. Po jednom kroku, ob\u011bma sm\u011bry.",
+                "description": "Pl\u00e1novan\u00fd \u2192 potvrzen\u00fd (rozhod\u010d\u00ed) \u2192 vypsan\u00fd \u2192 odjet\u00fd (organiz\u00e1tor), nebo zru\u0161en\u00fd (rozhod\u010d\u00ed i po\u0159adatel t\u00e9 regaty). Po jednom kroku, ob\u011bma sm\u011bry.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -8169,6 +8200,58 @@
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaOkna"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/okna/vratit": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vr\u00e1t\u00ed omylem otev\u0159en\u00fd den",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. Jen do 15 minut od rozpravy, dokud nepadl start, nep\u0159i\u0161la trasa a nikdo nes\u00e1hl do listiny. Okno zmiz\u00ed, nastaven\u00ed zobrazen\u00ed i listina se odemknou. Jinak 409 s v\u011btou pro\u010d.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChybaOkna"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -8179,7 +8262,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Uzav\u0159e z\u00e1vodn\u00ed den",
-                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. T\u00edm se p\u0159est\u00e1v\u00e1 zaznamen\u00e1vat \u2014 mezi dny se nesleduje. Uzav\u0159\u00edt zav\u0159en\u00e9 nen\u00ed chyba.\n\nV odpov\u011bdi je `zbylo`: **co po dni z\u016fstalo otev\u0159en\u00e9** \u2014 rozj\u00ed\u017e\u010fky, kter\u00e9 po\u0159\u00e1d \u201eb\u011b\u017e\u00ed\", a trasy, kter\u00e9 telefon nedokon\u010dil. Nic se t\u00edm nezav\u00edr\u00e1; konec rozj\u00ed\u017e\u010fky je rozhodnut\u00ed rozhod\u010d\u00edho, ne dopo\u010det.",
+                "description": "Jen po\u0159adatel regaty (Ukon\u010dit z\u00e1znam poloh). T\u00edm se p\u0159est\u00e1v\u00e1 zaznamen\u00e1vat \u2014 mezi dny se nesleduje. Uzav\u0159\u00edt zav\u0159en\u00e9 nen\u00ed chyba.\n\nV odpov\u011bdi je `zbylo`: **co po dni z\u016fstalo otev\u0159en\u00e9** \u2014 rozj\u00ed\u017e\u010fky, kter\u00e9 po\u0159\u00e1d \u201eb\u011b\u017e\u00ed\", a trasy, kter\u00e9 telefon nedokon\u010dil. Nic se t\u00edm nezav\u00edr\u00e1; konec rozj\u00ed\u017e\u010fky je rozhodnut\u00ed rozhod\u010d\u00edho, ne dopo\u010det.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -10304,6 +10387,65 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOkna": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -11093,54 +11235,6 @@
                                 "type": "string"
                             }
                         }
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
                     }
                 }
             },
@@ -16751,6 +16845,92 @@
                 "properties": {
                     "sleduje": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "SmazaniUctuDto": {
+                "required": [
+                    "prihlaseni",
+                    "opravneni",
+                    "vazebKLodim",
+                    "zmenRoli",
+                    "naroku",
+                    "pomocniku",
+                    "velitelstvi",
+                    "osobOdpojeno",
+                    "kontaktu",
+                    "prihlasekSKontaktem",
+                    "klicuTelefonu"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaseni": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "opravneni": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "vazebKLodim": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "zmenRoli": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "naroku": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "pomocniku": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "velitelstvi": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "osobOdpojeno": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kontaktu": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "prihlasekSKontaktem": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "klicuTelefonu": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "poskytovatelZrusen": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "poskytovatelDuvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "SmazaniUctuVstup": {
+                "required": [
+                    "potvrzeni"
+                ],
+                "type": "object",
+                "properties": {
+                    "potvrzeni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

@@ -887,6 +887,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/smazani": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Smaže účet přihlášeného a zruší mu přihlášení u poskytovatele
+         * @description Nevratné. V těle musí přijít přesně opsané potvrzovací slovo. Zmizí přihlášení, oprávnění, vazby k lodím, nároky, pomocnictví, velení a osobní kontakty; závodní záznamy zůstávají a ukazují na bezejmenný účet. Odpověď je účtenka: čeho kolik ubylo a jestli se povedlo zrušit i přihlášení u poskytovatele identity.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SmazaniUctuVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SmazaniUctuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ja/serie/{serie}/prihlaska": {
         parameters: {
             query?: never;
@@ -4173,7 +4216,7 @@ export interface paths {
         put?: never;
         /**
          * Posune regatu v jejím životním cyklu
-         * @description Plánovaný → potvrzený (rozhodčí) → vypsaný → odjetý (organizátor), nebo zrušený. Po jednom kroku, oběma směry.
+         * @description Plánovaný → potvrzený (rozhodčí) → vypsaný → odjetý (organizátor), nebo zrušený (rozhodčí i pořadatel té regaty). Po jednom kroku, oběma směry.
          */
         post: {
             parameters: {
@@ -7962,6 +8005,64 @@ export interface paths {
                         "application/json": components["schemas"]["OknoDto"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaOkna"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/okna/vratit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vrátí omylem otevřený den
+         * @description Pořadatel regaty, nebo rozhodčí. Jen do 15 minut od rozpravy, dokud nepadl start, nepřišla trasa a nikdo nesáhl do listiny. Okno zmizí, nastavení zobrazení i listina se odemknou. Jinak 409 s větou proč.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChybaOkna"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -7981,7 +8082,7 @@ export interface paths {
         put?: never;
         /**
          * Uzavře závodní den
-         * @description Pořadatel regaty, nebo rozhodčí. Tím se přestává zaznamenávat — mezi dny se nesleduje. Uzavřít zavřené není chyba.
+         * @description Jen pořadatel regaty (Ukončit záznam poloh). Tím se přestává zaznamenávat — mezi dny se nesleduje. Uzavřít zavřené není chyba.
          *
          *     V odpovědi je `zbylo`: **co po dni zůstalo otevřené** — rozjížďky, které pořád „běží", a trasy, které telefon nedokončil. Nic se tím nezavírá; konec rozjížďky je rozhodnutí rozhodčího, ne dopočet.
          */
@@ -9622,6 +9723,22 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -9824,19 +9941,6 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -11228,6 +11332,36 @@ export interface components {
         };
         SledovaniVstup: {
             sleduje: boolean;
+        };
+        SmazaniUctuDto: {
+            /** Format: int32 */
+            prihlaseni: number;
+            /** Format: int32 */
+            opravneni: number;
+            /** Format: int32 */
+            vazebKLodim: number;
+            /** Format: int32 */
+            zmenRoli: number;
+            /** Format: int32 */
+            naroku: number;
+            /** Format: int32 */
+            pomocniku: number;
+            /** Format: int32 */
+            velitelstvi: number;
+            /** Format: int32 */
+            osobOdpojeno: number;
+            /** Format: int32 */
+            kontaktu: number;
+            /** Format: int32 */
+            prihlasekSKontaktem: number;
+            /** Format: int32 */
+            klicuTelefonu: number;
+            /** @default false */
+            poskytovatelZrusen: boolean;
+            poskytovatelDuvod?: null | string;
+        };
+        SmazaniUctuVstup: {
+            potvrzeni: null | string;
         };
         SmerniceDto: {
             /** Format: int32 */
