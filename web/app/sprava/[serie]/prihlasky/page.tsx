@@ -24,7 +24,7 @@ import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Přihlášky ročníku" };
+export const metadata = { title: "Lodě" };
 
 type Parametry = {
   params: Promise<{ serie: string }>;
@@ -124,7 +124,7 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
   const hlava = (
     <>
       <Drobecky cesta={drobeckySpravy(serie)} />
-      <h1>Přihlášky ročníku</h1>
+      <h1>Lodě</h1>
     </>
   );
 

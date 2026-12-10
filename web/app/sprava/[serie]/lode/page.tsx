@@ -29,7 +29,7 @@ import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Lodě ročníku" };
+export const metadata = { title: "Kapitáni lodí" };
 
 /** Role, které jde vazbě nastavit. Majitele určuje vlastnictví lodi, ne tahle obrazovka. */
 const ROLE_K_NASTAVENI: RoleKLodi[] = ["Kapitan", "Posadka", "Fanousek"];
@@ -67,7 +67,7 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
   const hlava = (
     <>
       <Drobecky cesta={drobeckySpravy(serie)} />
-      <h1>Lodě ročníku</h1>
+      <h1>Kapitáni lodí</h1>
     </>
   );
 
@@ -141,15 +141,19 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
       <PruhRocniku serie={serie} aktivni="lode" />
       <NadpisRocniku serie={serie} tab="lode" />
 
-      {chyba && (
-        <p className="hlaska chyba" role="alert">
-          {chyba}
-        </p>
-      )}
-      {hotovo && HOTOVO[hotovo] && (
-        <p className="hlaska" role="status">
-          {HOTOVO[hotovo]}
-        </p>
+      {!(vybrana && detail) && (
+        <>
+          {chyba && (
+            <p className="hlaska chyba" role="alert">
+              {chyba}
+            </p>
+          )}
+          {hotovo && HOTOVO[hotovo] && (
+            <p className="hlaska" role="status">
+              {HOTOVO[hotovo]}
+            </p>
+          )}
+        </>
       )}
 
       {lode.length === 0 ? (
@@ -178,8 +182,25 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
         </>
       )}
 
+      {/* <b>Detail má kotvu a hlášku u sebe</b> (konzilium nad navigací
+          ročníku, 10. 12. 2026). Leží pod celým seznamem — u 37 lodí 3,3
+          obrazovky pod místem klepnutí — a stránka se otevírala nahoře,
+          takže klepnutí vypadalo, že nic neudělalo, a hláška o odmítnutí
+          zůstala, kde ji nikdo neviděl. */}
       {vybrana && detail && (
-        <Detail serie={serie} lod={vybrana} detail={detail} ucty={ucty} />
+        <section id={`lod-${vybrana.lodId}`} className="lod-detail">
+          {chyba && (
+            <p className="hlaska chyba" role="alert">
+              {chyba}
+            </p>
+          )}
+          {hotovo && HOTOVO[hotovo] && (
+            <p className="hlaska" role="status">
+              {HOTOVO[hotovo]}
+            </p>
+          )}
+          <Detail serie={serie} lod={vybrana} detail={detail} ucty={ucty} />
+        </section>
       )}
     </>
   );
@@ -214,7 +235,10 @@ function Radek({
       {!vybrana && (
         <>
           {" · "}
-          <Link href={`/sprava/${serie}/lode?lod=${lod.lodId}`}>posádka a kapitán →</Link>
+          {/* Obyčejný odkaz, ne `next/link`: měkká navigace se změnou jen
+              dotazu kotvu nedoskočí (změřeno 10. 12. 2026 na 390 px:
+              detail na y 2 750, stránka zůstala nahoře). */}
+          <a href={`/sprava/${serie}/lode?lod=${lod.lodId}#lod-${lod.lodId}`}>posádka a kapitán →</a>
         </>
       )}
     </li>

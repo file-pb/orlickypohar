@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { KotvaPoNavigaci } from "./kotva-po-navigaci";
+
 /**
  * <b>Ve správě se pás partnerů nezobrazuje</b> (Filip, 29. 10. 2026). Správa
  * je pracovní nástroj, ne výkladní skříň, a pevný pruh u spodku okna ubírá
@@ -15,6 +18,11 @@ export default function LayoutSpravy({ children }: { children: React.ReactNode }
   return (
     <>
       <span className="bez-partneru" hidden />
+      {/* Čte dotaz z adresy, takže potřebuje vlastní Suspense — jinak by
+          celou správu shodil do vykreslení až v prohlížeči. */}
+      <Suspense fallback={null}>
+        <KotvaPoNavigaci />
+      </Suspense>
       {children}
     </>
   );

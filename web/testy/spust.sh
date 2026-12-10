@@ -152,3 +152,7 @@ node --experimental-strip-types ./kam-po-prihlaseni.test.ts
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="
 node --experimental-strip-types ./uz-v-poharu.test.ts
+
+echo
+echo "== Úkoly k zápisu výsledků v Co teď =="
+node --experimental-strip-types ./regaty-k-zapisu.test.ts

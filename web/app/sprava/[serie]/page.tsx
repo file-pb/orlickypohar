@@ -11,6 +11,7 @@ import { nactiPrihlasky, skupinaStavu } from "@/lib/prihlasky";
 import { nactiPrihlaskyRocniku } from "@/lib/prihlasky-rocniku";
 import { nactiKalendar } from "@/lib/kalendar";
 import { vseUznane } from "@/lib/vse-uznane";
+import { regatyKZapisu } from "@/lib/regaty-k-zapisu";
 import {
   jenSveZastavky,
   NAZVY_ROLI,
@@ -98,7 +99,8 @@ export default async function RozcestnikRocniku({
     : zastavky;
 
   const cekaji = await cekajiciPrihlasky(udelena, serie, mojeZastavky);
-  const ukoly = coTeď(udelena, serie, mojeZastavky, cekaji);
+  const uznane = await uznaneRegaty(serie);
+  const ukoly = coTeď(udelena, serie, mojeZastavky, cekaji, uznane);
 
   // <b>Závodní práce rozhoduje, jestli je prázdno</b>, ne celý seznam.
   // Otázky k aplikaci visí týdny a jsou úkol jiného druhu: kdyby se
@@ -213,6 +215,7 @@ function coTeď(
   serie: string,
   zastavky: ZastavkaVysledky[],
   cekaji: Map<string, number>,
+  uznane: ReadonlySet<string> | null,
 ): Polozka[] {
   const kam = (zavod: string, cesta = "/vysledky") =>
     `/sprava/${encodeURIComponent(serie)}${cesta}/${encodeURIComponent(zavod)}`;
@@ -265,28 +268,47 @@ function coTeď(
     });
   }
 
-  // 2. Regata, která se jede nebo se pojede nejblíž. Zápis z cíle je jediná
-  //    práce, kde zdržení znamená ztracený výsledek, takže stojí nejvýš.
+  // 2. Regaty, které se jedou, čekají na uznání, nebo se pojedou nejblíž.
+  //    Zápis z cíle je jediná práce, kde zdržení znamená ztracený výsledek,
+  //    takže stojí nejvýš. <b>Každá regata vlastní úkol</b>: dřív jen první
+  //    vypsaná od dneška, takže druhá regata víkendu úkol nedostala a po
+  //    Odjeto zmizel i u první (konzilium nad navigací ročníku, bod 7).
+  //
+  //    <b>Dvě různé práce, dvě různá místa.</b> V den závodu se zapisuje
+  //    v cíli, takže výsledky; předtím se sbírají přihlášky (Filip,
+  //    20. 10. 2026).
   const dnes = new Date().toISOString().slice(0, 10);
-  const jede = zastavky
-    .filter((z) => z.stav === "Vypsany" && z.datum >= dnes)
-    .sort((a, b) => a.datum.localeCompare(b.datum))[0];
-  if (jede && smi(udelena, { role: "Organizator", serie, zavod: jede.zavod })) {
+  const smiZavod = (zavod: string) => smi(udelena, { role: "Organizator", serie, zavod });
+  const { jede, cekaNaUznani, chystaSe } = regatyKZapisu(zastavky, uznane, dnes);
+
+  for (const z of jede.filter((z) => smiZavod(z.zavod))) {
     ukoly.push({
-      nazev:
-        jede.datum === dnes
-          ? `Zapsat dojezdy — ${jede.nazev}`
-          : `Chystá se ${jede.nazev}`,
+      nazev: `Zapsat dojezdy — ${z.nazev}`,
       popis:
-        jede.datum === dnes
+        z.datum === dnes
           ? "Dnes. Start a klepání v cíli."
-          : `${datum(jede.datum)}. Kdo je přihlášený a kdo chybí.`,
-      // <b>Dvě různé práce, dvě různá místa.</b> V den závodu se zapisuje
-      // v cíli, takže výsledky; předtím se sbírají přihlášky. Dřív vedlo
-      // obojí na výsledky, kde se den předem nedá dělat nic — a popis
-      // přitom sliboval „přihlášky, směrnice, rozjížďky", tedy tři místa,
-      // z nichž tam nebylo ani jedno (Filip, 20. 10. 2026).
-      kam: jede.datum === dnes ? kam(jede.zavod) : kam(jede.zavod, "/prihlasky"),
+          : `${datum(z.datum)}. Regata ještě není odjetá.`,
+      kam: kam(z.zavod),
+      role: "Organizator",
+    });
+  }
+
+  // Odjetá a neuznaná: pořadateli zbývá dopsat a opravit, než rozhodčí
+  // uzná. Rozhodčí má vlastní úkol „Uznat výsledky" níž.
+  for (const z of cekaNaUznani.filter((z) => smiZavod(z.zavod) && z.kRevizi.length === 0)) {
+    ukoly.push({
+      nazev: `Výsledky čekají na uznání — ${z.nazev}`,
+      popis: `Odjeto ${datum(z.datum)}. Dokud to rozhodčí neuzná, dojezdy jdou dopsat a opravit.`,
+      kam: kam(z.zavod),
+      role: "Organizator",
+    });
+  }
+
+  for (const z of chystaSe.filter((z) => smiZavod(z.zavod))) {
+    ukoly.push({
+      nazev: `Chystá se ${z.nazev}`,
+      popis: `${datum(z.datum)}. Kdo je přihlášený a kdo chybí.`,
+      kam: kam(z.zavod, "/prihlasky"),
       role: "Organizator",
     });
   }
@@ -382,6 +404,17 @@ async function ukolPrihlaskyRocniku(udelena: Udelena[], serie: string): Promise<
  * Čte se kalendář, protože nese u každé regaty čas uznání. Výpadek kartu
  * jen neukáže.
  */
+/**
+ * Slugy uznaných regat, pro úkoly k zápisu výsledků. Čte se kalendář,
+ * protože jen ten nese čas uznání. Výpadek vrátí <c>null</c> a úkol
+ * „čeká na uznání" se pak neukáže, místo aby lhal.
+ */
+async function uznaneRegaty(serie: string): Promise<ReadonlySet<string> | null> {
+  const { stav, prehled } = await nactiKalendar(serie).catch(() => ({ stav: "vypadek", prehled: undefined }));
+  if (stav !== "ok" || !prehled) return null;
+  return new Set(prehled.zastavky.filter((z) => z.vysledkyUznanoV != null).map((z) => z.slug));
+}
+
 async function uznanychRegat(udelena: Udelena[], serie: string): Promise<number | null> {
   if (!smi(udelena, { role: "Rozhodci", serie })) return null;
   const { stav, prehled } = await nactiKalendar(serie).catch(() => ({ stav: "vypadek", prehled: undefined }));

@@ -32,10 +32,13 @@ export const metadata = { title: "Regaty ročníku" };
  */
 export default async function RegatyRocniku({
   params,
+  searchParams,
 }: {
   params: Promise<{ serie: string }>;
+  searchParams: Promise<{ odkud?: string }>;
 }) {
   const { serie } = await params;
+  const { odkud } = await searchParams;
 
   const { ja } = await nactiJa();
   const udelena = prava(ja);
@@ -79,6 +82,17 @@ export default async function RegatyRocniku({
           </>
         }
       />
+
+      {/* Jednu sezónu po zrušení tabu Zápis výsledků (konzilium nad navigací
+          ročníku, bod 6): kdo přišel ze staré záložky, ať ví, kam to odešlo.
+          Věta neříká „přestěhovalo se do Co teď" — nic se nestěhovalo,
+          výsledky byly v okně regaty vždycky. */}
+      {odkud === "vysledky" && (
+        <p className="hlaska" role="status">
+          Výsledky se zapisují v okně regaty: klepni na regatu a vyber Rozjížďky.
+          Co čeká na tebe, ukáže Co teď.
+        </p>
+      )}
 
       {moje.length === 0 ? (
         <p className="prazdno">

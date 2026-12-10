@@ -140,6 +140,21 @@ výsledků (1, 3, 6).
 | 2 | Regaty: aktuální nahoře, vyřízené sbalené, úkony podle tabulky v bodě 3, Kalendář pryč | 9–11 h | **před lednovým potvrzováním termínů** |
 | 3 | jeden řádek na loď (bod 4), sloučení s Loďmi a kapitány | 8–12 h | do 28. 2. 2027 |
 
+**Etapa 1 postavená 10. 12. 2026.** Tab Zápis výsledků je pryč, `/vysledky`
+přesměruje na Regaty i s dotazem a s proužkem `odkud=vysledky`. Co teď nese
+úkoly po regatách (`web/lib/regaty-k-zapisu.ts`, Filipova definice aktuální
+regaty). Tab přihlášek se jmenuje *Lodě* a správcův *Lodě a kapitáni* do
+etapy 3 *Kapitáni*. Kotva `#lod-{id}` a hláška u detailu fungují.
+Dvě odchylky:
+- **Přebarvení na `--ukon-lode` jde do etapy 2.** Barva patří dnes
+  Kalendáři a dokud Kalendář stojí, měly by dva taby stejnou.
+- **Kotva potřebovala víc než `id`.** Next při měkké navigaci se změnou jen
+  dotazu kotvu nedoskočí: na 390 px stránka zůstala na y 363 a hláška
+  ležela na y 2 396. Odkaz na detail je proto obyčejné `<a>` a layout správy
+  dostal `KotvaPoNavigaci`, která doskočí i po přesměrování ze serverové
+  akce. Platí to pro všechny dnešní návraty na kotvu (`#uznani`,
+  `#stav-regaty`, `#termin-…`, `#p-…`).
+
 Za sezónu se smí odložit jen etapa 3. Když etapa 2 nebude hotová do ledna,
 termíny se potvrdí ve starém Kalendáři a výhoda H2 (8 klepnutí místo 32) se
 projeví až za rok.

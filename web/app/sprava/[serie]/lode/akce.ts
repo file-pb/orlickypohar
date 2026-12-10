@@ -16,7 +16,7 @@ import {
  */
 
 const kam = (serie: string, lod: number, dotaz: string) =>
-  `/sprava/${encodeURIComponent(serie)}/lode?lod=${lod}&${dotaz}`;
+  `/sprava/${encodeURIComponent(serie)}/lode?lod=${lod}&${dotaz}#lod-${lod}`;
 
 const zpet = (serie: string, lod: number, chyba: string | null, stav: string) =>
   redirect(

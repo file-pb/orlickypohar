@@ -265,47 +265,26 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
         kdyz: (u) => poradatelemVRocniku(u, serie),
       },
     ],
-    [
-      {
-        nazev: "Zápis výsledků",
-        popis: "Zápis z vody, oprava a vypuštění ven.",
-        kam: kam("/vysledky"),
-        role: "Organizator",
-        pozadavek: { role: "Organizator", serie },
-        // Server pouští i pořadatele <b>jediné zastávky</b>
-        // (`VysledkyEndpoints.PohledAsync`: `zavody.Count == 0` je poslední
-        // ze tří podmínek), kdežto tahle položka chtěla pověření na celý
-        // ročník — takže kdo má na starost jednu regatu, neměl na zápis
-        // vlastních výsledků v pruhu cestu. Funkce bez cesty, potřetí
-        // (projetí tabů proti serveru, 12. 11. 2026).
-        kdyz: (u) => poradatelemVRocniku(u, serie),
-      },
-      {
-        nazev: "Zápis výsledků",
-        // *Potvrzeno* zůstalo správci (`Workflow.KdoSmi`), a to se sem nepíše —
-        // je to archivní zámek, ne krok, kvůli kterému se na obrazovku chodí.
-        popis: "Uznat výsledky regat, zapsat rozhodnutí protestu, opravit zápis.",
-        kam: kam("/vysledky"),
-        role: "Rozhodci",
-        pozadavek: { role: "Rozhodci", serie },
-      },
-    ],
+    // <b>Zápis výsledků už tab není</b> (konzilium nad navigací ročníku,
+    // 10. 12. 2026, `docs/konzilium/navigace-rocniku/ZAVER.md`). Ze seznamu
+    // regat se nevybírá — běžně se pracuje s jednou, aktuální regatou
+    // a frontu „k revizi, k uznání, zapsat dojezdy" nese *Co teď*. Rozjížďky
+    // jedné regaty jsou dlaždice *Rozjížďky* v okně regaty; stará adresa
+    // `/vysledky` přesměruje na *Regaty*.
     // <b>Přihlášky ročníku</b>: kdo jede v poháru a kdo na to čeká
     // (`VSTUP-LODI.md`). Server pouští rozhodčího a pořadatele celého
     // ročníku (`PrihlaskyRocnikuEndpoints`); pověření k jedné regatě ne,
     // proto tu není `kdyz: poradatelemVRocniku` — slib, který API odmítne.
     [
       {
-        nazev: "Přihlášky ročníku",
-        uzky: "Přihlášky",
+        nazev: "Lodě",
         popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
         kam: kam("/prihlasky"),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
       },
       {
-        nazev: "Přihlášky ročníku",
-        uzky: "Přihlášky",
+        nazev: "Lodě",
         popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
         kam: kam("/prihlasky"),
         role: "Organizator",
@@ -313,7 +292,9 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
       },
     ],
     [{
-      nazev: "Lodě a kapitáni",
+      // Do sloučení s *Lodě* (etapa 3 konzilia nad navigací) se jmenuje
+      // jen tím, co tu navíc je, ať vedle sebe nestojí dvoje „Lodě".
+      nazev: "Kapitáni",
       popis: "Kdo patří ke které lodi, kapitánství od kódu.",
       kam: kam("/lode"),
       role: "Spravce",

@@ -1,117 +1,35 @@
-import Link from "@/app/sprava/odkaz";
-import { notFound } from "next/navigation";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
-import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
-import { Stav } from "@/app/stav";
-import { Vypadek } from "@/app/vypadek";
-import { datum } from "@/app/datum";
-import { nactiZastavky } from "@/lib/vysledky";
-import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
+import { redirect } from "next/navigation";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Výsledky — správa" };
-
 /**
- * Rozcestník výsledků: která regata čeká na co.
+ * <b>Rozcestník výsledků už není</b> (konzilium nad navigací ročníku,
+ * 10. 12. 2026, `docs/konzilium/navigace-rocniku/ZAVER.md`, bod 6).
  *
- * Vlastní stránka, ne seznam rozjížděk všech regat pod sebou — rozjížděk
- * je v ročníku přes třicet a odsud se vybírá, kam jít, ne co udělat. Čísla
- * u regaty stačí sečtená; jsou to jediné dvě věci, kvůli kterým se sem
- * chodí: <b>co ještě není venku</b> a <b>co se vrátilo k revizi</b>.
+ * Byl to seznam regat s jiným sloupcem: běžně se pracuje s jednou, aktuální
+ * regatou, frontu nese *Co teď* a rozjížďky jedné regaty dlaždice
+ * *Rozjížďky* v okně regaty. Stará adresa vede na *Regaty*, ne na *Co teď*:
+ * mimo závodní den by tam záložka „Výsledky — správa" přistála v „Teď nic
+ * nečeká" a četlo by se to jako „výsledky zmizely". Regaty mají aktuální
+ * regatu vždycky.
+ *
+ * Dotaz se nese dál celý (rizika, kolo 1: přesměrování nesmí spolknout
+ * hlášku) a přibude `odkud=vysledky`, podle kterého Regaty jednu sezónu
+ * řeknou, kam se výsledky přestěhovaly.
  */
-export default async function SpravaVysledku({
+export default async function StaraAdresaVysledku({
   params,
+  searchParams,
 }: {
   params: Promise<{ serie: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { serie } = await params;
-  const { stav, data: zastavky } = await nactiZastavky(serie);
-
-  if (stav === "vypadek") return <Vypadek />;
-  if (stav === "neni") notFound();
-
-  const hlava = (
-    <>
-      <Drobecky cesta={drobeckySpravy(serie)} />
-      <h1>Zápis výsledků</h1>
-    </>
-  );
-
-  if (stav === "neprihlasen")
-    return (
-      <>
-        {hlava}
-        <p className="prazdno">
-          Na správu výsledků se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky`)}>přihlásit</Link>.
-        </p>
-      </>
-    );
-
-  if (stav === "odmitnut")
-    return (
-      <>
-        {hlava}
-        <p className="prazdno">
-          Přihlášení vypršelo. <Link href={prihlaseniZpet(`/sprava/${serie}/vysledky`)}>Přihlas se znovu</Link>.
-        </p>
-      </>
-    );
-
-  if (stav === "nesmi" || !zastavky)
-    return (
-      <>
-        {hlava}
-        <p className="prazdno">
-          K výsledkům tu nemáš přístup — o roli požádej správce ročníku.{" "}
-          <Link href="/napoveda#vysledky">Kdo co smí</Link>.
-        </p>
-      </>
-    );
-
-  return (
-    <>
-      <Drobecky cesta={drobeckySpravy(serie)} />
-      <PruhRocniku serie={serie} aktivni="vysledky" />
-      <NadpisRocniku serie={serie} tab="vysledky" />
-      <p className="poznamka">Vyber regatu, jejíž rozjížďky chceš posunout.</p>
-
-      {zastavky.length === 0 ? (
-        <p className="prazdno">
-          Ročník zatím nemá jedinou regatu. Zakládá je rozhodčí v{" "}
-          <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>;{" "}
-          <Link href="/napoveda#vypsat-regatu">jak to jde po sobě</Link>.
-        </p>
-      ) : (
-        <ul className="seznam">
-          {zastavky.map((z) => (
-            <li key={z.zavod}>
-              <Link className="karta" href={`/sprava/${serie}/vysledky/${z.zavod}`}>
-                <div className="nazev">
-                  {z.nazev}
-                  <Stav stav={z.stav} />
-                  {z.kRevizi.length > 0 && (
-                    <span className="stitek vysledek-krevizi">
-                      {z.kRevizi.length === 1 ? "1 rozjížďka" : `${z.kRevizi.length} rozjížďky`} k revizi
-                    </span>
-                  )}
-                </div>
-                <div className="detail">
-                  {datum(z.datum)}
-                  {" · "}
-                  {z.pocetRozjizdek === 0
-                    ? "bez rozjížděk"
-                    : `${z.publikovanych} z ${z.pocetRozjizdek} ${rozjizdek(z.pocetRozjizdek)} je venku`}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
+  const dotaz = new URLSearchParams();
+  for (const [k, v] of Object.entries(await searchParams)) {
+    for (const h of Array.isArray(v) ? v : v === undefined ? [] : [v]) dotaz.append(k, h);
+  }
+  dotaz.set("odkud", "vysledky");
+  redirect(`/sprava/${encodeURIComponent(serie)}/regaty?${dotaz}`);
 }
-
-/** „0 z 1 rozjížďky" proti „2 ze 4 rozjížděk" — jinak to škrábe v oku. */
-const rozjizdek = (pocet: number) => (pocet === 1 ? "rozjížďky" : "rozjížděk");
