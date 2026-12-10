@@ -53,6 +53,22 @@ export const KOLOTOC_S = 60;
 export const DAV_M = 60;
 export const DAV_LODI = 3;
 /**
+ * <b>Dvě lodě uvnitř téhle vzdálenosti jsou u obratové značky dav taky.</b>
+ * `DAV_LODI = 3` mělo odůvodnění „dvě jsou souboj", jenže souboj platí
+ * jen do třetí pozice: dvě lodě překryté u bóje na osmém a devátém místě
+ * nedostaly záběr žádný — a přitom je to nejčastější situace, ze které
+ * se na vodě protestuje (ZPJ 18, místo u značky).
+ */
+export const DAV_BLIZKO_M = 30;
+/**
+ * <b>Do davu jen čerstvé polohy.</b> Dřív se bral poslední bod ≤ t bez
+ * ohledu na stáří, takže tlačenici šlo postavit z pěti minut starých
+ * poloh (`NEDOSTUPNA_PO_S` platilo jen při řazení pole) — pod plachtami
+ * při čtyřech uzlech je to ~600 m a tabule hlásila dav tří lodí, které
+ * tam dávno nebyly. Jeden odesílací cyklus telefonu je ~30 s.
+ */
+export const DAV_CERSTVA_S = 30;
+/**
  * Kolik lodí z davu se nakonec ukáže.
  *
  * <b>Tlačenice u bóje bývá půl pole</b> — změřeno na nasazené tabuli:
@@ -69,7 +85,14 @@ export const DAV_NEJVIC = 4;
 export const DAV_DRZI_M = 110;
 
 export type Duvod = "souboj" | "kolotoc" | "boje";
-export type Zaber = { lode: number[]; duvod: Duvod };
+/**
+ * Jeden záběr. <b>`od` a `do` jsou skutečné hranice záběru</b>, ne
+ * násobky jeho délky: souboj začíná v čase prohození, což je číslo
+ * z dat. Dohasínání se dřív počítalo z `cas % delka`, takže stopa zhasla
+ * uprostřed záběru a na samotném střihu svítila naplno — přesně obráceně,
+ * než mělo. Našli to nezávisle režie i efekty.
+ */
+export type Zaber = { lode: number[]; duvod: Duvod; od: number; do: number };
 export type Prohozeni = { cas: number; nahoru: number; dolu: number; pozice: number };
 export type Dojezd = { index: number; cas: number; postup: number } | null;
 
@@ -106,7 +129,7 @@ export function planRezie({
   focusSouboje?: number;
 }): Map<number, Zaber> {
 
-    const plan = new Map<number, { lode: number[]; duvod: "souboj" | "kolotoc" | "boje" }>();
+    const plan = new Map<number, Zaber>();
     let mimoSouboje = 0;
 
     const indexV = (i: number, t: number) => {
@@ -163,10 +186,17 @@ export function planRezie({
      * Start ani cíl se za tlačenici nepočítají: tam stojí celé pole
      * z definice a záběr by na nich visel půl rozjížďky. Dav má smysl
      * u obratových značek, kde se trasy rozcházejí.
+     *
+     * <b>Podle typu, ne podle pořadí.</b> Dřív to bylo `slice(1, -1)`,
+     * tedy předpoklad, že první prvek je start a poslední cíl. `Znacka`
+     * přitom typ nese. Trať, která cílí na startovní čáře — na Orlíku
+     * u krátkých kruhů běžné — má start i cíl jako jeden prvek, takže
+     * `slice(1, -1)` zahodil skutečnou obratovou bóji a tabule u ní
+     * nenašla dav, ani když tam bylo půl pole.
      */
     const obratove = [...znacky]
       .sort((a, b) => a.poradi - b.poradi)
-      .slice(1, -1);
+      .filter((z) => z.typ !== "Start" && z.typ !== "Cil");
 
     /** U které značky dav zrovna drží (index do `obratove`). */
     let davU: number | null = null;
@@ -181,6 +211,8 @@ export function planRezie({
         plan.set(t, {
           lode: [lode[souboj.nahoru].id, lode[souboj.dolu].id],
           duvod: "souboj",
+          od: t,
+          do: t + 10,
         });
         davU = null;
         continue;
@@ -192,7 +224,9 @@ export function planRezie({
         const ven: number[] = [];
         for (let i = 0; i < lode.length; i++) {
           const p = polohaV(i, t);
-          if (p && vzdalenostM(p, obratove[k]) <= dosah) ven.push(lode[i].id);
+          // Stará poloha dav netvoří — viz `DAV_CERSTVA_S`.
+          if (p && t - p.cas <= DAV_CERSTVA_S && vzdalenostM(p, obratove[k]) <= dosah)
+            ven.push(lode[i].id);
         }
         return ven;
       };
@@ -211,12 +245,32 @@ export function planRezie({
           }
         }
       }
+      // Dvě lodě těsně u sebe u obratové značky jsou dav taky, i když
+      // na `DAV_LODI` nedosáhnou — viz `DAV_BLIZKO_M`.
+      if (!dav) {
+        for (let k = 0; k < obratove.length; k++) {
+          const u = uZnacky(k, DAV_BLIZKO_M);
+          if (u.length >= 2 && (!dav || u.length > dav.length)) {
+            dav = u;
+            davU = k;
+          }
+        }
+      }
       if (dav) {
+        // <b>Špička davu je ta nejpozdější na trati, ne ta nejdál.</b>
+        // Dřív se brala z čela pořadí, tedy lodě, které bóji už oběhly —
+        // tlačenice je ale za nimi, ve frontě, která se teprve cpe
+        // dovnitř. Těm se ukazuje záběr.
         const spicka = poradiVCase(t)
           .filter((x) => dav!.includes(x.id))
-          .slice(0, DAV_NEJVIC)
+          .slice(-DAV_NEJVIC)
           .map((x) => x.id);
-        plan.set(t, { lode: spicka.length ? spicka : dav.slice(0, DAV_NEJVIC), duvod: "boje" });
+        plan.set(t, {
+          lode: spicka.length ? spicka : dav.slice(0, DAV_NEJVIC),
+          duvod: "boje",
+          od: t,
+          do: t + 10,
+        });
         continue;
       }
 
@@ -234,8 +288,32 @@ export function planRezie({
       plan.set(t, {
         lode: vPoradi.slice(od, od + 2).map((x) => x.id),
         duvod: "kolotoc",
+        od: t,
+        do: t + 10,
       });
       mimoSouboje += 10;
+    }
+
+    // Hranice záběrů. Plán je po deseti vteřinách; záběr trvá tak
+    // dlouho, dokud se nemění jeho důvod ani lodě.
+    const casy = [...plan.keys()].sort((a, b) => a - b);
+    let zacatek = casy.length ? casy[0] : 0;
+    for (let i = 0; i < casy.length; i++) {
+      const z = plan.get(casy[i])!;
+      const dalsi = i + 1 < casy.length ? plan.get(casy[i + 1])! : null;
+      const pokracuje =
+        dalsi !== null &&
+        casy[i + 1] === casy[i] + 10 &&
+        dalsi.duvod === z.duvod &&
+        dalsi.lode.length === z.lode.length &&
+        dalsi.lode.every((id, k) => id === z.lode[k]);
+      z.od = zacatek;
+      if (!pokracuje) {
+        const konecZaberu = casy[i] + 10;
+        for (let j = i; j >= 0 && plan.get(casy[j])!.od === zacatek; j--)
+          plan.get(casy[j])!.do = konecZaberu;
+        zacatek = i + 1 < casy.length ? casy[i + 1] : zacatek;
+      }
     }
     return plan;
 }

@@ -4143,6 +4143,20 @@ body:has(.tabule) {
     0 calc(0.6 * var(--tv)) calc(2.5 * var(--tv)) rgb(255 255 255 / var(--sila-vyzareni));
 }
 
+/* <b>Prostřední rejstřík tabule</b> (konzilium Režie tabule): mezi tvrdým
+   skokem a keyframe při připojení chyběl prostředek. Po řádku 3600 nebyla
+   v `.tabule` ani jedna `transition` proti devětadvaceti `animation`, takže
+   všechno, co se mění *na místě* — podbarvení řádku, síla stopy, výřez,
+   stáří dat — skákalo. Televizní dojem dělá právě tenhle rejstřík a jde na
+   kompozitor, takže nestojí překreslení. Prvek si o něj řekne atributem
+   `data-prechod`. */
+.tabule [data-prechod] {
+  transition: opacity 300ms ease, background-color 300ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabule [data-prechod] { transition: none; }
+}
+
 .tabule {
   /* <b>Tabule je tmavá vždycky, ať si televize myslí cokoliv</b>
      (konzilium Režie tabule, 10. 12. 2026). Nic tady dřív tmavý vzhled

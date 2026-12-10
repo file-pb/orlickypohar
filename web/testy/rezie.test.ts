@@ -16,10 +16,16 @@ function zkus(nazev: string, f: () => void) {
 }
 
 const KONEC = 600;
-/** Bóje ve dvou set metrech od sebe; první a poslední je start a cíl. */
-const znacka = (poradi: number, sirka: number): Znacka =>
-  ({ poradi, nazev: `z${poradi}`, typ: 'Boje', konce: [], sirka, delka: 14.3 }) as unknown as Znacka;
-const ZNACKY = [znacka(1, 49.50), znacka(2, 49.51), znacka(3, 49.52), znacka(4, 49.53)];
+/**
+ * Bóje ve dvou set metrech od sebe; první je start a poslední cíl.
+ * <b>Typ je ten z API</b> (`TypPrvku`) a rozhoduje o tom, co je obratová
+ * značka — ne pořadí v seznamu.
+ */
+const znacka = (poradi: number, sirka: number, typ = 'OtocnaBoje'): Znacka =>
+  ({ poradi, nazev: `z${poradi}`, typ, konce: [], sirka, delka: 14.3 }) as unknown as Znacka;
+const ZNACKY = [
+  znacka(1, 49.50, 'Start'), znacka(2, 49.51), znacka(3, 49.52), znacka(4, 49.53, 'Cil'),
+];
 
 /** Loď, která celou dobu stojí na jednom místě — pro kontrolu pravidel stačí. */
 const stojici = (id: number, sirka: number, delka = 14.3): Lod => ({
@@ -29,8 +35,8 @@ const stojici = (id: number, sirka: number, delka = 14.3): Lod => ({
 });
 const postupyPro = (lode: Lod[]) => lode.map((l, i) => l.body.map(() => 100 - i));
 
-function plan(lode: Lod[], prohozeni: Prohozeni[] = []) {
-  return planRezie({ lode, postupy: postupyPro(lode), prohozeni, znacky: ZNACKY, konec: KONEC });
+function plan(lode: Lod[], prohozeni: Prohozeni[] = [], znacky: Znacka[] = ZNACKY) {
+  return planRezie({ lode, postupy: postupyPro(lode), prohozeni, znacky, konec: KONEC });
 }
 const duvody = (p: ReturnType<typeof plan>) =>
   [...p.values()].reduce<Record<string, number>>((m, z) => ({ ...m, [z.duvod]: (m[z.duvod] ?? 0) + 1 }), {});
@@ -53,10 +59,43 @@ zkus('z velkého davu se ukáže jen špička, ne půl pole', () => {
   }
 });
 
-zkus('dvě lodě u bóje dav nejsou — od toho je souboj', () => {
+zkus('dvě lodě překryté u bóje jsou dav, i když nejsou v čele', () => {
+  // Obě do 30 m od značky (`DAV_BLIZKO_M`). Dřív to dav nebyl s tím, že
+  // „dvě jsou souboj" — jenže souboj platí jen do třetí pozice, takže
+  // osmá a devátá u bóje nedostaly záběr žádný. ZPJ 18 je přitom
+  // nejčastější důvod protestu.
   const p = plan([stojici(1, 49.5101), stojici(2, 49.5102)]);
+  assert.equal(duvody(p).boje, p.size);
+  assert.deepEqual([...(p.get(0)?.lode ?? [])].sort(), [1, 2]);
+});
+
+zkus('dvě lodě daleko od sebe u bóje dav nejsou', () => {
+  // Obě ve vzdálenosti mezi `DAV_BLIZKO_M` a `DAV_M` — překryté nejsou.
+  const p = plan([stojici(1, 49.5104), stojici(2, 49.5105)]);
   assert.equal(duvody(p).boje, undefined);
   assert.equal(duvody(p).kolotoc, p.size);
+});
+
+zkus('trať, která cílí na startovní čáře, o poslední bóji nepřijde', () => {
+  // Start i cíl je jeden prvek, takže poslední značka je obratová bóje.
+  // `slice(1, -1)` ji zahodilo a tabule u ní nenašla dav, ani když tam
+  // bylo půl pole.
+  const znacky = [znacka(1, 49.50, 'Start'), znacka(2, 49.51), znacka(3, 49.52)];
+  const p = plan([stojici(1, 49.5201), stojici(2, 49.5202), stojici(3, 49.5203)], [], znacky);
+  assert.equal(duvody(p).boje, p.size, 'u poslední bóje má být dav');
+});
+
+zkus('dav se nepostaví ze starých poloh', () => {
+  // Tři lodě u bóje, ale telefon přestal hlásit v čase 60 s. Pět minut
+  // je pod plachtami ~600 m, takže tlačenice už dávno není.
+  const zmlkla = (id: number, sirka: number): Lod => ({
+    id, nazev: `L${id}`, kategorie: 'Race',
+    body: Array.from({ length: 7 }, (_, k) => ({ sirka, delka: 14.3, cas: k * 10 })),
+    dosloDo: 7,
+  });
+  const p = plan([zmlkla(1, 49.5101), zmlkla(2, 49.5102), zmlkla(3, 49.5103)]);
+  assert.equal(p.get(0)?.duvod, 'boje', 'čerstvé polohy dav tvoří');
+  assert.notEqual(p.get(300)?.duvod, 'boje', 'pět minut staré už ne');
 });
 
 zkus('tlačenice na startu a v cíli se za dav nepočítá', () => {

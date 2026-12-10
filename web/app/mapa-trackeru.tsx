@@ -26,8 +26,6 @@ import type { Lod, Znacka } from "@/app/nacrt/mapa/plavba";
 import { seradNaVode } from "@/lib/poradi-na-vode";
 import { KROK_M, bodyTrati, kamPadneKolmice, postupVMetrech } from "@/lib/postup-po-trase";
 import {
-  FOCUS_SOUBOJE_S,
-  KOLOTOC_S,
   SOUBOJ_DO_POZICE,
   planRezie,
 } from "@/lib/rezie-tabule";
@@ -1129,10 +1127,19 @@ export function MapaTrackeru({
    * kterému se vyhýbáme. Hoří proto jen to, co je zrovna na obrazovce, a ke
    * konci záběru slábne, aby přechod na další nebyl střih přes černou.
    */
+  /**
+   * Jak silně svítí stopa lodi, na kterou je záběr. Posledních dvacet
+   * vteřin dohasíná, aby střih nebyl skok.
+   *
+   * <b>Proti konci záběru, ne proti násobku jeho délky.</b> Dřív se
+   * zbytek počítal jako `delka - (cas % delka)`, jenže souboj začíná
+   * v čase prohození — číslo z dat, ne násobek čtyřiceti. Stopa proto
+   * zhasínala uprostřed záběru a na samotném střihu svítila na 0,95,
+   * tedy přesně obráceně. Hranice teď nese `Zaber` sám (`od`, `do`).
+   */
   const silaZaberu = useMemo(() => {
     if (!zabery) return 0;
-    const delka = zabery.duvod === "souboj" ? FOCUS_SOUBOJE_S : KOLOTOC_S;
-    const doKonce = delka - ((cas % delka) || 0);
+    const doKonce = Math.max(zabery.do - cas, 0);
     return doKonce < 20 ? 0.3 + (0.65 * doKonce) / 20 : 0.95;
   }, [zabery, cas]);
 
@@ -1553,6 +1560,10 @@ export function MapaTrackeru({
                 >
                   {v.stopa.length > 1 && silaStopy > 0 && (
                     <polyline
+                      // Síla stopy se mění na místě, takže patří do
+                      // prostředního rejstříku: ne skok, ne keyframe při
+                      // připojení. `data-prechod` je ta utilita.
+                      data-prechod=""
                       points={v.stopa.map((p) => `${p.x},${p.y}`).join(" ")}
                       fill="none"
                       stroke={barva(v.lod.id)}
