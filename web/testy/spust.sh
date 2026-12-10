@@ -8,6 +8,10 @@ echo "== Uznání výsledků: stavový pruh =="
 node --experimental-strip-types ./uznani.test.ts
 
 echo
+echo "== Písmo tabule: podlaha 1 × --tv =="
+node --experimental-strip-types ./pismo-tabule.test.ts
+
+echo
 echo "== Slovník zastaralých slov =="
 node --experimental-strip-types ./slovnik.test.ts
 

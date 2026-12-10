@@ -171,7 +171,21 @@ export type Snimek = {
 };
 
 /** Kolik řádků se na telku vejde, aniž by se muselo rolovat. */
-const NEJVIC = 10;
+/**
+ * Kolik lodí se vejde do sloupce pořadí na tabuli.
+ *
+ * <b>Sedm, ne deset</b> (10. 12. 2026). Změřeno na 1920×1080 v prohlížeči:
+ * řádek je 38 px (1,4 × --tv krát řádkování 1,25 plus odsazení) a sloupec
+ * má mezi nadpisem a spodním pásem tříd 268 px, tedy sedm řádků. Při
+ * deseti končila poslední loď 63 px <b>pod</b> horní hranou pásu — a za
+ * pásem mizel i řádek „a další 12 lodí", tedy jediná věta, která říkala,
+ * že se někdo nevešel. Tabule tím tvrdila, že pole má deset lodí.
+ *
+ * Nad tím je v CSS pojistka: sloupec ořezává (`overflow: hidden`) a řádek
+ * „a další" drží u spodní hrany (`position: sticky`), takže na jiném
+ * poměru stran se přebytek ztratí uvnitř sloupce, místo aby lezl přes pás.
+ */
+const NEJVIC = 7;
 
 export function snimekZavodu(
   detail: ZavodDetail,
