@@ -240,6 +240,11 @@ echo
 echo "== Akce v detailu prvku =="
 "${NODE[@]}" ./detail-prvku.test.ts
 
+# Vyměnit za…: druh se mění, místo v trati zůstává (11. 12. 2026).
+echo
+echo "== Výměna druhu prvku =="
+"${NODE[@]}" ./vymena.test.ts
+
 # Dvě fáze u zahození prvku z fronty: prodleva proti dvojklepu
 # z houpnutí lodi a potvrzení, které nečeká donekonečna.
 echo

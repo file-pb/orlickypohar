@@ -21,6 +21,7 @@ import {
   vypniUkazku,
   zapniUkazku,
 } from '../src/lib/ukazka.ts';
+import { moznostiVymeny, vstupVymeny } from '../src/lib/stavba/vymena.ts';
 import { denVPraze } from '../src/lib/konec-dne.ts';
 
 let prosly = 0;
@@ -512,6 +513,29 @@ testyAsync.push(['stavitel v ukázce: smazaný prvek zmizí a nový jde postavit
   assert.equal(upr.stav, 200);
   const serazene = (await odpoved(`${trat}/prvky`)).telo as any[];
   assert.equal(serazene.find((p) => p.poradi === brana.poradi)?.id, novy.telo.id);
+  vypniUkazku();
+}]);
+
+testyAsync.push(['stavitel v ukázce: výměna brány za otočnou nechá pořadí a otevřený konec', async () => {
+  // Filip, 11. 12. 2026: „Vyměnit za…" místo smazat → postavit → přerovnat.
+  zapniUkazku();
+  const kde = kamVUkazce();
+  assert.ok(kde);
+  const trat = `/sprava/serie/${kde.serie}/zastavky/${kde.zavod}/trat`;
+  const pred = [...((await odpoved(`${trat}/prvky`)).telo as any[])];
+  const brana = pred.find((p) => p.typ === 'Brana');
+  assert.ok(brana?.b, 'ukázka má mít bránu se dvěma konci');
+
+  const vstup = vstupVymeny(brana, moznostiVymeny(brana).find((d) => d.volba.typ === 'OtocnaBoje')!, brana.b.id, null, pred);
+  const upr = await odpoved(`${trat}/prvky/${brana.id}`, { method: 'PUT', body: JSON.stringify(vstup) });
+  assert.equal(upr.stav, 200);
+  const po = ((await odpoved(`${trat}/prvky`)).telo as any[]).find((p) => p.id === brana.id);
+  assert.equal(po.typ, 'OtocnaBoje');
+  assert.equal(po.poradi, brana.poradi, 'výměna posunula prvek');
+  assert.equal(po.a.id, brana.b.id, 'nezůstal konec, na který se člověk díval');
+  assert.equal(po.b, null);
+  if (vstup.nazevA) assert.equal(po.a.nazev, vstup.nazevA, 'značka se nepřejmenovala');
+  assert.equal(((await odpoved(`${trat}/prvky`)).telo as any[]).length, pred.length);
   vypniUkazku();
 }]);
 

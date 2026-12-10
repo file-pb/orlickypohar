@@ -26,6 +26,7 @@ export type AkceDetailu =
   | 'vybrat-z-galerie'
   | 'sebrat'
   | 'barva-a-tvar'
+  | 'vymenit'
   | 'smazat';
 
 export type StavDetailu = {
@@ -73,7 +74,11 @@ export function akceDetailu(s: StavDetailu): AkceDetailu[] {
   // na které se shodli všichni tři). Dotaz „který průjezd" na
   // nejnevratnějším terči obrazovky je horší než ta akce chybějící,
   // a dialog tam zakázalo rozhodnutí 6 prvního běhu doslova.
-  if (!s.jePomocnik && !s.opakuje) akce.push('smazat');
+  // <b>Výměna druhu nad mazáním</b> (Filip, 11. 12. 2026): je to
+  // rozhodnutí o trati jako mazání, takže platí táž pravidla — ne
+  // pomocníkovi, ne u značky s opakováním (který průjezd by se měnil?).
+  // Vratná je, proto výš a bez druhého klepnutí na tlačítku úkonu.
+  if (!s.jePomocnik && !s.opakuje) akce.push('vymenit', 'smazat');
 
   return akce;
 }

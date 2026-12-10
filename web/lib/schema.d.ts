@@ -11091,6 +11091,8 @@ export interface components {
             smer?: null | components["schemas"]["SvetovaStrana"];
             druhStartu?: null | components["schemas"]["DruhStartu"];
             konecBZnaceni?: null | components["schemas"]["DruhZnaceni"];
+            nazevA?: null | string;
+            nazevB?: null | string;
         };
         PublikaceAppkyDto: {
             platforma: string;

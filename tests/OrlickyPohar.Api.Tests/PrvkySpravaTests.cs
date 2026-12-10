@@ -480,6 +480,64 @@ public class PrvkySpravaTests(PostgresFixture fixture)
     /// Posun prvku pořadí měnit <b>smí</b> — přečíslování trati je úprava,
     /// ne zakládání, a právě tudy chodí tlačítka „posunout nahoru/dolů".
     /// </summary>
+    /// <summary>
+    /// <b>Vyměnit za…</b> (Filip, 11. 12. 2026): prvek změní druh tímtéž
+    /// PUT, kterým se přerovnává, a nechá si pořadí. Z brány na jednu bóji
+    /// zůstane konec, který appka pošle jako <c>BojeAId</c>; druhá značka
+    /// z prvku vypadne, ale <b>stojí dál</b> — výměna je rozhodnutí
+    /// o trati, ne sebrání. Z jedné bóje na bránu bez druhého konce to
+    /// server odmítne, a do přijaté trati nepustí ani výměnu.
+    /// </summary>
+    [Fact]
+    public async Task Vymena_druhu_necha_poradi_a_druha_znacka_stoji_dal()
+    {
+        var (db, boje, trate, prvky) = Sluzby();
+        var (zavod, kdo) = await RegataAsync(db);
+
+        var (levy, _) = await boje.PipniAsync(zavod.Id, Bod("brána levá"), kdo.Id, default);
+        var (pravy, _) = await boje.PipniAsync(zavod.Id, Bod("brána pravá"), kdo.Id, default);
+        var (start, _) = await prvky.ZalozAsync(
+            zavod.Id, new PrvekVstup(TypPrvku.OtocnaBoje, 1, levy!.Id), kdo.Id, default);
+        var (brana, _) = await prvky.ZalozAsync(
+            zavod.Id, new PrvekVstup(TypPrvku.Brana, 0, levy.Id, pravy!.Id, Poznamka: "u ostrova"),
+            kdo.Id, default);
+        Assert.Equal(2, brana!.Poradi);
+
+        // Sdílená značka (levá je v bráně i v prvním prvku) se nepřejmenuje:
+        // jméno by se změnilo i tam, kde sedí.
+        var (_, sdilena) = await prvky.UpravAsync(zavod.Id, start!.Id, new PrvekVstup(
+            TypPrvku.OtocnaBoje, 1, levy.Id, NazevA: "otočná 1"), kdo.Id, default);
+        Assert.Null(sdilena);
+        Assert.Equal("brána levá", (await db.Boje.AsNoTracking().SingleAsync(b => b.Id == levy.Id)).Nazev);
+        Assert.Equal("Jméno značky nesmí být prázdné.", (await prvky.UpravAsync(zavod.Id, start.Id,
+            new PrvekVstup(TypPrvku.OtocnaBoje, 1, levy.Id, NazevA: " "), kdo.Id, default)).Chyba);
+
+        var (otocna, chyba) = await prvky.UpravAsync(zavod.Id, brana.Id, new PrvekVstup(
+            TypPrvku.OtocnaBoje, brana.Poradi, pravy.Id, Strana: StranaPrvku.PoPrave,
+            Poznamka: brana.Poznamka, NazevA: "otočná 2"), kdo.Id, default);
+
+        Assert.Null(chyba);
+        Assert.Equal(TypPrvku.OtocnaBoje, otocna!.Typ);
+        Assert.Equal(2, otocna.Poradi);
+        Assert.Equal("otočná 2", otocna.A.Nazev);
+        Assert.Null(otocna.B);
+        Assert.Equal("u ostrova", otocna.Poznamka);
+        Assert.Null((await db.Boje.AsNoTracking().SingleAsync(b => b.Id == levy.Id)).SebranaV);
+        Assert.Equal(2, (await prvky.SeznamAsync(zavod.Id, default)).Count);
+
+        // Zpátky na bránu bez druhého konce: ten se musí pípnout.
+        Assert.NotNull((await prvky.UpravAsync(zavod.Id, brana.Id, new PrvekVstup(
+            TypPrvku.Brana, 2, pravy.Id), kdo.Id, default)).Chyba);
+
+        await trate.HotovoAsync(zavod.Id, true, default);
+        await trate.PrijmiAsync(zavod.Id, kdo.Id, default);
+        var (_, zamceno) = await prvky.UpravAsync(zavod.Id, brana.Id, new PrvekVstup(
+            TypPrvku.PrujezdniBoje, 2, pravy.Id, Strana: StranaPrvku.PoLeve), kdo.Id, default);
+        Assert.Contains("přestavb", zamceno);
+        Assert.Equal(TypPrvku.OtocnaBoje,
+            (await prvky.SeznamAsync(zavod.Id, default)).Single(p => p.Id == brana.Id).Typ);
+    }
+
     [Fact]
     public async Task Uprava_poradi_ho_zmeni_a_nula_se_odmitne()
     {

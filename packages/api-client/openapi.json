@@ -15850,6 +15850,18 @@
                                 "$ref": "#/components/schemas/DruhZnaceni"
                             }
                         ]
+                    },
+                    "nazevA": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "nazevB": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

@@ -21,9 +21,19 @@ import {
   zaradPresun,
   zaradSebrani,
   zaradSmazani,
+  zaradVymenu,
   zaradZnaceni,
   zaradZnovu,
 } from '@/lib/stavba/ukony';
+import {
+  jmenoDruhu,
+  moznostiVymeny,
+  precislovani,
+  smeryVymeny,
+  vetaVymeny,
+  vstupVymeny,
+  type MoznostVymeny,
+} from '@/lib/stavba/vymena';
 import { NahledPrvku } from '@/components/nahled-prvku';
 import { akceDetailu } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
@@ -32,7 +42,14 @@ import type { ZnackaNaOse } from '@/lib/radka-trati';
 import { MapkaVyber } from '@/components/mapka-vyber';
 import { BARVY, NAZVY_BAREV, NAZVY_TVARU, SiluetaZnacky } from '@/components/znak-boje';
 import { znakPodleVyhlasky } from '@/lib/znak-vyhlaska';
-import { azimut, NABIDKA, typStavbyProPrvek, VOLBY, vzdalenostM } from '@/lib/stavba-prvku';
+import {
+  azimut,
+  NABIDKA,
+  NAZVY_SMERU,
+  typStavbyProPrvek,
+  VOLBY,
+  vzdalenostM,
+} from '@/lib/stavba-prvku';
 import type { Bod } from '@/lib/mapa';
 import type { Fix, Posudek } from '@/lib/stavba/poloha';
 
@@ -142,6 +159,10 @@ export function DetailZnacky({
   const [chyba, setChyba] = useState<string | null>(null);
   // Mazání má dvě fáze: první klepnutí jen řekne, co se stane.
   const [mazeSe, setMazeSe] = useState(false);
+  // Výměna druhu: nabídka se rozbalí až na požádání a vybraná dlaždice
+  // ještě jednou řekne, co se stane (u brány na jednu bóji vypadne konec).
+  const [vymenuje, setVymenuje] = useState(false);
+  const [vybrana, setVybrana] = useState<MoznostVymeny | null>(null);
   // Barva a tvar se mění jednou za ráno, z jedné krabice bójí — proto
   // jsou schované, dokud o ně někdo nepožádá.
   const [prebarvuje, setPrebarvuje] = useState(false);
@@ -188,6 +209,8 @@ export function DetailZnacky({
   // Prvek, na který akce míří. U značky s opakováním je jich víc, a
   // právě proto se u ní mazání ani přerovnání nenabízí.
   const prvek = znacka.prvky.length === 1 ? znacka.prvky[0] : null;
+  // Výměna potřebuje celý prvek (oba konce, pořadí, směr), ne jen řádku osy.
+  const plny = prvek?.id ? (prvky.find((p) => p.id === prvek.id) ?? null) : null;
 
   /**
    * Zařadí úkon do fronty a hned ho zkusí poslat.
@@ -584,6 +607,139 @@ export function DetailZnacky({
                 })}
               </View>
             </View>
+          ) : null}
+
+          {/* <b>Vyměnit za…</b> (Filip, 11. 12. 2026). Prvek změní druh
+              a nechá si místo v trati — bez smazání, mezery v číslech
+              a přerovnání. Nad mazáním, protože je vratná; pravidla
+              v `lib/stavba/vymena.ts`. */}
+          {akce.includes('vymenit') && plny ? (
+            vymenuje ? (
+              <View style={s.znovu}>
+                {vybrana ? (
+                  <View>
+                    <Text style={[s.radek, { color: t.text }]}>
+                      {jmenoDruhu(plny) ?? 'Prvek'} → {vybrana.jmeno}
+                    </Text>
+                    <Text style={[s.radek, { color: t.tlumeny }]}>
+                      {vetaVymeny(plny, vybrana, znacka.boje.id, prvky)}
+                    </Text>
+                    {(() => {
+                      const smery = smeryVymeny(plny, vybrana);
+                      const vymen = (smer: Parameters<typeof vstupVymeny>[3]) =>
+                        udelej(() => {
+                          zaradVymenu(
+                            { serie, zavod },
+                            plny.id,
+                            `${jmenoDruhu(plny) ?? 'prvek'} za ${vybrana.jmeno}`,
+                            vstupVymeny(plny, vybrana, znacka.boje.id, smer, prvky),
+                          );
+                          // Čísla ve jménech ostatních značek dorovnat na
+                          // pořadí, ať jména navazují (vymena.ts).
+                          for (const { prvek: q, vstup } of precislovani(prvky, plny.id))
+                            zaradVymenu({ serie, zavod }, q.id, `jména značek ${q.poradi}. prvku`, vstup);
+                        });
+                      // Směr u výměny na start nebo cíl: pod sebe na plnou
+                      // šířku, „na severozápad" se vedle dalších nevejde.
+                      if (smery && smery.length > 0)
+                        return (
+                          <View>
+                            <Text style={[s.radek, { color: t.tlumeny, marginTop: 8 }]}>
+                              Kterým směrem se linií jede?
+                            </Text>
+                            {smery.map((sm) => (
+                              <Pressable
+                                key={sm}
+                                disabled={pracuje}
+                                accessibilityRole="button"
+                                onPress={() => vymen(sm)}
+                                style={({ pressed }) => [
+                                  s.obrysovy,
+                                  { borderColor: t.voda, marginTop: 10, opacity: pressed || pracuje ? 0.6 : 1 },
+                                ]}>
+                                <Text style={[s.obrysovyText, { color: t.voda }]}>
+                                  {NAZVY_SMERU[sm]}
+                                </Text>
+                              </Pressable>
+                            ))}
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => setVybrana(null)}
+                              style={({ pressed }) => [s.smazat, { marginTop: 10, opacity: pressed ? 0.6 : 1 }]}>
+                              <Text style={[s.smazatText, { color: t.tlumeny }]}>Jiný druh</Text>
+                            </Pressable>
+                          </View>
+                        );
+                      return (
+                        <View style={s.poradi}>
+                          <Pressable
+                            disabled={pracuje}
+                            accessibilityRole="button"
+                            onPress={() => vymen(null)}
+                            style={({ pressed }) => [
+                              s.sipka,
+                              { borderColor: t.voda, opacity: pressed || pracuje ? 0.6 : 1 },
+                            ]}>
+                            <Text style={[s.obrysovyText, { color: t.voda }]}>Ano, vyměň</Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => setVybrana(null)}
+                            style={({ pressed }) => [
+                              s.sipka,
+                              { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                            ]}>
+                            <Text style={[s.obrysovyText, { color: t.text }]}>Jiný druh</Text>
+                          </Pressable>
+                        </View>
+                      );
+                    })()}
+                  </View>
+                ) : (
+                  <View>
+                    <Text style={[s.radek, { color: t.tlumeny }]}>
+                      Vyměnit za… — místo v trati zůstane, nic se nepípá
+                    </Text>
+                    <View style={s.znovuMrizka}>
+                      {moznostiVymeny(plny).map((d) => (
+                        <Pressable
+                          key={d.klic}
+                          disabled={pracuje}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Vyměnit za ${d.jmeno}`}
+                          onPress={() => setVybrana(d)}
+                          style={({ pressed }) => [
+                            s.znovuVolba,
+                            { borderColor: t.linka, opacity: pressed || pracuje ? 0.6 : 1 },
+                          ]}>
+                          <NahledPrvku typ={d.typ} stopa={d.volba.stopa} vyska={44} />
+                          <Text style={[s.znovuText, { color: t.text }]}>{d.jmeno}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {plny.b ? null : (
+                      <Text style={[s.radek, { color: t.tlumeny, marginTop: 8 }]}>
+                        Start, cíl, brána a odskok mají dva konce a druhý se musí pípnout —
+                        na ně prvek smaž a postav znovu.
+                      </Text>
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setVymenuje(false)}
+                      style={({ pressed }) => [s.smazat, { opacity: pressed ? 0.6 : 1 }]}>
+                      <Text style={[s.smazatText, { color: t.tlumeny }]}>Nechat, jak je</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setVymenuje(true)}
+                style={({ pressed }) => [s.smazat, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={[s.smazatText, { color: t.text }]}>Vyměnit za jiný druh…</Text>
+              </Pressable>
+            )
           ) : null}
 
           {/* <b>Nejnevratnější věc na obrazovce, tedy dole a nejslabším

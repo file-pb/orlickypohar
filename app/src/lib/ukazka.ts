@@ -761,6 +761,25 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     if (pp[2] && pp[2] !== 'postav' && metoda === 'PUT') {
       const p = prvky.find((x) => Number(x.id) === Number(pp[2]));
       if (!p) return Promise.resolve(odpoved(400, { error: 'Takový prvek na téhle trati není.' }));
+      // Konce podle id, jako server: výměna brány za jednu bóji nechá
+      // jen tu, kterou PUT jmenuje, a druhou z prvku vyhodí (vymena.ts).
+      const konce = [p.a, p.b].filter(Boolean) as { id?: number }[];
+      const konec = (id: unknown) => konce.find((k) => Number(k.id) === Number(id));
+      if (telo.bojeAId !== undefined && !konec(telo.bojeAId))
+        return Promise.resolve(odpoved(400, { error: 'Taková bóje u téhle regaty není.' }));
+      if (telo.bojeAId !== undefined) {
+        const a = konec(telo.bojeAId);
+        const b = telo.bojeBId == null ? null : (konec(telo.bojeBId) ?? null);
+        Object.assign(p, { a, b });
+      }
+      // Jména značek jako server: jen u značky, která nepatří jinému prvku.
+      for (const [klic, jmeno] of [['a', telo.nazevA], ['b', telo.nazevB]] as const) {
+        const k = p[klic] as { id?: number; nazev?: string } | null | undefined;
+        const jinde = prvky.some(
+          (q) => q !== p && [q.a, q.b].some((x) => Number((x as { id?: number } | null)?.id) === Number(k?.id)),
+        );
+        if (k && typeof jmeno === 'string' && jmeno.trim() && !jinde) k.nazev = jmeno.trim();
+      }
       Object.assign(p, {
         typ: telo.typ ?? p.typ,
         poradi: telo.poradi ?? p.poradi,

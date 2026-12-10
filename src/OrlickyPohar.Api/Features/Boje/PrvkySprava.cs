@@ -70,7 +70,18 @@ public record PrvekVstup(
     /// z něj záznam značky, takže značení patří k němu, ne k prvku.
     /// <para>Stojí na konci schválně: vložené doprostřed by rozbilo poziční volání.</para>
     /// </summary>
-    DruhZnaceni? KonecBZnaceni = null);
+    DruhZnaceni? KonecBZnaceni = null,
+    /// <summary>
+    /// Nové jméno značky na konci A, když se prvek mění tak, že staré jméno
+    /// lže — „brána 3 první konec“ u prvku, který je teď otočná (Filip,
+    /// 11. 12. 2026: <i>„nesmí to být matoucí, určitě je potřeba
+    /// přejmenovat“</i>). <b>Platí jen při úpravě</b> a jen u značky, která
+    /// nepatří žádnému jinému prvku regaty, ani v jiné trati: sdílená
+    /// značka by se přejmenovala i tam, kde jméno sedí. <c>null</c> = beze změny.
+    /// </summary>
+    string? NazevA = null,
+    /// <summary>Totéž pro konec B.</summary>
+    string? NazevB = null);
 
 /// <summary>
 /// Jeden bod prvku, který se staví zároveň s ním. <b>Je to pípnutí</b> —
@@ -395,11 +406,43 @@ public class PrvkySprava(AppDbContext db, TratSprava trate, TimeProvider cas)
             return (null, "Tenhle prvek už má druhý konec jako značku. Vyber značku, "
                           + "nebo prvek smaž a postav znovu.");
 
+        foreach (var jmeno in new[] { vstup.NazevA, vstup.NazevB })
+            if (jmeno is not null && string.IsNullOrWhiteSpace(jmeno))
+                return (null, "Jméno značky nesmí být prázdné.");
+            else if (jmeno?.Trim().Length > Pipnuti.NazevNejvic)
+                return (null, $"Jméno bóje má nejvýš {Pipnuti.NazevNejvic} znaků.");
+
         var bojeBId = await ZaznamBoduAsync(zavodId, vstup, kdo, ct);
         Napln(prvek, vstup, bojeBId, vstup.Poradi);
+        await PrejmenujAsync(zavodId, prvek.Id, vstup.BojeAId, vstup.NazevA, ct);
+        if (bojeBId is { } b) await PrejmenujAsync(zavodId, prvek.Id, b, vstup.NazevB, ct);
         await db.SaveChangesAsync(ct);
 
         return (await JedenAsync(prvek.Id, ct), null);
+    }
+
+    /// <summary>
+    /// Přejmenuje značku prvku, <b>jen když nepatří jinému prvku regaty</b>
+    /// (v kterékoliv trati — klon trati značky sdílí). Sdílenou tiše nechá:
+    /// její jméno sedí aspoň v jednom dalším prvku a appka to ví, posílá
+    /// jména jen pro značky, které v její trati nikdo jiný nemá.
+    /// <para>
+    /// Jméno se do 11. 12. 2026 po zápisu nepřepisovalo, protože záznam
+    /// značky je měření. Jméno ale měřením není — skládá ho průvodce
+    /// z druhu a pořadí prvku —, a po výměně druhu by lhalo.
+    /// </para>
+    /// </summary>
+    private async Task PrejmenujAsync(
+        int zavodId, int prvekId, int bojeId, string? nazev, CancellationToken ct)
+    {
+        if (nazev is null) return;
+        var sdilena = await db.PrvkyTrati.AnyAsync(
+            p => p.Id != prvekId && p.Trat!.ZavodId == zavodId
+                 && (p.BojeAId == bojeId || p.BojeBId == bojeId), ct);
+        if (sdilena) return;
+
+        var boje = await db.Boje.FirstOrDefaultAsync(x => x.Id == bojeId && x.ZavodId == zavodId, ct);
+        if (boje is not null) boje.Nazev = nazev.Trim();
     }
 
     /// <summary>

@@ -34,6 +34,7 @@ export const PRESUN = 'boje-presun';
 export const SMAZANI = 'prvek-smazani';
 export const PORADI = 'prvek-poradi';
 export const ZNOVU = 'prvek-znovu';
+export const VYMENA = 'prvek-vymena';
 
 type Kam = { serie: string; zavod: string };
 
@@ -91,6 +92,18 @@ export function zaradZnovu(kam: Kam, popis: string, vstup: PrvekVstup, kdy = Dat
   zarad(ZNOVU, `${ZNOVU}:${vstup.bojeAId}:${kdy}`, `Projet znovu ${popis}`, { ...kam, vstup });
 }
 
+export function zaradVymenu(
+  kam: Kam,
+  prvek: number,
+  popis: string,
+  vstup: PrvekVstup,
+  kdy = Date.now(),
+): void {
+  // Dvě výměny téhož prvku za sebou jsou dva úkony a musí dojít v pořadí
+  // (brána → otočná → průjezdní), klíč proto nese okamžik stisku.
+  zarad(VYMENA, `${VYMENA}:${prvek}:${kdy}`, `Vyměnit ${popis}`, { ...kam, prvek, vstup });
+}
+
 /**
  * Kdo umí který druh odeslat.
  *
@@ -117,6 +130,10 @@ export const ODESILATELE: Odesilatele = {
   [ZNOVU]: (t: never) => {
     const u = t as unknown as Kam & { vstup: PrvekVstup };
     return zalozPrvek(u.serie, u.zavod, u.vstup);
+  },
+  [VYMENA]: (t: never) => {
+    const u = t as unknown as Kam & { prvek: number; vstup: PrvekVstup };
+    return upravPrvek(u.serie, u.zavod, u.prvek, u.vstup);
   },
   [PORADI]: (t: never) => {
     const u = t as unknown as Kam & { prvek: number; vstup: PrvekVstup };
