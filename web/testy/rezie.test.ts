@@ -6,7 +6,13 @@
  */
 import assert from 'node:assert/strict';
 
-import { DAV_LODI, DAV_NEJVIC, planRezie, type Prohozeni } from '../lib/rezie-tabule.ts';
+import {
+  DAV_LODI,
+  DAV_NEJVIC,
+  SOUBOJ_STROP_PODIL,
+  planRezie,
+  type Prohozeni,
+} from '../lib/rezie-tabule.ts';
 import type { Lod, Znacka } from '../app/nacrt/mapa/plavba.ts';
 
 let prosly = 0;
@@ -142,6 +148,67 @@ zkus('souboj má přednost před davem i kolotočem', () => {
   assert.deepEqual(p.get(100)?.lode, [1, 2]);
   // A po doběhnutí focusu se vrátí k davu.
   assert.equal(p.get(200)?.duvod, 'boje');
+});
+
+zkus('souboj daleko od čela už se neškrtá', () => {
+  // `SOUBOJ_DO_POZICE = 3` měřilo, o kolikáté místo jde, a to o hodnotě
+  // souboje neříká nic: na 2. rozjížďce Izolepy nezměnilo šestnáct
+  // prohození od čela v poháru nic a ta tři, která něco změnila, ležela
+  // mezi 17. a 20. místem (Filip, 4. 12. 2026).
+  const p = plan(
+    [stojici(1, 49.5101), stojici(2, 49.5102), stojici(3, 49.5103)],
+    [{ cas: 100, nahoru: 0, dolu: 1, pozice: 19 }],
+  );
+  assert.equal(p.get(100)?.duvod, 'souboj');
+});
+
+zkus('přednost má prohození uvnitř třídy — jen to umí hnout body', () => {
+  const race = (id: number, sirka: number): Lod => ({ ...stojici(id, sirka), kategorie: 'Race' });
+  const pod7 = (id: number, sirka: number): Lod => ({ ...stojici(id, sirka), kategorie: 'Pod7m' });
+  const lode = [race(1, 49.5101), pod7(2, 49.5102), pod7(3, 49.5103)];
+  const p = plan(lode, [
+    // Starší je uvnitř třídy, mladší napříč třídami. Vybrat se má to
+    // starší: prohodit dvě lodě z různých tříd neudělá s body nic.
+    { cas: 100, nahoru: 1, dolu: 2, pozice: 8 },
+    { cas: 110, nahoru: 0, dolu: 1, pozice: 1 },
+  ]);
+  assert.equal(p.get(110)?.duvod, 'souboj');
+  assert.deepEqual(p.get(110)?.lode, [2, 3], 'dvojice z téže třídy');
+});
+
+zkus('kolotoč bere souseda ze své třídy', () => {
+  // Osm z devíti zastávek 2027 se vyhodnocuje po kategoriích: odstup
+  // od lodi z jiné třídy neřekne nic o tom, kdo koho poráží.
+  const race = (id: number, sirka: number): Lod => ({ ...stojici(id, sirka), kategorie: 'Race' });
+  const pod7 = (id: number, sirka: number): Lod => ({ ...stojici(id, sirka), kategorie: 'Pod7m' });
+  // V celkovém pořadí se třídy střídají: 1 Race, 2 Pod7m, 3 Race, 4 Pod7m.
+  // Rozptýlené, ať nevznikne dav a jede kolotoč.
+  const lode = [race(1, 49.500), pod7(2, 49.505), race(3, 49.515), pod7(4, 49.525)];
+  const p = plan(lode);
+  const dvojice = [...p.values()]
+    .filter((z) => z.duvod === 'kolotoc')
+    .map((z) => z.lode.slice().sort().join('-'));
+  const trida = new Map(lode.map((l) => [l.id, l.kategorie]));
+  for (const d of new Set(dvojice)) {
+    const [a, b] = d.split('-').map(Number);
+    assert.equal(trida.get(a), trida.get(b), `dvojice ${d} je napříč třídami`);
+  }
+  assert.ok(dvojice.length > 0, 'a kolotoč se vůbec dostal ke slovu');
+});
+
+zkus('souboj nesmí sežrat celou rozjížďku', () => {
+  // Blízkost spouští souboj mnohem častěji než potvrzené prohození,
+  // a souboj přebíjí všechno ostatní. Bez stropu by se na dav u bóje
+  // ani na kolotoč nedostalo.
+  const prohozeni: Prohozeni[] = [];
+  for (let t = 0; t <= KONEC; t += 10) prohozeni.push({ cas: t, nahoru: 0, dolu: 1, pozice: 5 });
+  const p = plan([stojici(1, 49.5101), stojici(2, 49.5102), stojici(3, 49.5103)], prohozeni);
+  const souboju = [...p.values()].filter((z) => z.duvod === 'souboj').length;
+  assert.ok(
+    souboju / p.size <= SOUBOJ_STROP_PODIL + 0.01,
+    `souboj zabral ${Math.round((100 * souboju) / p.size)} % plánu`,
+  );
+  assert.ok(souboju > 0, 'a přitom se na něj vůbec dostalo');
 });
 
 zkus('bez značek to nespadne, jen není co zabírat u bóje', () => {

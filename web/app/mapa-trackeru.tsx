@@ -25,11 +25,7 @@ import type { Poloha } from "@/lib/voda";
 import type { Lod, Znacka } from "@/app/nacrt/mapa/plavba";
 import { seradNaVode } from "@/lib/poradi-na-vode";
 import { KROK_M, bodyTrati, kamPadneKolmice, postupVMetrech } from "@/lib/postup-po-trase";
-import {
-  SOUBOJ_DO_POZICE,
-  planRezie,
-  type Zaber,
-} from "@/lib/rezie-tabule";
+import { planRezie, type Zaber } from "@/lib/rezie-tabule";
 
 const KATEGORIE: Lod["kategorie"][] = ["Race", "Nad7m", "Pod7m"];
 
@@ -125,8 +121,25 @@ const PRAH_PROHOZENI_S = 60;
  * prohození za jednu rozjížďku místo 97.
  */
 const ODSTUP_PROHOZENI_M = 120;
+/**
+ * Jak blízko u sebe musí být dvě lodě, aby to byl souboj i bez prohození.
+ *
+ * Padesát metrů je u sedmimetrové lodi osm délek trupu — vzdálenost, ve
+ * které se na vodě doopravdy řeší, kdo komu uhne. Sto dvacet metrů
+ * (`ODSTUP_PROHOZENI_M`) je sedmnáct délek a tam už žádné pravidlo
+ * části 2 na dvojici neplatí.
+ */
+const BLIZKO_M = 50;
+/** Jak dlouho musí uplynout, než táž dvojice dá souboj z blízkosti znovu. */
+const BLIZKOST_ZNOVU_S = 120;
 /** Jak dlouho pak dráhy obou lodí hoří, než vyhasnou. */
 const HORENI_S = 180;
+/**
+ * Nejkratší odstup mezi dvěma kartami o souboji. Dvě minuty: karta se
+ * posílá jen při změně v čele, ale u dvou lodí, které se přetahují,
+ * jich i tak může přijít pět za minutu.
+ */
+const SOUBOJ_KARTA_MS = 120_000;
 /**
  * Nejvyšší rychlost, se kterou se počítá, kam až loď mohla doplout.
  *
@@ -789,6 +802,18 @@ export function MapaTrackeru({
     const vede = new Map<string, boolean>();
     const ven: { cas: number; nahoru: number; dolu: number; pozice: number }[] = [];
     const cekani = new Map<string, { od: number; stav: boolean }>();
+    /** Kdy naposled dala tahle dvojice souboj z blízkosti. */
+    const blizko = new Map<string, number>();
+
+    /** Kolikátá pozice to je: kolik lodí je před tou lepší z dvojice. */
+    const pozicePro = (lepsi: number, t: number) => {
+      let pred = 0;
+      for (let k = 0; k < lode.length; k++) {
+        const pk = postupV(k, t);
+        if (pk !== null && pk > lepsi) pred++;
+      }
+      return pred + 1;
+    };
 
     for (const t of kroky) {
       for (let i = 0; i < lode.length; i++) {
@@ -805,6 +830,31 @@ export function MapaTrackeru({
           const klic = `${i}-${j}`;
           const teď = pa > pb;
           const rozdil = Math.abs(pa - pb);
+
+          /**
+           * <b>Spouští blízkost, ne potvrzené prohození</b> (konzilium
+           * Režie tabule, S2, vrstva „spoušť"). Dosavadní podmínka
+           * `60 s + 120 m` je u lodí pod sedm metrů <b>sedmnáct délek
+           * trupu</b> — tam na dvojici neplatí žádné pravidlo části 2
+           * a záběr ji ukazoval ve chvíli, kdy jsou od sebe nejdál za
+           * celou epizodu. Souboj je naopak to, co se děje, dokud jsou
+           * lodě u sebe.
+           *
+           * Prohození zůstává taky: je to ta část souboje, o které se
+           * dá říct, kdo koho předjel.
+           */
+          if (rozdil <= BLIZKO_M) {
+            const naposled = blizko.get(klic);
+            if (naposled === undefined || t - naposled >= BLIZKOST_ZNOVU_S) {
+              blizko.set(klic, t);
+              ven.push({
+                cas: t,
+                nahoru: teď ? i : j,
+                dolu: teď ? j : i,
+                pozice: pozicePro(Math.max(pa, pb), t),
+              });
+            }
+          }
           const drive = vede.get(klic);
           if (drive === undefined) {
             vede.set(klic, teď);
@@ -822,15 +872,10 @@ export function MapaTrackeru({
           } else if (t - ceka.od >= PRAH_PROHOZENI_S && rozdil >= ODSTUP_PROHOZENI_M) {
             // Na kolikáté pozici se to stalo — kolik lodí je před tou lepší
             // z dvojice. Podle toho se pozná souboj o čelo od šumu vzadu.
-            const lepsi = Math.max(pa, pb);
-            let pred = 0;
-            for (let k = 0; k < lode.length; k++) {
-              const pk = postupV(k, t);
-              if (pk !== null && pk > lepsi) pred++;
-            }
+            const pozice = pozicePro(Math.max(pa, pb), t);
             // Kdo šel dopředu a kdo dozadu — hláška to má říct, ne nechat
             // diváka hádat z pořadí jmen.
-            ven.push({ cas: t, nahoru: teď ? i : j, dolu: teď ? j : i, pozice: pred + 1 });
+            ven.push({ cas: t, nahoru: teď ? i : j, dolu: teď ? j : i, pozice });
             vede.set(klic, teď);
             cekani.delete(klic);
           }
@@ -1234,12 +1279,38 @@ export function MapaTrackeru({
    * posunu času zpátky ji nevytáhne podruhé.
    */
   const ohlaseno = useRef(new Set<string>());
+  /** Kdy naposled šla ven karta o souboji — viz `SOUBOJ_KARTA_MS`. */
+  const soubojOhlasen = useRef(0);
   useEffect(() => {
     if (!onUdalost) return;
     // <b>Prohození velkou kartu nedostane</b> (Filip, 24. 10. 2026):
     // má svou hlášku v rohu mapy a ta stačí. Karta přes půl obrazovky
     // patří dojezdu, který se stane jednou za loď, ne souboji, který
     // se stane každou chvíli.
+    //
+    // <b>Jedna výjimka: změna v čele</b> (konzilium Režie tabule, S2,
+    // vrstva „karta"). Kdo vede, je ta jediná věta o souboji, kterou
+    // divák v hospodě chce slyšet i od vedlejšího stolu — a stane se
+    // párkrát za rozjížďku, ne každou chvíli. Strop je tvrdý, aby se
+    // z výjimky nestalo pravidlo.
+    for (const p of prohozeni) {
+      if (p.pozice !== 1) continue;
+      if (cas - p.cas < 0 || cas - p.cas > PRAH_PROHOZENI_S) continue;
+      const klic = `celo-${p.cas}-${p.nahoru}`;
+      if (ohlaseno.current.has(klic)) continue;
+      if (Date.now() - soubojOhlasen.current < SOUBOJ_KARTA_MS) continue;
+      ohlaseno.current.add(klic);
+      soubojOhlasen.current = Date.now();
+      onUdalost({
+        klic,
+        druh: "souboj",
+        // Jméno lodi v prvním pádě: nadpisek karty nese slovo „Souboj",
+        // takže věta pod ním nemusí být větou.
+        titulek: lode[p.nahoru]?.nazev ?? "",
+        detail: `vede před ${lode[p.dolu]?.nazev ?? ""}`,
+      });
+    }
+
     for (const v of vStavu) {
       if (!v.dojela) continue;
       const klic = `cil-${v.lod.id}`;
@@ -1315,7 +1386,11 @@ export function MapaTrackeru({
   const posledniSwap = [...prohozeni]
     .reverse()
     .find(
-      (p) => p.pozice <= SOUBOJ_DO_POZICE && cas - p.cas >= 0 && cas - p.cas <= HORENI_S,
+      // Bez filtru podle pozice, stejně jako v plánu režie: souboj
+      // o devatenácté místo může být ten jediný, který s pohárem něco
+      // udělá (Filip, 4. 12. 2026). Kdyby filtr zůstal jen tady, záběr
+      // a zvýrazněný řádek by se rozešly.
+      (p) => cas - p.cas >= 0 && cas - p.cas <= HORENI_S,
     );
 
   /**
@@ -1739,6 +1814,28 @@ export function MapaTrackeru({
               );
             })}
         </svg>
+
+          {/* <b>Značka souboje na mapě</b> (konzilium Režie tabule, S2,
+              vrstva „značka"). Režie uměla na souboj zabrat, ale divák se
+              nedozvěděl, že se dívá na souboj — CSS pro tenhle pás leželo
+              v repozitáři nepoužité. Drží celý záběr, protože mizející
+              cedulka by přišla dřív, než se oko přesune od žebříčku.
+
+              Barva je `--pozor`, ne zeleň: zelená na tabuli znamená
+              „hotovo, vypsáno", a souboj je přesně to, co hotové není. */}
+          {tabule && zabery?.duvod === "souboj" && zabery.lode.length === 2 && (
+            <div className="nacrt-swap nacrt-souboj" key={`souboj-${zabery.od}`}>
+              <span className="nacrt-souboj-pozice">souboj</span>
+              <span className="nacrt-souboj-lod">
+                <b className="nacrt-nahoru">
+                  ▲ {lode.find((l) => l.id === zabery.lode[0])?.nazev ?? ""}
+                </b>
+                <b className="nacrt-dolu">
+                  ▼ {lode.find((l) => l.id === zabery.lode[1])?.nazev ?? ""}
+                </b>
+              </span>
+            </div>
+          )}
 
           <div className="nacrt-zoom">
             <button

@@ -4678,6 +4678,32 @@ body:has(.tabule) {
 .tabule-mapa .nacrt-ovladani,
 .tabule-mapa .nacrt-zoom { display: none; }
 
+/* <b>Pás souboje na televizi</b> (konzilium Režie tabule, S2): barva
+   `--pozor`, ne zeleň shodná s „dokončeno", a nájezd setřením zleva
+   (300 ms) místo posunu — televize dopočítávají mezisnímky a posouvající
+   se cedule se rozdvojí, stejně jako u karet. */
+.nacrt-na-tv .nacrt-souboj {
+  border-color: var(--pozor);
+  color: var(--pozor);
+  background: color-mix(in srgb, var(--pozadi) 86%, transparent);
+  backdrop-filter: blur(8px);
+  animation: tabule-souboj-setreni 300ms ease-out;
+}
+.nacrt-na-tv .nacrt-souboj .nacrt-souboj-lod b {
+  /* Náhrada pro náčrt, kde `--tv` není: tam je plocha televizní taky. */
+  font-size: calc(1.6 * var(--tv, 1vw));
+}
+.nacrt-na-tv .nacrt-souboj .nacrt-souboj-pozice {
+  color: var(--pozor); letter-spacing: 0.16em; text-transform: uppercase;
+}
+@keyframes tabule-souboj-setreni {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nacrt-na-tv .nacrt-souboj { animation: none; }
+}
+
 /* Hláška o souboji patří pod hlavičku, ne přes ni: v náčrtu je nad mapou
    volno, na tabuli jsou nahoře pásek se stavem a pruh s názvem. */
 /* Specificita schválně vyšší: pravidlo pro náčrt (`.nacrt-na-tv`) stojí

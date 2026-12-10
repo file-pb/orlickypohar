@@ -1051,7 +1051,9 @@ const NADPISKY: Record<Udalost["druh"], string> = {
   // „V cíli" bylo na jedné obrazovce třikrát: tady, na lepíku u řádku
   // a jako trvalý štítek v pořadí. Zpráva se jmenuje jinak než stav.
   dojezd: "Cíl",
-  souboj: "Na vodě",
+  // „Na vodě" platilo o všem, co se na tabuli děje; tahle karta je
+  // o souboji a říká to (konzilium Režie tabule, názvosloví).
+  souboj: "Souboj",
   // <b>Nadpisek nesmí opakovat slovo z titulku ani z detailu téže karty</b>
   // (konzilium Režie tabule). „Rozjížďka" nad titulkem „3. rozjížďka je
   // venku" a „Čeká se" nad „Čeká se na rozpravu" řeklo totéž dvakrát

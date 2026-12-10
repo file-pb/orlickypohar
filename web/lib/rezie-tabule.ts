@@ -12,18 +12,40 @@ import { seradNaVode } from "./poradi-na-vode.ts";
  */
 
 /**
- * Do kolikáté pozice je prohození pro tabuli událost.
+ * <b>Souboj se nevybírá podle pozice, ale podle toho, co mění</b>
+ * (Filip, 4. 12. 2026).
  *
- * <b>Změřeno na náčrtu:</b> bez tohohle filtru vyšlo za jednu rozjížďku
- * 33 prohození a tabule hořela 93 % času — tedy pořád, takže nic. Filip
- * to ostatně pojmenoval sám: *swapping for the **lead***. Souboj
- * o devatenácté místo není souboj o nic.
+ * `SOUBOJ_DO_POZICE = 3` bylo špatné kritérium, ne špatně nastavená
+ * hodnota: měřilo, *o kolikáté místo* jde, a to o hodnotě souboje neříká
+ * nic. Změřeno na 2. rozjížďce Izolepy proti skutečnému sešitu
+ * rozhodčího: ze všech prohození dvou sousedů <b>šestnáct v řadě od čela
+ * nezměnilo v poháru vůbec nic</b>, protože se špice tříd pravidelně
+ * střídá a prohodit dvě lodě z různých tříd neudělá s body nic. Jediná
+ * tři prohození, která něco změnila, ležela mezi 17. a 20. místem — tam,
+ * kam se filtr nedíval.
  *
- * Od 26. 10. 2026 jsou to tři pozice, ne šest: s šesti zabíral souboj
- * 69 % času a na tlačenici u bóje ani na srovnávání sousedů skoro
- * nedošlo (změřeno na ukázkové plavbě, 97 prohození).
+ * Filip k tomu dodal důvod ze své domény: *„je to hobby regata, lodě
+ * mají různou výkonnost, takže souboje se odehrávají i uprostřed pole
+ * a napříč kategoriemi — pravidelní soupeři se potkávají na bojce, i když
+ * v pořadí spolu nefigurují."*
+ *
+ * <b>Kapacita na to je.</b> Bez filtru vyšlo 33 prohození za rozjížďku;
+ * při dnešních `FOCUS_SOUBOJE_S` 40 s je to 1 320 s, tedy 41 % rozjížďky
+ * — pod rozpočtem, a reálně míň, protože plán drží jen jeden záběr
+ * a prohození se překrývají. Filtr přestal být potřeba ve chvíli, kdy se
+ * focus zkrátil na 40 s, a nikdo to nepřepočítal.
+ *
+ * Místo filtru žebříček: ze všech prohození v okně se bere to, které
+ * <b>může</b> něco změnit, tedy uvnitř jedné kategorie — boduje se po
+ * nich. Plný žebříček podle dopadu do poháru čeká na pořadí série před
+ * dnešní zastávkou v `Snimek` (viz F2 v závěru konzilia).
  */
-export const SOUBOJ_DO_POZICE = 3;
+export const SOUBOJ_VE_TRIDE_NAPRED = true;
+/**
+ * Největší podíl rozjížďky, který smí zabrat souboj. Zbytek zbude na
+ * dav u bóje a na kolotoč, aby se někdy dostalo i na lodě mimo čelo.
+ */
+export const SOUBOJ_STROP_PODIL = 0.5;
 /**
  * Jak dlouho pak drží záběr na té dvojici.
  *
@@ -114,7 +136,6 @@ export function planRezie({
   znacky,
   konec,
   dojezdy,
-  doPozice = SOUBOJ_DO_POZICE,
   focusSouboje = FOCUS_SOUBOJE_S,
 }: {
   lode: Lod[];
@@ -124,13 +145,15 @@ export function planRezie({
   konec: number;
   /** Kdy která loď dojela — bez toho by režie řadila pole jinak než tabule. */
   dojezdy?: Dojezd[];
-  /** Ladicí vstupy; výchozí hodnoty jsou ty, se kterými tabule běží. */
-  doPozice?: number;
+  /** Ladicí vstup; výchozí hodnota je ta, se kterou tabule běží. */
   focusSouboje?: number;
 }): Map<number, Zaber> {
 
+    const tridaLodi = new Map(lode.map((l) => [l.id, l.kategorie]));
     const plan = new Map<number, Zaber>();
     let mimoSouboje = 0;
+    /** Kolik vteřin plánu už zabral souboj — kvůli stropu níž. */
+    let soubojS = 0;
 
     const indexV = (i: number, t: number) => {
       const lod = lode[i];
@@ -202,12 +225,24 @@ export function planRezie({
     let davU: number | null = null;
 
     for (let t = 0; t <= konec; t += 10) {
-      const souboj = [...prohozeni]
-        .reverse()
-        .find(
-          (p) => p.pozice <= doPozice && t - p.cas >= 0 && t - p.cas < focusSouboje,
-        );
-      if (souboj) {
+      // Ze všech prohození v okně se bere to, které může něco změnit:
+      // uvnitř jedné kategorie se boduje, napříč třídami prohození
+      // s body neudělá nic (viz `SOUBOJ_VE_TRIDE_NAPRED`). Teprve když
+      // takové není, jde se po nejčerstvějším.
+      const vOkne = prohozeni.filter((p) => t - p.cas >= 0 && t - p.cas < focusSouboje);
+      const souboj =
+        [...vOkne]
+          .reverse()
+          .find((p) => lode[p.nahoru].kategorie === lode[p.dolu].kategorie) ?? vOkne.at(-1);
+      // <b>Strop na souboj</b> (konzilium Režie tabule, S2, otevřená
+      // otázka ke spoušti). Blízkost spouští souboj mnohem častěji než
+      // potvrzené prohození, a souboj přebíjí všechno ostatní — bez
+      // stropu by se na tlačenici u bóje ani na srovnávání sousedů
+      // nedostalo vůbec. Je to dolní mez pro zbytek režie, ne měření:
+      // skutečné číslo chce rozjížďku na vodě.
+      const vejdeSe = soubojS + 10 <= (t + 10) * SOUBOJ_STROP_PODIL;
+      if (souboj && vejdeSe) {
+        soubojS += 10;
         plan.set(t, {
           lode: [lode[souboj.nahoru].id, lode[souboj.dolu].id],
           duvod: "souboj",
@@ -285,8 +320,21 @@ export function planRezie({
       const kolikata = Math.floor(mimoSouboje / KOLOTOC_S) % vPoradi.length;
       // U poslední lodi se dvojice bere směrem nahoru, ať nezůstane sama.
       const od = Math.min(kolikata, Math.max(0, vPoradi.length - 2));
+      // <b>Soused ze své třídy</b> (konzilium Režie tabule, S3): osm
+      // z devíti zastávek ročníku 2027 se vyhodnocuje po kategoriích,
+      // takže dvě lodě vedle sebe v celkovém pořadí spolu často
+      // nezávodí — Race lodě jsou rychlejší a obsadí špici bez ohledu
+      // na to, kdo vyhrává Pod7m. Odstup od lodi z jiné třídy divákovi
+      // neřekne nic o tom, kdo koho poráží. Když je loď ve své třídě
+      // na vodě sama, bere se soused v celkovém pořadí jako dřív.
+      const prvni = vPoradi[od];
+      const trida = tridaLodi.get(prvni.id);
+      const druhy =
+        vPoradi.slice(od + 1).find((x) => tridaLodi.get(x.id) === trida) ??
+        [...vPoradi.slice(0, od)].reverse().find((x) => tridaLodi.get(x.id) === trida) ??
+        vPoradi[od + 1];
       plan.set(t, {
-        lode: vPoradi.slice(od, od + 2).map((x) => x.id),
+        lode: [prvni, druhy].filter((x) => x !== undefined).map((x) => x.id),
         duvod: "kolotoc",
         od: t,
         do: t + 10,
