@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Klice;
+using OrlickyPohar.Api.Features.Lode;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
@@ -31,7 +32,27 @@ public record ClenPosadkyDto(
     /// Vysílá? Počítá server (<c>Klice.Hlaseni.Cerstve</c>), ne obrazovka —
     /// posádka i pořadatel to musí vidět stejně.
     /// </summary>
-    bool Vysila);
+    bool Vysila,
+    /// <summary>
+    /// Čím ten člověk dnes na lodi je, jen když to server ví jistě: kormidelník
+    /// dnešní přihlášky na regatu, jinak majitel nebo kapitán lodi. Ostatní
+    /// posádka a telefon bez účtu mají <c>null</c> — štítek „posádka“ by na
+    /// lodi plné posádky nic neřekl (odchylka 5 v <c>APPKA-NAVRH-ODCHYLKY.md</c>).
+    /// </summary>
+    RolePosadky? Role = null);
+
+/// <summary>
+/// Štítek u jména v kartě <i>Telefony na lodi</i>. Lidí bez účtu se netýká:
+/// role stojí na účtu, ne na jménu, takže se nikdy nepáruje podle jména.
+/// </summary>
+public enum RolePosadky
+{
+    /// <summary>Kormidluje dnešní regatu (pole přihlášky na regatu, bod 10).</summary>
+    Kormidelnik = 1,
+
+    /// <summary>Majitel nebo kapitán lodi, který dnes nekormidluje.</summary>
+    Kapitan = 2,
+}
 
 /// <summary>
 /// Celá obrazovka posádky na jeden dotaz.
@@ -123,7 +144,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             ucast.Prihlaska!.Lod!.Nazev,
             ucast.Prihlaska.Kategorie?.Nazev,
             ucast.Prihlaska.Lod.CisloPlachty,
-            await PosadkaAsync(klic, ct),
+            await PosadkaAsync(klic, ucast, ct),
             rozjizdka?.Cislo,
             rozjizdka?.Stav,
             rozjizdka?.StartV,
@@ -189,21 +210,41 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
     /// </para>
     /// </summary>
     private async Task<IReadOnlyList<ClenPosadkyDto>> PosadkaAsync(
-        KlicLodi muj, CancellationToken ct)
+        KlicLodi muj, Ucast ucast, CancellationToken ct)
     {
         var ted = cas.GetUtcNow();
 
-        return await db.Klice
+        var kormidelnik = ucast.KormidelnikId is null
+            ? null
+            : await db.Osoby.Where(o => o.Id == ucast.KormidelnikId)
+                .Select(o => o.UserId).FirstOrDefaultAsync(ct);
+        var kapitani = await db.VazbyKLodim
+            .Where(v => v.LodId == muj.LodId
+                        && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
+            .Select(v => v.UzivatelId)
+            .ToListAsync(ct);
+
+        var klice = await db.Klice
             .Where(k => k.LodId == muj.LodId && k.OdebranV == null && k.Sleduje)
             .OrderBy(k => k.VydanV)
-            .Select(k => new ClenPosadkyDto(
+            .Select(k => new
+            {
+                k.Id, k.Jmeno, k.BaterieProcent, k.PosledniPouzitiV, k.DrzitelUcetId,
+            })
+            .ToListAsync(ct);
+
+        return klice.Select(k => new ClenPosadkyDto(
                 k.Jmeno,
                 k.Id == muj.Id,
                 k.BaterieProcent,
                 k.PosledniPouzitiV,
                 k.PosledniPouzitiV != null
-                && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve))
-            .ToListAsync(ct);
+                && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve,
+                k.DrzitelUcetId is not { } ucet ? null
+                    : ucet == kormidelnik ? RolePosadky.Kormidelnik
+                    : kapitani.Contains(ucet) ? RolePosadky.Kapitan
+                    : null))
+            .ToList();
     }
 
     /// <summary>

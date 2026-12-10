@@ -183,6 +183,46 @@ public class HlaseniSpravaTests(PostgresFixture fixture)
         });
 
     /// <summary>
+    /// Role u jména (odchylka 5 v <c>APPKA-NAVRH-ODCHYLKY.md</c>): stojí na
+    /// účtu držitele klíče, nikdy na jménu. Kormidelník dnešní přihlášky má
+    /// přednost před kapitánem; klíč bez účtu a běžná posádka štítek nemají.
+    /// </summary>
+    [Fact]
+    public Task Posadka_nese_roli_podle_uctu() => VeSveteAsync(null, async svet =>
+    {
+        // Klíč bez účtu: jméno ano, role ne.
+        var obrazovka = await svet.Zavodnik.DnesAsync(svet.Klic, default);
+        Assert.Null(Assert.Single(obrazovka!.Posadka).Role);
+
+        // Telefon kapitána lodi.
+        var kapitan = await svet.Db.VazbyKLodim
+            .Where(v => v.LodId == svet.LodId).Select(v => v.UzivatelId).SingleAsync();
+        svet.Klic.DrzitelUcetId = kapitan;
+        await svet.Db.SaveChangesAsync();
+        obrazovka = await svet.Zavodnik.DnesAsync(svet.Klic, default);
+        Assert.Equal(RolePosadky.Kapitan, Assert.Single(obrazovka!.Posadka).Role);
+
+        // Kapitán dnes kormidluje: kormidelník vyhrává.
+        var osoba = new Osoba { Jmeno = "Kapitán", Prijmeni = "Kormidlující", UserId = kapitan };
+        svet.Db.Osoby.Add(osoba);
+        await svet.Db.SaveChangesAsync();
+        var ucast = await svet.Db.Ucasti.SingleAsync(u => u.ZavodId == svet.ZavodId);
+        ucast.KormidelnikId = osoba.Id;
+        await svet.Db.SaveChangesAsync();
+        obrazovka = await svet.Zavodnik.DnesAsync(svet.Klic, default);
+        Assert.Equal(RolePosadky.Kormidelnik, Assert.Single(obrazovka!.Posadka).Role);
+
+        // Účet bez vazby k lodi a mimo přihlášku je běžná posádka.
+        var cizi = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Plavčík" };
+        svet.Db.Uzivatele.Add(cizi);
+        svet.Klic.DrzitelUcetId = cizi.Id;
+        await svet.Db.SaveChangesAsync();
+        obrazovka = await svet.Zavodnik.DnesAsync(svet.Klic, default);
+        Assert.Null(Assert.Single(obrazovka!.Posadka).Role);
+        return true;
+    });
+
+    /// <summary>
     /// Po hlášení telefon <b>vysílá</b> a nese baterii — tohle je ta
     /// polovina R34, která bez R3 nemohla fungovat: do 7. 11. 2026 se
     /// <c>PosledniPouzitiV</c> plnilo jedině z dávky bodů trasy.

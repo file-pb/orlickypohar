@@ -156,6 +156,7 @@ function nachystejZavodnika(data: Record<string, unknown>): void {
         baterieProcent: 78,
         ozvalSeV: new Date(Date.now() - 8_000).toISOString(),
         vysila: true,
+        role: 'Kormidelnik',
       },
       {
         jmeno: 'Nováková',

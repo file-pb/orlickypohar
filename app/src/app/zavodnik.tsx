@@ -865,8 +865,15 @@ function TelefonyNaLodi({ posadka }: { posadka: readonly ClenPosadky[] }) {
               backgroundColor: c.vysila ? t.stavVypsany : t.vystraha,
             }}
           />
-          <Text style={{ color: t.text, fontSize: 14, flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 14, flex: 1 }} numberOfLines={1}>
             {c.jmeno ?? 'bez jména'}
+            {/* Role jen tam, kde ji server ví z účtu (odchylka 5); ostatní
+                posádka štítek nemá, na lodi plné posádky by nic neřekl. */}
+            {c.role ? (
+              <Text style={{ color: t.tlumeny, fontSize: 12 }}>
+                {` · ${c.role === 'Kormidelnik' ? 'kormidelník' : 'kapitán'}`}
+              </Text>
+            ) : null}
           </Text>
 
           {c.vysila ? (

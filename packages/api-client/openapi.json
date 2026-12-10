@@ -10785,6 +10785,16 @@
                     },
                     "vysila": {
                         "type": "boolean"
+                    },
+                    "role": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RolePosadky"
+                            }
+                        ]
                     }
                 }
             },
@@ -21118,6 +21128,13 @@
                         "type": "boolean"
                     }
                 }
+            },
+            "RolePosadky": {
+                "enum": [
+                    "Kormidelnik",
+                    "Kapitan",
+                    null
+                ]
             }
         }
     },

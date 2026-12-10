@@ -9817,6 +9817,7 @@ export interface components {
             /** Format: date-time */
             ozvalSeV: null | string;
             vysila: boolean;
+            role?: null | components["schemas"]["RolePosadky"];
         };
         ClenPosadkyNaRegatuDto: {
             /** Format: int32 */
@@ -12448,6 +12449,8 @@ export interface components {
             rozdelaneTrasy: number;
             neco?: boolean;
         };
+        /** @enum {unknown} */
+        RolePosadky: "Kormidelnik" | "Kapitan" | null;
     };
     responses: never;
     parameters: never;

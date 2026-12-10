@@ -282,8 +282,10 @@ hotové:
    **postaveno 28. 11. 2026** i s endpointem (`POST` a `DELETE
    …/vysledky/{zavod}/konec-dne`). Karta *„kompletní"* jen zčásti, viz
    č. 3.
-7. **Role posádky** (č. 5) — čeká na `ClenPosadkyDto`; v appce není co
-   udělat.
+7. ~~**Role posádky** (č. 5)~~ — **postaveno 10. 12. 2026**: `ClenPosadkyDto.Role`
+   (kormidelník dnešní přihlášky, jinak majitel nebo kapitán lodi; podle
+   účtu, nikdy podle jména). Ostatní posádka štítek nemá, slovo „host“ se
+   na obrazovce nepíše (slovník kapitána).
 
 **Stav k večeru 7. 11. 2026: z původních sedmi zbývají dvě, a obě
 čekají na API, ne na appku.**
