@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { nactiVerejnouTrat, nactiZavod, nactiZpravy } from "@/lib/api";
+import { nactiPoradi, nactiVerejnouTrat, nactiZavod, nactiZpravy } from "@/lib/api";
 import { snimekZavodu } from "@/lib/tabule";
 import { spojniceProTabuli, trasaMereni } from "@/lib/trasa-mereni";
 
@@ -32,9 +32,16 @@ export async function GET(
     // „v cíli" vyskočil klidně o minutu později, a při smůle až po konci
     // rozjížďky (Filip, 20. 10. 2026). Mikrocache nginxu před webem tutéž
     // odpověď deset vteřin rozdá celé hospodě, takže API to nezatíží.
-    const [detail, trat, zpravy] = await Promise.all([
+    const [detail, trat, poradi, zpravy] = await Promise.all([
       nactiZavod(slug, zavod, true),
       nactiVerejnouTrat(slug, zavod).catch(() => null),
+      // <b>Pořadí poháru jede s každým snímkem</b> (konzilium Režie
+      // tabule, dávka 1). Dřív se načetlo jednou při otevření stránky
+      // a obnovovací cesta ho nevozila — jenže tabule visí na telce celý
+      // den bez načtení stránky, takže pásy vezly pořadí z rána ještě
+      // večer a po dojetí zastávky ukazovaly stav před ní. Padá stranou
+      // jako trať a vývěska: bez pořadí tabule pořád umí regatu.
+      nactiPoradi(slug).catch(() => null),
       // Vývěska padá stranou stejně jako trať: tabule bez zpráv pořád
       // ukazuje pořadí, kdežto „nedaří se načíst" by byla prázdná telka.
       nactiZpravy(slug, zavod).catch(() => null),
@@ -45,6 +52,7 @@ export async function GET(
     // jednou — viz `lib/trasa-mereni.ts`.
     return NextResponse.json({
       ...snimek,
+      poradiSerie: poradi?.kategorie ?? null,
       trasa: trasaMereni(snimek.znacky),
       spojnice: spojniceProTabuli(snimek.znacky),
     });

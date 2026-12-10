@@ -80,6 +80,14 @@ export function Obrazovka({
 }) {
   const [snimek, setSnimek] = useState(prvni);
   /**
+   * Pořadí poháru. <b>Stav, ne jen prop</b>: prop je to, co bylo při
+   * otevření stránky, a tabule stránku celý den znovu nenačte. Obnovovací
+   * cesta ho veze s každým snímkem (`tabule/data`), takže po dojeté
+   * zastávce se pásy přepočítají samy. Starší odpověď pole nemá — pak se
+   * drží to, co visí, místo aby pořadí zmizelo.
+   */
+  const [poradi, setPoradi] = useState<PoradiKategorie[] | null>(poradiSerie ?? null);
+  /**
    * Čím karusel točí. <b>Dokud tahle regata nemá odjeto, pořadím série</b>
    * — prázdné panely „zatím se nejelo" zabírají tutéž plochu a neřeknou
    * nic. Jakmile přijde první výsledek, přepne se na regatu: ta je teď
@@ -92,8 +100,8 @@ export function Obrazovka({
    * jen to, co stojí za jménem: v sérii body, na vodě stáří polohy.
    */
   const serieRadky = useMemo(() => {
-    if (!poradiSerie?.length) return [];
-    return poradiSerie
+    if (!poradi?.length) return [];
+    return poradi
       .filter((k) => k.kategorie !== "Celkem")
       .flatMap((k, ki) =>
         [...k.lode]
@@ -107,7 +115,7 @@ export function Obrazovka({
             popisek: `${body(l.bodyPoSkrtu)} b`,
           })),
       );
-  }, [poradiSerie]);
+  }, [poradi]);
   const [ted, setTed] = useState(() => Date.now());
   /**
    * Živé polohy, když je regata pouští ven. Dokud nechodí, je na místě
@@ -142,7 +150,9 @@ export function Obrazovka({
       try {
         const odpoved = await fetch(adresa, { cache: "no-store" });
         if (odpoved.ok) {
-          const novy = (await odpoved.json()) as Snimek;
+          const novy = (await odpoved.json()) as Snimek & {
+            poradiSerie?: PoradiKategorie[] | null;
+          };
           // Snímek ze starší verze webu se zahodí. Mikrokeš před webem
           // drží odpověď deset vteřin, takže při nasazení může do nového
           // prohlížeče dorazit tělo bez polí, která komponenta čeká —
@@ -163,6 +173,8 @@ export function Obrazovka({
           const nove = udalosti(posledni.current, novy);
           posledni.current = novy;
           setSnimek(novy);
+          // Pole chybí u staršího webu za mikrokeší; pak se nepřepisuje.
+          if (Array.isArray(novy.poradiSerie)) setPoradi(novy.poradiSerie);
           if (nove.length > 0)
             setFronta((f) => [...f, ...nove.filter((u) => !f.some((x) => x.klic === u.klic))]);
         }
@@ -288,7 +300,7 @@ export function Obrazovka({
    */
   const demoTridy = useMemo(() => {
     const z = new Set<string>();
-    for (const k of poradiSerie ?? []) if (k.kategorie !== "Celkem") z.add(k.kategorie);
+    for (const k of poradi ?? []) if (k.kategorie !== "Celkem") z.add(k.kategorie);
     for (const l of snimek.lode) z.add(l.kategorie);
     // Prázdný panel nese náhradní nadpis („Pořadí"), ne jméno třídy —
     // bez téhle podmínky z něj demo udělalo kategorii a dopsalo do ní lodě.
@@ -297,7 +309,7 @@ export function Obrazovka({
     }
     if (z.size < 2) for (const t of TRIDY) z.add(t);
     return [...z];
-  }, [poradiSerie, snimek.lode, snimek.tabule]);
+  }, [poradi, snimek.lode, snimek.tabule]);
 
   /** Poslední dojetá rozjížďka — ta, jejíž záznam má smysl přehrávat. */
   const posledniDojeta = useMemo(
