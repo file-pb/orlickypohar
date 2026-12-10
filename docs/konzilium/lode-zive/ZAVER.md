@@ -273,6 +273,10 @@ dlaždice — otázka 3.
    napořád a telefon se umí připnout sám. Konzilium dalo do první stavby jen
    větu o rozsahu (bod 13); 9-rizika to zapisuje jako záplatu. Doporučení:
    rozsah na regatu, ale je to změna modelu.
+   **Rozhodl Filip 10. 12. 2026: napořád, dokud ho někdo zase nepřipne.**
+   *„Když se odepne telefon, tak se zase bude muset někdy připnout."* Model
+   se nemění; věta u tlačítka i v listině to už říká („Platí i pro další
+   regaty, dokud ho nikdo nepřipne") a připnout jde na webu i v appce.
 2. **Smí pořadatel zastávky rušit klíče lodí?** Konzilium doporučuje ne
    a odebrání z obrazovky dne vypouští (bod 13).
 3. **Smím přejmenovat dlaždici na „Lodě na vodě"?** Tvary dlaždic jsou tvoje
