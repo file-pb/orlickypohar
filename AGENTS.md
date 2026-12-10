@@ -138,6 +138,10 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               14 kroků na čtyřech místech (den.tsx), stav
                               kroků z dat počítá lib/den-regaty.ts; v kroku
                               13 bydlí brána uznání (vysledky/…/uznani.tsx)
+  app/sprava/[serie]/tracker/[zavod]/  Lodě na vodě: verdikt o poli, pás
+                              počtů, flotila, fronta, tah dne, Živě · Záznam,
+                              listina s odepnutím; stav pole počítá
+                              lib/lode-na-vode.ts ze snímku lib/snimek-pole.ts
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts

@@ -1,0 +1,424 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import type { Znacka } from "@/app/nacrt/mapa/plavba";
+import type { SnimekPole } from "@/lib/snimek-pole";
+import type { ZaznamRozjizdky } from "@/lib/zaznam";
+import { azimut, nejblizsiStrana, vzdalenostM } from "@/lib/stavba-prvku";
+import { NAZVY_SMERU } from "@/lib/trat";
+import {
+  predJakDlouho,
+  stavPole,
+  tvar,
+  vetaUzavreni,
+  type KlicVstup,
+  type LodPole,
+  type Tvar,
+  type VstupLodi,
+} from "@/lib/lode-na-vode";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
+import { sledovaniAkce, uzavriAkce } from "./akce";
+
+/** Co o obrazovce ví server: kdo se dívá a kam vést. */
+export type Prehled = {
+  serie: string;
+  zavod: string;
+  /** Uzavřít den jen pořadatel regaty (Z3, i na serveru). */
+  smiUzavrit: boolean;
+};
+
+/** Lodička ve flotile, v pásu i v řádku — tvar nese úroveň (bod 3). */
+function Lodicka({ t, title }: { t: Tvar; title?: string }) {
+  return (
+    <svg className={`rz-i lnv-l lnv-l-${t}`} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
+      {title && <title>{title}</title>}
+      <use href="#rz-lod" />
+      {t === "v" && <path d="M3 3 21 21" className="lnv-skrt" />}
+    </svg>
+  );
+}
+
+/** „H:MM:SS" v čase Orlíku. */
+function cas(ms: number, sVterinami = true) {
+  return new Date(ms).toLocaleTimeString("cs-CZ", {
+    timeZone: "Europe/Prague",
+    hour: "numeric",
+    minute: "2-digit",
+    ...(sVterinami ? { second: "2-digit" } : {}),
+  });
+}
+
+/**
+ * Kde loď je vůči trati, slovy (bod 6): „u 3", „mezi 2 a 3", „u startu".
+ * <b>S desetinnou čárkou</b>, ne tečkou. Bez trati „1,2 km JZ od startu"
+ * nejde — a bez startu se nic nevymýšlí.
+ */
+function kdeVuciTrati(znacky: Znacka[]) {
+  const jmeno = (z: Znacka) => (z.typ === "Start" ? "startu" : z.typ === "Cil" ? "cíle" : z.nazev);
+  return (l: VstupLodi): string | null => {
+    if (l.sirka === null || l.delka === null || znacky.length === 0) return null;
+    const bod = { sirka: l.sirka, delka: l.delka };
+    const podle = znacky
+      .map((z) => ({ z, m: vzdalenostM(z, bod) }))
+      .sort((a, b) => a.m - b.m);
+    const [a, b] = podle;
+    if (a.m < 150) return `u ${jmeno(a.z)}`;
+    if (b && Math.abs(a.z.poradi - b.z.poradi) === 1 && b.m < 1500) {
+      const [x, y] = a.z.poradi < b.z.poradi ? [a.z, b.z] : [b.z, a.z];
+      return `mezi ${jmeno(x)} a ${jmeno(y)}`;
+    }
+    const kolik = a.m < 1000 ? `${Math.round(a.m / 10) * 10} m` : `${(a.m / 1000).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} km`;
+    return `${kolik} ${NAZVY_SMERU[nejblizsiStrana(azimut(a.z, bod))]} od ${jmeno(a.z)}`;
+  };
+}
+
+/**
+ * Lodě na vodě — přehled pole nad mapou (konzilium Lodě živě, bod 1).
+ * Pořadí je celé rozhodnutí: verdikt, pás počtů, flotila, fronta, tlačítko
+ * tahu, záložky, mapa, listina. Kdo vidí horních ~300 px, ví, jestli má
+ * něco dělat.
+ */
+export function PrehledPole({
+  prehled,
+  snimek,
+  ted,
+  stare,
+  znacky,
+  kZaznamu,
+  cislo,
+  setCislo,
+  zaznam,
+  mapa,
+}: {
+  prehled: Prehled;
+  snimek: SnimekPole | null;
+  ted: number;
+  stare: boolean;
+  znacky: Znacka[];
+  kZaznamu: { cislo: number; stav: string; startV: string | null }[];
+  cislo: number | null;
+  setCislo: (c: number | null) => void;
+  zaznam: ZaznamRozjizdky | null;
+  mapa: ReactNode;
+}) {
+  const { serie, zavod } = prehled;
+
+  if (!snimek)
+    return (
+      <p className="lnv-stare" role="alert">
+        Polohy se nepodařilo načíst. Obrazovka to zkouší znovu každých 5 s.
+      </p>
+    );
+
+  const klice = snimek.klice
+    ? new Map<number, KlicVstup[]>(snimek.klice.map((k) => [k.lodId, k.klice]))
+    : null;
+  const dojezdy =
+    snimek.dojezdy === undefined
+      ? undefined
+      : snimek.dojezdy === null
+        ? null
+        : { cislo: snimek.dojezdy.cislo, lode: new Map(snimek.dojezdy.lode.map((l) => [l.lod, l])) };
+
+  const pole = stavPole({
+    ted,
+    oknoBezi: snimek.oknoBezi,
+    lode: snimek.lode,
+    klice,
+    dojezdy,
+    stare,
+    kde: kdeVuciTrati(znacky),
+  });
+
+  const casSnimku = Date.parse(snimek.ted);
+  const vZaznamu = cislo !== null;
+  const zaznamOd = zaznam?.od ? cas(Date.parse(zaznam.od), false) : null;
+  const zaznamDo = zaznam?.do ? cas(Date.parse(zaznam.do), false) : null;
+
+  // Řádek pod frontou: z kdy je stav a co ze složek chybí (bod 9).
+  const slozky: string[] = [];
+  if (snimek.klice === null) slozky.push("telefony se teď nedaří načíst");
+  if (snimek.dojezdy === null) slozky.push("dojezdy se teď nedaří načíst");
+  else if (snimek.dojezdy)
+    slozky.push(
+      snimek.dojezdy.zapsano === 0
+        ? `dojezdy ${snimek.dojezdy.cislo}. rozjížďky zatím nezapsané`
+        : `dojezdy ${snimek.dojezdy.cislo}. rozjížďky: ${snimek.dojezdy.zapsano} ${tvar(snimek.dojezdy.zapsano, "zapsaný", "zapsané", "zapsaných")}`,
+    );
+
+  const souhrnZive = (
+    <>
+      {stare ? (
+        /* Pruh nahradí verdikt, nestojí nad ním (bod 8): zelené „v pořádku"
+           pod varováním by byly dvě věty, kterým se nevěří ani jedné. */
+        <p className="lnv-stare" role="alert">
+          Stav z {cas(casSnimku, false)} · {predJakDlouho(ted - casSnimku)} — spojení se nedaří.
+          <small>Co vidíš, je stará poloha — nevíme, jestli se někdo přestal hlásit.</small>
+        </p>
+      ) : (
+        <p className={`lnv-verdikt${pole.vystraha ? " vystraha" : ""}`} role="status">
+          {pole.verdikt}
+        </p>
+      )}
+
+      {pole.pocty.length > 0 && (
+        <p className="lnv-pas">
+          {pole.pocty.map((p) => (
+            <span key={p.skupina}>
+              <Lodicka t={p.tvar} />
+              {p.skupina} <b>{p.pocet}</b>
+            </span>
+          ))}
+        </p>
+      )}
+
+      {pole.lode.length > 0 && (
+        <p className="lnv-flotila" aria-label={`Flotila: ${pole.lode.length} lodí podle stavu`}>
+          {pole.lode.map((l) => (
+            <Lodicka key={l.lodId} t={l.tvar} title={`${l.lod} · ${l.slovo}`} />
+          ))}
+        </p>
+      )}
+    </>
+  );
+
+  return (
+    <section className="lnv">
+      {/* Záložky Živě · Záznam (bod 14): záznam je režim celé horní části. */}
+      {kZaznamu.length > 0 && (
+        <div className="lnv-zalozky" role="tablist">
+          <button type="button" role="tab" aria-selected={!vZaznamu} onClick={() => setCislo(null)}>
+            Živě
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vZaznamu}
+            onClick={() => setCislo(cislo ?? kZaznamu[kZaznamu.length - 1].cislo)}
+          >
+            Záznam
+          </button>
+        </div>
+      )}
+
+      {vZaznamu ? (
+        <>
+          <p className="lnv-zaznam-hlava">
+            <b>
+              Záznam {cislo}. rozjížďky{zaznamOd ? ` · ${zaznamOd}–${zaznamDo ?? "běží"}` : ""}
+            </b>
+            <button type="button" onClick={() => setCislo(null)}>
+              Zpět na živě
+            </button>
+          </p>
+          {kZaznamu.length > 1 && (
+            <p className="lnv-vyber">
+              {kZaznamu.map((r) => (
+                <button key={r.cislo} type="button" aria-pressed={r.cislo === cislo} onClick={() => setCislo(r.cislo)}>
+                  {r.cislo}.{r.stav === "Probiha" ? " (běží)" : ""}
+                </button>
+              ))}
+            </p>
+          )}
+          {mapa}
+          <p>
+            <button type="button" className="lnv-zpet" onClick={() => setCislo(null)}>
+              Zpět na živě
+            </button>
+          </p>
+          {/* Poplach z vody nesmí zmizet, ale nesmí se plést do minulosti. */}
+          <p className="lnv-zivesbal">
+            Živě teď: {pole.pocty.map((p) => `${p.skupina} ${p.pocet}`).join(" · ")}
+            {pole.vystraha && ` (${pole.fronta.filter((l) => l.uroven === "vystraha").map((l) => l.lod).join(", ")})`} · stav z{" "}
+            {cas(casSnimku, false)}
+          </p>
+        </>
+      ) : (
+        <>
+          {souhrnZive}
+
+          {pole.fronta.length > 0 && (
+            <ul className="lnv-fronta">
+              {pole.fronta.slice(0, 3).map((l) => (
+                <li key={l.lodId}>
+                  <a href={`#lod-${l.lodId}`} className={l.uroven === "vystraha" ? "vystraha" : undefined}>
+                    <Lodicka t={l.tvar} />
+                    <span>
+                      <b>
+                        {l.lod} · {l.slovo}
+                      </b>
+                      {l.kde && <small>{l.kde}</small>}
+                    </span>
+                    {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
+                  </a>
+                </li>
+              ))}
+              {pole.fronta.length > 3 && (
+                <li>
+                  <a href="#listina" className="lnv-dalsi">
+                    a další {pole.fronta.length - 3} ›
+                  </a>
+                </li>
+              )}
+            </ul>
+          )}
+
+          {!stare && (
+            <p className="lnv-cas">
+              Stav z {cas(casSnimku)} · {predJakDlouho(ted - casSnimku)}
+              {slozky.length > 0 && ` · ${slozky.join(" · ")}`}
+            </p>
+          )}
+
+          <TahDne prehled={prehled} oknoBezi={snimek.oknoBezi} vetaUzavreni={vetaUzavreni(pole)} />
+
+          {mapa}
+        </>
+      )}
+
+      <Listina
+        serie={serie}
+        zavod={zavod}
+        lode={pole.lode}
+        klice={klice}
+        rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
+      />
+    </section>
+  );
+}
+
+/**
+ * Jedno tlačítko tahu podle fáze dne (bod 7) — <b>ze snímku</b>, ne
+ * z jednorázového načtení: jinak nahoře stojí „Uzavřít den" nad dnem,
+ * který se už sám zavřel.
+ */
+function TahDne({ prehled, oknoBezi, vetaUzavreni }: { prehled: Prehled; oknoBezi: boolean; vetaUzavreni: string }) {
+  const { serie, zavod, smiUzavrit } = prehled;
+  if (!oknoBezi)
+    return (
+      <>
+        {/* <b>Otevřít den bydlí v Dni regaty</b> (konzilium Průvodce dnem,
+            bod 11): tam jsou volby viditelnosti i věta se zámky v jednom
+            kroku. Moderátorské rozhodnutí 10. 12.: jedno místo pro úkon. */}
+        <Link className="lnv-tah" href={`/sprava/${serie}/zavod/${zavod}`}>
+          Otevřít den
+        </Link>
+        <p className="lnv-pozn">obvykle při rozpravě · v Dni regaty</p>
+      </>
+    );
+  if (!smiUzavrit)
+    return (
+      <p className="lnv-pozn">
+        Den uzavře pořadatel, nebo samo do 90 min po <i>Jedeme do přístavu</i>.
+      </p>
+    );
+  return (
+    /* Za jízdy je tah appky (bod 7), proto obrysový rozbalovač, ne plné
+       tlačítko na místě ranního „Otevřít den" (7-psycholog). */
+    <DruheKlepnuti
+      shrnuti="Uzavřít den…"
+      trida="lnv-uzavrit"
+      veta={
+        <>
+          {vetaUzavreni} Jestli jsou všichni na břehu, rozhoduje komise, ne telefony.
+        </>
+      }
+      tlacitko="Uzavřít den"
+      akce={uzavriAkce}
+    >
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="zavod" value={zavod} />
+    </DruheKlepnuti>
+  );
+}
+
+/**
+ * Listina všech lodí (bod 4 a 13): rozbalený řádek nese telefony
+ * a odepnutí. <b>Odebrání klíče tu není</b> — rozsah práva (regata) je užší
+ * než rozsah následku (klíč lodi napořád); zůstává kapitánovi v Mých lodích.
+ */
+function Listina({
+  serie,
+  zavod,
+  lode,
+  klice,
+  rozjizdkaBezi,
+}: {
+  serie: string;
+  zavod: string;
+  lode: LodPole[];
+  klice: Map<number, KlicVstup[]> | null;
+  /** Číslo běžící rozjížďky: odepnutí pak chce druhé klepnutí (bod 13). */
+  rozjizdkaBezi: number | null;
+}) {
+  if (lode.length === 0) return null;
+  return (
+    <div className="lnv-listina" id="listina">
+      <h2>
+        {lode.length === 1 ? "Loď" : `Všech ${lode.length} lodí`} podle stavu
+      </h2>
+      {lode.map((l) => {
+        const telefony = klice?.get(l.lodId)?.filter((k) => !k.odebran) ?? null;
+        return (
+          <details key={l.lodId} id={`lod-${l.lodId}`} className={`lnv-lod lnv-${l.uroven}`}>
+            <summary>
+              <Lodicka t={l.tvar} />
+              <span>
+                <b>{l.lod}</b>
+                <small>
+                  {[l.cisloPlachty, l.slovo, l.kde].filter(Boolean).join(" · ")}
+                </small>
+              </span>
+            </summary>
+            <div className="lnv-uvnitr">
+              {telefony === null ? (
+                <p className="poznamka">Telefony se teď nedaří načíst.</p>
+              ) : telefony.length === 0 ? (
+                <p className="poznamka">
+                  Bez telefonu. Spáruje kapitán nebo posádka v <Link href="/moje-lode">Mých lodích</Link>.
+                </p>
+              ) : (
+                telefony.map((k) =>
+                  k.sleduje && rozjizdkaBezi !== null ? (
+                    <DruheKlepnuti
+                      key={k.id}
+                      shrnuti={`Odepnout telefon ${k.jmeno ?? k.id}…`}
+                      veta={`Platí i pro další regaty, dokud ho nikdo nepřipne. Z ${rozjizdkaBezi}. rozjížďky pak nebude stopa.`}
+                      tlacitko={`Odepnout telefon ${k.jmeno ?? k.id} lodi ${l.lod}`}
+                      akce={sledovaniAkce}
+                      trida="lnv-telefon-dk"
+                    >
+                      <input type="hidden" name="serie" value={serie} />
+                      <input type="hidden" name="zavod" value={zavod} />
+                      <input type="hidden" name="klic" value={k.id} />
+                      <input type="hidden" name="sleduje" value="ne" />
+                    </DruheKlepnuti>
+                  ) : (
+                  <form key={k.id} action={sledovaniAkce} className="lnv-telefon">
+                    <input type="hidden" name="serie" value={serie} />
+                    <input type="hidden" name="zavod" value={zavod} />
+                    <input type="hidden" name="klic" value={k.id} />
+                    <input type="hidden" name="sleduje" value={k.sleduje ? "ne" : "ano"} />
+                    <button type="submit">
+                      {k.sleduje ? "Odepnout" : "Připnout"} telefon {k.jmeno ?? k.id}
+                    </button>
+                    <span className="poznamka">
+                      {k.sleduje
+                        ? "Platí i pro další regaty, dokud ho nikdo nepřipne."
+                        : "Telefon je odepnutý — nezaznamenává ani na dalších regatách."}
+                    </span>
+                  </form>
+                  ),
+                )
+              )}
+              <p className="poznamka">
+                Párování a odebrání dělá kapitán v <Link href="/moje-lode">Mých lodích</Link>.
+              </p>
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  );
+}

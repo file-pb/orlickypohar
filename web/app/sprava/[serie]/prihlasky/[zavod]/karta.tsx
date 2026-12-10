@@ -212,7 +212,7 @@ export function Schema({
                                 />
                             </span>
                         </span>
-                        <Link href={tracker}>Lodě živě ›</Link>
+                        <Link href={tracker}>Lodě na vodě ›</Link>
                     </div>
                 )}
             </div>

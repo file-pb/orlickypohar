@@ -10,36 +10,32 @@ import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { datumClanku } from "@/app/datum";
 import type { ZpravaRegaty } from "@/lib/api";
 import {
-  nactiKliceRegaty,
   nactiNastaveni,
   nactiOkna,
   nactiZpravySpravy,
   NAZVY_VIDENI,
   type CoVidiPosadky,
-  type KliceLodi,
   type Nastaveni,
   type Okno,
 } from "@/lib/tracker";
 import { dataTrackeru, PanelTrackeru } from "./panel";
 import {
   nastaveniAkce,
-  odeberKlicAkce,
-  sledovaniAkce,
   stahniZpravuAkce,
-  uzavriAkce,
   vydejZpravuAkce,
 } from "./akce";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
+import { SpriteIkon } from "@/app/sprava/ikony";
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string; regata?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; regata?: string; zbylo?: string; trasy?: string }>;
 };
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po vteřinách.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Tracker regaty — správa" };
+export const metadata = { title: "Lodě na vodě — správa" };
 
 /**
  * Tracker regaty pro pořadatele a rozhodčího — <b>celý závodní den na jedné
@@ -102,21 +98,21 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       <div className="tracker-strana">
         {hlava}
         <p className="prazdno">
-          Živé polohy lodí vidí pořadatel téhle regaty nebo rozhodčí ročníku.
+          Lodě na vodě vidí pořadatel téhle regaty nebo rozhodčí ročníku.
         </p>
       </div>
     );
 
   // Teprve za kontrolou. Čtyři volání, která by u neoprávněného stejně
   // skončila odmítnutím, nemá smysl posílat.
-  const [data, okna, nastaveni, pole, vyveska] = await Promise.all([
-    dataTrackeru(serie, zavod),
+  const [data, okna, nastaveni, vyveska] = await Promise.all([
+    dataTrackeru(serie, zavod, true),
     nactiOkna(serie, zavod),
     nactiNastaveni(serie, zavod),
-    nactiKliceRegaty(serie, zavod),
     nactiZpravySpravy(serie, zavod),
   ]);
   if (data.stav === "neni") notFound();
+  const smiUzavrit = smi(udelena, { role: "Organizator", serie, zavod });
 
   return (
     <div className="tracker-strana">
@@ -130,28 +126,25 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       {zpravy.stav && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
           {hotovo(zpravy.stav)}
+          {zpravy.stav === "zavreno" && zbyloVeta(zpravy.zbylo, zpravy.trasy)}
         </p>
       )}
 
+      <SpriteIkon />
+      {/* <b>Nahoře odpověď o vodě, nástroje pod čarou</b> (konzilium Lodě
+          živě, body 1 a 15). Přehled pole, tlačítko tahu i mapa jsou
+          v panelu, protože se obnovují se snímkem. */}
       {data.stav === "vypadek" ? (
         <Vypadek />
       ) : (
-        <PanelTrackeru serie={serie} zavod={zavod} data={data} />
+        <PanelTrackeru serie={serie} zavod={zavod} data={data} prehled={{ serie, zavod, smiUzavrit }} />
       )}
 
-      {/* „Co je vidět" nad „Závodní den" (konzilium nad revizí webu, oddíl
-          *Opravy, o kterých se nikdo nepřel*; 6. 12. 2026): komu je trasa
-          vidět, je nastavení, které platí po celý den, okna dne jen jeho
-          část. */}
-      <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
-      <ZavodniDen
-        serie={serie}
-        zavod={zavod}
-        okna={okna.data ?? []}
-        smiUzavrit={smi(udelena, { role: "Organizator", serie, zavod })}
-      />
-      <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
-      <TelefonyNaPalube serie={serie} zavod={zavod} pole={pole.data} />
+      <div className="lnv-nastroje">
+        <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
+        <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
+        <ZavodniDen okna={okna.data ?? []} />
+      </div>
 
       <PataRegaty serie={serie} zavod={zavod} usek="tracker" hlaseni={zpravy.regata} />
     </div>
@@ -162,9 +155,9 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
 function hotovo(stav: string) {
   switch (stav) {
     case "otevreno":
-      return "Rozprava zapsaná — od téhle chvíle telefony zaznamenávají.";
+      return "Den otevřený — od téhle chvíle telefony zaznamenávají.";
     case "zavreno":
-      return "Záznam poloh ukončený. Mezi dny se nesleduje.";
+      return "Den uzavřený. Poslední polohy zůstávají, mezi dny se nesleduje.";
     case "nastaveno":
       return "Nastavení uloženo.";
     case "vydano":
@@ -172,7 +165,7 @@ function hotovo(stav: string) {
     case "stazeno":
       return "Zpráva stažená. Z tabule zmizela, v historii zůstává.";
     case "odepnuto":
-      return "Telefon je odepnutý. Posádka v lodi zůstává.";
+      return "Telefon odepnutý — i pro další regaty, dokud ho někdo nepřipne.";
     case "pripnuto":
       return "Telefon zase zaznamenává.";
     case "odebrano":
@@ -183,89 +176,53 @@ function hotovo(stav: string) {
 }
 
 /**
+ * Po uzavření dne: co zůstalo otevřené (bod 12). Dřív se `zbylo`
+ * z odpovědi API zahazovalo.
+ */
+function zbyloVeta(zbylo?: string, trasy?: string) {
+  const r = (zbylo ?? "").split(",").filter(Boolean);
+  const t = Number(trasy ?? 0);
+  const casti = [
+    ...r.map((c) => `${c}. rozjížďka nemá uzavřené dojezdy.`),
+    ...(t > 0 ? [`${t} ${t === 1 ? "telefon ještě dosílá" : "telefony ještě dosílají"} rozdělanou trasu.`] : []),
+  ];
+  return casti.length ? ` ${casti.join(" ")}` : null;
+}
+
+/**
  * Okno závodního dne.
  *
  * <b>Rozprava je ten okamžik, od kterého se smí zaznamenávat</b> — dělá se
  * tak jako tak, jsou při ní všichni pohromadě a je dost dlouho před startem.
  * Bez ní server trasu nevezme a appka hlásí „čeká na rozpravu".
  */
-function ZavodniDen({
-  serie,
-  zavod,
-  okna,
-  smiUzavrit,
-}: {
-  serie: string;
-  zavod: string;
-  okna: Okno[];
-  /**
-   * <b>Uzavřít závodní den jen pořadatel</b> (Z3, 6. 12. 2026). Pro rozhodčího
-   * je konec dne jediný úkon, „Jedeme do přístavu“ v appce: okno se po něm
-   * samo zavře do 90 minut (`KonecDne.RezervaNaNavrat`). Pořadatel, který
-   * vidí, že jsou všichni v přístavu, ho smí zavřít dřív. Rozhodčímu, který
-   * je zároveň pořadatelem zastávky, tlačítko zůstává — ptá se na totéž
-   * jako jinde, na roli, ne na to, kdo zrovna klepe.
-   */
-  smiUzavrit: boolean;
-}) {
+function ZavodniDen({ okna }: { okna: Okno[] }) {
+  if (okna.length === 0) return null;
   const bezi = okna.find((o) => o.bezi);
-
   return (
-    <section className="tracker-den">
-      <h2>Záznam poloh</h2>
-
-      {bezi ? (
-        <>
-          <p className="hlaska" role="status">
-            <b>Zaznamenává se.</b> Den {bezi.den} běží od{" "}
-            {new Date(bezi.otevrenoV).toLocaleTimeString("cs", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-            , tvrdý konec {datumClanku(bezi.tvrdyKonec)}.
-          </p>
-          {smiUzavrit ? (
-            <form action={uzavriAkce} className="formular radkove">
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={zavod} />
-              <button type="submit">Ukončit záznam poloh</button>
-              <span className="poznamka">
-                Tím se přestane zaznamenávat. Doposlat už nahrané body jde i potom.
-              </span>
-            </form>
-          ) : (
-            <p className="poznamka">
-              Záznam skončí sám v tvrdém konci, po „Jedeme do přístavu“ nejpozději za 90 minut.
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="prazdno">
-            Zatím se nezaznamenává. Záznam pustí <b>otevření dne</b> na rozpravě, to zároveň zamkne nastavení.
-          </p>
-          {/* <b>Otevřít den bydlí v Dni regaty</b> (konzilium Průvodce dnem,
-              bod 11): tam je i viditelnost a věta se zámky v jednom kroku. */}
-          <p>
-            <Link className="tlacitko" href={`/sprava/${serie}/zavod/${zavod}`}>
-              Otevřít den v Dni regaty
-            </Link>
-          </p>
-        </>
-      )}
-
-      {okna.length > 0 && (
-        <ul className="seznam tenky">
-          {okna.map((o) => (
-            <li key={o.id}>
-              Den {o.den}: {datumClanku(o.otevrenoV)}
-              {o.zavrenoV ? ` — uzavřeno ${datumClanku(o.zavrenoV)}` : o.bezi ? " — běží" : " — vypršelo"}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <details className="lnv-sb">
+      <summary>
+        <b>Dny záznamu</b>
+        <small>
+          {bezi
+            ? `${bezi.den}. den běží od ${hodinyMinuty(bezi.otevrenoV)}, nejpozději do ${hodinyMinuty(bezi.tvrdyKonec)}`
+            : `${okna.length} ${okna.length === 1 ? "den" : okna.length < 5 ? "dny" : "dní"} · teď se nezaznamenává`}
+        </small>
+      </summary>
+      <ul className="seznam tenky">
+        {okna.map((o) => (
+          <li key={o.id}>
+            {o.den}. den: {datumClanku(o.otevrenoV)}
+            {o.zavrenoV ? ` — uzavřený ${datumClanku(o.zavrenoV)}` : o.bezi ? " — běží" : " — vypršel"}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
+}
+
+function hodinyMinuty(iso: string) {
+  return new Date(iso).toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", hour: "numeric", minute: "2-digit" });
 }
 
 /**
@@ -287,25 +244,40 @@ function CoJeVidet({
 }) {
   if (!nastaveni)
     return (
-      <section className="tracker-videni">
-        <h2>Co je vidět</h2>
-        <p className="prazdno">Nastavení se teď nedaří načíst.</p>
-      </section>
+      <details className="lnv-sb">
+        <summary>
+          <b>Kdo polohy uvidí</b>
+          <small>nastavení se teď nedaří načíst</small>
+        </summary>
+      </details>
     );
 
   const volby: CoVidiPosadky[] = ["Nic", "JenSebe", "IOstatni"];
+  const stav = [
+    `posádky ${NAZVY_VIDENI[nastaveni.coVidiPosadky]}`,
+    nastaveni.zivyPrenosVen ? "živě na web a tabuli" : "ven nic",
+    nastaveni.zamceno && nastaveni.zamcenoV
+      ? `zamčeno ${new Date(nastaveni.zamcenoV).toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", hour: "numeric", minute: "2-digit" })}`
+      : nastaveni.zamceno
+        ? "zamčeno"
+        : "zamkne se otevřením dne",
+  ].join(" · ");
 
   return (
-    <section className="tracker-videni">
-      <h2>Co je vidět</h2>
+    <details className="lnv-sb">
+      <summary>
+        <b>Kdo polohy uvidí</b>
+        <small>{stav}</small>
+      </summary>
 
       {nastaveni.zamceno ? (
         <p className="hlaska" role="status">
-          <b>Zamčeno rozpravou</b> {nastaveni.zamcenoV && `(${datumClanku(nastaveni.zamcenoV)})`}. Teď smí jen rozhodčí, jen zpřísnit a s důvodem.
+          <b>Zamčeno otevřením dne</b> {nastaveni.zamcenoV && `(${datumClanku(nastaveni.zamcenoV)})`}. Teď smí jen rozhodčí, jen zpřísnit a s důvodem.
         </p>
       ) : (
         <p className="poznamka">
-          Nastav to <b>před rozpravou</b> — pak se zamkne. Výchozí: posádky jen sebe, ven nic.
+          Nastav to <b>před otevřením dne</b> — pak se zamkne. Výchozí: posádky jen sebe, ven nic. Volby
+          jsou i v Dni regaty u otevření dne.
         </p>
       )}
 
@@ -331,7 +303,7 @@ function CoJeVidet({
             value="ano"
             defaultChecked={nastaveni.zivyPrenosVen}
           />{" "}
-          živý přenos ven — na web i na tabuli
+          živý přenos na web a tabuli
         </label>
         <p className="poznamka">
           Vysílá se jen <b>za jízdy</b>.
@@ -344,7 +316,7 @@ function CoJeVidet({
             value="ano"
             defaultChecked={nastaveni.jizdyPoRegateVerejne}
           />{" "}
-          jízdy po regatě veřejně
+          stopy po regatě vidí každý
         </label>
         <p className="poznamka">
           Tenhle se nezamyká: rozhoduje se o něm až po závodě a na jeho průběh nemá vliv.
@@ -359,104 +331,7 @@ function CoJeVidet({
 
         <button type="submit">Uložit</button>
       </form>
-    </section>
-  );
-}
-
-/**
- * Telefony na palubě.
- *
- * <b>Pořadatel je ten, kdo past „telefon, který zůstal v autě" vidí z vody</b>
- * (Filip, 25. 10. 2026). Loď bez jediného klíče je tu schválně: otázka před
- * procedurou zní *„má celé pole zapnutý tracker?"*, a na tu loď chybějící ve
- * výpisu neodpovídá.
- */
-function TelefonyNaPalube({
-  serie,
-  zavod,
-  pole,
-}: {
-  serie: string;
-  zavod: string;
-  pole?: KliceLodi[];
-}) {
-  if (!pole)
-    return (
-      <section className="tracker-telefony">
-        <h2>Telefony na palubě</h2>
-        <p className="prazdno">Spárované telefony se teď nedaří načíst.</p>
-      </section>
-    );
-
-  const zive = (l: KliceLodi) => l.klice.filter((k) => !k.odebran);
-  const bez = pole.filter((l) => zive(l).length === 0);
-  const sKlicem = pole.filter((l) => zive(l).length > 0);
-
-  return (
-    <section className="tracker-telefony">
-      <h2>Telefony na palubě</h2>
-      <p className="poznamka">
-        {sKlicem.length} z {pole.length}{" "}
-        {pole.length === 1 ? "lodi má" : "lodí má"} spárovaný aspoň jeden telefon.
-      </p>
-
-      {sKlicem.length > 0 && (
-        <ul className="seznam">
-          {sKlicem.map((l) => (
-            <li key={l.lodId}>
-              <strong>{l.lod}</strong>
-              {l.cisloPlachty && <span className="detail"> {l.cisloPlachty}</span>}
-              <ul className="seznam tenky">
-                {zive(l).map((k) => (
-                  <li key={k.id}>
-                    {k.jmeno ?? `Telefon #${k.id}`}
-                    {!k.sleduje && <span className="stitek">nesleduje se</span>}
-                    <span className="detail">
-                      {" "}
-                      {k.posledniPouzitiV
-                        ? `naposled se ozval ${datumClanku(k.posledniPouzitiV)}`
-                        : "zatím se neozval"}
-                    </span>
-                    <form action={sledovaniAkce} className="radkove">
-                      <input type="hidden" name="serie" value={serie} />
-                      <input type="hidden" name="zavod" value={zavod} />
-                      <input type="hidden" name="klic" value={k.id} />
-                      <input type="hidden" name="sleduje" value={k.sleduje ? "ne" : "ano"} />
-                      <button type="submit">
-                        {k.sleduje ? "Odepnout ze sledování" : "Připnout zpátky"}
-                      </button>
-                    </form>
-                    {/* Odebrání je krok zpátky, ne rovnocenná volba — a je
-                        nevratné: co telefon nestihl poslat, už nepošle. */}
-                    <details className="odebrat-klic">
-                      <summary>Odebrat natrvalo</summary>
-                      <form action={odeberKlicAkce} className="formular radkove">
-                        <input type="hidden" name="serie" value={serie} />
-                        <input type="hidden" name="zavod" value={zavod} />
-                        <input type="hidden" name="klic" value={k.id} />
-                        <button type="submit">Opravdu odebrat</button>
-                        <span className="poznamka">
-                          Klíč zanikne a nedá se oživit. <b>Co telefon nestihl odeslat, už
-                          neodešle</b> — na odepnutí to neplatí, to je vratné.
-                        </span>
-                      </form>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {bez.length > 0 && (
-        <p className="prazdno">
-          <b>Bez spárovaného telefonu:</b> {bez.map((l) => l.lod).join(", ")}. Klíč vydává
-          kapitán nebo posádka na obrazovce <Link href="/moje-lode">Moje lodě</Link>, nebo
-          v appce.
-        </p>
-      )}
-    </section>
+    </details>
   );
 }
 
@@ -481,20 +356,33 @@ function Vyveska({
 }) {
   if (!zpravy)
     return (
-      <section className="tracker-vyveska">
-        <h2>Vývěska regaty</h2>
-        <p className="prazdno">Zprávy se teď nedaří načíst.</p>
-      </section>
+      <details className="lnv-sb">
+        <summary>
+          <b>Zprávy na tabuli</b>
+          <small>zprávy se teď nedaří načíst</small>
+        </summary>
+      </details>
     );
 
   const plati = zpravy.filter((z) => !z.stazenoV && (!z.platiDo || Date.parse(z.platiDo) > Date.now()));
   const pryc = zpravy.filter((z) => !plati.includes(z));
 
   return (
-    <section className="tracker-vyveska">
-      <h2>Vývěska regaty</h2>
+    <details className="lnv-sb tracker-vyveska">
+      {/* „Vývěska" zůstává směrnicím: oficiální vývěska má právní účinek
+          (pravidlo 90.2(c), 5-jachting). Tohle je tabule v klubovně. */}
+      <summary>
+        <b>Zprávy na tabuli</b>
+        <small>
+          {plati.length === 0
+            ? "nic nevisí"
+            : `${plati.length} ${plati.length === 1 ? "zpráva" : plati.length < 5 ? "zprávy" : "zpráv"}`}{" "}
+          · uvidí tabule v klubovně
+        </small>
+      </summary>
       <p className="poznamka">
-        Co napíšeš, <b>uvidí tabule</b>. Zpráva se nemaže, jen stahuje.
+        Co napíšeš, <b>uvidí tabule</b>. Zpráva se nemaže, jen stahuje. Změna programu je neúřední;
+        změnu směrnic vyvěs u směrnic.
       </p>
 
       <form action={vydejZpravuAkce} className="formular">
@@ -519,7 +407,7 @@ function Vyveska({
             </select>
           </label>
           <label>
-            Platí hodin
+            Platí (h)
             <input name="platiHodin" type="number" min={1} max={72} inputMode="numeric" placeholder="bez lhůty" />
           </label>
           <button type="submit">Vyvěsit</button>
@@ -575,7 +463,7 @@ function Vyveska({
           </ul>
         </>
       )}
-    </section>
+    </details>
   );
 }
 

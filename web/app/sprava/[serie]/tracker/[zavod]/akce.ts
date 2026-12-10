@@ -103,10 +103,23 @@ export async function uzavriAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
 
-  const { stav, chyba } = await uzavri(serie, zavod);
+  const { stav, chyba, data } = await uzavri(serie, zavod);
 
+  // <b>Co zůstalo otevřené, se řekne</b> (konzilium Lodě živě, bod 12);
+  // dřív se `zbylo` z odpovědi zahazovalo.
+  const zbylo = data?.zbylo;
   redirect(
-    kam(serie, zavod, stav === "ok" ? { stav: "zavreno" } : { chyba: procNejde(stav, chyba) }),
+    kam(
+      serie,
+      zavod,
+      stav === "ok"
+        ? {
+            stav: "zavreno",
+            zbylo: zbylo?.rozjizdky.length ? zbylo.rozjizdky.join(",") : undefined,
+            trasy: zbylo?.rozdelaneTrasy ? String(zbylo.rozdelaneTrasy) : undefined,
+          }
+        : { chyba: procNejde(stav, chyba) },
+    ),
   );
 }
 

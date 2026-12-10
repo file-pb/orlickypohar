@@ -9,6 +9,8 @@ import { trida, useStopy } from "@/lib/stopy";
 import type { ZaznamRozjizdky } from "@/lib/zaznam";
 import { azimut, nejblizsiStrana, vzdalenostM } from "@/lib/stavba-prvku";
 import { NAZVY_SMERU } from "@/lib/trat";
+import type { SnimekPole } from "@/lib/snimek-pole";
+import { PrehledPole, type Prehled } from "./prehled";
 
 /**
  * Jak často si obrazovka říká o nový snímek.
@@ -132,6 +134,7 @@ export function ZiveLode({
   spojnice,
   prvni,
   rozjizdky,
+  prehled,
 }: {
   serie: string;
   zavod: string;
@@ -141,9 +144,23 @@ export function ZiveLode({
   prvni: SnimekPoloh | null;
   /** Rozjížďky regaty — ze kterých jde vybrat záznam. */
   rozjizdky: { cislo: number; stav: string; startV: string | null }[];
+  /**
+   * <b>Obrazovka Lodě na vodě</b> (konzilium Lodě živě): nahoře verdikt
+   * o poli, záložky Živě · Záznam, pod mapou listina lodí. Bez toho (panel
+   * pod výsledky) zůstává dnešní stav a tabulka.
+   */
+  prehled?: Prehled;
 }) {
-  const [snimek, setSnimek] = useState<SnimekPoloh | null>(prvni);
+  const [snimek, setSnimek] = useState<SnimekPole | null>(prvni as SnimekPole | null);
   const [chyba, setChyba] = useState(false);
+  /**
+   * <b>Stará data přestanou být zelená</b> (bod 8): počítají se nepovedené
+   * obnovy za sebou a stáří se počítá proti hodinám zařízení posunutým
+   * o odchylku z posledního úspěchu — čísla tak rostou i bez nového snímku.
+   */
+  const [selhani, setSelhani] = useState(0);
+  const [posun, setPosun] = useState(() => (prvni ? Date.parse(prvni.ted) - Date.now() : 0));
+  const [, setTik] = useState(0);
   const [od, setOd] = useState<number | null>(
     prvni ? Date.parse(prvni.oknoOd ?? prvni.ted) : null,
   );
@@ -161,22 +178,30 @@ export function ZiveLode({
           cache: "no-store",
         });
         if (!odpoved.ok) throw new Error(String(odpoved.status));
-        const novy = (await odpoved.json()) as SnimekPoloh;
+        const novy = (await odpoved.json()) as SnimekPole;
         if (!zivy) return;
         setSnimek(novy);
         setChyba(false);
+        setSelhani(0);
+        setPosun(Date.parse(novy.ted) - Date.now());
         setOd((o) => o ?? Date.parse(novy.oknoOd ?? novy.ted));
       } catch {
         // Výpadek nesmí smazat obrazovku: poslední dobrý snímek zůstává.
-        if (zivy) setChyba(true);
+        if (zivy) {
+          setChyba(true);
+          setSelhani((n) => n + 1);
+        }
       }
     }
 
     const tik = setInterval(() => void obnov(), OBNOVA_MS);
+    // Hodiny jdou po vteřině, aby „před 8 s" nezamrzlo mezi snímky.
+    const hodiny = setInterval(() => setTik((t) => t + 1), 1_000);
     void obnov();
     return () => {
       zivy = false;
       clearInterval(tik);
+      clearInterval(hodiny);
     };
   }, [serie, zavod]);
 
@@ -221,6 +246,49 @@ export function ZiveLode({
 
   /** Rozjížďky, u kterých má smysl se ptát na záznam: mají zapsaný start. */
   const kZaznamu = rozjizdky.filter((r) => r.startV);
+
+  if (prehled) {
+    const mapa =
+      cislo !== null ? (
+        nacitam ? (
+          <p className="tracker-prazdno">Záznam se načítá…</p>
+        ) : zaznam === null ? (
+          <p className="tracker-prazdno">Záznam se nepodařilo načíst.</p>
+        ) : stopyZaznamu.length > 0 ? (
+          <div className="lnv-zaznam-ram">
+            <MapaTrackeru znacky={znacky} lode={stopyZaznamu} trasa={trasa} spojnice={spojnice} />
+          </div>
+        ) : (
+          <p className="tracker-prazdno">V téhle rozjížďce se nehlásila žádná loď.</p>
+        )
+      ) : znacky.length < 2 ? (
+        <p className="tracker-prazdno">
+          Mapa chybí: trať nemá dva prvky. Všechno nad mapou platí a obnovuje se dál.
+        </p>
+      ) : lode.length > 0 ? (
+        <MapaTrackeru znacky={znacky} lode={lode} trasa={trasa} spojnice={spojnice} zive />
+      ) : (
+        <p className="tracker-prazdno">
+          {snimek?.lode.some((l) => l.sirka !== null)
+            ? "Stopa se teprve skládá — mapa naskočí s další dávkou poloh."
+            : "Zatím se neozvala žádná loď. Mapa se objeví, jakmile přijde první poloha."}
+        </p>
+      );
+    return (
+      <PrehledPole
+        prehled={prehled}
+        snimek={snimek}
+        ted={Date.now() + posun}
+        stare={selhani >= 2}
+        znacky={znacky}
+        kZaznamu={kZaznamu}
+        cislo={cislo}
+        setCislo={setCislo}
+        zaznam={zaznam}
+        mapa={mapa}
+      />
+    );
+  }
 
   return (
     <>

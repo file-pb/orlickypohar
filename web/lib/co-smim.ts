@@ -122,7 +122,8 @@ export type Polozka = {
    * Jméno pro úzkou dlaždici — zkrácené, ale pořád titulek, ne slovo do
    * věty jako `kratky`. Tvary jsou Filipovy (29. 10. 2026) a vycházejí
    * z Milošova slovníku: „Plachetní směrnice" unese „P. směrnice",
-   * „Závodní trať" unese „Z. trať", „Živé polohy lodí" unesou „Lodě živě".
+   * „Závodní trať" unese „Z. trať", „Živé polohy lodí" unesly „Lodě živě", dokud se
+   * obrazovka 10. 12. 2026 nepřejmenovala na „Lodě na vodě".
    *
    * <b>Zapne se, až když je potřeba</b> — rozhoduje o tom šířka dlaždice
    * (`@container` v `globals.css`), ne velikost okna. Kde se dlouhé jméno
@@ -561,20 +562,20 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
     // na ni jediný odkaz, schovaný pod prvky trati na obrazovce bójí — tatáž
     // vada jako u tabule 10. 10.: funkce bez cesty. Rozsah má stejný jako
     // bóje, takže ji vidí pořadatel regaty i rozhodčí ročníku.
+    // <b>Jedno jméno „Lodě na vodě"</b> (konzilium Lodě živě, bod 16;
+    // Filip 10. 12.: „realizuj obojí"): krátké dost i pro úzkou dlaždici.
     [
       {
-        nazev: "Živé polohy lodí",
-        uzky: "Lodě živě",
-        kratky: "polohy",
+        nazev: "Lodě na vodě",
+        kratky: "lodě na vodě",
         popis: "Kdo je na vodě, kde zrovna je a jak staré to hlášení je.",
         kam: kam("/tracker"),
         role: "Organizator",
         pozadavek: { role: "Organizator", serie, zavod },
       },
       {
-        nazev: "Živé polohy lodí",
-        uzky: "Lodě živě",
-        kratky: "polohy",
+        nazev: "Lodě na vodě",
+        kratky: "lodě na vodě",
         popis: "Kdo je na vodě, kde zrovna je a jak staré to hlášení je.",
         kam: kam("/tracker"),
         role: "Rozhodci",

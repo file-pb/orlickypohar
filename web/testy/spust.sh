@@ -26,6 +26,7 @@ node --experimental-strip-types ./rozjizdky.test.ts
 echo
 echo "== Den regaty: jízdní řád =="
 node --experimental-strip-types ./den-regaty.test.ts
+node --experimental-strip-types ./lode-na-vode.test.ts
 
 echo
 echo "== Karta rozjížďky v okně regaty =="

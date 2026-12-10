@@ -7,6 +7,8 @@ import { cestaProMereni, mrizkaVody, spojniceTrati, type Poloha, type UzelTrati 
 import { Z_NEJMENE, Z_NEJVIC } from "@/lib/mapa";
 import type { Znacka } from "@/app/nacrt/mapa/plavba";
 import { ZiveLode } from "./zive";
+import type { Prehled } from "./prehled";
+import { nactiSnimekPole } from "@/lib/snimek-pole";
 
 /**
  * Živá mapa jako panel, který se dá postavit na víc obrazovek.
@@ -41,11 +43,12 @@ export type DataTrackeru = {
   rozjizdky: { cislo: number; stav: string; startV: string | null }[];
 };
 
-export async function dataTrackeru(serie: string, zavod: string): Promise<DataTrackeru> {
+export async function dataTrackeru(serie: string, zavod: string, sPolem = false): Promise<DataTrackeru> {
   const [{ stav, trat }, prvky, prvni, prehled] = await Promise.all([
     nactiTrat(serie, zavod),
     nactiPrvky(serie, zavod),
-    nactiPolohy(serie, zavod),
+    // Lodě na vodě chtějí i telefony a dojezdy (bod 9); panel pod výsledky ne.
+    sPolem ? nactiSnimekPole(serie, zavod) : nactiPolohy(serie, zavod),
     // Výpadek seznamu rozjížděk mapu neshodí, jen nebude co přehrát.
     nactiRozjizdky(serie, zavod).catch(() => ({ stav: "vypadek" as const })),
   ]);
@@ -91,6 +94,7 @@ export function PanelTrackeru({
   zavod,
   data,
   jenOdkazKdyzNic = false,
+  prehled,
 }: {
   serie: string;
   zavod: string;
@@ -104,10 +108,12 @@ export function PanelTrackeru({
    * otevírá kvůli mapě, takže tam se kreslí vždycky.
    */
   jenOdkazKdyzNic?: boolean;
+  /** Obrazovka Lodě na vodě: přehled pole se kreslí i bez trati (bod 10). */
+  prehled?: Prehled;
 }) {
   const kam = `/sprava/${serie}/tracker/${zavod}`;
 
-  if (data.znacky.length < 2)
+  if (data.znacky.length < 2 && !prehled)
     return (
       <p className="tracker-prazdno">
         Trať nemá dva prvky — postav ji na <Link href={`/sprava/${serie}/boje/${zavod}`}>obrazovce bójí</Link>.
@@ -123,7 +129,7 @@ export function PanelTrackeru({
     if (data.prvni === null)
       return (
         <p className="poznamka">
-          <Link href={kam}>Živé polohy lodí na mapě</Link> — teď se je nedaří
+          <Link href={kam}>Lodě na vodě</Link> — teď se je nedaří
           načíst.
         </p>
       );
@@ -131,7 +137,7 @@ export function PanelTrackeru({
     if (data.prvni.lode.length === 0)
       return (
         <p className="poznamka">
-          <Link href={kam}>Živé polohy lodí na mapě</Link> — zatím se nehlásí žádná loď.
+          <Link href={kam}>Lodě na vodě</Link> — zatím se nehlásí žádná loď.
         </p>
       );
   }
@@ -145,6 +151,7 @@ export function PanelTrackeru({
       spojnice={data.spojnice}
       prvni={data.prvni}
       rozjizdky={data.rozjizdky}
+      prehled={prehled}
     />
   );
 }
