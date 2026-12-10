@@ -1084,8 +1084,8 @@ function DoAppky({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                         <small>
                             Appka bude na kapitánově účtu, kapitán lodi {l.lod}. Kód k opsání{" "}
                             <code>{kodKOpsani(a.kod)}</code>
-                            {a.doKdy && <> platí do {cas(a.doKdy)}</>}. Na e-mail přišel ověřovací
-                            odkaz; heslo k webu si nastaví přes „Zapomenuté heslo“.
+                            {a.doKdy && <> platí do {cas(a.doKdy)}</>}. Na e-mail mu přišel odkaz, kterým
+                            potvrdí adresu; heslo k webu si nastaví přes „Zapomenuté heslo“.
                         </small>
                     </div>
                 </div>
