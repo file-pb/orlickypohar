@@ -279,6 +279,10 @@ export function Cil({
   const dojela = new Set(dojeti.map((d) => d.id));
   const zbyvaji = vsechny.filter((l) => !dojela.has(l.prihlaskaId) && !kody[l.prihlaskaId]);
   const cekaji = zbyvaji.filter(naVode);
+  // Dlaždice na vodě stojí na místě i po dojezdu nebo kódu: zešedne a nese
+  // místo. Kdyby zmizela, zbytek mřížky by poskočil a další klepnutí by
+  // trefilo cizí loď s cizím časem (konzilium revize webu, 1-ergonomie).
+  const naVodeVse = vsechny.filter(naVode);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
 
   const dojede = (id: number) => {
@@ -555,20 +559,26 @@ export function Cil({
 
       <section aria-labelledby="cil-na-vode">
         <h2 id="cil-na-vode">Na vodě</h2>
-        {cekaji.length === 0 ? (
-          <p className="prazdno">Všechny lodě mají dojezd nebo kód.</p>
-        ) : (
-          poKategoriich(cekaji).map(([kategorie, lode]) => (
-            <div key={kategorie} className="cil-kategorie">
-              <h3>{kategorie}</h3>
-              <div className="cil-lode">
-                {lode.map((l) => (
-                  <TlacitkoLodi key={l.prihlaskaId} lod={l} znak={znaky[l.prihlaskaId]} onClick={dojede} />
-                ))}
-              </div>
+        {cekaji.length === 0 && <p className="prazdno">Všechny lodě mají dojezd nebo kód.</p>}
+        {poKategoriich(naVodeVse).map(([kategorie, lode]) => (
+          <div key={kategorie} className="cil-kategorie">
+            <h3>{kategorie}</h3>
+            <div className="cil-lode">
+              {lode.map((l) => {
+                const misto = dojeti.findIndex((d) => d.id === l.prihlaskaId);
+                return (
+                  <TlacitkoLodi
+                    key={l.prihlaskaId}
+                    lod={l}
+                    znak={znaky[l.prihlaskaId]}
+                    onClick={dojede}
+                    hotovo={misto >= 0 ? `${cisla[misto]}.` : kody[l.prihlaskaId]}
+                  />
+                );
+              })}
             </div>
-          ))
-        )}
+          </div>
+        ))}
       </section>
 
       {dalsi.length > 0 && (
@@ -816,14 +826,23 @@ function TlacitkoLodi({
   lod,
   znak,
   onClick,
+  hotovo,
 }: {
   lod: ZapisLod;
   znak?: string;
   onClick: (id: number) => void;
+  /** Místo v cíli nebo kód: loď už nejede, dlaždice zešedne a nedá se klepnout. */
+  hotovo?: string;
 }) {
   const pod = [znak, lod.cisloPlachty].filter(Boolean).join(" · ");
   return (
-    <button type="button" className="cil-lod" onClick={() => onClick(lod.prihlaskaId)}>
+    <button
+      type="button"
+      className={hotovo ? "cil-lod hotovo" : "cil-lod"}
+      disabled={!!hotovo}
+      onClick={() => onClick(lod.prihlaskaId)}
+    >
+      {hotovo && <span className="cil-lod-misto">{hotovo}</span>}
       {lod.lod}
       {pod && <small>{pod}</small>}
     </button>

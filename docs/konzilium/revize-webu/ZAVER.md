@@ -469,9 +469,10 @@ K nim, bez námitky kteréhokoliv oboru:
 > (A2, bod 12). Nápověda podle role je rozcestník po rolích nahoře, který
 > už stál; stránka appky nabízí od várky 8. 12.
 > **Zbývá:** `kam` v Mých lodích a na `/prihlaseni` (oblast koordinace
-> posádek), cílová obrazovka — „Do ročníku" v prázdném stavu, opakování
-> při 401 a dojetá dlaždice (pravidlo 7, počká na Filipa). Výřez fotek
-> a dvě vady okem chtějí Filipův pohled.
+> posádek). Výřez fotek a dvě vady okem chtějí Filipův pohled.
+> **Cíl, 10. 12.:** dojetá nebo kódovaná dlaždice stojí na místě, zešedne
+> a nese místo; odkaz na přihlášení vrací na cíl. „Do ročníku" a opakování
+> při 401 opravily dřívější várky (`cfcd3e41`, 6. 12.).
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví

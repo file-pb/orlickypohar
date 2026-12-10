@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { KODY, nactiZapis, nazevStavu, type ZapisRozjizdky } from "@/lib/vysledky";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { Cil } from "./cil";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -55,7 +56,7 @@ export default async function CilovaObrazovka({ params }: Parametry) {
         <h1>Cíl — {cisloRozjizdky}. rozjížďka</h1>
         <p className="prazdno">
           {stav === "odmitnut" ? "Přihlášení vypršelo. " : "Na zápis výsledků se musíš "}
-          <Link href="/prihlaseni">{stav === "odmitnut" ? "Přihlas se znovu" : "přihlásit"}</Link>.
+          <Link href={prihlaseniZpet(`${zapisAdresa}/cil`)}>{stav === "odmitnut" ? "Přihlas se znovu" : "přihlásit"}</Link>.
         </p>
       </>
     );
