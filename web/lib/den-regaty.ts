@@ -387,7 +387,7 @@ export function denRegaty(v: VstupDne): Den {
       ? { stav: "nezname", veta: "nedaří se načíst" }
       : uznano
         ? { stav: "hotovo", veta: "uznáno", kdy: hodiny(v.uznani?.uznanoV) }
-        : v.uznani?.jdeUznat
+        : v.uznani?.jdeUznat && nezamcene.length === 0
           ? { stav: "ceka", veta: "z dat je všechno splněno" }
           : { stav: "pozdeji", veta: "po lhůtě a po zamčení všech rozjížděk" }),
   });

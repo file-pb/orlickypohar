@@ -145,4 +145,10 @@ zkus('v den regaty přihláška z webu nezablokuje prezenci', () => {
   assert.equal(d.naRade, 'prezence');
 });
 
+zkus('uznání nečeká, dokud rozjížďka nezamčená, i kdyby server pouštěl', () => {
+  const d = denRegaty(navrat({ uznani: { uznano: false, uznanoV: null, jdeUznat: true } }));
+  assert.equal(krok(d, 'uznani').stav, 'pozdeji');
+  assert.equal(d.naRade, 'vysledky');
+});
+
 console.log(`\n${prosly} prošlo`);
