@@ -70,7 +70,7 @@ public static class KalendarEndpoints
             .WithSummary("Posune regatu v jejím životním cyklu")
             .WithDescription(
                 "Plánovaný → potvrzený (rozhodčí) → vypsaný → odjetý (organizátor), " +
-                "nebo zrušený. Po jednom kroku, oběma směry.");
+                "nebo zrušený (rozhodčí i pořadatel té regaty). Po jednom kroku, oběma směry.");
 
         g.MapPost("/{zavod}/publikace", PublikaceAsync)
             .Produces<ZastavkaRadek>()
@@ -169,8 +169,14 @@ public static class KalendarEndpoints
 
         // Rozhoduje cílový stav: do potvrzeného a zrušeného se dostane
         // rozhodčí, do vypsaného a odjetého organizátor té zastávky.
+        // Zrušit smí navíc pořadatel té zastávky (Filip, 10. 12. 2026,
+        // `Kalendar.SmiIPoradatel`) — druhou cestou, `Prava` se nemění.
         var pozadavek = new Pozadavek(Kalendar.KdoSmi(vstup.Stav), zastavka.SerieId, zastavka.Id);
-        if (!await rozsahy.SmiAsync(kdo, pozadavek, ct)) return Results.Forbid();
+        var smi = await rozsahy.SmiAsync(kdo, pozadavek, ct)
+                  || (Kalendar.SmiIPoradatel(vstup.Stav)
+                      && await rozsahy.SmiAsync(
+                          kdo, new Pozadavek(Role.Organizator, zastavka.SerieId, zastavka.Id), ct));
+        if (!smi) return Results.Forbid();
 
         if (await sprava.PrepniStavAsync(zastavka, vstup.Stav, ct) is { } chyba)
             return Results.BadRequest(new { error = chyba });
@@ -219,7 +225,8 @@ public static class KalendarEndpoints
             var organizator = OrganizatorRocniku || Zavody.Contains(zaznam.Id);
 
             var mozne = Kalendar.MozneZ(z.Stav, zaznam.VPoharu)
-                .Where(na => Kalendar.KdoSmi(na) == Role.Rozhodci ? SmiKalendar : organizator)
+                .Where(na => (Kalendar.KdoSmi(na) == Role.Rozhodci ? SmiKalendar : organizator)
+                             || (Kalendar.SmiIPoradatel(na) && organizator))
                 .ToList();
 
             // Větu dostane jen ten, kdo by ten krok jinak směl — komu se

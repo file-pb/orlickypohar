@@ -45,6 +45,22 @@ public static class Kalendar
     };
 
     /// <summary>
+    /// Smí tenhle krok vedle role z <see cref="KdoSmi"/> i pořadatel té
+    /// regaty? <b>Jen zrušení</b> (Filip, 10. 12. 2026, závěr konzilia nad
+    /// navigací ročníku, oddíl <i>Rozhodl Filip</i>, bod 1): regatu ruší
+    /// pořadatel, rozhodčí i správce — o tom, že se nepojede, se ví nejdřív
+    /// u vody.
+    /// <para>
+    /// <b>Je to výjimka vedle tabulky, ne její změna.</b> <see cref="KdoSmi"/>
+    /// vrací dál rozhodčího a <c>Prava</c> se nemění: pořadatel nedostal
+    /// práva rozhodčího, jen druhou cestu k jednomu kroku. Návrat zrušené
+    /// regaty do plánu zůstává rozhodčímu — obnovený termín se potvrzuje
+    /// znovu.
+    /// </para>
+    /// </summary>
+    public static bool SmiIPoradatel(StavZavodu na) => na == StavZavodu.Zruseny;
+
+    /// <summary>
     /// Proč zastávka takhle posunout nejde — nebo <c>null</c>, když jde.
     /// <para>
     /// Platí čtyři pravidla a nic víc:
