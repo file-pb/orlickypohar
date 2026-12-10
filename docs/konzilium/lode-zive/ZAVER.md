@@ -292,9 +292,13 @@ dlaždice — otázka 3.
    a regata polohu přístavu nedostane.
 6. **Používá se obrazovka na člunu?** Návrh je stavěný pro horší případ
    (jednou rukou na vodě); odpověď nic nemění, jen kalibruje přísnost.
-   **Filip 10. 12. 2026:** na vodě, na závodní lodi i na člunu rozhodčího,
-   jsou jen mobily. Platí tedy horší případ: mobil, jedna ruka, voda —
-   44 px a druhé klepnutí zůstávají v plné přísnosti.
+   **Filip 10. 12. 2026:** na vodě pracuje rozhodčí a jeho pomocníci
+   s **appkou** — start a dojezdy, kvůli tomu vznikla, aby klíčový okamžik
+   nevisel na připojení a webu. Lodě na vodě je **webová** stránka a dívá
+   se na ni zpravidla **počítač** — v klubovně, na mole u cílové čáry,
+   občas asistent na člunu. Mobil na vodě je tedy možný, ne typický:
+   stránka musí obstát na počítači i na telefonu; 44 px a druhé klepnutí
+   zůstávají, protože ten méně častý případ je ten horší.
 
 ## Co se při stavbě zapomene první
 
