@@ -295,12 +295,27 @@ lodi…* na druhé klepnutí.
 **Appka.** Telefony lodi jsou po skupinách: *Stálá posádka*, *Na regatu
 X* i se jmény těch, kdo jedou.
 
+## Krok 3b postavený 10. 12. 2026 (2a94d984)
+
+**Server.** `POST /sprava/serie/{serie}/zastavky/{zavod}/klice/qr-na-regatu`
+vydá QR na regatu **od stolu**. Smí pořadatel té regaty a rozhodčí, ne
+pořadatel jiné regaty ani posádka (403). Funguje jen pro loď, která tu
+regatu jede. U jiné lodi vrátí 409 s větou proč. Pozvánka je stejná jako
+ta od kapitána: jeden telefon, platí do konce regaty.
+
+**Web.** V detailu zapsané lodi na kartě přihlášek je rozbalovač *QR na
+regatu…*, jméno toho, kdo pojede, je nepovinné. Po vydání se stránka vrátí
+na loď (`#lod-{id}`) a ukáže QR s pruhem uvnitř rámečku: loď, regata,
+„pro 1 telefon · do …". Pod ním je krátký kód po trojicích. Klepnutím se
+QR zvětší přes celou obrazovku (`:target`, bez javascriptu, na 390 px
+měří 345 px). Další telefon dostane QR pod rozbalovačem *Další QR na
+regatu…*.
+
 **Co zbývá:**
 
-- Krok 3b: QR na regatu na kartě prezence a právo pořadatele.
 - Krok 2b: který telefon má pravdu. Teď už má podklad, kapitánův telefon
   se pozná přes `DrzitelUcetId` a kormidelníka účasti.
-- Ověřit kroky 3 a 4 na telefonu proti regatě s přihlášenou lodí, protože
+- Ověřit kroky 3, 3b a 4 na telefonu proti regatě s přihlášenou lodí, protože
   produkce takovou zatím nemá. Karta i formulář jsou ověřené v náhledu
   proti mocku.
 
