@@ -7037,6 +7037,31 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
    a odmítnutí se píše do pole za druhým klepnutím. */
 .prihlasky-rocniku textarea { width: min(40rem, 100%); }
 
+/* <b>Lodě ročníku jako řádky</b> (konzilium nad navigací ročníku, bod 4,
+   etapa 3, 10. 12. 2026). Celý řádek je odkaz na detail lodi s cílem aspoň
+   44 px (dřív 18 px); „Schválit" čekající lodi stojí vpravo vedle něj.
+   Vybraná loď nese detail přímo pod svým řádkem. */
+.seznam-lodi { gap: 0; }
+.seznam-lodi > li { border-bottom: 1px solid var(--linka); }
+.seznam-lodi > li:last-child { border-bottom: 0; }
+.radek-lodi-pas { display: flex; align-items: center; gap: 0.5rem; }
+.radek-lodi {
+  flex: 1 1 auto; min-width: 0; min-height: 44px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem;
+  padding: 0.35rem 0.4rem; color: inherit;
+}
+.radek-lodi:hover { background: var(--zvyrazneni); text-decoration: none; }
+.radek-lodi .nazev { font-weight: 600; color: var(--voda); }
+.radek-lodi .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.radek-lodi .stitek { margin-left: 0; }
+.radek-lodi-ukon { margin: 0; flex: 0 0 auto; }
+.radek-lodi-ukon button { min-height: 44px; }
+.seznam-lodi > li.vybrana > .radek-lodi-pas { background: var(--zvyrazneni); }
+/* Skok na kotvu nechá nad detailem vidět lepící hlavičku i řádek lodi:
+   detail jméno lodi neopakuje a hláška nesmí skončit pod hlavičkou. */
+.lod-detail { padding: 0.25rem 0.4rem 1rem; scroll-margin-top: 9rem; }
+.lod-detail h3 { font-size: var(--pismo); margin: 1.25rem 0 0.4rem; }
+
 /* <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
    `docs/konzilium/uznani-vysledku/ZAVER.md`, maketa `navrh/Uznani.html`).
 

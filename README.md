@@ -166,7 +166,7 @@ z telefonu javascript potřebují (`"use client"` v
 | `/sprava/{serie}/clanky` | editor a výš | píše novinky |
 | `/sprava/{serie}/kalendar` | rozhodčí, organizátor | zakládá zastávky, termíny, stavy, zveřejnění |
 | `/sprava/{serie}/vysledky` | rozhodčí, organizátor | workflow výsledků po rozjížďkách |
-| `/sprava/{serie}/lode` | správce | kdo patří ke které lodi, kapitánství od kódu |
+| `/sprava/{serie}/lode` | správce | jen přesměruje na detail lodi v tabu Lodě (`/prihlasky?lod=…`) |
 | `/sprava/{serie}/prihlasky/{zavod}` | rozhodčí, organizátor | kdo přijel, pozdní loď, startovné |
 | `/sprava/{serie}/smernice/{zavod}` | rozhodčí, organizátor | vyvěšuje a stahuje plachetní směrnice |
 | `/sprava/{serie}/boje/{zavod}` | rozhodčí, organizátor | pípne polohu bóje z telefonu, přenastaví, sebere |

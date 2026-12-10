@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
@@ -12,6 +13,18 @@ import {
   type PrihlaskaRocniku,
   type StavPrihlasky,
 } from "@/lib/prihlasky-rocniku";
+import { NAZEV_ROLE, NAZEV_ROLE_KOHO } from "@/lib/pripojeni";
+import {
+  PUVOD,
+  nactiLod,
+  nactiLode,
+  type LodDetail,
+  type LodSpravy,
+  type RoleKLodi,
+  type VazbaSpravy,
+  type ZmenaRole,
+} from "@/lib/lode-sprava";
+import { nactiPrehled, type Stav, type Ucet } from "@/lib/sprava";
 import {
   prejmenujLodAkce,
   prepniPrihlaskuAkce,
@@ -19,6 +32,13 @@ import {
   vratPredaniAkce,
   vyndejPrihlaskuAkce,
 } from "./akce";
+import {
+  odeberVazbuAkce,
+  potvrdRoliAkce,
+  urciKapitanaAkce,
+  zmenKategoriiAkce,
+  zmenRoliAkce,
+} from "../lode/akce";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá, a mění se po každém úkonu.
@@ -28,9 +48,14 @@ export const metadata = { title: "Lodě" };
 
 type Parametry = {
   params: Promise<{ serie: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; lod?: string }>;
 };
 
+/**
+ * Hlášky po úkonu. První část patří přihlášce ročníku, druhá kapitánům —
+ * do etapy 3 konzilia nad navigací (10. 12. 2026) to byly dvě obrazovky
+ * a klíče se nepřekrývají, takže stačí jeden slovník.
+ */
 const HOTOVO: Record<string, string> = {
   Schvalena: "Loď je v poháru. Do pořadí se počítá od teď.",
   KDoplneni: "Přihláška je vrácená k doplnění. Kapitán ji zatím v aplikaci nevidí — řekni mu to sám (e-mail je u lodi).",
@@ -42,19 +67,38 @@ const HOTOVO: Record<string, string> = {
   predanoSchvaleno: "Loď je předaná na účet žadatele a je v poháru.",
   vraceno: "Předání je vrácené. Loď patří zase předchozímu majiteli.",
   prejmenovano: "Jméno a plachta jsou uložené. Minulé ročníky si nechaly ty dřívější.",
+  kapitan: "Kapitán je určený.",
+  potvrzeno: "Role je potvrzená. Párování podle e-mailu do ní už nesáhne.",
+  role: "Role je změněná.",
+  odebrano: "Vazba je odebraná. Párování podle e-mailu ji nevrátí.",
+  kategorie: "Loď je přeřazená. Pořadí obou kategorií je přepočítané.",
 };
 
-/** Skupiny na obrazovce v pořadí, v jakém je posílá server. */
+/**
+ * Oddíly po jedné ose stavu přihlášky (konzilium nad navigací ročníku,
+ * bod 4). Nadpis, počítadlo i štítek (`NAZEV_STAVU`) nesou stejná jména.
+ * Oddíl „Vyndané z poháru" není: vyndaná loď ze seznamu mizí.
+ */
 const SKUPINY: { stav: StavPrihlasky; nadpis: string; prazdno?: string }[] = [
-  { stav: "Ceka", nadpis: "Čeká na schválení", prazdno: "Nic nečeká." },
-  { stav: "KDoplneni", nadpis: "Vráceno k doplnění" },
+  { stav: "Ceka", nadpis: "Čekají na posouzení", prazdno: "Nic nečeká." },
+  { stav: "KDoplneni", nadpis: "Vrácené k doplnění" },
   { stav: "Schvalena", nadpis: "V poháru" },
   { stav: "Deaktivovana", nadpis: "Deaktivované" },
   { stav: "Odmitnuta", nadpis: "Odmítnuté" },
 ];
 
+/** Role, které jde vazbě nastavit. Majitele určuje vlastnictví lodi, ne tahle obrazovka. */
+const ROLE_K_NASTAVENI: RoleKLodi[] = ["Kapitan", "Posadka", "Fanousek"];
+
 /** „1 loď · 2 lodě · 5 lodí". */
 const lodi = (n: number) => `${n} ${n === 1 ? "loď" : n >= 2 && n <= 4 ? "lodě" : "lodí"}`;
+
+/**
+ * Adresa detailu lodi. Obyčejný odkaz, ne `next/link`: měkká navigace se
+ * změnou jen dotazu kotvu nedoskočí (změřeno 10. 12. 2026 na 390 px).
+ */
+const adresaLodi = (serie: string, lodId: number) =>
+  `/sprava/${serie}/prihlasky?lod=${lodId}#lod-${lodId}`;
 
 /**
  * Který úkon s jakou větou. Věta říká <b>následek</b>, ne co tlačítko dělá
@@ -104,22 +148,47 @@ function ukon(z: StavPrihlasky, na: StavPrihlasky, lod: string) {
   }
 }
 
+/** Kapitánská část detailu: data, nebo proč chybí. 403 ji jen schová. */
+type Kapitanstvi = {
+  stav: Stav;
+  lod?: LodSpravy;
+  detail?: LodDetail;
+  ucty: Ucet[];
+};
+
 /**
- * <b>Přihlášky ročníku</b> — které lodě jedou v poháru a které na to čekají.
+ * <b>Lodě ročníku</b> — které lodě jedou v poháru, které na to čekají
+ * a kdo k nim patří.
+ *
+ * <b>Jeden tab místo dvou</b> (konzilium nad navigací ročníku, bod 4,
+ * etapa 3, 10. 12. 2026). Dřív tu byly *Přihlášky ročníku* a správcovy
+ * *Lodě a kapitáni* — tatáž loď na dvou obrazovkách, dvakrát jinak
+ * vysoká. Teď je jeden řádek na loď a detail na kotvě `#lod-{id}`.
+ *
+ * <b>Detail stojí na API přihlášek</b> a o každém tlačítku rozhoduje
+ * odpověď API, ne výpočet práv ve webu. Kapitány pouští API jen správci;
+ * pořadateli a rozhodčímu vrátí 403 a ta schová jen kapitánský oddíl,
+ * ne stránku — kdyby detail stál na kapitánském API, rozhodčí by potichu
+ * přišel o schvalování i deaktivaci.
  *
  * Loď s kapitánem se schvaluje jedním úkonem (`VSTUP-LODI.md`). Přihláškou
  * z webu přijde jako čekající; zapsáním na regatu u stolu se schválí sama.
- * Tady se fronta vyřizuje a tady se loď deaktivuje nebo vyndá.
  *
  * <b>Co rozhodl rozhodčí, pořadatel nepřepíše.</b> Server mu takové kroky
  * nepošle a místo nich tu stojí věta, proč ne — zmizelé tlačítko by si
  * člověk vyložil jako vlastní chybu.
+ *
+ * <b>Kapitána určuje správce, ne připojovací kód.</b> Do 5. 10. 2026 ho
+ * dostal první, kdo kód zadal, a opravit to nešlo ničím mimo databázi.
  */
-export default async function PrihlaskyRocnikuStranka({ params, searchParams }: Parametry) {
+export default async function LodeRocnikuStranka({ params, searchParams }: Parametry) {
   const { serie } = await params;
-  const { chyba, stav: hotovo } = await searchParams;
+  const { chyba, stav: hotovo, lod: vybranaId } = await searchParams;
 
-  const { stav, data } = await nactiPrihlaskyRocniku(serie);
+  const [{ stav, data }, kapitani] = await Promise.all([
+    nactiPrihlaskyRocniku(serie),
+    nactiLode(serie),
+  ]);
 
   const hlava = (
     <>
@@ -128,6 +197,23 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
     </>
   );
 
+  const hlasky = (
+    <>
+      {chyba && (
+        <p className="hlaska chyba" role="alert">
+          {chyba}
+        </p>
+      )}
+      {hotovo && HOTOVO[hotovo] && (
+        <p className="hlaska" role="status">
+          {HOTOVO[hotovo]}
+        </p>
+      )}
+    </>
+  );
+
+  // Výpadek nesmí spolknout výsledek zápisu: když se nepovede načíst
+  // seznam, ale akce něco vzkázala, musí to být vidět nad výpadkem.
   if (stav === "vypadek") {
     return (
       <>
@@ -181,6 +267,30 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
   const kategorie = (await nactiSerii(serie).catch(() => null))?.kategorie.map((k) => k.nazev) ?? [];
   const rozhodci = data.role === "Rozhodci";
 
+  // Kapitánství lodí v seznamu — jen pro toho, koho kapitánské API pustí.
+  const kapitaniLodi = new Map((kapitani.data ?? []).map((l) => [l.lodId, l]));
+  const cekaNaKapitana = (kapitani.data ?? []).filter((l) => !l.maKapitana || l.keKontrole);
+
+  const vybrana = vybranaId ? data.lode.find((l) => String(l.lodId) === vybranaId) : undefined;
+
+  // Vazby a účty jen u vybrané lodi — na seznam by to byly zbytečné dotazy.
+  // Účty vydává přehled oprávnění, protože je chrání tatáž role správce.
+  let kapitanstvi: Kapitanstvi | undefined;
+  if (vybrana) {
+    const lod = kapitaniLodi.get(vybrana.lodId);
+    if (kapitani.stav !== "ok" || !lod) {
+      kapitanstvi = { stav: kapitani.stav === "ok" ? "neni" : kapitani.stav, ucty: [] };
+    } else {
+      const [detail, prehled] = await Promise.all([nactiLod(serie, lod.lodId), nactiPrehled(serie)]);
+      kapitanstvi = {
+        stav: detail.stav,
+        lod,
+        detail: detail.data,
+        ucty: prehled.prehled?.ucty ?? [],
+      };
+    }
+  }
+
   return (
     <>
       <Drobecky cesta={drobeckySpravy(serie)} />
@@ -190,22 +300,15 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
         tab="prihlasky"
         podtitulek={
           <>
-            <span className="stitek">čeká {data.ceka}</span>{" "}
+            <span className="stitek">na posouzení {data.ceka}</span>{" "}
             <span className="stitek">k doplnění {data.kDoplneni}</span>
           </>
         }
       />
 
-      {chyba && (
-        <p className="hlaska chyba" role="alert">
-          {chyba}
-        </p>
-      )}
-      {hotovo && HOTOVO[hotovo] && (
-        <p className="hlaska" role="status">
-          {HOTOVO[hotovo]}
-        </p>
-      )}
+      {/* Hláška bydlí u detailu, když je loď vybraná a v seznamu je.
+          Vyndaná loď ze seznamu zmizí — pak je hláška tady nahoře. */}
+      {!vybrana && hlasky}
 
       {/* Do pošty (ZAVER bod 13): jedna věta nad frontou místo štítku
           u každé lodi. Až pošta poběží, věta zmizí a schválení bude
@@ -218,6 +321,14 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
         {rozhodci
           ? "Jako rozhodčí změníš i rozhodnutí pořadatele."
             : "Rozhodnutí rozhodčího změnit nemůžeš."}
+        {kapitani.stav === "ok" && (
+          <>
+            {" "}
+            Kapitána lodi určuje správce ročníku; připojovací kód přidává jen posádku.
+            {cekaNaKapitana.length > 0 &&
+              ` Na kapitána čeká ${cekaNaKapitana.length === 1 ? "jedna loď" : lodi(cekaNaKapitana.length)}.`}
+          </>
+        )}
       </p>
 
       {data.lode.length === 0 ? (
@@ -237,9 +348,28 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
               {lode.length === 0 ? (
                 <p className="prazdno">{prazdno}</p>
               ) : (
-                <ul className="seznam prihlasky-rocniku">
+                <ul className="seznam seznam-lodi prihlasky-rocniku">
                   {lode.map((l) => (
-                    <Radek key={l.id} p={l} serie={serie} rozhodci={rozhodci} kategorie={kategorie} />
+                    <Radek
+                      key={l.id}
+                      p={l}
+                      serie={serie}
+                      kapitan={kapitaniLodi.get(l.lodId)}
+                      vybrana={l.id === vybrana?.id}
+                    >
+                      {l.id === vybrana?.id && (
+                        <section id={`lod-${l.lodId}`} className="lod-detail">
+                          {hlasky}
+                          <Detail
+                            p={l}
+                            serie={serie}
+                            rozhodci={rozhodci}
+                            kategorie={kategorie}
+                            kapitanstvi={kapitanstvi}
+                          />
+                        </section>
+                      )}
+                    </Radek>
                   ))}
                 </ul>
               )}
@@ -251,46 +381,108 @@ export default async function PrihlaskyRocnikuStranka({ params, searchParams }: 
   );
 }
 
-/** Jedna loď, její stav a úkony, které server nabídl. */
+/** Stav kapitánství do řádku. Je to vlastnost lodi, ne další oddíl (bod 4). */
+function KapitanVRadku({ lod }: { lod: LodSpravy }) {
+  if (!lod.maKapitana) return <span className="stitek">bez kapitána</span>;
+  if (lod.keKontrole) return <span className="stitek">kapitán od kódu, ke kontrole</span>;
+  const kapitan = lod.vazby.find((v) => v.role === "Kapitan" || v.role === "Majitel");
+  return kapitan ? (
+    <span className="detail">
+      {NAZEV_ROLE[kapitan.role]} {kapitan.kdo}
+    </span>
+  ) : null;
+}
+
+/**
+ * Jedna loď v seznamu. <b>Celý řádek je odkaz</b> s cílem aspoň 44 px
+ * (dřív 18 px). Čekající loď má „Schválit" přímo na řádku, protože je to
+ * běžná práce fronty; ostatní úkony jsou v detailu.
+ */
 function Radek({
+  p,
+  serie,
+  kapitan,
+  vybrana,
+  children,
+}: {
+  p: PrihlaskaRocniku;
+  serie: string;
+  kapitan?: LodSpravy;
+  vybrana: boolean;
+  children?: ReactNode;
+}) {
+  // Schválit na řádku jen tam, kde ho server nabídl a kde nic dalšího
+  // nečeká: převzetí se schvaluje spolu s předáním (ZAVER bod 5).
+  const schvalitNaRadku =
+    !vybrana && p.stav === "Ceka" && p.moznosti.includes("Schvalena") && !p.prevzeti;
+
+  return (
+    <li id={`p-${p.id}`} className={vybrana ? "vybrana" : undefined}>
+      <div className="radek-lodi-pas">
+        <a className="radek-lodi" href={adresaLodi(serie, p.lodId)} aria-current={vybrana ? "true" : undefined}>
+          <span className="nazev">{p.lod}</span>
+          {p.cisloPlachty && <span className="detail">{p.cisloPlachty}</span>}
+          <span className="stitek">{p.kategorie}</span>
+          <span className="stitek">{NAZEV_STAVU[p.stav]}</span>
+          {p.prevzeti && <span className="stitek">žádá o převzetí</span>}
+          {p.rozhodlRozhodci && <span className="stitek">rozhodl rozhodčí</span>}
+          {kapitan && <KapitanVRadku lod={kapitan} />}
+        </a>
+        {schvalitNaRadku && (
+          <form action={prepniPrihlaskuAkce} className="radek-lodi-ukon">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="prihlaska" value={p.id} />
+            <input type="hidden" name="lod" value={p.lodId} />
+            <input type="hidden" name="stav" value="Schvalena" />
+            <button type="submit" className="tlacitko druhotne" aria-label={`Schválit ${p.lod}`}>
+              Schválit
+            </button>
+          </form>
+        )}
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/**
+ * Detail lodi: přihláška ročníku, kdo k lodi patří a nakonec „Co se nedá
+ * vrátit". Pořadí jde od běžné práce k nevratné.
+ */
+function Detail({
   p,
   serie,
   rozhodci,
   kategorie,
+  kapitanstvi,
 }: {
   p: PrihlaskaRocniku;
   serie: string;
   rozhodci: boolean;
   kategorie: string[];
+  kapitanstvi?: Kapitanstvi;
 }) {
   const skryte = (
     <>
       <input type="hidden" name="serie" value={serie} />
       <input type="hidden" name="prihlaska" value={p.id} />
+      <input type="hidden" name="lod" value={p.lodId} />
     </>
   );
 
   const zamceno = !rozhodci && p.rozhodlRozhodci && p.moznosti.length === 0;
+  const k = kapitanstvi?.stav === "ok" && kapitanstvi.lod && kapitanstvi.detail ? kapitanstvi : undefined;
+  const vazby = k?.detail?.lod.vazby ?? [];
+  const prerazeni = k && k.detail!.kategorie.length >= 2;
 
   return (
-    <li id={`p-${p.id}`}>
-      <b>{p.lod}</b>
-      {p.cisloPlachty && <span className="detail"> {p.cisloPlachty}</span>}{" "}
-      <span className="stitek">{p.kategorie}</span>{" "}
-      <span className="stitek">{NAZEV_STAVU[p.stav]}</span>
-      {p.rozhodlRozhodci && (
-        <>
-          {" "}
-          <span className="stitek">rozhodl rozhodčí</span>
-        </>
-      )}
-      <span className="detail">
-        {" "}
+    <>
+      <p className="detail">
         {(p.drive ?? []).length > 0 && `dříve ${(p.drive ?? []).join(", ")} · `}
         {p.majitel}
         {p.typ && `, ${p.typ}`}
         {p.zmeneno && ` · změněno ${okamzik(p.zmeneno)}`}
-      </span>
+      </p>
       {/* U čekající lodi je „důvod“ oprava od kapitána: co změnil a vzkaz
           (ZAVER bod 3). */}
       {p.duvod && (
@@ -298,9 +490,6 @@ function Radek({
           {p.stav === "Ceka" ? "Od kapitána" : "Důvod"}: {p.duvod}
         </p>
       )}
-      {/* Loď z registrace patří účtu. Nepotvrzený e-mail znamená, že účet
-          mohl založit kdokoliv na cizí adresu — rozhodčí to při schválení
-          potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
       {/* Žádost o převzetí lodi, která už v poháru jela (PrevzetiLodi.cs).
           Rozhodčí vidí dosavadního majitele nahoře v řádku a žadatele tady. */}
       {p.prevzeti && <Prevzeti p={p} serie={serie} rozhodci={rozhodci} kategorie={kategorie} />}
@@ -326,6 +515,9 @@ function Radek({
           Telefon: <a href={`tel:${p.telefon.replace(/\s+/g, "")}`}>{p.telefon}</a>
         </p>
       )}
+      {/* Loď z registrace patří účtu. Nepotvrzený e-mail znamená, že účet
+          mohl založit kdokoliv na cizí adresu — rozhodčí to při schválení
+          potřebuje vědět. Bez účtu (zapsaná ve správě, z importu) nic. */}
       {p.ucet && (
         <p className="poznamka">
           Účet {p.ucet.email ?? "bez e-mailu"}
@@ -334,6 +526,8 @@ function Radek({
           {p.ucet.emailOvereno == null && " · potvrzení e-mailu neznámé (přihlásí se znovu, ukáže se)"}
         </p>
       )}
+
+      <h3>Přihláška</h3>
       {zamceno && <p className="poznamka">O téhle lodi rozhodl rozhodčí. Změnit to může jen on.</p>}
       <div className="stavy">
         {/* Vrátit k doplnění: kapitán důvod uvidí doslova v Mých lodích
@@ -416,19 +610,264 @@ function Radek({
             </label>
           </DruheKlepnuti>
         )}
-
-        {p.smiVyndat ? (
-          <DruheKlepnuti
-            shrnuti="Vyndat z poháru…"
-            veta="Přihláška i zápisy na regaty ročníku zmizí, jako by tu loď nikdy nebyla. Loď sama a její posádka zůstanou. Vrátit to nejde — kdo si není jistý, ať loď raději deaktivuje."
-            tlacitko={`Vyndat ${p.lod} z poháru`}
-            akce={vyndejPrihlaskuAkce}
-          >
-            {skryte}
-          </DruheKlepnuti>
-        ) : null}
       </div>
+
+      {/* Kapitánský oddíl vidí jen ten, koho kapitánské API pustí. 403 ho
+          schová celý a bez věty: pořadatel ani rozhodčí kapitány nikdy
+          neviděli a věta „sem nesmíš" by nic neřekla. Výpadek se ale
+          říct musí, jinak by vypadal jako loď bez posádky. */}
+      {kapitanstvi?.stav === "vypadek" && (
+        <p className="poznamka">Kdo k lodi patří, se teď nepodařilo načíst. Zkus stránku znovu.</p>
+      )}
+      {k && <Kapitani serie={serie} lod={k.lod!} detail={k.detail!} ucty={k.ucty} />}
+
+      {/* <b>Co se nedá vrátit</b> (bod 4): poslední oddíl, každý úkon za
+          druhým klepnutím. Vratná deaktivace zůstává mezi stavy přihlášky. */}
+      {(p.smiVyndat || vazby.length > 0 || prerazeni) && (
+        <>
+          <h3>Co se nedá vrátit</h3>
+          <div className="stavy">
+            {p.smiVyndat && (
+              <DruheKlepnuti
+                shrnuti="Vyndat z poháru…"
+                veta="Přihláška i zápisy na regaty ročníku zmizí, jako by tu loď nikdy nebyla. Loď sama a její posádka zůstanou. Vrátit to nejde — kdo si není jistý, ať loď raději deaktivuje."
+                tlacitko={`Vyndat ${p.lod} z poháru`}
+                akce={vyndejPrihlaskuAkce}
+              >
+                {skryte}
+              </DruheKlepnuti>
+            )}
+
+            {/* Odebranou vazbu párování podle e-mailu nevrátí
+                (`KapitanstviEndpoints.OdeberVazbuAsync`), takže omyl jedním
+                klepnutím nespravíš (konzilium nad revizí webu, bod 6). */}
+            {vazby.map((v) => (
+              <DruheKlepnuti
+                key={v.id}
+                shrnuti={`Odebrat ${v.kdo}…`}
+                veta={`${v.kdo} přestane patřit k lodi a neuvidí ji v Mých lodích. Zpátky ho vrátí jen nový kód nebo nárok — e-mail už ne.`}
+                tlacitko={`Opravdu odebrat ${v.kdo} od lodi ${p.lod}`}
+                akce={odeberVazbuAkce}
+              >
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="lod" value={p.lodId} />
+                <input type="hidden" name="vazba" value={v.id} />
+              </DruheKlepnuti>
+            ))}
+
+            {/* Přeřazení přepočítá body obou kategorií, i soupeřům. Dřív
+                to hlídalo zaškrtávací pole; druhé klepnutí s větou následku
+                je totéž potvrzení, proto `vim` jde skrytě — akce ho dál
+                vyžaduje, kdyby formulář poslal kdokoliv jiný. */}
+            {prerazeni && (
+              <DruheKlepnuti
+                shrnuti="Přeřadit do jiné kategorie…"
+                veta="Loď jede celý rok v jedné kategorii. Přeřazení přepočítá body ve staré i nové kategorii — změní pořadí i soupeřům."
+                tlacitko={`Přeřadit ${p.lod}`}
+                akce={zmenKategoriiAkce}
+              >
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="lod" value={p.lodId} />
+                <input type="hidden" name="vim" value="ano" />
+                <label>
+                  Kategorie, ve které loď jede
+                  <select
+                    name="kategorie"
+                    defaultValue={String(k!.detail!.kategorie.find((x) => x.nazev === k!.lod!.kategorie)?.id ?? "")}
+                  >
+                    {k!.detail!.kategorie.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.nazev}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </DruheKlepnuti>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Kdo k lodi patří, určení kapitána a historie rolí. Jen pro správce. */
+function Kapitani({
+  serie,
+  lod,
+  detail,
+  ucty,
+}: {
+  serie: string;
+  lod: LodSpravy;
+  detail: LodDetail;
+  ucty: Ucet[];
+}) {
+  // Účty, které k lodi ještě nepatří. Kapitánem jde určit i někoho, kdo se
+  // nepřipojil kódem — to je ta nouzová páka pro loď bez jediné vazby.
+  const uLodi = new Set(detail.lod.vazby.map((v) => v.uzivatelId));
+  const ostatni = ucty.filter((u) => !uLodi.has(u.id));
+
+  return (
+    <>
+      <h3>Kdo k lodi patří</h3>
+      {detail.lod.vazby.length === 0 ? (
+        <p className="prazdno">
+          K lodi nepatří nikdo. Urči kapitána níž, nebo nech posádku připojit
+          se kódem, který vystavíš u lodi v{" "}
+          <Link href={`/sprava/${serie}/kalendar`}>přihláškách zastávky</Link>.
+          Přihlášky jsou u každé regaty v kalendáři — vlastní adresu nemají.
+          Jak se posádka připojuje, je v{" "}
+          <Link href="/napoveda#posadka">nápovědě</Link>.
+        </p>
+      ) : (
+        <ul className="seznam">
+          {detail.lod.vazby.map((v) => (
+            <Vazba key={v.id} vazba={v} serie={serie} lodId={lod.lodId} />
+          ))}
+        </ul>
+      )}
+
+      <h3>Určit kapitána</h3>
+      {ostatni.length === 0 ? (
+        <p className="prazdno">
+          Všechny přihlášené účty už k lodi patří. Kapitána urči u konkrétního
+          člověka výš.
+        </p>
+      ) : (
+        <form action={urciKapitanaAkce} className="formular">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="lod" value={lod.lodId} />
+          <label>
+            Účet, který k lodi ještě nepatří
+            <select name="uzivatel" defaultValue="">
+              <option value="">Vyber účet…</option>
+              {ostatni.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.zobrazovane}
+                  {u.email ? ` · ${u.email}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Určit kapitánem</button>
+          <p className="poznamka">
+            Vazba vznikne jako určená správcem. Dosavadní kapitán spadne na
+            posádku, majitel zůstane majitelem.
+          </p>
+        </form>
+      )}
+
+      {detail.kategorie.length < 2 && (
+        <p className="poznamka">
+          Ročník má jedinou kategorii ({lod.kategorie}), takže přeřazovat není
+          kam. Kategorie se zakládají nahráním ročníku.
+        </p>
+      )}
+
+      {detail.zmeny.length > 0 && (
+        <>
+          <h3>Historie rolí</h3>
+          <ul className="seznam">
+            {detail.zmeny.map((z, i) => (
+              <li key={i}>
+                <Zmena zmena={z} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Jeden člověk u lodi i s tím, odkud se tam vzal a co s ním jde dělat.
+ * Odebrání je v oddílu „Co se nedá vrátit".
+ */
+function Vazba({ vazba, serie, lodId }: { vazba: VazbaSpravy; serie: string; lodId: number }) {
+  const skryte = (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      <input type="hidden" name="lod" value={lodId} />
+      <input type="hidden" name="vazba" value={vazba.id} />
+    </>
+  );
+
+  const odpovedny = vazba.role === "Kapitan" || vazba.role === "Majitel";
+
+  return (
+    <li>
+      <b>{vazba.kdo}</b>
+      {vazba.email && <span className="detail"> {vazba.email}</span>}{" "}
+      <span className="stitek">{NAZEV_ROLE[vazba.role]}</span>
+      {vazba.keKontrole && <span className="stitek">ke kontrole</span>}
+      <span className="detail">
+        {" "}
+        {PUVOD[vazba.puvod]}, {okamzik(vazba.vzniklaV)}
+        {vazba.roleUrcenaRucne && vazba.roleUrcenaV && (
+          <>
+            {" · roli určil "}
+            {vazba.roleUrcil ?? "správce"} {okamzik(vazba.roleUrcenaV)}
+          </>
+        )}
+      </span>
+
+      <span className="radkove">
+        {/* Potvrzení kapitána, kterého kdysi udělal kód: role se nemění,
+            mění se to, že za ni od teď stojí správce. */}
+        {vazba.keKontrole && (
+          <form action={potvrdRoliAkce} className="radkove">
+            {skryte}
+            <input type="hidden" name="role" value={vazba.role} />
+            <button type="submit">Potvrdit {NAZEV_ROLE_KOHO[vazba.role]}</button>
+          </form>
+        )}
+
+        {!odpovedny && (
+          <form action={urciKapitanaAkce} className="radkove">
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="lod" value={lodId} />
+            <input type="hidden" name="uzivatel" value={vazba.uzivatelId} />
+            <button type="submit">Určit kapitánem</button>
+          </form>
+        )}
+
+        <form action={zmenRoliAkce} className="radkove">
+          {skryte}
+          <label>
+            <span className="skryte">Role {vazba.kdo}</span>
+            <select name="role" defaultValue={vazba.role}>
+              {ROLE_K_NASTAVENI.map((r) => (
+                <option key={r} value={r}>
+                  {NAZEV_ROLE[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Změnit roli</button>
+        </form>
+      </span>
     </li>
+  );
+}
+
+/** Jedna změna v historii. Prázdná role znamená vznik nebo odebrání vazby. */
+function Zmena({ zmena }: { zmena: ZmenaRole }) {
+  const odkud = zmena.predchozi ? NAZEV_ROLE[zmena.predchozi] : null;
+  const kam = zmena.nova ? NAZEV_ROLE[zmena.nova] : null;
+
+  return (
+    <>
+      <b>{zmena.kdo}</b>{" "}
+      <span className="stitek">
+        {odkud && kam ? `${odkud} → ${kam}` : kam ? `nově ${kam}` : "vazba odebraná"}
+      </span>
+      <span className="detail">
+        {" "}
+        {zmena.zmenil ?? "neznámý účet"}, {okamzik(zmena.zmenenoV)}
+      </span>
+    </>
   );
 }
 
@@ -454,6 +893,7 @@ function Prevzeti({
     <>
       <input type="hidden" name="serie" value={serie} />
       <input type="hidden" name="prihlaska" value={p.id} />
+      <input type="hidden" name="lod" value={p.lodId} />
     </>
   );
   const cekajici = p.stav === "Ceka" || p.stav === "KDoplneni";

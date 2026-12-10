@@ -22,10 +22,13 @@ export type StavPrihlasky = S["StavPrihlasky"];
 
 const KOREN = (serie: string) => `${API}/sprava/serie/${encodeURIComponent(serie)}/prihlasky`;
 
-/** Jméno stavu do štítku. */
+/**
+ * Jméno stavu do štítku. Stejná slova jako nadpis oddílu v tabu Lodě
+ * a jeho počítadlo (konzilium nad navigací ročníku, bod 4, 10. 12. 2026).
+ */
 export const NAZEV_STAVU: Record<StavPrihlasky, string> = {
-  Ceka: "čeká na schválení",
-  KDoplneni: "vráceno k doplnění",
+  Ceka: "čeká na posouzení",
+  KDoplneni: "vrácená k doplnění",
   Schvalena: "v poháru",
   Deaktivovana: "deaktivovaná",
   Odmitnuta: "odmítnutá",

@@ -54,9 +54,11 @@ const STRANKY = [
   `${R}/kalendar`,
   `${R}/kalendar?druh=akce`,
   `${R}/regaty`,
-  `${R}/lode`,
-  `${R}/lode?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
-  `${R}/prihlasky`, // přihlášky ročníku: fronta, deaktivace, vyndání
+  // Tab Lodě: řádky, Schválit na řádku; detail lodi s kapitány a oddílem
+  // „Co se nedá vrátit" (etapa 3 navigace ročníku, 10. 12. 2026). Stará
+  // adresa `/lode` jen přesměruje, měřit ji zvlášť nemá smysl.
+  `${R}/prihlasky`,
+  `${R}/prihlasky?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
   "/prihlaseni/login?authRequest=V2_1", // vlastní přihlašovací stránka
   "/serie/2026-nanecisto/prihlaska", // přihláška lodi do poháru
   `${R}/clanky`,

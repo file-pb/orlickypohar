@@ -10,13 +10,17 @@ import {
 } from "@/lib/lode-sprava";
 
 /**
- * Akce obrazovky lodí ročníku. Každá se vrací na tutéž loď, ať dopadla jak
+ * Akce kapitánů lodí ročníku. Každá se vrací na tutéž loď, ať dopadla jak
  * chce — správce u ní obvykle řeší víc věcí za sebou a vyhozením na seznam
  * by o rozdělanou loď přišel.
+ *
+ * <b>Vrací se do tabu Lodě</b>, na detail lodi (etapa 3 konzilia nad
+ * navigací ročníku, 10. 12. 2026). Vlastní obrazovka kapitánů zmizela;
+ * soubor tu zůstal, protože stará adresa `/lode` jen přesměruje.
  */
 
 const kam = (serie: string, lod: number, dotaz: string) =>
-  `/sprava/${encodeURIComponent(serie)}/lode?lod=${lod}&${dotaz}#lod-${lod}`;
+  `/sprava/${encodeURIComponent(serie)}/prihlasky?lod=${lod}&${dotaz}#lod-${lod}`;
 
 const zpet = (serie: string, lod: number, chyba: string | null, stav: string) =>
   redirect(

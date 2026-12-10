@@ -155,6 +155,30 @@ Dvě odchylky:
   akce. Platí to pro všechny dnešní návraty na kotvu (`#uznani`,
   `#stav-regaty`, `#termin-…`, `#p-…`).
 
+**Etapa 3 postavená 10. 12. 2026.** Tab *Lodě* (`prihlasky/page.tsx`) je
+jeden řádek na loď: celý řádek je odkaz s cílem 44 px, čekající loď má
+„Schválit" vpravo na řádku, oddíly jdou po ose stavu a štítek stavu nese
+stejná slova jako nadpis. Detail na `#lod-{id}` stojí na API přihlášek
+a kapitánský oddíl (kdo k lodi patří, určit kapitána, historie rolí)
+ukáže jen tomu, koho pustí kapitánské API; 403 schová jen ten oddíl.
+Poslední oddíl je „Co se nedá vrátit". Tab *Kapitáni* zmizel, `/lode`
+přesměruje na detail i s dotazem a kotvou a akce obou částí se vracejí
+na `#lod-{id}`. Ověřeno proti mocku na 390 px jako správce i rozhodčí.
+Odchylky:
+- **Detail se otevírá pod řádkem lodi**, ne pod celým seznamem: kotva
+  s `scroll-margin-top` nechá nad detailem vidět řádek se jménem, takže
+  detail jméno neopakuje.
+- **Přeřazení kategorie má jen druhé klepnutí.** Zaškrtávátko „Vím, že se
+  přepočítají body" by bylo třetí potvrzení; formulář posílá `vim=ano`
+  skrytě a akce ho dál vyžaduje.
+- **Správce dostal vlastní popis tabu** („Schválit lodě do poháru, určit
+  kapitána, přeřadit kategorii."), jinak by viděl popis rozhodčího.
+- **Pořadatel celého ročníku se proti mocku vyzkoušet nedal**, mock takový
+  účet nemá. Jeho cesta je táž jako rozhodčího bez kapitánů (zdenek),
+  liší se jen tím, co vrátí API přihlášek.
+- „Vrátit předání" zůstalo u přihlášky, ne v nevratném oddílu: předání
+  vrací, je to druhé klepnutí bez červené jako dosud.
+
 Za sezónu se smí odložit jen etapa 3. Když etapa 2 nebude hotová do ledna,
 termíny se potvrdí ve starém Kalendáři a výhoda H2 (8 klepnutí místo 32) se
 projeví až za rok.

@@ -271,11 +271,23 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
     // a frontu „k revizi, k uznání, zapsat dojezdy" nese *Co teď*. Rozjížďky
     // jedné regaty jsou dlaždice *Rozjížďky* v okně regaty; stará adresa
     // `/vysledky` přesměruje na *Regaty*.
-    // <b>Přihlášky ročníku</b>: kdo jede v poháru a kdo na to čeká
+    // <b>Lodě</b>: kdo jede v poháru, kdo na to čeká a kdo k lodi patří
     // (`VSTUP-LODI.md`). Server pouští rozhodčího a pořadatele celého
     // ročníku (`PrihlaskyRocnikuEndpoints`); pověření k jedné regatě ne,
     // proto tu není `kdyz: poradatelemVRocniku` — slib, který API odmítne.
+    //
+    // <b>Tab Kapitáni zmizel</b> (konzilium nad navigací ročníku, etapa 3,
+    // 10. 12. 2026). Kapitány a posádku vidí správce v detailu lodi; API
+    // kapitánů je pořád jen jeho, ostatním ten oddíl schová 403. Varianta
+    // správce stojí první, ať jeho popis řekne, co tu navíc má.
     [
+      {
+        nazev: "Lodě",
+        popis: "Schválit lodě do poháru, určit kapitána, přeřadit kategorii.",
+        kam: kam("/prihlasky"),
+        role: "Spravce",
+        pozadavek: { role: "Spravce", serie },
+      },
       {
         nazev: "Lodě",
         popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
@@ -291,15 +303,6 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
         pozadavek: { role: "Organizator", serie },
       },
     ],
-    [{
-      // Do sloučení s *Lodě* (etapa 3 konzilia nad navigací) se jmenuje
-      // jen tím, co tu navíc je, ať vedle sebe nestojí dvoje „Lodě".
-      nazev: "Kapitáni",
-      popis: "Kdo patří ke které lodi, kapitánství od kódu.",
-      kam: kam("/lode"),
-      role: "Spravce",
-      pozadavek: { role: "Spravce", serie },
-    }],
     [{
       nazev: "Novinky",
       popis: "Články o seriálu a o regatách.",
