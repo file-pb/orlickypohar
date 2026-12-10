@@ -8346,3 +8346,11 @@ details.druhe-klepnuti.lnv-uzavrit > summary {
   border: 1.5px solid var(--linka); border-radius: var(--r); color: var(--text); font-weight: 600; text-decoration: none;
 }
 details.lnv-telefon-dk > summary { min-height: 44px; display: flex; align-items: center; }
+/* Baterie v řádku lodi — kostičky z karty přihlášek (konzilium Lodě živě, bod 9). */
+.lnv-bat { display: inline-flex; gap: 3px; align-items: center; color: var(--stav-vypsany); flex: none; }
+.lnv-fronta a { grid-template-columns: 24px minmax(0, 1fr) auto auto; }
+details.lnv-lod > summary { grid-template-columns: 22px minmax(0, 1fr) auto 12px; }
+details.lnv-lod > summary::after { grid-column: 4; }
+/* −10 s / +10 s u posuvníku záznamu (Lodě na vodě); jinde se nekreslí. */
+.mapa-kroky { display: inline-flex; gap: 6px; }
+.mapa-kroky button, .nacrt-ovladani .lnv-zpet { min-height: 44px; min-width: 44px; }

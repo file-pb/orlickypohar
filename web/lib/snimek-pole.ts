@@ -1,3 +1,4 @@
+import { nactiZavod } from "@/lib/api";
 import { nactiPolohy, type SnimekPoloh } from "@/lib/polohy";
 import { nactiKliceRegaty, type KliceLodi } from "@/lib/tracker";
 import { nactiRozjizdky, nactiZapis } from "@/lib/vysledky";
@@ -18,6 +19,11 @@ export type SnimekPole = SnimekPoloh & {
   klice: KliceLodi[] | null;
   /** `null` = nepodařilo se načíst; chybí = dnes žádná rozjížďka neodstartovala. */
   dojezdy?: DojezdySnimku | null;
+  /**
+   * Baterie telefonů po lodích (jméno lodi → procenta v pořadí vydání),
+   * ze stejného snímku a se stejným stářím (bod 9). `null` = nepodařilo se načíst.
+   */
+  baterie?: Record<string, (number | null)[]> | null;
 };
 
 async function dojezdy(serie: string, zavod: string): Promise<DojezdySnimku | null | undefined> {
@@ -38,11 +44,16 @@ async function dojezdy(serie: string, zavod: string): Promise<DojezdySnimku | nu
 }
 
 export async function nactiSnimekPole(serie: string, zavod: string): Promise<SnimekPole | null> {
-  const [snimek, klice, d] = await Promise.all([
+  const [snimek, klice, d, detail] = await Promise.all([
     nactiPolohy(serie, zavod),
     nactiKliceRegaty(serie, zavod).catch(() => ({ data: undefined })),
     dojezdy(serie, zavod),
+    nactiZavod(serie, zavod, true).catch(() => null),
   ]);
   if (!snimek) return null;
-  return { ...snimek, klice: klice.data ?? null, ...(d === undefined ? {} : { dojezdy: d }) };
+  // Veřejná účast id lodi nenese, páruje se podle jména jako na tabuli.
+  const baterie = detail
+    ? Object.fromEntries((detail.lode ?? []).map((u) => [u.lod, u.baterie ?? []]))
+    : null;
+  return { ...snimek, klice: klice.data ?? null, baterie, ...(d === undefined ? {} : { dojezdy: d }) };
 }

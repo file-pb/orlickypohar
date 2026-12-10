@@ -361,7 +361,17 @@ export function MapaTrackeru({
   hlavickaPoradi,
   onPoradi,
   onUdalost,
+  kroky,
+  uPosuvniku,
 }: {
+  /**
+   * Tlačítka −10 s a +10 s u posuvníku záznamu (konzilium Lodě živě,
+   * 1-ergonomie). Volitelné a bez nich se nic nekreslí, takže tabule
+   * ani projednání se nemění (AGENTS, pravidlo 8).
+   */
+  kroky?: boolean;
+  /** Co stojí hned za posuvníkem záznamu — Lodě na vodě tam dávají „Zpět na živě". */
+  uPosuvniku?: React.ReactNode;
   znacky: Znacka[];
   lode: Lod[];
   /**
@@ -1785,6 +1795,17 @@ export function MapaTrackeru({
             />
           </label>
           )}
+          {!zive && kroky && (
+            <span className="mapa-kroky">
+              <button type="button" onClick={() => setCas((c) => Math.max(0, c - 10))}>
+                −10 s
+              </button>
+              <button type="button" onClick={() => setCas((c) => Math.min(konec, c + 10))}>
+                +10 s
+              </button>
+            </span>
+          )}
+          {!zive && uPosuvniku}
           <label>
             stopy
             <select value={rezim} onChange={(e) => setRezim(e.target.value as typeof rezim)}>

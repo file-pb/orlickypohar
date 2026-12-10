@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import type { Znacka } from "@/app/nacrt/mapa/plavba";
 import type { SnimekPole } from "@/lib/snimek-pole";
@@ -15,7 +15,7 @@ import {
   type KlicVstup,
   type LodPole,
   type Tvar,
-  type VstupLodi,
+  kdeVuciTrati,
 } from "@/lib/lode-na-vode";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { sledovaniAkce, uzavriAkce } from "./akce";
@@ -49,28 +49,32 @@ function cas(ms: number, sVterinami = true) {
   });
 }
 
+/** Poloha vůči trati slovy; počítá `kdeVuciTrati` v `lib/lode-na-vode.ts`. */
+const kdeNaTrati = (znacky: Znacka[]) =>
+  kdeVuciTrati(znacky, {
+    vzdalenostM,
+    smer: (a, b) => NAZVY_SMERU[nejblizsiStrana(azimut(a, b))],
+  });
+
 /**
- * Kde loď je vůči trati, slovy (bod 6): „u 3", „mezi 2 a 3", „u startu".
- * <b>S desetinnou čárkou</b>, ne tečkou. Bez trati „1,2 km JZ od startu"
- * nejde — a bez startu se nic nevymýšlí.
+ * Kostičky baterie: výplň zdola podle procent, stejná řeč jako na kartě přihlášek.
+ * U lodi „bez telefonu" se nekreslí: dva protichůdné údaje v jednom řádku
+ * by se nevěřily oba.
  */
-function kdeVuciTrati(znacky: Znacka[]) {
-  const jmeno = (z: Znacka) => (z.typ === "Start" ? "startu" : z.typ === "Cil" ? "cíle" : z.nazev);
-  return (l: VstupLodi): string | null => {
-    if (l.sirka === null || l.delka === null || znacky.length === 0) return null;
-    const bod = { sirka: l.sirka, delka: l.delka };
-    const podle = znacky
-      .map((z) => ({ z, m: vzdalenostM(z, bod) }))
-      .sort((a, b) => a.m - b.m);
-    const [a, b] = podle;
-    if (a.m < 150) return `u ${jmeno(a.z)}`;
-    if (b && Math.abs(a.z.poradi - b.z.poradi) === 1 && b.m < 1500) {
-      const [x, y] = a.z.poradi < b.z.poradi ? [a.z, b.z] : [b.z, a.z];
-      return `mezi ${jmeno(x)} a ${jmeno(y)}`;
-    }
-    const kolik = a.m < 1000 ? `${Math.round(a.m / 10) * 10} m` : `${(a.m / 1000).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} km`;
-    return `${kolik} ${NAZVY_SMERU[nejblizsiStrana(azimut(a.z, bod))]} od ${jmeno(a.z)}`;
-  };
+function Baterie({ b }: { b: (number | null)[] | undefined }) {
+  if (!b || b.length === 0) return null;
+  const popis = b.map((x) => (x === null ? "baterie nehlášená" : `baterie ${x} %`)).join(" · ");
+  return (
+    <span className="lnv-bat" title={popis} aria-label={popis}>
+      {b.map((x, i) => (
+        <i
+          key={i}
+          className={`rp-bat${x === null ? " bez" : x < 15 ? " doslo" : x < 40 ? " dochazi" : ""}`}
+          style={x === null ? undefined : ({ "--baterie": `${x}%` } as CSSProperties)}
+        />
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -128,7 +132,7 @@ export function PrehledPole({
     klice,
     dojezdy,
     stare,
-    kde: kdeVuciTrati(znacky),
+    kde: kdeNaTrati(znacky),
   });
 
   const casSnimku = Date.parse(snimek.ted);
@@ -221,12 +225,8 @@ export function PrehledPole({
               ))}
             </p>
           )}
+          {/* Druhé „Zpět na živě" je u posuvníku v mapě (bod 14). */}
           {mapa}
-          <p>
-            <button type="button" className="lnv-zpet" onClick={() => setCislo(null)}>
-              Zpět na živě
-            </button>
-          </p>
           {/* Poplach z vody nesmí zmizet, ale nesmí se plést do minulosti. */}
           <p className="lnv-zivesbal">
             Živě teď: {pole.pocty.map((p) => `${p.skupina} ${p.pocet}`).join(" · ")}
@@ -250,6 +250,7 @@ export function PrehledPole({
                       </b>
                       {l.kde && <small>{l.kde}</small>}
                     </span>
+                    <Baterie b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]} />
                     {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
                   </a>
                 </li>
@@ -282,6 +283,7 @@ export function PrehledPole({
         zavod={zavod}
         lode={pole.lode}
         klice={klice}
+        baterie={snimek.baterie ?? null}
         rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
       />
     </section>
@@ -343,12 +345,14 @@ function Listina({
   zavod,
   lode,
   klice,
+  baterie,
   rozjizdkaBezi,
 }: {
   serie: string;
   zavod: string;
   lode: LodPole[];
   klice: Map<number, KlicVstup[]> | null;
+  baterie: Record<string, (number | null)[]> | null;
   /** Číslo běžící rozjížďky: odepnutí pak chce druhé klepnutí (bod 13). */
   rozjizdkaBezi: number | null;
 }) {
@@ -370,6 +374,7 @@ function Listina({
                   {[l.cisloPlachty, l.slovo, l.kde].filter(Boolean).join(" · ")}
                 </small>
               </span>
+              <Baterie b={l.skupina === "bez telefonu" ? undefined : baterie?.[l.lod]} />
             </summary>
             <div className="lnv-uvnitr">
               {telefony === null ? (

@@ -192,3 +192,44 @@ export function vetaUzavreni(p: Pole): string {
   const navic = venku.length > 5 ? ` a další ${venku.length - 5}` : "";
   return `Podle telefonů ${tvar(venku.length, "je", "jsou", "je")} na vodě ještě ${venku.length} ${tvar(venku.length, "loď", "lodě", "lodí")}: ${jmena}${navic}. Po uzavření je přestaneš vidět.`;
 }
+
+/** Prvek trati, jak ho zná mapa — stačí pořadí, jméno, typ a uzel. */
+export type PrvekTrati = { poradi: number; nazev: string; typ: string; sirka: number; delka: number };
+
+type Bod = { sirka: number; delka: number };
+
+/**
+ * Kde loď je vůči trati, slovy (bod 6): „u 3", „mezi 2 a 3", „u startu",
+ * jinak „1,2 km JZ od startu". <b>S desetinnou čárkou</b>, ne tečkou.
+ * Bez trati se nic nevymýšlí. Měření dodává volající (geodézie žije
+ * v `lib/stavba-prvku.ts`), aby se tahle funkce dala zkoušet bez prohlížeče.
+ */
+export function kdeVuciTrati(
+  znacky: readonly PrvekTrati[],
+  m: { vzdalenostM: (a: Bod, b: Bod) => number; smer: (z: Bod, k: Bod) => string },
+) {
+  const jmeno = (z: PrvekTrati) => (z.typ === "Start" ? "startu" : z.typ === "Cil" ? "cíle" : z.nazev);
+  // „mezi" chce sedmý pád: mezi startem a 2, mezi 3 a cílem.
+  const sedmy = (z: PrvekTrati) => (z.typ === "Start" ? "startem" : z.typ === "Cil" ? "cílem" : z.nazev);
+  return (l: Pick<VstupLodi, "sirka" | "delka">): string | null => {
+    if (l.sirka === null || l.delka === null || znacky.length === 0) return null;
+    const bod = { sirka: l.sirka, delka: l.delka };
+    const [a, b] = znacky.map((z) => ({ z, m: m.vzdalenostM(z, bod) })).sort((x, y) => x.m - y.m);
+    if (a.m < 150) return `u ${jmeno(a.z)}`;
+    // „Mezi" jen když loď opravdu leží mezi nimi: oklika přes ni je nejvýš
+    // o třetinu delší než spojnice. Loď za startem není „mezi startem a 2".
+    if (
+      b &&
+      Math.abs(a.z.poradi - b.z.poradi) === 1 &&
+      a.m + b.m <= 1.3 * m.vzdalenostM(a.z, b.z)
+    ) {
+      const [x, y] = a.z.poradi < b.z.poradi ? [a.z, b.z] : [b.z, a.z];
+      return `mezi ${sedmy(x)} a ${sedmy(y)}`;
+    }
+    const kolik =
+      a.m < 1000
+        ? `${Math.round(a.m / 10) * 10} m`
+        : `${(a.m / 1000).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} km`;
+    return `${kolik} ${m.smer(a.z, bod)} od ${jmeno(a.z)}`;
+  };
+}

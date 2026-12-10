@@ -4,7 +4,7 @@
  * a spadlá složka snímku nad zdravým polem vypadají obě zeleně.
  */
 import assert from 'node:assert/strict';
-import { stavPole, vetaUzavreni, type VstupLodi, type VstupPole } from '../lib/lode-na-vode.ts';
+import { kdeVuciTrati, stavPole, vetaUzavreni, type VstupLodi, type VstupPole } from '../lib/lode-na-vode.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -93,6 +93,38 @@ zkus('den neběží: nikdo není výstraha', () => {
 zkus('věta před uzavřením počítá i mlčící, „podle telefonů"', () => {
   const v = vetaUzavreni(stavPole(vstup()));
   assert.match(v, /^Podle telefonů jsou na vodě ještě 3 lodě: LUNA \(přestala se hlásit\), SENDY, JOY\./);
+});
+
+// Rovinné měření v metrech (sirka = y, delka = x): stačí na slova, ne na mapu.
+const roviny = {
+  vzdalenostM: (a: { sirka: number; delka: number }, b: { sirka: number; delka: number }) =>
+    Math.hypot(a.sirka - b.sirka, a.delka - b.delka),
+  smer: () => 'JZ',
+};
+const trat = [
+  { poradi: 1, nazev: 'start', typ: 'Start', sirka: 0, delka: 0 },
+  { poradi: 2, nazev: '2', typ: 'OtocnaBoje', sirka: 1000, delka: 0 },
+  { poradi: 3, nazev: '3', typ: 'OtocnaBoje', sirka: 1000, delka: 1000 },
+];
+
+zkus('poloha vůči trati: u bóje, u startu, mezi sousedními, daleko s čárkou', () => {
+  const kde = kdeVuciTrati(trat, roviny);
+  assert.equal(kde({ sirka: 1050, delka: 20 }), 'u 2');
+  assert.equal(kde({ sirka: 10, delka: 10 }), 'u startu');
+  assert.equal(kde({ sirka: 1000, delka: 450 }), 'mezi 2 a 3');
+  assert.equal(kde({ sirka: -1200, delka: 0 }), '1,2 km JZ od startu');
+  assert.equal(kde({ sirka: -400, delka: 0 }), '400 m JZ od startu');
+  assert.equal(kde({ sirka: 500, delka: 30 }), 'mezi startem a 2');
+});
+
+zkus('poloha vůči trati: bez polohy nebo bez trati nic nevymýšlí', () => {
+  assert.equal(kdeVuciTrati(trat, roviny)({ sirka: null, delka: null }), null);
+  assert.equal(kdeVuciTrati([], roviny)({ sirka: 1, delka: 1 }), null);
+});
+
+zkus('za výpadku věta před uzavřením neříká „0 lodí"', () => {
+  const v = vetaUzavreni(stavPole(vstup({ stare: true })));
+  assert.match(v, /nevíme, kdo je ještě na vodě/);
 });
 
 console.log(`\n${prosly} prošlo`);

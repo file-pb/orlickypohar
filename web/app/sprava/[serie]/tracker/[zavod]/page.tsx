@@ -382,7 +382,8 @@ function Vyveska({
       </summary>
       <p className="poznamka">
         Co napíšeš, <b>uvidí tabule</b>. Zpráva se nemaže, jen stahuje. Změna programu je neúřední;
-        změnu směrnic vyvěs u směrnic.
+        změnu směrnic vyvěs u směrnic. Výstrahu uvidí tabule, ne lodě na vodě — appka zprávy
+        z tabule nečte.
       </p>
 
       <form action={vydejZpravuAkce} className="formular">

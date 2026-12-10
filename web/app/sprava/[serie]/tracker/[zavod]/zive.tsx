@@ -256,7 +256,18 @@ export function ZiveLode({
           <p className="tracker-prazdno">Záznam se nepodařilo načíst.</p>
         ) : stopyZaznamu.length > 0 ? (
           <div className="lnv-zaznam-ram">
-            <MapaTrackeru znacky={znacky} lode={stopyZaznamu} trasa={trasa} spojnice={spojnice} />
+            <MapaTrackeru
+              znacky={znacky}
+              lode={stopyZaznamu}
+              trasa={trasa}
+              spojnice={spojnice}
+              kroky
+              uPosuvniku={
+                <button type="button" className="lnv-zpet" onClick={() => setCislo(null)}>
+                  Zpět na živě
+                </button>
+              }
+            />
           </div>
         ) : (
           <p className="tracker-prazdno">V téhle rozjížďce se nehlásila žádná loď.</p>
