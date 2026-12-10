@@ -741,7 +741,11 @@ Teď platí:
 Selhání kteréhokoliv kroku je chyba, i chybějící `EXPO_TOKEN`. Rozhodnutí
 se dá vyzkoušet bez sítě s podvrženým stavem kanálu a záznamy z API:
 `cd app && scripts/publikovat.sh rozhodni <commit> commit:<publikovaný>
-zapsano:<sha>,<sha>`.
+zapsano:<sha>,<sha>`. Celý běh včetně kroku dorovnání hlídají
+v úloze `appka` dvě zkoušky bez sítě: `app/scripts/zkouska-rozhodnuti.sh`
+(rozhodnutí na syntetické historii) a `app/scripts/zkouska-behu.sh`
+(podvržený server aktualizací, eas-cli a API; co jde do dorovnání a na
+který endpoint, i návrat na vestavěný bundle).
 
 ## Testy
 

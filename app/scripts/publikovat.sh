@@ -98,7 +98,9 @@
 #
 # `ROZBOR=adresář` uloží nezpracované odpovědi `eas update:view` — na
 # zjištění, jak se které pole jmenuje, bez hádání. `EAS_CLI=cesta` nahradí
-# eas-cli jiným programem (zkouška s podvrženými odpověďmi).
+# eas-cli jiným programem a `MANIFEST=cesta` dotaz na server aktualizací
+# (`manifest.sh`) — zkouška celého běhu s podvrženými odpověďmi,
+# `zkouska-behu.sh`.
 set -euo pipefail
 
 # Připnutá verze, ne `@latest`: krok drží EXPO_TOKEN a skript se opírá
@@ -867,7 +869,7 @@ for k in "${KANALY[@]}"; do
     stav=""
     aktualni="-"
 
-    if ! m=$("$APP/scripts/manifest.sh" "$k" "$p" "$otisk_p"); then
+    if ! m=$("${MANIFEST:-$APP/scripts/manifest.sh}" "$k" "$p" "$otisk_p"); then
       stav="nevim"
     else
       case "$(hodnota STAV "$m")" in

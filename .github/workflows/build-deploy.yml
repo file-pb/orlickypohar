@@ -442,6 +442,13 @@ jobs:
       - name: Rozhoduje vydání appky správně?
         run: bash app/scripts/zkouska-rozhodnuti.sh
 
+      # Celý běh rozhodnutí a krok „Dorovnat zápis do API" s podvrženým
+      # serverem aktualizací, eas-cli a API: jak se čte stav kanálu, co jde
+      # do dorovnání (i návrat na vestavěný bundle) a na který endpoint.
+      # Taky bez sítě a bez závislostí (10. 12. 2026).
+      - name: Dorovnává vydání appky správně?
+        run: bash app/scripts/zkouska-behu.sh
+
       - name: Závislosti appky
         run: npm ci
         working-directory: app
