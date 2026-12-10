@@ -1,3 +1,4 @@
+import Link from "@/app/sprava/odkaz";
 import { popisStavu } from "@/app/stav";
 import {
   jeKrokVpred,
@@ -10,11 +11,13 @@ import {
   type ZastavkaRadek,
 } from "@/lib/kalendar";
 import { publikaceRegatyAkce, stavRegatyAkce } from "./stav-regaty-akce";
+import { UpravaTerminu } from "./pole-regaty";
+import { nactiRozepsany } from "./[serie]/regaty/rozepsany";
 
 type Zapis = (formular: FormData) => Promise<void>;
 
 /** Co se právě povedlo — z adresy po přesměrování (`stav-regaty-akce.ts`). */
-export type HlaseniRegaty = "prepnuto" | "venku" | "skryto";
+export type HlaseniRegaty = "prepnuto" | "venku" | "skryto" | "ulozeno" | "termin";
 
 /**
  * Oddíl <b>„Stav regaty: odjeto · na webu"</b> — jediné místo, kde se stav
@@ -37,6 +40,17 @@ export type HlaseniRegaty = "prepnuto" | "venku" | "skryto";
  * `sVpred` přidá i kroky vpřed. V okně regaty ano — kdo si přečte „vypsáno
  * · nezveřejněno", čeká, že to tamtéž půjde změnit; na kartě komunitní
  * akce ne, tam stojí krok vpřed hned vedle.
+ *
+ * <b>Potvrdit termín a Vypsat závod pata nenabízí</b> (konzilium nad
+ * navigací ročníku, 10. 12. 2026, H2 a H3; postaveno 11. 12. 2026).
+ * Potvrzení je obrysové tlačítko na řádku v tabu Regaty, vypsání dlaždice
+ * *Vypsání závodu*. Každý úkon má jedno místo — kdyby zůstal i tady,
+ * zdvojení by se jen přestěhovalo. Místo tlačítka stojí věta, kde ten krok
+ * je, ať zmizelé tlačítko nevypadá jako ztracené právo.
+ *
+ * <b>Termín odjeté a zrušené regaty bydlí tady</b> (H1, 5 : 3), s větou,
+ * že přesun pošle upozornění — vzít zpátky nejde. Termín neodjeté regaty
+ * je na jejím řádku v tabu Regaty.
  */
 export function StavRegaty({
   serie,
@@ -47,6 +61,7 @@ export function StavRegaty({
   hlaseni,
   sVpred = false,
   kotva,
+  termin,
 }: {
   serie: string;
   zastavka: ZastavkaRadek;
@@ -58,17 +73,31 @@ export function StavRegaty({
   sVpred?: boolean;
   /** `id` oddílu. V okně regaty je jeden; na kartách v seznamu žádný. */
   kotva?: string;
+  /**
+   * Formulář termínu odjeté nebo zrušené regaty — jen v patě okna.
+   * `usek` je obrazovka, na kterou se po zápisu vrátit.
+   */
+  termin?: { usek: string; chyba?: { text?: string; pole: Record<string, string> } };
 }) {
   const { stav, druh, nazev } = zastavka;
   const akce = druh === "Akce";
-  const vpred = sVpred ? zastavka.mozneStavy.filter((na) => jeKrokVpred(stav, na)) : [];
+  const vsechnyVpred = sVpred ? zastavka.mozneStavy.filter((na) => jeKrokVpred(stav, na)) : [];
+  // V patě okna jen Odjeto: potvrzení a vypsání mají svá místa (H2, H3).
+  const vpred = vsechnyVpred.filter((na) => na !== "Potvrzeny" && na !== "Vypsany");
+  // Na samotné dlaždici vypsání by věta „vypsat jde v dlaždici…" ukazovala
+  // na tlačítko o kus výš.
+  const jinde = vsechnyVpred.filter(
+    (na) => na === "Potvrzeny" || (na === "Vypsany" && termin?.usek !== "vypsani"),
+  );
+  const smiTermin =
+    !!termin && !akce && zastavka.smiUpravit && (stav === "Odjety" || stav === "Zruseny");
   const zpet = zastavka.mozneStavy.filter((na) => !jeKrokVpred(stav, na));
   const zverejnit = sVpred && zastavka.smiPublikovat && !zastavka.publikovano;
   const skryt = zastavka.smiPublikovat && zastavka.publikovano;
 
   // Kdo tu nemůže nic, nedostane ani záhlaví: stav čte v nadpisu obrazovky
   // a rozbalovač bez obsahu by byl klepnutí naprázdno.
-  if (!vpred.length && !zpet.length && !zverejnit && !skryt && !zastavka.procNejdeZpet)
+  if (!vpred.length && !jinde.length && !zpet.length && !zverejnit && !skryt && !zastavka.procNejdeZpet && !smiTermin)
     return null;
 
   const pole = (
@@ -87,10 +116,12 @@ export function StavRegaty({
     hlaseni === "prepnuto" ? `${jmeno} — ${prechod(stav, druh).popis}`
     : hlaseni === "venku" ? `${jmeno} je v kalendáři na webu.`
     : hlaseni === "skryto" ? `${jmeno} z webu zmizela. Stav se tím nezměnil.`
+    : hlaseni === "ulozeno" ? `${jmeno}: termín a údaje uložené.`
     : null;
+  const otevrit = povedloSe !== null || (hlaseni === "termin" && smiTermin);
 
   return (
-    <details className="stav-regaty" id={kotva} open={povedloSe !== null}>
+    <details className="stav-regaty" id={kotva} open={otevrit}>
       <summary>
         Stav {akce ? "akce" : "regaty"}: <b>{popisStavu(stav, akce)}</b> ·{" "}
         {zastavka.publikovano ? "na webu" : "nezveřejněno"}
@@ -123,6 +154,36 @@ export function StavRegaty({
             </form>
           )}
         </div>
+      )}
+
+      {jinde.length > 0 && (
+        <p className="poznamka">
+          {jinde.includes("Potvrzeny") && (
+            <>
+              Termín se potvrzuje na řádku regaty v tabu{" "}
+              <Link href={`/sprava/${encodeURIComponent(serie)}/regaty#${encodeURIComponent(zastavka.slug)}`}>Regaty</Link>.{" "}
+            </>
+          )}
+          {jinde.includes("Vypsany") && (
+            <>
+              Vypsat závod jde v dlaždici{" "}
+              <Link href={`/sprava/${encodeURIComponent(serie)}/vypsani/${encodeURIComponent(zastavka.slug)}#vypsat`}>
+                Vypsání závodu
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      )}
+
+      {smiTermin && termin && (
+        <UpravaTerminu
+          serie={serie}
+          zastavka={zastavka}
+          okno={termin.usek}
+          chyba={hlaseni === "termin" ? termin.chyba : undefined}
+          trida="uprava termin-v-pate"
+        />
       )}
 
       {(zpet.length > 0 || skryt || zastavka.procNejdeZpet) && (
@@ -191,6 +252,10 @@ export async function PataRegaty({
   const radek = await nactiZastavku(serie, zavod);
   if (!radek) return null;
 
+  // Odmítnutý termín se vrátí vyplněný — jen po chybě a jen u téhle regaty.
+  const rozepsany = hlaseni === "termin" ? await nactiRozepsany(serie) : null;
+  const chyba = rozepsany?.zavod === zavod ? { text: rozepsany.chyba, pole: rozepsany.pole } : undefined;
+
   return (
     <StavRegaty
       serie={serie}
@@ -201,6 +266,7 @@ export async function PataRegaty({
       hlaseni={hlaseni}
       sVpred
       kotva="stav-regaty"
+      termin={{ usek, chyba }}
     />
   );
 }

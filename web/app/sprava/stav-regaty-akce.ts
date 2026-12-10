@@ -2,12 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { prepniStav, publikuj, type StavZavodu } from "@/lib/kalendar";
+import { adresaOkna } from "./useky-okna";
 
 /**
  * Zápisy z oddílu „Stav regaty" v okně regaty (`stav-regaty.tsx`).
  *
  * <b>Po zápisu se vrací tam, kde se klepnulo</b> — to je celý důvod, proč
- * tyhle akce nejsou ty kalendářové. Kalendář po kroku zpět vracel na
+ * tyhle akce nejsou ty z tabu Regaty. Kalendář po kroku zpět vracel na
  * začátek seznamu všech regat bez kotvy (3-ux, konzilium 27. 11. 2026);
  * tady zůstane člověk na agendě té jedné regaty a oddíl se otevře s větou,
  * co se stalo.
@@ -17,17 +18,11 @@ import { prepniStav, publikuj, type StavZavodu } from "@/lib/kalendar";
  * `regata` a kotvu na oddíl, protože jeho záhlaví samo říká nový stav.
  */
 
-/** Obrazovky okna, na které se smí vrátit. Cokoliv jiného jde na rozcestník. */
-const USEKY = ["vysledky", "prihlasky", "smernice", "vypsani", "boje", "tracker", "zavod"];
-
+/** Kam zpátky: obrazovka okna z pole `zpet`, cokoliv jiného na rozcestník. */
 function zpet(formular: FormData, naRozcestnik = false) {
-  const serie = encodeURIComponent(String(formular.get("serie") ?? ""));
-  const zavod = encodeURIComponent(String(formular.get("zavod") ?? ""));
-  const chteny = String(formular.get("zpet") ?? "");
-  // Úsek přichází z formuláře, takže se nebere tak, jak je: adresa
-  // přesměrování složená z cizího textu by vedla, kam si kdo napíše.
-  const usek = !naRozcestnik && USEKY.includes(chteny) ? chteny : "zavod";
-  return `/sprava/${serie}/${usek}/${zavod}`;
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  return adresaOkna(serie, zavod, naRozcestnik ? "zavod" : String(formular.get("zpet") ?? ""));
 }
 
 export async function stavRegatyAkce(formular: FormData) {

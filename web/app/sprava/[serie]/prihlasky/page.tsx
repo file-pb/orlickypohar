@@ -254,8 +254,8 @@ export default async function LodeRocnikuStranka({ params, searchParams }: Param
       <>
         {hlava}
         <p className="prazdno">
-          Přihlášky celého ročníku vyřizuje rozhodčí a pořadatel ročníku. Přihlášky své regaty najdeš v{" "}
-          <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
+          Přihlášky celého ročníku vyřizuje rozhodčí a pořadatel ročníku. Přihlášky své regaty najdeš v okně regaty v tabu{" "}
+          <Link href={`/sprava/${serie}/regaty`}>Regaty</Link>.
         </p>
       </>
     );
@@ -334,7 +334,7 @@ export default async function LodeRocnikuStranka({ params, searchParams }: Param
       {data.lode.length === 0 ? (
         <p className="prazdno">
           V ročníku zatím není žádná přihláška. Lodě se přihlašují samy z webu, nebo je zapíše
-          pořadatel u regaty v <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
+          pořadatel u regaty v tabu <Link href={`/sprava/${serie}/regaty`}>Regaty</Link>.
         </p>
       ) : (
         SKUPINY.map(({ stav: s, nadpis, prazdno }) => {
@@ -715,8 +715,8 @@ function Kapitani({
         <p className="prazdno">
           K lodi nepatří nikdo. Urči kapitána níž, nebo nech posádku připojit
           se kódem, který vystavíš u lodi v{" "}
-          <Link href={`/sprava/${serie}/kalendar`}>přihláškách zastávky</Link>.
-          Přihlášky jsou u každé regaty v kalendáři — vlastní adresu nemají.
+          <Link href={`/sprava/${serie}/regaty`}>přihláškách zastávky</Link>.
+          Přihlášky jsou v okně každé regaty v tabu Regaty — vlastní adresu nemají.
           Jak se posádka připojuje, je v{" "}
           <Link href="/napoveda#posadka">nápovědě</Link>.
         </p>

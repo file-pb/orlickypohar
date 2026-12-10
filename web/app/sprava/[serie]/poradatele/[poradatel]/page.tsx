@@ -51,9 +51,10 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
     <>
       <Drobecky
         cesta={drobeckySpravy(serie, [
-          // Na medailonek se chodí z kalendáře — rozcestník na pořadatele
-          // odkaz nemá, protože medailonek patří klubu, ne regatě.
-          { text: "Kalendář", kam: `/sprava/${serie}/kalendar` },
+          // Na medailonek se chodí z řádku regaty v tabu Regaty (do
+          // 11. 12. 2026 z Kalendáře) — rozcestník na pořadatele odkaz nemá,
+          // protože medailonek patří klubu, ne regatě.
+          { text: "Regaty", kam: `/sprava/${serie}/regaty` },
           { text: detail?.poradatel.nazev ?? "Pořadatel" },
         ])}
       />
@@ -157,7 +158,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
             <input name="nazev" required maxLength={120} defaultValue={p.nazev} />
             <span className="poznamka">
               Přejmenování přepíše jméno na všech regatách klubu. Jiného pořadatele regatě
-              přiřadíš v kalendáři.
+              přiřadíš v úpravě termínu a údajů na řádku regaty v tabu Regaty.
             </span>
           </label>
 

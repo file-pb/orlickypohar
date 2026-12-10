@@ -304,8 +304,8 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
       )}
       {/* Hláška chodí z API (`Prihlasky.ProcNelze`), takže odkaz nemůže být
           v ní — stojí vedle. Jenže důvody jsou od 7. 11. 2026 dva: stav
-          regaty, který se mění v kalendáři, a **rozprava**, po které
-          listinu vede rozhodčí (R38/R39). Odkaz na kalendář by u toho
+          regaty, který se mění ve vypsání závodu (do 11. 12. 2026 v Kalendáři),
+          a **rozprava**, po které listinu vede rozhodčí (R38/R39). Odkaz na vypsání by u toho
           druhého posílal pořadatele opravovat něco, co v pořádku je.
           Rozlišuje se podle stavu regaty, ne podle textu hlášky — ten by
           stačilo na serveru přeformulovat a odkaz by se tiše rozešel. */}
@@ -315,7 +315,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
           {prehled.stavZavodu !== "Vypsany" && prehled.stavZavodu !== "Odjety" ? (
             <>
               {" "}
-              <Link href={`/sprava/${serie}/kalendar`}>Kalendář ročníku</Link> ·{" "}
+              <Link href={`/sprava/${serie}/vypsani/${zavod}#vypsat`}>Vypsání závodu</Link> ·{" "}
               <Link href="/napoveda#vypsat-regatu">jak se regata vypisuje</Link>
             </>
           ) : null}

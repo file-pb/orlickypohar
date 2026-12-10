@@ -67,6 +67,7 @@ export function DlazdiceSekci({
   polozky,
   aktivni,
   popisek,
+  patro,
 }: {
   polozky: PolozkaPrepinace[];
   /** Klíč otevřené položky. Prázdný tam, kde se teprve vybírá. */
@@ -78,6 +79,12 @@ export function DlazdiceSekci({
    * bodu, kterým čtečka umí skákat.
    */
   popisek?: string;
+  /**
+   * Patro pruhu do `data-patro`. Klíče položek se mezi patry opakují
+   * (`prihlasky` je tab Lodě ročníku i dlaždice Přihlášky v okně regaty)
+   * a barvu si podle patra rozliší CSS (11. 12. 2026).
+   */
+  patro?: string;
 }) {
   if (polozky.length === 0) return null;
 
@@ -89,7 +96,7 @@ export function DlazdiceSekci({
 
   return (
     <Obal>
-      <ul className="seznam dlazdice-sekci">
+      <ul className="seznam dlazdice-sekci" data-patro={patro}>
         {polozky.map((p) => (
           <li key={p.klic} data-polozka={p.klic}>
             <Link

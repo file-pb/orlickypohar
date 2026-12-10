@@ -3461,10 +3461,12 @@ def zastavka_radek(z):
             "poradatelUznava": bool(z.get("poradatelUznava")),
             "vysledkyUznanoV": (z.get("uznani") or {}).get("uznanoV"),
             # Vypsat a odjet patří pořadateli, zbytek řady rozhodčímu
-            # (`Kalendar.KdoSmi`).
+            # (`Kalendar.KdoSmi`); zrušit smí i pořadatel té regaty
+            # (`Kalendar.SmiIPoradatel`, Filip 10. 12. 2026).
             "mozneStavy": [s for s in VSECHNY_STAVY
                            if s != z["stav"] and not proc_nejde(z["stav"], s, v_poharu(z))
-                           and (organizator if s in ("Vypsany", "Odjety") else rozhodci)],
+                           and ((organizator if s in ("Vypsany", "Odjety") else rozhodci)
+                                or (s == "Zruseny" and organizator))],
             # Věta jen pro toho, kdo by krok jinak směl (`Pohled.Radek`).
             "procNejdeZpet": proc_nejde_zpet_z_odjete(z["stav"], "Vypsany", v_poharu(z))
                              if organizator else None}
@@ -3811,7 +3813,13 @@ def role_pro_cestu(metoda, cesta):
         # vyzkoušet, co z něj vidí (9. 10. 2026).
         if metoda == "GET":
             return (NAHLED, None)
-        # Zápis do kalendáře: vypsat regatu, posunout termín, zrušit.
+        # Stav si práva hlídá sám (`prepni_stav_zastavky`): vypsat a odjet
+        # smí pořadatel té regaty, zrušit i pořadatel (11. 12. 2026), zbytek
+        # rozhodčí. Brána tu dřív chtěla rozhodčího, takže pořadatel v mocku
+        # neprošel ani na krok, který mu API dovolí.
+        if zbytek.endswith("/stav"):
+            return (NAHLED, zavod)
+        # Zápis do kalendáře: založit regatu, posunout termín.
         return ("Rozhodci", None)
 
     if (m := re.match(r'^/poradatele(?:/([a-z0-9-]+))?', zbytek)):
@@ -7289,8 +7297,10 @@ class H(BaseHTTPRequestHandler):
         # rozhodčímu vypsat regatu, ke které pořadatelem není — a obrazovka
         # mu to přitom správně nenabídla (`mozneStavy`). Audit obsazení,
         # 26. 10. 2026.
-        if not smi_ted("Organizator" if na in ("Vypsany", "Odjety") else "Rozhodci",
-                       z["slug"]):
+        smi = smi_ted("Organizator" if na in ("Vypsany", "Odjety") else "Rozhodci", z["slug"])
+        # Zrušit smí navíc pořadatel té regaty (`Kalendar.SmiIPoradatel`,
+        # Filip 10. 12. 2026).
+        if not smi and not (na == "Zruseny" and smi_ted("Organizator", z["slug"])):
             return self.send_error(403)
 
         z["stav"] = na

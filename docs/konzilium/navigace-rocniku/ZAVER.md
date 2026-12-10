@@ -155,6 +155,35 @@ Dvě odchylky:
   akce. Platí to pro všechny dnešní návraty na kotvu (`#uznani`,
   `#stav-regaty`, `#termin-…`, `#p-…`).
 
+**Etapa 2 postavená 11. 12. 2026.** Tab Kalendář je pryč, `/kalendar`
+přesměruje na Regaty i s dotazem (`odkud=kalendar`, `druh=akce` otevře
+komunitní akce). Regaty mají nahoře aktuální regatu (`oddilyRegat`
+v `web/lib/regaty-k-zapisu.ts`), řádek Minule, rozbalené Další regaty se
+sbalenou úpravou termínu a obrysovým „Potvrdit termín", zavřené „Odjeté
+a zrušené regaty (n)", zavřené „Komunitní akce (n)" a patku se
+zveřejněním ročníku za druhým klepnutím. Termín odjeté a zrušené regaty
+je v patě okna s větou o upozornění; push při přesunu už server posílá
+(`KalendarSprava.UpravAsync`, `Kalendar.JdeOPresun` — každá neplánovaná
+regata). Vypsat je v dlaždici Vypsání závodu, pata Potvrdit ani Vypsat
+nenabízí a místo nich řekne, kde jsou. Zrušení smí i pořadatel té regaty
+(`Kalendar.SmiIPoradatel`, integrační test i na cizího pořadatele).
+Tab Lodě nese `--ukon-lode`. Formulář po chybě i pravidla regaty v rozbalení
+(5bcd9d2a, 033fedfc) přešly beze změny chování do `pole-regaty.tsx`.
+Odchylky:
+- **Zakládání stojí nad Dalšími regatami, ne nad aktuální.** Aktuální
+  regata má být na 390 px vidět bez posunu; `tools/dotyk-webu` to teď
+  hlídá (první řádek končí na y 478 z 844).
+- **Barva jen v pruhu ročníku.** `li[data-polozka="lode"]` na ř. 2621 je
+  veřejná sekce Lodě (startovní listina) a klíč `prihlasky` má i dlaždice
+  Přihlášky v okně regaty. Obě zůstaly v barvě přihlášek; zelenou dostal
+  jen pruh ročníku přes `data-patro="rocnik"`.
+- **Odjeto (H4) se nestavělo**, zadání etapy ho nejmenovalo. Pata ho dál
+  nabízí, plné tlačítko v posledním kroku Dne regaty zatím není.
+- **Minulá regata v zavřeném oddílu není podruhé** — kdo je v řádku
+  Minule, v počtu „(n)" chybí.
+- Prázdné stavy tabu Lodě, které posílaly „do kalendáře", vedou na Regaty
+  (po sloučení s etapou 3 bydlí v `prihlasky/page.tsx`).
+
 **Etapa 3 postavená 10. 12. 2026.** Tab *Lodě* (`prihlasky/page.tsx`) je
 jeden řádek na loď: celý řádek je odkaz s cílem 44 px, čekající loď má
 „Schválit" vpravo na řádku, oddíly jdou po ose stavu a štítek stavu nese

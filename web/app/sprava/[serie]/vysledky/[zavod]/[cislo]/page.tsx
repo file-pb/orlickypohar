@@ -317,12 +317,12 @@ export default async function ZapisRozjizdky({ params, searchParams }: Parametry
       )}
       {/* Hláška chodí z API (`Zapis.ProcNelze`), takže odkaz nemůže být v ní.
           Důvod bývá stav regaty nebo stav zápisu; obojí se řeší na stránce
-          regaty, respektive v kalendáři. */}
+          regaty, respektive v jejím okně (od 11. 12. 2026 bez Kalendáře). */}
       {zapis.procNelze && (
         <p className="hlaska" role="status">
           {zapis.procNelze}{" "}
           <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Stránka regaty</Link> ·{" "}
-          <Link href={`/sprava/${serie}/kalendar`}>kalendář</Link> ·{" "}
+          <Link href={`/sprava/${serie}/zavod/${zavod}#stav-regaty`}>stav regaty</Link> ·{" "}
           <Link href="/napoveda#vysledky">jak to jde po sobě</Link>
         </p>
       )}

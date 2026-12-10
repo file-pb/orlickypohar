@@ -35,7 +35,7 @@ export async function PruhRocniku({
   aktivni,
 }: {
   serie: string;
-  /** Klíč otevřeného tabu: `coted`, `regaty`, `kalendar`, `vysledky`, … */
+  /** Klíč otevřeného tabu: `coted`, `regaty`, `prihlasky`, `clanky`, … */
   aktivni?: string;
 }) {
   // `nactiJa` je cache na požadavek, takže tohle nestojí další volání API.
@@ -49,6 +49,7 @@ export async function PruhRocniku({
     <DlazdiceSekci
       popisek="Co spravuju v ročníku"
       aktivni={aktivni}
+      patro="rocnik"
       polozky={taby.map((t) => ({
         klic: tabZAdresy(t.kam),
         nazev: t.nazev,
@@ -107,7 +108,7 @@ export async function NadpisRocniku({
     serie;
 
   return (
-    <div className="radek-nadpisu vybrany-ukon" data-ukon={tab}>
+    <div className="radek-nadpisu vybrany-ukon" data-ukon={tab} data-patro="rocnik">
       <h1>
         {/* Všechno v jednom prvku: `h1` je ve správě mřížka s lanem, takže
             každý samostatný kus textu by se stal vlastním sloupcem a mezery

@@ -11,29 +11,43 @@ import {
   type Vyhodnoceni,
 } from "@/lib/kalendar";
 import { publikujRocnik } from "@/lib/rocnik";
+import { adresaOkna } from "@/app/sprava/useky-okna";
 import { ROZEPSANY } from "./rozepsany";
 
 /**
- * Zápisy z obrazovky kalendáře. Serverové akce, ne javascript v prohlížeči:
- * formulář odešle prohlížeč sám a token přitom nikam neputuje.
+ * Zápisy z tabu Regaty: založení, termín, krok vpřed na řádku a zveřejnění
+ * ročníku. Serverové akce, ne javascript v prohlížeči: formulář odešle
+ * prohlížeč sám a token přitom nikam neputuje.
  *
  * Po zápisu se přesměrovává — vzor „POST, pak přesměruj". Bez něj by
  * obnovení stránky poslalo tentýž formulář znovu a regata by se založila
  * podruhé.
  *
- * <b>Přesměrování drží tab.</b> Kdo spravuje komunitní akce, nemá se po
- * každém kliknutí ocitnout zpátky mezi koly poháru — formuláře proto nesou
- * pole `zpet`.
+ * <b>Vrací se na řádek, ne na začátek</b> (konzilium nad navigací ročníku,
+ * 10. 12. 2026; postaveno 11. 12. 2026, kdy se Kalendář rozpustil
+ * v Regatách). V lednu se potvrzuje osm termínů po sobě; návrat nahoru po
+ * každém z nich by znamenal osmkrát hledat, kde člověk stál. `kde` nese
+ * slug regaty a stránka u ní ukáže hlášku, kotva k ní doskočí
+ * (`KotvaPoNavigaci` v layoutu správy, i po měkké navigaci).
+ *
+ * <b>Pole `zpet=akce` se nesmí ztratit</b>: podle něj se nová akce zakládá
+ * jako komunitní, ne jako regata poháru (rizika, *Co se při stavbě
+ * zapomene první*), a po zápisu se otevře oddíl komunitních akcí.
+ *
+ * <b>Pole `okno`</b> nese formulář termínu z paty okna regaty (odjetá
+ * a zrušená regata, H1). Po zápisu se pak vrací tam, ne do seznamu.
  */
 
-const kam = (serie: string, zprava: Record<string, string | undefined>) => {
+type Zprava = Record<string, string | undefined>;
+
+const kam = (serie: string, zprava: Zprava, kotva?: string) => {
   const dotaz = new URLSearchParams();
   for (const [klic, hodnota] of Object.entries(zprava)) if (hodnota) dotaz.set(klic, hodnota);
   const konec = dotaz.size ? `?${dotaz}` : "";
-  return `/sprava/${encodeURIComponent(serie)}/kalendar${konec}`;
+  return `/sprava/${encodeURIComponent(serie)}/regaty${konec}${kotva ? `#${kotva}` : ""}`;
 };
 
-/** Tab, na který se po zápisu vrací: `akce`, nebo nic (pohár). */
+/** Oddíl, který se po zápisu otevře: `akce`, nebo nic (pohár). */
 const tab = (formular: FormData) =>
   String(formular.get("zpet") ?? "") === "akce" ? "akce" : undefined;
 
@@ -84,15 +98,19 @@ const POLE = [
   "koeficientDoSerie", "procesniDej", "poradatelZapisujeVysledky", "poradatelUznava",
 ];
 
-/** Odmítnutý zápis si formulář zapamatuje, úspěšný ho zapomene. */
-async function zapamatuj(serie: string, zavod: string, formular: FormData | null) {
+/**
+ * Odmítnutý zápis si formulář zapamatuje, úspěšný ho zapomene. Hláška jde
+ * do cookie s ním: pata okna regaty ji ukáže u formuláře, kam kotva doskočí,
+ * ne jen nahoře pod nadpisem.
+ */
+async function zapamatuj(serie: string, zavod: string, formular: FormData | null, chyba?: string) {
   const jar = await cookies();
   if (!formular) {
     jar.delete(ROZEPSANY);
     return;
   }
   const pole = Object.fromEntries(POLE.map((k) => [k, String(formular.get(k) ?? "").slice(0, 200)]));
-  jar.set(ROZEPSANY, JSON.stringify({ serie, zavod, pole }), {
+  jar.set(ROZEPSANY, JSON.stringify({ serie, zavod, pole, chyba: chyba?.slice(0, 300) }), {
     httpOnly: true, secure: true, sameSite: "lax", maxAge: 600,
   });
 }
@@ -103,19 +121,19 @@ export async function zalozAkce(formular: FormData) {
   const vstup = vstupZFormulare(formular);
 
   // `kde` drží zakládání otevřené, až se chyba vrátí na obrazovku: formulář
-  // je od 16. 11. 2026 sbalený a bez téhle značky by se zavřel i s chybou,
-  // kterou má člověk opravit. Rozlišit to podle `chyba` nejde — tu samou
-  // hlásí i úprava termínu jiné regaty.
-  const kdeZalozeni = { druh, kde: "zalozeni" };
-
+  // je sbalený a bez téhle značky by se zavřel i s chybou, kterou má člověk
+  // opravit. Rozlišit to podle `chyba` nejde — tu samou hlásí i úprava
+  // termínu jiné regaty.
   const chyba = !vstup.nazev
     ? "Vyplň název."
     : !vstup.datum
       ? "Vyplň termín."
       : await zaloz(serie, vstup);
-  await zapamatuj(serie, "", chyba ? formular : null);
+  await zapamatuj(serie, "", chyba ? formular : null, chyba ?? undefined);
   redirect(
-    kam(serie, chyba ? { chyba, ...kdeZalozeni } : { stav: "zalozeno", co: vstup.nazev, druh }),
+    chyba
+      ? kam(serie, { chyba, druh, kde: "zalozeni" }, druh ? "akce" : "nova-regata")
+      : kam(serie, { stav: "zalozeno", co: vstup.nazev, druh }, druh ? "akce" : undefined),
   );
 }
 
@@ -123,15 +141,27 @@ export async function ulozAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const druh = tab(formular);
+  const okno = String(formular.get("okno") ?? "");
   const vstup = vstupZFormulare(formular);
 
   const chyba = !vstup.datum ? "Vyplň termín." : await uloz(serie, zavod, vstup);
-  await zapamatuj(serie, zavod, chyba ? formular : null);
-  // Po chybě zpátky k té regatě: formulář úpravy je u ní, ne nahoře.
+  await zapamatuj(serie, zavod, chyba ? formular : null, chyba ?? undefined);
+
+  // Z paty okna regaty zpátky do okna, k oddílu „Stav regaty".
+  if (okno) {
+    const zpatky = adresaOkna(serie, zavod, okno);
+    redirect(
+      chyba
+        ? `${zpatky}?${new URLSearchParams({ chyba, regata: "termin" })}#stav-regaty`
+        : `${zpatky}?regata=ulozeno#stav-regaty`,
+    );
+  }
+
+  // Po chybě i po úspěchu zpátky k té regatě: formulář úpravy je u ní.
   redirect(
     chyba
-      ? `${kam(serie, { chyba, druh, kde: zavod })}#termin-${zavod}`
-      : kam(serie, { stav: "ulozeno", co: vstup.nazev, druh }),
+      ? kam(serie, { chyba, druh, kde: zavod }, `termin-${zavod}`)
+      : kam(serie, { stav: "ulozeno", co: vstup.nazev, druh, kde: zavod }, zavod),
   );
 }
 
@@ -143,7 +173,13 @@ export async function stavAkce(formular: FormData) {
   const druh = tab(formular);
 
   const chyba = await prepniStav(serie, zavod, stav);
-  redirect(kam(serie, chyba ? { chyba, druh } : { stav: "prepnuto", co: nazev, nastav: stav, druh }));
+  redirect(
+    kam(
+      serie,
+      chyba ? { chyba, druh, kde: zavod } : { stav: "prepnuto", co: nazev, nastav: stav, druh, kde: zavod },
+      zavod,
+    ),
+  );
 }
 
 export async function publikaceAkce(formular: FormData) {
@@ -156,14 +192,21 @@ export async function publikaceAkce(formular: FormData) {
   const chyba = await publikuj(serie, zavod, publikovano);
 
   redirect(
-    kam(serie, chyba ? { chyba, druh } : { stav: publikovano ? "venku" : "stazeno", co: nazev, druh }),
+    kam(
+      serie,
+      chyba
+        ? { chyba, druh, kde: zavod }
+        : { stav: publikovano ? "venku" : "stazeno", co: nazev, druh, kde: zavod },
+      zavod,
+    ),
   );
 }
 
 /**
  * Publikace celého ročníku. Nepublikovaný ročník veřejné čtení nevydává
  * vůbec — ani jeho regaty a výsledky — takže je to jedno tlačítko
- * s velkým dosahem a stránka u něj říká, co udělá.
+ * s velkým dosahem a stránka u něj říká, co udělá. Vrací se do patky tabu,
+ * kde tlačítko stojí.
  */
 export async function publikaceRocnikuAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
@@ -172,6 +215,10 @@ export async function publikaceRocnikuAkce(formular: FormData) {
   const chyba = await publikujRocnik(serie, publikovano);
 
   redirect(
-    kam(serie, chyba ? { chyba } : { stav: publikovano ? "rocnikVenku" : "rocnikSkryty" }),
+    kam(
+      serie,
+      chyba ? { chyba, kde: "rocnik" } : { stav: publikovano ? "rocnikVenku" : "rocnikSkryty", kde: "rocnik" },
+      "rocnik",
+    ),
   );
 }

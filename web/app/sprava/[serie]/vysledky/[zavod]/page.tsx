@@ -277,8 +277,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
           že na webu nejsou. */}
       {!prehled.zavodPublikovan && (
         <p className="hlaska" role="status">
-          Regata není zveřejněná — výsledky veřejnost neuvidí. Zveřejníš ji{" "}
-          <Link href={`/sprava/${serie}/kalendar`}>v kalendáři</Link>.
+          Regata není zveřejněná — výsledky veřejnost neuvidí. Zveřejníš ji dole,
+          v oddílu <a href="#stav-regaty">Stav regaty</a>.
         </p>
       )}
 
@@ -313,8 +313,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
             "Přidej první a rovnou do ní zapiš výsledky."
           ) : (
             <>
-              Přidá ji pořadatel nebo rozhodčí, až bude regata vypsaná v{" "}
-              <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
+              Přidá ji pořadatel nebo rozhodčí, až bude regata vypsaná v dlaždici{" "}
+              <Link href={`/sprava/${serie}/vypsani/${zavod}`}>Vypsání závodu</Link>.
             </>
           )}
         </p>

@@ -4,7 +4,8 @@ import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { mistniZOkamziku } from "@/lib/cas-praha";
-import { zastavka } from "@/lib/kalendar";
+import { jeKrokVpred, prechod, zastavka } from "@/lib/kalendar";
+import { stavRegatyAkce } from "@/app/sprava/stav-regaty-akce";
 import { vypsaniAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -75,8 +76,8 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
       <p className="poznamka">
         Z těchto údajů se skládá <b>vypsání závodu</b>; co zůstane prázdné, dokument přizná.
-        Termín, název a počty do poháru jsou v{" "}
-        <Link href={`/sprava/${serie}/kalendar`}>kalendáři</Link>.
+        Termín, název a počty do poháru se mění na řádku regaty v tabu{" "}
+        <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
       </p>
 
       <form action={vypsaniAkce} className="formular dvojice">
@@ -172,6 +173,41 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
         <button type="submit">Uložit vypsání</button>
       </form>
+
+      {/* <b>Vypsat závod bydlí tady</b> (konzilium nad navigací ročníku,
+          10. 12. 2026, H3 7 : 0; postaveno 11. 12. 2026). Do té doby stál
+          na kartě v Kalendáři i v patě okna regaty — dvě místa pro týž krok.
+          Tady je to tečka za vyplněním: kdo vypisuje, má dokument před
+          sebou. <b>Model se nemění</b>: stav `Vypsany` se s obsahem dokumentu
+          nesvazuje, tlačítko jde stisknout i s prázdnými kolonkami (H3,
+          nesouhlas 5 zapsaný v závěru). Nabídku určuje API (`mozneStavy`),
+          takže ho vidí jen pořadatel té regaty, rozhodčí a správce. */}
+      {z.mozneStavy.includes("Vypsany") && jeKrokVpred(z.stav, "Vypsany") ? (
+        <section className="vypsat-zavod" id="vypsat">
+          <h2>Vypsat závod</h2>
+          <form action={stavRegatyAkce}>
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="zavod" value={zavod} />
+            <input type="hidden" name="nazev" value={z.nazev} />
+            <input type="hidden" name="stav" value="Vypsany" />
+            <input type="hidden" name="zpet" value="vypsani" />
+            <p className="poznamka">
+              {prechod("Vypsany").popis} Lodě se pak mohou přihlásit a dají se
+              zapisovat výsledky. Vrátit krok jde v patě okna, v oddílu Stav regaty.
+            </p>
+            <button type="submit" className="obrys">
+              Vypsat závod {z.nazev}
+            </button>
+          </form>
+        </section>
+      ) : (
+        z.stav === "Planovany" && (
+          <p className="poznamka" id="vypsat">
+            Vypsat závod půjde, až rozhodčí potvrdí termín v tabu{" "}
+            <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
+          </p>
+        )
+      )}
 
       <PataRegaty serie={serie} zavod={zavod} usek="vypsani" hlaseni={zpravy.regata} />
     </>

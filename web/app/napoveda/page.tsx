@@ -165,7 +165,7 @@ export default function Napoveda() {
       <p>„Nejde to" bývá „ještě na to nedošla řada":</p>
       <ol className="seznam">
         <li>ročník je nahraný (<a href="#co-neumime">import</a>) a role rozdané;</li>
-        <li>regata má v kalendáři potvrzený termín;</li>
+        <li>regata má potvrzený termín (tab Regaty);</li>
         <li>regata je vypsaná — tím se otevřou přihlášky;</li>
         <li>lodě přihlášené, směrnice vyvěšená, trať postavená;</li>
         <li>rozjížďky zapsané, rozhodčí regatu uzná.</li>
@@ -199,8 +199,10 @@ export default function Napoveda() {
         </div>
       </dl>
       <p className="poznamka">
-        Krok vpřed je v kalendáři. Krok zpět, zrušení a skrytí najdeš v regatě dole
-        v oddílu <i>Stav regaty</i>. Odjetou regatu zrušit nejde.
+        Termín se potvrzuje na řádku regaty v tabu <i>Regaty</i>, závod se vypisuje
+        v dlaždici <i>Vypsání závodu</i>. Krok zpět, zrušení a skrytí najdeš v regatě
+        dole v oddílu <i>Stav regaty</i>. Zrušit smí pořadatel regaty, rozhodčí
+        i správce; odjetou regatu zrušit nejde.
       </p>
 
       <h2 id="prihlasky">Přihlášky lodí</h2>

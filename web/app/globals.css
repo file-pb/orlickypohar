@@ -6738,7 +6738,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 
 :root {
   --ukon-regaty: #4a6a8a;
-  --ukon-kalendar: #5a7a4a;
+  --ukon-lode: #5a7a4a;
   --ukon-novinky: #7a5a8a;
 }
 @media (prefers-color-scheme: dark) {
@@ -6748,7 +6748,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
        Kontrola tokenů to nenajde (hrana je `border-color` nad `color-mix`,
        kdežto ta páruje jen pravidla s `color` i plným `background`). */
     --ukon-regaty: #6d86a3;
-    --ukon-kalendar: #708b62;
+    --ukon-lode: #708b62;
     --ukon-novinky: #9679a4;
   }
 }
@@ -6757,7 +6757,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    a ohlásí rozchod (CI, 12. 11. 2026). */
 :root[data-rezim="tmavy"] {
   --ukon-regaty: #6d86a3;
-  --ukon-kalendar: #708b62;
+  --ukon-lode: #708b62;
   --ukon-novinky: #9679a4;
 }
 
@@ -6766,15 +6766,23 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    navíc nutnost — původní okrová byla týž hex jako Směrnice (ΔE 0,0). */
 .dlazdice-sekci > li[data-polozka="coted"] { --ukon: var(--ukon-uvod); }
 .dlazdice-sekci > li[data-polozka="regaty"] { --ukon: var(--ukon-regaty); }
-.dlazdice-sekci > li[data-polozka="kalendar"] { --ukon: var(--ukon-kalendar); }
-.dlazdice-sekci > li[data-polozka="lode"] { --ukon: var(--ukon-prihlasky); }
+/* <b>Tab Lodě má vlastní zelenou</b> (konzilium nad navigací ročníku, bod 4;
+   postaveno 11. 12. 2026). Uvolnil ji Kalendář, který se rozpustil
+   v Regatách; hex zůstal, jen se token přejmenoval. Do té doby nesl tab Lodě
+   barvu přihlášek regaty (ΔE 0) a dvojí význam by přežil v barvě, i když
+   slovo zmizelo. Platí jen pro pruh ročníku (`data-patro="rocnik"`):
+   dlaždice Přihlášky v okně regaty a veřejná sekce Lodě zůstávají v barvě
+   přihlášek, protože to přihlášky jsou. Klíč `lode` drží zelenou pro
+   starou adresu tabu Kapitáni, který etapa 3 sloučila do Lodí. */
+.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="prihlasky"],
+.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="lode"] { --ukon: var(--ukon-lode); }
 .dlazdice-sekci > li[data-polozka="clanky"] { --ukon: var(--ukon-novinky); }
 .dlazdice-sekci > li[data-polozka="opravneni"] { --ukon: var(--ukon-uvod); }
 
 body:has(.vybrany-ukon[data-ukon="coted"]) { --ukon-strany: var(--ukon-uvod); }
 body:has(.vybrany-ukon[data-ukon="regaty"]) { --ukon-strany: var(--ukon-regaty); }
-body:has(.vybrany-ukon[data-ukon="kalendar"]) { --ukon-strany: var(--ukon-kalendar); }
-body:has(.vybrany-ukon[data-ukon="lode"]) { --ukon-strany: var(--ukon-prihlasky); }
+body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="prihlasky"]),
+body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="lode"]) { --ukon-strany: var(--ukon-lode); }
 body:has(.vybrany-ukon[data-ukon="clanky"]) { --ukon-strany: var(--ukon-novinky); }
 body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod); }
 
@@ -6984,6 +6992,59 @@ body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod)
 .seznam-regat .prubeh { font-size: var(--pismo-drobne); color: var(--tlumeny); }
 .seznam-regat .prubeh .ceka { color: var(--pozor-pismo, var(--text)); font-weight: 600; }
 .seznam-regat .prubeh .klid { color: var(--tlumeny); }
+
+/* Tab Regaty i s Kalendářem (konzilium nad navigací ročníku, bod 3 a
+   *Rozhodl Filip*; postaveno 11. 12. 2026). Celý řádek je odkaz do okna,
+   cíl aspoň 44 px; pod ním úkony řádku. */
+.radek-regaty { min-height: 2.75rem; }
+.regaty-aktualni > h2 { margin-top: 0.5rem; }
+.regaty-minule { margin: 0.25rem 0 0; border-top: 1px dashed var(--linka); }
+.regaty-minule > a {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem;
+  min-height: 2.75rem; padding: 0.5rem 0.4rem; color: inherit; text-decoration: none;
+}
+.regaty-minule > a:hover { background: var(--zvyrazneni); }
+.regaty-minule .stitek-minule { font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.regaty-minule .nazev { font-weight: 600; color: var(--voda); }
+.regaty-minule .termin,
+.regaty-minule .prubeh { font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.seznam-regat .radek-ukony {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem;
+  padding: 0 0.4rem 0.6rem; font-size: var(--pismo-drobne);
+}
+.seznam-regat .radek-ukony .poradatel { color: var(--tlumeny); }
+.seznam-regat .radek-ukony form { margin: 0; }
+.seznam-regat > li > .hlaska { margin: 0 0.4rem 0.6rem; }
+/* Úprava termínu na řádku: rozbalená bere celou šířku, sbalená je jeden
+   tlumený řádek jako v kartě. */
+.radek-ukony > details.uprava { flex-basis: 100%; }
+.radek-ukony > details.uprava > summary,
+details.termin-v-pate > summary { cursor: pointer; color: var(--tlumeny); width: fit-content; }
+.radek-ukony > details.uprava > summary:hover,
+details.termin-v-pate > summary:hover { color: var(--voda); }
+.radek-ukony > details.uprava .formular,
+details.termin-v-pate .formular { margin-top: 0.75rem; }
+details.termin-v-pate { margin: 0.25rem 0 1.25rem; font-size: var(--pismo-drobne); }
+/* <b>Obrysové tlačítko „Potvrdit termín"</b> (H2) a „Vypsat závod" v dlaždici
+   vypsání. Obrys `--hranice-pole` (3,25 : 1), ne `--linka` (1,26 : 1, pod
+   WCAG 1.4.11) — od prvního commitu, výhrada 2 závěru. Žádná výplň:
+   v seznamu Regat není plné tlačítko. */
+button.obrys {
+  font: inherit; font-size: var(--pismo-drobne); font-weight: 600; cursor: pointer;
+  min-height: 2.75rem; padding: 0.4rem 0.9rem; border-radius: var(--r);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
+}
+button.obrys:hover { border-color: var(--voda); color: var(--voda); }
+.vypsat-zavod { margin-top: 2rem; }
+.vypsat-zavod form { display: grid; gap: 0.6rem; justify-items: start; }
+.vypsat-zavod .poznamka { margin: 0; max-width: 44rem; }
+/* Odjeté a zrušené regaty, komunitní akce: zavřený oddíl s počtem. */
+details.oddil-regat { margin-top: 1.5rem; border-top: 1px solid var(--linka); }
+details.oddil-regat > summary { cursor: pointer; padding: 0.7rem 0; font-weight: 600; }
+details.oddil-regat > summary:hover { color: var(--voda); }
+/* Patka: zveřejnění ročníku. */
+.patka-regat { margin-top: 2.5rem; padding-top: 0.75rem; border-top: 1px solid var(--linka); }
+.patka-regat > p { margin: 0 0 0.6rem; }
 
 /* =====================================================================
    OKNO SPRÁVY WEBU (konzilium, 12. 11. 2026)

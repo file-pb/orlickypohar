@@ -8,7 +8,8 @@ import { cookies } from "next/headers";
  */
 export const ROZEPSANY = "op_rozepsany_termin";
 
-export type Rozepsany = { serie: string; zavod: string; pole: Record<string, string> };
+/** `chyba` je hláška API — pata okna ji ukáže u formuláře (11. 12. 2026). */
+export type Rozepsany = { serie: string; zavod: string; pole: Record<string, string>; chyba?: string };
 
 export async function nactiRozepsany(serie: string): Promise<Rozepsany | null> {
   const hodnota = (await cookies()).get(ROZEPSANY)?.value;

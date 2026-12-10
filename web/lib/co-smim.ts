@@ -192,7 +192,7 @@ function prvniPlatna(udelena: Udelena[], varianty: Varianta[]): Polozka | null {
 
 /**
  * Co se dá dělat s celým ročníkem. Pořadí je podle toho, jak často se to
- * dělá: kalendář a výsledky vedou, oprávnění se nastaví raz za rok.
+ * dělá: regaty a lodě vedou, oprávnění se nastaví raz za rok.
  */
 export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
   const kam = (cesta: string) => `/sprava/${encodeURIComponent(serie)}${cesta}`;
@@ -227,7 +227,7 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
     [
       {
         nazev: "Regaty",
-        popis: "Kdy se která jede a co u ní visí.",
+        popis: "Kdy se která jede, co u ní visí a vypsání tvé regaty.",
         kam: kam("/regaty"),
         role: "Organizator",
         pozadavek: { role: "Organizator", serie },
@@ -235,36 +235,20 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
       },
       {
         nazev: "Regaty",
-        popis: "Stav všech regat ročníku na jednom pohledu.",
+        popis: "Stav regat ročníku, založení regaty a potvrzení termínů.",
         kam: kam("/regaty"),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
       },
     ],
-    // <b>Vypsat závod není práce rozhodčího</b>, ačkoliv tu tak dlouho
-    // stálo: `Kalendar.KdoSmi` dává `Vypsany` a `Odjety` pořadateli té
-    // regaty a zbytek řady rozhodčímu. Pořadatel jedné zastávky přitom
-    // na kalendář odkaz neměl vůbec, i když ho tam server pouští
-    // (`KalendarEndpoints.PohledAsync`) a vypsání vlastního závodu je
-    // jen tam — tatáž vada jako u trackeru 24. 10.: funkce bez cesty
-    // (audit obsazení, 26. 10. 2026).
-    [
-      {
-        nazev: "Kalendář",
-        popis: "Založit regatu, potvrdit a posunout termín, zrušit.",
-        kam: kam("/kalendar"),
-        role: "Rozhodci",
-        pozadavek: { role: "Rozhodci", serie },
-      },
-      {
-        nazev: "Kalendář",
-        popis: "Vypsat svou regatu a nahlásit, že se odjela.",
-        kam: kam("/kalendar"),
-        role: "Organizator",
-        pozadavek: { role: "Organizator", serie },
-        kdyz: (u) => poradatelemVRocniku(u, serie),
-      },
-    ],
+    // <b>Kalendář už tab není</b> (konzilium nad navigací ročníku,
+    // 10. 12. 2026, bod 3; postaveno 11. 12. 2026). Založení, termíny,
+    // potvrzení termínu, komunitní akce a zveřejnění ročníku jsou v tabu
+    // *Regaty*, krok zpět a zrušení v patě okna regaty, vypsání v dlaždici
+    // *Vypsání závodu*. Pořadatel jedné zastávky má cestu dál: tab *Regaty*
+    // dostane přes `poradatelemVRocniku` a vypsání vlastního závodu je v okně
+    // jeho regaty (audit obsazení, 26. 10. 2026: funkce bez cesty). Stará
+    // adresa `/kalendar` přesměruje na *Regaty*.
     // <b>Zápis výsledků už tab není</b> (konzilium nad navigací ročníku,
     // 10. 12. 2026, `docs/konzilium/navigace-rocniku/ZAVER.md`). Ze seznamu
     // regat se nevybírá — běžně se pracuje s jednou, aktuální regatou
