@@ -7481,6 +7481,10 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 /* Věta, ne údaj: konflikt rolí a jména posádky na regatu se zalomí, ne uříznou. */
 .rz-fc.zalom b { white-space: normal; overflow-wrap: anywhere; }
 .rz-fc.pr > svg.rz-i, .rz-fc.pr b { color: var(--stav-zruseny); }
+/* Malá mapka trati pod „Trať N" (10. 12. 2026). Celá plocha je odkazem,
+   výškou přes 44 px, takže se trefí i palcem. */
+.rz-fc .rz-mapka { display: block; margin-top: 4px; max-width: 160px; }
+.rz-fc .rz-mapka .nahled-trati { border-radius: var(--r-pole); }
 .rz-fc.pr b { white-space: normal; }
 .rz-fc.siroky { grid-column: 1 / -1; }
 .rz-fc.siroky b { color: var(--stav-zruseny); }

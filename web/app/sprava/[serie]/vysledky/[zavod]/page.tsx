@@ -8,6 +8,7 @@ import { nactiPrvky, nactiTrate, type TratNaVyber } from "@/lib/trat";
 import { cislaTrati } from "@/lib/karta-rozjizdky";
 import { skupinyTrati } from "@/lib/nahled-trati";
 import { prvekNaMapu } from "@/app/nahled-trati";
+import type { PrvekNaMape } from "@/app/mapka-trati";
 import { nactiTrat } from "@/lib/boje";
 import type { DlazdiceTrati } from "./vyber-trati";
 import { nactiJa } from "@/lib/ja";
@@ -129,9 +130,12 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
   // bez prvků znamená nevybrat nic a jen si vyrobit druhou prázdnou.
   // Stejný předpis je jedna dlaždice (`skupinyTrati`). Bóje a prvky pro
   // mapky se čtou, jen když některá rozjížďka trať opravdu vybírá.
+  // Prvky se čtou i pro přiřazené tratě: údaj „Trať N" v kartě nese malou
+  // mapku (Filip, 10. 12. 2026), aby bylo vidět, kterou trať rozjížďka jede,
+  // bez otevírání editoru. Stejný předpis je jedno čtení.
   const vybiraSe = (prehled?.rozjizdky ?? []).some((r) => !podleRozjizdky.has(r.cislo) && r.stav !== "Dokoncena");
   const skupiny = trate === null ? [] : skupinyTrati(trate.filter((t) => t.pocetPrvku > 0));
-  const [boje, prvkySkupin] = vybiraSe && skupiny.length > 0
+  const [boje, prvkySkupin] = (vybiraSe || podleRozjizdky.size > 0) && skupiny.length > 0
     ? await Promise.all([
         nactiTrat(serie, zavod).then((v) => v.trat ?? []),
         Promise.all(skupiny.map((g) => nactiPrvky(serie, zavod, g.za.id))),
@@ -151,6 +155,11 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
         prvky: prvkySkupin[i] ?? [],
         naMape: (prvkySkupin[i] ?? []).map((p) => prvekNaMapu(p, boje)),
       }));
+  const mapkaTrati = new Map<number, PrvekNaMape[]>();
+  skupiny.forEach((g, i) => {
+    const naMape = (prvkySkupin[i] ?? []).map((p) => prvekNaMapu(p, boje));
+    for (const t of g.clenove) mapkaTrati.set(t.id, naMape);
+  });
   const nahled = zpravy.nahled && /^\d+$/.test(zpravy.nahled) ? Number(zpravy.nahled) : undefined;
 
   // Výpadek nesmí spolknout výsledek zápisu.
@@ -354,6 +363,10 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
                   cisloTrati={(() => {
                     const t = podleRozjizdky.get(r.cislo);
                     return t ? cislaTrat.get(t.id) : undefined;
+                  })()}
+                  mapkaTrati={(() => {
+                    const t = podleRozjizdky.get(r.cislo);
+                    return t ? mapkaTrati.get(t.id) : undefined;
                   })()}
                   stejnaTrat={stejnaTrat.get(r.cislo) ?? []}
                   naVyber={naVyber}

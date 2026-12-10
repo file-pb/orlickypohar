@@ -18,6 +18,8 @@ import {
 } from "../akce";
 import { I, type Ikona } from "@/app/sprava/ikony";
 import { VyberTrati, type DlazdiceTrati } from "./vyber-trati";
+import { NahledTrati } from "@/app/nahled-trati";
+import type { PrvekNaMape } from "@/app/mapka-trati";
 
 /**
  * <b>Karta rozjížďky obrázkem</b> (Filip, 7. 12. 2026; maketa
@@ -37,6 +39,8 @@ export type KartaProps = {
   trat?: TratNaVyber;
   /** „Trať N" jako v editoru bójí. */
   cisloTrati?: number;
+  /** Prvky přiřazené trati pro malou mapku v údaji „Trať N". */
+  mapkaTrati?: PrvekNaMape[];
   stejnaTrat: number[];
   /** Tratě na výběr jako dlaždice s mapkou. `null` je výpadek čtení. */
   naVyber: DlazdiceTrati[] | null;
@@ -201,11 +205,13 @@ function Fakt({
   nadpis,
   popis,
   trida,
+  children,
 }: {
   ikona: Ikona;
   nadpis: React.ReactNode;
   popis?: string;
   trida?: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div className={`rz-fc${trida ? ` ${trida}` : ""}`}>
@@ -213,21 +219,34 @@ function Fakt({
       <div>
         <b>{nadpis}</b>
         {popis && <small>{popis}</small>}
+        {children}
       </div>
     </div>
   );
 }
 
 /** Číslo trati jako v editoru bójí a odkaz rovnou na ni. */
-function FaktTrati({ serie, zavod, rozjizdka, trat, cisloTrati, stejnaTrat }: KartaProps) {
-  if (trat)
+function FaktTrati({ serie, zavod, rozjizdka, trat, cisloTrati, mapkaTrati, stejnaTrat }: KartaProps) {
+  if (trat) {
+    const odkaz = `/sprava/${serie}/boje/${zavod}?trat=${trat.id}${cisloTrati ? `#trat-${cisloTrati}` : ""}`;
     return (
       <Fakt
         ikona="trat"
-        nadpis={<Link href={`/sprava/${serie}/boje/${zavod}?trat=${trat.id}${cisloTrati ? `#trat-${cisloTrati}` : ""}`}>Trať {cisloTrati ?? ""}</Link>}
+        trida={mapkaTrati?.length ? "s-mapkou" : undefined}
+        nadpis={<Link href={odkaz}>Trať {cisloTrati ?? ""}</Link>}
         popis={`${NAZVY_STAVU[trat.stav]}${stejnaTrat.length ? ` · s ${stejnaTrat.join(". a ")}.` : ""}`}
-      />
+      >
+        {/* Malá mapka trati (Filip, 10. 12. 2026): kterou trať rozjížďka
+            jede, je vidět bez otevírání editoru. Klepnutí vede tamtéž
+            jako „Trať N"; čtečka dostane odkaz jen jednou. */}
+        {!!mapkaTrati?.length && (
+          <Link href={odkaz} className="rz-mapka" tabIndex={-1} aria-hidden="true">
+            <NahledTrati prvky={mapkaTrati} sirka={160} vyska={72} />
+          </Link>
+        )}
+      </Fakt>
     );
+  }
   if (rozjizdka.stav === "Dokoncena") return <Fakt ikona="trat" nadpis="—" popis="bez trati" />;
   return <Fakt ikona="trat" trida="chybi" nadpis="chybí" popis="trať se přiřazuje" />;
 }
