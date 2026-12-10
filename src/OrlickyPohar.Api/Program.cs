@@ -125,6 +125,11 @@ try
     builder.Services.AddScoped<KapitanstviSprava>();
     // Kapitán do appky u stolu: účet, kapitánství a QR jedním úkonem.
     builder.Services.AddScoped<KapitanUStoluSprava>();
+    // Klíče k účtu registruje aplikace vždycky, ne identita: potřebují jen
+    // databázi a hodiny a závisí na nich služby registrované bez podmínky
+    // (KapitanUStoluSprava). Bez autority by jinak `dotnet ef` spadl na
+    // validaci služeb (10. 12. 2026).
+    builder.Services.AddScoped<OrlickyPohar.Api.Features.Klice.KliceUctuSprava>();
     builder.Services.AddScoped<PrihlaskyRocnikuSprava>();
     builder.Services.AddScoped<KategorieLodiSprava>();
     // Bóje na trati: pípnutí polohy pořadatelem z webu i z appky.

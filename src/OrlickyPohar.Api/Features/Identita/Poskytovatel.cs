@@ -141,7 +141,6 @@ public static class Poskytovatel
                 .RequireAuthenticatedUser()
                 .Build());
 
-        sluzby.AddScoped<Klice.KliceUctuSprava>();
         sluzby.AddHttpClient<Profily>();
         return true;
     }
