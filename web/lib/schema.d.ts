@@ -9656,6 +9656,13 @@ export interface components {
     schemas: {
         /** @enum {unknown} */
         BarvaBoje: "Cervena" | "Zelena" | "Zluta" | "Oranzova" | "Bila" | "Modra" | "Ruzova" | null;
+        BliziKCiliDto: {
+            /** Format: int32 */
+            prihlaskaId: number;
+            lod: string;
+            /** Format: int32 */
+            vzdalenostM: number;
+        };
         BodHladinyDto: {
             /** Format: date-time */
             cas: string;
@@ -9742,6 +9749,7 @@ export interface components {
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
+            blizi: components["schemas"]["BliziKCiliDto"][];
         };
         ClanekDto: {
             slug: string;

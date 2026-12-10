@@ -559,7 +559,7 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   // tahle cesta odbývala čtyřistačtyřkou, nešlo to v ukázce vidět vůbec.
   if (/\/rozjizdky\/\d+\/cil-z-trasovani$/.test(c))
     return Promise.resolve(
-      odpoved(200, { procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [] }),
+      odpoved(200, { procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [] }),
     );
 
   // Tresty za jízdy mají vlastní cestu (`/zastavky/…`, ne `/vysledky/…`)

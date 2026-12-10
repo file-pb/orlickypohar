@@ -256,6 +256,15 @@ export const nactiPredcasneStarty = (serie: string, zavod: string, cislo: number
 export const nactiZapis = (serie: string, zavod: string, cislo: number) =>
   cti<ZapisRozjizdky>(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}`));
 
+export type CilZTrasovani = S["CilZTrasovaniDto"];
+
+/**
+ * Co u cíle vidí trasování — tady jen kvůli lodím, které se blíží k čáře
+ * (srovnání cíle, bod 6). Návrhy dojezdů web nezobrazuje.
+ */
+export const nactiCilZTrasovani = (serie: string, zavod: string, cislo: number) =>
+  cti<CilZTrasovani>(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/cil-z-trasovani`));
+
 /**
  * Celá sada výsledků rozjížďky. Loď, která v ní nemá pořadí ani kód,
  * výsledek nemá.

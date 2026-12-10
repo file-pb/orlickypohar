@@ -11,7 +11,7 @@ proto, aby šly stránky vidět na stroji, kde se databáze rozjet nedá. Když 
 pravidlo změní, mění se na obou místech — a rozejít se můžou jen tady.
 """
 import functools
-import json, os, re, sys, unicodedata, uuid
+import json, os, re, sys, time, unicodedata, uuid
 from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -8015,6 +8015,20 @@ class H(BaseHTTPRequestHandler):
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                             r'/rozjizdky/(\d+)/navrhy$', cesta)):
             return self.navrhy(m.group(1), int(m.group(2)))
+        elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
+                            r'/rozjizdky/(\d+)/cil-z-trasovani$', cesta)):
+            # Tracker u cíle (srovnání cíle, bod 6): dvě poslední lodi bez
+            # výsledku se střídavě „blíží" — po 20 s nic, jedna, obě — ať
+            # jde na webu vidět předřazení po jedné lodi.
+            z, r = self.rozjizdka(m.group(1), int(m.group(2)))
+            if not r:
+                return None
+            lode = [l for l in zapis_dto(z, r)["lode"]
+                    if l.get("naRegate") and l.get("poradiVCili") is None and not l.get("kod")]
+            faze = int(time.time() // 20) % 3
+            blizi = [{"prihlaskaId": l["prihlaskaId"], "lod": l["lod"], "vzdalenostM": 120 + 90 * i}
+                     for i, l in enumerate(lode[-2:][::-1][:faze])]
+            telo = {"procNe": None, "prujezdy": [], "blizi": blizi}
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                             r'/rozjizdky/(\d+)$', cesta)):
             z, r = self.rozjizdka(m.group(1), int(m.group(2)))

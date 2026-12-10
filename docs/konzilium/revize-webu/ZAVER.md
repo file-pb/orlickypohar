@@ -499,6 +499,25 @@ K nim, bez námitky kteréhokoliv oboru:
 > znovu). Seznam jde **od posledního dojezdu**, aby bylo vidět, jak lodě
 > přibývají; šipky míří, kam se řádka pohne. Nahoře zůstává jen řádek
 > s „Vrátit". Appka i web stejně.
+>
+> **Srovnání startu a cíle, všechny body schválené (Filip, 10. 12. 2026:
+> *„udělej všechny body"*):**
+>
+> 1. **OCS ztlumené do startu** — předčasný start vzniká až startovním
+>    znamením (ZPJ 29.1); dlaždice svítí od `odstartovano`, nic se
+>    nepřesouvá.
+> 2. **Popisky fází 12 b.**, běžící fáze tučně, ostatní tlumeně.
+> 3. **Čas startu se vteřinami**, když nepadne na celou minutu
+>    (`casStartuPresne`); hlas čte dál `casStartu`.
+> 5. **Dlaždice cíle podle pořadí poháru** napříč třídami: první ze všech
+>    tříd, pak druzí…, body tříd se neporovnávají. Kdo v poháru není, na
+>    konec abecedně. Pořadí jde se zápisem, mřížka nepřeskočí.
+> 6. **Tracker předřadí loď u cíle** se štítkem „blíží se". Server
+>    (`CilZTrasovani.Blizi`) bere čerstvou polohu (do 2 min) na straně
+>    příjezdu, do 300 m od čáry, blíž než před půl minutou, a nejdřív
+>    5 min po startu. Mřížka se mění po jedné lodi (0,4 s), ne do vteřiny
+>    po klepnutí a ne, dokud stojí obrysy. Ukázka v appce polohy nemá,
+>    takže tam předřazení neuvidíš; mock webu ho střídá po 20 s.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví

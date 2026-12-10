@@ -135,4 +135,84 @@ public static class CilZTrasovani
 
         return nalezeno;
     }
+
+    /// <summary>Jak blízko čáry musí loď být, aby se „blížila".</summary>
+    public const double BliziMetru = 300;
+
+    /// <summary>Starší poloha už neříká, kde loď je.</summary>
+    public static readonly TimeSpan NejstarsiPoloha = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Hned po startu je pole u čáry taky — u Orlíku leží cíl na startu.
+    /// Do té doby se nic nenavrhuje.
+    /// </summary>
+    public static readonly TimeSpan NejdrivPoStartu = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// <b>Loď, která se řítí do cíle</b> (srovnání startu a cíle, bod 6,
+    /// Filip 10. 12. 2026) — vzdálenost od cílové čáry v metrech, nebo
+    /// <c>null</c>.
+    ///
+    /// <para>
+    /// Cílová obrazovka podle toho předřadí dlaždici, aby byla nahoře
+    /// dřív, než loď dojede. Je to pomůcka k řazení, ne návrh dojezdu:
+    /// nic se nezapisuje. Proto stačí hrubé pravidlo, a schválně bez
+    /// znalosti úseků trati — ta by byla ten „šablostroj".
+    /// </para>
+    ///
+    /// <list type="bullet">
+    ///   <item>poslední poloha je čerstvá (<see cref="NejstarsiPoloha"/>),</item>
+    ///   <item>leží na straně, ze které se do cíle přijíždí,</item>
+    ///   <item>do <see cref="BliziMetru"/> od úsečky mezi bójemi,</item>
+    ///   <item>a je blíž než poloha o půl minuty dřív — loď, která od
+    ///   čáry odjíždí (po startu, po průjezdu brankou), se neblíží.</item>
+    /// </list>
+    /// </summary>
+    public static double? Blizi(
+        IReadOnlyList<BodStopy> stopa,
+        Misto cilA,
+        Misto cilB,
+        Misto zTrati,
+        DateTimeOffset startV,
+        DateTimeOffset ted)
+    {
+        if (ted - startV < NejdrivPoStartu) return null;
+
+        var body = stopa.Where(b => b.Kdy >= startV).ToList();
+        if (body.Count < 2) return null;
+
+        var posledni = body[^1];
+        if (ted - posledni.Kdy > NejstarsiPoloha) return null;
+
+        var a = DoRoviny(cilA, cilA);
+        var b = DoRoviny(cilB, cilA);
+        var delkaCary = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+        if (delkaCary < 1e-6) return null;
+
+        var odkud = Strana(a, b, DoRoviny(zTrati, cilA));
+        if (odkud == 0) return null;
+
+        var p = DoRoviny(posledni.Kde, cilA);
+        if (Math.Sign(Strana(a, b, p)) != Math.Sign(odkud)) return null;
+
+        var d = KCare(a, b, p, delkaCary);
+        if (d > BliziMetru) return null;
+
+        var mez = posledni.Kdy - TimeSpan.FromSeconds(30);
+        var drive = body.LastOrDefault(x => x.Kdy <= mez);
+        if (drive.Kdy == default) drive = body[0];
+
+        return d < KCare(a, b, DoRoviny(drive.Kde, cilA), delkaCary) ? d : null;
+    }
+
+    /// <summary>Vzdálenost bodu od úsečky <c>a–b</c> v metrech.</summary>
+    private static double KCare(
+        (double X, double Y) a, (double X, double Y) b, (double X, double Y) p, double delka)
+    {
+        var u = ((p.X - a.X) * (b.X - a.X) + (p.Y - a.Y) * (b.Y - a.Y)) / (delka * delka);
+        u = Math.Clamp(u, 0, 1);
+        var x = a.X + u * (b.X - a.X) - p.X;
+        var y = a.Y + u * (b.Y - a.Y) - p.Y;
+        return Math.Sqrt(x * x + y * y);
+    }
 }

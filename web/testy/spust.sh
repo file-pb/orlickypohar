@@ -35,6 +35,7 @@ node --experimental-strip-types ./karta.test.ts
 echo
 echo "== Karta trati =="
 node --experimental-strip-types ./karta-trati.test.ts
+node --experimental-strip-types ./cil-poradi.test.ts
 
 # Konec závodního dne (Jedeme do přístavu). Hlídá, že „pro dnešek"
 # o půlnoci zhasne i na tabuli, která běží od rána, a že pruh, tabule

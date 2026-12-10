@@ -12,7 +12,15 @@ public record PrujezdCilemDto(int PrihlaskaId, string Lod, DateTimeOffset Kdy);
 /// chyba: trať bez cíle ani rozjížďka bez startu nejsou porucha, jen stav,
 /// ve kterém se navrhovat nedá.
 /// </summary>
-public record CilZTrasovaniDto(string? ProcNe, IReadOnlyList<PrujezdCilemDto> Prujezdy);
+public record CilZTrasovaniDto(
+    string? ProcNe, IReadOnlyList<PrujezdCilemDto> Prujezdy, IReadOnlyList<BliziKCiliDto> Blizi);
+
+/// <summary>
+/// Loď, kterou trasování vidí blízko cílové čáry na straně příjezdu —
+/// cílová obrazovka ji předřadí (<see cref="CilZTrasovani.Blizi"/>).
+/// Seřazené od nejbližší.
+/// </summary>
+public record BliziKCiliDto(int PrihlaskaId, string Lod, int VzdalenostM);
 
 /// <summary>
 /// <b>Dojezdy, jak je vidí trasování</b> — návrh pro cílovou obrazovku
@@ -82,7 +90,7 @@ public class CilZTrasovaniSprava(AppDbContext db, TimeProvider cas)
 
     public async Task<CilZTrasovaniDto> ProRozjizdkuAsync(Rozjizdka rozjizdka, CancellationToken ct)
     {
-        static CilZTrasovaniDto Nelze(string proc) => new(proc, []);
+        static CilZTrasovaniDto Nelze(string proc) => new(proc, [], []);
 
         if (rozjizdka.StartV is not { } startV)
             return Nelze("Rozjížďka nemá čas startu, takže není od čeho měřit.");
@@ -143,18 +151,22 @@ public class CilZTrasovaniSprava(AppDbContext db, TimeProvider cas)
         var zTrati = Stred(predchozi);
 
         var prujezdy = new List<PrujezdCilemDto>();
+        var blizi = new List<BliziKCiliDto>();
         foreach (var u in ucasti)
         {
             if (!stopy.TryGetValue(u.LodId, out var stopa)) continue;
             if (CilZTrasovani.Posledni(stopa, cilA, cilB, zTrati, startV) is { } kdy)
                 prujezdy.Add(new PrujezdCilemDto(u.PrihlaskaId, u.Nazev, kdy));
+            if (CilZTrasovani.Blizi(stopa, cilA, cilB, zTrati, startV, ted) is { } metru)
+                blizi.Add(new BliziKCiliDto(u.PrihlaskaId, u.Nazev, (int)Math.Round(metru)));
         }
 
         return new CilZTrasovaniDto(
             prujezdy.Count == 0 && stopy.Count == 0
                 ? "Z lodí téhle regaty teď nikdo nevysílá polohu."
                 : null,
-            prujezdy.OrderBy(p => p.Kdy).ToList());
+            prujezdy.OrderBy(p => p.Kdy).ToList(),
+            blizi.OrderBy(b => b.VzdalenostM).ToList());
     }
 
     /// <summary>

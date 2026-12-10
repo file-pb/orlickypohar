@@ -147,6 +147,66 @@ public class CilZTrasovaniTests
         // Předchozí prvek přesně na čáře — ze které strany se přijíždí, neplyne.
         Assert.Null(Posledni(stopa, CilA, CilB, new Misto(49.5000, 14.3005)));
     }
+
+    // ---- Blíží se k cíli (srovnání cíle, bod 6) ----
+    // 0,001° šířky je zhruba 111 m; čára leží na 49,5000, přijíždí se z jihu.
+
+    private static readonly DateTimeOffset Pozdeji = Start.AddMinutes(30);
+
+    private static BodStopy BodPozdeji(double sirka, int vterin) =>
+        new(new Misto(sirka, 14.3005), Pozdeji.AddSeconds(vterin));
+
+    [Fact]
+    public void Lod_ktera_se_k_care_blizi_vrati_vzdalenost()
+    {
+        var stopa = new[] { BodPozdeji(49.4982, -60), BodPozdeji(49.4991, 0) };
+
+        var metru = Blizi(stopa, CilA, CilB, ZTrati, Start, Pozdeji.AddSeconds(5));
+
+        Assert.NotNull(metru);
+        Assert.InRange(metru!.Value, 95, 105);
+    }
+
+    [Fact]
+    public void Lod_ktera_od_cary_odjizdi_se_neblizi()
+    {
+        var stopa = new[] { BodPozdeji(49.4991, -60), BodPozdeji(49.4982, 0) };
+
+        Assert.Null(Blizi(stopa, CilA, CilB, ZTrati, Start, Pozdeji.AddSeconds(5)));
+    }
+
+    [Fact]
+    public void Daleko_od_cary_se_neblizi()
+    {
+        var stopa = new[] { BodPozdeji(49.4950, -60), BodPozdeji(49.4960, 0) };
+
+        Assert.Null(Blizi(stopa, CilA, CilB, ZTrati, Start, Pozdeji.AddSeconds(5)));
+    }
+
+    [Fact]
+    public void Za_cilovou_carou_se_neblizi()
+    {
+        var stopa = new[] { BodPozdeji(49.5018, -60), BodPozdeji(49.5009, 0) };
+
+        Assert.Null(Blizi(stopa, CilA, CilB, ZTrati, Start, Pozdeji.AddSeconds(5)));
+    }
+
+    [Fact]
+    public void Stara_poloha_nic_nerika()
+    {
+        var stopa = new[] { BodPozdeji(49.4982, -60), BodPozdeji(49.4991, 0) };
+
+        Assert.Null(Blizi(stopa, CilA, CilB, ZTrati, Start, Pozdeji.AddMinutes(3)));
+    }
+
+    /// <summary>U Orlíku leží cíl na startu: pole je po startu u čáry taky.</summary>
+    [Fact]
+    public void Hned_po_startu_se_nic_nepredrazuje()
+    {
+        var stopa = new[] { Bod(49.4982, 14.3005, 60), Bod(49.4991, 14.3005, 120) };
+
+        Assert.Null(Blizi(stopa, CilA, CilB, ZTrati, Start, Start.AddMinutes(2)));
+    }
 }
 
 /// <summary>

@@ -45,6 +45,7 @@ import {
   ukonyStartu,
   usekyProcedury,
   casStartu,
+  casStartuPresne,
   zacatekProcedury,
   type RozjizdkaProOdpocet,
   type StavStartu,
@@ -1036,6 +1037,11 @@ function UkonyNaStartu({
   // a to je lepší: rozhodčí vidí, co vůbec existuje. Ten druhý je
   // ztlumený, ne schovaný.
   const lze = ukonyStartu(stav);
+  // <b>OCS až od startovního znamení</b> (srovnání startu, bod 1, Filip
+  // 10. 12. 2026). Předčasný start vzniká teprve startem (ZPJ 29.1), takže
+  // dřív je dlaždice ztlumená jako vedle ní odvolání — ne schovaná, nic se
+  // nepřesune. Rozsvítí ji stav z hodin telefonu, na síť nečeká.
+  const poStartu = stav.druh === 'odstartovano' || stav.druh === 'jede';
 
   const posli = async (ukon: UkonStartu) => {
     if (posila || !naUkon) return;
@@ -1087,7 +1093,7 @@ function UkonyNaStartu({
           t={t}
           nadpis="OCS"
           popis="předčasný start · vybereš loď"
-          vypnuto={!naPredcasnyStart}
+          vypnuto={!naPredcasnyStart || !poStartu}
           onPress={() => naPredcasnyStart?.(stav.cislo)}
         />
         {ukonDlazdice('Odvolat')}
@@ -1402,7 +1408,7 @@ function Ceka({
           navíc nevidí, jestli se má k panelu ještě vracet. */}
       {stav.druh === 'ceka' ? (
         <Text style={[s.pripominka, { color: t.tlumeny }]}>
-          start ve {casStartu(stav.startV)} · odpočet naskočí sám
+          start ve {casStartuPresne(stav.startV)} · odpočet naskočí sám
         </Text>
       ) : null}
 
@@ -1894,6 +1900,7 @@ function Bezi({
 }) {
   const useky = usekyProcedury(stav.doStartuS, delkaS);
   const minuta = stav.doStartuS <= 60;
+  const bezi = useky.find((u) => u.hotovo < 1);
   const pozadi = minuta ? t.vystraha : t.procedura;
   // Dvě různé výplně, a v tmavé sadě chce každá opačné písmo: `procedura`
   // je tmavá modrá, `vystraha` světlý jantar (na něm bílá 2,75:1).
@@ -1928,7 +1935,7 @@ function Bezi({
             Odpočet říká za jak dlouho, tohle na kolik — a to druhé je
             to, co rozhodčí říká do megafonu. */}
         <Text style={[s.radek, s.tlumeneNaVyplni, { color: pismo }]}>
-          start {casStartu(stav.startV)}
+          start {casStartuPresne(stav.startV)}
         </Text>
       </View>
 
@@ -1968,7 +1975,14 @@ function Bezi({
                 }}
               />
             </View>
-            <Text style={[s.popisekUseku, s.tlumeneNaVyplni, { color: pismo }]}>
+            {/* Běžící fáze tučně a plnou barvou, ostatní tlumeně (srovnání
+                startu, bod 2): v hluku nebo bez zvuku zbude jen tenhle popisek. */}
+            <Text
+              style={[
+                s.popisekUseku,
+                u === bezi ? s.popisekBezi : s.popisekTlumeny,
+                { color: pismo },
+              ]}>
               {u.faze === 'vyzva' ? 'výzva' : u.faze === 'priprava' ? 'příprava' : 'minuta'}
             </Text>
           </View>
@@ -2127,7 +2141,9 @@ const s = StyleSheet.create({
   // výška — a hraje to s tím, co se povedlo: tep si taky všimne oko
   // koutkem, když se rozhodčí dívá na vodu.
   zlabMinuta: { height: 14, borderRadius: 5 },
-  popisekUseku: { fontSize: 9, marginTop: 3 },
+  popisekUseku: { fontSize: 12, marginTop: 3 },
+  popisekBezi: { fontWeight: '700' },
+  popisekTlumeny: { opacity: 0.6 },
   spustit: { marginTop: 14, minHeight: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   spustitObsah: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   spustitText: { fontSize: 17, fontWeight: '700' },

@@ -13,6 +13,7 @@ import {
   type MistoVCili,
   zeZapisu,
 } from "@/lib/cil-shoda";
+import { krokPredrazeni, sPredrazenim, seradPodlePoharu } from "@/lib/cil-poradi";
 import type { KodVysledku, ZapisLod, ZapisRadek, ZapisRozjizdky } from "@/lib/vysledky";
 import {
   klicKonceptu,
@@ -22,7 +23,7 @@ import {
   zapamatuj,
   type Koncept,
 } from "../koncept";
-import { konecAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
+import { bliziAkce, konecAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
 
 /**
  * Klepací část cílové obrazovky.
@@ -65,6 +66,16 @@ const PREKRESLIT_PO_MS = 5000;
 /** Let dojeté dlaždice do seznamu — doběhne dřív, než palec přejede jinam. */
 const LET_MS = 300;
 
+/** Jak často se ptát trasování, kdo se blíží k cíli — jako appka. */
+const BLIZI_MS = 10_000;
+
+/**
+ * Předřazení z trackeru: krok nejdřív po dojetí vlny a nikdy do vteřiny
+ * po klepnutí — stejné meze jako v appce.
+ */
+const KROK_PREDRAZENI_MS = 400;
+const PO_KLEPNUTI_MS = 1000;
+
 const KODY_PO_DOJEZDU: KodVysledku[] = ["Dnf", "Ret", "Dns", "Ocs", "Dsq"];
 
 /**
@@ -82,6 +93,7 @@ export function Cil({
   popisyKodu,
   otisk,
   nacteno,
+  poradi,
 }: {
   serie: string;
   zavod: string;
@@ -92,6 +104,8 @@ export function Cil({
   otisk: string;
   /** Kdy server zápis vydal (ISO). Stáří stavu startu a velení. */
   nacteno: string;
+  /** Celkové pořadí poháru: jméno lodi → místo (srovnání cíle, bod 5). */
+  poradi: Record<string, number>;
 }) {
   // Lodě přidané na vodě. Mají přednost před tím, co přišlo ze serveru:
   // loď ročníku, kterou pořadatel přihlásil tady, je už na regatě.
@@ -99,10 +113,15 @@ export function Cil({
   // Chyba formuláře nové lodi stojí u něj: hláška nahoře by byla o dvě
   // obrazovky výš, než kam se zrovna kouká.
   const [chybaLodi, setChybaLodi] = useState<string | null>(null);
-  const vsechny = [
-    ...zapis.lode.map((l) => pridane.find((p) => p.prihlaskaId === l.prihlaskaId) ?? l),
-    ...pridane.filter((p) => !zapis.lode.some((l) => l.prihlaskaId === p.prihlaskaId)),
-  ];
+  // Od lídra poháru dolů, kdo v poháru není, na konec abecedně (srovnání
+  // cíle, bod 5) — stejně jako appka. Třída zůstává barevným okrajem.
+  const vsechny = seradPodlePoharu(
+    [
+      ...zapis.lode.map((l) => pridane.find((p) => p.prihlaskaId === l.prihlaskaId) ?? l),
+      ...pridane.filter((p) => !zapis.lode.some((l) => l.prihlaskaId === p.prihlaskaId)),
+    ],
+    new Map(Object.entries(poradi)),
+  );
   const lode = new Map(vsechny.map((l) => [l.prihlaskaId, l]));
   const nekdoNaRegate = vsechny.some((l) => l.naRegate);
   const naVode = (l: ZapisLod) => !nekdoNaRegate || l.naRegate;
@@ -298,7 +317,27 @@ export function Cil({
   useEffect(() => () => {
     if (klid.current) clearTimeout(klid.current);
   }, []);
-  const cekaji = vsechny.filter(
+
+  // <b>Tracker předřadí loď, která se řítí do cíle</b> (srovnání cíle,
+  // bod 6), stejně jako appka: po jedné lodi, vlnou, ne do vteřiny po
+  // klepnutí a vůbec ne, dokud na mřížce stojí obrysy.
+  const [blizi, setBlizi] = useState<number[]>([]);
+  const [predrazene, setPredrazene] = useState<number[]>([]);
+  const klepnuto = useRef(0);
+  useEffect(() => {
+    let zivy = true;
+    const zjisti = () =>
+      bliziAkce(serie, zavod, zapis.cislo)
+        .then((b) => zivy && setBlizi(b))
+        .catch(() => {});
+    zjisti();
+    const casovac = window.setInterval(zjisti, BLIZI_MS);
+    return () => {
+      zivy = false;
+      window.clearInterval(casovac);
+    };
+  }, [serie, zavod, zapis.cislo]);
+  const cekaji = sPredrazenim(vsechny, predrazene).filter(
     (l) => naVode(l) && !kody[l.prihlaskaId] && (!dojela.has(l.prihlaskaId) || drzene.includes(l.prihlaskaId)),
   );
 
@@ -313,7 +352,20 @@ export function Cil({
       [...el.querySelectorAll<HTMLElement>("[data-lod]")].map((d) => [d.dataset.lod!, d.getBoundingClientRect()]),
     );
   };
+  useEffect(() => {
+    if (drzene.length > 0) return;
+    const cil = blizi.filter((id) => !dojela.has(id) && !kody[id] && lode.has(id) && naVode(lode.get(id)!));
+    const dalsi = krokPredrazeni(predrazene, cil);
+    if (dalsi === predrazene) return;
+    const za = Math.max(KROK_PREDRAZENI_MS, klepnuto.current + PO_KLEPNUTI_MS - Date.now());
+    const casovac = window.setTimeout(() => {
+      zapamatujPolohy();
+      setPredrazene(dalsi);
+    }, za);
+    return () => window.clearTimeout(casovac);
+  });
   const pockejNaKlid = () => {
+    klepnuto.current = Date.now();
     if (klid.current) clearTimeout(klid.current);
     klid.current = setTimeout(() => {
       klid.current = null;
@@ -378,7 +430,7 @@ export function Cil({
         fill: "backwards",
       });
     }
-  }, [dojeti, drzene]);
+  }, [dojeti, drzene, predrazene]);
 
   const dojede = (id: number) => {
     // Čas se bere hned, ne až po uložení: rozhoduje okamžik klepnutí.
@@ -713,7 +765,13 @@ export function Cil({
                   {l.lod}
                 </span>
               ) : (
-                <TlacitkoLodi key={l.prihlaskaId} lod={l} znak={znaky[l.prihlaskaId]} onClick={dojede} />
+                <TlacitkoLodi
+                  key={l.prihlaskaId}
+                  lod={l}
+                  znak={znaky[l.prihlaskaId]}
+                  blizi={predrazene.includes(l.prihlaskaId)}
+                  onClick={dojede}
+                />
               ),
             )}
           </div>
@@ -963,21 +1021,25 @@ export function Cil({
 function TlacitkoLodi({
   lod,
   znak,
+  blizi,
   onClick,
 }: {
   lod: ZapisLod;
   znak?: string;
+  /** Tracker ji vidí blízko cílové čáry — štítek v rohu. */
+  blizi?: boolean;
   onClick: (id: number) => void;
 }) {
   const pod = [znak, lod.cisloPlachty].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
-      className={`cil-lod znak-${slugTridy(lod.kategorie)}`}
+      className={`cil-lod znak-${slugTridy(lod.kategorie)}${blizi ? " cil-lod-blizi" : ""}`}
       data-lod={lod.prihlaskaId}
-      aria-label={[lod.lod, pod, lod.kategorie].filter(Boolean).join(", ")}
+      aria-label={[lod.lod, blizi ? "blíží se k cíli" : null, pod, lod.kategorie].filter(Boolean).join(", ")}
       onClick={() => onClick(lod.prihlaskaId)}
     >
+      {blizi && <span className="cil-lod-stitek" aria-hidden="true">blíží se</span>}
       {lod.lod}
       {pod && <small>{pod}</small>}
     </button>

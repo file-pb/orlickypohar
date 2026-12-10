@@ -5,6 +5,8 @@ import { Vypadek } from "@/app/vypadek";
 import { KODY, nactiZapis, nazevStavu, type ZapisRozjizdky } from "@/lib/vysledky";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { Cil } from "./cil";
+import { nactiPoradi } from "@/lib/api";
+import { poradiPoharu } from "@/lib/cil-poradi";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -27,7 +29,13 @@ export default async function CilovaObrazovka({ params }: Parametry) {
   const cisloRozjizdky = Number(cislo);
   if (!Number.isInteger(cisloRozjizdky) || cisloRozjizdky < 1) notFound();
 
-  const { stav, data: zapis } = await nactiZapis(serie, zavod, cisloRozjizdky);
+  // Pořadí poháru jde se zápisem (srovnání cíle, bod 5): mřížka stojí
+  // v konečném pořadí od prvního vykreslení. Když se nepovede, zůstane
+  // pořadí ze serveru.
+  const [{ stav, data: zapis }, poradi] = await Promise.all([
+    nactiZapis(serie, zavod, cisloRozjizdky),
+    nactiPoradi(serie).catch(() => null),
+  ]);
   // Kdy server zápis vydal. Stav startu a velení je na webu jen
   // informativní (Z1), takže se u něj píše, jak je starý.
   const nacteno = new Date().toISOString();
@@ -118,6 +126,7 @@ export default async function CilovaObrazovka({ params }: Parametry) {
           popisyKodu={KODY}
           otisk={otisk(zapis)}
           nacteno={nacteno}
+          poradi={Object.fromEntries(poradiPoharu(poradi))}
         />
       )}
 

@@ -28,6 +28,7 @@ import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import {
   nactiCilZTrasovani,
+  nactiPoradi,
   nactiZapis,
   nactiZavod,
   ukonciRozjizdku,
@@ -59,6 +60,7 @@ import {
   type Misto,
   type PrujezdZTrasovani,
 } from '@/lib/cil';
+import { krokPredrazeni, poradiPoharu, sPredrazenim, seradPodlePoharu } from '@/lib/cil-poradi';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { odStartu, stavStartu, trvani, PROCEDURA_S } from '@/lib/start';
 import { useZamekRestartu } from '@/lib/restart';
@@ -108,6 +110,14 @@ const STARI_MS = 5000;
  */
 const PREKRESLIT_PO_MS = 5000;
 
+/**
+ * Předřazení z trackeru (srovnání cíle, bod 6): jeden krok nejdřív po
+ * dojetí vlny (~0,3 s) a nikdy do vteřiny po klepnutí — přeskládání pod
+ * palcem je přesně ten překlep, kterému má mřížka předejít.
+ */
+const KROK_PREDRAZENI_MS = 400;
+const PO_KLEPNUTI_MS = 1000;
+
 /** Let dojeté dlaždice do seznamu — doběhne dřív, než palec přejede jinam. */
 const LET_MS = 300;
 
@@ -133,10 +143,11 @@ export default function CilovaObrazovka() {
   // dokladem, že se zapisuje.
   useKeepAwake('cil');
 
-  const { data: zapis, chyba, nacita, obnov } = useData(
+  const { data: nactene, chyba, nacita, obnov } = useData(
     () => nactiZapisBeziciRozjizdky(slug, zavod),
     [slug, zavod],
   );
+  const zapis = nactene?.zapis ?? null;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
@@ -168,6 +179,7 @@ export default function CilovaObrazovka() {
       {zapis ? (
         <Zapisovani
           zapis={zapis}
+          poradi={nactene!.poradi}
           serie={slug}
           zavod={zavod}
           t={t}
@@ -197,11 +209,19 @@ async function nactiZapisBeziciRozjizdky(serie: string, zavod: string) {
   );
   if (stav?.druh !== 'jede' && stav?.druh !== 'odstartovano') return null;
 
-  return nactiZapis(serie, zavod, stav.cislo);
+  // <b>Pořadí poháru jde s rozjížďkou</b> (srovnání cíle, bod 5), aby
+  // mřížka stála v konečném pořadí od prvního vykreslení a nepřeskočila,
+  // až dorazí. Když se nepovede, zůstane pořadí ze serveru.
+  const [zapis, poradi] = await Promise.all([
+    nactiZapis(serie, zavod, stav.cislo),
+    nactiPoradi(serie).catch(() => null),
+  ]);
+  return zapis ? { zapis, poradi: poradiPoharu(poradi) } : null;
 }
 
 function Zapisovani({
   zapis,
+  poradi,
   serie,
   zavod,
   t,
@@ -209,6 +229,8 @@ function Zapisovani({
   naDokonceni,
 }: {
   zapis: ZapisRozjizdky;
+  /** Celkové pořadí poháru (jméno lodi → místo); prázdné, když chybí. */
+  poradi: Map<string, number>;
   serie: string;
   zavod: string;
   t: Barvy;
@@ -227,8 +249,10 @@ function Zapisovani({
   // co klepat (tutéž úvahu dělá cílová obrazovka na webu).
   const lode: LodVCili[] = useMemo(() => {
     const naRegate = zapis.lode.filter((l) => l.naRegate);
-    return (naRegate.length > 0 ? naRegate : zapis.lode).map(naLodVCili);
-  }, [zapis.lode]);
+    // Od lídra poháru dolů; kdo v poháru není, na konec abecedně
+    // (srovnání cíle, bod 5). Třída zůstává barevným okrajem.
+    return seradPodlePoharu((naRegate.length > 0 ? naRegate : zapis.lode).map(naLodVCili), poradi);
+  }, [zapis.lode, poradi]);
 
   // Rozepsaný zápis z téhle rozjížďky přebíjí to, co má server: jsou to
   // klepnutí, která se ještě nestihla odeslat.
@@ -259,6 +283,8 @@ function Zapisovani({
   // se zahazovala, obrazovka mlčela i tam, kde návrhy nikdy nepřijdou —
   // a rozhodčí čekal na pomůcku, která pro tuhle rozjížďku neexistuje.
   const [procNe, setProcNe] = useState<string | null>(null);
+  // Lodě, které trasování vidí blízko cílové čáry, od nejbližší.
+  const [blizi, setBlizi] = useState<number[]>([]);
   const [tedProNavrhy, setTedProNavrhy] = useState(() => Date.now());
 
   // <b>Návrhy, které rozhodčí odmítl.</b> Drží se klíčem loď + okamžik,
@@ -275,6 +301,7 @@ function Zapisovani({
         if (zivy && v) {
           setNavrhy((v.prujezdy ?? []) as PrujezdZTrasovani[]);
           setProcNe(v.procNe ?? null);
+          setBlizi((v.blizi ?? []).map((b) => b.prihlaskaId));
         }
       } catch {
         // Trasování je pomůcka, ne podmínka. Mlčky dál.
@@ -389,8 +416,30 @@ function Zapisovani({
   const klid = useRef<ReturnType<typeof setTimeout> | null>(null);
   const odkud = useRef(0);
   const dojely = new Set(mista.map((m) => m.prihlaskaId));
-  const vMrizce = lode.filter((l) => !dojely.has(l.prihlaskaId) || drzene.includes(l.prihlaskaId));
+  // <b>Tracker předřadí loď, která se řítí do cíle</b> (srovnání cíle,
+  // bod 6). Mřížka se tu jako jediná mění sama, bez klepnutí, takže
+  // opatrně: po jedné lodi, vlnou, ne do vteřiny po klepnutí a vůbec ne,
+  // dokud na mřížce stojí obrysy — ta čeká na klid tak jako tak.
+  const [predrazene, setPredrazene] = useState<number[]>([]);
+  const klepnuto = useRef(0);
+  useEffect(() => {
+    if (drzene.length > 0) return;
+    const hotove = new Set(mista.map((m) => m.prihlaskaId));
+    const cil = blizi.filter((id) => !hotove.has(id) && lode.some((l) => l.prihlaskaId === id));
+    const dalsi = krokPredrazeni(predrazene, cil);
+    if (dalsi === predrazene) return;
+    const za = Math.max(KROK_PREDRAZENI_MS, klepnuto.current + PO_KLEPNUTI_MS - Date.now());
+    const id = setTimeout(() => {
+      odkud.current = 0;
+      setPredrazene(dalsi);
+    }, za);
+    return () => clearTimeout(id);
+  }, [blizi, predrazene, drzene, mista, lode]);
+  const vMrizce = sPredrazenim(lode, predrazene).filter(
+    (l) => !dojely.has(l.prihlaskaId) || drzene.includes(l.prihlaskaId),
+  );
   const pockejNaKlid = () => {
+    klepnuto.current = Date.now();
     if (klid.current) clearTimeout(klid.current);
     klid.current = setTimeout(() => {
       klid.current = null;
@@ -531,6 +580,7 @@ function Zapisovani({
           {vMrizce.map((l, i) => {
             const barva = barvaTridy(l.kategorie, t);
             const obrys = dojely.has(l.prihlaskaId);
+            const blizise = predrazene.includes(l.prihlaskaId);
             return (
               <Animated.View
                 key={l.prihlaskaId}
@@ -557,7 +607,7 @@ function Zapisovani({
               <Pressable
                 onPress={() => dojela(l.prihlaskaId)}
                 accessibilityRole="button"
-                accessibilityLabel={[l.lod, znaky.get(l.prihlaskaId), l.cisloPlachty, l.kategorie]
+                accessibilityLabel={[l.lod, blizise ? 'blíží se k cíli' : null, znaky.get(l.prihlaskaId), l.cisloPlachty, l.kategorie]
                   .filter(Boolean)
                   .join(', ')}
                 style={({ pressed }) => [
@@ -569,7 +619,11 @@ function Zapisovani({
                     borderLeftWidth: barva ? 6 : 1,
                     borderLeftColor: barva ?? t.linka,
                   },
+                  blizise ? { borderColor: t.jede, borderLeftColor: barva ?? t.jede, paddingTop: 16, paddingBottom: 4 } : null,
                 ]}>
+                {blizise ? (
+                  <Text style={[s.lodBlizi, { color: t.jede }]}>blíží se</Text>
+                ) : null}
                 <Text style={[s.lodJmeno, { color: t.text }]} numberOfLines={2}>
                   {l.lod}
                 </Text>
@@ -1150,6 +1204,8 @@ const s = StyleSheet.create({
   // Obrys dojeté lodi — čárkovaný jako vykonaný trest v pruhu trestů.
   lodObrys: { borderStyle: 'dashed', borderWidth: 1.5, backgroundColor: 'transparent' },
   lodPodtitul: { fontSize: 12, marginTop: 2 },
+  // Štítek předřazené lodi; v rohu, aby dlaždice nezměnila výšku.
+  lodBlizi: { position: 'absolute', top: 4, right: 8, fontSize: 11, fontWeight: '700' },
   // Znak nese poznání lodi, proto nejmíň 16 a v barvě textu (konzilium 1-ergonomie).
   lodZnak: { fontSize: 16, fontWeight: '600', marginTop: 2 },
 

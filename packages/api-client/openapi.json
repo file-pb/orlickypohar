@@ -10113,6 +10113,27 @@
                     null
                 ]
             },
+            "BliziKCiliDto": {
+                "required": [
+                    "prihlaskaId",
+                    "lod",
+                    "vzdalenostM"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "vzdalenostM": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
             "BodHladinyDto": {
                 "required": [
                     "cas",
@@ -10449,7 +10470,8 @@
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
-                    "prujezdy"
+                    "prujezdy",
+                    "blizi"
                 ],
                 "type": "object",
                 "properties": {
@@ -10463,6 +10485,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PrujezdCilemDto"
+                        }
+                    },
+                    "blizi": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BliziKCiliDto"
                         }
                     }
                 }

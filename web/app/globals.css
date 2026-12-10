@@ -2208,6 +2208,13 @@ th.vlevo, td.vlevo { text-align: left; }
 /* Obrys dojeté lodi: drží místo, dokud se mřížka po chvíli klidu nepřeskládá
    (Filip, 10. 12. 2026) — čárkovaný jako vykonaný trest v appce. */
 .cil-lod.cil-lod-obrys[class] { border: 1.5px dashed var(--tlumeny); background: transparent; color: var(--tlumeny); }
+/* Loď, kterou tracker vidí blízko cílové čáry (srovnání cíle, bod 6):
+   zelený rámeček a štítek v rohu, dlaždice nezmění výšku. */
+.cil-lod.cil-lod-blizi { position: relative; border-color: var(--jede); padding-top: 1.05rem; padding-bottom: 0.15rem; }
+.cil-lod-stitek {
+  position: absolute; top: 0.2rem; right: 0.45rem;
+  font-size: 0.7rem; font-weight: 700; color: var(--jede);
+}
 /* Třída barevným okrajem vlevo, stejně jako v appce (`app/src/lib/tridy.ts`).
    Neznámá třída nemá `--znak` a dostane obyčejnou linku. */
 .cil-lod[class*="znak-"] { border-left: 6px solid var(--znak, var(--linka)); overflow-wrap: anywhere; }

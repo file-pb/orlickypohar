@@ -227,6 +227,25 @@ export function casStartu(startV: string): string {
 }
 
 /**
+ * <b>Čas startu na panel, i se vteřinami</b> (srovnání startu, bod 3,
+ * Filip 10. 12. 2026). Procedura spuštěná rukou v 17:16:06 startuje
+ * v 17:21:06 a „start 17:21" by posádce, která si podle hlášení do
+ * megafonu nařizuje stopky, ujel o vteřiny. Start na celou minutu zůstává
+ * bez vteřin. Hlas čte `casStartu` dál — tohle je jen pro oči.
+ */
+export function casStartuPresne(startV: string): string {
+  const kdy = Date.parse(startV);
+  const s = Math.floor(kdy / 1000) % 60;
+  if (s === 0) return hodina(kdy);
+  return new Intl.DateTimeFormat('cs-CZ', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'Europe/Prague',
+  }).format(new Date(kdy));
+}
+
+/**
  * <b>Čas startu z rozpravy</b> (nález K6) — „11:00" na dnešek, v ms.
  *
  * Tohle je ten úkon, kterým rozprava v datech existuje: zapsaný plánovaný

@@ -115,6 +115,10 @@ echo "== Cíl =="
 "${NODE[@]}" ./cil.test.ts
 
 echo
+echo "== Cíl: které lodě jsou nahoře =="
+"${NODE[@]}" ./cil-poradi.test.ts
+
+echo
 echo "== Nedoručený start =="
 "${NODE[@]}" ./cekajici-start.test.ts
 

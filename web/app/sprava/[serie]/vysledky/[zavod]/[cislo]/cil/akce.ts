@@ -3,6 +3,7 @@
 import { prihlas } from "@/lib/prihlasky";
 import {
   konecRozjizdky,
+  nactiCilZTrasovani,
   nastavZnak,
   ulozCil,
   type ZapisLod,
@@ -19,6 +20,17 @@ import {
  */
 
 const platne = (cislo: number) => Number.isInteger(cislo) && cislo > 0;
+
+/**
+ * Lodě, které trasování vidí blízko cílové čáry, od nejbližší (srovnání
+ * cíle, bod 6). Pomůcka k řazení mřížky: když se dotaz nepovede, vrátí
+ * prázdno a mřížka zůstane podle poháru.
+ */
+export async function bliziAkce(serie: string, zavod: string, cislo: number): Promise<number[]> {
+  if (!platne(cislo)) return [];
+  const { data } = await nactiCilZTrasovani(serie, zavod, cislo);
+  return (data?.blizi ?? []).map((b) => b.prihlaskaId);
+}
 
 /**
  * Uloží sadu i s revizí, ze které obrazovka vyšla, a vrátí novou revizi.
