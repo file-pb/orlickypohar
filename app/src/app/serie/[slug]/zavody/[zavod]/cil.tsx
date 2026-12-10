@@ -1,8 +1,10 @@
+import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  LayoutAnimation,
   Modal,
   Pressable,
   ScrollView,
@@ -338,6 +340,25 @@ function Zapisovani({
 
   const zbyvajici = zbyva(lode, mista);
   const posledni = mista[mista.length - 1];
+
+  // Domluvený poznávací znak lodi (zapisuje ho pořadatel na webu). Na vodě
+  // se loď pozná podle jména a znaku, číslo plachty je pojistka (konzilium
+  // revize webu, 5-jachting; Filip 10. 12. 2026).
+  const znaky = useMemo(
+    () => new Map(zapis.lode.map((l) => [l.prihlaskaId, l.poznavaciZnak ?? null])),
+    [zapis.lode],
+  );
+
+  // Dojetá loď z mřížky zmizí — je hned vidět, kdo je ještě na trati
+  // (Filip, 10. 12. 2026). Ostatní na nové místo doklouzají, aby oko
+  // vidělo, kam se která posunula, a klepnutí potvrdí lehké ťuknutí.
+  const animujMrizku = () =>
+    LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+  const dojela = (prihlaskaId: number) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    animujMrizku();
+    zmen(klepni(mista, prihlaskaId, Date.now()));
+  };
   const rady = skupiny(mista);
   const kNabidnuti = navrhyKZobrazeni(navrhy, mista, tedProNavrhy).filter(
     (n) => !odmitnute.includes(klicNavrhu(n)),
@@ -387,21 +408,30 @@ function Zapisovani({
       </View>
 
       {/* Poslední klepnutí a vrácení hned u sebe: překlep se opravuje
-          vteřinu po tom, co se stane, ne v seznamu o kus níž. */}
-      {posledni ? (
-        <View style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
-          <Text style={[s.poslednText, { color: t.text }]}>
-            {posledni.poradi}. {jmeno(lode, posledni.prihlaskaId)}
-            {'  '}
-            <Text style={{ color: t.tlumeny }}>{casMista(posledni.dojezdV)}</Text>
-          </Text>
-          <Pressable
-            onPress={() => zmen(vratPosledni(mista))}
-            style={({ pressed }) => [s.vratit, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[s.vratitText, { color: t.text }]}>Vrátit</Text>
-          </Pressable>
-        </View>
-      ) : null}
+          vteřinu po tom, co se stane, ne v seznamu o kus níž. Pruh stojí
+          od začátku, aby mřížka při prvním dojezdu neposkočila o celou
+          řadu (Filip, 10. 12. 2026). */}
+      <View style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
+        {posledni ? (
+          <>
+            <Text style={[s.poslednText, { color: t.text }]}>
+              {posledni.poradi}. {jmeno(lode, posledni.prihlaskaId)}
+              {'  '}
+              <Text style={{ color: t.tlumeny }}>{casMista(posledni.dojezdV)}</Text>
+            </Text>
+            <Pressable
+              onPress={() => {
+                animujMrizku();
+                zmen(vratPosledni(mista));
+              }}
+              style={({ pressed }) => [s.vratit, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[s.vratitText, { color: t.text }]}>Vrátit</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={[s.poslednPrazdny, { color: t.tlumeny }]}>Zatím nikdo nedojel</Text>
+        )}
+      </View>
 
       {zbyvajici.length === 0 ? (
         <Prazdno text="Všechny lodě mají dojezd. Rozjížďku ukonči, až budeš chtít." />
@@ -424,9 +454,9 @@ function Zapisovani({
             return (
               <Pressable
                 key={l.prihlaskaId}
-                onPress={() => zmen(klepni(mista, l.prihlaskaId, Date.now()))}
+                onPress={() => dojela(l.prihlaskaId)}
                 accessibilityRole="button"
-                accessibilityLabel={[l.lod, l.cisloPlachty, l.kategorie]
+                accessibilityLabel={[l.lod, znaky.get(l.prihlaskaId), l.cisloPlachty, l.kategorie]
                   .filter(Boolean)
                   .join(', ')}
                 style={({ pressed }) => [
@@ -442,7 +472,11 @@ function Zapisovani({
                 <Text style={[s.lodJmeno, { color: t.text }]} numberOfLines={2}>
                   {l.lod}
                 </Text>
-                {l.cisloPlachty ? (
+                {znaky.get(l.prihlaskaId) ? (
+                  <Text style={[s.lodZnak, { color: t.text }]} numberOfLines={2}>
+                    {znaky.get(l.prihlaskaId)}
+                  </Text>
+                ) : l.cisloPlachty ? (
                   <Text style={[s.lodPodtitul, { color: t.tlumeny }]} numberOfLines={1}>
                     {l.cisloPlachty}
                   </Text>
@@ -922,10 +956,15 @@ const s = StyleSheet.create({
   pocet: { fontSize: 14, fontWeight: '600' },
   stav: { fontSize: 13 },
 
+  // Výška pruhu drží i bez tlačítka (44 + 2 × 12), aby první dojezd mřížku
+  // neposunul. Zprava místo pro plovoucí nabídku: po posunu dolů ležela
+  // přímo na „Vrátit".
   posledni: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 14, gap: 12,
+    borderWidth: 1, borderRadius: 12, padding: 12, paddingRight: 52, marginBottom: 14, gap: 12,
+    minHeight: 70,
   },
+  poslednPrazdny: { fontSize: 16 },
   poslednText: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
   // Tatáž podlaha jako u `volba` níž a ze stejného důvodu.
   vratit: {
@@ -943,6 +982,8 @@ const s = StyleSheet.create({
   lod: { flexGrow: 1, flexBasis: '30%', minHeight: 64, borderRadius: 14, borderWidth: 1, padding: 10, justifyContent: 'center' },
   lodJmeno: { fontSize: 16, fontWeight: '800' },
   lodPodtitul: { fontSize: 12, marginTop: 2 },
+  // Znak nese poznání lodi, proto nejmíň 16 a v barvě textu (konzilium 1-ergonomie).
+  lodZnak: { fontSize: 16, fontWeight: '600', marginTop: 2 },
 
   navrh: {
     flexDirection: 'row', alignItems: 'center', gap: 10,

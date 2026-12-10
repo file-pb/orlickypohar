@@ -2193,7 +2193,7 @@ th.vlevo, td.vlevo { text-align: left; }
   font-size: var(--pismo-popisek); text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--tlumeny); margin: 0.9rem 0 0.4rem;
 }
-.cil-lode { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.5rem; }
+.cil-lode { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
 .cil-lod {
   display: grid; gap: 0.15rem; text-align: left; min-height: 3.6rem;
   padding: 0.6rem 0.75rem; border-radius: var(--r); font-weight: 600;
@@ -2205,11 +2205,17 @@ th.vlevo, td.vlevo { text-align: left; }
    16 px dá na 45 cm 14 úhlových minut, 12,8 px pod mez čtení). */
 .cil-lod small { font-weight: 400; color: var(--tlumeny); font-size: var(--pismo); }
 .cil-lod:active { background: var(--zvyrazneni); border-color: var(--voda); }
-/* Dojetá nebo kódovaná loď stojí na svém místě v mřížce, jen zešedne:
-   nic kolem ní neposkočí. Místo vpravo nahoře, aby jméno zůstalo, kde bylo. */
-.cil-lod.hotovo { position: relative; padding-right: 2.4rem; background: var(--pozadi); color: var(--tlumeny); border-style: dashed; }
-.cil-lod.hotovo:active { background: var(--pozadi); border-color: var(--linka); }
-.cil-lod-misto { position: absolute; top: 0.4rem; right: 0.6rem; font-weight: 700; color: var(--text); }
+/* Třída barevným okrajem vlevo, stejně jako v appce (`app/src/lib/tridy.ts`).
+   Neznámá třída nemá `--znak` a dostane obyčejnou linku. */
+.cil-lod[class*="znak-"] { border-left: 6px solid var(--znak, var(--linka)); overflow-wrap: anywhere; }
+/* Pruh posledního dojezdu: místo od začátku, ať mřížka při prvním dojezdu
+   neposkočí. Výška drží i prázdný text. */
+.cil-posledni {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  min-height: 3.6rem; margin: 0 0 0.6rem; padding: 0.35rem 0.5rem 0.35rem 0.85rem;
+  border: 1px solid var(--linka); border-radius: var(--r); background: var(--zvyrazneni);
+}
+.cil-cas-dojezdu, .cil-posledni-prazdny { color: var(--tlumeny); }
 .cil-lod:focus-visible, .cil button:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
 .cil-nadpis { display: flex; gap: 0.75rem; align-items: baseline; justify-content: space-between; }
 .cil-poradi, .cil-kody ul, .cil-znaky ul { list-style: none; margin: 0; padding: 0; }

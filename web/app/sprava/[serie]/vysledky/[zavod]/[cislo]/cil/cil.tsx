@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { slugTridy } from "@/app/tridy";
 // Jen typy: hodnoty z lib/vysledky by do prohlížeče zatáhly i čtení tokenu.
 import {
   cislaMist,
@@ -279,17 +280,55 @@ export function Cil({
   const dojela = new Set(dojeti.map((d) => d.id));
   const zbyvaji = vsechny.filter((l) => !dojela.has(l.prihlaskaId) && !kody[l.prihlaskaId]);
   const cekaji = zbyvaji.filter(naVode);
-  // Dlaždice na vodě stojí na místě i po dojezdu nebo kódu: zešedne a nese
-  // místo. Kdyby zmizela, zbytek mřížky by poskočil a další klepnutí by
-  // trefilo cizí loď s cizím časem (konzilium revize webu, 1-ergonomie).
-  const naVodeVse = vsechny.filter(naVode);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
+
+  // Dojetá loď z mřížky zmizí a ostatní se posunou (Filip, 10. 12. 2026:
+  // je hned vidět, kdo je ještě na trati). Aby oko vidělo, kam se která
+  // loď posunula, doklouzají na nové místo; dlaždice zůstávají klepací
+  // i během pohybu. Polohy před změnou se zapamatují tady, pohyb spustí
+  // efekt po vykreslení.
+  const mrizka = useRef<HTMLDivElement | null>(null);
+  const polohy = useRef<Map<string, DOMRect> | null>(null);
+  const zapamatujPolohy = () => {
+    const el = mrizka.current;
+    if (!el) return;
+    polohy.current = new Map(
+      [...el.querySelectorAll<HTMLElement>("[data-lod]")].map((d) => [d.dataset.lod!, d.getBoundingClientRect()]),
+    );
+  };
+  useLayoutEffect(() => {
+    const pred = polohy.current;
+    polohy.current = null;
+    if (!pred || !mrizka.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const d of mrizka.current.querySelectorAll<HTMLElement>("[data-lod]")) {
+      const byla = pred.get(d.dataset.lod!);
+      if (!byla) continue;
+      const ted = d.getBoundingClientRect();
+      const dx = byla.left - ted.left;
+      const dy = byla.top - ted.top;
+      if (dx || dy)
+        d.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+          duration: 200,
+          easing: "ease-out",
+        });
+    }
+  }, [dojeti]);
 
   const dojede = (id: number) => {
     // Čas se bere hned, ne až po uložení: rozhoduje okamžik klepnutí.
     const v = new Date().toISOString();
+    // Lehké ťuknutí jako potvrzení klepnutí. Umí to Android; iPhone
+    // v prohlížeči vibraci nepustí a nic se nestane.
+    navigator.vibrate?.(12);
+    zapamatujPolohy();
     zmen([...dojeti, { id, v }], kody);
   };
+
+  const vratPosledni = () => {
+    zapamatujPolohy();
+    zmen(dojeti.slice(0, -1), kody);
+  };
+  const naposledy = dojeti.length > 0 ? dojeti[dojeti.length - 1] : null;
 
   const presun = (z: number, na: number) => {
     if (na < 0 || na >= dojeti.length) return;
@@ -559,26 +598,37 @@ export function Cil({
 
       <section aria-labelledby="cil-na-vode">
         <h2 id="cil-na-vode">Na vodě</h2>
-        {cekaji.length === 0 && <p className="prazdno">Všechny lodě mají dojezd nebo kód.</p>}
-        {poKategoriich(naVodeVse).map(([kategorie, lode]) => (
-          <div key={kategorie} className="cil-kategorie">
-            <h3>{kategorie}</h3>
-            <div className="cil-lode">
-              {lode.map((l) => {
-                const misto = dojeti.findIndex((d) => d.id === l.prihlaskaId);
-                return (
-                  <TlacitkoLodi
-                    key={l.prihlaskaId}
-                    lod={l}
-                    znak={znaky[l.prihlaskaId]}
-                    onClick={dojede}
-                    hotovo={misto >= 0 ? `${cisla[misto]}.` : kody[l.prihlaskaId]}
-                  />
-                );
-              })}
-            </div>
+        {/* Poslední klepnutí a vrácení hned u mřížky, jako v appce: překlep
+            se opravuje vteřinu po tom, co se stane. Pruh má místo od začátku,
+            aby mřížka při prvním dojezdu neposkočila. */}
+        <div className="cil-posledni" aria-live="polite">
+          {naposledy ? (
+            <>
+              <span>
+                <b>
+                  {cisla[dojeti.length - 1]}. {lode.get(naposledy.id)?.lod}
+                </b>{" "}
+                {naposledy.v && <span className="cil-cas-dojezdu">{hodiny(naposledy.v)}</span>}
+              </span>
+              <button type="button" className="maly" onClick={vratPosledni}>
+                Vrátit
+              </button>
+            </>
+          ) : (
+            <span className="cil-posledni-prazdny">Zatím nikdo nedojel</span>
+          )}
+        </div>
+        {cekaji.length === 0 ? (
+          <p className="prazdno">Všechny lodě mají dojezd nebo kód.</p>
+        ) : (
+          // Třída barevným okrajem, ne nadpisem — jako v appce (Filip, 8. 11.
+          // 2026): každá řádka navíc ubere loď z dohledu.
+          <div className="cil-lode" ref={mrizka}>
+            {cekaji.map((l) => (
+              <TlacitkoLodi key={l.prihlaskaId} lod={l} znak={znaky[l.prihlaskaId]} onClick={dojede} />
+            ))}
           </div>
-        ))}
+        )}
       </section>
 
       {dalsi.length > 0 && (
@@ -599,11 +649,6 @@ export function Cil({
       <section aria-labelledby="cil-dojete">
         <div className="cil-nadpis">
           <h2 id="cil-dojete">Dojeté ({dojeti.length})</h2>
-          {dojeti.length > 0 && (
-            <button type="button" className="maly" onClick={() => zmen(dojeti.slice(0, -1), kody)}>
-              Vrátit poslední
-            </button>
-          )}
         </div>
         {dojeti.length === 0 ? (
           <p className="prazdno">Zatím nikdo.</p>
@@ -826,23 +871,20 @@ function TlacitkoLodi({
   lod,
   znak,
   onClick,
-  hotovo,
 }: {
   lod: ZapisLod;
   znak?: string;
   onClick: (id: number) => void;
-  /** Místo v cíli nebo kód: loď už nejede, dlaždice zešedne a nedá se klepnout. */
-  hotovo?: string;
 }) {
   const pod = [znak, lod.cisloPlachty].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
-      className={hotovo ? "cil-lod hotovo" : "cil-lod"}
-      disabled={!!hotovo}
+      className={`cil-lod znak-${slugTridy(lod.kategorie)}`}
+      data-lod={lod.prihlaskaId}
+      aria-label={[lod.lod, pod, lod.kategorie].filter(Boolean).join(", ")}
       onClick={() => onClick(lod.prihlaskaId)}
     >
-      {hotovo && <span className="cil-lod-misto">{hotovo}</span>}
       {lod.lod}
       {pod && <small>{pod}</small>}
     </button>
@@ -865,13 +907,6 @@ function radky(dojeti: Dojezd[], kody: Record<number, KodVysledku>): ZapisRadek[
       kod,
     })),
   ];
-}
-
-/** Lodě po kategoriích v pořadí, v jakém je vydalo API. */
-function poKategoriich(lode: ZapisLod[]): [string, ZapisLod[]][] {
-  const skupiny = new Map<string, ZapisLod[]>();
-  for (const l of lode) skupiny.set(l.kategorie, [...(skupiny.get(l.kategorie) ?? []), l]);
-  return [...skupiny];
 }
 
 /** Hodiny startu v místním čase Orlíku, ať je telefon nastavený jakkoliv. */

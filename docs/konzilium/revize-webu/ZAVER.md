@@ -470,9 +470,17 @@ K nim, bez námitky kteréhokoliv oboru:
 > už stál; stránka appky nabízí od várky 8. 12.
 > **Zbývá:** `kam` v Mých lodích a na `/prihlaseni` (oblast koordinace
 > posádek). Výřez fotek a dvě vady okem chtějí Filipův pohled.
-> **Cíl, 10. 12.:** dojetá nebo kódovaná dlaždice stojí na místě, zešedne
-> a nese místo; odkaz na přihlášení vrací na cíl. „Do ročníku" a opakování
-> při 401 opravily dřívější várky (`cfcd3e41`, 6. 12.).
+> **Cíl, 10. 12. — rozhodl Filip nad srovnáním appky a webu:** stojící
+> dlaždice (1-ergonomie, bod 3) **zamítnuta**. Mizející dlaždice se v praxi
+> osvědčila: je vidět, kdo je ještě na trati, a překlep spraví „Vrátit"
+> nebo řádek dojetých. Místo toho zbylé lodě na nové místo doklouzají
+> (200 ms) a klepnutí potvrdí lehká vibrace, v appce i na webu. Schválené
+> a postavené: pruh posledního dojezdu má místo od začátku, takže mřížka
+> při prvním dojezdu neposkočí (dřív o 85 pt). Na webu stojí nahoře jako
+> v appce. Web má tři sloupce a třídu barevným okrajem. Tři tečky v appce
+> nepřekrývají „Vrátit". Poznávací znak je i na dlaždici v appce. Odkaz na
+> přihlášení vrací na cíl. „Do ročníku" a opakování při 401 opravily
+> dřívější várky (`cfcd3e41`, 6. 12.).
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
@@ -560,7 +568,8 @@ který ji zavírá.
 
 ## Co se při stavbě zapomene první
 
-- **1-ergonomie:** **cíl** — dojetá dlaždice zůstane stát na místě, opravy
+- **1-ergonomie:** **cíl** — dojetá dlaždice zůstane stát na místě (Filip
+  10. 12. zamítl, viz várka 10. 12.: doklouznutí a vibrace), opravy
   44 px s rozestupem 8 px, *✕* mimo řadu; a na dlaždici **poznávací znak**
   nejmíň 16 px (ne číslo plachty, jak sám navrhl v kole 2).
 - **2-design:** **kontrola párů písmo–podklad v obou vzhledech** — z vad
