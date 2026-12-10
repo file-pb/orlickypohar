@@ -176,6 +176,12 @@ projeví až za rok.
      (n)"**. Výhrada 4 k názvu „Odjeté" padá: odjetá neuznaná regata už
      nahoře nezůstává, takže nadpis nelže. „Vyřízené" se nepoužije, protože
      neuznaná regata vyřízená není;
+   - **hned pod aktuální regatou řádek „Minule"**: poslední odjetá regata
+     (název, datum, kolik rozjížděk je venku), odkaz do jejího okna. Filip:
+     *„může se někdo chtít podívat v týdnu, jak se o víkendu jelo, ale pole
+     už se soustředí na regatu následující."* Je jen ke čtení, oprava jde
+     dál přes uznání. Řádek se posune, jakmile se odjede další regata;
+     ostatní minulé zůstávají v zavřeném oddílu;
    - **odjetá neuznaná regata musí zůstat úkolem v *Co teď***, dokud nejsou
      konečné výsledky. To byla podmínka 1 a 5 pro tuhle definici a bod 7 ji
      staví do etapy 1. Bez ní by po regatě nevedla k uznání žádná viditelná
