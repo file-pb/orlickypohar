@@ -131,6 +131,7 @@ services:
       - Web__Token
       - Fotky__KlicId
       - Fotky__Klic
+      - Upozorneni__SmtpHeslo
     labels:
       # Výměna bez výpadku: nový kontejner nabíhá vedle starého a starý se
       # zastaví teprve, až je nový zdravý (platform/deploy-hook/README.md).
