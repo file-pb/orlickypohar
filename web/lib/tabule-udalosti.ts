@@ -155,7 +155,11 @@ export function udalosti(stary: Snimek | null, novy: Snimek): Udalost[] {
 
   // Stav celé regaty. Nejsilnější zpráva, proto první.
   if (stary.stav !== novy.stav && novy.stav === "Odjety")
-    ven.push({ klic: `zavod-${novy.stav}`, druh: "zavod", titulek: "Dojeto", detail: novy.nazev });
+    // <b>Jméno regaty je to větší a patří nahoru</b> (konzilium Režie
+    // tabule): karta kreslí titulek velkým a detail drobně, takže
+    // „Dojeto" / „Izolepa" dávalo velkým písmem to slovo, které už nese
+    // nadpisek, a jméno regaty schovalo pod něj.
+    ven.push({ klic: `zavod-${novy.stav}`, druh: "zavod", titulek: novy.nazev, detail: "dojeto" });
 
   // Nová loď na startu. <b>Hlásí se jen přírůstek</b>, ne odhlášení:
   // že někdo přibyl, je zpráva („dorazili"), že ubyl, je administrativa.

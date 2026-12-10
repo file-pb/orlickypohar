@@ -28,6 +28,7 @@ import { KROK_M, bodyTrati, kamPadneKolmice, postupVMetrech } from "@/lib/postup
 import {
   SOUBOJ_DO_POZICE,
   planRezie,
+  type Zaber,
 } from "@/lib/rezie-tabule";
 
 const KATEGORIE: Lod["kategorie"][] = ["Race", "Nad7m", "Pod7m"];
@@ -157,6 +158,11 @@ const ANIMACE_PROHOZENI_S = 20;
 const VYMENA_MS = 1100;
 /** Kdy je po zhasnutí šipek a návratu čísel hotovo a smí jet další pár. */
 const TAKT_MS = 1900;
+/**
+ * Od kolika lodí mimo své místo se přestane přehazovat po dvojicích
+ * a pořadí se srovná jedním souběžným přesunem (konzilium, S-efekty).
+ */
+const SOUBEZNE_OD = 3;
 /** Jak dlouho u řádku svítí šipka, než zhasne a odhalí číslo. */
 const SIPKA_MS = 2000;
 /** Jak dlouho visí záložka u lodi, která právě dojela. */
@@ -1053,16 +1059,33 @@ export function MapaTrackeru({
   stavRef.current = vStavu;
   const poradiRef = useRef(poradi);
   poradiRef.current = poradi;
-  const zaberyRef = useRef<{ lode: number[]; duvod: string } | null>(null);
+  const zaberyRef = useRef<Zaber | null>(null);
+
+  /**
+   * <b>Rám jde za režií, ne za vlastním budíkem</b> (konzilium Režie
+   * tabule). Časovač výřezu se o `zabery` nezajímal, jedinou výjimkou byl
+   * dav u bóje. Režie přitom řekla „dívej se na souboj" a rám k tomu
+   * ukazoval celé pole: s karuselem tříd a předmětem záběru z toho
+   * vycházela jedna viditelná změna každých ~5 s a žádné dvě na sebe za
+   * šest minut nesedly (nsn(36, 30, 40) = 360 s). Ze dvou pultů je jeden.
+   *
+   * Kolotoč rám neřídí: tam režie jen projíždí pořadím a střídání celku
+   * s čelem je to, co dává měřítko.
+   */
+  const rezijniZaber: "celek" | "celo" | null =
+    tabule && zaberyRef.current && zaberyRef.current.duvod !== "kolotoc" ? "celo" : null;
+  const zaberTed = rezijniZaber ?? zaber;
 
   useEffect(() => {
-    if (!tabule) return;
+    // Dokud rám řídí režie, budík mlčí — jinak by jí pod rukama přepnul
+    // výřez uprostřed souboje.
+    if (!tabule || rezijniZaber) return;
     const tik = setTimeout(
       () => setZaber((z) => (z === "celek" ? "celo" : "celek")),
       zaber === "celek" ? ZABER_CELEK_MS : ZABER_CELO_MS,
     );
     return () => clearTimeout(tik);
-  }, [tabule, zaber]);
+  }, [tabule, zaber, rezijniZaber]);
 
   useEffect(() => {
     if (!tabule) return;
@@ -1080,11 +1103,11 @@ export function MapaTrackeru({
      * tlačenice u značky je jediné místo, kde je vidět volba trasy, a ta
      * se z celku nepozná.
      */
-    const uBoje =
-      zaberyRef.current?.duvod === "boje"
+    const vZaberu =
+      zaberyRef.current && zaberyRef.current.duvod !== "kolotoc"
         ? zavodi.filter((v) => zaberyRef.current!.lode.includes(v.lod.id))
         : [];
-    const blizsi = uBoje.length >= 2 ? uBoje : zavodi.slice(0, CELO_LODI);
+    const blizsi = vZaberu.length >= 2 ? vZaberu : zavodi.slice(0, CELO_LODI);
     const celo = vyrezPro(
       blizsi.map((v) => v.kde!),
       OKNO.sirka,
@@ -1095,7 +1118,9 @@ export function MapaTrackeru({
     // Roztažené pole se pozná z toho, o kolik se liší přiblížení obou
     // záběrů: když je to míň než stupeň, není co střídat.
     const roztazene = celo.z - celek.z >= Math.log2(ROZTAZENE_POLE);
-    const cil = zaber === "celo" && roztazene ? celo : celek;
+    // Souboj a dav se zabírají zblízka i na neroztaženém poli: dvě lodě
+    // u sebe jsou těsný záběr z definice.
+    const cil = zaberTed === "celo" && (roztazene || rezijniZaber) ? celo : celek;
     setZ(cil.z);
     // Střed pole míří doprostřed okna, ne doprostřed plochy: `naPlatno`
     // sází `stred` na polovinu SVG, takže se o rozdíl posune sám střed.
@@ -1105,7 +1130,22 @@ export function MapaTrackeru({
       const p = doPixelu(cil.stred.sirka, cil.stred.delka, cil.z);
       setStred(zPixelu(p.x - posunX, p.y - posunY, cil.z));
     }
-  }, [tabule, zaber, Math.floor(cas / 10), OKNO.sirka, OKNO.vyska, posunX, posunY]);
+    // Identita záběru patří do závislostí: bez ní se výřez přepočítal
+    // po desetivteřinových krocích závodního času, tedy jindy, než se
+    // střihlo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    tabule,
+    zaberTed,
+    rezijniZaber,
+    zaberyRef.current?.od,
+    zaberyRef.current?.duvod,
+    Math.floor(cas / 10),
+    OKNO.sirka,
+    OKNO.vyska,
+    posunX,
+    posunY,
+  ]);
 
   /**
    * <b>Na tabuli se třídy nestřídají</b> (Filip, 24. 10. 2026): vpravo
@@ -1114,8 +1154,30 @@ export function MapaTrackeru({
    */
 
 
+  /**
+   * <b>V přehrávce se režie na plán nepouští</b> (konzilium Režie tabule).
+   * Zrychlená přehrávka stlačuje rozjížďku na půl minuty, takže při
+   * hodinovém závodě jde 120 s závodního času na jeden tik — plán má
+   * rozlišení 10 s, a v jediném prostřihu, který tabule má, se tedy
+   * zvýrazňovala jiná dvojice každou vteřinu a kaskáda výměn se do tiku
+   * ani nevešla. Jeden záběr na celou půlminutu: lodě, které v rozjížďce
+   * skončily do třetího místa.
+   */
+  const zaberPrehravky = useMemo(() => {
+    if (!prehravkaMs) return null;
+    const trojice = lode
+      .map((lod, i) => ({ id: lod.id, dojela: dojezdy[i]?.cas ?? null }))
+      .filter((x) => x.dojela !== null)
+      .sort((a, b) => a.dojela! - b.dojela!)
+      .slice(0, 3)
+      .map((x) => x.id);
+    return trojice.length > 0
+      ? ({ lode: trojice, duvod: "kolotoc", od: 0, do: konec } satisfies Zaber)
+      : null;
+  }, [prehravkaMs, lode, dojezdy, konec]);
+
   /** Co tabule ukazuje v zvoleném čase. */
-  const zabery = rezie.get(Math.floor(cas / 10) * 10) ?? null;
+  const zabery = zaberPrehravky ?? rezie.get(Math.floor(cas / 10) * 10) ?? null;
   zaberyRef.current = zabery;
 
   /**
@@ -1352,6 +1414,23 @@ export function MapaTrackeru({
       return;
     }
     const kam = new Map(cilove.map((id, i) => [id, i]));
+
+    /**
+     * <b>Hodně inverzí najednou se vymění souběžně</b> (konzilium Režie
+     * tabule). Kaskáda jde po dvojicích v taktu `TAKT_MS`, takže dvanáct
+     * inverzí trvá 22,8 s — a za tu dobu dorazí další data a žebříček se
+     * přerovná ještě jednou, takže se řádky hýbou pořád a dojet nestihnou
+     * nikdy. Do tří dvojic je kaskáda to, co dělá souboj čitelným; nad
+     * ní je čitelnější jeden společný přesun.
+     */
+    const jinde = zobrazene.filter((id, j) => kam.get(id) !== j).length;
+    if (jinde > SOUBEZNE_OD) {
+      setPrehazuje(null);
+      setZobrazene(cilove);
+      setKrok((k) => k + 1);
+      return;
+    }
+
     const i = zobrazene.findIndex((id, j) => j + 1 < zobrazene.length && kam.get(id)! > kam.get(zobrazene[j + 1])!);
     if (i === -1) {
       if (prehazuje) setPrehazuje(null);
@@ -1901,7 +1980,11 @@ export function MapaTrackeru({
         )}
         {rezim === "tabule" && lepik && lepikNahore !== null && (
           <span className="nacrt-lepik" style={{ top: `${lepikNahore}px` }} aria-hidden="true">
-            v cíli
+            {/* <b>„V cíli" říkala jedna obrazovka třikrát</b> — nadpisek
+                karty, tenhle lepík a trvalý štítek v pořadí —, a ze tří
+                jsou dvě zpráva a jedna stav (konzilium Režie tabule).
+                Lepík je ta zpráva, takže říká, co se právě stalo. */}
+            právě dojela
           </span>
         )}
         <ol ref={seznam}>

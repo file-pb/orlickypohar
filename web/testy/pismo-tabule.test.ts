@@ -20,7 +20,9 @@ function zkus(nazev: string, f: () => void) {
   catch (e) { console.log('  CHYBA ' + nazev + ': ' + (e as Error).message); process.exitCode = 1; }
 }
 
-const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+const syrove = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+/** Bez komentářů: ty o `vw` a o starých velikostech schválně mluví. */
+const css = syrove.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Deklarace `font-size` v pravidlech, která platí uvnitř `.tabule`. */
 function pisma() {
@@ -55,6 +57,20 @@ zkus('podlaha se počítá z --tv, ne z px ani vw', () => {
   const mimo = [...css.matchAll(/(\.tabule[^{;}]*)\{([^}]*)\}/g)].flatMap((m) =>
     [...m[2].matchAll(/font-size:\s*([0-9.]+)(px|vw|vh)/g)].map((f) => `${m[1].trim()} → ${f[0]}`),
   );
+  assert.deepEqual(mimo, []);
+});
+
+zkus('na tabuli se nepočítá z `vw` — jediná výjimka je `--tv` sama', () => {
+  // Na 3440 × 820 vyjde jeden `vw` na 34 px, zatímco `--tv` je
+  // `min(1vw, 1.78vh)`. Kolečka semaforu měla šířku ve `vw` a výšku
+  // v `--tv`, takže z nich na ultrawide byly elipsy 72 × 31 px.
+  const mimo: string[] = [];
+  for (const m of css.matchAll(/(\.tabule[^{;}]*)\{([^}]*)\}/g)) {
+    for (const d of m[2].matchAll(/([a-z-]+):\s*([^;]*\d(?:\.\d+)?vw[^;]*);/g)) {
+      if (d[1] === '--tv') continue;
+      mimo.push(`${m[1].trim()} → ${d[0].trim()}`);
+    }
+  }
   assert.deepEqual(mimo, []);
 });
 

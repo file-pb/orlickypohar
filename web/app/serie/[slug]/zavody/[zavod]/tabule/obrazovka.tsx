@@ -600,8 +600,27 @@ export function Obrazovka({
     { id: number; nazev: string; kategorie: string; stariS: number | null; dojela: boolean }[]
   >([]);
 
+  /**
+   * Zařazení karty do fronty (konzilium Režie tabule, S5).
+   *
+   * <b>Výstraha a zpráva z vývěsky jdou na začátek.</b> Fronta dojezdů
+   * umí být dlouhá přes minutu a zpráva „lodě zůstávají na břehu" za ní
+   * dorazí, až bude k ničemu.
+   *
+   * <b>Nejvýš tři dojezdy vedle sebe.</b> Dvanáct dojezdů za sebou je
+   * 54 s karet zrovna v minutě, kdy je mapa nejdůležitější — a fanoušek
+   * to postavil nad svůj vlastní nález: *„zrovna v té minutě chci vidět,
+   * kdo vyhrává, a dívám se přes šedou."* Zbytek pole řekne souhrnná
+   * karta `venku` („5 lodí v cíli"), která existuje tak jako tak.
+   */
   const zarad = useCallback((u: Udalost) => {
-    setFronta((f) => (f.some((x) => x.klic === u.klic) ? f : [...f, u]));
+    setFronta((f) => {
+      if (f.some((x) => x.klic === u.klic)) return f;
+      if (u.druh === "vystraha" || u.druh === "zprava") return [u, ...f];
+      if (u.druh === "dojezd" && f.filter((x) => x.druh === "dojezd").length >= DOJEZDU_NEJVIC)
+        return f;
+      return [...f, u];
+    });
   }, []);
 
   /**
@@ -966,6 +985,8 @@ const ALERT_MS = 7000;
  * to nespravil — jen by řetěz prodloužil.
  */
 const ALERT_MEZERA_MS = 2000;
+/** Kolik dojezdových karet smí čekat ve frontě naráz (konzilium, S5). */
+const DOJEZDU_NEJVIC = 3;
 
 /**
  * Alert doprostřed obrazovky (Filip, 15. 10. 2026: *„ideálně vyanimovat
@@ -1001,9 +1022,15 @@ function Alert({ udalost, hotovo }: { udalost?: Udalost; hotovo: () => void }) {
 
   return (
     <>
-      {/* Clona pod kartou. Televize visí v hospodě, kde se na ni nedívá
-          každý pořád — ztmavení na vteřinu je to, co pohled přitáhne. */}
-      <div className="tabule-clona" key={`clona-${udalost.klic}`} aria-hidden="true" />
+      {/* <b>Clona jen pod výstrahou</b> (konzilium Režie tabule, S5).
+          Ztmavení celé plochy je to, co pohled přitáhne — jenže se
+          renderovalo ke každé kartě, takže fronta dojezdů nechala tabuli
+          pulzovat pod `rgb(0 0 0 / 0.55)` v taktu 4,5 s. Ostatní karty
+          mají vlastní pozadí i `backdrop-filter`, takže je vidět i bez ní;
+          výstraha je jediná, kvůli které se má divák otočit. */}
+      {udalost.druh === "vystraha" && (
+        <div className="tabule-clona" key={`clona-${udalost.klic}`} aria-hidden="true" />
+      )}
       <div className={`tabule-alert ${udalost.druh}`} role="status" key={udalost.klic}>
         {/* Nadpisek říká, o jaký druh zprávy jde, dřív než divák dočte
             co se stalo — barva sama o sobě význam nenese, komu barvy
@@ -1021,14 +1048,20 @@ const NADPISKY: Record<Udalost["druh"], string> = {
   zprava: "Vydáno",
   vystraha: "Pozor",
   start: "Start",
-  dojezd: "V cíli",
+  // „V cíli" bylo na jedné obrazovce třikrát: tady, na lepíku u řádku
+  // a jako trvalý štítek v pořadí. Zpráva se jmenuje jinak než stav.
+  dojezd: "Cíl",
   souboj: "Na vodě",
-  dokonceno: "Rozjížďka",
+  // <b>Nadpisek nesmí opakovat slovo z titulku ani z detailu téže karty</b>
+  // (konzilium Režie tabule). „Rozjížďka" nad titulkem „3. rozjížďka je
+  // venku" a „Čeká se" nad „Čeká se na rozpravu" řeklo totéž dvakrát
+  // a divák z nadpisku nepoznal nic.
+  dokonceno: "Dojeto",
   venku: "Výsledky",
   zrusena: "Zrušeno",
   zavod: "Regata",
   trat: "Trať",
-  ceka: "Čeká se",
+  ceka: "Zdržení",
   lod: "Na startu",
 };
 

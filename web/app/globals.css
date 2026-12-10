@@ -4091,7 +4091,7 @@ body:has(.tabule) > .partneri img { max-height: calc(2.2 * var(--tv)); }
 body:has(.tabule) > .partneri .partneri-pas a,
 body:has(.tabule) > .partneri .partneri-pas span {
   height: calc(var(--paticka) - calc(0.7 * var(--tv)));
-  width: calc((var(--paticka) - 0.7vw) * 3);
+  width: calc((var(--paticka) - calc(0.7 * var(--tv))) * 3);
   padding: calc(0.2 * var(--tv)) calc(0.45 * var(--tv));
   border-radius: calc(0.4 * var(--tv));
 }
@@ -4116,6 +4116,10 @@ body:has(.tabule) { overflow: hidden; }
  * Sedí na `body`, ne na `.tabule`, protože pás partnerů leží mimo ni.
  */
 body:has(.tabule) {
+  /* <b>Jediné místo, kde na tabuli smí být `vw`.</b> Všechno ostatní se
+     počítá z `--tv`: na 3440 × 820 vyšel jeden `vw` na 34 px, takže
+     z koleček semaforu byly elipsy 72 × 31 px (šířka ve `vw`, výška
+     v `--tv`) a mapka brala 757 px. Hlídá to `testy/pismo-tabule.test.ts`. */
   --tv: min(1vw, 1.78vh);
   /* Indikátory (číslo rozjížďky, stáří dat) nejsou obsah ke čtení, jen
      značky. Na větší obrazovce má růst to, co se čte z druhého konce
@@ -4297,7 +4301,7 @@ body:has(.tabule) {
 /* Na tabuli taky jen prolnutí (viz `tabule-alert`). */
 .tabule .stav-rozjizdky-tabule span { animation-name: nacrt-prolnuti; }
 @keyframes stav-prijezd {
-  from { opacity: 0; transform: translateY(0.4vw); }
+  from { opacity: 0; transform: translateY(calc(0.4 * var(--tv))); }
   to { opacity: 1; transform: none; }
 }
 
@@ -4401,7 +4405,7 @@ body:has(.tabule) {
      Změřeno na 1280 px: karta 384 px, ale titulek „12. ČERVENÉ CAFE III"
      potřebuje 534, takže ho `overflow: hidden` uřízl.
      Strop je kvůli jménům, co by přetekla i celou obrazovku. */
-  width: max-content; max-width: 86vw;
+  width: max-content; max-width: calc(86 * var(--tv));
   /* <b>Stejný tvar jako hláška o souboji</b> (Filip, 24. 10. 2026):
      kompaktní tmavá karta, drobný nadpisek nahoře a jméno barevně. Velká
      bílá cedule přes půl obrazovky překryla mapu zrovna ve chvíli, kdy se
@@ -4482,7 +4486,10 @@ body:has(.tabule) {
 }
 /* Kdo si vypnul animace, dostane alert bez pohybu — ale pořád ho dostane. */
 @media (prefers-reduced-motion: reduce) {
-  .tabule-alert { animation: tabule-alert-klid 4.5s steps(1) forwards; }
+  /* Trojitá specificita schválně: přepisy po druzích níž mají 0,2,0
+     a bez tohohle by `prefers-reduced-motion` neplatilo zrovna na těch
+     kartách, které se hýbaly nejvíc. */
+  .tabule .tabule-alert.tabule-alert { animation: tabule-alert-klid 4.5s steps(1) forwards; }
   @keyframes tabule-alert-klid {
     0% { transform: translate(-50%, -50%); opacity: 0; }
     5% { transform: translate(-50%, -50%); opacity: 1; }
@@ -4511,26 +4518,42 @@ body:has(.tabule) {
    zobrazí a zajede do pořadí"*) — tedy doprostřed dolů, výchozí
    animace. Tam ta informace zůstane; widget „právě dojeli" ji jen
    chvíli drží navíc. */
+/* <b>Usazení je posun o kousek, ne odlet</b> (konzilium Režie tabule).
+   Pět druhů karet přepisovalo `animation-name` na keyframy se
+   `scale(0.6) → 1.04 → scale(0.2)` a odletem na `translate(32vw, -12vh)`,
+   čímž tři věci naráz: rušilo důvod, pro který se základní animace
+   přepsala na prolnutí (televize dopočítávají mezisnímky a škálující se
+   cedule se rozdvojí — Filip vyfotil „POLARIS" dvakrát přes sebe);
+   obcházelo `prefers-reduced-motion`, protože `.tabule-alert.start` má
+   vyšší specificitu než pravidlo uvnitř media query; a mířilo ve `vw`,
+   takže na ultrawide se karta usadila mimo svůj chlíveček.
+
+   Směr zůstal, velikost zmizela: posun o `1.5 * var(--tv)` v posledních
+   dvanácti procentech animace. Na televizi přes místnost je to přesně
+   ten náznak „odsud si to příště vezmi", kvůli kterému tam směr je. */
 @keyframes tabule-alert-vpravo-nahoru {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
-  8% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
-  12% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  78% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  100% { transform: translate(32vw, -12vh) scale(0.2); opacity: 0; }
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  6% { transform: translate(-50%, -50%); opacity: 1; }
+  88% { transform: translate(-50%, -50%); opacity: 1; }
+  100% {
+    transform: translate(calc(-50% + 1.5 * var(--tv)), calc(-50% - 1.5 * var(--tv)));
+    opacity: 0;
+  }
 }
 @keyframes tabule-alert-nahoru {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
-  8% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
-  12% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  78% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -45vh) scale(0.25); opacity: 0; }
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  6% { transform: translate(-50%, -50%); opacity: 1; }
+  88% { transform: translate(-50%, -50%); opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% - 1.5 * var(--tv))); opacity: 0; }
 }
 @keyframes tabule-alert-vlevo {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
-  8% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
-  12% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  78% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  100% { transform: translate(-38vw, 5vh) scale(0.2); opacity: 0; }
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  6% { transform: translate(-50%, -50%); opacity: 1; }
+  88% { transform: translate(-50%, -50%); opacity: 1; }
+  100% {
+    transform: translate(calc(-50% - 1.5 * var(--tv)), calc(-50% + 1.5 * var(--tv)));
+    opacity: 0;
+  }
 }
 
 /* Odsazení řídí blok `.tabule` výš — druhá deklarace tady ho přebíjela
@@ -4571,7 +4594,7 @@ body:has(.tabule) {
 .tabule .karusel h2 svg { height: calc(2.2 * var(--tv)); width: auto; flex: none; }
 .tabule .karusel .tecky { margin-left: auto; display: flex; gap: calc(0.35 * var(--tv)); }
 .tabule .karusel .tecky i {
-  width: 0.5vw; height: calc(0.5 * var(--tv)); border-radius: 50%;
+  width: calc(0.5 * var(--tv)); height: calc(0.5 * var(--tv)); border-radius: 50%;
   background: var(--tlumeny); opacity: 0.35;
 }
 .tabule .karusel .tecky i.ted { opacity: 1; background: var(--logo-napis, currentColor); }
@@ -4579,7 +4602,7 @@ body:has(.tabule) {
    pasivní tabuli hýbe, takže si smí vzít pozornost na půl vteřiny. */
 .tabule .karusel .poradi { animation: karusel-panel 0.45s ease-out; }
 @keyframes karusel-panel {
-  from { opacity: 0; transform: translateY(0.8vw); }
+  from { opacity: 0; transform: translateY(calc(0.8 * var(--tv))); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4600,7 +4623,7 @@ body:has(.tabule) {
   padding: calc(0.7 * var(--tv)); border-radius: calc(1 * var(--tv)); background: #111; flex: none;
 }
 .tabule .semafor .svetla i {
-  width: 2.1vw; height: calc(2.1 * var(--tv)); border-radius: 50%;
+  width: calc(2.1 * var(--tv)); height: calc(2.1 * var(--tv)); border-radius: 50%;
   background: #2b2b2b; display: block;
 }
 /* Stopky a odpočet. Číslice stejně široké, jinak se text při každé
@@ -4675,7 +4698,7 @@ body:has(.tabule) {
    mezera, takže hláška sedí u jeho hrany při každé šířce obrazovky. */
 .tabule-mapa .nacrt-na-tv .nacrt-swap-kolotoc {
   left: auto;
-  right: calc(var(--sloupec-poradi) + 0.8vw);
+  right: calc(var(--sloupec-poradi) + calc(0.8 * var(--tv)));
 }
 
 /* <b>Pomyslné pořadí je ten panel z náčrtu</b> (Filip, 24. 10. 2026:
@@ -4687,7 +4710,7 @@ body:has(.tabule) {
   /* <b>Nahoře natěsno</b> (Filip, 25. 10. 2026 — potřetí): panel měl
      odsazení od hrany i vnitřní okraj, takže nad názvem zbývalo 41 px
      prázdna. Shora tedy nic, po stranách a dole zůstává. */
-  top: 0; right: 1vw; bottom: calc(1 * var(--tv));
+  top: 0; right: calc(1 * var(--tv)); bottom: calc(1 * var(--tv));
   width: var(--sloupec-poradi);
   pointer-events: none;
   display: grid;
@@ -4754,7 +4777,7 @@ body:has(.tabule) {
 
 
 
-.tabule .mapka-mala { max-width: 22vw; }
+.tabule .mapka-mala { max-width: calc(22 * var(--tv)); }
 .tabule .mapka-mala .mapka-trati { margin: 0; }
 /* Na televizi zůstane jen uvedení zdroje, návod ke čtení ne — souvislý
    text sem nepatří a odkaz u bóje stejně nikdo nerozklikne. */
@@ -4774,7 +4797,7 @@ body:has(.tabule) {
 
 .tabule .sloupce {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22vw, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(22 * var(--tv)), 1fr));
   /* Řádek se musí vejít, ne narůst podle nejvyššího sloupce. Bez
      `minmax(0, 1fr)` je automatický a pravý sloupec s mapkou protáhl
      mřížku pod pás partnerů. */
@@ -5957,7 +5980,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    je to pruh pod mapou a každý jeho pixel jde z vody (Filip, 24. 10.
    2026: *„zmenšil jsi jen písmenka, nikoli výšku"*). */
 .tabule-tridy .poradi-radek {
-  display: grid; grid-template-columns: 7vw minmax(0, 1fr);
+  display: grid; grid-template-columns: calc(7 * var(--tv)) minmax(0, 1fr);
   align-items: center; gap: calc(0.6 * var(--tv));
   padding: calc(0.12 * var(--tv)) calc(0.5 * var(--tv));
   border: 0; border-radius: 0;
@@ -6080,7 +6103,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    když data zestárnou — pak je to zpráva, ne ozdoba. */
 .tabule .tabule-stari-kolecko {
   position: absolute; z-index: 4;
-  right: calc(var(--pravy-blok) + 1.8vw);
+  right: calc(var(--pravy-blok) + 1.8 * var(--tv));
   bottom: calc(var(--dolni-blok, 0px) + 0.8 * var(--znacka));
   margin: 0;
   display: grid; place-items: center;
@@ -6102,7 +6125,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .rozjizdky-panylky {
   position: absolute; z-index: 4;
   top: max(calc(0.8 * var(--znacka)), var(--safe-y));
-  right: calc(var(--pravy-blok) + 0.8vw);
+  right: calc(var(--pravy-blok) + 0.8 * var(--tv));
   display: flex; gap: calc(0.4 * var(--znacka));
 }
 .tabule .rozjizdka-panylek {
@@ -6463,10 +6486,10 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    řádky (5. 12. 2026: kebab na 1424–1466 px, sloupec od 1136). Patří
    vedle kolečka se stářím dat, na mapu. */
 .tabule:has(.tabule-mapa) .tabule-demo {
-  right: calc(var(--pravy-blok) + 1.8vw + 3.4 * var(--znacka));
+  right: calc(var(--pravy-blok) + 1.8 * var(--tv) + 3.4 * var(--znacka));
 }
 .tabule:has(.tabule-mapa) .tabule-demo-znacka {
-  right: calc(var(--pravy-blok) + 1.8vw + 6.4 * var(--znacka));
+  right: calc(var(--pravy-blok) + 1.8 * var(--tv) + 6.4 * var(--znacka));
 }
 /* Ve výsledcích je dole vpravo sloupec „Celkem" s pevnými deseti řádky
    a rezerva by je tiše usekla; značka ležela přes desátý řádek, kebab
