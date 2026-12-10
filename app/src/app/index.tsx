@@ -103,7 +103,12 @@ export default function Domu() {
   return (
     <ScrollView
       style={{ backgroundColor: t.pozadi }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      // <b>Dlaždice dole, u palce</b> (Filip, 10. 12. 2026, závěr konzilia
+      // o rozcestníku): se třemi dlaždicemi ležely na y 137–389 a pod nimi
+      // zelo 455 pt prázdna, hlavní nejvýš, nejdál od palce. `flexGrow`
+      // roztáhne obsah na výšku obrazovky a `marginTop: 'auto'` u dlaždic
+      // je odsune dolů; hlavička s logem zůstává nahoře.
+      contentContainerStyle={{ padding: 16, paddingBottom: 40, flexGrow: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 44 }}>
         {/* <b>Ikona má dvě verze, stejně jako na ploše telefonu.</b>
             Světlá stojí na papíru, tmavá na pozadí tmavého vzhledu — bez
@@ -159,14 +164,22 @@ export default function Domu() {
         </Text>
       ) : null}
 
+      {/* <b>Hlavní nejníž nad podlahou.</b> Ve sloupci jdou dlaždice nad
+          sledováním obráceně, takže ta, kvůli které člověk appku zapnul,
+          leží nejblíž palci a *Sledování* pod ní zůstává na dně. Mřížka 2×2
+          pořadí drží: tam jsou obě řady stejně blízko. */}
       <View
         style={{
-          marginTop: 18,
+          marginTop: 'auto',
+          paddingTop: 18,
           flexDirection: mrizka ? 'row' : 'column',
           flexWrap: mrizka ? 'wrap' : 'nowrap',
           gap: 12,
         }}>
-        {d.map((x) => (
+        {(mrizka
+          ? d
+          : [...d.filter((x) => x.klic !== 'sledovani').reverse(), ...d.filter((x) => x.klic === 'sledovani')]
+        ).map((x) => (
           <Kachlik key={x.klic} d={x} mrizka={mrizka} onPress={() => jdi(router, x.cil)} />
         ))}
       </View>

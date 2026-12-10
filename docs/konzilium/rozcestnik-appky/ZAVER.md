@@ -181,6 +181,19 @@ obrazovka i fronta po výpadku sítě.
    lehké přestylování v kotvě.
 5. **Dlaždice rozcestníku zarovnat dolů k palci** (`1`, `2`, `3`).
 
+**Rozhodnuto 10. 12. 2026 (Filip):**
+
+1. Dlaždice zůstává ***Velím regatě***. *Řídím regatu* ne; *velet* drží
+   souvislost s *velíš ty* a *Převzít velení?* v kotvě.
+2. *Zkouška startu* dostala vstup v Účtu pod *Zvukem na startu*, řádek
+   *Startovní procedura nanečisto* (`app/ucet.tsx`).
+3. *Přihlásit* je obrysové: podklad `papir`, okraj a písmo `voda`
+   (`components/kebab.tsx`).
+4. Pilulka „velíš ty" je v barvě `text`. Jen barva písma, okraj a rozměr beze
+   změny (`zavody/[zavod]/index.tsx`).
+5. Dlaždice rozcestníku leží dole. Ve sloupci je hlavní nejníž nad
+   *Sledováním*, mřížka 2×2 pořadí drží (`app/index.tsx`).
+
 ## Navazující práce — vlastní úkoly
 
 - **Požadavky na API 8a–8c** (viz výš). 8a je chyba, kterou to celé

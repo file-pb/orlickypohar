@@ -9,7 +9,6 @@ import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { jePrihlasen, relaceVyprsela } from '@/lib/identita';
-import { pismoNaVyplni } from '@/lib/kontrast';
 import { KONEC_UKAZKY, nabidka } from '@/lib/nabidka';
 import { mojeOpravneni } from '@/lib/opravneni';
 import { prepniUkazku } from '@/components/prepni-ukazku';
@@ -115,12 +114,17 @@ export function Kebab() {
           onPress={() => jdi('/mam-kod')}
           accessibilityRole="button"
           accessibilityLabel="Přihlásit se kódem z webu"
+          // <b>Obrysové, ne plné</b> (Filip, 10. 12. 2026, závěr konzilia
+          // o rozcestníku). Místo vedle teček zůstává; plná `voda` ale byla
+          // na první obrazovce fanouška nejsilnější prvek, silnější než
+          // regata na řadě. Podklad `papir` zůstává, protože tlačítko visí
+          // nad čímkoliv — stejně jako podklad teček.
           style={({ pressed }) => [
             s.prihlasit,
-            { backgroundColor: t.voda, borderColor: t.voda },
+            { backgroundColor: t.papir, borderColor: t.voda },
             pressed && { opacity: 0.6 },
           ]}>
-          <Text style={[s.prihlasitText, { color: pismoNaVyplni(t, t.voda) }]}>
+          <Text style={[s.prihlasitText, { color: t.voda }]}>
             {ucet.vyprselo ? 'Přihlásit znovu' : 'Přihlásit'}
           </Text>
         </Pressable>

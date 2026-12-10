@@ -164,6 +164,15 @@ export default function Ucet() {
       {/* <b>Zvuk se nastavuje tady, ne na panelu startu</b> (Filip,
           8. 11. 2026). Mimo `ja` schválně: troubí telefon, ne účet. */}
       <ZvukNastaveni />
+      {/* <b>Zkouška startu pod zvukem</b> (Filip, 10. 12. 2026, závěr
+          konzilia o rozcestníku): rozhodčí ráno zkouší, jestli je telefon
+          slyšet přes motor, a hledá to u zvuku. Do té doby na obrazovku
+          nevedlo nic. Jméno je nadpis obrazovky, na kterou vede. */}
+      <Radek
+        text="Startovní procedura nanečisto"
+        popis="zkus, jestli je telefon slyšet; nic se neodesílá"
+        href="/zkouska"
+      />
 
       {/* Mimo `ja`: na čem appka jede, je otázka nezávislá na přihlášení. */}
       <VerzeAppky />

@@ -1449,9 +1449,14 @@ function HlavickaVelitele({
             </Text>
           </>
         ) : null}
+        {/* <b>„velíš ty" v barvě textu, ne tlumeně</b> (Filip, 10. 12. 2026,
+            závěr konzilia o rozcestníku, návrh `2-design`). Hlavička bez
+            štítku režimu se znakem řízení stává sama, a to slovo je v ní
+            jediné, které říká „řídíš ty". Šedé se ztrácelo vedle hodin.
+            Jen barva; okraj, rozměr ani pořadí se nemění (pravidlo 7). */}
         <Text
           style={{
-            color: veleni?.jsemTo ? t.tlumeny : t.vystraha,
+            color: veleni?.jsemTo ? t.text : t.vystraha,
             fontSize: 12,
             fontWeight: '700',
           }}
