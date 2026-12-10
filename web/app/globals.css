@@ -8111,3 +8111,7 @@ details.den-otevrit button { min-height: 44px; }
 .rp-pak .qr { width: 112px; }
 .rp-pak b { display: block; font-size: var(--pismo); }
 .rp-pak small { display: block; font-size: var(--pismo-drobne); color: var(--tlumeny); line-height: 1.35; }
+/* Brána uznání v kroku 13 Dne regaty (10. 12. 2026). */
+.den-brana { margin: 8px 0 4px; }
+.den-brana .uznani { margin: 0; }
+.odkaz-na-den { margin: 1rem 0; }

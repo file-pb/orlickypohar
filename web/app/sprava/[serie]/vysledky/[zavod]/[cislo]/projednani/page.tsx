@@ -236,7 +236,7 @@ export default async function ProjednaniProtestu({ params, searchParams }: Param
       <p>
         <Link
           className="tlacitko"
-          href={`/sprava/${serie}/vysledky/${zavod}?protest=${c}#protest`}
+          href={`/sprava/${serie}/zavod/${zavod}?protest=${c}#protest`}
         >
           Komise rozhodla — zapsat rozhodnutí
         </Link>

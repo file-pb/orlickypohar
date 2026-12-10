@@ -31,6 +31,13 @@ const kam = (serie: string, zavod: string, zprava: Record<string, string | undef
 };
 
 /**
+ * Zpátky do Dne regaty: brána uznání i zápis protestu bydlí v kroku 13
+ * (Filip, 10. 12. 2026).
+ */
+const kamDen = (serie: string, zavod: string, zprava: Record<string, string | undefined>) =>
+  kam(serie, zavod, zprava).replace(`/vysledky/${encodeURIComponent(zavod)}`, `/zavod/${encodeURIComponent(zavod)}`);
+
+/**
  * Zpátky na kartu rozjížďky, které se úkon týkal. Hláška se ukáže v ní
  * a stránka neodskočí nahoru (Filip, 7. 12. 2026).
  */
@@ -78,13 +85,13 @@ export async function protestAkce(formular: FormData) {
     if (m && typeof hodnota === "string" && hodnota) lode.push({ prihlaskaId: Number(m[1]), kod: hodnota as KodVysledku, pravidlo });
   }
 
-  const zpet = (zprava: Record<string, string>) => `${kam(serie, zavod, zprava)}#protest`;
+  const zpet = (zprava: Record<string, string>) => `${kamDen(serie, zavod, zprava)}#protest`;
   if (lode.length === 0) redirect(zpet({ chyba: "Vyber aspoň u jedné lodi, co komise rozhodla.", protest: String(cislo) }));
 
   const chyba = await zapisProtest(serie, zavod, cislo, lode, revize);
   if (chyba) redirect(zpet({ chyba, protest: String(cislo) }));
 
-  redirect(`${kam(serie, zavod, { stav: "protest", cislo: String(cislo) })}#uznani`);
+  redirect(`${kamDen(serie, zavod, { stav: "protest", cislo: String(cislo) })}#uznani`);
 }
 
 /**
@@ -103,7 +110,7 @@ export async function uznejAkce(formular: FormData) {
   try {
     otisk = JSON.parse(String(formular.get("otisk") ?? "[]")) as RevizeRozjizdky[];
   } catch {
-    redirect(kam(serie, zavod, { chyba: "Souhrn se nedal přečíst. Načti ho znovu.", uznat: "souhrn" }));
+    redirect(kamDen(serie, zavod, { chyba: "Souhrn se nedal přečíst. Načti ho znovu.", uznat: "souhrn" }));
   }
 
   let duvod: string | undefined;
@@ -113,13 +120,13 @@ export async function uznejAkce(formular: FormData) {
         ? String(formular.get("jinyDuvod") ?? "").trim()
         : String(formular.get("predvyplneny") ?? "").trim();
     if (!duvod)
-      redirect(kam(serie, zavod, { chyba: "Napiš, proč se lhůta zkracuje.", uznat: "souhrn", jiny: "ano" }));
+      redirect(kamDen(serie, zavod, { chyba: "Napiš, proč se lhůta zkracuje.", uznat: "souhrn", jiny: "ano" }));
   }
 
   const { chyba, konflikt } = await uznej(serie, zavod, otisk, duvod);
-  if (chyba) redirect(kam(serie, zavod, { chyba, uznat: konflikt ? "souhrn" : undefined }));
+  if (chyba) redirect(kamDen(serie, zavod, { chyba, uznat: konflikt ? "souhrn" : undefined }));
 
-  redirect(kam(serie, zavod, { stav: "uznano" }));
+  redirect(kamDen(serie, zavod, { stav: "uznano" }));
 }
 
 /** Vzetí uznání zpět. Povinný důvod hlídá i server. */
@@ -128,10 +135,10 @@ export async function vezmiZpetAkce(formular: FormData) {
   const zavod = String(formular.get("zavod") ?? "");
   const duvod = String(formular.get("duvod") ?? "").trim();
 
-  if (!duvod) redirect(kam(serie, zavod, { chyba: "Napiš, proč se uznání bere zpět.", zpet: "ano" }));
+  if (!duvod) redirect(kamDen(serie, zavod, { chyba: "Napiš, proč se uznání bere zpět.", zpet: "ano" }));
 
   const { chyba } = await vezmiZpet(serie, zavod, duvod);
-  redirect(kam(serie, zavod, chyba ? { chyba, zpet: "ano" } : { stav: "vzatoZpet" }));
+  redirect(kamDen(serie, zavod, chyba ? { chyba, zpet: "ano" } : { stav: "vzatoZpet" }));
 }
 
 /**
@@ -145,7 +152,7 @@ export async function poznamkaAkce(formular: FormData) {
   const poznamka = smazat ? "" : String(formular.get("poznamka") ?? "").trim();
 
   const { chyba } = await zapisPoznamku(serie, zavod, poznamka);
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: poznamka ? "poznamka" : "poznamkaSmazana" }));
+  redirect(kamDen(serie, zavod, chyba ? { chyba } : { stav: poznamka ? "poznamka" : "poznamkaSmazana" }));
 }
 
 /**

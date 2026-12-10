@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { I, SpriteIkon, type Ikona } from "@/app/sprava/ikony";
@@ -28,6 +29,8 @@ export type Kontext = {
   /** Proč se den otevřít nedá, i když je rozprava na řadě. */
   procNeotevrit: string | null;
   prvniVyzyvaciZnameni: string | null;
+  /** Brána uznání (kroku 13), složená stránkou; `null`, když se nedá číst. */
+  brana?: ReactNode;
 };
 
 export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
@@ -72,6 +75,12 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                     <li key={x.id}>
                       <RadekKroku krok={x} naRade={x.id === den.naRade} />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
+                      {/* Brána uznání bydlí v kroku 13 (Filip, 10. 12. 2026). Je
+                          vidět od první dojeté rozjížďky: zapisuje se v ní
+                          i protest, a po uznání v ní je „Vzít uznání zpět". */}
+                      {x.id === "uznani" && k.brana && (x.id === den.naRade || x.stav === "hotovo" || dojeto(k)) && (
+                        <div className="den-brana">{k.brana}</div>
+                      )}
                       {/* Na vodě nemá web tah, ale ukazuje, co se tam děje. */}
                       {x.id === "rozjizdky" && x.stav === "appka" && den.naRade === null && (
                         <KartaVody k={k} cesta={cesta} />
@@ -98,6 +107,10 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
       )}
     </section>
   );
+}
+
+function dojeto(k: Kontext) {
+  return k.rozjizdky.some((r) => r.stav === "Dokoncena");
 }
 
 const TRIDY: Record<StavKroku, string> = {
@@ -245,10 +258,11 @@ function Karta({
       );
     }
     case "uznani":
-      return (
+      // Bránu kreslí řádek kroku. Bez ní (nečitelné uznání nebo bez práv)
+      // zbývá jen věta, kdo uznává.
+      return k.brana ? null : (
         <div className="den-karta">
-          <p>Z dat je všechno splněno. Jestli neleží protest, víš jen ty.</p>
-          <Odkaz href={cesta("vysledky", "#uznani")}>Uznat výsledky</Odkaz>
+          <p>Z dat je všechno splněno. Uznává rozhodčí ročníku.</p>
         </div>
       );
     default:

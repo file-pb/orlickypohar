@@ -57,7 +57,8 @@ export function skore(podminky: PodminkaUznani[]) {
 }
 
 /** Pět dlaždic podmínek. Nesplněná ukáže čísla rozjížděk, které ji drží. */
-export function DlazdicePodminek({ podminky }: { podminky: PodminkaUznani[] }) {
+/** `naKartu` vede na kartu rozjížďky; brána bydlí v Dni, karty na obrazovce Rozjížďky. */
+export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUznani[]; naKartu: (cislo: number) => string }) {
   const navic = podminky.filter((p) => !p.splnena && (p.kod === "stav" || p.kod === "uznana"));
   return (
     <>
@@ -81,7 +82,7 @@ export function DlazdicePodminek({ podminky }: { podminky: PodminkaUznani[] }) {
                 <small>
                   {stav !== "ok" && sRozjizdkou.length > 0
                     ? sRozjizdkou.map((p) => (
-                        <a key={p.rozjizdka} href={`#rozjizdka-${p.rozjizdka}`} className="rz-pan" title={p.veta}>
+                        <a key={p.rozjizdka} href={naKartu(p.rozjizdka ?? 0)} className="rz-pan" title={p.veta}>
                           {p.rozjizdka}
                         </a>
                       ))
@@ -171,7 +172,7 @@ export function agendaZ(rozjizdky: RozjizdkaRadek[]): RadekAgendy[] {
 }
 
 /** Agenda protestů: co komise rozhodla a že je to v zápisu. */
-export function Agenda({ radky }: { radky: RadekAgendy[] }) {
+export function Agenda({ radky, naKartu }: { radky: RadekAgendy[]; naKartu: (cislo: number) => string }) {
   if (radky.length === 0) return null;
   return (
     <div className="rz-agenda">
@@ -184,7 +185,7 @@ export function Agenda({ radky }: { radky: RadekAgendy[] }) {
           <span className="rz-ag-ik">
             <I n="kladivko" />
           </span>
-          <a className="rz-pan" href={`#rozjizdka-${r.cislo}`}>
+          <a className="rz-pan" href={naKartu(r.cislo)}>
             {r.cislo}
           </a>
           <div>
@@ -256,7 +257,7 @@ export function ZapisProtestu({
             <Link
               key={r.cislo}
               className={`rz-vr${r.cislo === vybrana ? " vybrana" : ""}`}
-              href={`/sprava/${serie}/vysledky/${zavod}?protest=${r.cislo}#protest`}
+              href={`/sprava/${serie}/zavod/${zavod}?protest=${r.cislo}#protest`}
               aria-current={r.cislo === vybrana ? "true" : undefined}
             >
               <MalaDlazdice r={r} />

@@ -7,7 +7,8 @@ import { datum } from "@/app/datum";
 import { nactiJa } from "@/lib/ja";
 import { nactiKalendar, type ZastavkaRadek } from "@/lib/kalendar";
 import { polozkyZastavky, prava, smi } from "@/lib/co-smim";
-import { nactiRozjizdky } from "@/lib/vysledky";
+import { nactiRozjizdky, nactiZapis } from "@/lib/vysledky";
+import { BlokUznani } from "../../vysledky/[zavod]/uznani";
 import { nactiPrihlasky } from "@/lib/prihlasky";
 import { nactiSmernice, visi } from "@/lib/smernice";
 import { nactiKliceRegaty, nactiNastaveni, nactiOkna, NAZVY_VIDENI } from "@/lib/tracker";
@@ -49,7 +50,17 @@ export default async function RegataVeSprave({
 }: {
   params: Promise<{ serie: string; zavod: string }>;
   /** Výsledek zápisu z oddílu „Stav regaty" (`stav-regaty-akce.ts`). */
-  searchParams: Promise<{ chyba?: string; regata?: string; stav?: string }>;
+  /** Brána uznání v kroku 13: `uznat`, `jiny`, `zpet`, `protest`, `cislo`. */
+  searchParams: Promise<{
+    chyba?: string;
+    regata?: string;
+    stav?: string;
+    cislo?: string;
+    uznat?: string;
+    jiny?: string;
+    zpet?: string;
+    protest?: string;
+  }>;
 }) {
   const { serie, zavod } = await params;
   const zpravy = await searchParams;
@@ -83,7 +94,7 @@ export default async function RegataVeSprave({
   // jízdní řád dne a ostatní obrazovky jsou místa, kam posílá.
   const den =
     radek.stav !== "Zruseny" && ukony.length > 0
-      ? await nactiDen(serie, zavod, radek, udelena)
+      ? await nactiDen(serie, zavod, radek, udelena, zpravy)
       : null;
 
   return (
@@ -119,9 +130,7 @@ export default async function RegataVeSprave({
 
       {zpravy.stav && !zpravy.chyba && (
         <p className="hlaska hotovo" role="status">
-          {zpravy.stav === "otevreno"
-            ? "Den otevřen. Listina je zamčená a telefony zaznamenávají."
-            : "Uloženo."}
+          {HLASKY[zpravy.stav]?.(zpravy.cislo) ?? "Uloženo."}
         </p>
       )}
 
@@ -146,6 +155,16 @@ export default async function RegataVeSprave({
 }
 
 /** Dnešek v Praze jako „YYYY-MM-DD". Server jede v UTC, Orlík ne. */
+/** Věta po zápisu z Dne — rozprava a brána uznání v kroku 13. */
+const HLASKY: Record<string, (cislo?: string) => string> = {
+  otevreno: () => "Den otevřen. Listina je zamčená a telefony zaznamenávají.",
+  protest: (c) => `${c ? `${c}. rozjížďka` : "Rozjížďka"}: rozhodnutí protestu je v zápisu. Rozjížďku zamkne uznání.`,
+  uznano: () => "Výsledky regaty jsou uznané. Počítají se do poháru a závodníkům odešlo upozornění.",
+  poznamka: () => "Věta pro veřejnost je uložená. Ukáže se nad předběžnými výsledky.",
+  poznamkaSmazana: () => "Věta pro veřejnost je smazaná.",
+  vzatoZpet: () => "Uznání je vzaté zpět. V poháru do nového uznání platí naposled uznané výsledky.",
+};
+
 function dnesVPraze(ted: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(ted);
 }
@@ -159,6 +178,7 @@ async function nactiDen(
   zavod: string,
   radek: ZastavkaRadek,
   udelena: ReturnType<typeof prava>,
+  zpravy: { uznat?: string; jiny?: string; zpet?: string; protest?: string },
 ) {
   const ted = Date.now();
   const [vypsani, prihlasky, smernice, klice, nastaveni, okna, trate, rozjizdky, detail, uznani] =
@@ -174,6 +194,12 @@ async function nactiDen(
       nactiZavod(serie, zavod, true),
       nactiUznani(serie, zavod),
     ]);
+
+  // Zápis protestu v bráně uznání: jen rozhodčí ročníku (API to hlídá taky).
+  const smiProtest = smi(udelena, { role: "Rozhodci", serie });
+  const protestVybrana = zpravy.protest && /^\d+$/.test(zpravy.protest) ? Number(zpravy.protest) : null;
+  const protestZapis =
+    smiProtest && protestVybrana !== null ? ((await nactiZapis(serie, zavod, protestVybrana)).data ?? null) : null;
 
   const lode = prihlasky.data?.lode;
   const naZavode = new Set(
@@ -261,6 +287,22 @@ async function nactiDen(
         smi(udelena, { role: "Organizator", serie, zavod }) || smi(udelena, { role: "Rozhodci", serie }),
       procNeotevrit,
       prvniVyzyvaciZnameni: vyzva,
+      brana:
+        uznani.data && rj && rj.length > 0 ? (
+          <BlokUznani
+            serie={serie}
+            zavod={zavod}
+            uznani={uznani.data}
+            souhrn={zpravy.uznat === "souhrn"}
+            jinyDuvod={zpravy.jiny === "ano"}
+            otevriZpet={zpravy.zpet === "ano"}
+            rozjizdky={rj}
+            smiProtest={smiProtest}
+            protestVybrana={protestVybrana}
+            protestZapis={protestZapis}
+            ted={ted}
+          />
+        ) : null,
     },
   };
 }

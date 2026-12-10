@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
-import { STAVY, nactiRozjizdky, nactiZapis, type StavVysledku } from "@/lib/vysledky";
+import { STAVY, nactiRozjizdky, type StavVysledku } from "@/lib/vysledky";
 import { nactiPrvky, nactiTrate, type TratNaVyber } from "@/lib/trat";
 import { cislaTrati } from "@/lib/karta-rozjizdky";
 import { skupinyTrati } from "@/lib/nahled-trati";
@@ -15,7 +15,6 @@ import { prava, smi } from "@/lib/co-smim";
 import { dataTrackeru, PanelTrackeru } from "../../tracker/[zavod]/panel";
 import { pridejRozjizdkuAkce } from "../akce";
 import { nactiUznani } from "@/lib/uznani";
-import { BlokUznani } from "./uznani";
 import { IKONA_KDO, KartaRozjizdky, Osa, obrazRozjizdky } from "./karta";
 import { I, SpriteIkon } from "@/app/sprava/ikony";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
@@ -96,11 +95,6 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
     smi(prava(ja), { role: "Organizator", serie, zavod }) ||
     smi(prava(ja), { role: "Rozhodci", serie });
   const tracker = smiPolohy ? await dataTrackeru(serie, zavod) : null;
-  // Rozhodnutí protestu zapisuje jen rozhodčí ročníku (API to hlídá taky).
-  const smiProtest = smi(prava(ja), { role: "Rozhodci", serie });
-  const protestVybrana = zpravy.protest && /^\d+$/.test(zpravy.protest) ? Number(zpravy.protest) : null;
-  const protestZapis =
-    smiProtest && protestVybrana !== null ? ((await nactiZapis(serie, zavod, protestVybrana)).data ?? null) : null;
   // „Trať N" jako v editoru bójí.
   const cislaTrat = cislaTrati((trate ?? []).map((t) => t.id));
   // `null` je výpadek čtení, ne „žádné tratě" (viz `nactiTrate`). Pro
@@ -383,23 +377,15 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
         <NovaRozjizdka serie={serie} zavod={zavod} cislo={1} />
       )}
 
-      {/* <b>Brána uznání pod rozjížďkami</b> (maketa 7. 12. 2026): řádky
-          se do ní svádějí. Výpadek jejího čtení obrazovku nebere — uznat
-          se pak nedá, zapisovat ano. */}
-      {uznani && prehled.rozjizdky.length > 0 && (
-        <BlokUznani
-          serie={serie}
-          zavod={zavod}
-          uznani={uznani}
-          souhrn={zpravy.uznat === "souhrn"}
-          jinyDuvod={zpravy.jiny === "ano"}
-          otevriZpet={zpravy.zpet === "ano"}
-          rozjizdky={prehled.rozjizdky}
-          smiProtest={smiProtest}
-          protestVybrana={protestVybrana}
-          protestZapis={protestZapis}
-          ted={ted}
-        />
+      {/* <b>Brána uznání bydlí v Dni regaty</b>, kroku 13 (Filip,
+          10. 12. 2026). Tady zůstává jen cesta k ní — kdo zamkl poslední
+          rozjížďku, má uznání o krok dál. */}
+      {prehled.rozjizdky.length > 0 && (
+        <p className="odkaz-na-den">
+          <Link className="tlacitko" href={`/sprava/${serie}/zavod/${zavod}#uznani`}>
+            {uznana ? "Uznání regaty v Dni regaty" : "Uznání a protesty v Dni regaty"}
+          </Link>
+        </p>
       )}
 
       {/* <b>Kdo zapisuje cíl, chce vědět, kdo je ještě na vodě</b> (Filip,

@@ -136,7 +136,8 @@ web/                          veřejné stránky (Next.js, renderuje server)
   app/sprava/[serie]/lode/    kdo patří k lodím ročníku a kdo je kapitán
   app/sprava/[serie]/zavod/[zavod]/  okno regaty = Den regaty: jízdní řád
                               14 kroků na čtyřech místech (den.tsx), stav
-                              kroků z dat počítá lib/den-regaty.ts
+                              kroků z dat počítá lib/den-regaty.ts; v kroku
+                              13 bydlí brána uznání (vysledky/…/uznani.tsx)
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts

@@ -9,7 +9,7 @@ import { rozjizdkyVetou } from "@/lib/uznani-pruh";
 import { poznamkaAkce, uznejAkce, vezmiZpetAkce } from "../akce";
 
 /**
- * <b>Blok „Uznání"</b> nad kartami rozjížděk (konzilium 4. 12. 2026,
+ * <b>Blok „Uznání"</b> — brána v kroku 13 Dne regaty (konzilium 4. 12. 2026,
  * ZAVER bod 1 a 4; maketa `docs/konzilium/uznani-vysledku/navrh/Uznani.html`).
  *
  * Pět podob, všechny bez javascriptu:
@@ -27,6 +27,10 @@ import { poznamkaAkce, uznejAkce, vezmiZpetAkce } from "../akce";
  *
  * Podmínky, lhůtu, souhrn i otisk počítá server. Tady se nic nepočítá,
  * jen ukazuje — druhý výpočet v prohlížeči by se s pravidlem rozešel.
+ *
+ * <b>Bydlí v Dni regaty</b>, kroku 13 (Filip, 10. 12. 2026: *„přesuň bránu
+ * uznání do kroku 13"*). Odkazy i akce se proto vracejí na Den; odkazy
+ * na jednotlivé rozjížďky vedou na jejich karty na obrazovce Rozjížďky.
  */
 export function BlokUznani({
   serie,
@@ -71,6 +75,7 @@ export function BlokUznani({
   const jde = uznani.smiUznat && (uznani.jdeUznat || uznani.jdeUznatSeZkracenim);
   const agenda = agendaZ(rozjizdky);
   const splneno = skore(uznani.podminky);
+  const naKartu = (cislo: number) => `/sprava/${serie}/vysledky/${zavod}?cislo=${cislo}#rozjizdka-${cislo}`;
 
   return (
     <section className="uznani" id="uznani" aria-labelledby="uznani-nadpis">
@@ -88,7 +93,7 @@ export function BlokUznani({
         {uznani.uznano ? (
           <>
             <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
-            <Agenda radky={agenda} />
+            <Agenda radky={agenda} naKartu={naKartu} />
             <p className="poznamka">
               Regata je v pořadí poháru. Opravit jde až po vzetí uznání zpět.
               {uznani.lhuta.duvodZkraceni && (
@@ -127,9 +132,9 @@ export function BlokUznani({
           <Souhrn serie={serie} zavod={zavod} uznani={uznani} jinyDuvod={jinyDuvod} />
         ) : (
           <>
-            <DlazdicePodminek podminky={uznani.podminky} />
+            <DlazdicePodminek podminky={uznani.podminky} naKartu={naKartu} />
             <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
-            <Agenda radky={agenda} />
+            <Agenda radky={agenda} naKartu={naKartu} />
             {smiProtest && (
               <ZapisProtestu
                 serie={serie}
@@ -145,7 +150,7 @@ export function BlokUznani({
               // nezapisuje, jen se ukáže souhrn ke druhému klepnutí.
               <Link
                 className="tlacitko uznat rz-uznat"
-                href={`/sprava/${serie}/vysledky/${zavod}?uznat=souhrn#uznani`}
+                href={`/sprava/${serie}/zavod/${zavod}?uznat=souhrn#uznani`}
               >
                 <I n="zamek" /> {uznani.jdeUznat ? "Uznat výsledky regaty" : "Uznat a zkrátit lhůtu"}
               </Link>
@@ -314,7 +319,7 @@ function Souhrn({
       <button type="submit" className="uznat">
         {zkratit ? "Uznat a zkrátit lhůtu" : `Uznat výsledky regaty ${uznani.zavodNazev}`}
       </button>
-      <Link className="zpet-souhrn" href={`/sprava/${serie}/vysledky/${zavod}#uznani`}>
+      <Link className="zpet-souhrn" href={`/sprava/${serie}/zavod/${zavod}#uznani`}>
         Zpět
       </Link>
     </form>
