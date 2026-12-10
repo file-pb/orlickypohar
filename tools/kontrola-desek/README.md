@@ -34,6 +34,22 @@ python3 tools/kontrola-desek/desky.py <adresář> --zapis <verze návrhu>
 Verzi vezmi z návrhu (`get_artifact` → `version`); z desek se vyčíst nedá,
 tak ji zápis vyžaduje, aby otisk netvrdil starou verzi u nových desek.
 
+## Jestli se to vejde
+
+`desky.py` hlídá čísla, `mereni.mjs` tvar: desku vykreslí v 1920 × 1080 a
+řekne, co z ní leze ven.
+
+```bash
+npm --prefix tools/dotyk-webu ci            # jednou, Playwright
+node tools/kontrola-desek/mereni.mjs <adresář> --snimky /tmp/desky
+```
+
+Vypíše, co vyčuhuje ze své karty, které dvě karty se překrývají a co přetéká
+desku dolů; s `--snimky` k tomu uloží PNG každé desky. Vzniklo 10. 12. 2026,
+když dvě přetečení — třída přes kartu stavu a loď pod rámečkem startovní
+listiny — našel Filip okem na hotovém návrhu. Panel prohlížeče na lokální
+soubor nástroje nepustí, takže bez tohohle se desky upravují naslepo.
+
 ## Odkud se berou očekávaná čísla
 
 Ze **sešitu rozhodčího** (`data/2026-poradi-rozhodci.json`) přes `serie.py`,

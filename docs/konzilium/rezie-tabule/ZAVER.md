@@ -699,6 +699,42 @@ pravidlo, kvůli kterému má alert nadpisek slovem — *„barva sama o sobě v
 nenese"* (`obrazovka.tsx`, komentář u `NADPISKY`). Slovo pod tím zůstává, jak
 rozhodlo S8; značka je pro pohled z dálky, slovo pro toho, kdo čte.
 
+### F10. Nepotvrzeno má vlastní barvu a seznam, který se nevejde, se střídá
+
+*„Mně se líbí to potvrzení, to je fajn, tak jsme mohli spíš uspůsobit ty, kde
+to ještě potvrzeno není"* a *„zapisuje se, nebo nepotvrzeno, bych udělal
+nějakou pastelovější barvou, jemnou, aby bylo vidět, že se ten stav ještě bude
+měnit"* (Filip, 10. 12. 2026). Potvrzený stav zůstává beze změny.
+
+**Pastel je `#8fc4da`.** Zelená `#58c98c` už znamená *potvrzeno* a oranžová
+`#e8a33d` *do poháru jde* — obě jsou obsazené, a pale oranžová by se s tou
+druhou pletla. Modrá je volná, nekřičí a proti zelené čte jako „zatím ne".
+Karta s točící se značkou tím říká stav slovem i barvou: kde stálo jen
+*„Odjeto mimo pohár"*, přibylo ` · nepotvrzeno`; `Po-dojeti` mělo *„zapisuje
+se"* už napsané, tomu se změnila jen barva.
+
+**Seznam, který se nevejde, nepřetéká — stránkuje se a řekne to.** Dvě desky
+to porušovaly a obě našel Filip okem, ne já: na `Zavod-bez-poloh` přelézala
+třída `Nad7m` (12 lodí) přes kartu stavu rozjížďky o 603 × 79 px, na `Main`
+čouhala poslední loď startovní listiny 27 px pod rámeček panelu. Opraveno
+tak, jak to Filip navrhl — *„možná by to tam mělo trošku jako rotovat, když už
+se to tam nevejde"*: `Nad7m` ukazuje 1.–9. a pod tím `STŘÍDÁ SE S 10.–12.`,
+startovní listina šest lodí na třídu a `+6 DALŠÍCH · STŘÍDÁ SE`. Zmenšovat
+písmo by bylo to druhé řešení a na tabuli čtené z dálky je to to horší.
+
+**Startovní listina dostala čísla poháru.** *„Zdá se mi to ještě jakoby
+nedodělaný"* — panel sliboval *„v pořadí poháru po dvou zastávkách"* a přitom
+vypisoval jen jména pod sebou. Čísla `P 1.`–`P 24.` ten slib splní a srovnají
+panel se zbytkem desek, kde `P` stojí taky.
+
+**Od téhle chvíle se desky měří, ne odhadují** — `tools/kontrola-desek/mereni.mjs`.
+Vykreslí desku Playwrightem v 1920 × 1080 a vypíše tři věci: co vyleze ze své
+karty, které dvě karty se překrývají a co přetéká desku; k tomu uloží PNG.
+Obě kolize výš by to bylo našlo hned. Psal jsem do desek dlouho naslepo,
+protože panel prohlížeče na lokální soubor nástroje nepustí, a stálo to Filipa
+dvě fotky obrazovky. Playwright musí sedět s nainstalovaným chromiem (tady
+`playwright@1.64.0` ↔ `chromium-1248`), jinak si chce stáhnout vlastní.
+
 ## Co se dělá bez sporu
 
 Nálezy podložené souborem a řádkem, které žádný obor nerozporoval. Řazeno
