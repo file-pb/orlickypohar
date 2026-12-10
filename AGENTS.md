@@ -225,16 +225,30 @@ Jsou tu proto, že se porušují snadno a opravují draho.
 4. **Migrace v kódu**, ne ručně spuštěné SQL přes SSH.
 5. **Standardní OIDC.** Aplikace nesmí vědět, kdo je poskytovatel identity.
 6. **Fronty přenositelné** — tabulka v Postgresu nebo RabbitMQ. Ne Service Bus, ne SQS.
-7. **Odladěné obrazovky appky bez regrese.** Stavitel trati, start rozjížďky
-   (panel startu a odpočet) a cíl s dojezdy jsou dlouho laděné a schválené
-   (Filip, 5. 12. 2026). Změna kolem nich smí jen ubírat, sjednocovat nebo
-   drobně stylovat; rozvržení, pořadí v cíli a ovládání se nemění. Kód je
-   kotva: `app/src/app/serie/[slug]/zavody/[zavod]/{index,cil,stavba}.tsx`,
-   `app/src/app/serie/[slug]/stavba.tsx` a `app/src/components/{odpocet,
-   radka-trati,znak-boje,mapka-trati,prijeti-trati}.tsx`. Maketa nebo návrh,
-   který některou z nich ukazuje, se staví z tohohle kódu, ne kreslí znovu,
-   a každou odchylku vypíše i s rozhodnutím, které ji kryje. Do zadání
-   sub-agenta to patří výslovně — sám si to neodvodí.
+7. **Odladěné obrazovky: změna nejdřív jako srovnání, pak stavba.**
+   Stavitel trati, start rozjížďky (panel startu a odpočet) a cíl
+   s dojezdy jsou dlouho laděné a schválené (Filip, 5. 12. 2026). Nejsou
+   zamčené. Ergonomii a vzhled je **žádoucí** zlepšovat a appku s webem
+   sjednocovat, jenže ne naslepo. Platí to takhle (Filip, 10. 12. 2026):
+   - **Bez schválení smí změna jen ubírat, sjednocovat názvy nebo drobně
+     stylovat.** Cokoliv, co mění rozvržení, pořadí, ovládání nebo chování
+     (co se po klepnutí stane, co zmizí, co se kam posune), se **nejdřív
+     ukáže jako návrh** a staví se až po Filipově souhlasu.
+   - **Návrh je srovnání:** vedle sebe *jak je to teď* a *jak to chci*,
+     u každé změny jedna věta proč a co se tím mění pro rozhodčího.
+     Filip musí jít zastavit jednotlivý krok, ne jen celek.
+   - **Teď se staví z kódu, ne z paměti.** Stav *teď* je věrná kotva
+     z běžícího kódu nebo snímek, nikdy překreslení. Kotvy v appce:
+     `app/src/app/serie/[slug]/zavody/[zavod]/{index,cil,stavba}.tsx`,
+     `app/src/app/serie/[slug]/stavba.tsx` a `app/src/components/{odpocet,
+     radka-trati,znak-boje,mapka-trati,prijeti-trati}.tsx`.
+   - **Platí i pro webové protějšky:** cíl ve správě
+     (`web/app/sprava/[serie]/vysledky/[zavod]/[cislo]/cil/`) a stavbu trati
+     (`…/boje/[zavod]/`). Appka je u cíle novější a odladěnější, takže je
+     pro web výchozím vzorem. Kde se web od appky liší, je to buď vědomé
+     rozhodnutí, nebo kandidát na sjednocení, a to posuzuj citlivě oběma
+     směry.
+   - Do zadání sub-agenta to patří výslovně, protože sám si to neodvodí.
 8. **Tabule bez regrese.** *„Současná forma tabule vypadá skvěle, tak dávej
    pozor na regresi"* (Filip, 9. 12. 2026). Platí pro ni totéž co pro bod 7:
    změna smí ubírat, sjednocovat nebo drobně stylovat, ale rozvržení, pořadí

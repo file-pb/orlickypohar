@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { odeberPripojeni, odesliOpravu, rozhodniNarok, vystavKod } from "@/lib/pripojeni";
 import { zapamatujVystaveny } from "@/lib/kod-v-cookie";
 import { odeberKlic, pozviKlicem, prepniSledovani, procNejde } from "@/lib/klice";
@@ -12,7 +13,7 @@ export async function vystavKodAkce(formular: FormData) {
   const uctu = Math.min(Math.max(Number(formular.get("uctu") ?? 1) || 0, 0), 10);
   const { stav, data } = await vystavKod(lod, uctu);
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   if (stav !== "ok" || !data)
     redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent("Kód se nepovedlo vystavit.")}`);
 
@@ -65,7 +66,7 @@ export async function pozviKlicemAkce(formular: FormData) {
   const jmeno = String(formular.get("jmeno") ?? "").trim() || null;
   const { stav, data } = await pozviKlicem(lod, jmeno);
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   if (stav !== "ok" || !data)
     redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`);
 
@@ -80,7 +81,7 @@ export async function prepniSledovaniAkce(formular: FormData) {
   const sleduje = formular.get("sleduje") === "ano";
   const { stav } = await prepniSledovani(lod, klic, sleduje);
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   redirect(
     stav === "ok"
       ? `/moje-lode?lod=${lod}&stav=${sleduje ? "sledujeme" : "nesledujeme"}`
@@ -94,7 +95,7 @@ export async function odeberKlicAkce(formular: FormData) {
   const klic = Number(formular.get("klic") ?? 0);
   const { stav } = await odeberKlic(lod, klic);
 
-  if (stav === "neprihlasen" || stav === "odmitnut") redirect("/prihlaseni");
+  if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   redirect(
     stav === "ok"
       ? `/moje-lode?lod=${lod}&stav=klic-odebran`

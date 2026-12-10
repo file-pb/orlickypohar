@@ -5,6 +5,7 @@ import { nactiJa } from "@/lib/ja";
 import { PO_PRIHLASENI } from "@/lib/kam-po-prihlaseni";
 import { napovedaJmena, platnaZadost, prihlaseniJinde } from "@/lib/prihlaseni-heslem";
 import { COOKIE_TOK } from "@/lib/oidc";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { nactiSerie, nactiSerii } from "@/lib/api";
 import { vyzvaKPrihlasce } from "@/lib/vyzva";
 import { dnesVPraze } from "@/lib/terminy";
@@ -58,12 +59,14 @@ export default async function Prihlaseni({
   if ((await nactiJa()).ja) redirect((await kamZCookie()) ?? PO_PRIHLASENI);
 
   if (!platnaZadost(authRequest)) {
+    // Prošlá žádost, ale rozdělané přihlášení si pamatuje, odkud člověk přišel.
+    const zpet = await kamZCookie();
     return (
       <>
         <h1>Přihlášení</h1>
         <p className="prazdno">
           Tahle stránka se otevírá jen během přihlašování.{" "}
-          <Link href="/prihlaseni">Přihlásit se</Link>
+          <Link href={zpet ? prihlaseniZpet(zpet) : "/prihlaseni"}>Přihlásit se</Link>
         </p>
       </>
     );

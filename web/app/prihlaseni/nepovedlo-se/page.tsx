@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { COOKIE_TOK } from "@/lib/oidc";
+import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Přihlášení se nepovedlo" };
@@ -48,6 +51,15 @@ export default async function Nepovedlo({
   searchParams: Promise<{ proc?: string; kod?: string }>;
 }) {
   const { proc, kod } = await searchParams;
+  // Nepovedený pokus cookie s rozdělaným přihlášením nemaže, takže se ví,
+  // odkud člověk přišel; „Zkusit znovu" ho tam po přihlášení vrátí.
+  let zpet: string | undefined;
+  try {
+    const tok = (await cookies()).get(COOKIE_TOK)?.value;
+    zpet = tok ? (JSON.parse(tok) as { kam?: string }).kam : undefined;
+  } catch {
+    zpet = undefined;
+  }
   const duvod = (proc && DUVODY[proc]) || {
     nadpis: "Přihlášení se nedokončilo.",
     co: "Zkus to prosím znovu.",
@@ -66,7 +78,7 @@ export default async function Nepovedlo({
         </p>
       )}
       <p className="hero-odkazy">
-        <Link className="tlacitko" href="/prihlaseni">
+        <Link className="tlacitko" href={zpet ? prihlaseniZpet(zpet) : "/prihlaseni"}>
           Zkusit znovu
         </Link>
         <Link className="tlacitko druhotne" href="/">
