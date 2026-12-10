@@ -68,6 +68,15 @@ zkus('sabotáž: spadlé klíče nejsou „bez telefonu"', () => {
   assert.ok(!p.lode.some((l) => l.slovo === 'bez telefonu'));
 });
 
+zkus('sabotáž: spadlé dojezdy nikoho nepustí do cíle ani z výstrahy', () => {
+  // `null` = složka snímku spadla. Kdyby se vyplnila prázdnou mapou, vyšlo by
+  // to stejně, ale obrazovka by neměla jak říct „dojezdy se nedaří načíst".
+  const p = stavPole(vstup({ dojezdy: null }));
+  assert.equal(p.vystraha, true);
+  assert.ok(!p.lode.some((l) => l.slovo === 'v cíli' || l.slovo.startsWith('mimo závod')));
+  assert.equal(p.lode.find((l) => l.lod === 'LUNA')!.uroven, 'vystraha');
+});
+
 zkus('odepnutý telefon není výstraha', () => {
   const p = stavPole(vstup({ klice: new Map([[2, klic(false)]]) }));
   assert.equal(p.lode.find((l) => l.lod === 'LUNA')!.slovo, 'telefon odepnutý');
