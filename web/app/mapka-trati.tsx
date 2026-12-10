@@ -196,7 +196,24 @@ export function MapkaTrati({
   const dx = pribl > 0 ? (pohled?.dx ?? 0) : 0;
   const dy = pribl > 0 ? (pohled?.dy ?? 0) : 0;
 
-  const stredTrati = doPixelu(stredSirka, stredDelka, z);
+  // Přiblížení míří na bóji, ne do středu výřezu: střed obdélníku kolem
+  // trati padne u zahnuté trati na pevninu (Izolepa, trať 4). Vezme se
+  // uzel prvku nejbližší těžišti všech uzlů — vždycky je to místo, kudy
+  // vede dráha.
+  const uzlyPrvku = prvky.filter((p) => p.konce.length > 0).map((p) => ({
+    sirka: p.konce.reduce((s, k) => s + k.sirka, 0) / p.konce.length,
+    delka: p.konce.reduce((s, k) => s + k.delka, 0) / p.konce.length,
+  }));
+  const tezSirka = uzlyPrvku.reduce((s, u) => s + u.sirka, 0) / uzlyPrvku.length;
+  const tezDelka = uzlyPrvku.reduce((s, u) => s + u.delka, 0) / uzlyPrvku.length;
+  const cilPriblizeni = uzlyPrvku.reduce((a, b) =>
+    (a.sirka - tezSirka) ** 2 + ((a.delka - tezDelka) * kosinus) ** 2 <=
+    (b.sirka - tezSirka) ** 2 + ((b.delka - tezDelka) * kosinus) ** 2
+      ? a
+      : b,
+  );
+  const stredTrati =
+    pribl > 0 ? doPixelu(cilPriblizeni.sirka, cilPriblizeni.delka, z) : doPixelu(stredSirka, stredDelka, z);
   const stred = { x: stredTrati.x + dx, y: stredTrati.y + dy };
   const naPlatno = (sirka: number, delka: number) => {
     const p = doPixelu(sirka, delka, z);

@@ -110,6 +110,23 @@ export function posunutyStred(
   return zPixelu(p.x - dx, p.y - dy, z);
 }
 
+/** Uzel prvku nejbližší těžišti všech uzlů trati. */
+function bojeKPriblizeni(
+  prvky: readonly PrvekNaMape[],
+  kosinus: number,
+): { sirka: number; delka: number } {
+  const uzly = prvky
+    .filter((p) => p.konce.length > 0)
+    .map((p) => ({
+      sirka: p.konce.reduce((s, k) => s + k.sirka, 0) / p.konce.length,
+      delka: p.konce.reduce((s, k) => s + k.delka, 0) / p.konce.length,
+    }));
+  const tS = uzly.reduce((s, u) => s + u.sirka, 0) / uzly.length;
+  const tD = uzly.reduce((s, u) => s + u.delka, 0) / uzly.length;
+  const vzdal = (u: { sirka: number; delka: number }) => (u.sirka - tS) ** 2 + ((u.delka - tD) * kosinus) ** 2;
+  return uzly.reduce((a, b) => (vzdal(a) <= vzdal(b) ? a : b));
+}
+
 /**
  * Spočítá mapku do šířky `sirka`. Bez `soustredit` ukáže celou trať
  * (výška podle tvaru trati, mezi `nejniz` a `nejvys`); se `soustredit`
@@ -179,7 +196,13 @@ export function rozlozMapku(
   const vyska = cil ? nejniz : Math.round(Math.min(nejvys, Math.max(nejniz, vyskaZ0 * 2 + 100)));
 
   const z = Math.max(Z_NEJMENE, Math.min(Z_NEJVIC, z0 + Math.max(0, Math.round(volby.pribliz ?? 0))));
-  const stredMapy = volby.stred ?? { sirka: vychoziSirka, delka: vychoziDelka };
+  // <b>Přiblížení míří na bóji</b>, ne do středu obdélníku kolem trati: ten
+  // u zahnuté trati padne na pevninu (Izolepa, trať 4; Filip, 10. 12. 2026,
+  // srovnání teď × návrh). Uzel prvku nejbližší těžišti všech uzlů — místo,
+  // kudy vede dráha. Stejně to dělá web (`web/app/mapka-trati.tsx`).
+  const stredMapy =
+    volby.stred ??
+    (!cil && z > z0 ? bojeKPriblizeni(prvky, kosinus) : { sirka: vychoziSirka, delka: vychoziDelka });
   const stred = doPixelu(stredMapy.sirka, stredMapy.delka, z);
 
   const naPlatno0 = (s: number, d: number) => {

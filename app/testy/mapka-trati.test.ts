@@ -67,6 +67,23 @@ zkus('neznámá bóje ani prázdná trať mapku nedají', () => {
   assert.equal(rozlozMapku([], 360), null);
 });
 
+zkus('přiblížení míří na bóji, ne do středu obdélníku kolem trati', () => {
+  // Trať do L: střed obdélníku (49.62, 14.22) leží mimo dráhu, třeba na
+  // poloostrově (Izolepa, trať 4; Filip 10. 12. 2026).
+  const lko: PrvekNaMape[] = [
+    { klic: 1, typ: 'OtocnaBoje', poradi: 1, konce: [{ id: 1, nazev: 'a', sirka: 49.60, delka: 14.20 }], strana: 'PoLeve' },
+    { klic: 2, typ: 'OtocnaBoje', poradi: 2, konce: [{ id: 2, nazev: 'b', sirka: 49.60, delka: 14.24 }], strana: 'PoLeve' },
+    { klic: 3, typ: 'OtocnaBoje', poradi: 3, konce: [{ id: 3, nazev: 'c', sirka: 49.64, delka: 14.24 }], strana: 'PoLeve' },
+  ];
+  const cela = rozlozMapku(lko, 360)!;
+  assert.ok(Math.abs(cela.stred.sirka - 49.62) < 1e-9, 'celá trať zůstává na středu');
+  const blizko = rozlozMapku(lko, 360, { pribliz: 1 })!;
+  assert.deepEqual(blizko.stred, { sirka: 49.60, delka: 14.24 });
+  // Posun prstem má přednost.
+  const posunuto = rozlozMapku(lko, 360, { pribliz: 1, stred: { sirka: 49.61, delka: 14.21 } })!;
+  assert.deepEqual(posunuto.stred, { sirka: 49.61, delka: 14.21 });
+});
+
 zkus('měřítko je kulaté číslo', () => {
   assert.equal(kulateMetry(137), 100);
   assert.equal(kulateMetry(260), 200);
