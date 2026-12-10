@@ -286,8 +286,15 @@ dlaždice — otázka 3.
 5. **Zná regata polohu přístavu nebo slipu?** Bez ní se skupina
    „v přístavu" nekreslí vůbec (body 2, 9) — a obrazovka nikdy neřekne
    „všichni jsou doma".
+   **Rozhodl Filip 10. 12. 2026: přístav roli nehraje.** Lodě často
+   připlouvají z vlastního přístavu a po regatě se do něj vracejí, posádka
+   pak přijede autem na vyhlášení. Skupina „v přístavu" se proto nekreslí
+   a regata polohu přístavu nedostane.
 6. **Používá se obrazovka na člunu?** Návrh je stavěný pro horší případ
    (jednou rukou na vodě); odpověď nic nemění, jen kalibruje přísnost.
+   **Filip 10. 12. 2026:** na vodě, na závodní lodi i na člunu rozhodčího,
+   jsou jen mobily. Platí tedy horší případ: mobil, jedna ruka, voda —
+   44 px a druhé klepnutí zůstávají v plné přísnosti.
 
 ## Co se při stavbě zapomene první
 
