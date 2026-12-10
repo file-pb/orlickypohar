@@ -481,6 +481,14 @@ K nim, bez námitky kteréhokoliv oboru:
 > nepřekrývají „Vrátit". Poznávací znak je i na dlaždici v appce. Odkaz na
 > přihlášení vrací na cíl. „Do ročníku" a opakování při 401 opravily
 > dřívější várky (`cfcd3e41`, 6. 12.).
+>
+> **Upřesněno týž den (Filip):** doklouznutí naráz „nic nepopisuje". Dojetá
+> loď **odletí do pruhu posledního dojezdu** a zbylé dlaždice se posunou
+> **vlnou, jedna po druhé** od místa klepnutí. Celé to doběhne dřív, než
+> palec přejede na další dlaždici: let 280 ms, posun 160 ms, vlna nejvýš
+> 150 ms, tedy ~0,3 s. Druhé klepnutí během animace projde. Měří se okem,
+> ne na milisekundy, protože cíl se v poháru taky měří okem, ne
+> fotobuňkou. Stejnou vlnu má i pruh trestů v appce (`0c4803b3`).
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
