@@ -8283,6 +8283,29 @@ details.den-otevrit button { min-height: 44px; }
    existuje jednou — pro jediný výstražný stav (bod 2).
    ========================================================================== */
 .lnv { max-width: 44rem; }
+/**
+ * <b>Na monitoru mapa vpravo</b> (Filip, 10. 12. 2026): Lodě na vodě se čte
+ * hlavně z počítače — klubovna, molo — a hlavní otázka je, kde jsou
+ * pomalejší lodě. Při 1 440 × 900 začínala mapa na y 647 a vpravo zůstalo
+ * 700 px prázdna. Od 1 200 px stojí mapa ve sloupci vedle hlavy i listiny
+ * a drží se při rolování, takže rozbalená loď a mapa jsou vidět naráz.
+ * Pod 1 200 px beze změny: hlava → mapa → listina.
+ */
+@media (width >= 1200px) {
+  .lnv {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 30rem minmax(0, 1fr);
+    grid-template-areas: "hlava mapa" "listina mapa";
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .lnv > .lnv-hlava { grid-area: hlava; min-width: 0; }
+  .lnv > .lnv-listina { grid-area: listina; min-width: 0; }
+  /* Pod lepicí hlavičkou webu (67 px), jako ostatní lepicí bloky správy. */
+  .lnv > .lnv-mapa { grid-area: mapa; min-width: 0; position: sticky; top: 5.5rem; }
+}
 .lnv-verdikt { font-size: var(--pismo-nadpis); line-height: 1.2; font-weight: 750; margin: 4px 0 8px; }
 .lnv-verdikt.vystraha { color: var(--stav-zruseny); }
 .lnv-stare {

@@ -189,94 +189,102 @@ export function PrehledPole({
 
   return (
     <section className="lnv">
-      {/* Záložky Živě · Záznam (bod 14): záznam je režim celé horní části. */}
-      {kZaznamu.length > 0 && (
-        <div className="lnv-zalozky" role="tablist">
-          <button type="button" role="tab" aria-selected={!vZaznamu} onClick={() => setCislo(null)}>
-            Živě
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={vZaznamu}
-            onClick={() => setCislo(cislo ?? kZaznamu[kZaznamu.length - 1].cislo)}
-          >
-            Záznam
-          </button>
-        </div>
-      )}
-
-      {vZaznamu ? (
-        <>
-          <p className="lnv-zaznam-hlava">
-            <b>
-              Záznam {cislo}. rozjížďky{zaznamOd ? ` · ${zaznamOd}–${zaznamDo ?? "běží"}` : ""}
-            </b>
-            <button type="button" onClick={() => setCislo(null)}>
-              Zpět na živě
+      {/* Na monitoru stojí mapa vpravo vedle hlavy i listiny (Filip 10. 12.:
+          Lodě na vodě se čte hlavně z počítače); na telefonu zůstává pořadí
+          hlava → mapa → listina. */}
+      <div className="lnv-hlava">
+        {/* Záložky Živě · Záznam (bod 14): záznam je režim celé horní části. */}
+        {kZaznamu.length > 0 && (
+          <div className="lnv-zalozky" role="tablist">
+            <button type="button" role="tab" aria-selected={!vZaznamu} onClick={() => setCislo(null)}>
+              Živě
             </button>
-          </p>
-          {kZaznamu.length > 1 && (
-            <p className="lnv-vyber">
-              {kZaznamu.map((r) => (
-                <button key={r.cislo} type="button" aria-pressed={r.cislo === cislo} onClick={() => setCislo(r.cislo)}>
-                  {r.cislo}.{r.stav === "Probiha" ? " (běží)" : ""}
-                </button>
-              ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vZaznamu}
+              onClick={() => setCislo(cislo ?? kZaznamu[kZaznamu.length - 1].cislo)}
+            >
+              Záznam
+            </button>
+          </div>
+        )}
+
+        {vZaznamu ? (
+          <>
+            <p className="lnv-zaznam-hlava">
+              <b>
+                Záznam {cislo}. rozjížďky{zaznamOd ? ` · ${zaznamOd}–${zaznamDo ?? "běží"}` : ""}
+              </b>
+              <button type="button" onClick={() => setCislo(null)}>
+                Zpět na živě
+              </button>
             </p>
-          )}
-          {/* Druhé „Zpět na živě" je u posuvníku v mapě (bod 14). */}
-          {mapa}
-          {/* Poplach z vody nesmí zmizet, ale nesmí se plést do minulosti. */}
+            {kZaznamu.length > 1 && (
+              <p className="lnv-vyber">
+                {kZaznamu.map((r) => (
+                  <button key={r.cislo} type="button" aria-pressed={r.cislo === cislo} onClick={() => setCislo(r.cislo)}>
+                    {r.cislo}.{r.stav === "Probiha" ? " (běží)" : ""}
+                  </button>
+                ))}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            {souhrnZive}
+
+            {pole.fronta.length > 0 && (
+              <ul className="lnv-fronta">
+                {pole.fronta.slice(0, 3).map((l) => (
+                  <li key={l.lodId}>
+                    <a href={`#lod-${l.lodId}`} className={l.uroven === "vystraha" ? "vystraha" : undefined}>
+                      <Lodicka t={l.tvar} />
+                      <span>
+                        <b>
+                          {l.lod} · {l.slovo}
+                        </b>
+                        {l.kde && <small>{l.kde}</small>}
+                      </span>
+                      <Baterie b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]} />
+                      {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
+                    </a>
+                  </li>
+                ))}
+                {pole.fronta.length > 3 && (
+                  <li>
+                    <a href="#listina" className="lnv-dalsi">
+                      a další {pole.fronta.length - 3} ›
+                    </a>
+                  </li>
+                )}
+              </ul>
+            )}
+
+            {!stare && (
+              <p className="lnv-cas">
+                Stav z {cas(casSnimku)} · {predJakDlouho(ted - casSnimku)}
+                {slozky.length > 0 && ` · ${slozky.join(" · ")}`}
+              </p>
+            )}
+
+            <TahDne prehled={prehled} oknoBezi={snimek.oknoBezi} vetaUzavreni={vetaUzavreni(pole)} />
+          </>
+        )}
+      </div>
+
+      <div className="lnv-mapa">
+        {/* V záznamu je druhé „Zpět na živě" u posuvníku v mapě (bod 14). */}
+        {mapa}
+        {/* Poplach z vody nesmí zmizet, ale nesmí se plést do minulosti. */}
+        {vZaznamu && (
           <p className="lnv-zivesbal">
             Živě teď: {pole.pocty.map((p) => `${p.skupina} ${p.pocet}`).join(" · ")}
             {pole.vystraha && ` (${pole.fronta.filter((l) => l.uroven === "vystraha").map((l) => l.lod).join(", ")})`} · stav z{" "}
             {cas(casSnimku, false)}
           </p>
-        </>
-      ) : (
-        <>
-          {souhrnZive}
-
-          {pole.fronta.length > 0 && (
-            <ul className="lnv-fronta">
-              {pole.fronta.slice(0, 3).map((l) => (
-                <li key={l.lodId}>
-                  <a href={`#lod-${l.lodId}`} className={l.uroven === "vystraha" ? "vystraha" : undefined}>
-                    <Lodicka t={l.tvar} />
-                    <span>
-                      <b>
-                        {l.lod} · {l.slovo}
-                      </b>
-                      {l.kde && <small>{l.kde}</small>}
-                    </span>
-                    <Baterie b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]} />
-                    {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
-                  </a>
-                </li>
-              ))}
-              {pole.fronta.length > 3 && (
-                <li>
-                  <a href="#listina" className="lnv-dalsi">
-                    a další {pole.fronta.length - 3} ›
-                  </a>
-                </li>
-              )}
-            </ul>
-          )}
-
-          {!stare && (
-            <p className="lnv-cas">
-              Stav z {cas(casSnimku)} · {predJakDlouho(ted - casSnimku)}
-              {slozky.length > 0 && ` · ${slozky.join(" · ")}`}
-            </p>
-          )}
-
-          <TahDne prehled={prehled} oknoBezi={snimek.oknoBezi} vetaUzavreni={vetaUzavreni(pole)} />
-
-          {mapa}
-        </>
-      )}
+        )}
+      </div>
 
       <Listina
         serie={serie}
