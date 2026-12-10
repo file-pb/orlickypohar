@@ -59,6 +59,12 @@ import { konecAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
  */
 
 /** Kódy, které se dávají po dojezdu (PLAN.md). DNC a RDG patří k papíru. */
+/** Po jaké chvíli klidu se mřížka přeskládá — stejně jako v appce. */
+const PREKRESLIT_PO_MS = 5000;
+
+/** Let dojeté dlaždice do seznamu — doběhne dřív, než palec přejede jinam. */
+const LET_MS = 300;
+
 const KODY_PO_DOJEZDU: KodVysledku[] = ["Dnf", "Ret", "Dns", "Ocs", "Dsq"];
 
 /**
@@ -279,19 +285,25 @@ export function Cil({
 
   const dojela = new Set(dojeti.map((d) => d.id));
   const zbyvaji = vsechny.filter((l) => !dojela.has(l.prihlaskaId) && !kody[l.prihlaskaId]);
-  const cekaji = zbyvaji.filter(naVode);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
 
-  // Dojetá loď z mřížky zmizí a odletí do pruhu posledního dojezdu,
-  // ostatní se posunou vlnou jedna po druhé (Filip, 10. 12. 2026: je hned
-  // vidět, kdo je ještě na trati, a oko vidí, kam se která loď posunula;
-  // hromadný posun nic nepopisoval). Celé to doběhne do ~0,3 s, dřív než
-  // palec přejede na další dlaždici — posun 160 ms, vlna nejvýš 150 ms,
-  // let 280 ms. Dlaždice zůstávají klepací i během pohybu. Totéž tempo
-  // jako appka (`app/…/cil.tsx`). Polohy před změnou se zapamatují tady,
-  // pohyb spustí efekt po vykreslení.
+  // <b>Mřížka stojí, dokud lodě dojíždějí</b> (Filip, 10. 12. 2026), stejně
+  // jako v appce (`app/…/cil.tsx`). Rozhodčí kouká na čáru a dlaždice hledá
+  // po paměti, takže se mu po klepnutí nesmějí posunout. Dojetá loď nechá
+  // na svém místě čárkovaný obrys, její kopie odletí na první řádek seznamu
+  // dojetých (~0,3 s) a mřížka se přeskládá až po pěti vteřinách klidu —
+  // vlnou, jedna dlaždice po druhé (posun 160 ms, vlna nejvýš 150 ms).
+  const [drzene, setDrzene] = useState<number[]>([]);
+  const klid = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (klid.current) clearTimeout(klid.current);
+  }, []);
+  const cekaji = vsechny.filter(
+    (l) => naVode(l) && !kody[l.prihlaskaId] && (!dojela.has(l.prihlaskaId) || drzene.includes(l.prihlaskaId)),
+  );
+
   const mrizka = useRef<HTMLDivElement | null>(null);
-  const pruh = useRef<HTMLDivElement | null>(null);
+  const seznam = useRef<HTMLOListElement | null>(null);
   const polohy = useRef<Map<string, DOMRect> | null>(null);
   const odlet = useRef<{ uzel: HTMLElement; kde: DOMRect } | null>(null);
   const zapamatujPolohy = () => {
@@ -300,6 +312,14 @@ export function Cil({
     polohy.current = new Map(
       [...el.querySelectorAll<HTMLElement>("[data-lod]")].map((d) => [d.dataset.lod!, d.getBoundingClientRect()]),
     );
+  };
+  const pockejNaKlid = () => {
+    if (klid.current) clearTimeout(klid.current);
+    klid.current = setTimeout(() => {
+      klid.current = null;
+      zapamatujPolohy();
+      setDrzene([]);
+    }, PREKRESLIT_PO_MS);
   };
   useLayoutEffect(() => {
     const pred = polohy.current;
@@ -323,9 +343,11 @@ export function Cil({
           fill: "backwards",
         });
     }
-    // Kopie dojeté dlaždice doletí do pruhu; skutečná už z mřížky zmizela.
-    const cil = pruh.current?.getBoundingClientRect();
-    if (leti && cil) {
+    // Kopie dojeté dlaždice doletí na první řádek seznamu — tam už nová
+    // loď stojí, a objeví se, až kopie dosedne.
+    const radek = seznam.current?.querySelector<HTMLElement>("li");
+    const cil = radek?.getBoundingClientRect();
+    if (leti && radek && cil) {
       const { uzel, kde } = leti;
       Object.assign(uzel.style, {
         position: "fixed",
@@ -340,17 +362,23 @@ export function Cil({
       document.body.append(uzel);
       const dx = cil.left + cil.width * 0.3 - (kde.left + kde.width / 2);
       const dy = cil.top + cil.height / 2 - (kde.top + kde.height / 2);
+      const meritko = Math.min(1, cil.height / kde.height);
       uzel
         .animate(
           [
             { transform: "none", opacity: 1 },
-            { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0 },
+            { transform: `translate(${dx}px, ${dy}px) scale(${meritko})`, opacity: 0.6 },
           ],
-          { duration: 280, easing: "ease-in-out", fill: "forwards" },
+          { duration: LET_MS, easing: "ease-in-out", fill: "forwards" },
         )
         .finished.finally(() => uzel.remove());
+      radek.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 160,
+        delay: LET_MS - 120,
+        fill: "backwards",
+      });
     }
-  }, [dojeti]);
+  }, [dojeti, drzene]);
 
   const dojede = (id: number) => {
     // Čas se bere hned, ne až po uložení: rozhoduje okamžik klepnutí.
@@ -358,7 +386,6 @@ export function Cil({
     // Lehké ťuknutí jako potvrzení klepnutí. Umí to Android; iPhone
     // v prohlížeči vibraci nepustí a nic se nestane.
     navigator.vibrate?.(12);
-    zapamatujPolohy();
     const dlazdice = mrizka.current?.querySelector<HTMLElement>(`[data-lod="${id}"]`);
     if (dlazdice) {
       const uzel = dlazdice.cloneNode(true) as HTMLElement;
@@ -366,11 +393,16 @@ export function Cil({
       uzel.setAttribute("aria-hidden", "true");
       odlet.current = { uzel, kde: dlazdice.getBoundingClientRect() };
     }
+    if (naVode(lode.get(id)!)) setDrzene((p) => (p.includes(id) ? p : [...p, id]));
+    pockejNaKlid();
     zmen([...dojeti, { id, v }], kody);
   };
 
+  // Vrácená loď se vrátí do svého obrysu, je-li ještě vidět; jinak
+  // naskočí na své místo v mřížce.
   const vratPosledni = () => {
     zapamatujPolohy();
+    pockejNaKlid();
     zmen(dojeti.slice(0, -1), kody);
   };
   const naposledy = dojeti.length > 0 ? dojeti[dojeti.length - 1] : null;
@@ -646,7 +678,7 @@ export function Cil({
         {/* Poslední klepnutí a vrácení hned u mřížky, jako v appce: překlep
             se opravuje vteřinu po tom, co se stane. Pruh má místo od začátku,
             aby mřížka při prvním dojezdu neposkočila. */}
-        <div className="cil-posledni" aria-live="polite" ref={pruh}>
+        <div className="cil-posledni" aria-live="polite">
           {naposledy ? (
             <>
               <span>
@@ -669,9 +701,21 @@ export function Cil({
           // Třída barevným okrajem, ne nadpisem — jako v appce (Filip, 8. 11.
           // 2026): každá řádka navíc ubere loď z dohledu.
           <div className="cil-lode" ref={mrizka}>
-            {cekaji.map((l) => (
-              <TlacitkoLodi key={l.prihlaskaId} lod={l} znak={znaky[l.prihlaskaId]} onClick={dojede} />
-            ))}
+            {cekaji.map((l) =>
+              dojela.has(l.prihlaskaId) ? (
+                // Obrys dojeté lodi drží místo, aby se ostatní terče nehnuly.
+                <span
+                  key={l.prihlaskaId}
+                  className={`cil-lod cil-lod-obrys znak-${slugTridy(l.kategorie)}`}
+                  data-lod={l.prihlaskaId}
+                  aria-label={`${l.lod} — dojela`}
+                >
+                  {l.lod}
+                </span>
+              ) : (
+                <TlacitkoLodi key={l.prihlaskaId} lod={l} znak={znaky[l.prihlaskaId]} onClick={dojede} />
+              ),
+            )}
           </div>
         )}
       </section>
@@ -698,8 +742,12 @@ export function Cil({
         {dojeti.length === 0 ? (
           <p className="prazdno">Zatím nikdo.</p>
         ) : (
-          <ol className="cil-poradi">
-            {dojeti.map((d, i) => {
+          // <b>Od posledního dojezdu</b> (Filip, 10. 12. 2026: *„aby jsme
+          // viděli, jak nám přibývají ty lodě"*). Nová loď přibude nahoře,
+          // kam doletí její dlaždice. Šipky míří, kam se řádka pohne:
+          // nahoru je pozdější místo, dolů dřívější.
+          <ol className="cil-poradi" ref={seznam}>
+            {dojeti.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
               const l = lode.get(d.id)!;
               return (
                 <li key={d.id}>
@@ -723,17 +771,17 @@ export function Cil({
                   <span className="cil-opravy">
                     <button
                       type="button"
-                      aria-label={`${l.lod} o místo výš`}
-                      disabled={i === 0}
-                      onClick={() => presun(i, i - 1)}
+                      aria-label={`${l.lod} o místo dál`}
+                      disabled={i === dojeti.length - 1}
+                      onClick={() => presun(i, i + 1)}
                     >
                       ↑
                     </button>
                     <button
                       type="button"
-                      aria-label={`${l.lod} o místo níž`}
-                      disabled={i === dojeti.length - 1}
-                      onClick={() => presun(i, i + 1)}
+                      aria-label={`${l.lod} o místo dřív`}
+                      disabled={i === 0}
+                      onClick={() => presun(i, i - 1)}
                     >
                       ↓
                     </button>

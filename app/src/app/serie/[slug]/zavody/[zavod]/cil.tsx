@@ -4,10 +4,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Animated, {
   FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
   LinearTransition,
+  useAnimatedStyle,
   useSharedValue,
   withTiming,
-  type ExitAnimationsValues,
 } from 'react-native-reanimated';
 import {
   ActivityIndicator,
@@ -97,6 +99,22 @@ const NAVRHY_MS = 10_000;
 
 /** Jak často se překresluje stáří návrhů. */
 const STARI_MS = 5000;
+
+/**
+ * Po jaké chvíli klidu se mřížka přeskládá (Filip, 10. 12. 2026: *„po
+ * třeba 5 nebo 10 sekundách, když bude klid"*). Skupinka v těsném
+ * závěsu projede cílem za pár vteřin; pět vteřin od posledního klepnutí
+ * ji pokryje a mřížka je hotová před další.
+ */
+const PREKRESLIT_PO_MS = 5000;
+
+/** Let dojeté dlaždice do seznamu — doběhne dřív, než palec přejede jinam. */
+const LET_MS = 300;
+
+/** Výška řádky seznamu dojetých, kam let míří (podlaha 44 pt a okraje). */
+const RADEK_SEZNAMU = 54;
+
+type Ramecek = { x: number; y: number; w: number; h: number };
 
 type Ukladani = 'ulozeno' | 'ukladam' | 'ceka' | 'konflikt';
 
@@ -356,55 +374,62 @@ function Zapisovani({
     [zapis.lode],
   );
 
-  // <b>Dojetá loď odletí do pruhu, ostatní se posunou vlnou</b> (Filip,
-  // 10. 12. 2026). Z mřížky zmizí, takže je hned vidět, kdo je ještě na
-  // trati, a klepnutí potvrdí lehké ťuknutí. Dlaždice přitom doletí do
-  // pruhu posledního dojezdu: oko vidí, kam loď šla — seznam pod mřížkou
-  // bývá mimo obrazovku, pruh ne. Zbylé dlaždice se rozjedou jedna po
-  // druhé od místa, kde loď stála; hromadný posun nic nepopisoval.
+  // <b>Mřížka stojí, dokud lodě dojíždějí</b> (Filip, 10. 12. 2026:
+  // *„ta matice nebude animovat hned po tom kliknutí… když pojedou 3 lodě
+  // v těsném závěsu, chci je ve zlomku naklepat"*). Rozhodčí kouká na
+  // čáru, ne na telefon, a dlaždice hledá po paměti — přeskládání po
+  // každém klepnutí by mu terče posunulo pod palcem. Dojetá loď proto
+  // nechá na svém místě čárkovaný obrys (jako vykonaný trest), její
+  // dlaždice odletí na první řádek seznamu dojetých a mřížka se přeskládá
+  // až po chvíli klidu. Každé klepnutí tu chvíli začne počítat znovu.
   //
-  // <b>Celé to musí doběhnout dřív, než palec přejede na další dlaždici</b>
-  // (Filip: *„do toho času, než stačím přesunout palec z jedné dlaždice
-  // na druhou"*): posun 160 ms, vlna nejvýš 150 ms, dohromady ~0,3 s.
-  // Klepnout jde i během pohybu — terč jede s dlaždicí.
+  // Přeskládání pak jede vlnou od prvního obrysu (posun 160 ms, vlna
+  // nejvýš 150 ms): oko vidí, kam se lodě posunuly.
+  const [drzene, setDrzene] = useState<number[]>([]);
+  const klid = useRef<ReturnType<typeof setTimeout> | null>(null);
   const odkud = useRef(0);
-  const pruh = useSharedValue({ x: 0, y: 0, w: 0, h: 0 });
-  const mrizka = useSharedValue({ x: 0, y: 0 });
-  const zmerPruh = (e: LayoutChangeEvent) => {
-    const { x, y, width, height } = e.nativeEvent.layout;
-    pruh.value = { x, y, w: width, h: height };
+  const dojely = new Set(mista.map((m) => m.prihlaskaId));
+  const vMrizce = lode.filter((l) => !dojely.has(l.prihlaskaId) || drzene.includes(l.prihlaskaId));
+  const pockejNaKlid = () => {
+    if (klid.current) clearTimeout(klid.current);
+    klid.current = setTimeout(() => {
+      klid.current = null;
+      setDrzene([]);
+    }, PREKRESLIT_PO_MS);
   };
-  const zmerMrizku = (e: LayoutChangeEvent) => {
-    const { x, y } = e.nativeEvent.layout;
-    mrizka.value = { x, y };
-  };
-  const odlet = (v: ExitAnimationsValues) => {
-    'worklet';
-    // Pruh i mřížka jsou sourozenci v témže obsahu, takže stačí jejich
-    // poloha v rodiči; střed dlaždice míří na začátek textu v pruhu.
-    const dx = pruh.value.x + pruh.value.w * 0.3 - (mrizka.value.x + v.currentOriginX + v.currentWidth / 2);
-    const dy = pruh.value.y + pruh.value.h / 2 - (mrizka.value.y + v.currentOriginY + v.currentHeight / 2);
-    const jak = { duration: 280 };
-    return {
-      initialValues: { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] },
-      animations: {
-        opacity: withTiming(0, jak),
-        transform: [
-          { translateX: withTiming(dx, jak) },
-          { translateY: withTiming(dy, jak) },
-          { scale: withTiming(0.5, jak) },
-        ],
-      },
-    };
-  };
+  useEffect(() => () => {
+    if (klid.current) clearTimeout(klid.current);
+  }, []);
+  // Vlna začíná u prvního obrysu, který mizí — počítá se při každém
+  // vykreslení, protože obrys je vidět právě do přeskládání.
+  const prvniObrys = vMrizce.findIndex((l) => dojely.has(l.prihlaskaId));
+  if (prvniObrys >= 0) odkud.current = prvniObrys;
   const vlna = (i: number, celkem: number) => {
     const za = i - odkud.current;
     const krok = Math.min(20, 150 / Math.max(1, celkem - odkud.current));
     return LinearTransition.duration(160).delay(za > 0 ? Math.round(za * krok) : 0);
   };
+
+  // Polohy pro let: dlaždice v mřížce, mřížka a seznam v obsahu stránky.
+  // Všechno jsou sourozenci v témže obsahu, takže stačí jejich poloha
+  // v rodiči a let se dá kreslit absolutně nad nimi.
+  const polohy = useRef(new Map<number, { x: number; y: number; w: number; h: number }>());
+  const mrizka = useRef({ x: 0, y: 0 });
+  const seznam = useRef({ x: 0, y: 0, w: 0 });
+  const [lety, setLety] = useState<{ id: number; klic: number; z: Ramecek; k: Ramecek }[]>([]);
   const dojela = (prihlaskaId: number) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    odkud.current = Math.max(0, zbyvajici.findIndex((l) => l.prihlaskaId === prihlaskaId));
+    const d = polohy.current.get(prihlaskaId);
+    if (d) {
+      const z = { x: mrizka.current.x + d.x, y: mrizka.current.y + d.y, w: d.w, h: d.h };
+      // Míří na první řádek seznamu — tam nová loď přibude.
+      const k = { x: seznam.current.x, y: seznam.current.y, w: seznam.current.w, h: RADEK_SEZNAMU };
+      const klic = Date.now();
+      setLety((p) => [...p, { id: prihlaskaId, klic, z, k }]);
+      setTimeout(() => setLety((p) => p.filter((x) => x.klic !== klic)), LET_MS + 40);
+    }
+    setDrzene((p) => (p.includes(prihlaskaId) ? p : [...p, prihlaskaId]));
+    pockejNaKlid();
     zmen(klepni(mista, prihlaskaId, Date.now()));
   };
   const rady = skupiny(mista);
@@ -459,7 +484,7 @@ function Zapisovani({
           vteřinu po tom, co se stane, ne v seznamu o kus níž. Pruh stojí
           od začátku, aby mřížka při prvním dojezdu neposkočila o celou
           řadu (Filip, 10. 12. 2026). */}
-      <View onLayout={zmerPruh} style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
+      <View style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
         {posledni ? (
           <>
             <Text style={[s.poslednText, { color: t.text }]}>
@@ -469,12 +494,10 @@ function Zapisovani({
             </Text>
             <Pressable
               onPress={() => {
-                const zpet = vratPosledni(mista);
-                odkud.current = Math.max(
-                  0,
-                  zbyva(lode, zpet).findIndex((l) => l.prihlaskaId === posledni.prihlaskaId),
-                );
-                zmen(zpet);
+                // Vrácená loď se vrátí do svého obrysu, je-li ještě vidět;
+                // jinak naskočí na své místo v mřížce.
+                pockejNaKlid();
+                zmen(vratPosledni(mista));
               }}
               style={({ pressed }) => [s.vratit, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
               <Text style={[s.vratitText, { color: t.text }]}>Vrátit</Text>
@@ -485,7 +508,7 @@ function Zapisovani({
         )}
       </View>
 
-      {zbyvajici.length === 0 ? (
+      {vMrizce.length === 0 ? (
         <Prazdno text="Všechny lodě mají dojezd. Rozjížďku ukonči, až budeš chtít." />
       ) : (
         /* <b>Kategorie barevným okrajem, ne řádkou textu</b> (Filip,
@@ -500,16 +523,37 @@ function Zapisovani({
            Číslo plachty zůstává: na vodě se loď pozná podle něj dřív
            než podle jména. Třída, kterou paleta nezná, okraj nedostane
            — vymýšlet jí odstín by znamenalo tvářit se, že ho má. */
-        <View style={s.dlazdice} onLayout={zmerMrizku}>
-          {zbyvajici.map((l, i) => {
+        <View
+          style={s.dlazdice}
+          onLayout={(e) => {
+            mrizka.current = { x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y };
+          }}>
+          {vMrizce.map((l, i) => {
             const barva = barvaTridy(l.kategorie, t);
+            const obrys = dojely.has(l.prihlaskaId);
             return (
               <Animated.View
                 key={l.prihlaskaId}
                 style={s.lodMisto}
-                layout={vlna(i, zbyvajici.length)}
+                layout={vlna(i, vMrizce.length)}
                 entering={FadeIn.duration(160)}
-                exiting={odlet}>
+                exiting={FadeOut.duration(160)}
+                onLayout={(e: LayoutChangeEvent) => {
+                  const { x, y, width, height } = e.nativeEvent.layout;
+                  polohy.current.set(l.prihlaskaId, { x, y, w: width, h: height });
+                }}>
+              {obrys ? (
+                /* Obrys dojeté lodi: drží místo, aby se ostatní terče
+                   nehnuly, a klepnout na něj nejde. Opravuje se „Vrátit"
+                   nebo v seznamu. */
+                <View
+                  accessibilityLabel={`${l.lod} — dojela`}
+                  style={[s.lod, s.lodObrys, { borderColor: t.tlumeny }]}>
+                  <Text style={[s.lodJmeno, { color: t.tlumeny }]} numberOfLines={2}>
+                    {l.lod}
+                  </Text>
+                </View>
+              ) : (
               <Pressable
                 onPress={() => dojela(l.prihlaskaId)}
                 accessibilityRole="button"
@@ -539,16 +583,77 @@ function Zapisovani({
                   </Text>
                 ) : null}
               </Pressable>
+              )}
               </Animated.View>
             );
           })}
         </View>
       )}
 
+      {lety.map((x) => (
+        <Let key={x.klic} z={x.z} k={x.k} jmeno={jmeno(lode, x.id)} t={t} />
+      ))}
+
+      {/* Kde začíná seznam — sem míří let dojeté dlaždice, i když
+          seznam ještě nestojí. */}
+      <View
+        onLayout={(e) => {
+          const { x, y, width } = e.nativeEvent.layout;
+          seznam.current = { x, y: y + 18, w: width };
+        }}
+      />
       {mista.length > 0 || kNabidnuti.length > 0 ? (
         <View style={s.poradi}>
-          {rady.map((sk, i) => (
-            <View
+          {/* <b>Seznam od posledního dojezdu</b> (Filip, 10. 12. 2026:
+              *„aby jsme viděli, jak nám přibývají ty lodě"*). Nová loď
+              přibude nahoře, tam, kam doletí její dlaždice; návrhy
+              z trasování jsou místa, která teprve přijdou, takže stojí
+              nad nimi. */}
+          <LayoutAnimationConfig skipEntering>
+          {/* <b>Návrh stojí v pořadí, na místě, které by loď zabrala</b>
+              (návrh `Cil.dc.html`). Dokud se nad seznamem tvářil jako
+              samostatná karta, neříkal to podstatné — kolikátá by ta loď
+              byla. Čárkovaný okraj drží rozdíl: zapsané to není, dokud
+              rozhodčí neřekne „beru". */}
+          {kNabidnuti.map((n, i) => ({ n, i })).reverse().map(({ n, i }) => (
+            <Animated.View
+              layout={LinearTransition.duration(160)}
+              key={n.prihlaskaId}
+              style={[s.navrh, { borderColor: t.jede, backgroundColor: t.zvyrazneni }]}>
+              <Text style={[s.mistoCislo, { color: t.jede }]}>{mista.length + 1 + i}.</Text>
+              <View style={s.mistoJmena}>
+                <Text style={[s.navrhLod, { color: t.text }]} numberOfLines={1}>
+                  {n.lod}
+                </Text>
+                <Text style={[s.navrhVeta, { color: t.jede }]}>
+                  navrhuje trasování · {hodiny(n.kdy)}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => zmen(klepni(mista, n.prihlaskaId, Date.parse(n.kdy)))}
+                style={({ pressed }) => [
+                  s.beru,
+                  { backgroundColor: t.jede, opacity: pressed ? 0.6 : 1 },
+                ]}>
+                <Text style={[s.beruText, { color: pismoNaVyplni(t, t.jede) }]}>Beru</Text>
+              </Pressable>
+              {/* <b>Odmítnout jde taky.</b> Dokud šel návrh jen přijmout,
+                  mizel sám stářím a rozhodčí u něj nemohl udělat nic —
+                  a přitom je to on, kdo ví, že to byla jiná loď. */}
+              <Pressable
+                onPress={() => setOdmitnute((p) => [...p, klicNavrhu(n)])}
+                style={({ pressed }) => [
+                  s.odmitnout,
+                  { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                ]}>
+                <Text style={[s.beruText, { color: t.tlumeny }]}>Ne</Text>
+              </Pressable>
+            </Animated.View>
+          ))}
+          {[...rady].reverse().map((sk, j) => (
+            <Animated.View
+              layout={LinearTransition.duration(160)}
+              entering={FadeIn.duration(160).delay(LET_MS - 120)}
               // Klíč je první loď řádky, ne pořadí (K7): shodná místa mají
               // totéž číslo a React by dvě řádky považoval za jednu.
               key={sk.mista[0].prihlaskaId}
@@ -604,63 +709,27 @@ function Zapisovani({
                   nejčastěji hned po klepnutí, a jde oběma směry —
                   dialog uměl jen nahoru. */}
               <View style={s.sipky}>
+                {/* Seznam jde od posledního dojezdu, takže šipka míří
+                    tam, kam se řádka na obrazovce pohne: nahoru je
+                    pozdější místo, dolů dřívější. */}
                 <Sipka
                   t={t}
                   smer={-1}
                   lod={jmeno(lode, sk.mista[0].prihlaskaId)}
-                  jde={i > 0}
-                  stiskni={() => zmen(posun(mista, sk.mista[0].prihlaskaId, -1))}
+                  jde={j > 0}
+                  stiskni={() => zmen(posun(mista, sk.mista[0].prihlaskaId, 1))}
                 />
                 <Sipka
                   t={t}
                   smer={1}
                   lod={jmeno(lode, sk.mista[0].prihlaskaId)}
-                  jde={i < rady.length - 1}
-                  stiskni={() => zmen(posun(mista, sk.mista[0].prihlaskaId, 1))}
+                  jde={j < rady.length - 1}
+                  stiskni={() => zmen(posun(mista, sk.mista[0].prihlaskaId, -1))}
                 />
               </View>
-            </View>
+            </Animated.View>
           ))}
-
-          {/* <b>Návrh stojí v pořadí, na místě, které by loď zabrala</b>
-              (návrh `Cil.dc.html`). Dokud se nad seznamem tvářil jako
-              samostatná karta, neříkal to podstatné — kolikátá by ta loď
-              byla. Čárkovaný okraj drží rozdíl: zapsané to není, dokud
-              rozhodčí neřekne „beru". */}
-          {kNabidnuti.map((n, i) => (
-            <View
-              key={n.prihlaskaId}
-              style={[s.navrh, { borderColor: t.jede, backgroundColor: t.zvyrazneni }]}>
-              <Text style={[s.mistoCislo, { color: t.jede }]}>{mista.length + 1 + i}.</Text>
-              <View style={s.mistoJmena}>
-                <Text style={[s.navrhLod, { color: t.text }]} numberOfLines={1}>
-                  {n.lod}
-                </Text>
-                <Text style={[s.navrhVeta, { color: t.jede }]}>
-                  navrhuje trasování · {hodiny(n.kdy)}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => zmen(klepni(mista, n.prihlaskaId, Date.parse(n.kdy)))}
-                style={({ pressed }) => [
-                  s.beru,
-                  { backgroundColor: t.jede, opacity: pressed ? 0.6 : 1 },
-                ]}>
-                <Text style={[s.beruText, { color: pismoNaVyplni(t, t.jede) }]}>Beru</Text>
-              </Pressable>
-              {/* <b>Odmítnout jde taky.</b> Dokud šel návrh jen přijmout,
-                  mizel sám stářím a rozhodčí u něj nemohl udělat nic —
-                  a přitom je to on, kdo ví, že to byla jiná loď. */}
-              <Pressable
-                onPress={() => setOdmitnute((p) => [...p, klicNavrhu(n)])}
-                style={({ pressed }) => [
-                  s.odmitnout,
-                  { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                ]}>
-                <Text style={[s.beruText, { color: t.tlumeny }]}>Ne</Text>
-              </Pressable>
-            </View>
-          ))}
+          </LayoutAnimationConfig>
         </View>
       ) : procNe ? (
         /* <b>Prázdno se vysvětlí jen tady</b> — když není zapsané nic
@@ -962,6 +1031,44 @@ function klicNavrhu(n: PrujezdZTrasovani): string {
  * na startu. Mizející šipka u první řádky by seznamu měnila šířku a oko
  * by pak hledalo tu druhou jinde, než ji nechalo.
  */
+/**
+ * Dlaždice, která letí z mřížky na první řádek seznamu dojetých. Kreslí
+ * se nad obsahem, nic neblokuje a po doletu zmizí — v seznamu už ji
+ * vystřídala skutečná řádka.
+ */
+function Let({ z, k, jmeno, t }: { z: Ramecek; k: Ramecek; jmeno: string; t: Barvy }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withTiming(1, { duration: LET_MS });
+  }, [p]);
+  // Míří středem na začátek řádky, kde stojí jméno, a zmenší se na její výšku.
+  const dx = k.x + k.w * 0.3 - (z.x + z.w / 2);
+  const dy = k.y + k.h / 2 - (z.y + z.h / 2);
+  const meritko = Math.min(1, k.h / z.h);
+  const styl = useAnimatedStyle(() => ({
+    opacity: 1 - 0.4 * p.value,
+    transform: [
+      { translateX: dx * p.value },
+      { translateY: dy * p.value },
+      { scale: 1 - (1 - meritko) * p.value },
+    ],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        s.lod,
+        { position: 'absolute', left: z.x, top: z.y, width: z.w, height: z.h },
+        { backgroundColor: t.papir, borderColor: t.voda },
+        styl,
+      ]}>
+      <Text style={[s.lodJmeno, { color: t.text }]} numberOfLines={2}>
+        {jmeno}
+      </Text>
+    </Animated.View>
+  );
+}
+
 function Sipka({
   t,
   smer,
@@ -1040,6 +1147,8 @@ const s = StyleSheet.create({
   lodMisto: { flexGrow: 1, flexBasis: '30%' },
   lod: { flexGrow: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, padding: 10, justifyContent: 'center' },
   lodJmeno: { fontSize: 16, fontWeight: '800' },
+  // Obrys dojeté lodi — čárkovaný jako vykonaný trest v pruhu trestů.
+  lodObrys: { borderStyle: 'dashed', borderWidth: 1.5, backgroundColor: 'transparent' },
   lodPodtitul: { fontSize: 12, marginTop: 2 },
   // Znak nese poznání lodi, proto nejmíň 16 a v barvě textu (konzilium 1-ergonomie).
   lodZnak: { fontSize: 16, fontWeight: '600', marginTop: 2 },

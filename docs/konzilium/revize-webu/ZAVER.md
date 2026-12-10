@@ -489,6 +489,16 @@ K nim, bez námitky kteréhokoliv oboru:
 > 150 ms, tedy ~0,3 s. Druhé klepnutí během animace projde. Měří se okem,
 > ne na milisekundy, protože cíl se v poháru taky měří okem, ne
 > fotobuňkou. Stejnou vlnu má i pruh trestů v appce (`0c4803b3`).
+>
+> **A ještě týž večer, po hraní v simulátoru (Filip):** mřížka se po
+> klepnutí **nepřeskládá vůbec**. Rozhodčí kouká na čáru a dlaždice hledá
+> po paměti; tři lodě v těsném závěsu naklepe za zlomek vteřiny. Dojetá
+> loď nechá na místě **čárkovaný obrys** (jako vykonaný trest), její
+> dlaždice odletí **dolů na první řádek seznamu dojetých** a mřížka se
+> přeskládá vlnou až po **pěti vteřinách klidu** (každé klepnutí je počítá
+> znovu). Seznam jde **od posledního dojezdu**, aby bylo vidět, jak lodě
+> přibývají; šipky míří, kam se řádka pohne. Nahoře zůstává jen řádek
+> s „Vrátit". Appka i web stejně.
 
 1. **Mock dostane regatu ve stavu „den regaty"** — nepotvrzenou loď,
    otevřenou rozjížďku, cíl v běhu. Bez ní se řádek přihlášky a cíl staví
