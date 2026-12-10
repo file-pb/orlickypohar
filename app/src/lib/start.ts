@@ -234,7 +234,19 @@ export function casStartu(startV: string): string {
  * bez vteřin. Hlas čte `casStartu` dál — tohle je jen pro oči.
  */
 export function casStartuPresne(startV: string): string {
-  const kdy = Date.parse(startV);
+  return hodinaPresne(Date.parse(startV));
+}
+
+/**
+ * Začátek procedury na nadpis čekacího panelu, i se vteřinami — ze
+ * stejného důvodu jako `casStartuPresne` (Filip 10. 12. 2026). Věta
+ * pro hlas a upozornění zůstává na minuty (`zacatekProcedury`).
+ */
+export function zacatekProceduryPresne(startV: string, delkaS: number = PROCEDURA_S): string {
+  return hodinaPresne(Date.parse(startV) - delkaS * 1000);
+}
+
+function hodinaPresne(kdy: number): string {
   const s = Math.floor(kdy / 1000) % 60;
   if (s === 0) return hodina(kdy);
   return new Intl.DateTimeFormat('cs-CZ', {

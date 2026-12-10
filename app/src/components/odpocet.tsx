@@ -46,7 +46,7 @@ import {
   usekyProcedury,
   casStartu,
   casStartuPresne,
-  zacatekProcedury,
+  zacatekProceduryPresne,
   type RozjizdkaProOdpocet,
   type StavStartu,
   type UkonPanelu,
@@ -1399,7 +1399,7 @@ function Ceka({
       <Text style={[s.vetaVelka, { color: t.text }]}>
         {stav.druh === 'bezCasu'
           ? 'Bez času startu'
-          : `Procedura začne ve ${zacatekProcedury(stav.startV, delkaS)}`}
+          : `Procedura začne ve ${zacatekProceduryPresne(stav.startV, delkaS)}`}
       </Text>
 
       {/* <b>Čas startu a to, že se o odpočet nikdo nemusí starat</b> —

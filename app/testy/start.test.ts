@@ -22,6 +22,7 @@ import {
   ukonyStartu,
   usekyProcedury,
   zacatekProcedury,
+  zacatekProceduryPresne,
   type RozjizdkaProOdpocet,
 } from '../src/lib/start.ts';
 
@@ -169,6 +170,8 @@ zkus('začátek procedury se říká pražským časem', () => {
   // Start 12:00 UTC = 14:00 v Praze (letní čas), procedura tedy od 13:55.
   assert.equal(zacatekProcedury(START), '13:55');
   assert.equal(zacatekProcedury(START, 15 * 60), '13:45');
+  assert.equal(zacatekProceduryPresne(START), '13:55');
+  assert.equal(zacatekProceduryPresne('2026-06-13T12:00:06Z'), '13:55:06');
 });
 
 zkus('popis říká, co se děje, a mlčí, když se neděje nic', () => {
