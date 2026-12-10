@@ -12,6 +12,8 @@ import { Vysledky } from "./vysledky";
 import { Karusel, type Panel } from "./karusel";
 import { PoradiTrid } from "./poradi-tridy";
 import { PanylkyRozjizdek } from "./rozjizdky";
+import { Pauza } from "./pauza";
+import { ZmenyPoharu } from "./zmeny-poharu";
 import { MapaTrackeru } from "@/app/mapa-trackeru";
 import type { VerejnePolohy } from "@/lib/polohy";
 import { posunHodin } from "@/lib/hodiny-serveru";
@@ -250,15 +252,23 @@ export function Obrazovka({
    * běží, je přes obrazovku pruh, který to říká — je to tentýž důvod,
    * proč z ostré tabule zmizely ukázkové plavby.
    */
-  const [demo, setDemo] = useState<null | Rezim>(null);
+  /**
+   * <b>Demo nabízí o jednu položku víc, než je podob.</b> Pauza má dvě
+   * tváře — smyčku pořadí se záznamem a ticho s časem dalšího startu —
+   * a v provozu mezi nimi rozhoduje vyčerpaná kadence, což se na tabuli
+   * v hospodě nedá vyvolat. `pauza-ticho` je proto volba dema, ne podoba.
+   */
+  const [demoVolba, setDemoVolba] = useState<null | VolbaDema>(null);
+  const demo: Rezim | null =
+    demoVolba === "pauza-ticho" ? "pauza" : demoVolba === "konec-zmeny" ? "konec" : demoVolba;
   const kebab = useRef<HTMLDetailsElement>(null);
   const kebabZhasne = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zavriKebab = useCallback(() => {
     if (kebab.current) kebab.current.open = false;
   }, []);
   const zvolDemo = useCallback(
-    (volba: Rezim | null) => {
-      setDemo(volba);
+    (volba: VolbaDema | null) => {
+      setDemoVolba(volba);
       zavriKebab();
     },
     [zavriKebab],
@@ -365,17 +375,23 @@ export function Obrazovka({
    * kreslí se mapa; nejsou-li, ukáže se pořadí předchozí rozjížďky —
    * ale s větou o té běžící, ne jako průběžné pořadí dne.
    */
+  /**
+   * Kolikrát se záznam téhle rozjížďky přehrál celý. Stojí tady, protože
+   * o podobě rozhoduje spolu se stavem dne: vyčerpaná kadence je pauza.
+   */
+  const [prehrano, setPrehrano] = useState(0);
+
   const rezimZeStavu: Rezim =
     zive.length > 0
       ? "mapa"
       : bezici !== null
         ? jsouOdjete
-          ? "mezi"
+          ? "pauza"
           : "listina"
         : snimek.stav === "Odjety" && jsouOdjete
-          ? "po"
+          ? "konec"
           : jsouOdjete
-            ? "mezi"
+            ? "pauza"
             : "listina";
 
   /**
@@ -406,6 +422,21 @@ export function Obrazovka({
 
   const rezim: Rezim = demo ?? rezimDrzeny;
   /**
+   * Pauza ztichne, až se vyčerpá kadence záznamu (konzilium, S9): dokud
+   * je co přehrávat, střídá se pořadí se záznamem; pak nastoupí čas
+   * dalšího startu a pohár.
+   */
+  const ticho =
+    rezim === "pauza" && (demoVolba === "pauza-ticho" || (!demo && prehrano >= PREHRANI_NEZ_PAUZA));
+  /**
+   * Po dojetí regaty totéž o krok dál: když se dokouká záznam, přijde
+   * shrnutí poháru (konzilium, S6). Dnešní dojezd se do roku nepřeloží
+   * sám a tohle je jediná chvíle dne, kdy na to je na obrazovce místo.
+   */
+  const shrnuti =
+    rezim === "konec" &&
+    (demoVolba === "konec-zmeny" || (!demo && prehrano >= PREHRANI_NEZ_PAUZA));
+  /**
    * <b>Záznam poslední dojeté rozjížďky.</b> Stahuje se jednou, až když je
    * co přehrávat — je o dva řády větší než snímek, takže do něj nepatří.
    * `vydava: false` je odpověď, kterou tabule poslechne: rozhodčí přenos
@@ -420,7 +451,7 @@ export function Obrazovka({
    */
   useEffect(() => {
     if (demo) return;
-    if (rezim !== "mezi" && rezim !== "po") return;
+    if (rezim !== "pauza" && rezim !== "konec") return;
     if (posledniDojeta === null) return;
 
     let platne = true;
@@ -469,23 +500,51 @@ export function Obrazovka({
 
   /**
    * <b>Dlouho seznam, krátce přehrávka</b> (Filip, 26. 10. 2026). Střídání
-   * běží jen tam, kde je co střídat — a začíná seznamem, protože to je
-   * ten, kvůli komu se divák dívá.
+   * běží jen tam, kde je co střídat.
+   *
+   * <b>Ale začíná záznamem, ne seznamem</b> (konzilium Režie tabule, S9).
+   * Záznam dřív přišel až po 75 s pořadí, tedy ve chvíli, kdy divák zná
+   * výsledek a záznam nemá co stavět. Minuta po dojetí je přitom nejhorší
+   * v celém dni a záznam je jediné, co v ní jde poctivě ukázat: rozjížďka
+   * je `Dokoncena`, výsledek teprve `Navrzeno`.
    */
   const [ukazujeZaznam, setUkazujeZaznam] = useState(false);
   const lzePrehrat =
-    (rezim === "mezi" || rezim === "po") && (prehravka?.length ?? 0) > 0;
+    (rezim === "pauza" || rezim === "konec") &&
+    !ticho &&
+    !shrnuti &&
+    (prehravka?.length ?? 0) > 0;
+
+  // Nová dojetá rozjížďka = nový záznam: počítadlo od nuly a hned ho pusť.
+  useEffect(() => {
+    setPrehrano(0);
+    setUkazujeZaznam(false);
+  }, [posledniDojeta]);
+
   useEffect(() => {
     if (!lzePrehrat) {
       setUkazujeZaznam(false);
       return;
     }
+    // Vyčerpaná kadence: dál se nestřídá, podobu přebírá `pauza`.
+    if (prehrano >= PREHRANI_NEZ_PAUZA && !ukazujeZaznam) return;
     const kdy = setTimeout(
-      () => setUkazujeZaznam((v) => !v),
-      ukazujeZaznam ? PREHRAVKA_MS : SEZNAM_MS,
+      () => {
+        if (ukazujeZaznam) setPrehrano((p) => p + 1);
+        setUkazujeZaznam((v) => !v);
+      },
+      ukazujeZaznam
+        ? PREHRAVKA_MS
+        : // <b>Kadence ubývá, nedrží se</b> (S9): první záznam hned,
+          // další po 75 s pořadí, pak po 150 s, pak po 300 s. Pauza umí
+          // být hodinu a půl a sedmdesát stejných smyček z ní nedělá
+          // vysílání, jen opakování.
+          prehrano === 0
+          ? ZAZNAM_HNED_MS
+          : SEZNAM_MS * 2 ** (prehrano - 1),
     );
     return () => clearTimeout(kdy);
-  }, [lzePrehrat, ukazujeZaznam]);
+  }, [lzePrehrat, ukazujeZaznam, prehrano]);
 
   /** Snímek, jak ho vidí demo — počítá se jednou pro celou obrazovku. */
   const snimekDemo = useMemo(
@@ -719,7 +778,11 @@ export function Obrazovka({
           zůstaly tam, kam patří: v náčrtu `/nacrt/tabule`. */}
       {rezim === "listina" ? (
         <Teaser snimek={snimekDemo} ted={ted} mez={mezObsahu} />
-      ) : rezim === "mezi" || rezim === "po" ? (
+      ) : ticho ? (
+        <Pauza snimek={snimekDemo} ted={ted} poradi={poradi} />
+      ) : shrnuti ? (
+        <ZmenyPoharu snimek={snimekDemo} ted={ted} poradi={poradi} />
+      ) : rezim === "pauza" || rezim === "konec" ? (
         /* <b>Žádná trať vzadu</b> (Filip, 26. 10. 2026: *„měla by mít
            stejné pozadí jak ta startovní listina; ten rank vpravo
            u těchhle oken není, tak tam nemusí být to pozadí"*). Mapa je
@@ -751,7 +814,7 @@ export function Obrazovka({
             />
           </div>
         ) : (
-          <Vysledky snimek={snimekDemo} ted={ted} konec={rezim === "po"} />
+          <Vysledky snimek={snimekDemo} ted={ted} konec={rezim === "konec"} />
         )
       ) : (
       <div className="tabule-mapa" aria-hidden="true">
@@ -814,13 +877,15 @@ export function Obrazovka({
             [
               ["listina", "Startovní listina"],
               ["mapa", "Mapa se závodem"],
-              ["mezi", "Mezi rozjížďkami"],
-              ["po", "Po dojetí regaty"],
+              ["pauza", "Mezi rozjížďkami"],
+              ["pauza-ticho", "Pauza — kdy se pojede"],
+              ["konec", "Po dojetí regaty"],
+              ["konec-zmeny", "Po regatě — co se změnilo v poháru"],
               [null, "Zpátky naživo"],
-            ] as [Rezim | null, string][]
+            ] as [VolbaDema | null, string][]
           ).map(([volba, popis]) => (
             <li key={popis}>
-              <button type="button" onClick={() => zvolDemo(volba)} aria-current={demo === volba}>
+              <button type="button" onClick={() => zvolDemo(volba)} aria-current={demoVolba === volba}>
                 {popis}
               </button>
             </li>
@@ -847,6 +912,11 @@ export function Obrazovka({
         <PoradiTrid
           radky={zive.length > 0 ? poradiLodi : radkyDole}
           nadpis={zive.length > 0 ? undefined : (serieNazev ?? undefined)}
+          /* Za jízdy vezou pásy pořadí na trati — pohár se do nich
+             přimíchá každý třetí průjezd, ať nezmizí z obrazovky na celý
+             závod (konzilium Režie tabule, S6). */
+          serie={zive.length > 0 ? radkyDole : undefined}
+          nadpisSerie={serieNazev ?? undefined}
           ref={tridy}
         />
 
@@ -1049,6 +1119,13 @@ const DEMO_BATERIE = [84, 61, 12, 97, 38, 7, 73, 25];
  */
 const SEZNAM_MS = 75_000;
 const PREHRAVKA_MS = 30_000;
+/**
+ * Jak dlouho po dojetí se čeká na první přehrání záznamu. Krátce, ne
+ * nijak: pořadí má mít chvíli na to, aby se dalo přečíst, ale ne 75 s.
+ */
+const ZAZNAM_HNED_MS = 8_000;
+/** Po kolika celých přehráních se jde na podobu `pauza` (konzilium, S9). */
+const PREHRANI_NEZ_PAUZA = 3;
 
 /** Za jak dlouho se samo zavře otevřené demo menu. */
 const KEBAB_ZHASNE_MS = 20_000;
@@ -1060,7 +1137,20 @@ const KEBAB_ZHASNE_MS = 20_000;
 const PODOBA_DRZI_S = 90;
 
 /** Které podoby tabule umí. */
-type Rezim = "listina" | "mapa" | "mezi" | "po";
+/**
+ * Které podoby tabule umí.
+ *
+ * <b>Samá podstatná jména</b> (konzilium Režie tabule, názvosloví):
+ * sada `listina | mapa | mezi | po` míchala jména s předložkami, takže
+ * na pátou podobu nebylo z čeho odvodit jméno. `konec` není nový nápad,
+ * kód ten stav takhle jmenoval už dřív (`konec={rezim === "po"}`).
+ * Chybí tu `start`, a schválně: bez startovních signálů ve `Snimek` by
+ * to byla podoba o čekání, ne o startu.
+ */
+type Rezim = "listina" | "mapa" | "pauza" | "konec";
+
+/** Co jde vybrat v demu: podoby a navíc tichá tvář pauzy. */
+type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny";
 
 /**
  * Snímek doplněný o to, co demo potřebuje ukázat.
@@ -1081,7 +1171,7 @@ function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[]): Snimek {
    * data simulovaná.
    */
   if (
-    (rezim === "mezi" || rezim === "po") &&
+    (rezim === "pauza" || rezim === "konec") &&
     snimek.rozjizdky.some((r) => r.stav === "Dokoncena") &&
     snimek.rozjizdky.every((r) => r.stav !== "Dokoncena" || r.stavVysledku === "Potvrzeno")
   ) {
@@ -1093,6 +1183,32 @@ function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[]): Snimek {
       ),
     };
   }
+  /**
+   * <b>Pauza potřebuje plánovaný start</b>, jinak nemá co ukázat jako
+   * největší věc na obrazovce. Regata, která má dojeto, žádný nemá —
+   * demo si ho tedy dopíše, stejně jako si dopisuje zprávy.
+   */
+  if (
+    rezim === "pauza" &&
+    !snimek.rozjizdky.some((r) => r.stav === "Planovana" && r.startV)
+  ) {
+    const dalsi = Math.max(0, ...snimek.rozjizdky.map((r) => r.cislo)) + 1;
+    snimek = {
+      ...snimek,
+      rozjizdky: [
+        ...snimek.rozjizdky,
+        {
+          cislo: dalsi,
+          stav: "Planovana",
+          stavVysledku: null,
+          startV: new Date(Date.now() + 22 * 60_000).toISOString(),
+          doSerie: true,
+          poradi: [],
+        },
+      ],
+    };
+  }
+
   if (snimek.zpravy.length > 0) return snimek;
 
   const ted = Date.now();

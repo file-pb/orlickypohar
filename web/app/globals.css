@@ -5976,6 +5976,12 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 }
 
 .tabule-tridy .poradi-radek-trida .znak-tridy { height: calc(1.1 * var(--tv)) !important; width: auto; }
+/* Nadpis třetího průjezdu stojí u názvu třídy, ne nad pásem: pás je
+   vysoký jeden řádek a další řádek nad ním by posunul mapu. */
+.tabule .poradi-radek-pohar {
+  margin-left: calc(0.5 * var(--tv)); font-size: calc(1 * var(--tv));
+  text-transform: none; letter-spacing: 0; color: var(--pozor);
+}
 .tabule-tridy .karusel-pas { display: flex; gap: calc(1.3 * var(--tv)); }
 .tabule-tridy .karusel-pas li { display: flex; gap: calc(0.3 * var(--tv)); align-items: baseline; white-space: nowrap; }
 .tabule-tridy .poradi-cislo { color: var(--tlumeny); font-size: calc(1 * var(--tv)); }
@@ -6585,6 +6591,93 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   color: var(--tlumeny); font-style: italic; font-size: calc(1 * var(--tv));
   position: sticky; bottom: 0; background: var(--pozadi);
 }
+/* Shrnutí poháru po regatě sdílí rozvržení s pauzou — je to tatáž
+   obrazovka v jiné chvíli dne. */
+.tabule .tabule-zmeny-nadpis {
+  margin: calc(1 * var(--tv)) 0 calc(0.5 * var(--tv));
+  font-size: calc(2 * var(--tv)); letter-spacing: 0.02em; color: var(--text);
+  border-top: 1px solid var(--linka); padding-top: calc(0.7 * var(--tv));
+}
+.tabule .tabule-zmeny .tabule-pauza-trida li b.posun { min-width: calc(1.4 * var(--tv)); }
+.tabule .tabule-zmeny-posun { color: var(--tlumeny); font-size: calc(1.1 * var(--tv)); }
+.tabule .tabule-zmeny-posun strong { color: var(--text); }
+.tabule .tabule-zmeny-nic { margin: 0; color: var(--tlumeny); font-size: calc(1.2 * var(--tv)); font-style: italic; }
+.tabule .tabule-zmeny-pravidlo {
+  margin: calc(0.6 * var(--tv)) 0 0; color: var(--tlumeny);
+  font-size: calc(1.1 * var(--tv));
+}
+
+/* ---------------------------------------------------------------------
+   Podoba „pauza" (konzilium Režie tabule, S9)
+   --------------------------------------------------------------------- */
+
+/* Pauza umí být hodinu a půl. Místo sedmdesáti stejných smyček drží dvě
+   věci: kdy se zase pojede, a o co se celý den hraje. */
+.tabule .tabule-pauza {
+  position: relative; z-index: 2;
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: calc(1 * var(--tv));
+  padding: calc(0.9 * var(--tv)) calc(3 * var(--tv)) var(--dolni-blok, 0px);
+  overflow: hidden;
+  /* Totéž pozadí co ostatní podoby: tabule mění obsah, ne vzhled. */
+  background:
+    radial-gradient(120% 90% at 18% 0%, color-mix(in srgb, var(--voda) 26%, transparent), transparent 70%),
+    var(--pozadi);
+}
+.tabule .tabule-pauza-vrch { display: flex; align-items: flex-start; gap: calc(2 * var(--tv)); }
+.tabule .tabule-pauza-vrch > header {
+  flex: 0 0 auto; display: flex; align-items: center; gap: calc(0.8 * var(--tv));
+  margin-left: auto;
+}
+.tabule .tabule-pauza-vrch h1 { margin: 0; min-width: 0; font-size: calc(2.2 * var(--tv)); }
+
+/* <b>Čas je největší věc na obrazovce.</b> Pauza není chvíle, kdy se
+   hospoda dívá na televizi — má na ni odpovědět jedinou otázkou, kterou
+   v ní divák má, a to na jeden pohled přes místnost. */
+.tabule .tabule-pauza-cas {
+  margin: calc(1 * var(--tv)) 0 0; text-align: center;
+}
+.tabule .tabule-pauza-druh {
+  display: block; font-size: calc(1.4 * var(--tv)); text-transform: uppercase;
+  letter-spacing: 0.16em; color: var(--tlumeny);
+}
+.tabule .tabule-pauza-cas strong {
+  display: block; font-size: calc(7 * var(--tv)); line-height: 1.05;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+
+.tabule .tabule-pauza-pohar { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tabule .tabule-pauza-pohar h2 {
+  margin: 0 0 calc(0.5 * var(--tv)); font-size: calc(1.3 * var(--tv));
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--tlumeny);
+  border-top: 1px solid var(--linka); padding-top: calc(0.7 * var(--tv));
+}
+.tabule .tabule-pauza-tridy {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; gap: calc(1.4 * var(--tv));
+  grid-template-columns: repeat(auto-fit, minmax(calc(18 * var(--tv)), 1fr));
+}
+.tabule .tabule-pauza-trida { min-height: 0; display: grid; grid-template-rows: auto 1fr; gap: calc(0.4 * var(--tv)); }
+.tabule .tabule-pauza-trida h3 {
+  margin: 0; display: flex; align-items: center; gap: calc(0.5 * var(--tv));
+  font-size: calc(1.3 * var(--tv)); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--tlumeny);
+}
+.tabule .tabule-pauza-trida ol { margin: 0; padding: 0; list-style: none; min-height: 0; overflow: hidden; }
+.tabule .tabule-pauza-trida li {
+  display: flex; align-items: baseline; gap: calc(0.5 * var(--tv));
+  padding: calc(0.12 * var(--tv)) 0;
+  font-size: calc(1.4 * var(--tv)); line-height: 1.25;
+}
+.tabule .tabule-pauza-trida li b { min-width: calc(1.6 * var(--tv)); color: var(--tlumeny); }
+.tabule .tabule-pauza-trida li .lod { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabule .tabule-pauza-trida li .body { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* Posun proti stavu před poslední zastávkou. Nula se nekreslí — šipka
+   u každého řádku by neřekla nic. */
+.tabule .tabule-pauza-trida li .posun { font-size: calc(1 * var(--tv)); }
+.tabule .tabule-pauza-trida li .posun.nahoru { color: var(--stav-vypsany); }
+.tabule .tabule-pauza-trida li .posun.dolu { color: var(--stav-zruseny); }
+
 /* Vršek: vývěska vlevo, vpravo blok se značkou a nadpisem — táž sestava
    jako na startovní listině, aby se podoby dne daly číst beze změny. */
 .tabule .tabule-vysledky-vrch {

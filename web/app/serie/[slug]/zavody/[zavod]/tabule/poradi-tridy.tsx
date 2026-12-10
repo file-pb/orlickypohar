@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { ZnakTridy } from "@/app/tridy";
 
 type Radek = {
@@ -37,6 +39,8 @@ type Radek = {
 export function PoradiTrid({
   radky,
   nadpis,
+  serie,
+  nadpisSerie,
   ref,
 }: {
   radky: Radek[];
@@ -46,6 +50,16 @@ export function PoradiTrid({
    * ukazují pořadí v regatě a podruhé v celé sérii.
    */
   nadpis?: string;
+  /**
+   * <b>Pořadí série, které pás pustí každý třetí průjezd</b> (konzilium
+   * Režie tabule, S6). Během rozjížďky vezou pásy pořadí na trati a pohár
+   * z obrazovky zmizí úplně — divák v hospodě tak celý závod nevidí to,
+   * o co se hraje. Střídání je levnější než další panel: pás tu stejně
+   * jezdí, jen jednou ze tří otoček poveze jiná čísla a řekne to nadpisem.
+   */
+  serie?: Radek[];
+  /** Nadpis pro ten třetí průjezd. */
+  nadpisSerie?: string;
   /** Pořadí je z ukázkových plaveb — pás to musí říct u sebe. */
   /** Mapa pod karuselem potřebuje znát jeho výšku, aby pole nekreslila pod něj. */
   ref?: React.Ref<HTMLElement>;
@@ -54,24 +68,45 @@ export function PoradiTrid({
   // pořadí na trati, v sérii pořadí po škrtu. Třídit se smí jen seznam
   // tříd, ne lodě v něm.
   const tridy = [...new Set(radky.map((r) => r.kategorie))].sort();
+
+  /**
+   * Kolikátý průjezd pásu která třída má. Počítá se z `animationiteration`,
+   * tedy přesně na otočce — swap uprostřed jízdy by poskočil.
+   */
+  const [pruchody, setPruchody] = useState<Record<string, number>>({});
+
   if (tridy.length === 0) return null;
 
   return (
     <section className="tabule-tridy" ref={ref}>
       {nadpis && <p className="tabule-tridy-nadpis">{nadpis}</p>}
       {tridy.map((t) => {
-        const vTride = radky.filter((r) => r.kategorie === t);
+        const zVody = radky.filter((r) => r.kategorie === t);
+        const zeSerie = (serie ?? []).filter((r) => r.kategorie === t);
+        // Každý třetí průjezd veze pohár — a jen když je co vézt.
+        const poharNaRade = zeSerie.length > 0 && (pruchody[t] ?? 0) % 3 === 2;
+        const vTride = poharNaRade ? zeSerie : zVody;
         return (
           <div key={t} className="poradi-radek">
             <span className="poradi-radek-trida">
               <ZnakTridy nazev={t} />
               {t}
+              {poharNaRade && nadpisSerie && (
+                <small className="poradi-radek-pohar" data-prechod="">
+                  {nadpisSerie}
+                </small>
+              )}
             </span>
             <div
               className="karusel karusel-vodorovny jede"
               style={{ "--pocet": vTride.length } as React.CSSProperties}
             >
-              <ol className="karusel-pas">
+              <ol
+                className="karusel-pas"
+                onAnimationIteration={() =>
+                  setPruchody((p) => ({ ...p, [t]: (p[t] ?? 0) + 1 }))
+                }
+              >
                 <Lode lode={vTride} />
                 <Lode lode={vTride} kopie />
               </ol>
