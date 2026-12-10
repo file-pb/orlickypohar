@@ -2,9 +2,16 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Animated, {
+  FadeIn,
+  LinearTransition,
+  useSharedValue,
+  withTiming,
+  type ExitAnimationsValues,
+} from 'react-native-reanimated';
 import {
   ActivityIndicator,
-  LayoutAnimation,
+  type LayoutChangeEvent,
   Modal,
   Pressable,
   ScrollView,
@@ -349,14 +356,55 @@ function Zapisovani({
     [zapis.lode],
   );
 
-  // Dojetá loď z mřížky zmizí — je hned vidět, kdo je ještě na trati
-  // (Filip, 10. 12. 2026). Ostatní na nové místo doklouzají, aby oko
-  // vidělo, kam se která posunula, a klepnutí potvrdí lehké ťuknutí.
-  const animujMrizku = () =>
-    LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+  // <b>Dojetá loď odletí do pruhu, ostatní se posunou vlnou</b> (Filip,
+  // 10. 12. 2026). Z mřížky zmizí, takže je hned vidět, kdo je ještě na
+  // trati, a klepnutí potvrdí lehké ťuknutí. Dlaždice přitom doletí do
+  // pruhu posledního dojezdu: oko vidí, kam loď šla — seznam pod mřížkou
+  // bývá mimo obrazovku, pruh ne. Zbylé dlaždice se rozjedou jedna po
+  // druhé od místa, kde loď stála; hromadný posun nic nepopisoval.
+  //
+  // <b>Celé to musí doběhnout dřív, než palec přejede na další dlaždici</b>
+  // (Filip: *„do toho času, než stačím přesunout palec z jedné dlaždice
+  // na druhou"*): posun 160 ms, vlna nejvýš 150 ms, dohromady ~0,3 s.
+  // Klepnout jde i během pohybu — terč jede s dlaždicí.
+  const odkud = useRef(0);
+  const pruh = useSharedValue({ x: 0, y: 0, w: 0, h: 0 });
+  const mrizka = useSharedValue({ x: 0, y: 0 });
+  const zmerPruh = (e: LayoutChangeEvent) => {
+    const { x, y, width, height } = e.nativeEvent.layout;
+    pruh.value = { x, y, w: width, h: height };
+  };
+  const zmerMrizku = (e: LayoutChangeEvent) => {
+    const { x, y } = e.nativeEvent.layout;
+    mrizka.value = { x, y };
+  };
+  const odlet = (v: ExitAnimationsValues) => {
+    'worklet';
+    // Pruh i mřížka jsou sourozenci v témže obsahu, takže stačí jejich
+    // poloha v rodiči; střed dlaždice míří na začátek textu v pruhu.
+    const dx = pruh.value.x + pruh.value.w * 0.3 - (mrizka.value.x + v.currentOriginX + v.currentWidth / 2);
+    const dy = pruh.value.y + pruh.value.h / 2 - (mrizka.value.y + v.currentOriginY + v.currentHeight / 2);
+    const jak = { duration: 280 };
+    return {
+      initialValues: { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] },
+      animations: {
+        opacity: withTiming(0, jak),
+        transform: [
+          { translateX: withTiming(dx, jak) },
+          { translateY: withTiming(dy, jak) },
+          { scale: withTiming(0.5, jak) },
+        ],
+      },
+    };
+  };
+  const vlna = (i: number, celkem: number) => {
+    const za = i - odkud.current;
+    const krok = Math.min(20, 150 / Math.max(1, celkem - odkud.current));
+    return LinearTransition.duration(160).delay(za > 0 ? Math.round(za * krok) : 0);
+  };
   const dojela = (prihlaskaId: number) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    animujMrizku();
+    odkud.current = Math.max(0, zbyvajici.findIndex((l) => l.prihlaskaId === prihlaskaId));
     zmen(klepni(mista, prihlaskaId, Date.now()));
   };
   const rady = skupiny(mista);
@@ -411,7 +459,7 @@ function Zapisovani({
           vteřinu po tom, co se stane, ne v seznamu o kus níž. Pruh stojí
           od začátku, aby mřížka při prvním dojezdu neposkočila o celou
           řadu (Filip, 10. 12. 2026). */}
-      <View style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
+      <View onLayout={zmerPruh} style={[s.posledni, { borderColor: t.linka, backgroundColor: t.zvyrazneni }]}>
         {posledni ? (
           <>
             <Text style={[s.poslednText, { color: t.text }]}>
@@ -421,8 +469,12 @@ function Zapisovani({
             </Text>
             <Pressable
               onPress={() => {
-                animujMrizku();
-                zmen(vratPosledni(mista));
+                const zpet = vratPosledni(mista);
+                odkud.current = Math.max(
+                  0,
+                  zbyva(lode, zpet).findIndex((l) => l.prihlaskaId === posledni.prihlaskaId),
+                );
+                zmen(zpet);
               }}
               style={({ pressed }) => [s.vratit, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
               <Text style={[s.vratitText, { color: t.text }]}>Vrátit</Text>
@@ -448,12 +500,17 @@ function Zapisovani({
            Číslo plachty zůstává: na vodě se loď pozná podle něj dřív
            než podle jména. Třída, kterou paleta nezná, okraj nedostane
            — vymýšlet jí odstín by znamenalo tvářit se, že ho má. */
-        <View style={s.dlazdice}>
-          {zbyvajici.map((l) => {
+        <View style={s.dlazdice} onLayout={zmerMrizku}>
+          {zbyvajici.map((l, i) => {
             const barva = barvaTridy(l.kategorie, t);
             return (
-              <Pressable
+              <Animated.View
                 key={l.prihlaskaId}
+                style={s.lodMisto}
+                layout={vlna(i, zbyvajici.length)}
+                entering={FadeIn.duration(160)}
+                exiting={odlet}>
+              <Pressable
                 onPress={() => dojela(l.prihlaskaId)}
                 accessibilityRole="button"
                 accessibilityLabel={[l.lod, znaky.get(l.prihlaskaId), l.cisloPlachty, l.kategorie]
@@ -482,6 +539,7 @@ function Zapisovani({
                   </Text>
                 ) : null}
               </Pressable>
+              </Animated.View>
             );
           })}
         </View>
@@ -979,7 +1037,8 @@ const s = StyleSheet.create({
   // Tři sloupce místo dvou — ušetřilo je zrušení řádky s kategorií.
   // Výška 64 je pořád o polovinu nad mezí terče (44 pt) a na houpající
   // se lodi se do ní trefí palec.
-  lod: { flexGrow: 1, flexBasis: '30%', minHeight: 64, borderRadius: 14, borderWidth: 1, padding: 10, justifyContent: 'center' },
+  lodMisto: { flexGrow: 1, flexBasis: '30%' },
+  lod: { flexGrow: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, padding: 10, justifyContent: 'center' },
   lodJmeno: { fontSize: 16, fontWeight: '800' },
   lodPodtitul: { fontSize: 12, marginTop: 2 },
   // Znak nese poznání lodi, proto nejmíň 16 a v barvě textu (konzilium 1-ergonomie).

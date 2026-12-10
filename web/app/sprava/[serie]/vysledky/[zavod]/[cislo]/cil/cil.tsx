@@ -282,13 +282,18 @@ export function Cil({
   const cekaji = zbyvaji.filter(naVode);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
 
-  // Dojetá loď z mřížky zmizí a ostatní se posunou (Filip, 10. 12. 2026:
-  // je hned vidět, kdo je ještě na trati). Aby oko vidělo, kam se která
-  // loď posunula, doklouzají na nové místo; dlaždice zůstávají klepací
-  // i během pohybu. Polohy před změnou se zapamatují tady, pohyb spustí
-  // efekt po vykreslení.
+  // Dojetá loď z mřížky zmizí a odletí do pruhu posledního dojezdu,
+  // ostatní se posunou vlnou jedna po druhé (Filip, 10. 12. 2026: je hned
+  // vidět, kdo je ještě na trati, a oko vidí, kam se která loď posunula;
+  // hromadný posun nic nepopisoval). Celé to doběhne do ~0,3 s, dřív než
+  // palec přejede na další dlaždici — posun 160 ms, vlna nejvýš 150 ms,
+  // let 280 ms. Dlaždice zůstávají klepací i během pohybu. Totéž tempo
+  // jako appka (`app/…/cil.tsx`). Polohy před změnou se zapamatují tady,
+  // pohyb spustí efekt po vykreslení.
   const mrizka = useRef<HTMLDivElement | null>(null);
+  const pruh = useRef<HTMLDivElement | null>(null);
   const polohy = useRef<Map<string, DOMRect> | null>(null);
+  const odlet = useRef<{ uzel: HTMLElement; kde: DOMRect } | null>(null);
   const zapamatujPolohy = () => {
     const el = mrizka.current;
     if (!el) return;
@@ -298,9 +303,13 @@ export function Cil({
   };
   useLayoutEffect(() => {
     const pred = polohy.current;
+    const leti = odlet.current;
     polohy.current = null;
-    if (!pred || !mrizka.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    for (const d of mrizka.current.querySelectorAll<HTMLElement>("[data-lod]")) {
+    odlet.current = null;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let poradi = 0;
+    for (const d of pred && mrizka.current ? mrizka.current.querySelectorAll<HTMLElement>("[data-lod]") : []) {
+      if (!pred) break;
       const byla = pred.get(d.dataset.lod!);
       if (!byla) continue;
       const ted = d.getBoundingClientRect();
@@ -308,9 +317,38 @@ export function Cil({
       const dy = byla.top - ted.top;
       if (dx || dy)
         d.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
-          duration: 200,
+          duration: 160,
+          delay: Math.min(poradi++ * 20, 150),
           easing: "ease-out",
+          fill: "backwards",
         });
+    }
+    // Kopie dojeté dlaždice doletí do pruhu; skutečná už z mřížky zmizela.
+    const cil = pruh.current?.getBoundingClientRect();
+    if (leti && cil) {
+      const { uzel, kde } = leti;
+      Object.assign(uzel.style, {
+        position: "fixed",
+        left: `${kde.left}px`,
+        top: `${kde.top}px`,
+        width: `${kde.width}px`,
+        height: `${kde.height}px`,
+        margin: "0",
+        pointerEvents: "none",
+        zIndex: "10",
+      });
+      document.body.append(uzel);
+      const dx = cil.left + cil.width * 0.3 - (kde.left + kde.width / 2);
+      const dy = cil.top + cil.height / 2 - (kde.top + kde.height / 2);
+      uzel
+        .animate(
+          [
+            { transform: "none", opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0 },
+          ],
+          { duration: 280, easing: "ease-in-out", fill: "forwards" },
+        )
+        .finished.finally(() => uzel.remove());
     }
   }, [dojeti]);
 
@@ -321,6 +359,13 @@ export function Cil({
     // v prohlížeči vibraci nepustí a nic se nestane.
     navigator.vibrate?.(12);
     zapamatujPolohy();
+    const dlazdice = mrizka.current?.querySelector<HTMLElement>(`[data-lod="${id}"]`);
+    if (dlazdice) {
+      const uzel = dlazdice.cloneNode(true) as HTMLElement;
+      uzel.removeAttribute("data-lod");
+      uzel.setAttribute("aria-hidden", "true");
+      odlet.current = { uzel, kde: dlazdice.getBoundingClientRect() };
+    }
     zmen([...dojeti, { id, v }], kody);
   };
 
@@ -601,7 +646,7 @@ export function Cil({
         {/* Poslední klepnutí a vrácení hned u mřížky, jako v appce: překlep
             se opravuje vteřinu po tom, co se stane. Pruh má místo od začátku,
             aby mřížka při prvním dojezdu neposkočila. */}
-        <div className="cil-posledni" aria-live="polite">
+        <div className="cil-posledni" aria-live="polite" ref={pruh}>
           {naposledy ? (
             <>
               <span>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Reanimated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import {
   ActivityIndicator,
   Alert,
@@ -1645,6 +1646,16 @@ function TrestyNaTrati({
       : null;
   const vPruhu = (tresty ?? []).filter((x) => x.vykonanoV === null || x.id === vratit);
 
+  // <b>Přeskládání doklouže vlnou</b> (Filip 10. 12. 2026: *„když se to
+  // udělá frame for frame, člověk musí očima načíst znova ty dlaždice"*).
+  // Čip, který z pruhu zmizí, posune ostatní o místo; když dvě lodě
+  // odkroužily naráz, palec míří tam, kde ta druhá před vteřinou stála.
+  // Zbylé čipy proto na nové místo dojedou jeden po druhém, takže oko
+  // vidí, kam se která loď posunula. Doběhne to do ~0,3 s — dřív, než
+  // palec přejede na další čip. Stejné tempo jako mřížka cíle (`cil.tsx`).
+  const vlna = (i: number) => LinearTransition.duration(160).delay(Math.min(i * 20, 150));
+  let poradiCipu = 0;
+
   if (vPruhu.length === 0 && predcasne.length === 0 && cekaNaVode === 0) return null;
 
   const naVyplni = pismoNaVyplni(t, t.text);
@@ -1744,8 +1755,12 @@ function TrestyNaTrati({
             než cokoli na trati, a odčinit se musí hned — loď se vrací
             za konec čáry, zatímco pole už jede. */}
         {predcasne.map((x) => (
-          <Pressable
+          <Reanimated.View
             key={`ocs-${x.prihlaskaId}`}
+            layout={vlna(poradiCipu++)}
+            entering={FadeIn.duration(160)}
+            exiting={FadeOut.duration(160)}>
+          <Pressable
             disabled={!ovlada || zamceno(x)}
             onPress={() => klepOcs(x)}
             onLongPress={() => zpetOcs(x)}
@@ -1770,11 +1785,16 @@ function TrestyNaTrati({
               {x.stav === 'ocs' ? 'OCS · předčasný start' : `odčinila · ${hhmm(x.kdyV)}`}
             </Text>
           </Pressable>
+          </Reanimated.View>
         ))}
-        {vPruhu.map((x) =>
-          x.id === vratit ? (
+        {vPruhu.map((x) => (
+          <Reanimated.View
+            key={x.id}
+            layout={vlna(poradiCipu++)}
+            entering={FadeIn.duration(160)}
+            exiting={FadeOut.duration(160)}>
+          {x.id === vratit ? (
             <Pressable
-              key={x.id}
               onPress={() => {
                 void naVratVykonani?.(x.id);
                 setVraceni(null);
@@ -1792,7 +1812,6 @@ function TrestyNaTrati({
             </Pressable>
           ) : (
           <Pressable
-            key={x.id}
             disabled={!ovlada}
             onPress={() => vykonej(x)}
             onLongPress={() => zpetTrest(x)}
@@ -1813,8 +1832,9 @@ function TrestyNaTrati({
               {x.otacek * 360}° · {trvani(Math.max(0, (ted - Date.parse(x.ulozenoV)) / 1000))}
             </Text>
           </Pressable>
-          ),
-        )}
+          )}
+          </Reanimated.View>
+        ))}
       </ScrollView>
     </View>
   );
