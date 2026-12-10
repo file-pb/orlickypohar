@@ -36,7 +36,7 @@ ne publikace: od 6. 12. je každá dojetá rozjížďka venku sama (1).
 Dvě zastávky v jeden víkend jsou tak nahoře obě. Ostatní regaty jsou pod
 **jedním zavřeným oddílem s počtem v nadpisu**.
 
-Oddíl se jmenuje **„Vyřízené regaty (n)"**. Je to moderátorské rozhodnutí
+~~Oddíl se jmenuje „Vyřízené regaty (n)".~~ Přebito Filipovou definicí, viz *Rozhodl Filip*, bod 4. Je to moderátorské rozhodnutí
 podle výhrady 4 z kola 3: varianta „Uznané a zrušené" lže o odjeté regatě
 bez rozjížďky a „Uzavřené" v kódu už znamená „server přepnul sám"
 (`kalendar/page.tsx:523–526`).
@@ -154,19 +154,32 @@ projeví až za rok.
 - Filtr podle práv: pořadatel jedné regaty vidí jen svou (`jenSveZastavky`).
 - Laděné obrazovky appky i tabule (AGENTS.md, body 7 a 8) se toho netýkají.
 
-## Co čeká na Filipa
+## Rozhodl Filip 10. 12. 2026
 
-1. **Kdo ruší regatu.** V praxi zrušení vyhlašuje pořadatel, v modelu je to
-   stav rozhodčího (5).
-2. **Má server hlásit push přesun termínu u odjeté regaty?** Dnes hlásí
-   a zapomene konec dne (`Kalendar.cs:309`, `KalendarSprava.cs:440–467`; 9).
-   Navigace to jen odsune z ruky, nevyřeší to.
-3. **Popis stavu `Vypsany`** tvrdí, že venku jsou i plachetní směrnice.
-   Ty se v praxi často vydávají až při prezenci. Návrh 5: „Vypsání závodu je
-   venku, lodě se mohou přihlašovat."
-4. **Definice aktuální regaty** (bod 2) je pracovní a obory ji podepsaly.
-   Kdybys ji přebil na „nejbližší", musí to být „nejbližší od dneška
-   včetně" a odjetá neuznaná regata musí zůstat úkolem v *Co teď* (1, 5).
+1. **Regatu ruší pořadatel, rozhodčí i správce.** Dnes server pouští
+   zrušení jen rozhodčímu a správci (`Kalendar.KdoSmi`: `Zruseny` →
+   `Role.Rozhodci`; `Prava.cs:88` nepustí pořadatele na požadavek
+   rozhodčího). **Mění se server:** stav `Zruseny` povolit pořadateli té
+   regaty i rozhodčímu, s testem práv. Patří do etapy 2, tlačítko zůstává
+   v patě okna regaty s druhým klepnutím.
+2. **Přesun termínu odjeté regaty upozornění rozesílat má.** Věta následku
+   u formuláře v patě okna (H1) to proto musí říkat. Že server zapomene konec
+   dne (`Kalendar.cs:309`), je samostatná vada mimo navigaci.
+3. **Popis stavu `Vypsany` zůstává**, jak je.
+4. **Aktuální regata je ta, která se právě odehrává, jinak nejbližší před
+   námi.** Tím se bod 2 výš mění (moderátorský výklad):
+   - nahoře je **jedna** regata. Dvě, jen když se jedou tentýž den nebo
+     víkend;
+   - pod ní ostatní budoucí regaty jako řádky **„Další regaty"**,
+     nesbalené, protože na nich je lednové „Potvrdit termín" (H2);
+   - minulé regaty jsou pod zavřeným oddílem **„Odjeté a zrušené regaty
+     (n)"**. Výhrada 4 k názvu „Odjeté" padá: odjetá neuznaná regata už
+     nahoře nezůstává, takže nadpis nelže. „Vyřízené" se nepoužije, protože
+     neuznaná regata vyřízená není;
+   - **odjetá neuznaná regata musí zůstat úkolem v *Co teď***, dokud nejsou
+     konečné výsledky. To byla podmínka 1 a 5 pro tuhle definici a bod 7 ji
+     staví do etapy 1. Bez ní by po regatě nevedla k uznání žádná viditelná
+     cesta.
 
 ## Co se při stavbě zapomene první
 
