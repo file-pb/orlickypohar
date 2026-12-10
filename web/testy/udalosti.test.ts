@@ -67,7 +67,7 @@ zkus('publikovaná sada je jedna karta, ne karta za loď', () => {
   assert.equal(u.length, 1);
   assert.equal(u[0].druh, 'venku');
   assert.equal(u[0].titulek, '1. rozjížďka je venku');
-  assert.equal(u[0].detail, '5 lodí v cíli');
+  assert.equal(u[0].detail, '5 lodí v cíli · čerstvé z vody');
 });
 
 zkus('jedna loď dopsaná dodatečně je oprava, ne zpráva', () => {
@@ -85,7 +85,7 @@ zkus('dvě lodě bez zapsaného času jsou sada, ne dva čerstvé dojezdy', () =
   );
   assert.equal(u.length, 1);
   assert.equal(u[0].druh, 'venku');
-  assert.equal(u[0].detail, '2 lodě v cíli');
+  assert.equal(u[0].detail, '2 lodě v cíli · čerstvé z vody');
 });
 
 zkus('čerstvé a staré v jedné dávce se nesmíchají', () => {
@@ -97,7 +97,28 @@ zkus('čerstvé a staré v jedné dávce se nesmíchají', () => {
   // SOCKA dojela před patnácti vteřinami, JOY a LUNA před devíti minutami.
   assert.deepEqual(u.map((x) => x.druh), ['dojezd', 'venku']);
   assert.equal(u[0].titulek, '3. SOCKA');
-  assert.equal(u[1].detail, '2 lodě v cíli');
+  assert.equal(u[1].detail, '2 lodě v cíli · čerstvé z vody');
+});
+
+zkus('bez stavu zápisu karta stav nevymýšlí', () => {
+  // Starší API `stavVysledku` neposílá. Nepodepsané číslo nesmí vypadat
+  // finálně (S8), ale vymyslet si, že je čerstvé, se taky nesmí.
+  const bezStavu = (kdy: number, poradi: Radek[]) => {
+    const s = snimek(kdy, poradi, 'Dokoncena') as Snimek;
+    return { ...s, rozjizdky: [{ ...s.rozjizdky[0], stavVysledku: null }] } as Snimek;
+  };
+  const u = udalosti(bezStavu(3600, []), bezStavu(3615, [lod('MAMBA', 1, 50), lod('SOCKA', 2, 80)]));
+  assert.equal(u[0].druh, 'venku');
+  assert.equal(u[0].detail, '2 lodě v cíli');
+});
+
+zkus('potvrzená sada to řekne slovem rozhodčího', () => {
+  const s = (kdy: number, poradi: Radek[]) => {
+    const z = snimek(kdy, poradi, 'Dokoncena') as Snimek;
+    return { ...z, rozjizdky: [{ ...z.rozjizdky[0], stavVysledku: 'Potvrzeno' }] } as Snimek;
+  };
+  const u = udalosti(s(3600, []), s(3615, [lod('MAMBA', 1, 50), lod('SOCKA', 2, 80)]));
+  assert.equal(u[0].detail, '2 lodě v cíli · potvrzeno');
 });
 
 zkus('táž sada podruhé se nehlásí', () => {

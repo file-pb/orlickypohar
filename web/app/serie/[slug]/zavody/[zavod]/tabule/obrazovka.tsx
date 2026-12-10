@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { PoradiKategorie } from "@/lib/api";
 import type { Snimek } from "@/lib/tabule";
+import { ZAPIS } from "@/lib/tabule-slova";
 import { Znak } from "@/app/logo";
 import { NazevZavodu } from "@/app/tabule-nazev";
 import { Teaser } from "./teaser";
@@ -876,19 +877,6 @@ const NADPISKY: Record<Udalost["druh"], string> = {
 
 /** Panely levého sloupce: co se jede a kdo je na startu. */
 
-/**
- * Jak se stav zápisu jmenuje na tabuli. <b>Divácká slova, ne úřední</b>:
- * „zapsáno" říká jen to, že se na to už někdo díval — dva podpisy by
- * u piva stejně nikdo nerozlišil, a od nálezu K3 je stejně jeden. Potvrzené je hotové,
- * návrh je čerstvý z vody.
- */
-const ZAPIS: Record<NonNullable<Snimek["rozjizdky"][number]["stavVysledku"]>, string> = {
-  Navrzeno: "čerstvé z vody",
-  Schvaleno: "u rozhodčího",
-  Potvrzeno: "potvrzeno",
-  KRevizi: "přepisuje se",
-  Eliminovano: "zrušeno",
-};
 
 /**
  * Kolik řádků panel unese, aby zůstaly čitelné přes místnost. Totéž

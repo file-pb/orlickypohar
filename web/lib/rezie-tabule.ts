@@ -41,8 +41,14 @@ export const KOLOTOC_S = 60;
  * před bójkou a jakou trasu volili"*). Kolik lodí musí být u téže značky
  * a jak blízko, aby to byla tlačenice a ne náhoda.
  *
- * Šedesát metrů je zóna, uvnitř které už se na sebe berou ohledy; tři
- * lodě proto, že dvě jsou souboj a ten má vlastní pravidlo.
+ * Šedesát metrů je <b>rádius záběru</b> — vzdálenost, na které se trasy
+ * kříží natolik, že to na mapě vypadá jako tlačenice. <b>Není to zóna
+ * podle pravidel</b> a dřív to tady tak stálo: zóna je v ZPJ oblast do
+ * tří délek trupu, u pole děleného na `Pod7m` a `Nad7m` tedy 21 až ~30 m
+ * — třetina až polovina téhle vzdálenosti. A ohledy v ní neplatí plošně:
+ * ZPJ 18.1(a) vyjímá lodě na protilehlých halzách na stoupačce, tedy
+ * právě u návětrné bóje. Číslo zůstává, odůvodnění ne — z té věty by
+ * při každém ladění rostlo špatné rozhodnutí.
  */
 export const DAV_M = 60;
 export const DAV_LODI = 3;

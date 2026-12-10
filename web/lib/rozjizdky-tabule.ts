@@ -1,4 +1,5 @@
-import type { Snimek } from "@/lib/tabule";
+import type { Snimek } from "./tabule.ts";
+import { ROZJIZDKY, pocet } from "./tabule-slova.ts";
 import { jedeDoopravdy, platnyKonecDne, vetaKonceDne } from "./konec-dne.ts";
 
 /**
@@ -87,11 +88,6 @@ function vHodin(kdy: number): string {
   }).format(new Date(kdy));
 }
 
-/** „jedna rozjížďka", „pět rozjížděk" — do věty o tom, co se odjelo. */
-function rozjizdek(kolik: number): string {
-  return `${kolik} ${kolik === 1 ? "rozjížďka" : kolik < 5 ? "rozjížďky" : "rozjížděk"}`;
-}
-
 /**
  * Jedna věta o tom, kde je závodní den. <b>Pravidlo, ne vykreslování</b>,
  * ze stejného důvodu jako zbytek tohohle souboru.
@@ -118,6 +114,13 @@ export function stavDne(
   snimek: Pick<Snimek, "rozjizdky" | "stav" | "vysledkySkryte" | "oknoDo" | "konecDne">,
   ted: number,
 ): string {
+  // <b>Zrušená regata nemá na co čekat.</b> Bez téhle větve spadl stav
+  // na poslední možnost v řadě a tabule hlásila „Čeká se na rozpravu"
+  // divákovi, který sedí pod obrazovkou kvůli závodu, co se nejede
+  // (změřeno na mocku, `radavska-regata`: `stav: Zruseny`, nula
+  // rozjížděk). Jde to nahoru, protože zrušení přebíjí všechno ostatní.
+  if (snimek.stav === "Zruseny") return "Regata je zrušená — dneska se nejede.";
+
   // Tabule běží celý den bez načtení stránky, takže „pro dnešek" musí
   // o půlnoci zhasnout samo — viz `lib/konec-dne.ts`.
   const doPristavu = platnyKonecDne(snimek.konecDne, ted);
@@ -133,7 +136,7 @@ export function stavDne(
   if (doPristavu) return vetaKonceDne(doPristavu);
 
   const odjeto = snimek.rozjizdky.filter((r) => r.stav === "Dokoncena").length;
-  if (odjeto > 0) return `Odjeto ${rozjizdek(odjeto)}`;
+  if (odjeto > 0) return `Odjeto ${pocet(odjeto, ROZJIZDKY)}`;
 
   // Čísla nejsou venku, ale že se jelo, tabule ví ze stavu zastávky.
   if (snimek.vysledkySkryte && snimek.stav === "Odjety")

@@ -1,4 +1,5 @@
-import type { Snimek } from "@/lib/tabule";
+import type { Snimek } from "./tabule.ts";
+import { LODE, ZAPIS, pocet } from "./tabule-slova.ts";
 import { vetaKonceDne } from "./konec-dne.ts";
 
 /**
@@ -67,11 +68,6 @@ function vCili(startV: string | null, cas: number | null): number | null {
   if (!startV || cas === null) return null;
   const start = Date.parse(startV);
   return Number.isFinite(start) ? start + cas * 1000 : null;
-}
-
-/** „dvě lodě", „pět lodí" — do věty pod nadpisem. */
-function lodi(kolik: number): string {
-  return `${kolik} ${kolik < 5 ? "lodě" : "lodí"}`;
 }
 
 /**
@@ -241,7 +237,12 @@ export function udalosti(stary: Snimek | null, novy: Snimek): Udalost[] {
         klic: `venku-${r.cislo}-${zDavky}`,
         druh: "venku",
         titulek: `${r.cislo}. rozjížďka je venku`,
-        detail: `${lodi(zDavky)} v cíli`,
+        // <b>Nepodepsané číslo nesmí vypadat finálně</b> (konzilium S8,
+        // rámcové pravidlo 5). Karta dřív řekla jen „5 lodí v cíli",
+        // přestože stav zápisu měla v ruce — a divák z toho četl hotový
+        // výsledek. Starší API stav neposílá; pak se radši nenapíše nic,
+        // než aby se dosadila pravděpodobná hodnota.
+        detail: `${pocet(zDavky, LODE)} v cíli${r.stavVysledku ? ` · ${ZAPIS[r.stavVysledku]}` : ""}`,
       });
   }
 

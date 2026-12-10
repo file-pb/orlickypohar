@@ -6,6 +6,7 @@ import { NazevZavodu } from "@/app/tabule-nazev";
 import { ZnakTridy } from "@/app/tridy";
 import { Infopanel } from "./infopanel";
 import type { Snimek } from "@/lib/tabule";
+import { LODE, pocet } from "@/lib/tabule-slova";
 import { body } from "@/app/body";
 import { platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
 import { PruhUznani } from "@/app/pruh-uznani";
@@ -150,7 +151,7 @@ export function Vysledky({
                 {/* Zbytek pole patří pod poslední loď, ne na konec
                     sloupce — jako `<p>` za seznamem ho `1fr` odsunulo
                     dolů a text visel sám uprostřed prázdna. */}
-                {t.dalsich > 0 && <li className="dalsi">a další {t.dalsich}</li>}
+                {t.dalsich > 0 && <li className="dalsi">a další {pocet(t.dalsich, LODE)}</li>}
               </ol>
             </div>
           ))}

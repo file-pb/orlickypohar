@@ -8,6 +8,7 @@ import { ZnakTridy } from "@/app/tridy";
 import { Infopanel } from "./infopanel";
 import { stavDne } from "@/lib/rozjizdky-tabule";
 import type { Snimek } from "@/lib/tabule";
+import { LODE, pocet } from "@/lib/tabule-slova";
 
 /**
  * Co tabule ukazuje, dokud není co kreslit na mapu.
@@ -225,7 +226,7 @@ export function Teaser({
                       </li>
                     ))}
                     {dalsich > 0 && (
-                      <li className="dalsich">a další {dalsich}</li>
+                      <li className="dalsich">a další {pocet(dalsich, LODE)}</li>
                     )}
                   </ul>
                 </div>

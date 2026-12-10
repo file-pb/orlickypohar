@@ -4144,6 +4144,32 @@ body:has(.tabule) {
 }
 
 .tabule {
+  /* <b>Tabule je tmavá vždycky, ať si televize myslí cokoliv</b>
+     (konzilium Režie tabule, 10. 12. 2026). Nic tady dřív tmavý vzhled
+     nevynucovalo: bez cookie rozhodoval `prefers-color-scheme`
+     (`app/layout.tsx`), a Android TV i Windows startují ve světlém.
+     Karta má pozadí natvrdo `#14171a`, text ale z tokenu — ve světlém
+     režimu vyšel `.tabule-alert.zprava` na <b>1,06 : 1</b> a semafor na
+     <b>1,03 : 1</b>, tedy prakticky neviditelné. A u téhle obrazovky
+     nikdo nestojí, aby to přepnul: tabule běží na boxu, který nikdo
+     neobsluhuje. Jedna deklarace místo čtyř záplat na jednotlivé prvky.
+
+     Hodnoty jsou tytéž jako v tmavém režimu výš; kdyby se tam měnily,
+     patří změna i sem. */
+  color-scheme: dark;
+  --pozadi: #14171a;
+  --papir: #1b1f23;
+  --text: #edeae5;
+  --tlumeny: #9aa3ac;
+  --linka: #2c3238;
+  --hranice-pole: #656d75;
+  --voda: #6bb3cc;
+  --zvyrazneni: #232830;
+  --stav-vypsany: #58c98c;
+  --stav-zruseny: #e2726a;
+  --pozor: #e8a33d;
+  background: var(--pozadi);
+  color: var(--text);
   /* <b>Šířka sloupce s pořadím na jednom místě.</b> Dřív si ji každý
      počítal po svém: mapa z `--tv`, panel z `vw`. Jenže `--tv` je
      `min(1vw, 1.78vh)`, takže na nízkém okně vyjde míň než `1vw` —
