@@ -473,6 +473,48 @@ testyAsync.push(['Jedeme do přístavu v ukázce nepřejede běžící proceduru
   vypniUkazku();
 }]);
 
+testyAsync.push(['stavitel v ukázce: smazaný prvek zmizí a nový jde postavit na jeho místo', async () => {
+  // Filip, video 10. 12. 2026: „Odebrat z trati", „Ano, smaž" — a brána
+  // pořád stála. Ukázka smazání zahodila a odpověděla 200 {}.
+  zapniUkazku();
+  const kde = kamVUkazce();
+  assert.ok(kde);
+  const trat = `/sprava/serie/${kde.serie}/zastavky/${kde.zavod}/trat`;
+  const pred = [...((await odpoved(`${trat}/prvky`)).telo as any[])];
+  const brana = pred.find((p) => p.typ === 'Brana') ?? pred[2];
+
+  assert.equal((await odpoved(`${trat}/prvky/${brana.id}`, { method: 'DELETE' })).stav, 204);
+  const po = (await odpoved(`${trat}/prvky`)).telo as any[];
+  assert.equal(po.length, pred.length - 1);
+  assert.ok(!po.some((p) => p.id === brana.id), 'brána po smazání pořád stojí');
+
+  const postav = {
+    method: 'POST',
+    body: JSON.stringify({
+      klic: '0b7d7c3e-0000-4000-8000-000000000001',
+      typ: 'OtocnaBoje',
+      strana: 'PoLeve',
+      body: [{ nazev: 'nová bója', sirka: 49.51, delka: 14.17 }],
+    }),
+  };
+  const novy = await odpoved(`${trat}/prvky/postav`, postav);
+  assert.equal(novy.stav, 201);
+  assert.equal((await odpoved(`${trat}/prvky/postav`, postav)).stav, 200, 'týž klíč postavil podruhé');
+  const konec = (await odpoved(`${trat}/prvky`)).telo as any[];
+  assert.equal(konec.length, pred.length);
+  assert.equal(konec.at(-1).a.nazev, 'nová bója');
+
+  // Přerovnání: nový prvek na místo smazané brány.
+  const upr = await odpoved(`${trat}/prvky/${novy.telo.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ typ: 'OtocnaBoje', poradi: brana.poradi, bojeAId: novy.telo.a.id, strana: 'PoLeve' }),
+  });
+  assert.equal(upr.stav, 200);
+  const serazene = (await odpoved(`${trat}/prvky`)).telo as any[];
+  assert.equal(serazene.find((p) => p.poradi === brana.poradi)?.id, novy.telo.id);
+  vypniUkazku();
+}]);
+
 void (async () => {
   for (const [nazev, f] of testyAsync) {
     try {

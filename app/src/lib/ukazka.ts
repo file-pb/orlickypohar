@@ -283,7 +283,11 @@ let dalsiTrestId = 1;
 let predcasne: { cislo: number; ukon: S['UkonPredcasnehoStartuDto'] }[] = [];
 let dalsiOcsId = 1;
 
+/** Postavené prvky podle klíče z fronty — druhé odeslání vrátí týž. */
+const postavene = new Map<string, Record<string, unknown>>();
+
 function nachystejTresty(data: Record<string, unknown>): void {
+  postavene.clear();
   tresty = [];
   dalsiTrestId = 1;
   predcasne = [];
@@ -355,10 +359,14 @@ export function kamVUkazce(): { serie: string; zavod: string } | null {
   return kde?.zavod && kde.serie ? { serie: kde.serie, zavod: kde.zavod } : null;
 }
 
+// <b>Tělo se vydává jako kopie</b>, jako by přišlo ze sítě (10. 12. 2026).
+// Dokud ukázka vracela přímo svůj stav, dostala obrazovka po smazání prvku
+// totéž pole, jen zkrácené — `useMemo` nad ním se nepřepočítalo a mapka
+// trati dál kreslila smazanou bránu, zatímco seznam už ji neměl.
 const odpoved = (status: number, telo: unknown = null): OdpovedSite => ({
   status,
   ok: status >= 200 && status < 300,
-  json: () => Promise.resolve(telo),
+  json: () => Promise.resolve(telo === null ? null : JSON.parse(JSON.stringify(telo))),
   text: () => Promise.resolve(telo === null ? '' : JSON.stringify(telo)),
 });
 
@@ -723,6 +731,84 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
         smiHlasitHotovo: true, smiPrijmout: false, smiPrestavet: false,
       });
     return Promise.resolve(odpoved(200, t));
+  }
+
+  // <b>Smazání, postavení a přerovnání prvku</b> (10. 12. 2026). Bez
+  // těchhle větví ukázka vrátila 200 {} a seznam zůstal beze změny —
+  // Filip ve staviteli potvrdil „Ano, smaž" a brána pořád stála, takže
+  // prvek nešel nahradit jiným. Pravidla jako `PrvkySprava`: přijatá trať
+  // je zamčená, smazaný prvek zmizí doopravdy, postavený jde na konec.
+  const pp = /^(.*\/trat)\/prvky(?:\/(\d+|postav))?$/.exec(c);
+  if (pp && metoda !== 'GET' && Array.isArray(stav[`${pp[1]}/prvky`])) {
+    const prvky = stav[`${pp[1]}/prvky`] as Record<string, unknown>[];
+    const trat = stav[pp[1]] as { stav?: string } | undefined;
+    const serad = () => prvky.sort((x, y) => Number(x.poradi) - Number(y.poradi) || Number(x.id) - Number(y.id));
+    if (pp[2] && trat?.stav === 'Prijato')
+      return Promise.resolve(
+        odpoved(400, {
+          error:
+            'Trať je přijatá rozhodčím a zamčená. Na úpravu ji nejdřív odemkni přestavbou — veřejně se tím řekne, že se přestavuje.',
+        }),
+      );
+
+    if (pp[2] && pp[2] !== 'postav' && metoda === 'DELETE') {
+      const i = prvky.findIndex((p) => Number(p.id) === Number(pp[2]));
+      if (i < 0) return Promise.resolve(odpoved(400, { error: 'Takový prvek na téhle trati není.' }));
+      prvky.splice(i, 1);
+      return Promise.resolve(odpoved(204));
+    }
+
+    if (pp[2] && pp[2] !== 'postav' && metoda === 'PUT') {
+      const p = prvky.find((x) => Number(x.id) === Number(pp[2]));
+      if (!p) return Promise.resolve(odpoved(400, { error: 'Takový prvek na téhle trati není.' }));
+      Object.assign(p, {
+        typ: telo.typ ?? p.typ,
+        poradi: telo.poradi ?? p.poradi,
+        strana: telo.strana ?? null,
+        smer: telo.smer ?? null,
+        druhStartu: telo.druhStartu ?? null,
+        poznamka: telo.poznamka ?? null,
+      });
+      serad();
+      return Promise.resolve(odpoved(200, p));
+    }
+
+    if (pp[2] === 'postav' && metoda === 'POST') {
+      // Týž klíč podruhé vrátí týž prvek, jako server (fronta posílá znovu).
+      const uz = postavene.get(String(telo.klic));
+      if (uz) return Promise.resolve(odpoved(200, uz));
+      const vsechnyBoje = prvky.flatMap((p) => [p.a, p.b]) as ({ id?: number } | null)[];
+      let dalsiBoje = Math.max(0, ...vsechnyBoje.map((b) => Number(b?.id ?? 0))) + 1;
+      const body = (telo.body as Record<string, unknown>[] | undefined) ?? [];
+      const konec = (b: Record<string, unknown> | undefined) =>
+        b
+          ? {
+              id: dalsiBoje++,
+              nazev: (b.nazev as string) ?? 'bóje',
+              sirka: b.sirka,
+              delka: b.delka,
+              zdroj: b.zdroj ?? 'Telefon',
+              znaceni: b.znaceni ?? null,
+              barva: b.barva ?? null,
+              tvar: b.tvar ?? null,
+              fotek: 0,
+            }
+          : null;
+      const novy = {
+        id: Math.max(0, ...prvky.map((p) => Number(p.id))) + 1,
+        poradi: Math.max(0, ...prvky.map((p) => Number(p.poradi))) + 1,
+        typ: telo.typ,
+        a: konec(body[0]),
+        b: konec(body[1]),
+        strana: telo.strana ?? null,
+        smer: telo.smer ?? null,
+        druhStartu: telo.druhStartu ?? null,
+        poznamka: telo.poznamka ?? null,
+      };
+      prvky.push(novy);
+      postavene.set(String(telo.klic), novy);
+      return Promise.resolve(odpoved(201, novy));
+    }
   }
 
   // <b>Nový průjezd po stojící bóji</b> (5. 12. 2026). Bez téhle větve
