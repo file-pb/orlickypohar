@@ -54,6 +54,14 @@ export const ucetUPoskytovatele = process.env.IDENTITA_UCET_URL ?? "";
  */
 const ROZSAHY = (process.env.IDENTITA_SCOPE ?? "").trim() || "openid profile email offline_access";
 
+/**
+ * Ruší smazání účtu i přihlášení u poskytovatele? Zapíná se rozsahem navíc
+ * v `IDENTITA_SCOPE` spolu s `Identita__ZruseniUctu` u API (oba řádky
+ * v `deploy/docker-compose.yml` v témže commitu). Stránka smazání podle
+ * toho neslibuje víc, než tlačítko udělá.
+ */
+export const zruseniUPoskytovatele = (process.env.IDENTITA_SCOPE ?? "").trim() !== "";
+
 export const COOKIE_TOKEN = "op_token";
 
 /**

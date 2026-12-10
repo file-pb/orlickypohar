@@ -4861,6 +4861,7 @@ class H(BaseHTTPRequestHandler):
             "osobOdpojeno": 0,
             "kontaktu": 0,
             "prihlasekSKontaktem": 0,
+            "klicuTelefonu": 1,
             # V nasazení se ruší i přihlášení u poskytovatele, tokenem toho
             # člověka. Mock poskytovatele nemá, takže hlásí, co by se stalo
             # s vyplněným `Identita__ZruseniUctu`.

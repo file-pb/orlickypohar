@@ -38,6 +38,7 @@ export type Uctenka = {
   osobOdpojeno: number;
   kontaktu: number;
   prihlasekSKontaktem: number;
+  klicuTelefonu: number;
   poskytovatelZrusen: boolean;
   poskytovatelDuvod: string | null;
 };
@@ -110,4 +111,5 @@ export const POLOZKY = [
   { klic: "osobOdpojeno", nazev: "odpojené osoby ve výsledcích" },
   { klic: "kontaktu", nazev: "uložené kontakty" },
   { klic: "prihlasekSKontaktem", nazev: "přihlášky, ze kterých zmizel kontakt" },
+  { klic: "klicuTelefonu", nazev: "klíče a napojení telefonů" },
 ] as const satisfies readonly { klic: keyof Uctenka; nazev: string }[];

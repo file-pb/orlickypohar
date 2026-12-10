@@ -100,6 +100,13 @@ public sealed class PostgresFixture : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("Identita:Authority", TestoveTokeny.Vydavatel);
         builder.UseSetting("Identita:Audience", TestoveTokeny.Publikum);
 
+        // Strop zakládání účtů vypnutý: celá kolekce sdílí jednu databázi
+        // a za běh založí účtů víc, než je denní rozpočet produkce (20) —
+        // testy nesouvisející se stropem by pak padaly na 503. Strop sám
+        // zkouší `SmazaniUctuSpravaTests` s vlastním nastavením.
+        builder.UseSetting("Identita:NejvicUctu", "0");
+        builder.UseSetting("Identita:NejvicUctuZaDen", "0");
+
         // A pak jeden krok navíc, aby šla správa zkoušet i **přes HTTP**:
         // hostitel dostane týž symetrický klíč, kterým `TestoveTokeny`
         // podepisují, a prázdnou konfiguraci poskytovatele, takže se

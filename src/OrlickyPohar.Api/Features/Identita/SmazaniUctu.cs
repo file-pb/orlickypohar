@@ -26,6 +26,12 @@ public record SmazaniUctuDto(
     int Kontaktu,
     int PrihlasekSKontaktem,
     /// <summary>
+    /// Klíče telefonů na účet (<c>KlicUctu</c>) a rozpracovaná napojení
+    /// telefonu kódem. Klíč je přihlášení — kdyby zůstal, telefon by dál
+    /// vystupoval jako tenhle (už bezejmenný) účet.
+    /// </summary>
+    int KlicuTelefonu,
+    /// <summary>
     /// Povedlo se zrušit i samo přihlášení u poskytovatele identity? Když ne,
     /// <see cref="PoskytovatelDuvod"/> říká proč a naše strana je přitom
     /// smazaná tak jako tak.
@@ -107,7 +113,10 @@ public class SmazaniUctu(AppDbContext db, TimeProvider cas)
     /// </summary>
     public async Task<SmazaniUctuDto?> SmazAsync(Guid uzivatelId, CancellationToken ct)
     {
-        var uzivatel = await db.Uzivatele.FirstOrDefaultAsync(u => u.Id == uzivatelId, ct);
+        // Bez sledování: řádek se dál mění jen hromadnými příkazy, takže
+        // sledovaná kopie by zůstala stará a druhé smazání v témže kontextu
+        // by ji četlo jako živý účet.
+        var uzivatel = await db.Uzivatele.AsNoTracking().FirstOrDefaultAsync(u => u.Id == uzivatelId, ct);
         if (uzivatel is null || uzivatel.SmazanV is not null) return null;
 
         var email = uzivatel.Email;
@@ -173,17 +182,35 @@ public class SmazaniUctu(AppDbContext db, TimeProvider cas)
             .Where(v => v.UzivatelId == uzivatelId)
             .ExecuteDeleteAsync(ct);
 
-        await db.Uzivatele
-            .Where(u => u.Id == uzivatelId)
+        // Klíč telefonu je přihlášení stejně jako vazba (vydavatel, subjekt)
+        // a napojení kódem je přihlášení rozpracované. Klíče k lodím, které
+        // člověk vydal (`KlicLodi.VydalId`), zůstávají: to je autorství.
+        var klicuTelefonu = await db.KliceUctu
+            .Where(k => k.UzivatelId == uzivatelId)
+            .ExecuteDeleteAsync(ct);
+        klicuTelefonu += await db.NapojeniUctu
+            .Where(n => n.UzivatelId == uzivatelId)
+            .ExecuteDeleteAsync(ct);
+
+        // Podmínka na `SmazanV` uzavírá souběh: dvě odeslání formuláře naráz
+        // projdou kontrolou nahoře obě, ale náhrobek zapíše jen jedno. To
+        // druhé se vrátí celé a skončí jako opakované smazání.
+        var zapsano = await db.Uzivatele
+            .Where(u => u.Id == uzivatelId && u.SmazanV == null)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.Zobrazovane, Nahrobek)
                 .SetProperty(u => u.Email, (string?)null)
                 .SetProperty(u => u.SmazanV, cas.GetUtcNow()), ct);
+        if (zapsano == 0)
+        {
+            await transakce.RollbackAsync(ct);
+            return null;
+        }
 
         await transakce.CommitAsync(ct);
 
         return new SmazaniUctuDto(
             prihlaseni, opravneni, vazebKLodim, zmenRoli, naroku, pomocniku, velitelstvi,
-            osobOdpojeno, kontaktu, prihlasek);
+            osobOdpojeno, kontaktu, prihlasek, klicuTelefonu);
     }
 }

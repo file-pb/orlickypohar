@@ -265,10 +265,23 @@ public class SmazaniUctuSpravaTests(PostgresFixture fixture)
         db.Osoby.Add(cizi);
         await db.SaveChangesAsync();
 
+        // Na jiné lodi: účast je jedna na přihlášku a regatu (unikátní
+        // index), takže druhá osoba na téže přihlášce by se ani nezapsala.
         var ucast = await db.Ucasti.AsNoTracking().FirstAsync(u => u.Id == p.Ucast.Id);
+        var puvodni = await db.Prihlasky.AsNoTracking().FirstAsync(x => x.Id == ucast.PrihlaskaId);
+        var ciziLod = new Lod { Nazev = $"Cizí loď {Guid.NewGuid():N}"[..20], MajitelId = cizi.Id };
+        db.Lode.Add(ciziLod);
+        await db.SaveChangesAsync();
+        var ciziPrihlaska = new Prihlaska
+        {
+            SerieId = puvodni.SerieId, LodId = ciziLod.Id, KategorieId = puvodni.KategorieId,
+        };
+        db.Prihlasky.Add(ciziPrihlaska);
+        await db.SaveChangesAsync();
+
         var ciziUcast = new Ucast
         {
-            ZavodId = ucast.ZavodId, PrihlaskaId = ucast.PrihlaskaId,
+            ZavodId = ucast.ZavodId, PrihlaskaId = ciziPrihlaska.Id,
             KormidelnikId = cizi.Id, KontaktEmail = "petr@example.test",
             KontaktTelefon = "+420 777 999 888",
         };
@@ -313,6 +326,26 @@ public class SmazaniUctuSpravaTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Klic_telefonu_zmizi_s_uctem()
+    {
+        var (db, smazani, uzivatele) = Sluzby();
+        var p = await PodkladAsync(db, uzivatele);
+
+        // Klíč telefonu je přihlášení: kdyby po smazání zůstal, telefon by
+        // dál vystupoval jako tenhle (už bezejmenný) účet.
+        db.KliceUctu.Add(new KlicUctu
+        {
+            UzivatelId = p.Uzivatel.Id, Otisk = $"otisk-ucet-{Guid.NewGuid():N}", VydanV = Ted,
+        });
+        await db.SaveChangesAsync();
+
+        var uctenka = await smazani.SmazAsync(p.Uzivatel.Id, default);
+
+        Assert.Equal(1, uctenka!.KlicuTelefonu);
+        Assert.Empty(await db.KliceUctu.Where(k => k.UzivatelId == p.Uzivatel.Id).ToListAsync());
+    }
+
+    [Fact]
     public async Task Neznamy_ucet_vrati_nic()
     {
         var (_, smazani, _) = Sluzby();
@@ -334,7 +367,12 @@ public class SmazaniUctuSpravaTests(PostgresFixture fixture)
     [Fact]
     public async Task Strop_zastavi_zakladani_novych_uctu()
     {
-        var (db, _, _) = Sluzby();
+        var (db, _, uzivatele) = Sluzby();
+        // Aspoň jeden živý účet: strop 0 znamená „vypnuto", takže v prázdné
+        // databázi (třída pouštěná samostatně) by test nic nezkoušel.
+        await uzivatele.NajdiNeboZalozAsync(
+            Vydavatel, $"sub-strop-zaklad-{Guid.NewGuid():N}", "Základ", "zaklad@example.test",
+            TimeProvider.System, default);
         var zivych = await db.Uzivatele.CountAsync(u => u.SmazanV == null);
 
         // Strop přesně na dnešním počtu: další účet se už nesmí založit.

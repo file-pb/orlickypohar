@@ -178,7 +178,7 @@ public static class IdentitaEndpoints
     }
 
     /// <summary>Účtenka pro případ, kdy u nás nebylo co mazat.</summary>
-    private static readonly SmazaniUctuDto Prazdna = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    private static readonly SmazaniUctuDto Prazdna = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     private static async Task<Results<Ok<List<MojeLodDto>>, UnauthorizedHttpResult>> MojeLodeAsync(
         ClaimsPrincipal kdo, Rozsahy rozsahy, Parovani parovani, CancellationToken ct)

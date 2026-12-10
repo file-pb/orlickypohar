@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Boky } from "@/app/boky";
 import { KONTAKT_UDAJE } from "@/lib/kontakt";
 import { nactiJa } from "@/lib/ja";
+import { ucetUPoskytovatele, zruseniUPoskytovatele } from "@/lib/oidc";
 import { SLOVO } from "@/lib/ucet";
 import { smazUcetAkce } from "./akce";
 
@@ -117,15 +118,36 @@ export default async function SmazaniUctu({ searchParams }: Parametry) {
 
       <h2>Co se smaže</h2>
       <ul>
-        <li>
-          <b>Účet a přihlášení.</b> Ruší se i u poskytovatele identity na{" "}
-          <code>ucty.klihovka.cz</code>, kde vznikl — tlačítko to udělá za tebe,
-          nemusíš nikam dál. Přihlášení přestane platit okamžitě: sezení i
-          vydané tokeny padnou.
-        </li>
+        {zruseniUPoskytovatele ? (
+          <li>
+            <b>Účet a přihlášení.</b> Ruší se i u poskytovatele identity na{" "}
+            <code>ucty.klihovka.cz</code>, kde vznikl — tlačítko to udělá za tebe,
+            nemusíš nikam dál. Přihlášení přestane platit okamžitě: sezení i
+            vydané tokeny padnou.
+          </li>
+        ) : (
+          <li>
+            <b>Účet tady.</b> Přihlášení u poskytovatele identity na{" "}
+            <code>ucty.klihovka.cz</code> tlačítko zatím neruší — zůstane, ale
+            tady po něm nic nebude: další přihlášení by založilo nový, prázdný
+            účet.
+            {ucetUPoskytovatele && (
+              <>
+                {" "}Zrušit ho můžeš sám:{" "}
+                <a href={ucetUPoskytovatele} target="_blank" rel="noopener noreferrer">
+                  účet a heslo ↗
+                </a>
+              </>
+            )}
+          </li>
+        )}
         <li>
           <b>Jméno a e-mail</b>, které jsme od poskytovatele identity dostali
           při přihlášení.
+        </li>
+        <li>
+          <b>Telefony napojené na účet</b> — klíč, kterým se appka přihlašuje,
+          přestane platit hned.
         </li>
         <li>
           <b>Oprávnění ve správě</b> ročníku nebo zastávky, pokud jsi je měl.
