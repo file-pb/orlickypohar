@@ -214,7 +214,24 @@ export function Obrazovka({
     };
   }, [serie, zavod]);
 
-  const zivePolohy = useStopy(polohy?.vysila ? polohy.lode : null, odkdy);
+  /**
+   * <b>Vysílá se, když někdo hlásí čerstvou polohu</b> — ne když to tvrdí
+   * příznak od serveru (konzilium Režie tabule, S1).
+   *
+   * `vysila` zhasne v okamžiku, kdy se zavře okno rozjížďky
+   * (`PolohySprava.cs`), takže tabule přepnula podobu dřív, než poslední
+   * loď dojela. Appka řeší tutéž otázku ze stáří poloh a odolněji:
+   * `s.lode.filter((l) => l.stav === 'Cerstva')`
+   * (`app/src/app/serie/[slug]/zavody/[zavod]/index.tsx`, *„loď, která se
+   * ozvala naposledy před deseti minutami, nevysílá"*). Tabule si ten
+   * mechanismus bere.
+   *
+   * <b>Zúžit, ne rozšířit.</b> Mimo běžící rozjížďku API polohy nevydává
+   * vůbec — ořez zezadu se dopředu udělat nedá —, takže stáří umí jen
+   * říct „tyhle už nejsou živé", ne vykouzlit polohy, které nepřišly.
+   */
+  const vysila = polohy?.vysila === true && polohy.lode.some((l) => l.stav === "Cerstva");
+  const zivePolohy = useStopy(vysila ? polohy.lode : null, odkdy);
   /**
    * Skutečné lodě se smějí kreslit jen nad skutečnou tratí. Ukázka má
    * vlastní, delší trať — po krátké trati o třech prvcích nemá vymyšlené
@@ -321,15 +338,73 @@ export function Obrazovka({
     [snimek.rozjizdky],
   );
 
-  const rezim: Rezim =
-    demo ??
-    (zive.length > 0
+  /**
+   * Rozjížďka, která <b>zrovna běží</b>. Tabule se na ni dřív neptala
+   * ani jednou (konzilium Režie tabule, S1): o podobě rozhodovalo
+   * `zive.length > 0`, tedy *hlásí telefony*. Průběžné odesílání poloh
+   * ale zatím není, takže po celý den jedné regaty visel na televizi
+   * nadpis „Průběžné pořadí" s čísly z rozjížďky, která skončila,
+   * zatímco se jela další. Podoba `mapa` v ročníku 2026 nenastala
+   * ani jednou.
+   */
+  const bezici = useMemo(
+    () => snimek.rozjizdky.find((r) => r.stav === "Probiha")?.cislo ?? null,
+    [snimek.rozjizdky],
+  );
+  const jsouOdjete = useMemo(
+    () => snimek.rozjizdky.some((r) => r.stav === "Dokoncena"),
+    [snimek.rozjizdky],
+  );
+
+  /**
+   * Podoba ze stavu dne. <b>Běžící rozjížďka přebíjí konec dne</b>:
+   * zastávka umí být `Odjety` a přitom se ještě jede (opravná, dojetí
+   * po uzavření), a podoba „po regatě" by o tom mlčela.
+   *
+   * Polohy jsou <b>náplň</b> podoby „jede se", ne její spoušť: jsou-li,
+   * kreslí se mapa; nejsou-li, ukáže se pořadí předchozí rozjížďky —
+   * ale s větou o té běžící, ne jako průběžné pořadí dne.
+   */
+  const rezimZeStavu: Rezim =
+    zive.length > 0
       ? "mapa"
-      : snimek.stav === "Odjety" && snimek.rozjizdky.some((r) => r.stav === "Dokoncena")
-        ? "po"
-        : snimek.rozjizdky.some((r) => r.stav === "Dokoncena")
+      : bezici !== null
+        ? jsouOdjete
           ? "mezi"
-          : "listina");
+          : "listina"
+        : snimek.stav === "Odjety" && jsouOdjete
+          ? "po"
+          : jsouOdjete
+            ? "mezi"
+            : "listina";
+
+  /**
+   * <b>Podoba se drží minutu a půl</b> (`PODOBA_DRZI_S`). Vstup se mění
+   * po pěti vteřinách a jedna loď, která se na chvíli odmlčí, by jinak
+   * přehodila celou obrazovku z mapy na tabulku a zpátky.
+   *
+   * Hystereze sama <b>nic neopravuje</b> — nad špatným vstupem jen podrží
+   * špatnou podobu déle —, proto stojí až za opravou vstupu, ne místo ní.
+   * Demo ji obchází: tam přepíná člověk a čeká odpověď hned.
+   */
+  const [rezimDrzeny, setRezimDrzeny] = useState<Rezim>(rezimZeStavu);
+  const podobaOd = useRef(0);
+  useEffect(() => {
+    if (rezimZeStavu === rezimDrzeny) return;
+    const prepni = () => {
+      podobaOd.current = Date.now();
+      setRezimDrzeny(rezimZeStavu);
+    };
+    const zbyva = PODOBA_DRZI_S * 1000 - (Date.now() - podobaOd.current);
+    if (zbyva <= 0) {
+      prepni();
+      return;
+    }
+    const casovac = setTimeout(prepni, zbyva);
+    return () => clearTimeout(casovac);
+  }, [rezimZeStavu, rezimDrzeny]);
+
+  const rezim: Rezim = demo ?? rezimDrzeny;
   /**
    * <b>Záznam poslední dojeté rozjížďky.</b> Stahuje se jednou, až když je
    * co přehrávat — je o dva řády větší než snímek, takže do něj nepatří.
@@ -977,6 +1052,12 @@ const PREHRAVKA_MS = 30_000;
 
 /** Za jak dlouho se samo zavře otevřené demo menu. */
 const KEBAB_ZHASNE_MS = 20_000;
+/**
+ * Nejkratší doba, po kterou podoba tabule vydrží, než ji smí vystřídat
+ * jiná. Jednosměrný tok informací zpoždění snese (Filip, 22. 11. 2026);
+ * obrazovka, která bliká mezi mapou a tabulkou, se nedá číst.
+ */
+const PODOBA_DRZI_S = 90;
 
 /** Které podoby tabule umí. */
 type Rezim = "listina" | "mapa" | "mezi" | "po";

@@ -37,6 +37,8 @@ export function Vysledky({
   // tabule ukazuje pořadí místo věty dne — a bez téhle řádky by o konci
   // dne mlčela přesně ve chvíli, kdy pole jede do přístavu.
   const konecDne = platnyKonecDne(snimek.konecDne, ted);
+  /** Číslo rozjížďky, která zrovna běží — viz věta ve vršku. */
+  const bezici = snimek.rozjizdky.find((r) => r.stav === "Probiha")?.cislo ?? null;
 
   // <b>Stav regaty místo „Průběžné/Konečné pořadí" a „N z M potvrzeno"</b>
   // (konzilium nad uznáním, 4. 12. 2026, ZAVER bod 7). Veřejně platí dva
@@ -99,6 +101,16 @@ export function Vysledky({
               {odjete.length === 1 ? "rozjížďka" : odjete.length < 5 ? "rozjížďky" : "rozjížděk"}
             </p>
           </>
+        )}
+        {/* <b>Běžící rozjížďka to o sobě řekne tady.</b> Tabule bez téhle
+            věty tvrdila nadpisem „Průběžné pořadí" něco o dnešku, co
+            neplatilo: čísla jsou z rozjížďky, která dojela, zatímco se
+            jede další (konzilium Režie tabule, S1). Věta stojí mezi
+            ostatními stavy, aby se vršek nepřeskládal. */}
+        {bezici !== null && (
+          <p className="tabule-vysledky-stav tabule-vysledky-bezi" data-prechod="">
+            <strong>Jede se {bezici}. rozjížďka</strong> — čísla jsou z předchozí
+          </p>
         )}
         {konecDne && (
           <p className="tabule-vysledky-stav">

@@ -6536,6 +6536,11 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   width: calc(16 * var(--tv)); height: calc(3.4 * var(--tv));
 }
 .tabule .tabule-vysledky h1 .tabule-nazev text { font-size: calc(2.7 * var(--tv)); }
+/* Věta o běžící rozjížďce nese barvu vody jako všechno, co se zrovna
+   děje — ne výstražnou, protože se nic nestalo. */
+/* Složený selektor, ne pořadí v souboru: `--tlumeny` z pravidla
+   `.tabule-vysledky-stav` má stejnou sílu a je níž. */
+.tabule .tabule-vysledky-stav.tabule-vysledky-bezi { color: var(--voda); }
 .tabule .tabule-vysledky-stav {
   margin: 0; color: var(--tlumeny); font-size: calc(1 * var(--tv)); letter-spacing: 0.04em;
 }
