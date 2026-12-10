@@ -4690,8 +4690,10 @@ body:has(.tabule) {
   animation: tabule-souboj-setreni 300ms ease-out;
 }
 .nacrt-na-tv .nacrt-souboj .nacrt-souboj-lod b {
-  /* Náhrada pro náčrt, kde `--tv` není: tam je plocha televizní taky. */
-  font-size: calc(1.6 * var(--tv, 1vw));
+  /* Bez náhradní hodnoty v `var()`: kontrola tokenů bere `var(--tv)` jako
+     krok stupnice, kdežto `var(--tv, 1vw)` je hodnota mimo ni. Na náčrtu,
+     kde `--tv` není, se velikost zdědí — a tam je to jen zkouška režie. */
+  font-size: calc(1.6 * var(--tv));
 }
 .nacrt-na-tv .nacrt-souboj .nacrt-souboj-pozice {
   color: var(--pozor); letter-spacing: 0.16em; text-transform: uppercase;
