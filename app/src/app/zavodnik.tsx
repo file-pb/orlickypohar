@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, AppState, Pressable } from 'react-native';
 
 import { Baterie } from '@/components/baterie';
 import { Preskok } from '@/components/preskok';
-import { Karta, Nacitani, Nadpis, Prazdno, Radek } from '@/components/ui';
+import { Karta, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import { nactiDnesniRegatuPodrobne, type ClenPosadky, type ZavodnikDnes } from '@/lib/api';
@@ -405,20 +405,6 @@ export default function Zavodnik() {
           ) : null}
         </View>
       ) : null}
-
-      {/* <b>Výsledky dnešní regaty</b> (konzilium rozcestníku 9. 12. 2026,
-          ZAVER.md, shoda `1`, `2`, `5`). „Jak jsme dojeli" je první
-          otázka posádky po doplutí a dřív stála tři klepnutí přes tečky
-          a Sledování. Řádek, ne tlačítko: na téhle obrazovce nesmí
-          soupeřit s vysíláním polohy. Vede do čtení — `?rizeni` tu nikdy
-          není, i kdyby telefon patřil rozhodčímu. */}
-      <View style={{ marginTop: 10 }}>
-        <Radek
-          text="Výsledky dnešní regaty"
-          popis="pořadí po rozjížďkách"
-          href={`/serie/${data.serie}/zavody/${data.zavod}`}
-        />
-      </View>
 
       {/* <b>Přeskok čekání</b> (Filip, 7. 11. 2026: *„ukázku pro závodníka
           vybav také modalem pro přeskočení času"*). Táž součástka jako na

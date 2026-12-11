@@ -211,7 +211,7 @@ od 7. 11. neudržovala a panel startu mezitím dorostl.
 - ***Sdílet*** u výsledků regaty a u pořadí seriálu (systémový `Share`
   s odkazem na web). Dnes v appce není jediné volání. Výsledky odcházejí
   screenshotem bez cesty zpátky (`8-pr`).
-- ***Výsledky dnešní regaty*** na `/zavodnik` (z 3 klepnutí na 1, shoda).
+- ***Výsledky dnešní regaty*** na `/zavodnik` (z 3 klepnutí na 1, shoda). **Zrušeno 11. 12. 2026** (Filip: „v apce pro závodníka není tohle potřeba"); nevracet.
   Patří k téhle stavbě, pokud se vejde, jinak hned za ni.
 
 ## Co se při stavbě zapomene první
