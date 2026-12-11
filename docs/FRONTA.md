@@ -80,7 +80,7 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
-- **Zkouška stavitele trati**: `ZKOUSKA-STAVITELE.md`, **23 bodů**,
+- **Zkouška stavitele trati**: `ZKOUSKA-STAVITELE.md`, **26 bodů** (tři přibyly 11. 12. za přečíslování, výměnu prvku a přesun s klony),
   srovnaných 21. 11. s přestavěnou obrazovkou (seznam je nově řádka na
   značku, s osou a stavem jedním slovem; detail ukazuje jen fakta). Od commitu `ea0e6682` (meze polohy rozvolněné z Orlíku na Česko) se
   celý průvodce projde **na suchu**; na vodě zbývá jen to, co vodu doopravdy
@@ -121,21 +121,14 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
   telefonů (zbytek K5); mail přihlášeným lodím by dorazil i těm bez appky.
   SMS ne. Nízká priorita.
 
-- **Tři otevřené Dependabot PR, a všechny tři jsou tatáž věc**:
-  `react-native-safe-area-context` (#534),
-  `@react-native-community/datetimepicker` (#553) a `expo-sharing` (#546) —
-  **nativní moduly appky**. Mění **otisk**, takže telefony s dnes
-  nainstalovanou appkou po jejich sloučení přestanou dostávat aktualizace
-  po síti, dokud si někdo nenainstaluje nové APK. Patří do jedné dávky
-  a hned s vydáním buildu, ne po jednom.
-  **Drží je zkouška stavitele ze skupiny D**: sloučit je dřív, než si Filip
-  projde těch 23 bodů na telefonu, by znamenalo, že mu appka v ruce tiše
-  zůstane na starém JavaScriptu — přesně ta past, co 17. 11. stála půl
-  hodiny (`AGENTS.md`, oddíl o pastech). Až po zkoušce.
-  Zbylých devět se zavřelo: osm mimo appku sloučil `5298ff4e` (#560)
-  a **Scalar** šel rovnou na 3.1.1 (`12f22c9f`), protože nabízená 3.0.0 byla
-  o tři vydání pozadu a poznámky k vydání k ní nejsou nikde — major se tedy
-  ověřil během, ne čtením. Živé hlášení už žádné není.
+- ~~**Tři nativní Dependabot PR**~~ (#534, #546, #553) **sloučené
+  11. 12. 2026 jednou dávkou #585** (`be2ffebf`) se zapsaným otiskem;
+  JS pro starý otisk vyšel předtím (`89622fd2`), balíček do Play prošel
+  během 48798650041. Stalo se to **před zkouškou stavitele** ze skupiny D,
+  na kterou dávka původně čekala: telefon s dnešním buildem dostává
+  aktualizace po síti až po instalaci nového balíčku z interního testu
+  Play. Kdo zkoušku dělá, má si nejdřív appku aktualizovat z Play.
+  Otevřený Dependabot PR teď není žádný (ověřeno 11. 12.).
 - **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
   že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
   nebyla. Ověření běží na `always()` a po zrušení se produkce **jednou**

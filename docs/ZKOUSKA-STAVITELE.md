@@ -70,6 +70,20 @@ protože jejich úkol je chytit prohozenou šířku s délkou, ne vymezit
       projde vždycky, je pravidlo možná příliš mírné — to je zjištění,
       ne chyba.
 
+- [ ] **Přečíslování po přerovnání** (11. 12. 2026): *Změnit pořadí*,
+      prohoď dvě otočné, *Hotovo, pořadí sedí*. Jména se mají srovnat
+      s novým místem — z „4. bóje 1" se stane „2. bóje 2" — a nic dalšího
+      se nemá přejmenovat.
+- [ ] **Vyměnit za…** v detailu prvku: z brány udělej otočnou. Prvek si
+      má nechat místo v trati i poznámku a jméno dostat podle nového
+      druhu.
+- [ ] **Přesun bóje s klony** (11. 12. 2026). Potřebuje trať naklonovanou
+      na další rozjížďku, která se ještě nejela. Přesuň bóji (*PÍPNI*
+      nebo *Z mapy*): místo lišty má přijít „Nejeté rozjížďky (N) mají
+      trať pořád se starou polohou…", řádek na rozjížďku, všechny
+      zaškrtnuté. *Jen tady* nechá klony, jak byly; *Přesunout i tam*
+      je přepojí. Bez signálu se appka neptá vůbec.
+
 ## B. Co potřebuje vodu
 
 - [ ] **Přesnost u hladiny.** Telefon má hlásit jednotky metrů. Když
