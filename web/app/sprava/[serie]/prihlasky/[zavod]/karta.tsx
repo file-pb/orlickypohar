@@ -1282,8 +1282,10 @@ function QrNaRegatu({
                                 <>
                                     {" "}Kdo skenovat nemůže, opíše v appce kód <code>{kratkyKodProOko(q.kratky)}</code>.
                                 </>
-                            )}{" "}
-                            Po regatě telefon zase vysílá za svou loď.
+                            )}
+                            {/* U půjčovní lodi věta neplatí: posádka žádnou
+                                „svou loď“ mít nemusí (Filip, 11. 12. 2026). */}
+                            {!l.pujcovni && <> Po regatě telefon zase vysílá za svou loď.</>}
                         </small>
                     </div>
                 </div>

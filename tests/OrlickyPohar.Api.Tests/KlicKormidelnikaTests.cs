@@ -155,6 +155,15 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
         Assert.Equal(s.ZavodId, posadka.ZavodId);
         Assert.Equal(kormidelnik.PlatiDo, posadka.PlatiDo);
 
+        // Appka z uplatnění pozná půjčovní loď, klíč kormidelníka a adresu
+        // výsledků — kvůli řádku po konci regaty.
+        Assert.True(kormidelnik.Pujcovni);
+        Assert.True(kormidelnik.Kormidelnik);
+        Assert.True(posadka.Pujcovni);
+        Assert.False(posadka.Kormidelnik);
+        Assert.StartsWith("kormidelnik-", posadka.SerieSlug);
+        Assert.StartsWith("izolepa-", posadka.ZavodSlug);
+
         // Za klíčem posádky stojí účet, který vydal klíč kormidelníka.
         var rodic = await KlicAsync(kormidelnik);
         var dite = await KlicAsync(posadka);
@@ -288,6 +297,8 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
         Assert.False(p.Kormidelnik);
         var (klic, telefon) = await UplatniAsync(p.Kod);
         Assert.False((await KlicAsync(klic)).Kormidelnik);
+        Assert.False(klic.Pujcovni);
+        Assert.False(klic.Kormidelnik);
         Assert.Equal(HttpStatusCode.Forbidden, (await VydejAsync(telefon)).StatusCode);
 
         // Sabotáž: příznak podvržený klíči soukromé lodi.

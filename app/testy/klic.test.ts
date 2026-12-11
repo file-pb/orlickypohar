@@ -22,7 +22,12 @@ import {
   denDoVety,
   denKratce,
   klicNaRegatu,
+  kdyDoVety,
+  kdyKratce,
+  propadleQr,
   skonciNaRegate,
+  stavKormidelnika,
+  vydejQrPosadce,
   slotV,
   stalyKlic,
 } from '../src/lib/klic.ts';
@@ -344,6 +349,81 @@ await zkus('po regatě klíč na regatu zanikne sám', async () => {
 await zkus('den do věty celý, do pruhu krátce', () => {
   assert.equal(denDoVety('2027-08-14'), 'soboty 14. 8.');
   assert.equal(denKratce('2027-08-15'), 'ne 15. 8.');
+});
+
+/** Server s QR na regatu k půjčovní lodi (konzilium půjčovní lodi, bod 9). */
+function serverSPujcovni(kormidelnik: boolean, hlavicky: (string | undefined)[] = []) {
+  globalThis.fetch = (async (url: string, init?: { method?: string; body?: string; headers?: Record<string, string> }) => {
+    const cesta = String(url).replace(/^https?:\/\/[^/]+/, '');
+    if (cesta === '/klice/qr-na-regatu') {
+      hlavicky.push(init?.headers?.['x-klic-lodi']);
+      if (init?.method === 'POST')
+        return {
+          ok: false, status: 409,
+          json: async () => ({ smi: false, strop: 3, zbyva: 0, vydavatDo: DO, chyba: 'QR na regatu pro loď ŤUK jsou vydaná všechna: 3. Další dá pořadatel u prezence.' }),
+        } as unknown as Response;
+      return { ok: true, status: 200, json: async () => ({ smi: true, strop: 3, zbyva: 2, vydavatDo: DO, chyba: null }) } as unknown as Response;
+    }
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        klic: 'tajne-tuk', lodId: 11, lodNazev: 'ŤUK', jmeno: null, cisloPlachty: null,
+        zavodId: 3, regata: 'Izolepa', platiOd: OD, platiDo: DO, regataDo: '2027-08-15',
+        pujcovni: true, kormidelnik, serieSlug: 'pohar-2027', zavodSlug: 'izolepa',
+      }),
+    } as unknown as Response;
+  }) as unknown as typeof fetch;
+}
+
+await zkus('kormidelník: stav i vydání jdou s tajemstvím QR na regatu, i předem', async () => {
+  await zapomen();
+  serverSRegatou();
+  await uplatni('stala');
+  const hlavicky: (string | undefined)[] = [];
+  serverSPujcovni(true, hlavicky);
+  const u = await uplatni('tuk');
+  assert.ok(!jeOdmitnuti(u) && u.naRegatu?.pujcovni && u.naRegatu.kormidelnik);
+  assert.equal((await stavKormidelnika())?.zbyva, 2);
+  const odmitnuti = await vydejQrPosadce();
+  assert.ok(odmitnuti && !('pozvanka' in odmitnuti) && /vydaná všechna/.test(odmitnuti.chyba ?? ''));
+  // Před regatou vysílá telefon za stálý klíč, ale vydává klíčem na regatu.
+  assert.deepEqual(hlavicky, ['tajne-tuk', 'tajne-tuk']);
+});
+
+await zkus('propadlé QR k půjčovní lodi: po regatě řádek týden, tajemství pryč', async () => {
+  assert.equal(await propadleQr(vRegate), null);
+  const po = Date.parse(DO);
+  const p = await propadleQr(po);
+  assert.deepEqual(p, { lodNazev: 'ŤUK', regata: 'Izolepa', platiDo: DO, serieSlug: 'pohar-2027', zavodSlug: 'izolepa' });
+  assert.equal(await tajemstvi(po), 'tajne-stala');
+  assert.ok(await propadleQr(po + 6 * 24 * 3600 * 1000));
+  assert.equal(await propadleQr(po + 7 * 24 * 3600 * 1000), null);
+});
+
+await zkus('propadlé QR: po „Skončit“ ani u soukromé lodi nic, nové QR řádek smaže', async () => {
+  serverSPujcovni(false);
+  await uplatni('tuk');
+  await skonciNaRegate(vRegate);
+  assert.equal(await propadleQr(Date.parse(DO)), null);
+
+  serverSRegatou();
+  await uplatni('regata');
+  assert.equal(await propadleQr(Date.parse(DO)), null);
+
+  serverSPujcovni(false);
+  await uplatni('tuk');
+  assert.equal(await klicNaRegatu(Date.parse(DO)), null);
+  serverSRegatou();
+  await uplatni('regata');
+  assert.equal(await propadleQr(vRegate), null);
+  assert.equal(await klicNaRegatu(Date.parse(DO)), null);
+  await zapomen();
+});
+
+await zkus('okamžik do věty a krátce, pražský čas', () => {
+  assert.equal(kdyDoVety('2027-08-15T10:00:00Z'), 'v neděli ve 12:00');
+  assert.equal(kdyDoVety('2027-08-13T07:30:00Z'), 'v pátek v 9:30');
+  assert.equal(kdyKratce('2026-12-13T11:00:00Z'), 'ne 13. 12. 12:00');
 });
 
 console.log(`\n${prosly} kontrol prošlo.`);

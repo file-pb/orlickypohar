@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, AppState, Pressable } from 'react-native';
 
 import { Baterie } from '@/components/baterie';
 import { Preskok } from '@/components/preskok';
+import { PropadleQrRadek } from '@/components/propadle-qr';
 import { Karta, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -211,6 +212,8 @@ export default function Zavodnik() {
                 : 'Telefon za žádnou loď nevysílá. Naskenuj QR od kapitána lodi, se kterou dnes jedeš.'
           }
         />
+        {/* Po regatě na půjčovní lodi: proč telefon za loď už nevysílá. */}
+        <PropadleQrRadek obnova={odpoved} />
       </ScrollView>
     );
   }

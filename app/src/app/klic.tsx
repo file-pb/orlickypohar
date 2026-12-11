@@ -2,12 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { PropadleQrRadek } from '@/components/propadle-qr';
+import { QrProPosadku } from '@/components/qr-pro-posadku';
 import { Akce, Karta, Nadpis, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { chcePrepsat, zaLod as zaLodNazev } from '@/lib/dialog-klice';
 import {
   denDoVety,
   jeOdmitnuti,
+  kdyDoVety,
   kodPozvankyZeVstupu,
   klic as nactiKlic,
   klicNaRegatu,
@@ -23,6 +26,7 @@ import {
   type Klic,
   type KlicNaRegatu,
 } from '@/lib/klic';
+import { vetaPujcovniPredem } from '@/lib/slovnik-kapitana';
 
 /**
  * Spárování telefonu s lodí.
@@ -204,6 +208,8 @@ export default function KlicObrazovka() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
       <Nadpis tlumene="Telefon se prokazuje klíčem k lodi, ne účtem">Klíč k lodi</Nadpis>
 
+      <PropadleQrRadek obnova={naRegatu} />
+
       {muj ? (
         <>
           {/* Typografie jako karta identity v `zavodnik.tsx` (22/800,
@@ -238,11 +244,17 @@ export default function KlicObrazovka() {
             </Text>
             {naRegatu && muj.lodId === naRegatu.lodId && Date.now() >= Date.parse(naRegatu.platiOd) ? (
               <>
+                {/* U půjčovní lodi věta „po regatě zase vysíláš za…“
+                    nepadne (Filip, 11. 12. 2026); místo ní věta předem
+                    ze ZAVER půjčovní lodi, bod 9. */}
                 <Text style={{ color: t.tlumeny, marginTop: 2 }}>
-                  {naRegatu.regata ? `Na regatu ${naRegatu.regata}. ` : ''}
-                  {staly
-                    ? `Po regatě zase vysíláš za ${zaLod(staly)}.`
-                    : 'Po regatě telefon za žádnou loď nevysílá.'}
+                  {naRegatu.pujcovni && naRegatu.regata
+                    ? vetaPujcovniPredem(naRegatu.lodNazev, naRegatu.regata, kdyDoVety(naRegatu.platiDo))
+                    : `${naRegatu.regata ? `Na regatu ${naRegatu.regata}. ` : ''}${
+                        staly
+                          ? `Po regatě zase vysíláš za ${zaLod(staly)}.`
+                          : 'Po regatě telefon za žádnou loď nevysílá.'
+                      }`}
                 </Text>
                 <Akce text={`Skončit ${naLodi(naRegatu)}`} onPress={() => skoncit(naRegatu)} />
               </>
@@ -250,6 +262,7 @@ export default function KlicObrazovka() {
           </Karta>
 
           {predem}
+          {naRegatu ? <QrProPosadku naRegatu={naRegatu} /> : null}
 
           {/* <b>Kdo odjíždí, vypne si to sám</b> (plán, *Telefon jako mobilní
               klíč k lodi*). Je to ta půlka odebrání, která nemá čekat na
@@ -302,6 +315,7 @@ export default function KlicObrazovka() {
       ) : (
         <>
           {predem}
+          {naRegatu ? <QrProPosadku naRegatu={naRegatu} /> : null}
           <Karta>
             <Text style={{ color: t.text }}>
               Telefon za žádnou loď nevysílá. Naskenuj QR pro telefon od kohokoli z lodi, se kterou

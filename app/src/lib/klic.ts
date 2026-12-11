@@ -22,7 +22,14 @@
  */
 import * as SecureStore from 'expo-secure-store';
 
+import type { components } from './schema';
 import { sit } from './sit';
+
+type S = components['schemas'];
+/** Co smí telefon kormidelníka vydat: kolik QR ještě zbývá a do kdy. */
+export type StavKormidelnika = S['StavKormidelnikaDto'];
+/** Vydané QR na regatu a co po něm ze stropu zbývá. */
+export type QrKormidelnika = S['PozvankaKormidelnikaDto'];
 
 const KLIC = 'op_klic_lodi';
 const KLIC_LOD = 'op_klic_lod';
@@ -33,6 +40,14 @@ const KLIC_PLACHTA = 'op_klic_cislo_plachty';
 const REGATA = 'op_klic_regata';
 /** Co o klíči na regatu appka ví — bez tajemství, jako JSON. */
 const REGATA_UDAJE = 'op_klic_regata_udaje';
+/**
+ * Klíč na regatu k půjčovní lodi, který propadl s koncem regaty — bez
+ * tajemství, jen co potřebuje řádek „Regata … skončila“ (konzilium
+ * půjčovní lodi, bod 9; 7-psycholog: telefon nesmí loď ztratit potichu).
+ */
+const REGATA_PROPADLA = 'op_klic_regata_propadla';
+/** Jak dlouho po konci regaty řádek o propadlém QR visí. */
+const PROPADLA_DNU = 7;
 
 const API = process.env.EXPO_PUBLIC_API_URL ?? 'https://orlickypohar-api.klihovka.cz';
 const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
@@ -78,7 +93,20 @@ export type KlicNaRegatu = Klic & {
   regataDo: string | null;
   /** Kdy člověk klepl „Skončit na lodi B“. `null`, dokud neklepl. */
   ukoncenoV: string | null;
+  /**
+   * Loď nese značku půjčovní lodi. Od serveru 11. 12. 2026; klíč uložený
+   * dřív ho nezná a chová se jako klíč soukromé lodi.
+   */
+  pujcovni?: boolean;
+  /** Klíč kormidelníka: telefon smí vydávat posádce další QR na regatu. */
+  kormidelnik?: boolean;
+  /** Ročník a regata pro odkaz na výsledky. */
+  serieSlug?: string | null;
+  zavodSlug?: string | null;
 };
+
+/** Propadlé QR na regatu k půjčovní lodi — co appka ukáže po regatě. */
+export type PropadleQr = Pick<KlicNaRegatu, 'lodNazev' | 'regata' | 'platiDo' | 'serieSlug' | 'zavodSlug'>;
 
 async function uloz(klic: string, hodnota: string | null) {
   if (hodnota === null) await SecureStore.deleteItemAsync(klic);
@@ -124,11 +152,48 @@ export async function klicNaRegatu(ted: number = Date.now()): Promise<KlicNaRega
   }
   // Po regatě klíč na serveru zanikl; tajemství nemá proč ležet dál.
   if (ted >= Date.parse(k.platiDo)) {
+    // <b>Půjčovní loď se neztratí potichu</b> (ZAVER půjčovní lodi, bod 9):
+    // tajemství jde pryč, ale appka si nechá, za kterou loď a na kterou
+    // regatu vysílala. Kdo klepl „Skončit“, ví to sám — tomu nic.
+    if (k.pujcovni && !k.ukoncenoV && k.regata) {
+      const propadle: PropadleQr = {
+        lodNazev: k.lodNazev, regata: k.regata, platiDo: k.platiDo,
+        serieSlug: k.serieSlug ?? null, zavodSlug: k.zavodSlug ?? null,
+      };
+      await uloz(REGATA_PROPADLA, JSON.stringify(propadle));
+    }
     await uloz(REGATA, null);
     await uloz(REGATA_UDAJE, null);
     return null;
   }
   return k;
+}
+
+/**
+ * QR na regatu k půjčovní lodi, které propadlo s koncem regaty, dokud
+ * od konce neuběhne týden. Řádek „Regata … skončila“ stojí na tom.
+ */
+export async function propadleQr(ted: number = Date.now()): Promise<PropadleQr | null> {
+  // Přečíst klíč na regatu dřív: propadlý se teprve tady přesune sem.
+  await klicNaRegatu(ted);
+  const udaje = await SecureStore.getItemAsync(REGATA_PROPADLA);
+  if (!udaje) return null;
+  try {
+    const p = JSON.parse(udaje) as PropadleQr;
+    if (ted < Date.parse(p.platiDo) + PROPADLA_DNU * 24 * 3600 * 1000) return p;
+  } catch {
+    // Poškozený záznam nemá co říct; smaže se.
+  }
+  await uloz(REGATA_PROPADLA, null);
+  return null;
+}
+
+/**
+ * Tajemství klíče na regatu bez ohledu na slot — kormidelník vydává QR
+ * i předem, kdy telefon ještě vysílá za stálý klíč.
+ */
+export async function tajemstviNaRegatu(): Promise<string | null> {
+  return (await klicNaRegatu()) ? SecureStore.getItemAsync(REGATA) : null;
 }
 
 /**
@@ -201,6 +266,33 @@ export function denDoVety(den: string): string {
   return `${DNY_KDY[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`;
 }
 
+const DNY_V = ['v neděli', 'v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu'];
+
+/** Pražský den v týdnu a čas okamžiku. */
+function prazskyCas(iso: string): { den: string; hodina: number; cas: string } {
+  const cas = new Intl.DateTimeFormat('cs-CZ', {
+    timeZone: 'Europe/Prague', hour: 'numeric', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(iso));
+  return { den: prazskyDen(iso), hodina: Number(cas.split(':')[0]), cas };
+}
+
+/**
+ * Okamžik do věty „nejpozději …“: „v neděli ve 12:00“ (ZAVER půjčovní
+ * lodi, bod 9). „ve“ před dvojkou, trojkou, čtyřkou, dvanáctkou… jako
+ * se to vyslovuje.
+ */
+export function kdyDoVety(iso: string): string {
+  const { den, hodina, cas } = prazskyCas(iso);
+  const ve = [2, 3, 4, 12, 13, 14, 20, 21, 22, 23].includes(hodina) ? 've' : 'v';
+  return `${DNY_V[denZData(den).getDay()]} ${ve} ${cas}`;
+}
+
+/** Okamžik krátce: „ne 12. 12. 12:00“. */
+export function kdyKratce(iso: string): string {
+  const { den, cas } = prazskyCas(iso);
+  return `${denKratce(den)} ${cas}`;
+}
+
 /** Den krátce do pruhu pod QR: „ne 15. 8.“. */
 export function denKratce(den: string): string {
   const d = denZData(den);
@@ -225,6 +317,11 @@ export type Uplatneni = {
   platiOd?: string | null;
   platiDo?: string | null;
   regataDo?: string | null;
+  /** Půjčovní loď, klíč kormidelníka a adresa výsledků (od 11. 12. 2026). */
+  pujcovni?: boolean;
+  kormidelnik?: boolean;
+  serieSlug?: string | null;
+  zavodSlug?: string | null;
 };
 
 /** Co appka po uplatnění ví: stálý klíč, nebo klíč na regatu. */
@@ -379,9 +476,15 @@ export async function uplatni(kod: string): Promise<Uplatneno | Odmitnuti> {
       platiDo: u.platiDo,
       regataDo: u.regataDo ?? null,
       ukoncenoV: null,
+      pujcovni: u.pujcovni ?? false,
+      kormidelnik: u.kormidelnik ?? false,
+      serieSlug: u.serieSlug ?? null,
+      zavodSlug: u.zavodSlug ?? null,
     };
     await uloz(REGATA, u.klic);
     await uloz(REGATA_UDAJE, JSON.stringify(naRegatu));
+    // Nové QR na regatu: řádek o tom propadlém už nemá co říct.
+    await uloz(REGATA_PROPADLA, null);
     return { ...lod, naRegatu };
   }
 
@@ -460,3 +563,41 @@ export async function zapomen() {
   await uloz(KLIC_JMENO, null);
   await uloz(KLIC_PLACHTA, null);
 }
+
+/**
+ * <b>Klíč kormidelníka</b> (konzilium půjčovní lodi, bod 2): kolik QR na
+ * regatu smí telefon ještě vydat posádce a do kdy. `null`, když telefon
+ * klíč na regatu nemá, nebo ho server nezná (401). Meze hlídá server
+ * (`KlicKormidelnika.cs`); appka jen ukazuje, co řekne.
+ */
+export async function stavKormidelnika(): Promise<StavKormidelnika | null> {
+  const tajne = await tajemstviNaRegatu();
+  if (!tajne) return null;
+  const odpoved = await sit('/klice/qr-na-regatu', {
+    headers: { accept: 'application/json', 'x-klic-lodi': tajne },
+  });
+  if (odpoved.status === 401) return null;
+  if (!odpoved.ok) throw new Error(`Stav QR pro posádku vrátil ${odpoved.status}`);
+  return (await odpoved.json()) as StavKormidelnika;
+}
+
+/**
+ * Vydá posádce další QR na regatu. Odmítnutí (strop, konec regaty, klíč,
+ * který vydávat nesmí) vrací stav s větou ze serveru; porucha se vyhazuje.
+ */
+export async function vydejQrPosadce(): Promise<QrKormidelnika | StavKormidelnika | null> {
+  const tajne = await tajemstviNaRegatu();
+  if (!tajne) return null;
+  const odpoved = await sit('/klice/qr-na-regatu', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/json', 'x-klic-lodi': tajne },
+    body: JSON.stringify({}),
+  });
+  if (odpoved.status === 401) return null;
+  if (odpoved.status === 403 || odpoved.status === 409) return (await odpoved.json()) as StavKormidelnika;
+  if (!odpoved.ok) throw new Error(`Vydání QR pro posádku vrátilo ${odpoved.status}`);
+  return (await odpoved.json()) as QrKormidelnika;
+}
+
+export const jeVydaneQr = (x: QrKormidelnika | StavKormidelnika): x is QrKormidelnika =>
+  'pozvanka' in x;

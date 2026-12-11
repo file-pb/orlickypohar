@@ -53,10 +53,22 @@ public record KliceLodiDto(int LodId, string Lod, string? CisloPlachty, List<Kli
 /// klíč a karta závodníka píše „Od so 13. 12. za loď B".
 /// </param>
 /// <param name="PlatiDo">Do kdy platí; pak se telefon sám vrátí ke stálému klíči.</param>
+/// <param name="Pujcovni">
+/// Loď nese značku půjčovní lodi (konzilium půjčovní lodi, bod 9). Appka
+/// podle ní po konci regaty neztratí loď potichu: řekne, že QR na regatu
+/// skončilo s regatou a kde vzít nové.
+/// </param>
+/// <param name="Kormidelnik">
+/// Klíč kormidelníka (bod 2): telefon smí vydávat další QR na regatu,
+/// kolik a do kdy řekne <c>GET /klice/qr-na-regatu</c>.
+/// </param>
+/// <param name="SerieSlug">U klíče na regatu ročník — pro odkaz na výsledky.</param>
+/// <param name="ZavodSlug">U klíče na regatu regata — pro odkaz na výsledky.</param>
 public record UplatneniDto(
     string Klic, int LodId, string LodNazev, string? Jmeno, string? CisloPlachty,
     int? ZavodId = null, string? Regata = null, DateTimeOffset? PlatiOd = null, DateTimeOffset? PlatiDo = null,
-    DateOnly? RegataDo = null);
+    DateOnly? RegataDo = null, bool Pujcovni = false, bool Kormidelnik = false,
+    string? SerieSlug = null, string? ZavodSlug = null);
 
 /// <summary>
 /// Náhled pozvánky: za jakou loď by telefon posílal. <b>Nic nespotřebuje.</b>
@@ -461,9 +473,14 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
         }
         await tx.CommitAsync(ct);
 
+        var serieSlug = z is null
+            ? null
+            : await db.Serie.AsNoTracking().Where(x => x.Id == z.SerieId).Select(x => x.Slug).FirstOrDefaultAsync(ct);
+
         return (new UplatneniDto(
             klic, pozvanka.LodId, pozvanka.Lod?.Nazev ?? "", pozvanka.Jmeno, pozvanka.Lod?.CisloPlachty,
-            novy.ZavodId, z?.Nazev, novy.PlatiOd, novy.PlatiDo, posledniDen), null);
+            novy.ZavodId, z?.Nazev, novy.PlatiOd, novy.PlatiDo, posledniDen,
+            pozvanka.Lod?.Pujcovni ?? false, novy.Kormidelnik, serieSlug, z?.Slug), null);
     }
 
     /// <summary>Hlavička, ve které telefon posílá svůj klíč.</summary>

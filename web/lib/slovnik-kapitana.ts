@@ -162,6 +162,17 @@ export const lodZPujcovny = (nazev?: string | null) =>
 /** Úkon kormidelníka v appce — místo role. */
 export const QR_NA_REGATU_PRO_POSADKU = "QR na regatu pro posádku";
 
+/**
+ * Telefon kormidelníka: kolik QR ještě zbývá ze stropu a do kdy (ZAVER
+ * půjčovní lodi, bod 9, 3-ux). `doKdy` je hotový údaj, třeba „ne 12. 12. 12:00“.
+ * Bez mužského rodu: „můžeš vydat“, ne „vydal jsi“.
+ */
+export const vetaQrProPosadku = (zbyva: number, doKdy: string) =>
+  `Můžeš vydat ještě ${zbyva} QR pro posádku, do ${doKdy}.`;
+
+/** Tlačítko na telefonu kormidelníka. */
+export const UKAZAT_QR_PRO_POSADKU = "Ukázat QR pro posádku";
+
 /** Výběr půjčovní lodi v přihlášce na regatu (ZAVER bod 6). */
 export const JEDU_NA_LODI_Z_PUJCOVNY = "Jedu na lodi z půjčovny";
 

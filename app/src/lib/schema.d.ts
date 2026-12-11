@@ -12117,6 +12117,12 @@ export interface components {
             platiDo?: null | string;
             /** Format: date */
             regataDo?: null | string;
+            /** @default false */
+            pujcovni: boolean;
+            /** @default false */
+            kormidelnik: boolean;
+            serieSlug?: null | string;
+            zavodSlug?: null | string;
         };
         UplatneniVstup: {
             kod: string;

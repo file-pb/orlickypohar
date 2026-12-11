@@ -18873,6 +18873,26 @@
                             "string"
                         ],
                         "format": "date"
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "kormidelnik": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "serieSlug": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zavodSlug": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

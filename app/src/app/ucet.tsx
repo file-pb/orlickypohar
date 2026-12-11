@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { prepniUkazku } from '@/components/prepni-ukazku';
+import { PropadleQrRadek } from '@/components/propadle-qr';
 import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
 import { ukazkaBezi } from '@/lib/ukazka';
 import { VerzeAppky } from '@/components/verze-appky';
@@ -143,6 +144,9 @@ export default function Ucet() {
           hledal start i sledování; sem za nimi jde ten, kdo je potřebuje —
           a klíč potřebuje i člověk bez účtu, proto stojí mimo `ja`. */}
       <Sekce>Telefon</Sekce>
+      {/* Propadlé QR na regatu k půjčovní lodi: telefon loď neztratí
+          potichu (ZAVER půjčovní lodi, bod 9 — řádek i v Můj účet). */}
+      <PropadleQrRadek />
       <Radek text="Moje lodě a posádka" href="/lode" />
       <Radek text="Klíč k lodi" popis="QR nebo kód od kapitána" href="/klic" />
       <Radek text="Záznam trasy" popis="zkouška" href="/tracker" />
