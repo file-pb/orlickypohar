@@ -420,7 +420,18 @@ function SouhlasPravidel({ serie, zavod, kdo = "kapitán" }: { serie: string; za
       <input type="hidden" name="souhlas" value="on" />
       {/* U půjčovní lodi slovo „kapitán“ nepadne (konzilium půjčovní lodi,
           bod 9) — prohlašuje kormidelník; znění v citaci se nemění. */}
-      <p className="poznamka">Odesláním přihlášky {kdo} prohlašuje:</p>
+      {/* <b>Celé znění pod rozbalovač</b> (Filip, 11. 12. 2026: *„tohle
+          dej pod link, škoda dávat takovou hromadu textu na stránku"*).
+          Nad tlačítkem zůstává věta se třemi věcmi, kvůli kterým znění
+          existuje — pravidla a vlastní nebezpečí, záznam polohy, doklady —
+          aby odeslání nebylo souhlasem s ničím viditelným. */}
+      <p className="poznamka">
+        Odesláním přihlášky {kdo} prohlašuje, že loď jede podle pravidel na
+        vlastní nebezpečí, že se zaznamenává její poloha a že posádka i loď
+        mají platné doklady.
+      </p>
+      <details className="prohlaseni-cele">
+        <summary>Celé prohlášení</summary>
       <blockquote>
           Souhlasím s tím, že budu vázán Závodními pravidly jachtingu a všemi
           dalšími pravidly, která řídí tento závod, a že se závodu účastním{" "}
@@ -455,6 +466,7 @@ function SouhlasPravidel({ serie, zavod, kdo = "kapitán" }: { serie: string; za
           </Link>{" "}
           · <Link href="/osobni-udaje">co se s údaji děje</Link>.
       </blockquote>
+      </details>
     </div>
   );
 }

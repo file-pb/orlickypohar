@@ -7500,8 +7500,12 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
    (Filip, 6. 12. 2026). Text je odsazený čárou, aby bylo vidět, co přesně
    se tlačítkem potvrzuje. */
 .prohlaseni > .poznamka { margin: 0 0 0.25rem; }
-.prohlaseni > blockquote {
+.prohlaseni blockquote {
   margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--linka);
+}
+.prohlaseni-cele > summary {
+  cursor: pointer; color: var(--voda); width: fit-content;
+  min-height: var(--dotyk); display: flex; align-items: center;
 }
 
 /* <b>Moje lodě podle úkolů kapitána</b> (konzilium vstup kapitána, ZAVER
