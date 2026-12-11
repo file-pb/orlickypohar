@@ -1179,3 +1179,66 @@ export async function vratKonecDne(serie: string, zavod: string) {
   if (v === null) throw new Error('neprihlasen');
   return v;
 }
+
+// ---------------------------------------------------------------------------
+// Protest posádky (Filip, 11. 12. 2026). Klíčem, ne přihlášením — jako
+// `/lod/dnes`: protestuje loď a telefon se k ní prokazuje klíčem, kterým
+// vysílá. Výsledky to nemění, rozhoduje komise.
+// ---------------------------------------------------------------------------
+
+export type ProtestyLodi = S["ProtestyLodiDto"];
+export type RozjizdkaKProtestu = S["RozjizdkaKProtestuDto"];
+export type PodanyProtest = S["PodaniProtestuDto"];
+export type LodKProtestu = S["LodKProtestuDto"];
+
+/** Úkon s protestem: buď se povedl, nebo věta ze serveru, proč ne. */
+export type UkonProtestu = { ok: true; podani: PodanyProtest } | { ok: false; chyba: string };
+
+const cestaProtestu = (serie: string, zavod: string) =>
+  `/lod/zavody/${encodeURIComponent(serie)}/${encodeURIComponent(zavod)}/protesty`;
+
+async function hlavickyLodi(): Promise<Record<string, string>> {
+  const k = await tajemstvi();
+  return k ? { accept: 'application/json', 'x-klic-lodi': k } : { accept: 'application/json' };
+}
+
+/**
+ * Dojeté rozjížďky, jejich lhůty a vlastní podané protesty. `null`, když
+ * telefon za loď na téhle regatě nejede nebo server neodpoví — pak se
+ * protest na obrazovce prostě neukáže.
+ */
+export async function nactiProtesty(serie: string, zavod: string): Promise<ProtestyLodi | null> {
+  const odpoved = await sit(cestaProtestu(serie, zavod), { headers: await hlavickyLodi() });
+  if (!odpoved.ok) return null;
+  return (await odpoved.json()) as ProtestyLodi;
+}
+
+async function ukonProtestu(odpoved: { ok: boolean; status: number; json(): Promise<unknown> }): Promise<UkonProtestu> {
+  const telo = (await odpoved.json().catch(() => null)) as (PodanyProtest & { error?: string }) | null;
+  if (odpoved.ok && telo) return { ok: true, podani: telo };
+  if (odpoved.status === 401) return { ok: false, chyba: 'Telefon nemá klíč k lodi. Řekni si kapitánovi o QR.' };
+  return { ok: false, chyba: telo?.error ?? 'Nepovedlo se. Zkus to znovu.' };
+}
+
+/** Posádka podá protest (`POST …/protesty`). Jen v protestní lhůtě. */
+export async function podejProtest(
+  serie: string,
+  zavod: string,
+  vstup: S["PodaniProtestuVstup"],
+): Promise<UkonProtestu> {
+  const odpoved = await sit(cestaProtestu(serie, zavod), {
+    method: 'POST',
+    headers: { ...(await hlavickyLodi()), 'content-type': 'application/json' },
+    body: JSON.stringify(vstup),
+  });
+  return ukonProtestu(odpoved);
+}
+
+/** Posádka protest stáhne. Jde to, dokud komise nerozhodla. */
+export async function stahniProtest(serie: string, zavod: string, id: number): Promise<UkonProtestu> {
+  const odpoved = await sit(`${cestaProtestu(serie, zavod)}/${id}`, {
+    method: 'DELETE',
+    headers: await hlavickyLodi(),
+  });
+  return ukonProtestu(odpoved);
+}

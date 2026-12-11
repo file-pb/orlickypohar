@@ -6138,6 +6138,165 @@
                 }
             }
         },
+        "/lod/zavody/{serie}/{zavod}/protesty": {
+            "get": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Dojet\u00e9 rozj\u00ed\u017e\u010fky, protestn\u00ed lh\u016fty a vlastn\u00ed podan\u00e9 protesty",
+                "description": "Pro telefon sp\u00e1rovan\u00fd kl\u00ed\u010dem. U ka\u017ed\u00e9 dojet\u00e9 rozj\u00ed\u017e\u010fky konec lh\u016fty (ZPJ 60.3(b)), jestli jde podat, a lod\u011b s v\u00fdsledkem \u2014 bez t\u00e9 vlastn\u00ed. **403**, kdy\u017e telefon na t\u00e9hle regat\u011b za \u017e\u00e1dnou lo\u010f nejede.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProtestyLodiDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Pos\u00e1dka pod\u00e1 protest",
+                "description": "Za lo\u010f, za kterou telefon jede, a jen v protestn\u00ed lh\u016ft\u011b rozj\u00ed\u017e\u010fky. **409** s v\u011btou, kdy\u017e rozj\u00ed\u017e\u010fka nedojela, lh\u016fta uplynula nebo je regata uznan\u00e1; **400** u chyby ve vstupu. V\u00fdsledky to nem\u011bn\u00ed \u2014 rozhoduje komise z\u00e1pisem rozhodnut\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PodaniProtestuVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PodaniProtestuDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
+        "/lod/zavody/{serie}/{zavod}/protesty/{id}": {
+            "delete": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Pos\u00e1dka protest st\u00e1hne",
+                "description": "Jen lo\u010f, kter\u00e1 ho podala, a jen dokud komise u jeho lod\u00ed nezapsala rozhodnut\u00ed. Pod\u00e1n\u00ed se nema\u017ee, dostane \u010das sta\u017een\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PodaniProtestuDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/lode": {
             "get": {
                 "tags": [
@@ -12520,6 +12679,29 @@
                     }
                 }
             },
+            "LodKProtestuDto": {
+                "required": [
+                    "prihlaskaId",
+                    "lod",
+                    "cisloPlachty"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "LodNaZastavceDto": {
                 "required": [
                     "prihlaskaId",
@@ -14294,6 +14476,84 @@
                     "Ios"
                 ],
                 "default": "Android"
+            },
+            "PodaniProtestuDto": {
+                "required": [
+                    "id",
+                    "rozjizdka",
+                    "protestujici",
+                    "proti",
+                    "popis",
+                    "podanoV",
+                    "stazenoV",
+                    "rozhodnuto"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rozjizdka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "protestujici": {
+                        "$ref": "#/components/schemas/LodKProtestuDto"
+                    },
+                    "proti": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LodKProtestuDto"
+                        }
+                    },
+                    "popis": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "podanoV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "stazenoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "rozhodnuto": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PodaniProtestuVstup": {
+                "required": [
+                    "rozjizdka",
+                    "proti"
+                ],
+                "type": "object",
+                "properties": {
+                    "rozjizdka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "proti": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "popis": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
             },
             "PodminkaUznaniDto": {
                 "required": [
@@ -16125,6 +16385,39 @@
                     }
                 }
             },
+            "ProtestyLodiDto": {
+                "required": [
+                    "serie",
+                    "zavod",
+                    "lod",
+                    "rozjizdky",
+                    "podane"
+                ],
+                "type": "object",
+                "properties": {
+                    "serie": {
+                        "type": "string"
+                    },
+                    "zavod": {
+                        "type": "string"
+                    },
+                    "lod": {
+                        "$ref": "#/components/schemas/LodKProtestuDto"
+                    },
+                    "rozjizdky": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RozjizdkaKProtestuDto"
+                        }
+                    },
+                    "podane": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PodaniProtestuDto"
+                        }
+                    }
+                }
+            },
             "PrujezdCilemDto": {
                 "required": [
                     "prihlaskaId",
@@ -16855,6 +17148,44 @@
                     }
                 }
             },
+            "RozjizdkaKProtestuDto": {
+                "required": [
+                    "cislo",
+                    "lhutaDo",
+                    "lzePodat",
+                    "procNe",
+                    "lode"
+                ],
+                "type": "object",
+                "properties": {
+                    "cislo": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lhutaDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "lzePodat": {
+                        "type": "boolean"
+                    },
+                    "procNe": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lode": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LodKProtestuDto"
+                        }
+                    }
+                }
+            },
             "RozjizdkaNaVyberDto": {
                 "required": [
                     "cislo",
@@ -16994,6 +17325,15 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "podani": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/PodaniProtestuDto"
+                        }
                     }
                 }
             },

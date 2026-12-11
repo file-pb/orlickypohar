@@ -139,6 +139,7 @@ try
     builder.Services.AddScoped<BojeSprava>();
     builder.Services.AddScoped<TratSprava>();
     builder.Services.AddScoped<UkonyZaJizdySprava>();
+    builder.Services.AddScoped<PodaniProtestuSprava>();
     builder.Services.AddScoped<TrestyZaJizdySprava>();
     builder.Services.AddScoped<PredcasneStartySprava>();
     builder.Services.AddScoped<ZavodnikSprava>();
@@ -301,6 +302,7 @@ try
         app.MapTrestyZaJizdy();
         app.MapPredcasneStarty();
         app.MapZavodnik();
+        app.MapPodaniProtestu();
         app.MapPrihlasky();
         app.MapPomocniky();
         app.MapSmernice();

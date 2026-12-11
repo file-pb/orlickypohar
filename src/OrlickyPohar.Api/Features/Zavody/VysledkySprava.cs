@@ -54,7 +54,10 @@ public record RozjizdkaSpravaRadek(
     // znamená žádné; starší klienti pole nečtou.
     IReadOnlyList<RozhodnutiProtestuDto>? Protesty = null,
     // Orientační čas startu (10. 12. 2026): jen informace pro posádky.
-    DateTimeOffset? OrientacniStartV = null);
+    DateTimeOffset? OrientacniStartV = null,
+    // Protesty podané posádkami z telefonu (11. 12. 2026), i stažené.
+    // Formulář rozhodnutí podle nich ukáže lodě v protestu nahoře.
+    IReadOnlyList<PodaniProtestuDto>? Podani = null);
 
 /// <summary>
 /// Jedno rozhodnutí protestu u lodi: co platí teď a podle čeho. Kód, který

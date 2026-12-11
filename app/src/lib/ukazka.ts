@@ -331,6 +331,7 @@ export function zapniUkazku(): void {
   nachystejStart(stav);
   nachystejZavodnika(stav);
   nachystejTresty(stav);
+  protestyUkazky = [];
 }
 
 export function vypniUkazku(): void {
@@ -549,6 +550,66 @@ let klonyUkazky: { tratId: number; rozjizdka: number | null; stav: string }[] = 
 ];
 let veliUkazka = false;
 
+/**
+ * Protesty v ukázce: první rozjížďka je dojetá před čtvrthodinou, takže
+ * lhůta běží. Lodě jsou z detailu regaty, podání drží paměť, dokud ukázka
+ * běží. Pravidla (lhůta, stažení do rozhodnutí) jsou v API, tady jen tvar.
+ */
+let protestyUkazky: S['PodaniProtestuDto'][] = [];
+const dojetoUkazky = Date.now() - 15 * 60_000;
+
+function protestUkazky(
+  serie: string,
+  zavod: string,
+  metoda: string,
+  telo: Record<string, unknown>,
+  id: number | null,
+): OdpovedSite {
+  const z = stav?.[`/serie/${serie}/zavody/${zavod}`] as S['ZavodDetailDto'] | undefined;
+  if (!z) return odpoved(404);
+  const lode = (z.lode ?? []).map((l, i) => ({ prihlaskaId: i + 1, lod: l.lod, cisloPlachty: l.cisloPlachty ?? null }));
+  const [moje, ...ostatni] = lode;
+  if (!moje) return odpoved(404);
+
+  if (metoda === 'POST') {
+    const proti = (telo.proti as number[]) ?? [];
+    const p: S['PodaniProtestuDto'] = {
+      id: protestyUkazky.length + 1,
+      rozjizdka: Number(telo.rozjizdka),
+      protestujici: moje,
+      proti: ostatni.filter((l) => proti.includes(l.prihlaskaId)),
+      popis: (telo.popis as string | null) ?? null,
+      podanoV: new Date().toISOString(),
+      stazenoV: null,
+      rozhodnuto: false,
+    };
+    protestyUkazky.push(p);
+    return odpoved(201, p);
+  }
+  if (metoda === 'DELETE') {
+    const p = protestyUkazky.find((x) => x.id === id);
+    if (!p) return odpoved(404);
+    p.stazenoV = new Date().toISOString();
+    return odpoved(200, p);
+  }
+  const dto: S['ProtestyLodiDto'] = {
+    serie,
+    zavod,
+    lod: moje,
+    rozjizdky: [
+      {
+        cislo: 1,
+        lhutaDo: new Date(dojetoUkazky + 2 * 3600_000).toISOString(),
+        lzePodat: true,
+        procNe: null,
+        lode: ostatni,
+      },
+    ],
+    podane: protestyUkazky,
+  };
+  return odpoved(200, dto);
+}
+
 export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: string }): Promise<OdpovedSite> {
   if (!stav) return Promise.resolve(odpoved(503));
 
@@ -560,6 +621,12 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   // si ji pořadatel bez vlastní lodi a upozornění by chodila z ukázky.
   // Odpovídá se jako bez klíče, ne chybou — appka ten stav umí.
   if (c.startsWith('/klice/') || c === '/zarizeni') return Promise.resolve(odpoved(401));
+
+  // <b>Protest posádky</b> (11. 12. 2026). Jde klíčem, takže ve snímku
+  // není; ukázka si ho skládá sama, aby karta „Protest" byla vidět.
+  const mprot = /^\/lod\/zavody\/([^/]+)\/([^/]+)\/protesty(?:\/(\d+))?$/.exec(c);
+  if (mprot)
+    return Promise.resolve(protestUkazky(mprot[1], mprot[2], metoda, telo, mprot[3] ? Number(mprot[3]) : null));
 
   // <b>Vydané balíčky ukázka nezná</b> — jede z přibalených dat, ne
   // z obchodu. Prázdný seznam je tatáž odpověď, jakou dá server před prvním

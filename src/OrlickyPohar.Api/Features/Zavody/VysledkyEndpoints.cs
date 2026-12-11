@@ -416,7 +416,7 @@ public static class VysledkyEndpoints
     private static async Task<IResult> PrehledAsync(
         string serie, string zavod, ClaimsPrincipal kdo, AppDbContext db,
         Rozsahy rozsahy, VysledkySprava sprava, PomocniciSprava pomocnici, TimeProvider cas,
-        CancellationToken ct)
+        PodaniProtestuSprava podaniSprava, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
@@ -452,11 +452,19 @@ public static class VysledkyEndpoints
             .ToLookup(p => p.Cislo, p => new RozhodnutiProtestuDto(
                 p.PrihlaskaId, p.Lod, p.Kod, p.PoradiVCili, p.ProtestPravidlo, p.ZapsanoV));
 
+        // Podané protesty z telefonů (11. 12. 2026) — formulář rozhodnutí
+        // podle nich řadí lodě v protestu nahoru.
+        var podani = await podaniSprava.PodaniAsync(rozsah.ZavodId.Value, ct);
+
         return Results.Ok(new PrehledVysledkuDto(
             serie, hlavicka.SerieNazev, zavod, hlavicka.Nazev, hlavicka.Stav, hlavicka.Publikovano,
             [.. rozjizdky.Select(r => pohled.Radek(
                 rozsah.ZavodId.Value, r.Rozjizdka, r.PocetVysledku, r.PosledniDojezd,
-                cas.GetUtcNow()) with { Protesty = [.. protesty[r.Rozjizdka.Cislo]] })],
+                cas.GetUtcNow()) with
+                {
+                    Protesty = [.. protesty[r.Rozjizdka.Cislo]],
+                    Podani = [.. podani.Where(p => p.Rozjizdka == r.Rozjizdka.Cislo)],
+                })],
             SmiPridatRozjizdku: Workflow.SmiOhlasitRozjizdku(pohled.Poradatel(rozsah.ZavodId.Value), pohled.Rozhodci)
                                 && Zapis.ProcNejdeNaZavod(hlavicka.Stav) is null));
     }

@@ -2255,6 +2255,51 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("ClenovePosadky", (string)null);
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.PodaniProtestu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("PodalKlicId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PodalUcetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("PodanoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Popis")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("ProtestujiciPrihlaskaId")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("ProtiPrihlaskam")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("RozjizdkaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StazenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PodalKlicId");
+
+                    b.HasIndex("ProtestujiciPrihlaskaId");
+
+                    b.HasIndex("RozjizdkaId", "PodanoV");
+
+                    b.ToTable("PodaniProtestu");
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Pomocnik", b =>
                 {
                     b.Property<int>("Id")
@@ -3723,6 +3768,32 @@ namespace OrlickyPohar.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Ucast");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.PodaniProtestu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Klice.KlicLodi", "PodalKlic")
+                        .WithMany()
+                        .HasForeignKey("PodalKlicId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OrlickyPohar.Api.Features.Serial.Prihlaska", "Protestujici")
+                        .WithMany()
+                        .HasForeignKey("ProtestujiciPrihlaskaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.Rozjizdka", "Rozjizdka")
+                        .WithMany()
+                        .HasForeignKey("RozjizdkaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PodalKlic");
+
+                    b.Navigation("Protestujici");
+
+                    b.Navigation("Rozjizdka");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Pomocnik", b =>

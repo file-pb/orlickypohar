@@ -100,6 +100,8 @@ export type VstupDne = {
   rozjizdky?: readonly RozjizdkaDne[];
   konecDne?: { v: string; regataKonci: boolean } | null;
   lhuta?: { do: string | null; uplynula: boolean } | null;
+  /** Kolik protestů posádky podaly z telefonu a nestáhly (11. 12. 2026). */
+  protestu?: number;
   uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean } | null;
   /**
    * <b>Vícedenní regata</b> (konzilium Průvodce dnem, bod 3): kolikátý den
@@ -391,6 +393,10 @@ export function denRegaty(v: VstupDne): Den {
             ? { stav: "hotovo", veta: "uplynula", kdy: hodiny(l.do) }
             : { stav: "bezi", veta: `běží do ${hodiny(l.do)}`, kdy: hodiny(l.do) }),
   });
+  if (v.protestu) {
+    const k = kroky[kroky.length - 1];
+    k.veta += ` · ${v.protestu} ${v.protestu === 1 ? "podaný protest" : v.protestu <= 4 ? "podané protesty" : "podaných protestů"}`;
+  }
 
   // 13 Uznání výsledků
   pridej({

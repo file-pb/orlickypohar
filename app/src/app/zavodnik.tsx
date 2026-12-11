@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, AppState, Pressable } from 'react-native';
 import { Baterie } from '@/components/baterie';
 import { Preskok } from '@/components/preskok';
 import { PropadleQrRadek } from '@/components/propadle-qr';
+import { ProtestPosadky } from '@/components/protest-posadky';
 import { Karta, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -441,6 +442,10 @@ export default function Zavodnik() {
           ) : null}
         </View>
       ) : null}
+
+      {/* <b>Protest posádky</b> (Filip, 11. 12. 2026): jen když běží
+          protestní lhůta nebo loď už protest podala. */}
+      <ProtestPosadky serie={data.serie} zavod={data.zavod} obnoveni={odpoved} />
 
       {/* <b>Přeskok čekání</b> (Filip, 7. 11. 2026: *„ukázku pro závodníka
           vybav také modalem pro přeskočení času"*). Táž součástka jako na

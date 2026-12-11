@@ -7978,6 +7978,12 @@ a.rz-vr:hover, a.rz-vr:focus-visible { border-color: var(--voda); outline: none;
 .rz-lr input:checked + span { border-color: var(--stav-zruseny); color: var(--text); font-weight: 700; background: color-mix(in srgb, var(--stav-zruseny) 12%, var(--papir)); }
 .rz-lr label.nic-k input:checked + span { border-color: var(--tlumeny); color: var(--tlumeny); background: transparent; font-weight: 400; }
 .rz-lr input:focus-visible + span { outline: 2px solid var(--voda); outline-offset: 2px; }
+/* Podané protesty nad loděmi, celé pole pod rozbalovačem (11. 12. 2026). */
+.rz-podani { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; font-size: var(--pismo-popisek); }
+.rz-podani li { display: grid; padding: 4px 6px; border-left: 3px solid var(--stav-zruseny); }
+.rz-podani small { color: var(--tlumeny); }
+.rz-dalsi-lode { margin-top: 6px; }
+.rz-dalsi-lode > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--pismo-drobne); font-weight: 600; color: var(--voda); }
 .rz-pravidlo { display: grid; gap: 4px; margin-top: 10px; font-size: var(--pismo-drobne); }
 .rz-pravidlo small { color: var(--tlumeny); }
 .rz-pravidlo input { font: inherit; min-height: 44px; max-width: 12rem; }

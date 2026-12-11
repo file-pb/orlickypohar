@@ -1196,9 +1196,9 @@ public class Vysledek
     /// Kdy rozhodčí zapsal rozhodnutí protestu, které tenhle řádek změnilo
     /// (ZAVER uznání, bod 3). Prázdné znamená, že výsledek je z vody.
     /// <para>
-    /// Protest jako celek se nestaví (K2): aplikace neví o podaném
-    /// protestu, jen o rozhodnutí, které výsledek změnilo. Příznak drží
-    /// agendu u brány uznání a značku u lodi v zápisu.
+    /// Podání protestu žije zvlášť (<see cref="PodaniProtestu"/>, od
+    /// 11. 12. 2026) a výsledek nemění; tohle je rozhodnutí, které ho
+    /// změnilo. Příznak drží agendu u brány uznání a značku u lodi v zápisu.
     /// </para>
     /// </summary>
     public DateTimeOffset? ProtestZapsanoV { get; set; }

@@ -1,16 +1,25 @@
 namespace OrlickyPohar.Api.Features.Zavody;
 
 /// <summary>
-/// Protestní časový limit (ZPJ 60.3(b)) — <b>jediný kus protestů, který do
-/// plánu patří</b>.
+/// Protestní časový limit (ZPJ 60.3(b)) a podání protestu posádkou.
 ///
 /// <para>
-/// <b>Protesty jako celek se nestaví.</b> Je to velká věc s vlastním
-/// rozhodnutím: pohár není pod svazem, takže odvolání k ČSJ odpadá a
-/// protestní komise by byla poslední instancí. Nález K2 proto končí jinde —
-/// u <b>věty, kterou aplikace u podpisu říká</b>, a ta se opravila
-/// 28. 10. 2026. Co zbylo, je tohle: *„případně u rozjížďky hlídat protestní
-/// limit, protože na to aplikace data má."*
+/// <b>Do 11. 12. 2026 se protesty jako celek nestavěly.</b> Je to velká věc
+/// s vlastním rozhodnutím: pohár není pod svazem, takže odvolání k ČSJ
+/// odpadá a protestní komise je poslední instancí. Nález K2 proto končil
+/// u <b>věty, kterou aplikace u podpisu říká</b> (opravená 28. 10. 2026),
+/// a u limitu: *„případně u rozjížďky hlídat protestní limit, protože na to
+/// aplikace data má."*
+/// </para>
+///
+/// <para>
+/// <b>Od 11. 12. 2026 protest podává posádka z telefonu</b> (Filip:
+/// *„protest podává posádka z telefonu; formulář rozhodnutí má nejdřív
+/// ukázat lodě v protestu a pod tím možnost rozbalit celý seznam a vybrat
+/// další"*). Podání žije v <see cref="PodaniProtestu"/>, jde jen v téhle
+/// lhůtě (<see cref="ProcNejdePodat"/>) a výsledky nemění — rozhoduje
+/// dál komise zápisem rozhodnutí. Projednání, svědci a slyšení zůstávají
+/// u stolu; aplikace drží jen to, kdo na koho a kdy.
 /// </para>
 ///
 /// <para>
@@ -65,6 +74,28 @@ public static class Protesty
             return "Každá loď smí mít jedno rozhodnutí.";
         if (lode.Any(l => l.Pravidlo is { Length: > 60 }))
             return "Pravidlo je dlouhé. Stačí odkaz, třeba „ZPJ 31“.";
+        return null;
+    }
+
+    /// <summary>
+    /// Proč posádka nemůže protest podat — nebo <c>null</c>. Podat jde jen
+    /// u dojeté rozjížďky, v její protestní lhůtě a dokud regata není
+    /// uznaná (11. 12. 2026). Bez času dojezdu lhůta neexistuje, a protest
+    /// se pak podává u rozhodčího: z neznámého času se netvrdí, že běží.
+    /// </summary>
+    public static string? ProcNejdePodat(
+        StavRozjizdky stav, bool regataUznana, DateTimeOffset? posledniDojezd, DateTimeOffset ted,
+        DateTimeOffset? zkracenoDo = null)
+    {
+        if (stav != StavRozjizdky.Dokoncena)
+            return "Protest jde podat až po dojetí rozjížďky.";
+        if (regataUznana)
+            return "Výsledky regaty jsou uznané. Protest už nejde podat.";
+        if (Limit(posledniDojezd, zkracenoDo) is not { } limit)
+            return "Lhůtu nejde spočítat, žádná loď nemá čas dojezdu. Protest podej u rozhodčího.";
+        if (ted >= limit)
+            return $"Protestní lhůta skončila v {TimeZoneInfo.ConvertTime(limit, Praha):HH:mm} "
+                   + "(ZPJ 60.3(b)). Protest už jde podat jen u rozhodčího.";
         return null;
     }
 

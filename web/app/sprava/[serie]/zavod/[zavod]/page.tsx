@@ -299,6 +299,8 @@ async function nactiDen(
     rozjizdky: rj,
     konecDne: detail ? (detail.konecDne ?? null) : undefined,
     lhuta,
+    // Protesty podané z telefonů, bez stažených (11. 12. 2026).
+    protestu: rj?.reduce((n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV).length, 0),
     vicedenni,
     uznani: uznani.data
       ? { uznano: uznani.data.uznano, uznanoV: uznani.data.uznanoV, jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat }

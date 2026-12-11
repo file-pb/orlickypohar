@@ -245,6 +245,33 @@ export function ZapisProtestu({
     ? zapis.lode.filter((l) => l.poradiVCili !== null || l.kod !== null || l.naRegate)
     : [];
   const id = `protest-${vybrana ?? 0}`;
+  // <b>Lodě v protestu nahoře</b> (Filip, 11. 12. 2026): posádky protest
+  // podávají z telefonu, takže komise ví, o kterých lodích se jedná. Ty jdou
+  // první, celé pole až pod rozbalovač. Bez podání zůstává celý seznam.
+  const podani = (rozjizdky.find((r) => r.cislo === vybrana)?.podani ?? []).filter((p) => !p.stazenoV);
+  const vProtestu = new Set(podani.flatMap((p) => [p.protestujici.prihlaskaId, ...p.proti.map((l) => l.prihlaskaId)]));
+  const nahore = lode.filter((l) => vProtestu.has(l.prihlaskaId));
+  const dalsi = lode.filter((l) => !vProtestu.has(l.prihlaskaId));
+  const radek = (l: (typeof lode)[number]) => (
+    <div key={l.prihlaskaId} className="rz-lr" role="radiogroup" aria-label={l.lod}>
+      <i>
+        {l.lod}
+        <small>{l.kod ? l.kod.toUpperCase() : l.poradiVCili ? `${l.poradiVCili}.` : "bez výsledku"}</small>
+      </i>
+      {KODY_PROTESTU.map((k) => (
+        <label key={k.kod} title={k.tip} className={k.kod ? "" : "nic-k"}>
+          <input
+            type="radio"
+            name={`kod-${l.prihlaskaId}`}
+            value={k.kod}
+            id={`k-${l.prihlaskaId}-${k.kod || "nic"}`}
+            defaultChecked={k.kod === ""}
+          />
+          <span>{k.text}</span>
+        </label>
+      ))}
+    </div>
+  );
 
   return (
     <section className="rz-prot" id="protest" aria-labelledby="protest-nadpis">
@@ -318,28 +345,31 @@ export function ZapisProtestu({
               <span className="rz-krok">2</span>Co komise rozhodla u které lodi
             </legend>
             <small className="rz-ram-p">každá loď zvlášť · netknuté zůstanou</small>
-            <div className="rz-lod-l">
-              {lode.map((l) => (
-                <div key={l.prihlaskaId} className="rz-lr" role="radiogroup" aria-label={l.lod}>
-                  <i>
-                    {l.lod}
-                    <small>{l.kod ? l.kod.toUpperCase() : l.poradiVCili ? `${l.poradiVCili}.` : "bez výsledku"}</small>
-                  </i>
-                  {KODY_PROTESTU.map((k) => (
-                    <label key={k.kod} title={k.tip} className={k.kod ? "" : "nic-k"}>
-                      <input
-                        type="radio"
-                        name={`kod-${l.prihlaskaId}`}
-                        value={k.kod}
-                        id={`k-${l.prihlaskaId}-${k.kod || "nic"}`}
-                        defaultChecked={k.kod === ""}
-                      />
-                      <span>{k.text}</span>
-                    </label>
+            {podani.length > 0 ? (
+              <>
+                <ul className="rz-podani" aria-label="Podané protesty">
+                  {podani.map((p) => (
+                    <li key={p.id}>
+                      <b>
+                        {p.protestujici.lod} → {p.proti.map((l) => l.lod).join(", ")}
+                      </b>
+                      <small>
+                        {p.popis ? `${p.popis} · ` : ""}podáno {hodina(p.podanoV)}
+                      </small>
+                    </li>
                   ))}
-                </div>
-              ))}
-            </div>
+                </ul>
+                <div className="rz-lod-l">{nahore.map(radek)}</div>
+                {dalsi.length > 0 && (
+                  <details className="rz-dalsi-lode">
+                    <summary>Další lodě ({dalsi.length})</summary>
+                    <div className="rz-lod-l">{dalsi.map(radek)}</div>
+                  </details>
+                )}
+              </>
+            ) : (
+              <div className="rz-lod-l">{lode.map(radek)}</div>
+            )}
             <label className="rz-pravidlo">
               Pravidlo <small>nepovinné</small>
               <input name="pravidlo" maxLength={60} placeholder="ZPJ 31" />

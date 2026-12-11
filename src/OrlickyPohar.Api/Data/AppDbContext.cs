@@ -40,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// (Filip, 28. 10. 2026).
     /// </summary>
     public DbSet<UkonZaJizdy> UkonyZaJizdy => Set<UkonZaJizdy>();
+    public DbSet<PodaniProtestu> PodaniProtestu => Set<PodaniProtestu>();
     public DbSet<TrestZaJizdy> TrestyZaJizdy => Set<TrestZaJizdy>();
     public DbSet<UkonPredcasnehoStartu> UkonyPredcasnehoStartu => Set<UkonPredcasnehoStartu>();
     public DbSet<Vysledek> Vysledky => Set<Vysledek>();
@@ -511,6 +512,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Cascade);
         rozjizdka.Property(x => x.DuvodRevize).HasMaxLength(400);
         rozjizdka.HasIndex(x => new { x.ZavodId, x.Cislo }).IsUnique();
+
+        var podani = b.Entity<PodaniProtestu>();
+        podani.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        // Přihláška odchází jen s ročníkem nebo opravným importem; podání
+        // bez lodi, která ho podala, by nikomu nic neřeklo.
+        podani.HasOne(x => x.Protestujici).WithMany().HasForeignKey(x => x.ProtestujiciPrihlaskaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        // Klíč se odebírá příznakem, ne smazáním; kdyby přece zmizel
+        // (smazaná loď), podání zůstane bez odkazu na telefon.
+        podani.HasOne(x => x.PodalKlic).WithMany().HasForeignKey(x => x.PodalKlicId)
+            .OnDelete(DeleteBehavior.SetNull);
+        podani.Property(x => x.Popis).HasMaxLength(PodaniProtestuSprava.MaxPopis);
+        podani.HasIndex(x => new { x.RozjizdkaId, x.PodanoV });
 
         var ukon = b.Entity<UkonZaJizdy>();
         ukon.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)

@@ -6170,6 +6170,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lod/zavody/{serie}/{zavod}/protesty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dojeté rozjížďky, protestní lhůty a vlastní podané protesty
+         * @description Pro telefon spárovaný klíčem. U každé dojeté rozjížďky konec lhůty (ZPJ 60.3(b)), jestli jde podat, a lodě s výsledkem — bez té vlastní. **403**, když telefon na téhle regatě za žádnou loď nejede.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProtestyLodiDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Posádka podá protest
+         * @description Za loď, za kterou telefon jede, a jen v protestní lhůtě rozjížďky. **409** s větou, když rozjížďka nedojela, lhůta uplynula nebo je regata uznaná; **400** u chyby ve vstupu. Výsledky to nemění — rozhoduje komise zápisem rozhodnutí.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PodaniProtestuVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PodaniProtestuDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lod/zavody/{serie}/{zavod}/protesty/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Posádka protest stáhne
+         * @description Jen loď, která ho podala, a jen dokud komise u jeho lodí nezapsala rozhodnutí. Podání se nemaže, dostane čas stažení.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PodaniProtestuDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/lode": {
         parameters: {
             query?: never;
@@ -10488,6 +10659,12 @@ export interface components {
             /** Format: int32 */
             naposledyRok: null | number;
         };
+        LodKProtestuDto: {
+            /** Format: int32 */
+            prihlaskaId: number;
+            lod: string;
+            cisloPlachty: null | string;
+        };
         LodNaZastavceDto: {
             /** Format: int32 */
             prihlaskaId: number;
@@ -10932,6 +11109,26 @@ export interface components {
          * @enum {unknown}
          */
         PlatformaZarizeni: "Android" | "Ios";
+        PodaniProtestuDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            rozjizdka: number;
+            protestujici: components["schemas"]["LodKProtestuDto"];
+            proti: components["schemas"]["LodKProtestuDto"][];
+            popis: null | string;
+            /** Format: date-time */
+            podanoV: string;
+            /** Format: date-time */
+            stazenoV: null | string;
+            rozhodnuto: boolean;
+        };
+        PodaniProtestuVstup: {
+            /** Format: int32 */
+            rozjizdka: number;
+            proti: number[];
+            popis?: null | string;
+        };
         PodminkaUznaniDto: {
             kod: string;
             splnena: boolean;
@@ -11384,6 +11581,13 @@ export interface components {
             /** Format: int32 */
             revize?: null | number;
         };
+        ProtestyLodiDto: {
+            serie: string;
+            zavod: string;
+            lod: components["schemas"]["LodKProtestuDto"];
+            rozjizdky: components["schemas"]["RozjizdkaKProtestuDto"][];
+            podane: components["schemas"]["PodaniProtestuDto"][];
+        };
         PrujezdCilemDto: {
             /** Format: int32 */
             prihlaskaId: number;
@@ -11564,6 +11768,15 @@ export interface components {
             /** Format: date-time */
             orientacniStartV?: null | string;
         };
+        RozjizdkaKProtestuDto: {
+            /** Format: int32 */
+            cislo: number;
+            /** Format: date-time */
+            lhutaDo: null | string;
+            lzePodat: boolean;
+            procNe: null | string;
+            lode: components["schemas"]["LodKProtestuDto"][];
+        };
         RozjizdkaNaVyberDto: {
             /** Format: int32 */
             cislo: number;
@@ -11604,6 +11817,7 @@ export interface components {
             protesty?: null | components["schemas"]["RozhodnutiProtestuDto"][];
             /** Format: date-time */
             orientacniStartV?: null | string;
+            podani?: null | components["schemas"]["PodaniProtestuDto"][];
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */

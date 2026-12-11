@@ -87,7 +87,11 @@ def _nasad_den_regaty(rano=False):
          "vysledky": dojezdy(-170, 7) + [{"lod": potvrzene[7], "kod": "Dnf"}]},
         {"cislo": 2, "startV": za(-95), "konecV": za(-30), "stav": "Dokoncena",
          "doSerie": True, "stavVysledku": "Navrzeno", "publikovano": False,
-         "vysledky": dojezdy(-95, 8)},
+         "vysledky": dojezdy(-95, 8),
+         # Protest podaný posádkou z telefonu (11. 12. 2026): formulář
+         # rozhodnutí ukáže tyhle dvě lodě nahoře, ostatní pod rozbalovačem.
+         "podani": [{"id": 1, "protestujici": potvrzene[2], "proti": [potvrzene[0]],
+                     "popis": "ZPJ 10 u návětrné značky", "podanoV": za(-20)}]},
         # Jede se: start před čtvrthodinou, časomíra běží a v cíli jsou
         # zatím dvě lodě.
         {"cislo": 3, "startV": za(-45), "konecV": None, "stav": "Probiha",
@@ -3173,7 +3177,19 @@ def rozjizdka_radek(r, zavod=None):
                   "poradiVCili": v.get("poradiVCili"), "pravidlo": v.get("protestPravidlo"),
                   "zapsanoV": v["protestZapsanoV"]}
                  for v in r.get("vysledky", []) if v.get("protestZapsanoV")],
-                key=lambda x: x["zapsanoV"])}
+                key=lambda x: x["zapsanoV"]),
+            # Protesty podané z telefonů (11. 12. 2026), jako `Podani` v API.
+            "podani": [_podani_dto(p, r["cislo"]) for p in r.get("podani", [])]}
+
+
+def _podani_dto(p, cislo):
+    """Podaný protest, jak ho vydává `PodaniProtestuDto`. Lodě jsou v mocku klíče."""
+    def lod(klic):
+        return {"prihlaskaId": PRIHLASKA_ID[klic], "lod": nazvy(klic),
+                "cisloPlachty": LODE[klic].get("cisloPlachty")}
+    return {"id": p["id"], "rozjizdka": cislo, "protestujici": lod(p["protestujici"]),
+            "proti": [lod(x) for x in p["proti"]], "popis": p.get("popis"),
+            "podanoV": p["podanoV"], "stazenoV": p.get("stazenoV"), "rozhodnuto": False}
 
 
 # --- Zápis výsledků ---------------------------------------------------------
