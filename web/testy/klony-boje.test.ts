@@ -6,7 +6,12 @@
 import assert from 'node:assert/strict';
 
 import * as web from '../lib/klony-boje.ts';
-import * as appka from '../../app/src/lib/stavba/klony.ts';
+
+// Kopie appky se načítá až za běhu: `next build` typuje i testy a v obrazu
+// webu složka `app/` není (CI 11. 12. 2026, běh 48792787078).
+const appka: typeof web = await import(
+  new URL('../../app/src/lib/stavba/klony.ts', import.meta.url).href
+);
 
 assert.equal(web.popisTrati({ rozjizdka: 4, stav: 'Hotovo' }), '4. rozjížďka · trať hotová');
 assert.equal(web.popisTrati({ rozjizdka: 2, stav: 'Rozestaveno' }), '2. rozjížďka · trať rozestavěná');
