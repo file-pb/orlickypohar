@@ -10,8 +10,8 @@ import { Karta, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import { nactiDnesniRegatuPodrobne, type ClenPosadky, type ZavodnikDnes } from '@/lib/api';
-import { posledniZnameni } from '@/lib/hlaseni';
-import { pismoNaVyplni, sPruhlednosti } from '@/lib/kontrast';
+import { posledniZnameni, znameniStartu } from '@/lib/hlaseni';
+import { pismoNaVyplni } from '@/lib/kontrast';
 import { ukazkaBezi } from '@/lib/ukazka';
 import { nadpisKonce, platiKonec, podtitulKonce } from '@/lib/konec-dne';
 import {
@@ -66,11 +66,26 @@ function vlajkaPokynu(druh: string): string | null {
   return null;
 }
 
-/** Jak se stav rozjížďky řekne posádce — slovem, ne kódem. */
-function vetaStavu(d: ZavodnikDnes): string {
+/**
+ * Které znamení startu naposledy padlo, nebo `null` mimo proceduru.
+ * Jen u plánované rozjížďky s časem startu; běžící už řekne „Jede se“.
+ */
+function fazeStartu(d: ZavodnikDnes, ted: number): string | null {
+  if (d.stavRozjizdky !== 'Planovana' || !d.startV) return null;
+  return posledniZnameni((Date.parse(d.startV) - ted) / 1000)?.jmeno ?? null;
+}
+
+/**
+ * Jak se stav rozjížďky řekne posádce — slovem, ne kódem. <b>Během
+ * procedury jménem znamení</b> (Filip, 11. 12. 2026: *„podle toho stavu
+ * měň barvu té dlaždice a zobrazuj ten stav"*): „Příprava“ řekne víc než
+ * „Startuje se“, a kdo houkačku přeslechl, přečte ji tady.
+ */
+function vetaStavu(d: ZavodnikDnes, faze: string | null): string {
   if (d.stavRozjizdky === 'Probiha') return 'Jede se';
   if (d.stavRozjizdky === 'Zrusena') return 'Zrušeno';
   if (d.stavRozjizdky === 'Dokoncena') return 'Dojeto';
+  if (faze) return faze;
   // Plánovaná s časem startu znamená, že se na vodě chystá start;
   // plánovaná bez času znamená, že se čeká na rozhodčího.
   return d.startV ? 'Startuje se' : 'Čeká se';
@@ -128,6 +143,28 @@ export default function Zavodnik() {
     return () => clearInterval(id);
   }, [tikat]);
 
+  // <b>Dlaždice přejde na další znamení sama</b>, bez vteřinového tiku:
+  // jeden časovač na okamžik, kdy padne další znamení, a přečtení hodin
+  // po návratu z pozadí (časovač na pozadí stojí).
+  const dalsiZnameniS =
+    data?.stavRozjizdky === 'Planovana' && doStartuS !== null
+      ? (znameniStartu()
+          .map((z) => z.vterinDoStartu)
+          .filter((v) => v < doStartuS)
+          .sort((a, b) => b - a)[0] ?? null)
+      : null;
+  useEffect(() => {
+    if (dalsiZnameniS === null || doStartuS === null) return;
+    const id = setTimeout(() => setTik(Date.now()), (doStartuS - dalsiZnameniS) * 1000 + 50);
+    return () => clearTimeout(id);
+  }, [dalsiZnameniS, doStartuS]);
+  useEffect(() => {
+    const posluchac = AppState.addEventListener('change', (stavAppky) => {
+      if (stavAppky === 'active') setTik(Date.now());
+    });
+    return () => posluchac.remove();
+  }, []);
+
   // <b>Tichá obnova</b> (oponentura konce dne, 28. 11. 2026): obrazovka
   // posádky se dřív načetla jednou a dost. Konec dne, který dal rozhodčí
   // na vodě, by posádka uviděla, až by obrazovku zavřela a otevřela —
@@ -182,18 +219,27 @@ export default function Zavodnik() {
   // Odložená rozjížďka tu totiž dál visí jako plánovaná — pojede se
   // další den —, a bez přednosti by posádka večer četla, že se čeká.
   const konec = platiKonec(data.konecDne, Date.now()) ? data.konecDne : null;
+  const faze = konec ? null : fazeStartu(data, tik);
 
   // Barva nese stav na dálku. Na světlé ploše tmavé písmo a naopak —
   // bílá na světle zelené dává 2,07:1, tedy hluboko pod mezí.
+  // Během procedury tytéž barvy jako panel odpočtu rozhodčího
+  // (`odpocet.tsx`, `Bezi`): procedura modře, poslední minuta jantarem,
+  // a po startovním znamení zelená, i než server přepne na „Jede se“.
+  // Před vyzývacím znamením neutrálně: start je naplánovaný, ale na vodě
+  // se ještě nic neděje — a modrá „voda“ by ve světlé sadě splynula
+  // s modrou procedury, takže by začátek procedury nebyl vidět.
   const vypln = konec
     ? t.zvyrazneni
-    : data.stavRozjizdky === 'Probiha'
+    : data.stavRozjizdky === 'Probiha' || faze === 'Start'
       ? t.jede
       : data.stavRozjizdky === 'Zrusena'
         ? t.stavZruseny
-        : data.startV
-          ? t.voda
-          : t.zvyrazneni;
+        : faze === 'Jedna minuta'
+          ? t.vystraha
+          : faze
+            ? t.procedura
+            : t.zvyrazneni;
   const naVyplni = pismoNaVyplni(t, vypln);
 
   return (
@@ -229,7 +275,7 @@ export default function Zavodnik() {
             letterSpacing: -1,
             marginTop: 6,
           }}>
-          {konec ? 'Do přístavu' : vetaStavu(data)}
+          {konec ? 'Do přístavu' : vetaStavu(data, faze)}
         </Text>
 
         {/* <b>Kdy to nastane</b> (Filip, 7. 11. 2026: *„nerozumím téhle
@@ -243,7 +289,7 @@ export default function Zavodnik() {
           </Text>
         ) : data.startV ? (
           <Text style={{ color: naVyplni, fontSize: 20, fontWeight: '700', marginTop: 8 }}>
-            {data.stavRozjizdky === 'Probiha' ? 'Odstartováno v ' : 'Start v '}
+            {data.stavRozjizdky === 'Probiha' || faze === 'Start' ? 'Odstartováno v ' : 'Start v '}
             {new Date(data.startV).toLocaleTimeString('cs-CZ', {
               hour: '2-digit',
               minute: '2-digit',
@@ -262,21 +308,8 @@ export default function Zavodnik() {
           </Text>
         ) : null}
 
-        {/* <b>Poslední znamení</b> (návrh `Zavodnik-svetly.dc.html`:
-            *„Poslední znamení · Příprava · 14:33"*). Čas startu nad tím
-            je okamžik, který teprve přijde; tohle je ten, který už byl
-            slyšet — a podle něj se posádka orientuje, když houkačku
-            přeslechla. Počítá se z času startu, takže nestojí dotaz.
-
-            Po skončení rozjížďky mizí: *„poslední znamení: Start"* tři
-            hodiny po dojezdu už nikomu nic neříká. */}
-        {data.startV
-          && !konec
-          && data.stavRozjizdky !== 'Dokoncena'
-          && data.stavRozjizdky !== 'Zrusena' ? (
-          <PosledniZnameni startV={data.startV} barva={naVyplni} />
-        ) : null}
-
+        {/* „Poslední znamení“ pod časem tu stávalo do 11. 12. 2026; od té
+            doby jméno znamení nese velký nápis i barva dlaždice. */}
         {/* <b>Běžící hodiny</b>, jak je kreslí návrh (`Zavodnik.dc.html`:
             13:58:02). Není to odpočet — ten tu schválně není —, je to
             hodina telefonu, podle které si posádka sama spočítá, kolik
@@ -703,72 +736,6 @@ function StavTelefonu({
         </Pressable>
       ) : null}
     </Karta>
-  );
-}
-
-/**
- * <b>Které znamení padlo naposledy</b> — řádek z návrhu
- * (`Zavodnik-svetly.dc.html`: *„Poslední znamení · Příprava · 14:33"*).
- *
- * <b>Proč vlastní součástka s vlastním tikem.</b> Obrazovka posádky se
- * překresluje jen při načtení dat; kdyby se znamení počítalo tam, zůstalo
- * by stát na tom, co platilo ve chvíli otevření. Tiká proto sama, stejně
- * jako {@link Hodiny} vedle ní — a při návratu z pozadí si čas přečte,
- * aby po zhasnutém displeji neukazovala starou minutu.
- *
- * <b>Mez, kterou nelze z dat odstranit.</b> `GET /lod/dnes` nenese délku
- * startovní procedury, takže se počítá s výchozími pěti minutami
- * (`PROCEDURA_S`). Přípravné znamení, poslední minuta i start leží podle
- * ZPJ 26 pevně — čtyři minuty, minuta, nula —, takže jsou správně vždy.
- * Chybně může vyjít jedině <b>vyzývací</b>, a jedině u regaty, které
- * pořadatel délku procedury změnil. Napravit to jde přidáním
- * `delkaProceduryMin` do `ZavodnikDto`, ne tady.
- */
-function PosledniZnameni({ startV, barva }: { startV: string; barva: string }) {
-  const [ted, setTed] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setTed(Date.now()), 1000);
-    const posluchac = AppState.addEventListener('change', (stav) => {
-      if (stav === 'active') setTed(Date.now());
-    });
-    return () => {
-      clearInterval(id);
-      posluchac.remove();
-    };
-  }, []);
-
-  const start = Date.parse(startV);
-  const znameni = posledniZnameni((start - ted) / 1000);
-  if (!znameni) return null;
-
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        gap: 8,
-        marginTop: 14,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderColor: sPruhlednosti(barva, 0.3),
-      }}>
-      <Text style={{ color: sPruhlednosti(barva, 0.85), fontSize: 14 }}>Poslední znamení</Text>
-      <Text style={{ color: barva, fontSize: 20, fontWeight: '700' }}>{znameni.jmeno}</Text>
-      <Text
-        style={{
-          color: barva,
-          fontSize: 20,
-          fontWeight: '700',
-          marginLeft: 'auto',
-          fontVariant: ['tabular-nums'],
-        }}>
-        {new Date(start - znameni.vterinDoStartu * 1000).toLocaleTimeString('cs-CZ', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })}
-      </Text>
-    </View>
   );
 }
 
