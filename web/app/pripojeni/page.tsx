@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Přidat se do posádky" };
 
 type Parametry = {
-  searchParams: Promise<{ kod?: string; chyba?: string; zadost?: string; krok?: string }>;
+  searchParams: Promise<{ kod?: string; chyba?: string; zadost?: string; krok?: string; jedu?: string }>;
 };
 
 /**
@@ -33,7 +33,8 @@ type Parametry = {
  * ho od 6. 12. 2026 nic nepíše (`lib/kod-v-cookie.ts`).
  */
 export default async function Pripojeni({ searchParams }: Parametry) {
-  const { kod: zAdresy, chyba, zadost, krok } = await searchParams;
+  const { kod: zAdresy, chyba, zadost, krok, jedu } = await searchParams;
+  if (jedu === "regata" || jedu === "pujcovna") return <JenNaRegatu z={jedu} />;
   const kod = zAdresy ?? (await rozepsany());
 
   // Lodě pro ty, kdo kód nemají. Výpadek API tenhle blok jen schová —
@@ -55,12 +56,6 @@ export default async function Pripojeni({ searchParams }: Parametry) {
           posadky-ergonomie, ZAVER bod 4, 9. 12. 2026): kód do posádky dává
           trvalou roli, na jednu regatu stačí QR na regatu (krok 3). */}
       <p className="podtitulek">Jezdíš s lodí pravidelně? Zadej kód do posádky od kapitána.</p>
-      <p className="poznamka">
-        Jedeš jen na jednu regatu na cizí lodi nebo na lodi z půjčovny? Kód nezadávej, udělal
-        by z tebe stálou posádku. O QR na regatu si řekni kapitánovi té lodi, u lodi z půjčovny
-        pořadateli u prezence, a naskenuj ho v appce. Účet nepotřebuješ a po regatě QR přestane
-        platit.
-      </p>
       {!prihlasen && (
         <p className="poznamka">Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď.</p>
       )}
@@ -94,6 +89,26 @@ export default async function Pripojeni({ searchParams }: Parametry) {
         <button type="submit">Přidat se do posádky</button>
         <KodZKotvy pole="kod" />
       </form>
+
+      {/* <b>Jedna situace, jedna instrukce</b> (Filip, 11. 12. 2026: *„musí
+          to uživatele jasně navigovat; vybere-li půjčovnu, dostane jasnou
+          instrukci, žádné buď–anebo"*). Kód do posádky zůstává nahoře, protože
+          na něj vede QR od kapitána (kotva `#kod=`); kdo jede jinak, klepne
+          na svou situaci a dostane jen tu jednu větu. */}
+      <h2>Nejezdíš s lodí pravidelně?</h2>
+      <p className="poznamka">Kód nezadávej. Vyber, jak jedeš:</p>
+      <ul className="seznam">
+        <li>
+          <Link className="karta" href="/pripojeni?jedu=regata">
+            <div className="nazev">Jedu jednu regatu na cizí lodi</div>
+          </Link>
+        </li>
+        <li>
+          <Link className="karta" href="/pripojeni?jedu=pujcovna">
+            <div className="nazev">Jedu na lodi z půjčovny</div>
+          </Link>
+        </li>
+      </ul>
 
       <p className="poznamka">
         Kód do posádky platí čtvrt hodiny. Když vyprší, nech si vystavit nový — kapitán ho
@@ -218,6 +233,39 @@ function UcetZKodu({
           Přihlas se
         </Link>{" "}
         — místo v posádce počká.
+      </p>
+    </Boky>
+  );
+}
+
+/**
+ * Kdo jede jen na jednu regatu, kód do posádky nepotřebuje: dostane QR na
+ * regatu. Každá situace má jedinou instrukci, kdo QR dá.
+ */
+function JenNaRegatu({ z }: { z: "regata" | "pujcovna" }) {
+  const pujcovna = z === "pujcovna";
+  const nadpis = pujcovna ? "Jedu na lodi z půjčovny" : "Jedu jednu regatu na cizí lodi";
+  return (
+    <Boky>
+      <Drobecky
+        cesta={[
+          { text: "Domů", kam: "/" },
+          { text: "Přidat se do posádky", kam: "/pripojeni" },
+          { text: nadpis },
+        ]}
+      />
+      <h1>{nadpis}</h1>
+      <ol>
+        <li>
+          {pujcovna
+            ? "U prezence ti pořadatel dá QR na regatu."
+            : "Řekni si kapitánovi té lodi o QR na regatu."}
+        </li>
+        <li>Naskenuj ho v appce.</li>
+      </ol>
+      <p className="poznamka">Účet nepotřebuješ. QR platí jen na tuhle regatu.</p>
+      <p>
+        <Link href="/pripojeni">Zpět</Link>
       </p>
     </Boky>
   );
