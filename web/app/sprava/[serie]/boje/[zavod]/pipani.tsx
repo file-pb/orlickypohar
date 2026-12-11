@@ -14,7 +14,9 @@ import Link from "@/app/sprava/odkaz";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapkaVyber } from "@/app/mapka-vyber";
-import { prectiAkce, pipniAkce } from "./akce";
+import { klonyAkce, prectiAkce, pipniAkce, prepojAkce } from "./akce";
+import type { TratNaStareBoji } from "@/lib/boje";
+import { popisTrati, tlacitkoPrevzeti, vetaNabidky } from "@/lib/klony-boje";
 import type { Cteni } from "@/lib/souradnice";
 import type { ZdrojPolohy } from "@/lib/boje";
 
@@ -100,6 +102,52 @@ export function Pipani({
   const [zMapy, setZMapy] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [hotovo, setHotovo] = useState<string | null>(null);
+  /**
+   * Nabídka po přenastavení (Filip, 11. 12. 2026): nejeté rozjížďky,
+   * jejichž klon trati stojí na staré poloze. Předem vybrané jsou všechny.
+   */
+  const [nabidka, setNabidka] = useState<{
+    stara: number;
+    nazev: string;
+    trate: TratNaStareBoji[];
+    vybrane: Set<number>;
+  } | null>(null);
+
+  /**
+   * Blok „Přenastavit bóji" je složený `<details>`, otevřený podle
+   * `?prenastav=`. Po přenastavení stará bóje ze seznamu zmizí, stránka
+   * se obnoví a blok se zavře — i s hláškou a nabídkou klonů, které tu
+   * člověk teprve má přečíst. Dokud něco z toho visí, drží se otevřený.
+   */
+  const koren = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (hotovo || nabidka) koren.current?.closest("details")?.setAttribute("open", "");
+  }, [hotovo, nabidka, prenastavuje]);
+
+  async function zeptejSeNaKlony(stara: number, jmeno: string) {
+    const trate = await klonyAkce(serie, zavod, stara).catch(() => null);
+    if (trate && trate.length > 0)
+      setNabidka({ stara, nazev: jmeno, trate, vybrane: new Set(trate.map((t) => t.tratId)) });
+  }
+
+  async function prevezmi() {
+    if (!nabidka) return;
+    setPosilam(true);
+    setChyba(null);
+    const v = await prepojAkce(serie, zavod, nabidka.stara, [...nabidka.vybrane]);
+    setPosilam(false);
+    if (v.chyba) {
+      setChyba(v.chyba);
+      return;
+    }
+    setNabidka(null);
+    setHotovo(
+      v.pocet === 1
+        ? `Bóje „${nabidka.nazev}“ je přesunutá i v další trati.`
+        : `Bóje „${nabidka.nazev}“ je přesunutá i v dalších tratích (${v.pocet}).`,
+    );
+    router.refresh();
+  }
 
   /** Právě jsme uložili, takže změna cíle je náš vlastní následek. */
   const poUlozeni = useRef(false);
@@ -240,6 +288,7 @@ export function Pipani({
     setPosilam(true);
     setChyba(null);
     setHotovo(null);
+    setNabidka(null);
 
     const vysledek = await pipniAkce(serie, zavod, {
       nazev,
@@ -266,6 +315,7 @@ export function Pipani({
         ? `Bóje „${nazev.trim()}“ je přenastavená. Ta předchozí zůstala v historii.`
         : `Bóje „${nazev.trim()}“ stojí na trati.`,
     );
+    if (prenastavuje) void zeptejSeNaKlony(prenastavuje.id, nazev.trim());
     setNazev("");
     setPoradi("");
     // Seznam vykresluje server, takže se musí přenačíst.
@@ -287,6 +337,7 @@ export function Pipani({
     setPosilam(true);
     setChyba(null);
     setHotovo(null);
+    setNabidka(null);
 
     const vysledek = await pipniAkce(serie, zavod, {
       nazev,
@@ -316,13 +367,14 @@ export function Pipani({
         ? `Bóje „${nazev.trim()}“ je přenastavená podle mapy. Ta předchozí zůstala v historii.`
         : `Bóje „${nazev.trim()}“ stojí na trati podle mapy.`,
     );
+    if (prenastavuje) void zeptejSeNaKlony(prenastavuje.id, nazev.trim());
     setNazev("");
     setPoradi("");
     router.refresh();
   }
 
   return (
-    <section className="formular">
+    <section className="formular" ref={koren}>
       {!bezNadpisu && (
         <h2>{prenastavuje ? `Přenastavit „${prenastavuje.nazev}“` : "Pípnout bóji"}</h2>
       )}
@@ -509,6 +561,42 @@ export function Pipani({
           {hotovo}
         </p>
       )}
+      {nabidka && (
+        <fieldset className="klony-nabidka" aria-live="polite">
+          <legend>{vetaNabidky(nabidka.nazev, nabidka.trate.length)}</legend>
+          {nabidka.trate.map((tr) => (
+            <label key={tr.tratId} className="volba klony-radka">
+              <input
+                type="checkbox"
+                checked={nabidka.vybrane.has(tr.tratId)}
+                disabled={posilam}
+                onChange={() =>
+                  setNabidka((n) => {
+                    if (!n) return n;
+                    const v = new Set(n.vybrane);
+                    if (v.has(tr.tratId)) v.delete(tr.tratId);
+                    else v.add(tr.tratId);
+                    return { ...n, vybrane: v };
+                  })
+                }
+              />
+              <span>{popisTrati(tr)}</span>
+            </label>
+          ))}
+          <div className="tlacitka">
+            <button
+              type="button"
+              onClick={prevezmi}
+              disabled={posilam || nabidka.vybrane.size === 0}
+            >
+              {posilam ? "Posílám…" : tlacitkoPrevzeti(nabidka.vybrane.size)}
+            </button>
+            <button type="button" className="jinak" onClick={() => setNabidka(null)} disabled={posilam}>
+              Jen tady
+            </button>
+          </div>
+        </fieldset>
+      )}
 
       <ZOdkazu
         serie={serie}
@@ -520,6 +608,7 @@ export function Pipani({
         poUlozeni={(zprava) => {
           poUlozeni.current = true;
           setHotovo(zprava);
+          if (prenastavuje) void zeptejSeNaKlony(prenastavuje.id, nazev.trim());
           setNazev("");
           setPoradi("");
           router.refresh();

@@ -1402,6 +1402,11 @@ header.hlavicka .jen-uzke { display: none; }
 }
 .zmapy > summary { cursor: pointer; font-weight: 600; }
 .zmapy[open] > summary { margin-bottom: 0.75rem; }
+/* Nabídka po přenastavení bóje: nejeté rozjížďky na staré poloze
+   (11. 12. 2026). Rámeček a tlačítka má po formuláři, řádek je celý
+   klikací a vysoký na prst. */
+.klony-radka { min-height: 44px; border-top: 1px solid var(--linka); }
+.formular label.volba.klony-radka input { width: 1.25rem; height: 1.25rem; }
 .zmapy textarea {
   width: 100%; font: inherit; padding: 0.45rem 0.6rem;
   border: 1px solid var(--hranice-pole); border-radius: var(--r);
@@ -1972,7 +1977,8 @@ th.vlevo, td.vlevo { text-align: left; }
 }
 .formular fieldset legend { padding: 0 0.3rem; font-size: var(--pismo-drobne); font-weight: 600; }
 .formular > button,
-.formular > .tlacitka > button {
+.formular > .tlacitka > button,
+.klony-nabidka > .tlacitka > button {
   justify-self: start; font: inherit; font-weight: 600; cursor: pointer;
   padding: 0.6rem 1.1rem; border: 0; border-radius: var(--r);
   background: var(--voda); color: var(--papir);
@@ -1986,12 +1992,16 @@ th.vlevo, td.vlevo { text-align: left; }
    Zakázané tlačítko musí být poznat: barva pozadí je naše, takže ho
    prohlížeč sám nezešedne a „nejdřív vyber jméno" by jinak vypadalo
    jako rozbité tlačítko. */
-.formular > .tlacitka { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.formular > .tlacitka > button { min-height: 44px; }
-.formular > .tlacitka > button.jinak {
+.formular > .tlacitka,
+.klony-nabidka > .tlacitka { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.formular > .tlacitka > button,
+.klony-nabidka > .tlacitka > button { min-height: 44px; }
+.formular > .tlacitka > button.jinak,
+.klony-nabidka > .tlacitka > button.jinak {
   background: transparent; color: inherit; border: 1px solid var(--linka);
 }
-.formular > .tlacitka > button:disabled { opacity: 0.5; cursor: default; }
+.formular > .tlacitka > button:disabled,
+.klony-nabidka > .tlacitka > button:disabled { opacity: 0.5; cursor: default; }
 
 .formular > h2 { margin: 0.6rem 0 0; font-size: var(--pismo); }
 

@@ -660,6 +660,54 @@ public class TratSpravaTests(PostgresFixture fixture)
         Assert.Equal("Trať, na které stavíš, u téhle regaty není.", cizi);
     }
 
+    /// <summary>
+    /// <b>Nabídka „přesunout i tam"</b> (Filip, 11. 12. 2026): po přesunu
+    /// bóje ve třetí rozjížďce se vypíšou nejeté rozjížďky, jejichž klony
+    /// stojí na staré poloze, a vybrané převezmou přesun. Přijatá trať se
+    /// nenabízí ani nepřepojí.
+    /// </summary>
+    [Fact]
+    public async Task Klony_na_stare_boji_se_vypisou_a_vybrane_prepoji()
+    {
+        var (db, boje, trate, prvky) = SluzbyIPrvky();
+        var (zavod, kdo) = await RegataAsync(db);
+        var (b, _) = await boje.PipniAsync(zavod.Id, Bod("bóje 1"), kdo.Id, default);
+        await prvky.ZalozAsync(zavod.Id, new PrvekVstup(TypPrvku.OtocnaBoje, 1, b!.Id), kdo.Id, default);
+        var vzor = (await trate.AktualniAsync(zavod.Id, default))!;
+
+        var r3 = await RozjizdkaAsync(db, zavod, 3);
+        Assert.Null((await trate.PriradAsync(zavod.Id, vzor.Id, r3.Cislo, true, default)).Chyba);
+        var r4 = await RozjizdkaAsync(db, zavod, 4);
+        var r5 = await RozjizdkaAsync(db, zavod, 5);
+        var r2 = await RozjizdkaAsync(db, zavod, 2);
+        var (k4, _) = await trate.KlonujAsync(zavod.Id, vzor.Id, new KlonTratiVstup(r4.Cislo, null), kdo.Id, true, default);
+        var (k5, _) = await trate.KlonujAsync(zavod.Id, vzor.Id, new KlonTratiVstup(r5.Cislo, null), kdo.Id, true, default);
+        var (k2, _) = await trate.KlonujAsync(zavod.Id, vzor.Id, new KlonTratiVstup(r2.Cislo, null), kdo.Id, true, default);
+        var odjeta = await db.Trate.SingleAsync(t => t.Id == k2!.Id);
+        odjeta.Stav = StavTrati.Prijato;
+        odjeta.PrijatoV = DateTimeOffset.UnixEpoch;
+        await db.SaveChangesAsync();
+
+        var (nova, chyba) = await boje.PipniAsync(zavod.Id,
+            new PipnutiVstup("bóje 1", 0, 49.5205, 14.1702, 4, b.Id, TratId: vzor.Id), kdo.Id, default);
+        Assert.Null(chyba);
+
+        var klony = await boje.KlonyNaStareAsync(zavod.Id, b.Id, default);
+        Assert.Equal(nova!.Id, klony!.NovaId);
+        Assert.Equal([4, 5], klony.Trate.Select(t => t.Rozjizdka));
+
+        var (pocet, e) = await boje.PrepojKlonyAsync(zavod.Id, b.Id, [k4!.Id, odjeta.Id], default);
+        Assert.Null(e);
+        Assert.Equal(1, pocet);
+        Assert.Equal(nova.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == k4.Id)).BojeAId);
+        Assert.Equal(b.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == k5!.Id)).BojeAId);
+        Assert.Equal(b.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == odjeta.Id)).BojeAId);
+
+        // Zbyla pátá; nepřenastavená bóje nabídku nemá.
+        Assert.Equal([5], (await boje.KlonyNaStareAsync(zavod.Id, b.Id, default))!.Trate.Select(t => t.Rozjizdka));
+        Assert.Null((await boje.KlonyNaStareAsync(zavod.Id, nova.Id, default))!.NovaId);
+    }
+
     [Fact]
     public async Task Prijaty_klon_smi_jen_rozhodci()
     {

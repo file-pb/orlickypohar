@@ -464,3 +464,19 @@ public static class Pipnuti
         return null;
     }
 }
+
+/// <summary>
+/// Tratě, které ještě stojí na staré poloze přenastavené bóje.
+/// <c>NovaId</c> je bóje, která ji nahradila (<c>null</c>, když nahrazená
+/// není), <c>Nazev</c> její jméno pro otázku.
+/// </summary>
+public record KlonyNaStareBojiDto(int? NovaId, string Nazev, IReadOnlyList<TratNaStareBojiDto> Trate);
+
+/// <summary>Trať na staré bóji: k jaké rozjížďce patří a v jakém je stavu.</summary>
+public record TratNaStareBojiDto(int TratId, int? Rozjizdka, StavTrati Stav);
+
+/// <summary>Které tratě mají převzít přesun bóje.</summary>
+public record PrepojKlonyVstup(IReadOnlyList<int> Trate);
+
+/// <summary>Kolik prvků se přepojilo.</summary>
+public record PrepojKlonyDto(int Pocet);

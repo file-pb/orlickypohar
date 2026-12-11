@@ -27,12 +27,19 @@ export function ZnackaNaTrati({
   serie,
   zavod,
   zamceno,
+  trat,
   bezSebrani = false,
 }: {
   boje: Boje;
   serie: string;
   zavod: string;
   zamceno: boolean;
+  /**
+   * Trať, na které se staví. <b>Odkaz ji nese dál</b> (11. 12. 2026):
+   * bez `?trat=` by formulář přenastavení stavěl na nejnovější trati
+   * a přesun by se propsal do klonu jiné rozjížďky.
+   */
+  trat?: number;
   /**
    * Nekreslit „Sebrat z vody“. <b>Pro značky uvnitř prvku</b> (Filip,
    * 12. 10. 2026): prvek se sbírá jedním úkonem nad celkem, ne po
@@ -55,7 +62,9 @@ export function ZnackaNaTrati({
             pípnutí, který tam v tu chvíli není. */}
         {!zamceno && (
           <>
-            <Link href={`/sprava/${serie}/boje/${zavod}?prenastav=${boje.id}`}>
+            <Link
+              href={`/sprava/${serie}/boje/${zavod}?prenastav=${boje.id}${trat ? `&trat=${trat}` : ""}`}
+            >
               Přenastavit
             </Link>{" "}
             ·{" "}

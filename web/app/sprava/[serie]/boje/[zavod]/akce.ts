@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import {
   FOTKA_NEJVIC_MB,
   NEJHORSI_PRESNOST_M,
+  nactiKlony,
   nahrajFotku,
   odeberFotku,
   pipni,
+  prepojKlony,
   seber,
   type BarvaBoje,
   type DruhZnaceni,
@@ -111,6 +113,25 @@ export async function pipniAkce(
   });
 
   return { chyba, id: boje?.id ?? null };
+}
+
+/**
+ * Nejeté rozjížďky, jejichž trať po přesunu bóje stojí pořád na staré
+ * poloze (Filip, 11. 12. 2026). `null` znamená „neptat se".
+ */
+export async function klonyAkce(serie: string, zavod: string, stara: number) {
+  const k = await nactiKlony(serie, zavod, Number(stara));
+  if (!k || k.novaId == null || k.trate.length === 0) return null;
+  return k.trate;
+}
+
+/** Vybrané tratě převezmou přesun. Přijatou server přeskočí. */
+export async function prepojAkce(serie: string, zavod: string, stara: number, trate: number[]) {
+  const vybrane = (Array.isArray(trate) ? trate : [])
+    .map(Number)
+    .filter((x) => Number.isSafeInteger(x) && x > 0);
+  if (vybrane.length === 0) return { chyba: "Vyber aspoň jednu rozjížďku.", pocet: 0 };
+  return prepojKlony(serie, zavod, Number(stara), vybrane);
 }
 
 /**

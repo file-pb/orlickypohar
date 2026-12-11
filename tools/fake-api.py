@@ -2196,6 +2196,30 @@ def prvek_dto(slug, p):
             "b": konec(p["bojeBId"]) if p["bojeBId"] else None}
 
 
+def prvky_na_boji(slug, id_boje, trat_id=None):
+    """Prvky nepřijatých tratí regaty, které stojí na bóji. Opsané z filtru
+    `BojeSprava.PrepojPrvkyAsync`: `trat_id` zúží na jednu trať."""
+    for t in TRATE.get(slug) or []:
+        if t["stav"] == "Prijato" or (trat_id is not None and t["id"] != trat_id):
+            continue
+        for p in PRVKY.get(t["id"], []):
+            if id_boje in (p["bojeAId"], p.get("bojeBId")):
+                yield p
+
+
+def nastupce_boje(slug, stara):
+    """Poslední přenastavení v řadě, jen když není sebrané. Opsané
+    z `BojeSprava.NastupceAsync`."""
+    seznam = BOJE.get(slug) or []
+    akt, krok = stara, 0
+    while krok < 100:
+        dalsi = next((b for b in seznam if b.get("nahrazujeId") == akt["id"]), None)
+        if not dalsi:
+            break
+        akt, krok = dalsi, krok + 1
+    return akt if akt is not stara and not akt["sebrana"] else None
+
+
 def trat_vybrana(slug, trat_id):
     """Trať, kterou si obrazovka vybrala — nebo nejnovější, když si
     nevybrala. Opsané z `TratSprava.VybranaAsync`.
@@ -5680,13 +5704,20 @@ class H(BaseHTTPRequestHandler):
         }
         seznam.append(nova)
         if stara:
+            # Vazba na předchůdce jako `Boje.NahrazujeId` v API; bez ní
+            # `/klony` nástupce nenajde (11. 12. 2026).
+            nova["nahrazujeId"] = stara["id"]
             stara["nahrazenaV"] = ted
             # Prvky trati jdou s bójí: přenastavení je tentýž kus plastu
             # jinde. Opsané z `BojeSprava.PrepojPrvkyAsync` — bez toho by
             # prvek zůstal viset na starém záznamu a mapka i GPX by trať
             # kreslily podle staré polohy.
+            # Prvky leží pod id trati, ne pod slugem — dřív se tu hledalo
+            # podle slugu a přenastavení v mocku nepřepojilo nic. A jako
+            # v API jen trať, na které se staví (`tratId`); klony nejetých
+            # rozjížděk zůstanou a nabídne je `/klony` (11. 12. 2026).
             bylo_v_prvku = False
-            for p in PRVKY.get(slug, []):
+            for p in prvky_na_boji(slug, stara["id"], vstup.get("tratId")):
                 if p["bojeAId"] == stara["id"]:
                     p["bojeAId"] = nova["id"]
                     bylo_v_prvku = True
@@ -5706,6 +5737,49 @@ class H(BaseHTTPRequestHandler):
             trat_zaloz(slug)
 
         return self.odpoved(boje_dto(nova), 201)
+
+    def klony_boje(self, slug, boje_id):
+        """Opsané z `BojeSprava.KlonyNaStareAsync` (11. 12. 2026)."""
+        if not self.zastavka(slug):
+            return None
+        stara = next((b for b in BOJE.get(slug) or [] if b["id"] == boje_id), None)
+        if not stara:
+            return self.chyba(404, "Bóje u téhle regaty není.")
+        nova = nastupce_boje(slug, stara)
+        if not nova:
+            return self.odpoved({"novaId": None, "nazev": stara["nazev"], "trate": []})
+        trate = {}
+        for t in TRATE.get(slug) or []:
+            if t["stav"] == "Prijato":
+                continue
+            if any(stara["id"] in (p["bojeAId"], p.get("bojeBId")) for p in PRVKY.get(t["id"], [])):
+                trate[t["id"]] = {"tratId": t["id"], "rozjizdka": t.get("rozjizdkaId"),
+                                  "stav": t["stav"]}
+        serazene = sorted(trate.values(),
+                          key=lambda x: (x["rozjizdka"] is None, x["rozjizdka"] or 0))
+        return self.odpoved({"novaId": nova["id"], "nazev": stara["nazev"], "trate": serazene})
+
+    def prepoj_klony(self, slug, boje_id):
+        """Opsané z `BojeSprava.PrepojKlonyAsync`: přijatou trať přeskočí."""
+        if not self.zastavka(slug):
+            return None
+        stara = next((b for b in BOJE.get(slug) or [] if b["id"] == boje_id), None)
+        if not stara:
+            return self.chyba(400, "Bóje u téhle regaty není.")
+        nova = nastupce_boje(slug, stara)
+        if not nova:
+            return self.chyba(400, "Tahle bóje přenastavená není, nebo je její nástupce "
+                                   "sebraný z vody.")
+        vybrane = set((self.telo_zadosti() or {}).get("trate") or [])
+        pocet = 0
+        for t_id in vybrane:
+            for p in prvky_na_boji(slug, stara["id"], t_id):
+                if p["bojeAId"] == stara["id"]:
+                    p["bojeAId"] = nova["id"]
+                if p.get("bojeBId") == stara["id"]:
+                    p["bojeBId"] = nova["id"]
+                pocet += 1
+        return self.odpoved({"pocet": pocet})
 
     def nahraj_fotku_boje(self, slug, boje_id):
         """Fotka k bóji. Autora doplní API, souhlas se neptá — je to doklad
@@ -6198,6 +6272,9 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(
                 rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/boje/(\d+)/sebrana$', cesta)):
             return self.seber_boji(m.group(1), int(m.group(2)))
+        if (m := re.match(
+                rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/boje/(\d+)/prepoj$', cesta)):
+            return self.prepoj_klony(m.group(1), int(m.group(2)))
         if (m := re.match(
                 rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/boje/(\d+)/fotky$', cesta)):
             return self.nahraj_fotku_boje(m.group(1), int(m.group(2)))
@@ -7813,6 +7890,9 @@ class H(BaseHTTPRequestHandler):
                 "ucty": sorted(UCTY.values(), key=lambda u: u["naposledyPrihlasenV"],
                                reverse=True) if smi_ted("Spravce") else None,
             }
+        elif (m := re.match(
+                rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/boje/(\d+)/klony$', cesta)):
+            return self.klony_boje(m.group(1), int(m.group(2)))
         elif (m := re.match(
                 rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/boje$', cesta)):
             if not self.zastavka(m.group(1)):

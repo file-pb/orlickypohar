@@ -13,7 +13,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Barvy } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { nactiBojeSpravy, type PrvekSpravy } from '@/lib/api';
+import {
+  nactiBojeSpravy,
+  nactiKlonyNaStareBoji,
+  prepojKlony,
+  type PrvekSpravy,
+  type TratNaStareBoji,
+} from '@/lib/api';
+import { popisTrati, tlacitkoPrevzeti, vetaNabidky } from '@/lib/stavba/klony';
 import { naMapuZeSpravy } from '@/lib/mapka-trati';
 import { MapkaTrati } from '@/components/mapka-trati';
 import {
@@ -163,6 +170,16 @@ export function DetailZnacky({
 
   const [pracuje, setPracuje] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
+  /**
+   * Nabídka po přesunu (Filip, 11. 12. 2026): nejeté rozjížďky, jejichž
+   * klon trati stojí na staré poloze. Vybrané jsou všechny — v praxi je
+   * stavitel převezme skoro vždycky, odškrtnout jde jednotlivě.
+   */
+  const [nabidka, setNabidka] = useState<{
+    stara: number;
+    trate: TratNaStareBoji[];
+    vybrane: Set<number>;
+  } | null>(null);
   // Mazání má dvě fáze: první klepnutí jen řekne, co se stane.
   const [mazeSe, setMazeSe] = useState(false);
   // Výměna druhu: nabídka se rozbalí až na požádání a vybraná dlaždice
@@ -239,8 +256,12 @@ export function DetailZnacky({
    * mění jedním dechem; zavřít mu obrazovku po prvním klepnutí by
    * znamenalo otevřít ji znovu kvůli druhému.
    */
-  const udelej = async (zarad: () => void, zavri = true) => {
-    if (pracuje) return;
+  /** Vrací, jak to dopadlo: odesláno, čeká na signál, nebo nic (chyba). */
+  const udelej = async (
+    zarad: () => void,
+    zavri = true,
+  ): Promise<'odeslano' | 'ceka' | null> => {
+    if (pracuje) return null;
     setPracuje(true);
     setChyba(null);
     try {
@@ -249,12 +270,50 @@ export function DetailZnacky({
       const odmitnuty = v.stoji.find((x) => x.odmitnuto);
       if (odmitnuty) {
         setChyba(odmitnuty.proc);
-        return;
+        return null;
       }
       await onZmena();
       if (zavri) onZavri();
+      return v.stoji.length > 0 ? 'ceka' : 'odeslano';
     } catch (e) {
       setChyba(e instanceof Error ? e.message : 'Nepovedlo se to. Zkus to znovu.');
+      return null;
+    } finally {
+      setPracuje(false);
+    }
+  };
+
+  /**
+   * Po přesunu: zeptat se na klony nejetých rozjížděk, nebo zavřít jako
+   * dřív. <b>Bez signálu se neptá</b> — přesun leží ve frontě a klony
+   * zůstanou, jak byly; to je výchozí chování.
+   */
+  const poPresunu = async (jak: 'odeslano' | 'ceka' | null) => {
+    if (jak === null) return;
+    if (jak === 'odeslano') {
+      const k = await nactiKlonyNaStareBoji(serie, zavod, znacka.boje.id).catch(() => null);
+      if (k?.novaId != null && k.trate.length > 0) {
+        setNabidka({
+          stara: znacka.boje.id,
+          trate: k.trate,
+          vybrane: new Set(k.trate.map((x) => x.tratId)),
+        });
+        return;
+      }
+    }
+    onZavri();
+  };
+
+  const prevezmi = async () => {
+    if (!nabidka || pracuje) return;
+    setPracuje(true);
+    setChyba(null);
+    try {
+      await prepojKlony(serie, zavod, nabidka.stara, [...nabidka.vybrane]);
+      await onZmena();
+      onZavri();
+    } catch (e) {
+      setChyba(e instanceof Error ? e.message : 'Přesunout i tam se nepovedlo. Zkus to znovu.');
     } finally {
       setPracuje(false);
     }
@@ -281,7 +340,7 @@ export function DetailZnacky({
         zdroj: 'Telefon',
         postavenaV: new Date().toISOString(),
       });
-    });
+    }, false).then(poPresunu);
   };
 
   /**
@@ -305,7 +364,7 @@ export function DetailZnacky({
         zdroj: 'Mapa',
         postavenaV: new Date().toISOString(),
       });
-    });
+    }, false).then(poPresunu);
   };
 
   return (
@@ -810,65 +869,138 @@ export function DetailZnacky({
                 paddingBottom: Math.max(okraje.bottom, 16) + 10,
               },
             ]}>
-            {posudek.ok ? null : (
-              <Text style={[s.radek, { color: t.tlumeny, textAlign: 'center' }]}>
-                {posudek.proc}
+            {nabidka ? (
+              <View accessibilityLiveRegion="polite">
+                <Text style={[s.nabidkaNadpis, { color: t.text }]}>
+                  {znacka.boje.nazev} je přesunutá v téhle trati.
+                </Text>
+                <Text style={[s.nabidkaVeta, { color: t.tlumeny }]}>
+                  {vetaNabidky(znacka.boje.nazev, nabidka.trate.length)}
+                </Text>
+                {nabidka.trate.map((tr) => {
+                  const ano = nabidka.vybrane.has(tr.tratId);
+                  return (
+                    <Pressable
+                      key={tr.tratId}
+                      disabled={pracuje}
+                      onPress={() =>
+                        setNabidka((n) => {
+                          if (!n) return n;
+                          const v = new Set(n.vybrane);
+                          if (v.has(tr.tratId)) v.delete(tr.tratId);
+                          else v.add(tr.tratId);
+                          return { ...n, vybrane: v };
+                        })
+                      }
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: ano }}
+                      style={({ pressed }) => [s.nabidkaRadka, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
+                      <View
+                        style={[
+                          s.zaskrt,
+                          { borderColor: t.voda, backgroundColor: ano ? t.voda : 'transparent' },
+                        ]}>
+                        {ano ? (
+                          <Text style={{ color: pismoNaVyplni(t, t.voda), fontSize: 16, fontWeight: '800' }}>✓</Text>
+                        ) : null}
+                      </View>
+                      <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>{popisTrati(tr)}</Text>
+                    </Pressable>
+                  );
+                })}
+                <View style={[s.akcePruhu, { marginTop: 12 }]}>
+                  <Pressable
+                    disabled={pracuje || nabidka.vybrane.size === 0}
+                    onPress={() => void prevezmi()}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      s.prevzit,
+                      {
+                        backgroundColor: nabidka.vybrane.size > 0 ? t.voda : t.linka,
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}>
+                    <Text
+                      style={{
+                        color: pismoNaVyplni(t, nabidka.vybrane.size > 0 ? t.voda : t.linka),
+                        fontSize: 18,
+                        fontWeight: '700',
+                      }}>
+                      {tlacitkoPrevzeti(nabidka.vybrane.size)}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={pracuje}
+                    onPress={onZavri}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [s.jenTady, { borderColor: t.voda, opacity: pressed ? 0.7 : 1 }]}>
+                    <Text style={{ color: t.voda, fontSize: 18, fontWeight: '700' }}>Jen tady</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <>
+              {posudek.ok ? null : (
+                <Text style={[s.radek, { color: t.tlumeny, textAlign: 'center' }]}>
+                  {posudek.proc}
+                </Text>
+              )}
+              {/* Pořadí jako na hlavní obrazovce: Pípni vlevo a širší, Z mapy
+                  vpravo. <b>Obě stojí pořád na svém místě</b> (nezávislá
+                  kontrola, 28. 11. 2026): poloha kolísá kolem meze, a kdyby
+                  Pípni bez ní mizelo a Z mapy se roztahovalo přes celou šířku,
+                  prst mířící na mapu by po návratu polohy trefil Pípni — a
+                  přesunul značku na loď, bez potvrzení. Bez polohy je proto
+                  Pípni zešedlé a Z mapy plné. */}
+              <View style={s.akcePruhu}>
+                <Pressable
+                  disabled={pracuje || !posudek.ok}
+                  onPress={presun}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pípni sem místo ${znacka.boje.nazev}`}
+                  style={({ pressed }) => [
+                    s.pipni,
+                    { backgroundColor: posudek.ok ? t.voda : t.linka, opacity: pressed ? 0.7 : 1 },
+                  ]}>
+                  <Text style={[s.pipniText, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
+                    PÍPNI
+                  </Text>
+                  <Text
+                    style={[s.pipniPodtext, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
+                    sem místo {znacka.boje.nazev}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  ref={tlacitkoMapy}
+                  disabled={pracuje}
+                  onPress={() => {
+                    if (!vKlidu()) prepniMapu(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Přesunout ${znacka.boje.nazev} z mapy`}
+                  style={({ pressed }) => [
+                    s.zMapy,
+                    {
+                      borderColor: t.voda,
+                      backgroundColor: posudek.ok ? t.papir : t.voda,
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}>
+                  <Text
+                    style={{
+                      color: posudek.ok ? t.voda : pismoNaVyplni(t, t.voda),
+                      fontSize: 18,
+                      fontWeight: '700',
+                    }}>
+                    Z mapy
+                  </Text>
+                </Pressable>
+              </View>
+              <Text style={[s.pozn, { color: t.tlumeny }]}>
+                Přesun není oprava překlepu: starý záznam zůstává platný pro dobu, kdy platil.
               </Text>
+              </>
             )}
-            {/* Pořadí jako na hlavní obrazovce: Pípni vlevo a širší, Z mapy
-                vpravo. <b>Obě stojí pořád na svém místě</b> (nezávislá
-                kontrola, 28. 11. 2026): poloha kolísá kolem meze, a kdyby
-                Pípni bez ní mizelo a Z mapy se roztahovalo přes celou šířku,
-                prst mířící na mapu by po návratu polohy trefil Pípni — a
-                přesunul značku na loď, bez potvrzení. Bez polohy je proto
-                Pípni zešedlé a Z mapy plné. */}
-            <View style={s.akcePruhu}>
-              <Pressable
-                disabled={pracuje || !posudek.ok}
-                onPress={presun}
-                accessibilityRole="button"
-                accessibilityLabel={`Pípni sem místo ${znacka.boje.nazev}`}
-                style={({ pressed }) => [
-                  s.pipni,
-                  { backgroundColor: posudek.ok ? t.voda : t.linka, opacity: pressed ? 0.7 : 1 },
-                ]}>
-                <Text style={[s.pipniText, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
-                  PÍPNI
-                </Text>
-                <Text
-                  style={[s.pipniPodtext, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
-                  sem místo {znacka.boje.nazev}
-                </Text>
-              </Pressable>
-              <Pressable
-                ref={tlacitkoMapy}
-                disabled={pracuje}
-                onPress={() => {
-                  if (!vKlidu()) prepniMapu(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Přesunout ${znacka.boje.nazev} z mapy`}
-                style={({ pressed }) => [
-                  s.zMapy,
-                  {
-                    borderColor: t.voda,
-                    backgroundColor: posudek.ok ? t.papir : t.voda,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}>
-                <Text
-                  style={{
-                    color: posudek.ok ? t.voda : pismoNaVyplni(t, t.voda),
-                    fontSize: 18,
-                    fontWeight: '700',
-                  }}>
-                  Z mapy
-                </Text>
-              </Pressable>
-            </View>
-            <Text style={[s.pozn, { color: t.tlumeny }]}>
-              Přesun není oprava překlepu: starý záznam zůstává platný pro dobu, kdy platil.
-            </Text>
           </View>
         ) : null}
 
@@ -1014,4 +1146,30 @@ const styly = (t: Barvy) =>
     pipniText: { fontSize: 26, fontWeight: '800' },
     pipniPodtext: { fontSize: 15, fontWeight: '600', marginTop: 2 },
     pozn: { fontSize: 12, marginTop: 10, textAlign: 'center' },
+    nabidkaNadpis: { fontSize: 18, fontWeight: '700', marginTop: 4 },
+    nabidkaVeta: { fontSize: 15, marginTop: 4, marginBottom: 8 },
+    nabidkaRadka: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 48,
+      borderTopWidth: 1,
+    },
+    zaskrt: {
+      width: 26,
+      height: 26,
+      borderRadius: 6,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    prevzit: { flex: 2, minHeight: 56, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+    jenTady: {
+      flex: 1,
+      minHeight: 56,
+      borderRadius: 12,
+      borderWidth: 2,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
   });

@@ -20,6 +20,10 @@ echo "== Výzva kapitánům na úvodu =="
 node --experimental-strip-types ./vyzva.test.ts
 
 echo
+echo "== Nabídka klonů po přenastavení bóje =="
+node --experimental-strip-types ./klony-boje.test.ts
+
+echo
 echo "== Pořadí na vodě =="
 node --experimental-strip-types ./poradi.test.ts
 

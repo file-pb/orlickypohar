@@ -223,6 +223,7 @@ export function PrvkyTrati({
         prvky={prvky}
         boje={boje}
         zamceno={zamceno}
+        tratId={tratId}
       />
 
       {rozjizdka && (
@@ -339,7 +340,15 @@ function DetailPrvku({
   posledni: boolean;
 }) {
   const znacky = (
-    <Znacky serie={serie} zavod={zavod} prvek={prvek} prvky={prvky} boje={boje} zamceno={zamceno} />
+    <Znacky
+      serie={serie}
+      zavod={zavod}
+      prvek={prvek}
+      prvky={prvky}
+      boje={boje}
+      zamceno={zamceno}
+      tratId={tratId}
+    />
   );
 
   if (zamceno) {
@@ -539,6 +548,7 @@ function Znacky({
   prvky,
   boje,
   zamceno,
+  tratId,
 }: {
   serie: string;
   zavod: string;
@@ -546,6 +556,8 @@ function Znacky({
   prvky: Prvek[];
   boje: Boje[];
   zamceno: boolean;
+  /** Trať, na které se staví — přenastavení se má týkat jí. */
+  tratId?: number;
 }) {
   const konce = [prvek.a, ...(prvek.b ? [prvek.b] : [])];
   const nalezene = konce
@@ -597,6 +609,7 @@ function Znacky({
                 serie={serie}
                 zavod={zavod}
                 zamceno={zamceno}
+                trat={tratId}
                 bezSebrani
               />
               {jinde.length > 0 && (
@@ -639,12 +652,15 @@ function BojeMimoPrvky({
   prvky,
   boje,
   zamceno,
+  tratId,
 }: {
   serie: string;
   zavod: string;
   prvky: Prvek[];
   boje: Boje[];
   zamceno: boolean;
+  /** Trať, na které se staví — přenastavení se má týkat jí. */
+  tratId?: number;
 }) {
   // Při prázdném seznamu to už říká prázdný stav výš; dvě hlášky o tomtéž
   // jen zabírají obrazovku.
@@ -680,7 +696,7 @@ function BojeMimoPrvky({
         <ul className="seznam">
           {mimo.map((b) => (
             <li key={b.id}>
-              <ZnackaNaTrati boje={b} serie={serie} zavod={zavod} zamceno={zamceno} />
+              <ZnackaNaTrati boje={b} serie={serie} zavod={zavod} zamceno={zamceno} trat={tratId} />
             </li>
           ))}
         </ul>

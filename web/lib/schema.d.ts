@@ -9697,6 +9697,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/klony": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Které nejeté tratě ještě stojí na staré poloze bóje
+         * @description Pořadatel regaty, nebo rozhodčí. `boje` je ta **stará**, přenastavená. Vrací nepřijaté tratě regaty, jejichž prvky na ni pořád ukazují — klony pro rozjížďky, které se ještě nejely —, a bóji, která ji nahradila.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    boje: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KlonyNaStareBojiDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/prepoj": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Přesun bóje převezmou i vybrané další tratě
+         * @description Pořadatel regaty, nebo rozhodčí. Prvky vybraných tratí se přepojí ze staré bóje na tu, která ji nahradila. Přijatá trať se přeskočí — jelo se podle ní.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    boje: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrepojKlonyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrepojKlonyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12521,6 +12611,26 @@ export interface components {
             /** Format: int32 */
             rozdelaneTrasy: number;
             neco?: boolean;
+        };
+        KlonyNaStareBojiDto: {
+            /** Format: int32 */
+            novaId: null | number;
+            nazev: string;
+            trate: components["schemas"]["TratNaStareBojiDto"][];
+        };
+        PrepojKlonyDto: {
+            /** Format: int32 */
+            pocet: number;
+        };
+        PrepojKlonyVstup: {
+            trate: number[];
+        };
+        TratNaStareBojiDto: {
+            /** Format: int32 */
+            tratId: number;
+            /** Format: int32 */
+            rozjizdka: null | number;
+            stav: components["schemas"]["StavTrati"];
         };
     };
     responses: never;

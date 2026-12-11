@@ -598,6 +598,24 @@ export const pipni = (serie: string, zavod: string, vstup: PipnutiVstup) =>
 export const prestavbaTrati = (serie: string, zavod: string) =>
   posliZaSebe<unknown>(`/sprava/serie/${serie}/zastavky/${zavod}/trat/prestavba`, {});
 
+/** Tratě, které po přesunu bóje ještě stojí na její staré poloze. */
+export type KlonyNaStareBoji = S['KlonyNaStareBojiDto'];
+export type TratNaStareBoji = S['TratNaStareBojiDto'];
+
+/**
+ * <b>Nejeté rozjížďky na staré poloze bóje</b> (Filip, 11. 12. 2026).
+ * `boje` je ta stará, přenastavená. Podklad pro otázku „přesunout i
+ * tam?" hned po přesunu.
+ */
+export const nactiKlonyNaStareBoji = (serie: string, zavod: string, boje: number) =>
+  nactiZaSebe<KlonyNaStareBoji>(`/sprava/serie/${serie}/zastavky/${zavod}/boje/${boje}/klony`);
+
+/** Vybrané tratě převezmou přesun bóje. Přijatou server přeskočí. */
+export const prepojKlony = (serie: string, zavod: string, boje: number, trate: number[]) =>
+  posliZaSebe<{ pocet: number }>(`/sprava/serie/${serie}/zastavky/${zavod}/boje/${boje}/prepoj`, {
+    trate,
+  });
+
 /**
  * <b>Posun stavu trati</b> ve staviteli (Filip, 4. 12. 2026): stavitel
  * hlásí hotovo, rozhodčí přijme, nebo vrátí s důvodem. Totéž, co dělá

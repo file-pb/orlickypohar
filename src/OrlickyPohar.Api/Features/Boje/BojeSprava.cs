@@ -247,6 +247,90 @@ public class BojeSprava(
     }
 
     /// <summary>
+    /// Které nepřijaté tratě regaty ještě stojí na <b>staré</b> poloze
+    /// přenastavené bóje — typicky klony pro rozjížďky, které se ještě
+    /// nejely. Podklad pro otázku „přesunout i tam?" (Filip, 11. 12. 2026:
+    /// <i>„jedeme na 5 rozjížděk… přestane foukat, posune se bóje… systém
+    /// se zeptá, jestli chce přestavit i ty další klony"</i>).
+    /// <c>null</c>, když bóje u regaty není.
+    /// </summary>
+    public async Task<KlonyNaStareBojiDto?> KlonyNaStareAsync(
+        int zavodId, int staraId, CancellationToken ct)
+    {
+        var stara = await db.Boje.FirstOrDefaultAsync(b => b.Id == staraId && b.ZavodId == zavodId, ct);
+        if (stara is null) return null;
+        var nova = await NastupceAsync(stara, ct);
+        if (nova is null) return new KlonyNaStareBojiDto(null, stara.Nazev, []);
+
+        var trate = await db.PrvkyTrati
+            .Where(p => (p.BojeAId == staraId || p.BojeBId == staraId)
+                        && p.Trat!.ZavodId == zavodId
+                        && p.Trat.Stav != StavTrati.Prijato)
+            .Select(p => new { p.TratId, p.Trat!.Stav, Cislo = (int?)p.Trat.Rozjizdka!.Cislo })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return new KlonyNaStareBojiDto(
+            nova.Id,
+            nova.Nazev,
+            trate.OrderBy(t => t.Cislo ?? int.MaxValue).ThenBy(t => t.TratId)
+                .Select(t => new TratNaStareBojiDto(t.TratId, t.Cislo, t.Stav))
+                .ToList());
+    }
+
+    /// <summary>
+    /// Přepojí prvky vybraných tratí ze staré bóje na tu, která ji
+    /// nahradila. Přijatá trať se přeskočí: jelo se podle ní a je zamčená.
+    /// Vrací počet přepojených prvků, nebo chybu.
+    /// </summary>
+    public async Task<(int Pocet, string? Chyba)> PrepojKlonyAsync(
+        int zavodId, int staraId, IReadOnlyCollection<int> trate, CancellationToken ct)
+    {
+        var stara = await db.Boje.FirstOrDefaultAsync(b => b.Id == staraId && b.ZavodId == zavodId, ct);
+        if (stara is null) return (0, "Bóje u téhle regaty není.");
+        var nova = await NastupceAsync(stara, ct);
+        if (nova is null)
+            return (0, "Tahle bóje přenastavená není, nebo je její nástupce sebraný z vody.");
+        if (trate.Count == 0) return (0, null);
+
+        var prvky = await db.PrvkyTrati
+            .Where(p => (p.BojeAId == staraId || p.BojeBId == staraId)
+                        && trate.Contains(p.TratId)
+                        && p.Trat!.ZavodId == zavodId
+                        && p.Trat.Stav != StavTrati.Prijato)
+            .ToListAsync(ct);
+        foreach (var p in prvky)
+        {
+            if (p.BojeAId == staraId) p.BojeAId = nova.Id;
+            if (p.BojeBId == staraId) p.BojeBId = nova.Id;
+        }
+        await db.SaveChangesAsync(ct);
+        log.LogInformation(
+            "Přesun bóje {Stara} na {Nova} převzaly i další tratě ({Trate}), přepojeno {Pocet} prvků",
+            staraId, nova.Id, string.Join(",", trate), prvky.Count);
+        return (prvky.Count, null);
+    }
+
+    /// <summary>
+    /// Bóje, která starou nahradila — po řetězu až k té, co stojí teď.
+    /// <c>null</c>, když nahrazená není, nebo když poslední v řetězu je
+    /// sebraná (na břehu nemá smysl nic přepojovat).
+    /// </summary>
+    private async Task<Boje?> NastupceAsync(Boje stara, CancellationToken ct)
+    {
+        Boje? posledni = null;
+        var id = stara.Id;
+        for (var i = 0; i < 100; i++)
+        {
+            var dalsi = await db.Boje.FirstOrDefaultAsync(b => b.NahrazujeId == id, ct);
+            if (dalsi is null) break;
+            posledni = dalsi;
+            id = dalsi.Id;
+        }
+        return posledni is { SebranaV: null } ? posledni : null;
+    }
+
+    /// <summary>
     /// Přepíše <b>značení</b> bóje — barvu, tvar, druh a poznámku. Vrací
     /// chybu, nebo <c>null</c>.
     ///

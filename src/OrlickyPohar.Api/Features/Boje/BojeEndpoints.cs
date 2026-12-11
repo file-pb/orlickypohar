@@ -54,6 +54,21 @@ public static class BojeEndpoints
             .WithSummary("Označí bóji za sebranou z vody")
             .WithDescription("Pořadatel regaty, nebo rozhodčí. Ze zápisu bóje nemizí.");
 
+        g.MapGet("/{boje:int}/klony", KlonyAsync)
+            .Produces<KlonyNaStareBojiDto>()
+            .WithSummary("Které nejeté tratě ještě stojí na staré poloze bóje")
+            .WithDescription(
+                "Pořadatel regaty, nebo rozhodčí. `boje` je ta **stará**, přenastavená. "
+                + "Vrací nepřijaté tratě regaty, jejichž prvky na ni pořád ukazují — klony "
+                + "pro rozjížďky, které se ještě nejely —, a bóji, která ji nahradila.");
+
+        g.MapPost("/{boje:int}/prepoj", PrepojAsync)
+            .Produces<PrepojKlonyDto>()
+            .WithSummary("Přesun bóje převezmou i vybrané další tratě")
+            .WithDescription(
+                "Pořadatel regaty, nebo rozhodčí. Prvky vybraných tratí se přepojí ze staré "
+                + "bóje na tu, která ji nahradila. Přijatá trať se přeskočí — jelo se podle ní.");
+
         g.MapPut("/{boje:int}/znaceni", ZnaceniAsync)
             .WithSummary("Přepíše barvu, tvar, druh značení a poznámku")
             .WithDescription(
@@ -135,6 +150,30 @@ public static class BojeEndpoints
         if (chyba is not null) return Results.BadRequest(new { error = chyba });
 
         return Results.Created((string?)null, boje);
+    }
+
+    private static async Task<IResult> KlonyAsync(
+        string serie, string zavod, int boje, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        BojeSprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await SmiAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        return await sprava.KlonyNaStareAsync(rozsah.ZavodId.Value, boje, ct) is { } dto
+            ? Results.Ok(dto)
+            : Results.NotFound();
+    }
+
+    private static async Task<IResult> PrepojAsync(
+        string serie, string zavod, int boje, PrepojKlonyVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, BojeSprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
+            return Results.NotFound();
+        if (!await SmiAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        var (pocet, chyba) = await sprava.PrepojKlonyAsync(
+            rozsah.ZavodId.Value, boje, vstup.Trate ?? [], ct);
+        return chyba is null ? Results.Ok(new PrepojKlonyDto(pocet)) : Results.BadRequest(new { error = chyba });
     }
 
     private static async Task<IResult> ZnaceniAsync(

@@ -226,6 +226,69 @@ export async function pipni(
   }
 }
 
+/** Tratě, které po přesunu bóje ještě stojí na její staré poloze. */
+export type KlonyNaStareBoji = components["schemas"]["KlonyNaStareBojiDto"];
+export type TratNaStareBoji = components["schemas"]["TratNaStareBojiDto"];
+
+/**
+ * <b>Nejeté rozjížďky na staré poloze bóje</b> (Filip, 11. 12. 2026).
+ * `boje` je ta stará, přenastavená. Podklad pro otázku „přesunout i
+ * tam?" hned po přesunu; když se nedá přečíst, otázka se nepoloží.
+ */
+export async function nactiKlony(
+  serie: string,
+  zavod: string,
+  boje: number,
+): Promise<KlonyNaStareBoji | null> {
+  const t = await tokenZeSezeni();
+  const c = cisloBoje(boje);
+  if (!t || !c) return null;
+
+  try {
+    const odpoved = await fetch(`${cestaBoje(serie, zavod, c)}/klony`, {
+      headers: { authorization: `Bearer ${t}`, accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(CEKAT_MS),
+    });
+    if (!odpoved.ok) return null;
+    return (await odpoved.json()) as KlonyNaStareBoji;
+  } catch {
+    return null;
+  }
+}
+
+/** Vybrané tratě převezmou přesun bóje. Vrací chybu, nebo počet přepojených. */
+export async function prepojKlony(
+  serie: string,
+  zavod: string,
+  boje: number,
+  trate: number[],
+): Promise<{ chyba: string | null; pocet: number }> {
+  const t = await tokenZeSezeni();
+  if (!t) return { chyba: "Přihlášení vypršelo. Přihlas se prosím znovu.", pocet: 0 };
+  const c = cisloBoje(boje);
+  if (!c) return { chyba: SPATNE_CISLO, pocet: 0 };
+
+  try {
+    const odpoved = await fetch(`${cestaBoje(serie, zavod, c)}/prepoj`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${t}`,
+        accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ trate }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(CEKAT_MS),
+    });
+    if (!odpoved.ok) return { chyba: await hlaska(odpoved), pocet: 0 };
+    const telo = (await odpoved.json()) as { pocet?: number };
+    return { chyba: null, pocet: telo.pocet ?? 0 };
+  } catch (e) {
+    return { chyba: duvodSelhani(e), pocet: 0 };
+  }
+}
+
 /** Označí bóji za sebranou. Vrací chybu k zobrazení, nebo `null`. */
 export async function seber(
   serie: string,

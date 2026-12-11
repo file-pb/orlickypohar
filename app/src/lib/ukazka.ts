@@ -543,6 +543,10 @@ function zapis(z: S['ZavodDetailDto'], cislo: number): unknown {
  * vymyšlená odpověď, která by v ukázce tvrdila něco, co v ní není.
  */
 /** Drží si ukázka velení? Přepne se, až si o ně rozhodčí řekne. */
+let klonyUkazky: { tratId: number; rozjizdka: number | null; stav: string }[] = [
+  { tratId: 9004, rozjizdka: 4, stav: 'Hotovo' },
+  { tratId: 9005, rozjizdka: 5, stav: 'Hotovo' },
+];
 let veliUkazka = false;
 
 export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: string }): Promise<OdpovedSite> {
@@ -699,6 +703,21 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
         jsemTo: veliUkazka,
       }),
     );
+  }
+
+  // <b>Klony na staré bóji</b> (11. 12. 2026). Ukázka má jedinou trať,
+  // takže nabídku „přesunout i tam" předvádí na dvou vymyšlených klonech
+  // pro 4. a 5. rozjížďku — dokud je stavitel jednou nevyřídí.
+  const kb = /\/boje\/(\d+)\/(klony|prepoj)$/.exec(c);
+  if (kb) {
+    if (kb[2] === 'klony')
+      return Promise.resolve(
+        odpoved(200, { novaId: Number(kb[1]) + 1, nazev: 'bóje', trate: klonyUkazky }),
+      );
+    const vybrane = new Set((telo.trate as number[] | undefined) ?? []);
+    const pred = klonyUkazky.length;
+    klonyUkazky = klonyUkazky.filter((t) => !vybrane.has(t.tratId));
+    return Promise.resolve(odpoved(200, { pocet: pred - klonyUkazky.length }));
   }
 
   if (metoda === 'GET') {
