@@ -12,7 +12,7 @@
  * bez ní se podlaha prolomí první drobností, která se „musí vejít".
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -72,6 +72,29 @@ zkus('na tabuli se nepočítá z `vw` — jediná výjimka je `--tv` sama', () =
     }
   }
   assert.deepEqual(mimo, []);
+});
+
+zkus('písmo, o které si tabule říká, na disku opravdu leží', () => {
+  // Chybějící soubor nic neshodí: prohlížeč tiše spadne na `system-ui`
+  // a tabule vypadá skoro stejně — jenom zase na každém boxu jinak,
+  // tedy přesně to, kvůli čemu se písmo dováží. Tahle kontrola se dívá
+  // na disk, ne na CSS: `url()`, které CSS píše, je vstup, ne výsledek.
+  const adresy = [...syrove.matchAll(/url\("(\/pismo\/[^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(adresy.length >= 3, `v CSS se našly jen ${adresy.length} adresy písma`);
+  const chybi = adresy.filter(
+    (a) => !existsSync(new URL('../public' + a, import.meta.url)),
+  );
+  assert.deepEqual(chybi, [], 'tabule by spadla na systémové písmo a nikdo by si nevšiml');
+});
+
+zkus('tabule má oba řezy, 400 i 700', () => {
+  // Jen jeden řez znamená, že prohlížeč druhý dopočítá sám (syntetický
+  // tuk), a to je zase písmo, které vypadá na každém boxu jinak.
+  const rezy = [...syrove.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+    .filter((m) => /font-family:\s*"Tabule"/.test(m[1]))
+    .map((m) => m[1].match(/font-weight:\s*(\d+)/)?.[1]);
+  assert.deepEqual(rezy.sort(), ['400', '700']);
+  assert.match(css, /\.tabule\s*\{[^}]*font-family:\s*"Tabule"/);
 });
 
 console.log(`\n${prosly} prošly.`);
