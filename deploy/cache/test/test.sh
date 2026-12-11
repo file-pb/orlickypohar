@@ -413,7 +413,11 @@ ma "dlaždice drží déle než stránka" test "$cache" = HIT
 # stálo samo zastavení.
 echo "Výměna replik: nedovolaná adresa pod sdíleným jménem"
 
-docker run -d --name op-cache-test-web2 --network "$SIT" --network-alias orlickypohar-web   -e REPLIKA=anonym2 -v "$ADRESAR:/t:ro" python:3.13-alpine python /t/falesny_web.py >/dev/null
+# Kontejner přežije svůj web: `sleep` po `wait` ho drží naživu, i když se
+# proces webu zabije. Potřebuje to oddíl „odmítnuté spojení" níž.
+docker run -d --name op-cache-test-web2 --network "$SIT" --network-alias orlickypohar-web \
+  -e REPLIKA=anonym2 -v "$ADRESAR:/t:ro" python:3.13-alpine \
+  sh -c 'python /t/falesny_web.py & echo $! > /tmp/web.pid; wait; sleep 3600' >/dev/null
 
 # Čeká se na to, až nginx uvidí obě adresy — tedy až mu vyprší záznam
 # s jedinou. Pozná se to tím, že odpoví druhá replika; slepé `sleep` by
@@ -427,6 +431,24 @@ for i in $(seq 1 60); do
   sleep 0.5
 done
 ma "nginx vidí obě repliky pod jedním jménem" test "$obe" = ano
+
+# <b>Odmítnuté spojení — deterministicky</b> (11. 12. 2026). Proces webu
+# ve druhé replice umře, kontejner ale žije dál, takže jeho adresa zůstane
+# v DNS Dockeru a nginx ji po obnovení záznamu dostane znovu. Spojení na ni
+# skončí hned odmítnutím (`error` v `proxy_next_upstream`) a z logu nginxu
+# se dá doložit, že se o ni pokusil. Tohle část s `docker kill` níž neumí:
+# tam adresa z DNS zmizí, a když nginx záznam zrovna obnoví, mrtvou adresu
+# vůbec nepozná — proto je u ní jen upozornění.
+docker exec op-cache-test-web2 sh -c 'kill $(cat /tmp/web.pid)'
+spatnych=0
+for i in $(seq 1 8); do
+  get "/vymena-odmitnuti-$i"
+  [ "$stav" -ge 500 ] && spatnych=$((spatnych + 1))
+done
+ma "s odmítnutou replikou projdou všechny požadavky" test "$spatnych" -eq 0
+odmitnuti=$(docker logs op-cache-test-cache 2>&1 | grep 'Connection refused' | grep -c 'vymena-odmitnuti' || true)
+echo "  (nginx zkusil odmítnutou adresu ${odmitnuti}×)"
+ma "…a odmítnutou adresu si opravdu zkusil" test "$odmitnuti" -ge 1
 
 # Zabije se ta, která právě odpověděla, a druhá zůstane. Požadavky pak
 # musí projít všechny: adresa mrtvé je v záznamu dál a round-robin na ni
@@ -467,7 +489,9 @@ ma "při jedné mrtvé replice ze dvou projdou všechny požadavky" test "$spatn
 # nerozbil — a zastavil tím každé nasazení i vydání do telefonů. Oddíl
 # pak sice nic nedokáže (proto upozornění do souhrnu běhu), ale tvrzení
 # výš, že s mrtvou replikou projdou všechny požadavky, chybou zůstává.
-# Udělat ho deterministickým je otevřená věc (ROZCESTNIK, samoaktualizace).
+# Deterministický důkaz opakování je od 11. 12. 2026 oddíl „odmítnuté
+# spojení" výš; tady zůstává jen to, co měří vypršení spojení na adresu,
+# která zmizela.
 if [ "$pomalych" -ge 1 ]; then
   ok "…a aspoň jeden z nich si tu mrtvou adresu opravdu zkusil"
 else
@@ -478,7 +502,7 @@ else
       echo "### Test mikrocache: výměna replik nic nedokázala"
       echo ""
       echo "Ani jeden z osmi požadavků mrtvou adresu nezkusil, takže se opakování"
-      echo "neověřilo. Nasazení to nezastaví; deterministická podoba testu je otevřená."
+      echo "po vypršení spojení neověřilo. Odmítnuté spojení ověřil oddíl výš; nasazení to nezastaví."
     } >> "$GITHUB_STEP_SUMMARY"
   fi
 fi
