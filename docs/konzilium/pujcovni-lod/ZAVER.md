@@ -21,6 +21,36 @@ pokaždé někdo jiný.“*
 kapitána má“, a předchozí kapitán dál přihlašuje loď, vydává stálé klíče
 a vidí cizí posádku (9-rizika, kolo 1 bod 1).
 
+## Filipovo rozhodnutí po konziliu (11. 12. 2026) — má přednost před body níž
+
+Filip: *„Ten, kdo si loď půjčí jako první, ji přihlásí do poháru/regaty,
+jako by to byl nový kapitán. Jenom při tom vybere volbu půjčovna/majitel,
+to je celé.“* A dál: *„když s tou lodí přijde někdo na jinou regatu, tak ho
+to vezme jako dalšího dočasného kapitána. V poháru zůstane jen ta loďka.
+Maximálně můžeme u ní držet jako majitele tu půjčovnu, ale to není
+nutně.“* Loď od kamaráda zůstává, jak je (dočasný kapitán pod
+rozbalovačem).
+
+Co se tím mění:
+
+- **Bod 4 — značku nenastavuje jen správce.** Nastaví ji **ten, kdo loď
+  přihlašuje do poháru poprvé**, volbou *moje loď / z půjčovny* ve
+  formuláři přihlášky. Obava rizik (značka smaže stálé klíče cizí lodi)
+  u nové lodi neplatí — žádné klíče nemá. **Loď, která už v poháru je jako
+  soukromá, přepne na půjčovní dál jen správce**, se záznamem a úklidem.
+- **Bod 6 — každá další posádka** přihlásí loď na regatu výběrem ze
+  seznamu půjčovních lodí a je **dočasný kapitán té regaty**: v systému
+  klíč kormidelníka z bodu 2, po regatě nic nezůstane. Na obrazovce to
+  vypadá jako přihláška kapitána, pod tím trvalá vazba nevzniká (bod 1 a 5
+  platí beze změny).
+- **Bod 8 — majitel je nepovinný.** V poháru zůstává jen loď. Půjčovnu jako
+  majitele lze vést, není to podmínka; seriál pak ve druhé řádce ukáže
+  jen „půjčovní loď“. Stavba: `Lod.MajitelId` je dnes povinný — buď
+  rozšířit na nepovinný (aditivně), nebo zapsat půjčovnu, je-li známá.
+- **Bod 9 — jméno:** Filip říká té roli **dočasný kapitán** i u půjčovní
+  lodi. Doporučení 4-jazyk vyhradit to slovo jen lodi od kamaráda tím
+  padá; holé „kapitán“ dál jen pro trvalou roli.
+
 ## Co platí
 
 ### 1. Půjčovní loď kapitána nemá; nic, co u ní vznikne, nepřežije regatu
