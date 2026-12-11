@@ -75,9 +75,9 @@ public record PrvekVstup(
     /// Nové jméno značky na konci A, když se prvek mění tak, že staré jméno
     /// lže — „brána 3 první konec“ u prvku, který je teď otočná (Filip,
     /// 11. 12. 2026: <i>„nesmí to být matoucí, určitě je potřeba
-    /// přejmenovat“</i>). <b>Platí jen při úpravě</b> a jen u značky, která
-    /// nepatří žádnému jinému prvku regaty, ani v jiné trati: sdílená
-    /// značka by se přejmenovala i tam, kde jméno sedí. <c>null</c> = beze změny.
+    /// přejmenovat“</i>). <b>Platí jen při úpravě a jen pro tenhle prvek
+    /// v téhle trati</b> (<see cref="PrvekTrati.NazevA"/>); záznam značky
+    /// ani jiné trati se nemění. <c>null</c> = beze změny.
     /// </summary>
     string? NazevA = null,
     /// <summary>Totéž pro konec B.</summary>
@@ -170,12 +170,12 @@ public class PrvkySprava(AppDbContext db, TratSprava trate, TimeProvider cas)
             .Select(p => new PrvekDto(
                 p.Id, p.Typ, p.Poradi, p.Strana, p.Poznamka,
                 new KonecBojeDto(
-                    p.BojeA!.Id, p.BojeA.Nazev, p.BojeA.Sirka, p.BojeA.Delka, p.BojeA.Zdroj,
+                    p.BojeA!.Id, p.NazevA ?? p.BojeA.Nazev, p.BojeA.Sirka, p.BojeA.Delka, p.BojeA.Zdroj,
                     p.BojeA.Znaceni, p.BojeA.Barva, p.BojeA.Tvar, p.BojeA.Fotky.Count),
                 p.BojeB == null
                     ? null
                     : new KonecBojeDto(
-                        p.BojeB.Id, p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka, p.BojeB.Zdroj,
+                        p.BojeB.Id, p.NazevB ?? p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka, p.BojeB.Zdroj,
                         p.BojeB.Znaceni, p.BojeB.Barva, p.BojeB.Tvar, p.BojeB.Fotky.Count),
                 p.Smer, p.DruhStartu))
             .ToListAsync(ct);
@@ -413,36 +413,18 @@ public class PrvkySprava(AppDbContext db, TratSprava trate, TimeProvider cas)
                 return (null, $"Jméno bóje má nejvýš {Pipnuti.NazevNejvic} znaků.");
 
         var bojeBId = await ZaznamBoduAsync(zavodId, vstup, kdo, ct);
+        // Jména konců jdou s koncem, ne s místem A/B: výměna brány za jednu
+        // bóji nechá v A tu, která byla v B, a s ní i její jméno.
+        var jmena = new Dictionary<int, string?> { [prvek.BojeAId] = prvek.NazevA };
+        if (prvek.BojeBId is { } staraB) jmena[staraB] = prvek.NazevB;
         Napln(prvek, vstup, bojeBId, vstup.Poradi);
-        await PrejmenujAsync(zavodId, prvek.Id, vstup.BojeAId, vstup.NazevA, ct);
-        if (bojeBId is { } b) await PrejmenujAsync(zavodId, prvek.Id, b, vstup.NazevB, ct);
+        prvek.NazevA = vstup.NazevA?.Trim() ?? jmena.GetValueOrDefault(prvek.BojeAId);
+        prvek.NazevB = prvek.BojeBId is { } b
+            ? vstup.NazevB?.Trim() ?? jmena.GetValueOrDefault(b)
+            : null;
         await db.SaveChangesAsync(ct);
 
         return (await JedenAsync(prvek.Id, ct), null);
-    }
-
-    /// <summary>
-    /// Přejmenuje značku prvku, <b>jen když nepatří jinému prvku regaty</b>
-    /// (v kterékoliv trati — klon trati značky sdílí). Sdílenou tiše nechá:
-    /// její jméno sedí aspoň v jednom dalším prvku a appka to ví, posílá
-    /// jména jen pro značky, které v její trati nikdo jiný nemá.
-    /// <para>
-    /// Jméno se do 11. 12. 2026 po zápisu nepřepisovalo, protože záznam
-    /// značky je měření. Jméno ale měřením není — skládá ho průvodce
-    /// z druhu a pořadí prvku —, a po výměně druhu by lhalo.
-    /// </para>
-    /// </summary>
-    private async Task PrejmenujAsync(
-        int zavodId, int prvekId, int bojeId, string? nazev, CancellationToken ct)
-    {
-        if (nazev is null) return;
-        var sdilena = await db.PrvkyTrati.AnyAsync(
-            p => p.Id != prvekId && p.Trat!.ZavodId == zavodId
-                 && (p.BojeAId == bojeId || p.BojeBId == bojeId), ct);
-        if (sdilena) return;
-
-        var boje = await db.Boje.FirstOrDefaultAsync(x => x.Id == bojeId && x.ZavodId == zavodId, ct);
-        if (boje is not null) boje.Nazev = nazev.Trim();
     }
 
     /// <summary>
@@ -591,12 +573,12 @@ public class PrvkySprava(AppDbContext db, TratSprava trate, TimeProvider cas)
             .Select(p => new PrvekDto(
                 p.Id, p.Typ, p.Poradi, p.Strana, p.Poznamka,
                 new KonecBojeDto(
-                    p.BojeA!.Id, p.BojeA.Nazev, p.BojeA.Sirka, p.BojeA.Delka, p.BojeA.Zdroj,
+                    p.BojeA!.Id, p.NazevA ?? p.BojeA.Nazev, p.BojeA.Sirka, p.BojeA.Delka, p.BojeA.Zdroj,
                     p.BojeA.Znaceni, p.BojeA.Barva, p.BojeA.Tvar, p.BojeA.Fotky.Count),
                 p.BojeB == null
                     ? null
                     : new KonecBojeDto(
-                        p.BojeB.Id, p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka, p.BojeB.Zdroj,
+                        p.BojeB.Id, p.NazevB ?? p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka, p.BojeB.Zdroj,
                         p.BojeB.Znaceni, p.BojeB.Barva, p.BojeB.Tvar, p.BojeB.Fotky.Count),
                 p.Smer, p.DruhStartu))
             .FirstOrDefaultAsync(ct);

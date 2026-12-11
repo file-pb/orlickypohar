@@ -193,6 +193,22 @@ public class PrvekTrati
     public Boje? BojeB { get; set; }
 
     /// <summary>
+    /// Jméno prvního konce <b>v téhle trati</b>, když se liší od jména
+    /// značky; <c>null</c> = platí jméno značky.
+    /// <para>
+    /// Záznam značky sdílí všechny trati regaty (klon kopíruje rozhodnutí,
+    /// ne měření — <c>TratSprava</c>), takže jméno na něm by se změnilo
+    /// i ve vzoru a v klonech. Klon je přitom kopie pro jednu rozjížďku
+    /// bez vazby na vzor (Filip, 11. 12. 2026). Jméno proto patří prvku:
+    /// výměna druhu ho přepíše jen tady a klon si ho při vzniku zkopíruje.
+    /// </para>
+    /// </summary>
+    public string? NazevA { get; set; }
+
+    /// <summary>Totéž pro druhý konec.</summary>
+    public string? NazevB { get; set; }
+
+    /// <summary>
     /// Jak se tenhle prvek má jet, řečeno slovy. <b>Vidí ji pořadatel
     /// i závodník</b> (Filip, 9. 10. 2026).
     /// <para>

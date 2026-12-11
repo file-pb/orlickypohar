@@ -503,12 +503,15 @@ public class PrvkySpravaTests(PostgresFixture fixture)
             kdo.Id, default);
         Assert.Equal(2, brana!.Poradi);
 
-        // Sdílená značka (levá je v bráně i v prvním prvku) se nepřejmenuje:
-        // jméno by se změnilo i tam, kde sedí.
-        var (_, sdilena) = await prvky.UpravAsync(zavod.Id, start!.Id, new PrvekVstup(
+        // Jméno patří prvku, ne značce: levá je v bráně i v prvním prvku,
+        // přejmenování prvního ji v bráně ani v záznamu značky nezmění.
+        var (prvni, sdilena) = await prvky.UpravAsync(zavod.Id, start!.Id, new PrvekVstup(
             TypPrvku.OtocnaBoje, 1, levy.Id, NazevA: "otočná 1"), kdo.Id, default);
         Assert.Null(sdilena);
+        Assert.Equal("otočná 1", prvni!.A.Nazev);
         Assert.Equal("brána levá", (await db.Boje.AsNoTracking().SingleAsync(b => b.Id == levy.Id)).Nazev);
+        Assert.Equal("brána levá",
+            (await prvky.SeznamAsync(zavod.Id, default)).Single(p => p.Id == brana.Id).A.Nazev);
         Assert.Equal("Jméno značky nesmí být prázdné.", (await prvky.UpravAsync(zavod.Id, start.Id,
             new PrvekVstup(TypPrvku.OtocnaBoje, 1, levy.Id, NazevA: " "), kdo.Id, default)).Chyba);
 
@@ -520,6 +523,7 @@ public class PrvkySpravaTests(PostgresFixture fixture)
         Assert.Equal(TypPrvku.OtocnaBoje, otocna!.Typ);
         Assert.Equal(2, otocna.Poradi);
         Assert.Equal("otočná 2", otocna.A.Nazev);
+        Assert.Equal("brána pravá", (await db.Boje.AsNoTracking().SingleAsync(b => b.Id == pravy.Id)).Nazev);
         Assert.Null(otocna.B);
         Assert.Equal("u ostrova", otocna.Poznamka);
         Assert.Null((await db.Boje.AsNoTracking().SingleAsync(b => b.Id == levy.Id)).SebranaV);

@@ -632,7 +632,7 @@ export function DetailZnacky({
                             { serie, zavod },
                             plny.id,
                             `${jmenoDruhu(plny) ?? 'prvek'} za ${vybrana.jmeno}`,
-                            vstupVymeny(plny, vybrana, znacka.boje.id, smer, prvky),
+                            vstupVymeny(plny, vybrana, znacka.boje.id, smer),
                           );
                           // Čísla ve jménech ostatních značek dorovnat na
                           // pořadí, ať jména navazují (vymena.ts).

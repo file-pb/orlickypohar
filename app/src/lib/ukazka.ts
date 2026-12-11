@@ -772,13 +772,11 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
         const b = telo.bojeBId == null ? null : (konec(telo.bojeBId) ?? null);
         Object.assign(p, { a, b });
       }
-      // Jména značek jako server: jen u značky, která nepatří jinému prvku.
+      // Jméno konce patří prvku jako na serveru: nový objekt, ať se
+      // nepřejmenuje i v jiném prvku, který by sdílel týž záznam.
       for (const [klic, jmeno] of [['a', telo.nazevA], ['b', telo.nazevB]] as const) {
-        const k = p[klic] as { id?: number; nazev?: string } | null | undefined;
-        const jinde = prvky.some(
-          (q) => q !== p && [q.a, q.b].some((x) => Number((x as { id?: number } | null)?.id) === Number(k?.id)),
-        );
-        if (k && typeof jmeno === 'string' && jmeno.trim() && !jinde) k.nazev = jmeno.trim();
+        const k = p[klic] as Record<string, unknown> | null | undefined;
+        if (k && typeof jmeno === 'string' && jmeno.trim()) p[klic] = { ...k, nazev: jmeno.trim() };
       }
       Object.assign(p, {
         typ: telo.typ ?? p.typ,

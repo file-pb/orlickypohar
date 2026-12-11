@@ -99,18 +99,21 @@ zkus('výměnu nabízí jen tam, kde se smí mazat', () => {
 
 
 zkus('výměna přejmenuje značku jako průvodce u nové stavby na tomtéž místě', () => {
-  const v = vstupVymeny(brana, za(brana, 'Otočná — pravobokem'), 12, null, [brana, otocna]);
+  const v = vstupVymeny(brana, za(brana, 'Otočná — pravobokem'), 12);
   assert.equal(v.nazevA, 'otočná 3');
   assert.equal(v.nazevB, null);
-  const s = vstupVymeny(brana, za(brana, 'Start — pevná linie'), 12, 'S', [brana, otocna]);
+  const s = vstupVymeny(brana, za(brana, 'Start — pevná linie'), 12, 'S');
   assert.deepEqual([s.nazevA, s.nazevB], ['start u plavidla', 'start u bóje']);
   assert.match(vetaVymeny(brana, za(brana, 'Otočná — pravobokem'), 12, [brana]), /přejmenuje na „otočná 3“/);
 });
 
-zkus('sdílená značka se nepřejmenuje — v druhém prvku jméno sedí', () => {
+zkus('jméno patří prvku: značka sdílená s jiným prvkem se v tomhle přejmenuje taky', () => {
   const jinde = { ...otocna, id: 20, poradi: 5, a: brana.b } as any;
-  const v = vstupVymeny(brana, za(brana, 'Otočná — pravobokem'), 12, null, [brana, jinde]);
-  assert.equal(v.nazevA, null);
+  const v = vstupVymeny(brana, za(brana, 'Otočná — pravobokem'), 12);
+  assert.equal(v.nazevA, 'otočná 3');
+  // Přečíslování posuzuje každý prvek zvlášť, i když značku sdílí.
+  const r = precislovani([brana, { ...jinde, a: { ...brana.b, nazev: 'otočná 3' } }], brana.id);
+  assert.equal(r[0].vstup.nazevA, 'otočná 5');
 });
 
 zkus('čísla ve jménech ostatních značek se srovnají s pořadím, cizí jména zůstanou', () => {

@@ -526,7 +526,7 @@ testyAsync.push(['stavitel v ukázce: výměna brány za otočnou nechá pořad�
   const brana = pred.find((p) => p.typ === 'Brana');
   assert.ok(brana?.b, 'ukázka má mít bránu se dvěma konci');
 
-  const vstup = vstupVymeny(brana, moznostiVymeny(brana).find((d) => d.volba.typ === 'OtocnaBoje')!, brana.b.id, null, pred);
+  const vstup = vstupVymeny(brana, moznostiVymeny(brana).find((d) => d.volba.typ === 'OtocnaBoje')!, brana.b.id);
   const upr = await odpoved(`${trat}/prvky/${brana.id}`, { method: 'PUT', body: JSON.stringify(vstup) });
   assert.equal(upr.stav, 200);
   const po = ((await odpoved(`${trat}/prvky`)).telo as any[]).find((p) => p.id === brana.id);

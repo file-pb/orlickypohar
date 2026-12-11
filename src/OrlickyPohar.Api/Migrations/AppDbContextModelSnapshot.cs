@@ -241,6 +241,14 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<Guid?>("Klic")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("NazevA")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("NazevB")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<int>("Poradi")
                         .HasColumnType("integer");
 

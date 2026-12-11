@@ -330,6 +330,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         var prvek = b.Entity<Features.Boje.PrvekTrati>();
         prvek.Property(x => x.Poznamka).HasMaxLength(Features.Boje.Prvky.PoznamkaNejvic);
+        prvek.Property(x => x.NazevA).HasMaxLength(Features.Boje.Pipnuti.NazevNejvic);
+        prvek.Property(x => x.NazevB).HasMaxLength(Features.Boje.Pipnuti.NazevNejvic);
         // Prvky se čtou vždycky celé pro jednu trať, a v pořadí.
         prvek.HasIndex(x => new { x.TratId, x.Poradi });
         // <b>Klíč od klienta je unikátní, a to je ta záruka.</b> Kontrola

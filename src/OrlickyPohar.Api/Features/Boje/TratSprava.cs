@@ -513,10 +513,10 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             .Select(p => new
             {
                 p.Id, p.Typ, p.Poradi, p.Strana, p.Poznamka, p.Smer, p.DruhStartu,
-                A = new { Boje = p.BojeAId, p.BojeA!.Nazev, p.BojeA.Sirka, p.BojeA.Delka,
+                A = new { Boje = p.BojeAId, Nazev = p.NazevA ?? p.BojeA!.Nazev, p.BojeA.Sirka, p.BojeA.Delka,
                           p.BojeA.Barva, p.BojeA.Tvar, p.BojeA.Znaceni },
                 B = p.BojeB != null
-                    ? new { Boje = p.BojeB.Id, p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka,
+                    ? new { Boje = p.BojeB.Id, Nazev = p.NazevB ?? p.BojeB.Nazev, p.BojeB.Sirka, p.BojeB.Delka,
                             p.BojeB.Barva, p.BojeB.Tvar, p.BojeB.Znaceni }
                     : null,
             })
@@ -883,6 +883,8 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             // měření, které se stalo. Kopíruje se rozhodnutí, ne měření.
             BojeAId = x.BojeAId,
             BojeBId = x.BojeBId,
+            NazevA = x.NazevA,
+            NazevB = x.NazevB,
         }));
         await db.SaveChangesAsync(ct);
 

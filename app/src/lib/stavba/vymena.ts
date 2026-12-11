@@ -27,8 +27,10 @@ import { dlazdiceNabidky, dvaBody, jmenaBodu, kolmice, type Dlazdice } from '../
  * s čísly, přejmenuj i ostatní, aby to navazovalo"*). Značka dostane
  * jméno, jaké by jí dal průvodce u nové stavby na tomtéž místě, a ostatní
  * značky s číslem, které nesedí na pořadí jejich prvku, se přečíslují.
- * <b>Sdílená značka se nepřejmenovává</b> — patří i jinému prvku a tam
- * jméno sedí; totéž hlídá server i napříč tratěmi regaty.
+ * <b>Jméno patří prvku v téhle trati, ne značce</b> (`PrvekTrati.NazevA`
+ * na serveru): značku sdílí vzor i klony trati, a klon je kopie pro jednu
+ * rozjížďku bez vazby na vzor. Přejmenování tedy nezmění jméno v jiném
+ * prvku, v jiné trati ani v záznamu značky.
  * </para>
  */
 
@@ -88,7 +90,6 @@ export function vstupVymeny(
   d: Dlazdice,
   ponechat: number,
   smer: PrvekVstup['smer'] = null,
-  prvky: readonly PrvekSpravy[] = [p],
 ): PrvekVstup {
   const naDva = dvaBody(d.volba.typ);
   const linie = d.volba.typ === 'Start' || d.volba.typ === 'Cil';
@@ -96,7 +97,7 @@ export function vstupVymeny(
   const konecA = a === p.a.id ? p.a : p.b!;
   const jmena = jmenaBodu(d.typ, d.volba, p.poradi);
   const nove = (k: { id: number; nazev: string } | null | undefined, jmeno: string | undefined) =>
-    k && jmeno && jmeno !== k.nazev && !sdilena(prvky, k.id, p.id) ? jmeno : null;
+    k && jmeno && jmeno !== k.nazev ? jmeno : null;
   return {
     nazevA: nove(konecA, jmena[0]),
     nazevB: naDva ? nove(p.b, jmena[1]) : null,
@@ -121,7 +122,7 @@ export function vetaVymeny(
   prvky: readonly PrvekSpravy[] = [p],
 ): string {
   const odchazi = p.b && !dvaBody(d.volba.typ) ? (p.b.id === ponechat ? p.a : p.b) : null;
-  const v = vstupVymeny(p, d, ponechat, null, prvky);
+  const v = vstupVymeny(p, d, ponechat, null);
   const jmena = [v.nazevA, v.nazevB].filter((j): j is string => !!j).map((j) => `„${j}“`);
   const vety = [`Zůstane ${p.poradi}. v trati, značky se nepípají.`];
   if (jmena.length === 1) vety.push(`Značka se přejmenuje na ${jmena[0]}.`);
@@ -135,11 +136,6 @@ export function vetaVymeny(
         : `U ${dalsi} dalších prvků se čísla ve jménech značek srovnají s pořadím.`,
     );
   return vety.join(' ');
-}
-
-/** Patří značka ještě jinému prvku téhle trati? */
-export function sdilena(prvky: readonly PrvekSpravy[], boje: number, krome: number): boolean {
-  return prvky.some((q) => q.id !== krome && (q.a.id === boje || q.b?.id === boje));
 }
 
 /** Jména, která skládá průvodce: druh, pořadí, u dvou konců který. */
@@ -174,8 +170,9 @@ export function vstupBezZmeny(q: PrvekSpravy, nazevA: string | null, nazevB: str
 
 /**
  * Ostatní prvky, jejichž značky nesou číslo jiného místa v trati
- * (po přerovnání nebo smazání), a čím je přečíslovat. Sdílené značky
- * vynechá. <c>krome</c> je prvek, který se právě vyměňuje.
+ * (po přerovnání nebo smazání), a čím je přečíslovat. Jména jsou
+ * prvků, takže i značka ve dvou prvcích dostane v každém své číslo.
+ * <c>krome</c> je prvek, který se právě vyměňuje.
  */
 export function precislovani(
   prvky: readonly PrvekSpravy[],
@@ -184,8 +181,7 @@ export function precislovani(
   const ven: { prvek: PrvekSpravy; vstup: PrvekVstup }[] = [];
   for (const q of prvky) {
     if (q.id === krome) continue;
-    const nove = (k: { id: number; nazev: string } | null | undefined) =>
-      k && !sdilena(prvky, k.id, q.id) ? precisluj(k.nazev, q.poradi) : null;
+    const nove = (k: { nazev: string } | null | undefined) => (k ? precisluj(k.nazev, q.poradi) : null);
     const nA = nove(q.a);
     const nB = nove(q.b);
     if (nA || nB) ven.push({ prvek: q, vstup: vstupBezZmeny(q, nA, nB) });

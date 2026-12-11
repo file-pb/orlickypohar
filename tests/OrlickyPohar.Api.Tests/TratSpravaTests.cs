@@ -492,6 +492,10 @@ public class TratSpravaTests(PostgresFixture fixture)
         var puvodni = (await trate.AktualniAsync(zavod.Id, default))!;
         Assert.Null((await trate.PriradAsync(zavod.Id, puvodni.Id, prvni.Cislo, true, default)).Chyba);
 
+        var vzor = await db.PrvkyTrati.SingleAsync(x => x.TratId == puvodni.Id);
+        vzor.NazevA = "start u plavidla";
+        await db.SaveChangesAsync();
+
         var druha = await RozjizdkaAsync(db, zavod, 2);
         var (klon, chyba) = await trate.KlonujAsync(
             zavod.Id, puvodni.Id, new KlonTratiVstup(druha.Cislo, null), kdo.Id, true, default);
@@ -516,6 +520,20 @@ public class TratSpravaTests(PostgresFixture fixture)
         Assert.Equal(pravy.Id, jeden.BojeBId);
         Assert.Equal("po proudu", jeden.Poznamka);
         Assert.Equal(TypPrvku.Start, jeden.Typ);
+        Assert.Equal("start u plavidla", jeden.NazevA);
+
+        // Klon je kopie bez vazby na vzor (Filip, 11. 12. 2026): jméno konce
+        // patří prvku, takže přejmenování v klonu vzor ani značku nezmění.
+        var (prejmenovany, prejmenovani) = await prvky.UpravAsync(zavod.Id, jeden.Id, new PrvekVstup(
+            TypPrvku.Cil, 1, levy.Id, pravy.Id, Smer: SvetovaStrana.S,
+            NazevA: "cíl u plavidla", NazevB: "cíl u bóje"), kdo.Id, default, klon.Id);
+        Assert.Null(prejmenovani);
+        Assert.Equal("cíl u bóje", prejmenovany!.B!.Nazev);
+        Assert.Equal("start u plavidla",
+            (await db.PrvkyTrati.AsNoTracking().SingleAsync(x => x.TratId == puvodni.Id)).NazevA);
+        Assert.Equal("start pravý", (await db.Boje.AsNoTracking().SingleAsync(b => b.Id == pravy.Id)).Nazev);
+        Assert.Equal("start pravý",
+            (await prvky.SeznamAsync(zavod.Id, default, puvodni.Id)).Single().B!.Nazev);
 
         // A originál zůstal, kde byl.
         Assert.Single(await db.PrvkyTrati.Where(x => x.TratId == puvodni.Id).ToListAsync());
