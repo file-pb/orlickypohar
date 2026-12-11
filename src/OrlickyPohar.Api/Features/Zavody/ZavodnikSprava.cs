@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
 
@@ -176,7 +177,11 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
     public async Task<(Ucast Ucast, Zavod Zavod, Rozjizdka? Rozjizdka)?> DnesniAsync(
         int lodId, CancellationToken ct)
     {
-        var dnes = DateOnly.FromDateTime(cas.GetUtcNow().UtcDateTime);
+        // Pražský den, ne den v UTC: regata se koná podle místních hodin.
+        // S UTC tu mezi pražskou půlnocí a jednou (v létě dvěma) ráno
+        // regata v první den chyběla a den po ní ještě visela — doložil to
+        // běh CI 48896019964 (12. 12. 2026, 00:15 v Praze).
+        var dnes = Praha.Den(cas.GetUtcNow());
 
         var ucast = await db.Ucasti
             .Include(u => u.Zavod!).ThenInclude(z => z.Serie)

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
@@ -320,7 +321,7 @@ public class TrasyTests(PostgresFixture fixture)
         var (kdo, zavod) = await KlicVRegateAsync(db, "J", sOknem: false);
         // Regata je dnes: loď jede, jen okno ještě neběží. Jinak by
         // odmítnutí neslo důvod „loď dnes nejede" (OdmitnutiTrasyTests).
-        zavod.Datum = DateOnly.FromDateTime(DateTime.UtcNow);
+        zavod.Datum = Praha.Den(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync();
         var lokalni = $"t-{Guid.NewGuid():N}";
 

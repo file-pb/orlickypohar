@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
@@ -65,7 +66,7 @@ public class HlaseniSpravaTests(PostgresFixture fixture)
         var zavod = new Zavod
         {
             SerieId = serie.Id, Slug = $"dnes-{znacka}", Nazev = "Dnešní regata",
-            Datum = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime),
+            Datum = Praha.Den(DateTimeOffset.UtcNow),
         };
         db.Zavody.Add(zavod);
         await db.SaveChangesAsync();

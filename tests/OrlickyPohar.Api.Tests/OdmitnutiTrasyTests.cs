@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
@@ -28,7 +29,7 @@ public class OdmitnutiTrasyTests(PostgresFixture fixture)
 {
     private static string Znacka() => Guid.NewGuid().ToString("N")[..10];
 
-    private static DateOnly Dnes => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Dnes => Praha.Den(DateTimeOffset.UtcNow);
 
     private async Task<T> VeScope<T>(Func<IServiceProvider, Task<T>> co)
     {

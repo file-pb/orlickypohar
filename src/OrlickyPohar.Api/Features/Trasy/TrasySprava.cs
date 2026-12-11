@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Okna;
 
@@ -131,12 +132,12 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
                 // regatu čeká na rozpravu a telefon to má zkoušet dál; loď,
                 // která ten den nikde nejede, se nedočká a telefon má
                 // přestat. Den se bere jako v `ZavodnikSprava.DnesniAsync`
-                // (UTC), a to k začátku záznamu i k teď — ze stejného
+                // (pražský), a to k začátku záznamu i k teď — ze stejného
                 // důvodu jako hledání okna výš.
                 var jede = await okna.JedeAsync(
                     klic.LodId,
-                    DateOnly.FromDateTime(zacatek.UtcDateTime),
-                    DateOnly.FromDateTime(ted.UtcDateTime), ct);
+                    Praha.Den(zacatek),
+                    Praha.Den(ted), ct);
                 return (null, jede ? DuvodOdmitnutiTrasy.MimoOkno : DuvodOdmitnutiTrasy.LodDnesNejede);
             }
 
