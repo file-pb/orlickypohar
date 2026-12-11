@@ -7,7 +7,7 @@ import { rozepsany } from "@/lib/kod-v-cookie";
 import { maSezeni } from "@/lib/ja";
 import { nactiZamluveni } from "@/lib/zamluveni";
 import { pozadejAkce, pripojAkce } from "./akce";
-import { KodZKotvy } from "./kod-z-kotvy";
+import { KodZKotvy, KotvaNaFormular } from "./kod-z-kotvy";
 import { KOD_DO_POSADKY, POZADAT_O_MISTO } from "@/lib/slovnik-kapitana";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -46,16 +46,29 @@ export default async function Pripojeni({ searchParams }: Parametry) {
   const prihlasen = await maSezeni();
   const zamluveni = !prihlasen && krok === "ucet" ? await nactiZamluveni() : null;
   if (zamluveni) return <UcetZKodu z={zamluveni} chyba={chyba} />;
+  // <b>Průvodce</b> (Filip, 11. 12. 2026: *„udělej to jako průvodce"*).
+  // Krok 1 je otázka, jak člověk jede; formulář kódu je až krok 2 pro stálou
+  // posádku. Kdo přišel s kódem (QR kotva, cookie, chyba, žádost), jde
+  // rovnou na formulář — kotvu krok 1 přesměruje v prohlížeči.
+  const kRozhodnuti = jedu !== "stale" && !kod && !chyba && !zadost;
+  if (kRozhodnuti) return <JakJedes />;
 
   return (
     <Boky>
       <span className="formular-bez-list" hidden />
-      <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
-      <h1>Přidat se do posádky</h1>
+      <Drobecky
+        cesta={[
+          { text: "Domů", kam: "/" },
+          { text: "Přidat se do posádky", kam: "/pripojeni" },
+          { text: "Jezdím s lodí pravidelně" },
+        ]}
+      />
+      <p className="poznamka">Krok 2 ze 2</p>
+      <h1>Jezdím s lodí pravidelně</h1>
       {/* Cesta se dělí podle času, ne podle osoby (konzilium
           posadky-ergonomie, ZAVER bod 4, 9. 12. 2026): kód do posádky dává
           trvalou roli, na jednu regatu stačí QR na regatu (krok 3). */}
-      <p className="podtitulek">Jezdíš s lodí pravidelně? Zadej kód do posádky od kapitána.</p>
+      <p className="podtitulek">Zadej kód do posádky od kapitána.</p>
       {!prihlasen && (
         <p className="poznamka">Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď.</p>
       )}
@@ -90,25 +103,6 @@ export default async function Pripojeni({ searchParams }: Parametry) {
         <KodZKotvy pole="kod" />
       </form>
 
-      {/* <b>Jedna situace, jedna instrukce</b> (Filip, 11. 12. 2026: *„musí
-          to uživatele jasně navigovat; vybere-li půjčovnu, dostane jasnou
-          instrukci, žádné buď–anebo"*). Kód do posádky zůstává nahoře, protože
-          na něj vede QR od kapitána (kotva `#kod=`); kdo jede jinak, klepne
-          na svou situaci a dostane jen tu jednu větu. */}
-      <h2>Nejezdíš s lodí pravidelně?</h2>
-      <p className="poznamka">Kód nezadávej. Vyber, jak jedeš:</p>
-      <ul className="seznam">
-        <li>
-          <Link className="karta" href="/pripojeni?jedu=regata">
-            <div className="nazev">Jedu jednu regatu na cizí lodi</div>
-          </Link>
-        </li>
-        <li>
-          <Link className="karta" href="/pripojeni?jedu=pujcovna">
-            <div className="nazev">Jedu na lodi z půjčovny</div>
-          </Link>
-        </li>
-      </ul>
 
       <p className="poznamka">
         Kód do posádky platí čtvrt hodiny. Když vyprší, nech si vystavit nový — kapitán ho
@@ -254,6 +248,7 @@ function JenNaRegatu({ z }: { z: "regata" | "pujcovna" }) {
           { text: nadpis },
         ]}
       />
+      <p className="poznamka">Krok 2 ze 2</p>
       <h1>{nadpis}</h1>
       <ol>
         <li>
@@ -265,8 +260,35 @@ function JenNaRegatu({ z }: { z: "regata" | "pujcovna" }) {
       </ol>
       <p className="poznamka">Účet nepotřebuješ. QR platí jen na tuhle regatu.</p>
       <p>
-        <Link href="/pripojeni">Zpět</Link>
+        <Link href="/pripojeni">Zpět na výběr</Link>
       </p>
+    </Boky>
+  );
+}
+
+/** Krok 1 průvodce: jedna otázka, tři odpovědi, každá vede na jednu instrukci. */
+function JakJedes() {
+  const volby = [
+    { jedu: "stale", nazev: "Jezdím s lodí pravidelně", detail: "Mám kód do posádky od kapitána." },
+    { jedu: "regata", nazev: "Jedu jednu regatu na cizí lodi", detail: "Stačí QR na regatu." },
+    { jedu: "pujcovna", nazev: "Jedu na lodi z půjčovny", detail: "Stačí QR na regatu." },
+  ];
+  return (
+    <Boky>
+      <KotvaNaFormular />
+      <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
+      <p className="poznamka">Krok 1 ze 2</p>
+      <h1>Jak jedeš?</h1>
+      <ul className="seznam">
+        {volby.map((v) => (
+          <li key={v.jedu}>
+            <Link className="karta" href={`/pripojeni?jedu=${v.jedu}`}>
+              <div className="nazev">{v.nazev}</div>
+              <div className="detail">{v.detail}</div>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Boky>
   );
 }

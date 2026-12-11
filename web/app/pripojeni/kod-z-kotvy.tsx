@@ -20,3 +20,16 @@ export function KodZKotvy({ pole }: { pole: string }) {
   }, [pole]);
   return null;
 }
+
+/**
+ * Krok 1 průvodce nemá pole na kód. Přišel-li člověk z QR (`#kod=`), přeskočí
+ * otázku a jde rovnou na formulář — kotva jde s ním, server ji neuvidí.
+ */
+export function KotvaNaFormular() {
+  useEffect(() => {
+    if (/(?:^#|&)kod=/.test(window.location.hash)) {
+      window.location.replace("/pripojeni?jedu=stale" + window.location.hash);
+    }
+  }, []);
+  return null;
+}
