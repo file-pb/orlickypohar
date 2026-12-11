@@ -116,6 +116,41 @@ const hodina = (ms: number | string) =>
 
 const DVE_HODINY = 2 * 60 * 60 * 1000;
 
+type Priloha = NonNullable<RozjizdkaRadek["podani"]>[number]["prilohy"] extends (infer P)[] | null | undefined
+  ? P
+  : never;
+
+/**
+ * Přílohy podaného protestu (Filip, 12. 12. 2026): fotky jako náhledy,
+ * video a záznam nativním přehrávačem — správa je bez javascriptu a nic
+ * víc to nepotřebuje. Adresy jsou podepsané a krátkodobé; po vypršení
+ * stačí stránku načíst znovu. Vidí je jen komise, API je jinému nevydá.
+ */
+function Prilohy({ prilohy }: { prilohy: Priloha[] }) {
+  if (prilohy.length === 0) return null;
+  const plati = prilohy.find((a) => a.platiDo)?.platiDo;
+  return (
+    <div className="rz-prilohy" aria-label={`Přílohy, ${prilohy.length}`}>
+      {prilohy.map((a) =>
+        !a.adresa ? (
+          <span key={a.id} className="rz-priloha-ne">{DRUH[a.druh]} · teď nejde otevřít</span>
+        ) : a.druh === "Foto" ? (
+          <a key={a.id} href={a.adresa} target="_blank" rel="noopener noreferrer" className="rz-priloha-foto">
+            <img src={a.nahled ?? a.adresa} alt="Fotka k protestu" loading="lazy" />
+          </a>
+        ) : a.druh === "Video" ? (
+          <video key={a.id} controls preload="metadata" src={a.adresa} className="rz-priloha-video" />
+        ) : (
+          <audio key={a.id} controls preload="none" src={a.adresa} className="rz-priloha-zvuk" />
+        ),
+      )}
+      {plati ? <small>odkazy platí do {hodina(plati)}, pak načti stránku znovu</small> : null}
+    </div>
+  );
+}
+
+const DRUH: Record<Priloha["druh"], string> = { Foto: "Fotka", Video: "Video", Zvuk: "Záznam" };
+
 /**
  * Časová osa protestní lhůty: od posledního dojezdu po dvě hodiny, čárka
  * „teď" a kladívko tam, kde se zapsalo rozhodnutí.
@@ -356,6 +391,7 @@ export function ZapisProtestu({
                       <small>
                         {p.popis ? `${p.popis} · ` : ""}podáno {hodina(p.podanoV)}
                       </small>
+                      <Prilohy prilohy={p.prilohy ?? []} />
                     </li>
                   ))}
                 </ul>

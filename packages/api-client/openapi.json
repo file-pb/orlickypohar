@@ -1342,6 +1342,37 @@
                 }
             }
         },
+        "/ja/pripojeni/nahled": {
+            "post": {
+                "tags": [
+                    "Identita"
+                ],
+                "summary": "\u0158ekne, ke kter\u00e9 lodi k\u00f3d do pos\u00e1dky vede, a nic nezap\u00ed\u0161e",
+                "description": "Pro appku: po skenu uk\u00e1\u017ee lo\u010f a tla\u010d\u00edtko, p\u0159id\u00e1 a\u017e `POST /ja/pripojeni`. `jizBylo` \u0159\u00edk\u00e1, \u017ee \u00fa\u010det v pos\u00e1dce t\u00e9 lodi u\u017e je. Chyby jsou tyt\u00e9\u017e jako u p\u0159id\u00e1n\u00ed.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PripojeniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PripojeniDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ja/naroky": {
             "post": {
                 "tags": [
@@ -6297,6 +6328,269 @@
                 }
             }
         },
+        "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy": {
+            "post": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Lo\u010f p\u0159id\u00e1 k protestu fotku nebo zvukov\u00fd z\u00e1znam",
+                "description": "Formul\u00e1\u0159: `soubor`, `druh` (`Foto` nebo `Zvuk`), u zvuku `sekund`. Fotka do 15 MB se p\u0159epo\u010dte do WebP, z\u00e1znam nejv\u00fd\u0161 5 min a 20 MB. Nejv\u00fd\u0161 10 p\u0159\u00edloh. Jen lo\u010f, kter\u00e1 protest podala, od pod\u00e1n\u00ed do rozhodnut\u00ed komise \u2014 i po protestn\u00ed lh\u016ft\u011b. **409** po rozhodnut\u00ed, sta\u017een\u00ed nebo uzn\u00e1n\u00ed regaty.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/IFormFile"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrilohaProtestuDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
+        "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/video": {
+            "post": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Adresa k nahr\u00e1n\u00ed videa k protestu",
+                "description": "Video nejv\u00fd\u0161 60 s a 100 MB, MP4 nebo MOV. Vr\u00e1t\u00ed podepsanou adresu, na kterou telefon po\u0161le soubor metodou PUT s hlavi\u010dkou `Content-Type`, a pak zavol\u00e1 `\u2026/prilohy/{priloha}/hotovo`.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VideoKProtestuVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NahraniVideaDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
+        "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/{priloha}/hotovo": {
+            "post": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Video k protestu je nahran\u00e9",
+                "description": "API se pod\u00edv\u00e1 do \u00falo\u017ei\u0161t\u011b, \u017ee soubor dorazil a nep\u0159erostl 100 MB.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "priloha",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrilohaProtestuDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
+        "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/{priloha}": {
+            "delete": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Lo\u010f sma\u017ee svou p\u0159\u00edlohu k protestu",
+                "description": "Jen lo\u010f, kter\u00e1 protest podala, a jen do rozhodnut\u00ed komise.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "priloha",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/lode": {
             "get": {
                 "tags": [
@@ -6601,7 +6895,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Po\u0159adatel\u00e9 ro\u010dn\u00edku a kdo z nich pom\u00e1h\u00e1 u startu a c\u00edle",
-                "description": "\u010cte rozhod\u010d\u00ed ro\u010dn\u00edku i po\u0159adatel regaty; za\u0161krt\u00e1vat sm\u00ed jen rozhod\u010d\u00ed, a odpov\u011b\u010f to \u0159\u00edk\u00e1 v `smiZaskrtavat`.\n\nKandid\u00e1ti jsou po\u0159adatel\u00e9 **kter\u00e9koliv zast\u00e1vky ro\u010dn\u00edku**, ne jen t\u00e9hle \u2014 o to jde: u c\u00edle stoj\u00ed \u010dasto po\u0159adatel odjinud, kter\u00fd by jinak musel dostat celou tuhle regatu. U koho je `jeZdejsi`, tomu za\u0161krtnut\u00ed nic nep\u0159id\u00e1.",
+                "description": "\u010cte rozhod\u010d\u00ed ro\u010dn\u00edku i po\u0159adatel regaty. Za\u0161krt\u00e1vat sm\u00ed rozhod\u010d\u00ed a spr\u00e1vce v\u017edy, po\u0159adatel sv\u00e9 regaty tehdy, kdy\u017e to m\u00e1 regata zapnut\u00e9 (`poradatelZapisujeVysledky`); odpov\u011b\u010f to \u0159\u00edk\u00e1 v `smiZaskrtavat`.\n\nKandid\u00e1ti jsou po\u0159adatel\u00e9 **kter\u00e9koliv zast\u00e1vky ro\u010dn\u00edku**, ne jen t\u00e9hle \u2014 o to jde: u c\u00edle stoj\u00ed \u010dasto po\u0159adatel odjinud, kter\u00fd by jinak musel dostat celou tuhle regatu. U koho je `jeZdejsi`, tomu za\u0161krtnut\u00ed nic nep\u0159id\u00e1.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -6639,8 +6933,8 @@
                 "tags": [
                     "Spr\u00e1va"
                 ],
-                "summary": "Rozhod\u010d\u00ed za\u0161krtne, nebo od\u0161krtne pomocn\u00edka u startu a c\u00edle",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku, a jen u n\u011bkoho, kdo u\u017e je po\u0159adatelem n\u011bkter\u00e9 zast\u00e1vky ro\u010dn\u00edku \u2014 p\u0159\u00edznak se neud\u00edl\u00ed jako role.\n\n**Co otev\u00edr\u00e1:** p\u0159evzet\u00ed velen\u00ed, startovn\u00ed proceduru, z\u00e1pis startu a konce, z\u00e1pis dojezd\u016f a pap\u00edrov\u00fd z\u00e1pis. **Co neotev\u00edr\u00e1:** startovn\u00ed listinu, zakl\u00e1d\u00e1n\u00ed rozj\u00ed\u017ed\u011bk, posun v\u00fdsledk\u016f ve workflow, poh\u00e1r ani publikaci.\n\n**V\u00e1\u017ee se na jednu regatu**, ne na ro\u010dn\u00edk, a od\u0161krtnut\u00ed se zapisuje, nema\u017ee \u2014 po regat\u011b z\u016fst\u00e1v\u00e1 doklad, kdo toho dne u startu a u c\u00edle st\u00e1l a kdo ho tam pustil.",
+                "summary": "Za\u0161krtnut\u00ed, nebo od\u0161krtnut\u00ed pomocn\u00edka u startu a c\u00edle",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku a spr\u00e1vce; po\u0159adatel **sv\u00e9** regaty tehdy, kdy\u017e to regata dovol\u00ed (R38, 11. 12. 2026). Jen u n\u011bkoho, kdo u\u017e je po\u0159adatelem n\u011bkter\u00e9 zast\u00e1vky ro\u010dn\u00edku \u2014 p\u0159\u00edznak se neud\u00edl\u00ed jako role.\n\n**Co otev\u00edr\u00e1:** p\u0159evzet\u00ed velen\u00ed, startovn\u00ed proceduru, z\u00e1pis startu a konce, z\u00e1pis dojezd\u016f a pap\u00edrov\u00fd z\u00e1pis. **Co neotev\u00edr\u00e1:** startovn\u00ed listinu, zakl\u00e1d\u00e1n\u00ed rozj\u00ed\u017ed\u011bk, posun v\u00fdsledk\u016f ve workflow, poh\u00e1r ani publikaci.\n\n**V\u00e1\u017ee se na jednu regatu**, ne na ro\u010dn\u00edk, a od\u0161krtnut\u00ed se zapisuje, nema\u017ee \u2014 po regat\u011b z\u016fst\u00e1v\u00e1 doklad, kdo toho dne u startu a u c\u00edle st\u00e1l a kdo ho tam pustil.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -11375,6 +11669,13 @@
                     "Odcineni"
                 ]
             },
+            "DruhPrilohy": {
+                "enum": [
+                    "Foto",
+                    "Video",
+                    "Zvuk"
+                ]
+            },
             "DruhProcedury": {
                 "enum": [
                     "Spustit",
@@ -13249,6 +13550,31 @@
                     }
                 }
             },
+            "NahraniVideaDto": {
+                "required": [
+                    "id",
+                    "nahrat",
+                    "typ",
+                    "platiDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nahrat": {
+                        "type": "string"
+                    },
+                    "typ": {
+                        "type": "string"
+                    },
+                    "platiDo": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "NahravkaDto": {
                 "required": [
                     "id",
@@ -14526,6 +14852,15 @@
                     },
                     "rozhodnuto": {
                         "type": "boolean"
+                    },
+                    "prilohy": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/PrilohaProtestuDto"
+                        }
                     }
                 }
             },
@@ -16236,6 +16571,66 @@
                     },
                     "stav": {
                         "$ref": "#/components/schemas/StavUcasti"
+                    }
+                }
+            },
+            "PrilohaProtestuDto": {
+                "required": [
+                    "id",
+                    "druh",
+                    "typ",
+                    "velikost",
+                    "sekund",
+                    "nahranoV",
+                    "adresa",
+                    "nahled",
+                    "platiDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "druh": {
+                        "$ref": "#/components/schemas/DruhPrilohy"
+                    },
+                    "typ": {
+                        "type": "string"
+                    },
+                    "velikost": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "sekund": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "nahranoV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "adresa": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "nahled": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "platiDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -19845,6 +20240,27 @@
                                 "$ref": "#/components/schemas/DruhStartu"
                             }
                         ]
+                    }
+                }
+            },
+            "VideoKProtestuVstup": {
+                "required": [
+                    "velikost",
+                    "sekund",
+                    "typ"
+                ],
+                "type": "object",
+                "properties": {
+                    "velikost": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "sekund": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "typ": {
+                        "type": "string"
                     }
                 }
             },

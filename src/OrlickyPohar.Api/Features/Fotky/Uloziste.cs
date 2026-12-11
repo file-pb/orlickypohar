@@ -38,6 +38,28 @@ public interface IUloziste
 
     /// <summary>Smaže soubor. Chybějící soubor není chyba.</summary>
     Task SmazAsync(string klic, CancellationToken ct);
+
+    /// <summary>
+    /// Krátkodobá podepsaná adresa ke čtení, nebo <c>null</c>, když to
+    /// úložiště neumí. Pro soubory, které nejsou určené ven — přílohy
+    /// protestu (12. 12. 2026). Prohlížeč i telefon si je stáhnou přímo
+    /// z úložiště, API tím neteče video.
+    /// <para>
+    /// Výchozí implementace je tu kvůli testovacím úložištím, která
+    /// podepisovat nepotřebují.
+    /// </para>
+    /// </summary>
+    string? AdresaKeCteni(string klic, TimeSpan platnost) => null;
+
+    /// <summary>
+    /// Krátkodobá podepsaná adresa k nahrání jednoho souboru metodou PUT,
+    /// nebo <c>null</c>. Video do 100 MB jde z telefonu rovnou do úložiště:
+    /// přes proxy před API by narazilo na její strop těla požadavku.
+    /// </summary>
+    string? AdresaKZapisu(string klic, string typ, TimeSpan platnost) => null;
+
+    /// <summary>Velikost uloženého souboru v bajtech, nebo <c>null</c>, když tam není.</summary>
+    Task<long?> VelikostAsync(string klic, CancellationToken ct) => Task.FromResult<long?>(null);
 }
 
 /// <summary>
@@ -133,6 +155,42 @@ public sealed class S3Uloziste(IAmazonS3 s3, FotkyNastaveni nastaveni) : IUlozis
 
     public async Task SmazAsync(string klic, CancellationToken ct) =>
         await s3.DeleteObjectAsync(nastaveni.Bucket, klic, ct);
+
+    /// <summary>
+    /// Podpis se počítá na místě z klíčů, bez cesty do úložiště. SDK 4.x
+    /// podepisuje vždycky SigV4, které R2 vyžaduje.
+    /// </summary>
+    public string? AdresaKeCteni(string klic, TimeSpan platnost) =>
+        s3.GetPreSignedURL(new GetPreSignedUrlRequest
+        {
+            BucketName = nastaveni.Bucket,
+            Key = klic,
+            Verb = HttpVerb.GET,
+            Expires = DateTime.UtcNow.Add(platnost),
+        });
+
+    public string? AdresaKZapisu(string klic, string typ, TimeSpan platnost) =>
+        s3.GetPreSignedURL(new GetPreSignedUrlRequest
+        {
+            BucketName = nastaveni.Bucket,
+            Key = klic,
+            Verb = HttpVerb.PUT,
+            ContentType = typ,
+            Expires = DateTime.UtcNow.Add(platnost),
+        });
+
+    public async Task<long?> VelikostAsync(string klic, CancellationToken ct)
+    {
+        try
+        {
+            var meta = await s3.GetObjectMetadataAsync(nastaveni.Bucket, klic, ct);
+            return meta.ContentLength;
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>

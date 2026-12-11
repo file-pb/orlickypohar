@@ -1194,10 +1194,10 @@ export type LodKProtestu = S["LodKProtestuDto"];
 /** Úkon s protestem: buď se povedl, nebo věta ze serveru, proč ne. */
 export type UkonProtestu = { ok: true; podani: PodanyProtest } | { ok: false; chyba: string };
 
-const cestaProtestu = (serie: string, zavod: string) =>
+export const cestaProtestu = (serie: string, zavod: string) =>
   `/lod/zavody/${encodeURIComponent(serie)}/${encodeURIComponent(zavod)}/protesty`;
 
-async function hlavickyLodi(): Promise<Record<string, string>> {
+export async function hlavickyLodi(): Promise<Record<string, string>> {
   const k = await tajemstvi();
   return k ? { accept: 'application/json', 'x-klic-lodi': k } : { accept: 'application/json' };
 }

@@ -31,6 +31,17 @@ namespace OrlickyPohar.Api.Features.Zavody;
 /// </para>
 ///
 /// <para>
+/// <b>Přílohy a stažení</b> (Filip, 12. 12. 2026): posádka může protest
+/// stáhnout („Stáhnout protest", ne „odvolat" — odvolání je v pravidlech
+/// proti rozhodnutí) a přidat k němu fotky, videa a zvukový záznam, od
+/// podání do rozhodnutí komise, i po lhůtě. <b>Přílohy vidí komise
+/// (rozhodčí a pořadatel regaty), loď, která protest podala, a protestovaná
+/// loď</b> — obě strany mají právo vidět důkazy před projednáním (ZPJ 63.6).
+/// Ostatní lodě ani web nic. Přidávat a mazat smí jen podávající loď.
+/// Podrobnosti u <see cref="PrilohaProtestu"/>.
+/// </para>
+///
+/// <para>
 /// <b>Data na to má jediná ze všech.</b> Čas dojezdu poslední lodi je
 /// v <c>Vysledek.DojezdV</c> — tedy přesně to, od čeho pravidlo limit
 /// odvozuje:

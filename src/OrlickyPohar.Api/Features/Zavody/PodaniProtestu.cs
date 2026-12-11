@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Fotky;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Serial;
 
@@ -85,7 +86,12 @@ public record PodaniProtestuDto(
     /// Komise už u některé z lodí zapsala rozhodnutí po podání — stáhnout
     /// to pak nejde.
     /// </summary>
-    bool Rozhodnuto);
+    bool Rozhodnuto,
+    /// <summary>
+    /// Přílohy (12. 12. 2026). Vyplněné jen tomu, kdo je smí vidět — komisi
+    /// a oběma stranám protestu; jinak <c>null</c>. Aditivně.
+    /// </summary>
+    IReadOnlyList<PrilohaProtestuDto>? Prilohy = null);
 
 /// <summary>Dojetá rozjížďka, jak ji vidí posádka, která chce protestovat.</summary>
 public record RozjizdkaKProtestuDto(
@@ -126,6 +132,8 @@ public enum OdmitnutiProtestu
     Stav,
     /// <summary>Chyba ve vstupu (400).</summary>
     Vstup,
+    /// <summary>Úložiště souborů není nastavené (503).</summary>
+    Nedostupne,
 }
 
 public record VysledekProtestu(OdmitnutiProtestu Odmitnuti, string? Chyba, PodaniProtestuDto? Podani = null)
@@ -133,7 +141,11 @@ public record VysledekProtestu(OdmitnutiProtestu Odmitnuti, string? Chyba, Podan
     public static VysledekProtestu Ok(PodaniProtestuDto p) => new(OdmitnutiProtestu.Nic, null, p);
 }
 
-public class PodaniProtestuSprava(AppDbContext db, TimeProvider cas)
+/// <param name="uloziste">
+/// Kvůli přílohám (12. 12. 2026). Nepovinné, aby čisté podání nepotřebovalo
+/// úložiště — testy podání ho nedávají.
+/// </param>
+public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUloziste? uloziste = null)
 {
     /// <summary>Delší popis komise u stolu stejně nepřečte.</summary>
     public const int MaxPopis = 300;
@@ -193,10 +205,13 @@ public class PodaniProtestuSprava(AppDbContext db, TimeProvider cas)
 
         var vsechna = await PodaniAsync(k.ZavodId, ct);
         var moje = k.Ucast.PrihlaskaId;
-        var podane = vsechna.Where(p => p.Protestujici.PrihlaskaId == moje).ToList();
-        var protiMne = vsechna
-            .Where(p => p.StazenoV is null && !p.Rozhodnuto && p.Proti.Any(l => l.PrihlaskaId == moje))
-            .ToList();
+        // Přílohy vidí obě strany protestu (Filip, 12. 12. 2026, ZPJ 63.6),
+        // třetí loď ne: doplňují se až po výběru vlastních a protiMne.
+        var podane = await SPrilohamiAsync(
+            [.. vsechna.Where(p => p.Protestujici.PrihlaskaId == moje)], ct);
+        var protiMne = await SPrilohamiAsync(
+            [.. vsechna.Where(p => p.StazenoV is null && !p.Rozhodnuto && p.Proti.Any(l => l.PrihlaskaId == moje))],
+            ct);
 
         return (OdmitnutiProtestu.Nic, new ProtestyLodiDto(
             k.Serie, k.Zavod, Lod(k.Ucast.Prihlaska!), vystup, podane, protiMne));

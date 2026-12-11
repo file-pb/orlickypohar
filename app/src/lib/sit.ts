@@ -99,6 +99,23 @@ export function sit(cesta: string, init?: RequestInit): Promise<OdpovedSite | Re
 }
 
 /**
+ * Zápis, který jde mimo `fetch` — nahrání souboru nativní úlohou
+ * (`expo-file-system`, přílohy protestu 12. 12. 2026). Počítá se do
+ * `zapisuVLetu`, aby samoaktualizace nerestartovala appku uprostřed
+ * nahrávání videa.
+ */
+export async function zapisMimoSit<T>(co: () => Promise<T>): Promise<T> {
+  vLetu += 1;
+  try {
+    const v = await co();
+    posledni = { doletelo: true, kdy: Date.now() };
+    return v;
+  } finally {
+    vLetu = Math.max(0, vLetu - 1);
+  }
+}
+
+/**
  * Tiché šťouchnutí na server, aby se stav spojení dozvěděl i ten, kdo
  * zrovna nic nedělá.
  *

@@ -455,6 +455,10 @@ public static class VysledkyEndpoints
         // Podané protesty z telefonů (11. 12. 2026) — formulář rozhodnutí
         // podle nich řadí lodě v protestu nahoru.
         var podani = await podaniSprava.PodaniAsync(rozsah.ZavodId.Value, ct);
+        // Přílohy (12. 12. 2026) vidí jen komise — rozhodčí a pořadatel
+        // regaty. Pomocník u vody přehled čte taky, důkazy ne.
+        if (pohled.Rozhodci || pohled.Poradatel(rozsah.ZavodId.Value))
+            podani = await podaniSprava.SPrilohamiAsync(podani, ct);
 
         return Results.Ok(new PrehledVysledkuDto(
             serie, hlavicka.SerieNazev, zavod, hlavicka.Nazev, hlavicka.Stav, hlavicka.Publikovano,

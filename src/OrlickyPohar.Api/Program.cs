@@ -163,6 +163,9 @@ try
     // (Filip, 6. 12. 2026, Z6) — rozhodčí už žádné „Zahodit je" nemá.
     if (builder.Configuration.GetValue<bool>("Boje:Uklid"))
         builder.Services.AddHostedService<UklidHistorieTrati>();
+    // Přílohy protestů zmizí 30 dní po uznání regaty (12. 12. 2026).
+    if (builder.Configuration.GetValue<bool>("Protesty:Uklid"))
+        builder.Services.AddHostedService<UklidPrilohProtestu>();
     // Upozornění: zápis do outboxu, evidence zařízení a odesílání přes Expo.
     // Zápis do fronty běží vždycky — je to jen řádek v téže transakci jako
     // změna. Odesílá se jen tam, kde je to zapnuté: testy ani vývoj nemají

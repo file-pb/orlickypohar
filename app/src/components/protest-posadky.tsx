@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Akce, Karta } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -10,6 +12,7 @@ import {
   type PodanyProtest,
   type ProtestyLodi,
 } from '@/lib/api';
+import { popisekIkonky } from '@/lib/prilohy-pravidla';
 
 /**
  * <b>Protest posádky z telefonu</b> (Filip, 11. 12. 2026).
@@ -118,7 +121,16 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
       {protiMne.map((p) => (
         <View
           key={`proti-${p.id}`}
-          style={{ borderLeftWidth: 4, borderLeftColor: t.vystraha, paddingLeft: 10, marginBottom: 10 }}>
+          style={{
+            borderLeftWidth: 4,
+            borderLeftColor: t.vystraha,
+            paddingLeft: 10,
+            marginBottom: 10,
+            paddingRight: (p.prilohy?.length ?? 0) > 0 ? 48 : 0,
+          }}>
+          {(p.prilohy?.length ?? 0) > 0 ? (
+            <IkonkaPriloh serie={serie} zavod={zavod} id={p.id} pocet={p.prilohy!.length} />
+          ) : null}
           <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
             {p.protestujici.lod} protestuje proti tvé lodi
           </Text>
@@ -228,7 +240,20 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
       {hotovo ? <Text style={{ color: t.text, marginTop: 8 }}>{hotovo}</Text> : null}
 
       {data.podane.map((p) => (
-        <View key={p.id} style={{ borderTopWidth: 1, borderTopColor: t.linka, marginTop: 10, paddingTop: 10 }}>
+        <View
+          key={p.id}
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: t.linka,
+            marginTop: 10,
+            paddingTop: 10,
+            paddingRight: 48,
+          }}>
+          {/* Ikonka příloh v rohu (Filip, 12. 12. 2026): s počtem, nebo
+              „+", dokud se dá přidávat. Rozhodnutý protest bez příloh nemá nic. */}
+          {(p.prilohy?.length ?? 0) > 0 || (!p.stazenoV && !p.rozhodnuto) ? (
+            <IkonkaPriloh serie={serie} zavod={zavod} id={p.id} pocet={p.prilohy?.length ?? 0} />
+          ) : null}
           <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
             {p.rozjizdka}. rozjížďka · na {p.proti.map((l) => l.lod).join(', ')}
           </Text>
@@ -244,6 +269,62 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
         </View>
       ))}
     </Karta>
+  );
+}
+
+/**
+ * Ikonka příloh v pravém horním rohu dlaždice protestu (Filip, 12. 12. 2026):
+ * sponka s počtem, bez příloh „+". Kreslí se menší, než na co se klepe —
+ * terč má 44 × 44 pt. Vede na obrazovku příloh.
+ */
+function IkonkaPriloh({ serie, zavod, id, pocet }: { serie: string; zavod: string; id: number; pocet: number }) {
+  const t = useTheme();
+  const router = useRouter();
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/protest-prilohy', params: { serie, zavod, id: String(id) } })}
+      accessibilityRole="button"
+      accessibilityLabel={popisekIkonky(pocet)}
+      style={({ pressed }) => ({
+        position: 'absolute',
+        top: pocet > 0 ? 0 : 4,
+        right: 0,
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 22,
+        backgroundColor: pressed ? t.zvyrazneni : 'transparent',
+        zIndex: 1,
+      })}>
+      <Svg width={22} height={22} viewBox="0 0 24 24">
+        <Path
+          d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6.5"
+          stroke={t.voda}
+          strokeWidth={2}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+      <Text
+        style={{
+          position: 'absolute',
+          right: 2,
+          bottom: 2,
+          minWidth: 18,
+          paddingHorizontal: 3,
+          borderRadius: 9,
+          overflow: 'hidden',
+          textAlign: 'center',
+          fontSize: 12,
+          fontWeight: '700',
+          color: t.papir,
+          backgroundColor: t.voda,
+          fontVariant: ['tabular-nums'],
+        }}>
+        {pocet > 0 ? pocet : '+'}
+      </Text>
+    </Pressable>
   );
 }
 

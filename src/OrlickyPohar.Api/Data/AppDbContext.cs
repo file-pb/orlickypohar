@@ -41,6 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// </summary>
     public DbSet<UkonZaJizdy> UkonyZaJizdy => Set<UkonZaJizdy>();
     public DbSet<PodaniProtestu> PodaniProtestu => Set<PodaniProtestu>();
+    public DbSet<PrilohaProtestu> PrilohyProtestu => Set<PrilohaProtestu>();
     public DbSet<TrestZaJizdy> TrestyZaJizdy => Set<TrestZaJizdy>();
     public DbSet<UkonPredcasnehoStartu> UkonyPredcasnehoStartu => Set<UkonPredcasnehoStartu>();
     public DbSet<Vysledek> Vysledky => Set<Vysledek>();
@@ -526,6 +527,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.SetNull);
         podani.Property(x => x.Popis).HasMaxLength(PodaniProtestuSprava.MaxPopis);
         podani.HasIndex(x => new { x.RozjizdkaId, x.PodanoV });
+
+        // Přílohy protestu (12. 12. 2026). Smazání podání je bere s sebou —
+        // podání se ale nemaže, jen stahuje; soubory uklízí retence.
+        var priloha = b.Entity<PrilohaProtestu>();
+        priloha.HasOne(x => x.Podani).WithMany().HasForeignKey(x => x.PodaniId)
+            .OnDelete(DeleteBehavior.Cascade);
+        priloha.HasOne(x => x.PridalKlic).WithMany().HasForeignKey(x => x.PridalKlicId)
+            .OnDelete(DeleteBehavior.SetNull);
+        priloha.Property(x => x.Druh).HasConversion<string>().HasMaxLength(10);
+        priloha.Property(x => x.Typ).HasMaxLength(40);
+        priloha.Property(x => x.Klic).HasMaxLength(120);
+        priloha.Property(x => x.KlicNahledu).HasMaxLength(120);
+        priloha.HasIndex(x => new { x.PodaniId, x.NahranoV });
 
         var ukon = b.Entity<UkonZaJizdy>();
         ukon.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)

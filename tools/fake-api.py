@@ -3189,7 +3189,34 @@ def _podani_dto(p, cislo):
                 "cisloPlachty": LODE[klic].get("cisloPlachty")}
     return {"id": p["id"], "rozjizdka": cislo, "protestujici": lod(p["protestujici"]),
             "proti": [lod(x) for x in p["proti"]], "popis": p.get("popis"),
-            "podanoV": p["podanoV"], "stazenoV": p.get("stazenoV"), "rozhodnuto": False}
+            "podanoV": p["podanoV"], "stazenoV": p.get("stazenoV"), "rozhodnuto": False,
+            "prilohy": _prilohy_mock(p)}
+
+
+# Fotka k protestu jako obrázek v adrese: mock nemá úložiště a náhled má
+# být vidět. Video a záznam vedou nikam — přehrávač se ukáže i tak.
+_FOTKA_MOCK = ("data:image/svg+xml,"
+               "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E"
+               "%3Crect width='96' height='72' fill='%2385b6d6'/%3E"
+               "%3Crect y='52' width='96' height='20' fill='%232f6f9f'/%3E"
+               "%3Cpath d='M40 50 L40 12 L62 50 Z' fill='white'/%3E"
+               "%3Cpath d='M30 52 L70 52 L64 58 L36 58 Z' fill='%23333'/%3E%3C/svg%3E")
+
+
+def _prilohy_mock(p):
+    """Přílohy podání (12. 12. 2026), jak je vydává `PrilohaProtestuDto` komisi."""
+    from datetime import datetime, timedelta, timezone
+    plati = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+    def priloha(i, druh, typ, adresa, sekund=None, nahled=None):
+        return {"id": f"0193b000-0000-7000-8000-{p['id']:06d}{i:06d}", "druh": druh, "typ": typ,
+                "velikost": 1_200_000, "sekund": sekund, "nahranoV": p["podanoV"],
+                "adresa": adresa, "nahled": nahled, "platiDo": plati}
+    return [
+        priloha(1, "Foto", "image/webp", _FOTKA_MOCK, nahled=_FOTKA_MOCK),
+        priloha(2, "Foto", "image/webp", _FOTKA_MOCK, nahled=_FOTKA_MOCK),
+        priloha(3, "Video", "video/mp4", "/mock-prilohy/video.mp4", sekund=24),
+        priloha(4, "Zvuk", "audio/mp4", "/mock-prilohy/zaznam.m4a", sekund=48),
+    ]
 
 
 # --- Zápis výsledků ---------------------------------------------------------

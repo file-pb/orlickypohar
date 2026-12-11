@@ -1618,6 +1618,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/pripojeni/nahled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Řekne, ke které lodi kód do posádky vede, a nic nezapíše
+         * @description Pro appku: po skenu ukáže loď a tlačítko, přidá až `POST /ja/pripojeni`. `jizBylo` říká, že účet v posádce té lodi už je. Chyby jsou tytéž jako u přidání.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PripojeniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PripojeniDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ja/naroky": {
         parameters: {
             query?: never;
@@ -6341,6 +6384,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loď přidá k protestu fotku nebo zvukový záznam
+         * @description Formulář: `soubor`, `druh` (`Foto` nebo `Zvuk`), u zvuku `sekund`. Fotka do 15 MB se přepočte do WebP, záznam nejvýš 5 min a 20 MB. Nejvýš 10 příloh. Jen loď, která protest podala, od podání do rozhodnutí komise — i po protestní lhůtě. **409** po rozhodnutí, stažení nebo uznání regaty.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["IFormFile"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrilohaProtestuDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adresa k nahrání videa k protestu
+         * @description Video nejvýš 60 s a 100 MB, MP4 nebo MOV. Vrátí podepsanou adresu, na kterou telefon pošle soubor metodou PUT s hlavičkou `Content-Type`, a pak zavolá `…/prilohy/{priloha}/hotovo`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VideoKProtestuVstup"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NahraniVideaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/{priloha}/hotovo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Video k protestu je nahrané
+         * @description API se podívá do úložiště, že soubor dorazil a nepřerostl 100 MB.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    id: number;
+                    priloha: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrilohaProtestuDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lod/zavody/{serie}/{zavod}/protesty/{id}/prilohy/{priloha}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Loď smaže svou přílohu k protestu
+         * @description Jen loď, která protest podala, a jen do rozhodnutí komise.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    id: number;
+                    priloha: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/lode": {
         parameters: {
             query?: never;
@@ -6607,7 +6914,7 @@ export interface paths {
         };
         /**
          * Pořadatelé ročníku a kdo z nich pomáhá u startu a cíle
-         * @description Čte rozhodčí ročníku i pořadatel regaty; zaškrtávat smí jen rozhodčí, a odpověď to říká v `smiZaskrtavat`.
+         * @description Čte rozhodčí ročníku i pořadatel regaty. Zaškrtávat smí rozhodčí a správce vždy, pořadatel své regaty tehdy, když to má regata zapnuté (`poradatelZapisujeVysledky`); odpověď to říká v `smiZaskrtavat`.
          *
          *     Kandidáti jsou pořadatelé **kterékoliv zastávky ročníku**, ne jen téhle — o to jde: u cíle stojí často pořadatel odjinud, který by jinak musel dostat celou tuhle regatu. U koho je `jeZdejsi`, tomu zaškrtnutí nic nepřidá.
          */
@@ -6651,8 +6958,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Rozhodčí zaškrtne, nebo odškrtne pomocníka u startu a cíle
-         * @description Jen rozhodčí ročníku, a jen u někoho, kdo už je pořadatelem některé zastávky ročníku — příznak se neudílí jako role.
+         * Zaškrtnutí, nebo odškrtnutí pomocníka u startu a cíle
+         * @description Rozhodčí ročníku a správce; pořadatel **své** regaty tehdy, když to regata dovolí (R38, 11. 12. 2026). Jen u někoho, kdo už je pořadatelem některé zastávky ročníku — příznak se neudílí jako role.
          *
          *     **Co otevírá:** převzetí velení, startovní proceduru, zápis startu a konce, zápis dojezdů a papírový zápis. **Co neotevírá:** startovní listinu, zakládání rozjížděk, posun výsledků ve workflow, pohár ani publikaci.
          *
@@ -10338,6 +10645,8 @@ export interface components {
         /** @enum {unknown} */
         DruhPredcasnehoStartu: "Ocs" | "Odcineni";
         /** @enum {unknown} */
+        DruhPrilohy: "Foto" | "Video" | "Zvuk";
+        /** @enum {unknown} */
         DruhProcedury: "Spustit" | "Odlozit" | "Odvolat" | "OpakovacDolu";
         /** @enum {unknown} */
         DruhStartu: "PevnaLinie" | "OtevirajiciSeBrana" | null;
@@ -10805,6 +11114,14 @@ export interface components {
         NahledPozvankyVstup: {
             kod: null | string;
         };
+        NahraniVideaDto: {
+            /** Format: uuid */
+            id: string;
+            nahrat: string;
+            typ: string;
+            /** Format: date-time */
+            platiDo: string;
+        };
         NahravkaDto: {
             /** Format: uuid */
             id: string;
@@ -11122,6 +11439,7 @@ export interface components {
             /** Format: date-time */
             stazenoV: null | string;
             rozhodnuto: boolean;
+            prilohy?: null | components["schemas"]["PrilohaProtestuDto"][];
         };
         PodaniProtestuVstup: {
             /** Format: int32 */
@@ -11540,6 +11858,22 @@ export interface components {
             zavod: string;
             lod: string;
             stav: components["schemas"]["StavUcasti"];
+        };
+        PrilohaProtestuDto: {
+            /** Format: uuid */
+            id: string;
+            druh: components["schemas"]["DruhPrilohy"];
+            typ: string;
+            /** Format: int64 */
+            velikost: number;
+            /** Format: int32 */
+            sekund: null | number;
+            /** Format: date-time */
+            nahranoV: string;
+            adresa: null | string;
+            nahled: null | string;
+            /** Format: date-time */
+            platiDo: null | string;
         };
         PripojeniDto: {
             /** Format: int32 */
@@ -12468,6 +12802,13 @@ export interface components {
             b: null | components["schemas"]["VerejnyKonecDto"];
             smer?: null | components["schemas"]["SvetovaStrana"];
             druhStartu?: null | components["schemas"]["DruhStartu"];
+        };
+        VideoKProtestuVstup: {
+            /** Format: int64 */
+            velikost: number;
+            /** Format: int32 */
+            sekund: number;
+            typ: string;
         };
         VodocetDto: {
             /** Format: date-time */

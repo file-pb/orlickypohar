@@ -126,6 +126,9 @@ services:
       # Historie trati mimo doklad (polohy bójí, na kterých nic nevisí) se
       # zahodí sama 30 dní po uznání regaty (Filip, 6. 12. 2026, Z6).
       Boje__Uklid: "true"
+      # Přílohy protestů (fotky, videa, záznamy) se smažou z úložiště
+      # 30 dní po uznání regaty (12. 12. 2026).
+      Protesty__Uklid: "true"
       # Odesílání upozornění z outboxu přes Expo. Zapnuté schválně hned,
       # i když zatím žádný telefon registrovaný není: úkol pro odběr, který
       # nikdo nemá, se odbaví jako hotový, takže fronta nenaroste do zásoby

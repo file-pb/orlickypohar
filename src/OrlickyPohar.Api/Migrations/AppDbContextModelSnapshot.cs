@@ -2333,6 +2333,61 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("Pomocnici");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.PrilohaProtestu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Druh")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Klic")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("KlicNahledu")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset?>("NahranoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PodaniId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PridalKlicId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PridalUcetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Sekund")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Typ")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long>("Velikost")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("ZalozenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PridalKlicId");
+
+                    b.HasIndex("PodaniId", "NahranoV");
+
+                    b.ToTable("PrilohyProtestu");
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Rozjizdka", b =>
                 {
                     b.Property<int>("Id")
@@ -3805,6 +3860,24 @@ namespace OrlickyPohar.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Zavod");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.PrilohaProtestu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Zavody.PodaniProtestu", "Podani")
+                        .WithMany()
+                        .HasForeignKey("PodaniId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OrlickyPohar.Api.Features.Klice.KlicLodi", "PridalKlic")
+                        .WithMany()
+                        .HasForeignKey("PridalKlicId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Podani");
+
+                    b.Navigation("PridalKlic");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Zavody.Rozjizdka", b =>

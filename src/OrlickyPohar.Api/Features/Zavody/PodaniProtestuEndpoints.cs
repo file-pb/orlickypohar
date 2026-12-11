@@ -48,6 +48,108 @@ public static class PodaniProtestuEndpoints
             .WithDescription(
                 "Jen loď, která ho podala, a jen dokud komise u jeho lodí nezapsala "
                 + "rozhodnutí. Podání se nemaže, dostane čas stažení.");
+
+        // Přílohy (Filip, 12. 12. 2026): fotka a zvuk přes API, video rovnou
+        // do úložiště podepsanou adresou. Pravidla u `PrilohaProtestu`.
+        g.MapPost("/{id:int}/prilohy", PridejSouborAsync)
+            .Produces<PrilohaProtestuDto>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .Accepts<IFormFile>("multipart/form-data")
+            .DisableAntiforgery()
+            .WithSummary("Loď přidá k protestu fotku nebo zvukový záznam")
+            .WithDescription(
+                "Formulář: `soubor`, `druh` (`Foto` nebo `Zvuk`), u zvuku `sekund`. "
+                + "Fotka do 15 MB se přepočte do WebP, záznam nejvýš 5 min a 20 MB. "
+                + "Nejvýš 10 příloh. Jen loď, která protest podala, od podání do "
+                + "rozhodnutí komise — i po protestní lhůtě. **409** po rozhodnutí, "
+                + "stažení nebo uznání regaty.");
+
+        g.MapPost("/{id:int}/prilohy/video", ZalozVideoAsync)
+            .Produces<NahraniVideaDto>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .WithSummary("Adresa k nahrání videa k protestu")
+            .WithDescription(
+                "Video nejvýš 60 s a 100 MB, MP4 nebo MOV. Vrátí podepsanou adresu, "
+                + "na kterou telefon pošle soubor metodou PUT s hlavičkou "
+                + "`Content-Type`, a pak zavolá `…/prilohy/{priloha}/hotovo`.");
+
+        g.MapPost("/{id:int}/prilohy/{priloha:guid}/hotovo", DokonciVideoAsync)
+            .Produces<PrilohaProtestuDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .WithSummary("Video k protestu je nahrané")
+            .WithDescription("API se podívá do úložiště, že soubor dorazil a nepřerostl 100 MB.");
+
+        g.MapDelete("/{id:int}/prilohy/{priloha:guid}", SmazPrilohuAsync)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .WithSummary("Loď smaže svou přílohu k protestu")
+            .WithDescription("Jen loď, která protest podala, a jen do rozhodnutí komise.");
+    }
+
+    /// <summary>
+    /// <b>Formulář se čte až po klíči</b>, ne vazbou parametrů: vazba
+    /// formuláře běží před handlerem, takže telefon bez klíče by dostal
+    /// 400 místo 401 (<c>OchranaZapisuTests</c>).
+    /// </summary>
+    private static async Task<IResult> PridejSouborAsync(
+        string serie, string zavod, int id, HttpContext ctx, KliceSprava klice, PodaniProtestuSprava sprava,
+        CancellationToken ct)
+    {
+        if (await klice.ZHlavickyAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+        if (!ctx.Request.HasFormContentType)
+            return Results.BadRequest(new { error = "Příloha se posílá formulářem." });
+
+        var formular = await ctx.Request.ReadFormAsync(ct);
+        if (!Enum.TryParse<DruhPrilohy>(formular["druh"], ignoreCase: true, out var d) || d == DruhPrilohy.Video)
+            return Results.BadRequest(new { error = "Druh přílohy je Foto nebo Zvuk." });
+        var soubor = formular.Files.GetFile("soubor");
+        if (soubor is null || soubor.Length == 0)
+            return Results.BadRequest(new { error = "Soubor je prázdný." });
+        int? sekund = int.TryParse(formular["sekund"], out var sek) ? sek : null;
+
+        using var obsah = new MemoryStream();
+        await soubor.CopyToAsync(obsah, ct);
+        var v = await sprava.PridejSouborAsync(klic, serie, zavod, id, d, obsah.ToArray(), sekund, ct);
+        return v.Odmitnuti == OdmitnutiProtestu.Nic
+            ? Results.Json(v.Data, statusCode: StatusCodes.Status201Created)
+            : Odpoved(v.Odmitnuti, v.Chyba);
+    }
+
+    private static async Task<IResult> ZalozVideoAsync(
+        string serie, string zavod, int id, VideoKProtestuVstup vstup, HttpContext ctx,
+        KliceSprava klice, PodaniProtestuSprava sprava, CancellationToken ct)
+    {
+        if (await klice.ZHlavickyAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+        var v = await sprava.ZalozVideoAsync(klic, serie, zavod, id, vstup, ct);
+        return v.Odmitnuti == OdmitnutiProtestu.Nic
+            ? Results.Json(v.Data, statusCode: StatusCodes.Status201Created)
+            : Odpoved(v.Odmitnuti, v.Chyba);
+    }
+
+    private static async Task<IResult> DokonciVideoAsync(
+        string serie, string zavod, int id, Guid priloha, HttpContext ctx,
+        KliceSprava klice, PodaniProtestuSprava sprava, CancellationToken ct)
+    {
+        if (await klice.ZHlavickyAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+        var v = await sprava.DokonciVideoAsync(klic, serie, zavod, id, priloha, ct);
+        return v.Odmitnuti == OdmitnutiProtestu.Nic ? Results.Ok(v.Data) : Odpoved(v.Odmitnuti, v.Chyba);
+    }
+
+    private static async Task<IResult> SmazPrilohuAsync(
+        string serie, string zavod, int id, Guid priloha, HttpContext ctx,
+        KliceSprava klice, PodaniProtestuSprava sprava, CancellationToken ct)
+    {
+        if (await klice.ZHlavickyAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+        var v = await sprava.SmazPrilohuAsync(klic, serie, zavod, id, priloha, ct);
+        return v.Odmitnuti == OdmitnutiProtestu.Nic ? Results.NoContent() : Odpoved(v.Odmitnuti, v.Chyba);
     }
 
     private static async Task<IResult> PrehledAsync(
@@ -88,10 +190,13 @@ public static class PodaniProtestuEndpoints
         return v.Odmitnuti == OdmitnutiProtestu.Nic ? Results.Ok(v.Podani) : Odpoved(v);
     }
 
-    private static IResult Odpoved(VysledekProtestu v) => Results.Json(
-        new { error = v.Chyba },
-        statusCode: v.Odmitnuti switch
+    private static IResult Odpoved(VysledekProtestu v) => Odpoved(v.Odmitnuti, v.Chyba);
+
+    private static IResult Odpoved(OdmitnutiProtestu odmitnuti, string? chyba) => Results.Json(
+        new { error = chyba },
+        statusCode: odmitnuti switch
         {
+            OdmitnutiProtestu.Nedostupne => StatusCodes.Status503ServiceUnavailable,
             OdmitnutiProtestu.Nenalezeno => StatusCodes.Status404NotFound,
             OdmitnutiProtestu.CiziLod => StatusCodes.Status403Forbidden,
             OdmitnutiProtestu.Stav => StatusCodes.Status409Conflict,

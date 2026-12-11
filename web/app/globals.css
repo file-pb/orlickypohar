@@ -8688,3 +8688,12 @@ details.lnv-lod > summary::after { grid-column: 4; }
 /* −10 s / +10 s u posuvníku záznamu (Lodě na vodě); jinde se nekreslí. */
 .mapa-kroky { display: inline-flex; gap: 6px; }
 .mapa-kroky button, .nacrt-ovladani .lnv-zpet { min-height: 44px; min-width: 44px; }
+
+/* Přílohy podaného protestu v bráně uznání (12. 12. 2026). */
+.rz-prilohy { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.rz-prilohy small { flex-basis: 100%; }
+.rz-priloha-foto { display: block; min-width: 44px; min-height: 44px; }
+.rz-priloha-foto img { display: block; width: 96px; height: 72px; object-fit: cover; border-radius: var(--r); border: 1px solid var(--linka); }
+.rz-priloha-video { width: 220px; max-width: 100%; height: 124px; border-radius: var(--r); background: #000; }
+.rz-priloha-zvuk { width: 240px; max-width: 100%; height: 44px; }
+.rz-priloha-ne { color: var(--tlumeny); }

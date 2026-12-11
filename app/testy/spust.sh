@@ -270,3 +270,9 @@ echo "== Houpání na vodě =="
 echo
 echo "== Pruh uznání =="
 "${NODE[@]}" ./uznani-pruh.test.ts
+
+# Přílohy k protestu (12. 12. 2026): limity před odesláním a mikrofon,
+# který dnešní balíček nemá.
+echo
+echo "== Přílohy k protestu =="
+"${NODE[@]}" ./prilohy.test.ts
