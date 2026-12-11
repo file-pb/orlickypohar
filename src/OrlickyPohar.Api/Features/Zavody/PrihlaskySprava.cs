@@ -522,8 +522,10 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
 
         // <b>Kormidelník</b> (konzilium vstup kapitána, ZAVER bod 10): bez
         // pole by se do výsledků zapsala nepravda, když kormidluje syn.
-        // Jiné jméno je osoba <b>bez účtu</b> — nikdy párování jménem na
-        // osobu s účtem (9-rizika), jinak by se jmenovec přilepil na loď.
+        // Jiné jméno je <b>nová osoba bez účtu</b>, vázaná na tuhle účast.
+        // Jménem se nepáruje vůbec (konzilium půjčovní loď, ZAVER bod 10):
+        // slitá osoba by nesla kontakty obou jmenovců a párování e-mailem
+        // (Parovani.cs) by jednomu dalo kapitána lodi toho druhého.
         var kormidelnik = osoba;
         var jinyKormidelnik = Prazdne(vstup.Kormidelnik);
         if (jinyKormidelnik is not null
@@ -536,9 +538,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             var prijmeni = jinyKormidelnik[(mezera + 1)..].Trim();
             if (jmeno.Length > 80 || prijmeni.Length > 80)
                 return (null, "Jméno i příjmení kormidelníka mají nejvýš 80 znaků.");
-            kormidelnik = await db.Osoby.FirstOrDefaultAsync(
-                              o => o.Jmeno == jmeno && o.Prijmeni == prijmeni && o.UserId == null, ct)
-                          ?? db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
+            kormidelnik = db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
         }
         ucast.Kormidelnik = kormidelnik;
         if (vstup.PocetOsob is { } pocet && pocet is < 1 or > PrihlaskaKapitana.PocetOsobNejvic)
@@ -677,10 +677,10 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
     /// <summary>
     /// Přihláška nové lodi do ročníku — založená, nebo nalezená.
     /// <para>
-    /// <b>Loď se páruje podle názvu, osoba podle jména a příjmení</b>,
-    /// stejně jako v importu. Dva Jani Novákové splynou; při velikosti
-    /// startovního pole je to únosné a alternativa by znamenala vymýšlet
-    /// lidem identifikátory, které nikde neexistují.
+    /// <b>Loď se páruje podle názvu, majitel nové lodi je vždy nová osoba.</b>
+    /// Import ročníku páruje osoby jménem kvůli idempotenci; tady by dva
+    /// Jani Novákové splynuli i s kontakty a párování e-mailem by jednomu
+    /// dalo lodě druhého (konzilium půjčovní loď, ZAVER bod 10).
     /// </para>
     /// <para>
     /// Loď, která už v ročníku je, se znovu nezakládá. <b>V jiné kategorii
@@ -719,12 +719,13 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             var jmeno = v.MajitelJmeno.Trim();
             var prijmeni = v.MajitelPrijmeni.Trim();
 
-            // <b>Jménem jen na osobu bez účtu</b> (konzilium vstup kapitána,
-            // ZAVER bod 14): jmenovec s účtem by se stal majitelem lodi hosta,
-            // směl ji přihlašovat a vydávat k ní klíče.
-            var majitel = await db.Osoby.FirstOrDefaultAsync(
-                              o => o.Jmeno == jmeno && o.Prijmeni == prijmeni && o.UserId == null, ct)
-                          ?? db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
+            // <b>Majitel nové lodi je nová osoba</b>, jménem se nepáruje.
+            // Jmenovec s účtem by se stal majitelem lodi hosta (konzilium
+            // vstup kapitána, ZAVER bod 14) a jmenovec bez účtu by s ním
+            // sdílel kontakty — párování e-mailem by pak jednomu dalo lodě
+            // druhého (konzilium půjčovní loď, ZAVER bod 10). Podle jména
+            // páruje jen import ročníku, kvůli idempotenci.
+            var majitel = db.Osoby.Add(new Osoba { Jmeno = jmeno, Prijmeni = prijmeni }).Entity;
 
             lod = db.Lode.Add(new Lod
             {

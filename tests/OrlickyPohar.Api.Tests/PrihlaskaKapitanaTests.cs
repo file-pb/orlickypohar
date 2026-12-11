@@ -160,6 +160,75 @@ public class PrihlaskaKapitanaTests(PostgresFixture fixture)
         }
     }
 
+    /// <summary>
+    /// <b>Dva jmenovci jsou dvě osoby</b> (konzilium půjčovní loď, ZAVER
+    /// bod 10). Kormidelník bez účtu se jménem neslévá: slitá osoba by
+    /// nesla kontakty obou a párování e-mailem by jednomu Janu Novákovi
+    /// dalo kapitána lodi toho druhého.
+    /// </summary>
+    [Fact]
+    public async Task Jmenovci_kormidelnici_jsou_dve_osoby_a_parovani_je_nesleje()
+    {
+        // Vlastní ročník: obě lodě v něm, na regatě zatím žádná.
+        var slug = $"jmenovci-{Guid.NewGuid():N}"[..20];
+        var import = fixture.CreateClient();
+        import.DefaultRequestHeaders.Add("X-Import-Token", PostgresFixture.Token);
+        var odpoved = await import.PostAsJsonAsync("/import/serie", new SerieVstup(
+            Slug: slug, Nazev: $"Pohár {slug}", Rok: 2026,
+            Kategorie: [new("Race", 1)],
+            Osoby: [new("novak", "Jan", $"Novák {slug}"), new("svoboda", "Petr", $"Svoboda {slug}")],
+            Lode:
+            [
+                new("anicka", $"Anička {slug}", "CZE 1", "Fireball", "novak"),
+                new("bora", $"Bóra {slug}", "CZE 2", "Vaurien", "svoboda"),
+            ],
+            Prihlasky: [new("anicka", "Race"), new("bora", "Race")],
+            Zavody: [new("zahajeni", "Zahájení", new DateOnly(2026, 4, 25), 1, [], [])]),
+            Json);
+        Assert.True(odpoved.StatusCode == HttpStatusCode.OK, await odpoved.Content.ReadAsStringAsync());
+
+        var (prvni, _) = await UcetAsync("Anička", slug);
+        var (druhy, _) = await UcetAsync("Bóra", slug);
+        var anicka = await LodAsync($"Anička {slug}");
+        var bora = await LodAsync($"Bóra {slug}");
+        var prijmeni = $"Novák{Guid.NewGuid():N}"[..14];
+
+        foreach (var (klient, lod) in new[] { (prvni, anicka), (druhy, bora) })
+        {
+            var r = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+                new PrihlaskaKapitanaVstup(lod, Souhlas: true, Kormidelnik: $"Jan {prijmeni}"), Json);
+            Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        }
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var kormidelnici = await db.Ucasti.Where(u => u.Zavod!.Serie!.Slug == slug)
+            .Select(u => new { u.Prihlaska!.LodId, u.KormidelnikId }).ToListAsync();
+        Assert.Equal(2, kormidelnici.Count);
+        var zAnicky = kormidelnici.Single(k => k.LodId == anicka).KormidelnikId!.Value;
+        var zBory = kormidelnici.Single(k => k.LodId == bora).KormidelnikId!.Value;
+        Assert.NotEqual(zAnicky, zBory);
+        Assert.Equal(2, await db.Osoby.CountAsync(o => o.Jmeno == "Jan" && o.Prijmeni == prijmeni && o.UserId == null));
+
+        // Kormidelník Aničky dodá e-mail a založí si účet: kapitánem je
+        // jen Aničky, ne Bóry, kterou kormidloval jeho jmenovec.
+        var email = $"jmenovec-{Guid.NewGuid():N}@example.test";
+        db.Add(new KontaktOsoby { OsobaId = zAnicky, Email = email, ZadanoV = DateTimeOffset.UtcNow });
+        var ucet = new OrlickyPohar.Api.Features.Identita.Uzivatel
+        {
+            Id = Guid.CreateVersion7(), Zobrazovane = $"Jan {prijmeni}", Email = email, ZalozenV = DateTimeOffset.UtcNow,
+        };
+        db.Uzivatele.Add(ucet);
+        await db.SaveChangesAsync();
+
+        var parovani = new Parovani(db, TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Parovani>.Instance);
+        Assert.Equal(1, await parovani.PodleEmailuAsync(ucet.Id, email, default));
+        var vazby = await db.VazbyKLodim.Where(v => v.UzivatelId == ucet.Id).ToListAsync();
+        var vazba = Assert.Single(vazby);
+        Assert.Equal((anicka, RoleKLodi.Kapitan), (vazba.LodId, vazba.Role));
+    }
+
     [Fact]
     public async Task Cizi_lod_prihlasit_nejde()
     {
