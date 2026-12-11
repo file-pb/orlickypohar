@@ -126,6 +126,48 @@ a doporučením, a jsou rozdělené podle toho, co od Filipa chtějí: větu,
 pohled na obrázek, nebo rozhodnutí o rozsahu. Odpovězená otázka odtamtud
 zmizí a odpověď jde do závěru svého konzilia.
 
+**Večer 11. 12. se odpovědělo patnáct z osmnácti otázek.** Zbyly tři, co
+potřebují obrázek (podoba tabule mezi startem a dojezdem, pořadí seriálu
+mezi koly, pět drobností na webu). Co tím vzniklo za práci, stojí hned pod
+tímhle oddílem.
+
+## C2) Odemčeno odpověďmi z 11. 12. večer — dá se stavět
+
+Žádnou z těchhle věcí už nic nedrží. Pořadí je podle toho, co stojí
+v cestě lednové výzvě.
+
+- **Zkušební data z produkce pryč** (Filip to výslovně odsouhlasil):
+  lodě „ZKOUŠKA — smazat" a „test3", vymyšlený průběh Jarního větru
+  a pruh *Ukázková data*. Nevratné, skutečných dat se to netýká.
+- **Ročník 2027 ven i s nejistými termíny** a web s ostrými daty na
+  `orlickypohar.klihovka.cz`. S tím `noindex` na ukázkových datech, ať se
+  vyhledávači nepodstrčí vymyšlený ročník jako skutečný. Doména se dohodne
+  s Milošem, do té doby se nic nekupuje.
+- **Texty přihlášky:** „ozvi se" ukáže rozhodčího nebo správce (u regaty
+  pořadatele nebo jeho pomocníka) a u čekající přihlášky stojí „obvykle do
+  3 dnů".
+- **Fronta před poštou, která dávkuje:** pošle, co se vejde do stropu 30
+  za hodinu, počká hodinu a půl, pošle další. Ve správě je vidět, kolik
+  čeká. Tím se nic neztratí.
+- **Pokyn komise dostane rozsah** (rozjížďka / celý den) — třetí
+  `DruhUkonu` vedle změny úseku a chybějící značky. Odemyká vlajku Y
+  a zákaz spinakrů; appka pokyny kreslí už dnes.
+- **Zprávy do telefonů, všechny z tabulky konzilia** — odklad s časem
+  i bez, „dnes už se nejede", zrušená rozjížďka, uznání výsledků, nová
+  verze směrnice, zrušená i přesunutá regata (ta i mailem, s důvodem),
+  posun prvního vyzývacího znamení. **Všeobecné odvolání a zkrácení
+  dráhy pushem taky.** Texty mají žít na jednom místě, ne roztroušeně
+  po kódu.
+- **Záznam „kdo to udělal"** u stavů a publikací. Je to změna modelu
+  s migrací, ale bez ní není při sporu doklad, kdo loď vyloučil.
+- **Zbytek protestů z R13:** protest vytlačené lodi, náprava podle
+  61.4(c), zproštění viny podle 43.1(a).
+- **Push o schválení přihlášky** — a s ním vazba telefonu na účet, která
+  dnes schválně není (`ucet.tsx:149`). Vlastní krok, ne přílepek.
+- **Posádka na regatu, kroky 1–4** v pořadí z konzilia; krok 5 (konflikt
+  osob, přesun, odhlášení) zůstává odložený. Mez sporu dvou telefonů se
+  staví jako parametr regaty, výchozí 200 m.
+
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
 - **Zkouška stavitele trati**: `ZKOUSKA-STAVITELE.md`, **26 bodů** (tři přibyly 11. 12. za přečíslování, výměnu prvku a přesun s klony),
@@ -161,15 +203,17 @@ zmizí a odpověď jde do závěru svého konzilia.
 
 ## E) Velké věci s vlastním rozhodnutím
 
-- **Protesty (K2).** Celek se nestaví a je to tak rozhodnuté: pohár není pod
-  svazem, odvolání k ČSJ odpadá a protestní komise by byla poslední instancí.
-  Postavené je jen to, na co aplikace data má — protestní limit podle ZPJ
-  60.3(b). Visí na tom **zbytek R13**: protest vytlačené lodi, náprava podle
-  61.4(c) a zproštění viny podle 43.1(a). Cesta komise (zrušení s důvodem,
-  odložení, důkaz z trasy podle 61.4(d)) běží.
-- **Vypsání jako plný dokument J1** (R1, R8). Osnova stojí, dva body si
-  aplikace dosadí sama (skupina A), dva vydává Miloš a místo konání nevede
-  nikdo (skupina B). Teprve pak je to dokument, o kterém R8 mluví.
+- **Protesty (K2).** Protestní komise se nestaví a je to tak rozhodnuté:
+  pohár není pod svazem a odvolání k ČSJ odpadá. **Zbytek R13 se ale
+  11. 12. večer rozhodl postavit** — protest vytlačené lodi, náprava podle
+  61.4(c) a zproštění viny podle 43.1(a); je to ve skupině C2. Důvod:
+  loď, kterou někdo vytlačil, dnes nemá v systému jak to říct. Protestní
+  limit podle 60.3(b) i cesta komise (zrušení s důvodem, odložení, důkaz
+  z trasy podle 61.4(d)) běží.
+- ~~**Vypsání jako plný dokument J1**~~ (R1, R8). **Zůstává osnovou**
+  (Filip, 11. 12. večer): plný dokument potřebuje dva body od Miloše
+  a vedené místo konání, a dokud to nikdo nevyžaduje, není proč ho do toho
+  tahat. Dva body si aplikace dosadí sama — to zůstává ve skupině A.
 - ~~**Obecná offline fronta v appce.**~~ **Postaveno 22. 11. 2026**
   (`d0fa64b9`, `a641a5d1`) session stavitele: `app/src/lib/outbox.ts` stojí
   **po druzích, ne globálně** — u prvků trati určuje pořadí server podle
@@ -180,8 +224,9 @@ zmizí a odpověď jde do závěru svého konzilia.
   fronta prvků trati až po vodě.
 - **Mimo revizi webu — do plánu** (`konzilium/revize-webu/ZAVER.md:541`).
   Sedm věcí, které konzilium vyřadilo z kol, protože chtějí **nový model
-  nebo API**, ne jen jinou obrazovku: záznam „kdo to udělal" u stavů
-  a publikace regaty, ročníku a oprávnění · verze fotek papíru místo
+  nebo API**, ne jen jinou obrazovku. **Z nich se 11. 12. večer bere jen
+  záznam „kdo to udělal"** (skupina C2), zbytek čeká dál: záznam „kdo to
+  udělal" u stavů a publikace regaty, ročníku a oprávnění · verze fotek papíru místo
   přepisu (držet do vyhlášení ročníku) · mazání přihlášky v jedné
   transakci · zpráva do telefonů „výsledky staženy k opravě" · rozprava
   v modelu a na stránce regaty · náhradní termín regaty a automat, který

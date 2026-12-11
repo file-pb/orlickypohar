@@ -319,3 +319,14 @@ Co z toho plyne pro stavbu, a co zůstává:
 Ve třetím kole nikdo výhradu nevznesl. Jediné číslo, na kterém se obory
 nesešly, je mez sporu (bod 7). Rozhodl ho moderátor a u bodu stojí obě
 strany.
+
+### Rozhodl Filip 11. 12. 2026 večer
+
+- **Pořadí stavby z bodu 9 schváleno celé**, včetně toho, že kontrola
+  konfliktu osob, přesun osoby a odhlášení (krok 5) zůstávají odložené.
+  Žádný krok se nezastavuje a nepředbíhá se; klíč pro hosta jde až za
+  dvojí polohou, aby se spor dvou telefonů neřešil špatně dřív, než
+  začnou vysílat hosté.
+- **Mez sporu dvou telefonů je parametr regaty, ne pevné číslo.** Na
+  široké vodě u hráze platí jiná vzdálenost než v úžině a doladit se to
+  musí bez nové verze appky. Výchozí hodnota zůstává 200 m.

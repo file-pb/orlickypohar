@@ -646,3 +646,14 @@ který ji zavírá.
 - **7 k bodu 12:** rozcestník bez vyvěšené zprávy je klepnutí naprázdno.
   Přijato 3 : 1; rozcestník proto nese i odkazy na výsledky a listinu.
 - **5 a 8 k jménu:** viz výš.
+
+### Rozhodl Filip 11. 12. 2026 večer
+
+- **Vodoznak loga u převzaté novinky bez fotky zůstane**, jak si ho Filip
+  vyžádal 29. 10. Námitka konzilia (vypadá jako značka pod cizím obsahem)
+  se tím uzavírá, ne přehlíží.
+- **Ze sedmi věcí, co chtějí nový model dat, se bere jen záznam „kdo to
+  udělal"** u stavů a publikací. Dnes při sporu („kdo loď vyloučil?")
+  není doklad. Zbytek — verze fotek papíru, mazání přihlášky v jedné
+  transakci, zpráva o stažení výsledků, rozprava v modelu, náhradní
+  termín regaty — čeká.

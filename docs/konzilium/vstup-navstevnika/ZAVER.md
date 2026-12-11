@@ -349,3 +349,19 @@ je odkaz *Už máš účet?* (3).
   Zapracováno do syntézy.
 - **3 k bodu 6** (podmíněná, platí jen pokud by se návrh někdy otočil
   k utajení): stavět ho jedině s lodí uloženou na serveru, ne v cookie.
+
+### Rozhodl Filip 11. 12. 2026 večer
+
+- **Web půjde ven s ostrými daty do lednové výzvy**, zatím pod dnešní
+  adresou `orlickypohar.klihovka.cz`. Vlastní doména se rozhodne
+  s Milošem; do té doby se nic nekupuje ani nepřesměrovává.
+- **Ročník 2027 se zveřejní i s nejistými termíny.** Výzva bez cíle nemá
+  kam vést — bez něj by lidé přišli na ročník 2026 a neměli kam kliknout.
+- **Zkušební data na produkci se smažou** (lodě „ZKOUŠKA — smazat"
+  a „test3", vymyšlený průběh Jarního větru). Filip to odsouhlasil
+  výslovně; skutečných dat se to netýká.
+- **Strop pošty 30 zpráv za hodinu zůstane a před poštu přijde fronta,
+  která dávkuje.** Pošle se, co se do stropu vejde, počká hodinu a půl
+  a jede další dávka — *„tím nic neztratíš a všechny maily odejdou"*.
+  U těchhle výzev na hodině nezáleží. Ve správě bude vidět, kolik mailů
+  zrovna čeká.

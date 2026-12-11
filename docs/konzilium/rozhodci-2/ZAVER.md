@@ -437,3 +437,26 @@ opřít:
   stejné.
 - **4-jazyk, výhrada:** podepisuje jen s přepsanou větou 6. Ta je v bodu 6
   přepsaná.
+
+### Rozhodl Filip 11. 12. 2026 večer (zprávy, pokyny, protesty)
+
+- **Posun prvního vyzývacího znamení jde pushem**, jen lodím přihlášeným
+  na tu regatu: „První vyzývací znamení v 10:30 místo 10:00." Kdo už jede
+  k vodě, se to dnes nedozví odnikud.
+- **Pokyn komise dostane rozsah: rozjížďka, nebo celý den.** Vlajka Y
+  a zákaz spinakrů platí na den, dnešní pokyny (změna úseku, chybějící
+  značka) na jednu rozjížďku; po dojezdu rozjížďky pokyn na den nesmí
+  zmizet. Je to třetí `DruhUkonu`, ne nový druh zprávy — appka pokyny
+  kreslí už dnes.
+- **Tabulka zpráv: posílá se všechno.** Odklad s časem i bez, „dnes už se
+  nejede", zrušená rozjížďka, uznání výsledků, nová verze směrnice,
+  zrušená i přesunutá regata, pokyn komise.
+- **Všeobecné odvolání a zkrácení dráhy jdou pushem taky**, ne jen do
+  appky: *„ať to ví celé pole"*. Rozhoduje dál vlajka a houkačka — push
+  je pojistka pro toho, kdo si jich nevšiml, ne pramen pravdy.
+- **Zbytek protestů z R13 se postaví**: protest vytlačené lodi, náprava
+  podle 61.4(c) a zproštění viny podle 43.1(a). Loď, kterou někdo
+  vytlačil, dnes nemá v systému jak to říct, a u stolu to zůstat nemá.
+- **Vypsání závodu zůstává osnovou.** Plný dokument podle ZPJ potřebuje
+  dva body od Miloše a vedené místo konání; dokud to nikdo nevyžaduje,
+  není proč ho do toho tahat.

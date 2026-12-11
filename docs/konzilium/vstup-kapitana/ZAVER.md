@@ -293,3 +293,19 @@ Z kola 2, sjednocené s rozhodnutími výš; podrobné průchody jsou v posudcí
 - **1-ergonomie a 9-rizika k bodu 11:** přejmenování později. Moderátor ho
   spojil s bodem 9, čímž námitku 9-rizik splnil; výhrada 5-jachting je
   zapsaná v bodě 11.
+
+### Rozhodl Filip 11. 12. 2026 večer
+
+- **„Ozvi se" ukáže toho, kdo s tím může hnout**, ne jednu pevnou osobu:
+  u přihlášky do ročníku rozhodčího nebo správce, u regaty pořadatele
+  nebo jeho pomocníka. Obecná adresa poháru ne — na ni by nikdo
+  neodpověděl.
+- **„Obvykle do 3 dnů"** u čekající přihlášky. Je to slib, který musí
+  rozhodčí stíhat; bez čísla by kapitán nevěděl, jestli čekat den nebo
+  tři týdny.
+- **Schválení přihlášky jde pushem i mailem.** Push znamená svázat
+  telefon s účtem, což dnes schválně není (`ucet.tsx:149`) — je to práce
+  navíc a stojí ve frontě jako vlastní krok, ne jako samozřejmost.
+- **Fáze 4 (historie podle ročníku, převod lodí mezi kapitány,
+  přejmenování lodi) se odkládá za lednovou výzvu.** Je to migrace dat
+  a do ledna mají přednost přihlášky a ročník 2027.
