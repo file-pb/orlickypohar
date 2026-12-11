@@ -112,82 +112,19 @@ cizího: všechny tři to jméno nesou natrvalo. Krok 6 proto stojí celý.
 Druhá otázka závěru je **prezence**: u stolu před rozpravou, nebo i na
 molu? 5-jachting soudil podle zvyku klubových regat a neověřil to.
 
-## C) Čeká na rozhodnutí Filipa — sedmnáct otázek ze sedmi konzilií
+## C) Čeká na rozhodnutí Filipa — soupis je v OTAZKY.md
 
-**Tohle je dnes to, co drží nejvíc práce**, a nedrží to kód, jen odpovědi.
-Do 9. 12. tu stálo „nic" a byla to pravda: čtyři otázky z 22. 11. rozhodl
-Filip 4. 12. Jenže konzilia od té doby přibývala rychleji, než se fronta
-přepisovala. Jedna věta na otázku, zdůvodnění je v závěru, na který
-odkazuje. Co už rozhodnuté je, tady nestojí.
+**Otázky se odsud 11. 12. odpoledne přestěhovaly do
+[OTAZKY.md](OTAZKY.md).** Důvod je Filipův: *„Jestliže tam máme
+neodpovězené otázky, tak potřebujeme udělat jasnou otázku, ať na ni můžeme
+odpovědět. Případně ukázat screenshot, kde se to děje."* Řádek typu
+*„kontakt do ozvi se — čí a komu"* je zápis pro toho, kdo ho psal, ne
+otázka, na kterou jde odpovědět.
 
-**Tabule** (`konzilium/rezie-tabule/ZAVER.md`, *Mimo dávky*). Zbytek závěru
-je postavený a nasazený (11. 12., viz *Co z fronty vypadlo*).
-1. **Podoba `start`** — co tabule ukazuje mezi startovní procedurou a prvním
-   dojezdem. Plátno podob (`Konec`, `Pauza`, `Po-dojeti`, `Rank`,
-   `Zavod-mapa`, `Zavod-bez-poloh`) `start` nemá, takže se nemá co kreslit.
-2. **Karta o poháru** — jestli a kdy tabule ukáže, co se dnešní regatou mění
-   v celkovém pořadí seriálu.
-
-**Lodě na vodě** (`konzilium/lode-zive/ZAVER.md`; otázky 1, 2, 5 a 6 jsi
-rozhodl 10. 12. a jsou postavené).
-3. ~~**Smí se dlaždice přejmenovat na „Lodě na vodě"?**~~ *Rozhodnuto
-   10. 12. („realizuj obojí") a postavené:* `co-smim.ts:537` a `:545` nesou
-   „Lodě na vodě" a jméno je krátké dost i pro úzkou dlaždici, takže `uzky`
-   nepotřebuje. Číslo zůstává, ať se dá párovat se závěrem konzilia.
-4. **Vidí posádky zprávy z tabule v appce?** Jestli ne, druh „výstraha"
-   dostane větu „uvidí tabule, ne lodě na vodě".
-
-**Vstup kapitána** (`konzilium/vstup-kapitana/ZAVER.md`, *Co čeká na Filipa*).
-5. **Kontakt do „ozvi se"** — čí (rozhodčí ročníku, pořadatel, adresa
-   poháru) a komu se ukáže. Bez toho žádná hláška „ozvi se" nevznikne.
-6. **Zveřejnit ročník 2027 před lednovou výzvou?** Na tom visí fáze 3
-   (výzva) celá.
-7. **„Obvykle do X dnů"** — jen se skutečným číslem, jinak věta bez slibu.
-8. **Push o schválení do appky dřív než pošta?** Vyžaduje vázat zařízení
-   na účet, což dnes schválně není (`ucet.tsx:149`).
-9. **Stavět fázi 4 podle pořadí ze závěru?** Historie podle ročníku →
-   převod lodí → přejmenování. Je to změna modelu s migrací.
-
-**Posádka na regatu** (`konzilium/posadka-na-regatu/ZAVER.md`).
-10. **Souhlas s pořadím stavby** (bod 9). Otázky 2 a 3 jsi rozhodl 9. 12.
-
-**Revize webu** (`konzilium/revize-webu/ZAVER.md`, *Co čeká na Filipa*).
-11. **Kdy web ven s ostrými daty a pod jakou adresou?** 5. 12. „zatím
-    nevím". Jakmile ano, `noindex` na ukázkovém ročníku je první krok.
-12. **Kdo kromě tebe letos správu použil a kvůli čemu volal?** Otázka
-    přeformulovaná 5. 12., bez odpovědi.
-
-**Vstup návštěvníka** (`konzilium/vstup-navstevnika/ZAVER.md`). Body 13 a 14
-jsou tvoje ruce, ne rozhodnutí, ale stojí před lednovou výzvou.
-13. **Výchozí jazyk instance Zitadelu na češtinu** — nastavení
-    u poskytovatele, ne kód. Do té doby se k odkazu píše „(zatím anglicky)".
-14. **Úklid produkce před výzvou** — pruh *Ukázková data*, zkušební lodě
-    „ZKOUŠKA — smazat" a „test3", vada stavu „Právě se jede 4. rozjížďka"
-    na Jarním větru v prosinci.
-15. **Strop pošty 30/h** tiše zahazuje. Doporučení konzilia: strop nechat
-    a doplnit limit před poštou; správa má ukázat počet zahozených spojení.
-
-**Druhé konzilium rozhodčího** (`konzilium/rozhodci-2/ZAVER.md`).
-16. **Push při změně prvního vyzývacího znamení?** Doporučení: ano, jen
-    přihlášeným lodím regaty. (Otázka 1 téhož závěru — dvě nepravdy
-    v appce — je od 8. 12. opravená: dialog o DNF už nelže a trest i OCS
-    jdou frontou.)
-
-**Revize webu — doplněno 11. 12. ze závěru** (hlásí sesše, která revizi
-staví).
-17. **Vodoznak loga u převzaté novinky bez fotky** — konzilium ho chce
-    pryč, ty sis ho 29. 10. výslovně vyžádal (`nahled-prevzateho.tsx`,
-    `ZAVER.md:444`). Nikdo ho neodstraní bez tvého slova.
-18. **Pět věcí, které posoudí jedině oko** (`ZAVER.md:407`, `:421`, `:627`):
-    závoj pod textem na fotce úvodu (má být aspoň 50 % černé), popisky na
-    panelech počasí o 1–2 px větší, poloha výřezu zvlášť pro každou fotku
-    a dvě drobné vady, které se v kódu nepoznají.
-
-**Mimo konzilia, z paměti sezení:** distribuce pro iPhone (Apple Developer
-Program, 99 USD ročně — podle toho, kolik závodníků má iPhone), veřejný
-záznam v Play (až na jaro před sezónou), APK na `/appka` (odloženo
-26. 11., *„až jindy"*) a *Vykonáno* na dvě klepnutí u Z5 (Alert místo
-plachty z makety) — čeká na tvůj soud.
+V `OTAZKY.md` je každá otázka s provozním důvodem, možnostmi
+a doporučením, a jsou rozdělené podle toho, co od Filipa chtějí: větu,
+pohled na obrázek, nebo rozhodnutí o rozsahu. Odpovězená otázka odtamtud
+zmizí a odpověď jde do závěru svého konzilia.
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
@@ -203,8 +140,10 @@ plachty z makety) — čeká na tvůj soud.
   i Miloš si před zkouškou musíte vzít balíček z interního testu Play;
   jinak se zkouší starý JavaScript a vypadá to, že se stavba neprojevila
   (`AGENTS.md`, oddíl o pastech).
-- **R18 — že push dojde na telefon posádky do minuty.** Takt kódu je minuta,
-  doručení neměřil nikdo.
+- ~~**R18 — že push dojde na telefon posádky do minuty.**~~ **Zavřeno
+  11. 12.:** měřit se to nebude (*„to záleží na tom, jakou máme
+  konektivitu"*). Podmínka je **dojde, ne za jak dlouho** — pokyn musí být
+  v appce, jak si ji posádka vyzvedne ze serveru.
 - **Tracking z telefonu.** Nasazený 24. 10., z telefonu neověřený.
 - **Sezení se skutečným pořadatelem.** Ze 37 scénářů (`SCENARE-OVLADANI.md`)
   jsou skupiny E a F odjeté **reprodukcí** (9. 10.) a část C a D při
@@ -251,10 +190,11 @@ plachty z makety) — čeká na tvůj soud.
 
 ## F) Údržba a drobnosti
 
-- **Přeložený termín i mailem** (Filip, 4. 12. 2026: může být, ale není
-  to must). Dnes zpráva o přeložení odchází odběrem ročníku jen do
-  telefonů (zbytek K5); mail přihlášeným lodím by dorazil i těm bez appky.
-  SMS ne. Nízká priorita.
+- **Přeložený termín i mailem — rozhodnuto 11. 12., staví se** (zbytek
+  K5). *„Je to fajn, že jim to napíše mail, že byla regata přeložená na
+  jindy."* Dnes zpráva o přeložení odchází odběrem ročníku jen do
+  telefonů; mail jde kapitánům lodí, kterých se to týká, takže dojde
+  i tomu, kdo appku nemá. SMS ne.
 
 - ~~**Dependabot: deset otevřených PR**~~ — **dotaženo 11. 12. 2026**, jinou
   sesší, ne tady. **Appková dávka je sloučená:**

@@ -333,6 +333,61 @@ tohoto závěru platí dál, zjednodušení jen ubírá.
 - Scénáře jiných rolí (R14, R33, R35, R37, R52, R53) zůstávají na plátně
   a jsou označené rolí, která je dělá. Zúžení plátna Filip zamítl.
 
+### Rozhodl Filip 11. 12. 2026
+
+- **R38 se rozšiřuje: pořadatel pomocníky spravuje, ne jen odškrtává.**
+  5. 12. tu stálo jen *odškrtnout*. Filip 11. 12. popsal, proč to nestačí:
+  *„Miloš tohleto třeba svěřuje Hance Kohoutové, která dělá pořadatele
+  u Izolepy zcela běžně … pořadatelský tým Izolepy dělá starty i cíl …
+  Pořadatel potom si může dál definovat pomocníka na té trati, aby mu
+  pomohl zachytávat lodě."* Totéž u Fuckcanceru. Takže **zaškrtnout
+  i odškrtnout**, jen u své regaty, a visí to na **přepínači u regaty
+  z 21. 11.** (`Zavod.PoradatelZapisujeVysledky`): Miloš ho zapne u týmu,
+  kterému věří, výchozí stav zůstává ne. Komentář pod
+  `PomocniciEndpoints.JeRozhodciAsync`, který tvrdí, že by pořadatel
+  zaškrtnutím *„obešel to, co rozhodčí právě uzamkl"*, platil pro svět
+  bez toho přepínače.
+- **R46 potvrzen.** Push při přesunu termínu zůstává, věta do tabulky
+  zpráv taky.
+- **R41: „pokyn" je potřeba a posádka ho musí vidět v appce.** Filip:
+  *„Zákaz spinnakerů je prostě věc, kterou potřebuji rozeslat na všechny
+  lodě … Určitě ten pokyn musí vidět posádka v apce na lodi."* Pokyn tedy
+  **přikazuje i zakazuje** — vlajka Y (vesty) a zákaz spinakrů ve vysokém
+  větru jsou dva případy téhož. Appka pokyny komise už kreslí
+  (`app/src/app/zavodnik.tsx`, `PokynDto`), takže to není nový druh
+  zprávy, ale **třetí druh `DruhUkonu`** vedle změny úseku (C) a chybějící
+  značky (M). **Otevřené zůstává, k čemu pokyn visí:** `UkonZaJizdy` patří
+  k rozjížďce, kdežto Y a zákaz spinakrů platí pro den nebo celou regatu.
+- **Pilulky „mimo hru" schváleny** po srovnání obrazem (plná šedá,
+  `--tlumeny` jako podklad, kontrast 5,6 : 1).
+- **Jméno poháru se teď nerozhoduje.** *„Uživatelé tomu říkají Orlický
+  pohár, na Facebooku Orlický pohár, Miloš tomu říká Orlická série … na
+  logu chce mít Orlická série … udělal by nám to v tom řešení guláš.
+  Teď to máme nějak pojmenovaný, teď se to nějak prezentuje, tak to zatím
+  rozhodovat nebudem."* Filip to s Milošem domluví sám. **Krok 6 tím
+  zůstává stát vědomě**, ne čekáním na odpověď: `openGraph`, nápis na
+  úvodu a věta pro cizího nesou jméno natrvalo, takže se nestaví.
+- **Doba doručení pushe se měřit nebude** (zavírá R18). *„To záleží na
+  tom, jakou máme konektivitu … Jestliže se vyhlásí v praxi zákaz
+  spinakrů, tak potřebuju vědět, jakmile to ta posádka načte ze
+  serveru."* Podmínka je tedy **dojde, ne za jak dlouho**: pokyn musí být
+  v appce hned, jak si ji posádka vyzvedne ze serveru.
+- **Přeložený termín i mailem — ano**, kapitánům lodí, kterých se to týká
+  (K5 dokončen). Dřív „může být, není must"; teď *„je to fajn, že jim to
+  napíše mail, že byla regata přeložená na jindy."*
+- **iPhone se zatím nezprovozňuje**, *„možná po zimě"* (Apple Developer
+  Program odložen).
+- **Nic se nezveřejňuje navenek.** V Play se testuje: tester Miloš, Filip
+  na Androidu, *„možná tam přidáme ještě nějaký testery z ochotných
+  závodníků"*. Veřejný záznam v Play ani APK na `/appka` tedy nejsou ve
+  frontě.
+- **Pruh stavu lodi patří pod hodiny, ne na konec obrazovky.** Filip našel
+  na zkušebním buildu: *„když je loď v trestu, ten pruh s tím trestem se
+  zobrazuje až dole, musí se za něj odscrollovat … klidně jako součást
+  hodin dole pruh, jako že má trest a co tam musí udělat dál."* Postaveno
+  11. 12.: pruh je spodní pás barevné hlavičky a věta říká úkon
+  (*„Trest 720° — odkružit, pak jet dál"*, po vykonání *„odčiněno"*).
+
 ## Co čeká na Miloše
 
 Text k odeslání je v `OTAZKY-MILOS.md`.
