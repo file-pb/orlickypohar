@@ -91,6 +91,24 @@ public static class Kapitanstvi
 internal static class VazbyLodi
 {
     /// <summary>
+    /// Proč k půjčovní lodi nevznikne vazba Majitel, Kapitán ani Posádka
+    /// (konzilium půjčovní lodi, ZAVER bod 1 a 5): nic, co u ní vznikne,
+    /// nepřežije regatu.
+    /// </summary>
+    public const string Pujcovni = Pujcovny.Pujcovni;
+
+    /// <summary>Převzetí a registrace půjčovní lodi (ZAVER bod 5).</summary>
+    public const string PujcovniMajitel = Pujcovny.PujcovniMajitel;
+
+    /// <summary>
+    /// Je loď půjčovní? Volá se na každé cestě, kudy vzniká vazba k lodi.
+    /// Za zámkem lodi (<see cref="ZamkniLodAsync"/>), kde ho cesta má;
+    /// kde ne, drží zbytek trigger v databázi.
+    /// </summary>
+    public static Task<bool> PujcovniAsync(AppDbContext db, int lodId, CancellationToken ct) =>
+        db.Lode.AnyAsync(l => l.Id == lodId && l.Pujcovni, ct);
+
+    /// <summary>
     /// Zamkne loď do konce transakce. <b>Bez tohohle je pravidlo o posledním
     /// kapitánovi jen zdání:</b> dva souběžné požadavky si každý přečte, že
     /// „jiný odpovědný ještě je", oba projdou a loď zůstane bez kapitána.
@@ -144,7 +162,11 @@ public record LodSpravaDto(
     string Kategorie,
     bool MaKapitana,
     bool KeKontrole,
-    IReadOnlyList<VazbaSpravaDto> Vazby);
+    IReadOnlyList<VazbaSpravaDto> Vazby,
+    // Značka půjčovní lodi a kdo ji kdy naposledy změnil. Aditivně.
+    bool Pujcovni = false,
+    string? PujcovniZmenil = null,
+    DateTimeOffset? PujcovniZmenenoV = null);
 
 /// <summary>Jedna změna role v historii lodi.</summary>
 public record ZmenaRoleDto(
@@ -195,8 +217,18 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
                 p.Lod.CisloPlachty,
                 Kategorie = p.Kategorie!.Nazev,
                 KategoriePoradi = p.Kategorie.Poradi,
+                p.Lod.Pujcovni,
+                p.Lod.PujcovniZmenilId,
+                p.Lod.PujcovniZmenenoV,
             })
             .ToListAsync(ct);
+
+        var zmenili = lode.Where(l => l.PujcovniZmenilId != null).Select(l => l.PujcovniZmenilId!.Value)
+            .Distinct().ToList();
+        var jmena = zmenili.Count == 0
+            ? []
+            : await db.Uzivatele.Where(u => zmenili.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.Zobrazovane, ct);
 
         var lodeId = lode.Select(l => l.LodId).ToList();
 
@@ -239,11 +271,15 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
                         l.LodId, l.Nazev, l.CisloPlachty, l.Kategorie,
                         moje.Any(v => Kapitanstvi.Odpovedny(v.Role)),
                         moje.Any(v => v.KeKontrole),
-                        moje);
+                        moje,
+                        l.Pujcovni,
+                        l.PujcovniZmenilId is { } z ? jmena.GetValueOrDefault(z) : null,
+                        l.PujcovniZmenenoV);
                 })
                 // Co čeká na správce, patří nahoru: loď bez kapitána, pak
-                // kapitán od kódu, pak zbytek abecedně.
-                .OrderBy(l => l.MaKapitana)
+                // kapitán od kódu, pak zbytek abecedně. Půjčovní loď kapitána
+                // mít nesmí, takže na nikoho nečeká.
+                .OrderBy(l => l.MaKapitana || l.Pujcovni)
                 .ThenByDescending(l => l.KeKontrole)
                 .ThenBy(l => l.Nazev, Jmena.Cesky),
         ];
@@ -291,6 +327,8 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
         await VazbyLodi.ZamkniLodAsync(db, lodId, ct);
+
+        if (await VazbyLodi.PujcovniAsync(db, lodId, ct)) return VazbyLodi.Pujcovni;
 
         if (!await db.Uzivatele.AnyAsync(u => u.Id == uzivatelId, ct))
             return "Takový účet tu není. Kapitánem jde určit jen někoho, kdo se už přihlásil.";
@@ -358,6 +396,10 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
         var vazba = await db.VazbyKLodim
             .FirstOrDefaultAsync(v => v.Id == vazbaId && v.LodId == lodId, ct);
         if (vazba is null) return "Takové připojení u lodi není.";
+
+        // U půjčovní lodi jen sledování — povýšení by byla osmá cesta k trvalé vazbě.
+        if (nova != RoleKLodi.Fanousek && await VazbyLodi.PujcovniAsync(db, lodId, ct))
+            return VazbyLodi.Pujcovni;
 
         var jinych = await db.VazbyKLodim.CountAsync(
             v => v.LodId == lodId && v.Id != vazbaId

@@ -129,7 +129,8 @@ public static class KliceEndpoints
                 "tady a už nikdy — ukládá se otisk. S `zavodId` je to **QR na regatu**: " +
                 "telefon pak posílá za loď jen po dobu té regaty a vrátí se ke svému " +
                 "stálému klíči. Ten vydá jen majitel nebo kapitán a jen na regatu, na " +
-                "kterou je loď přihlášená a která neskončila; jinak 409 s větou.");
+                "kterou je loď přihlášená a která neskončila; jinak 409 s větou. Půjčovní " +
+                "loď stálý klíč nemá: bez `zavodId` vrátí 409.");
 
         g.MapGet("/regaty", RegatyAsync)
             .Produces<List<RegataProKlicDto>>()
@@ -428,6 +429,11 @@ public static class KliceEndpoints
         CancellationToken ct)
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
+        // Půjčovní loď stálý klíč nemá (konzilium půjčovní lodi, bod 1):
+        // s ní jede každou regatu jiná posádka. Značka je veřejná, takže
+        // věta nic neprozradí ani tomu, kdo k lodi nepatří.
+        if (vstup?.ZavodId is null && await klice.PujcovniAsync(lod, ct))
+            return Results.Conflict(new KlicNaRegatuChybaDto(KliceSprava.PujcovniBezStalehoKlice));
         if (!await klice.SmiVydavatAsync(lod, uzivatel, ct)) return Results.Forbid();
 
         RegataProKlicDto? regata = null;

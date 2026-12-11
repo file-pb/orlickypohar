@@ -714,6 +714,20 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     : (null, $"Loď {lod.Nazev} už v ročníku je, a to v kategorii {stavajici.Kategorie!.Nazev}. "
                              + "Přihlas ji ze seznamu lodí ročníku.");
         }
+        else if (!string.IsNullOrWhiteSpace(v.Pujcovna))
+        {
+            // Z půjčovny (konzilium půjčovní lodi, body 4 a 8): majitelem je
+            // půjčovna, nová loď nemá co uklízet.
+            lod = db.Lode.Add(new Lod
+            {
+                Nazev = nazev,
+                CisloPlachty = Prazdne(v.CisloPlachty),
+                Typ = Prazdne(v.Typ),
+                Majitel = await Pujcovny.NajdiNeboZalozAsync(db, v.Pujcovna, ct),
+                Pujcovni = true,
+                PujcovniZmenenoV = cas.GetUtcNow(),
+            }).Entity;
+        }
         else
         {
             var jmeno = v.MajitelJmeno.Trim();

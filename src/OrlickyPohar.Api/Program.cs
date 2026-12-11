@@ -124,6 +124,7 @@ try
     // Nárok na loď, který potvrzuje kapitán.
     builder.Services.AddScoped<NarokySprava>();
     builder.Services.AddScoped<KapitanstviSprava>();
+    builder.Services.AddScoped<PujcovniSprava>();
     // Kapitán do appky u stolu: účet, kapitánství a QR jedním úkonem.
     builder.Services.AddScoped<KapitanUStoluSprava>();
     // Klíče k účtu registruje aplikace vždycky, ne identita: potřebují jen

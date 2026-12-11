@@ -221,6 +221,8 @@ public static class KodyEndpoints
         var vRocniku = await db.Prihlasky
             .AnyAsync(p => p.LodId == lod && p.SerieId == rozsah.SerieId, ct);
         if (!vRocniku) return Results.NotFound();
+        if (await VazbyLodi.PujcovniAsync(db, lod, ct))
+            return Results.Conflict(new { error = VazbyLodi.Pujcovni });
 
         return Results.Ok(await kody.VystavAsync(lod, uzivatel, ct));
     }

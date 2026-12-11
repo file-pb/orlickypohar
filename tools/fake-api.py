@@ -1213,6 +1213,10 @@ JEN_ROCNIK = ("Rozhodci", "Spravce")
 # Žije v paměti procesu — restart ho vrátí zpátky.
 VAZBY = []
 ZMENY_ROLI = []
+# Značka půjčovní lodi: klíč lodi → kdo a kdy ji dal (`Lod.Pujcovni`,
+# `PujcovniZmenilId`, `PujcovniZmenenoV`). V mocku začíná žádná loď
+# půjčovní; přepíná ji správce ročníku jako v API.
+PUJCOVNI = {}
 
 
 def _nasad_vazby():
@@ -2773,6 +2777,10 @@ def lod_sprava_dto(klic):
         "maKapitana": any(v["role"] in ("Majitel", "Kapitan") for v in vazby),
         "keKontrole": any(v["keKontrole"] for v in vazby),
         "vazby": vazby,
+        "pujcovni": klic in PUJCOVNI,
+        "pujcovniZmenil": (ucet_podle_id(PUJCOVNI[klic]["zmenilId"]) or {}).get("zobrazovane")
+        if klic in PUJCOVNI else None,
+        "pujcovniZmenenoV": PUJCOVNI[klic]["kdy"] if klic in PUJCOVNI else None,
     }
 
 
@@ -5004,6 +5012,8 @@ class H(BaseHTTPRequestHandler):
             return self.zmen_roli(int(m.group(1)), int(m.group(2)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/kategorie$', cesta)):
             return self.zmen_kategorii(int(m.group(1)))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/pujcovni$', cesta)):
+            return self.nastav_pujcovni(int(m.group(1)))
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)$', cesta)):
             return self.uprav_zastavku(m.group(1))
@@ -5173,6 +5183,35 @@ class H(BaseHTTPRequestHandler):
         if prihlaska not in BEZ_VYSLEDKU and ma_vysledky_v_rocniku(LOD_PODLE_ID[prihlaska]):
             return self.chyba(400, "Loď má v ročníku výsledky. Vyndat ji nejde, jen deaktivovat.")
         del STAV_PRIHLASEK[prihlaska]
+        return self._prazdna_odpoved()
+
+    def nastav_pujcovni(self, lod_id):
+        """
+        Značka půjčovní lodi, jako `PujcovniSprava.NastavAsync`. Zapnutí
+        uklidí vazby: kapitán a posádka odejdou se záznamem `nova = None`,
+        majitel spadne na fanouška. Klíče a kódy mock po lodích neuklízí —
+        úklid končí u vazeb. Sundání nic nevrací.
+        """
+        klic = self._lod_nebo_404(lod_id)
+        if not klic:
+            return None
+
+        zapnout = bool((self.telo_zadosti() or {}).get("pujcovni"))
+        if zapnout == (klic in PUJCOVNI):
+            return self._prazdna_odpoved()
+
+        kdo = self.prihlaseny()["id"]
+        if zapnout:
+            for v in [v for v in VAZBY if v["lodId"] == lod_id and v["role"] != "Fanousek"]:
+                if v["role"] == "Majitel":
+                    zaznamenej_zmenu(lod_id, v["uzivatelId"], "Majitel", "Fanousek", kdo)
+                    v["role"] = "Fanousek"
+                else:
+                    zaznamenej_zmenu(lod_id, v["uzivatelId"], v["role"], None, kdo)
+                    VAZBY.remove(v)
+            PUJCOVNI[klic] = {"zmenilId": kdo, "kdy": ted_iso()}
+        else:
+            del PUJCOVNI[klic]
         return self._prazdna_odpoved()
 
     def zmen_kategorii(self, lod_id):
@@ -7753,7 +7792,8 @@ class H(BaseHTTPRequestHandler):
                                "cisloPlachty": LODE[p["lod"]]["cisloPlachty"],
                                "typLodi": LODE[p["lod"]]["typ"],
                                "majitel": jmeno(LODE[p["lod"]]["majitel"]),
-                               "kategorie": p["kategorie"]} for p in D["prihlasky"]],
+                               "kategorie": p["kategorie"],
+                               "pujcovni": p["lod"] in PUJCOVNI} for p in D["prihlasky"]],
                 # Podle čeho se ročník boduje — ZPJ 25.1 to chce venku dřív,
                 # než se loď přihlásí. Čísla jsou opsaná z `PravidlaBodovani.V1`
                 # a ze `Serie.PocetSkrtu`, stejně jako zbytek bodování v mocku:

@@ -55,6 +55,15 @@ public static class KapitanstviEndpoints
                 "zastávky. Historie se nevede. Přeřazení do kategorie, ve které loď " +
                 "už je, projde a nic nezmění.");
 
+        g.MapPut("/{lod:int}/pujcovni", PujcovniAsync)
+            .WithSummary("Nastaví nebo sundá značku půjčovní lodi")
+            .WithDescription(
+                "Správce ročníku, se záznamem kdo a kdy. Zapnutí v téže transakci uklidí " +
+                "trvalý přístup k lodi: stálé klíče a nevyužité pozvánky, vazby kapitána " +
+                "a posádky, připojovací kódy a zamluvení, čekající nároky; majitel s účtem " +
+                "jen sleduje. Odebraná vazba se zapíše do historie rolí, aby ji párování " +
+                "nevrátilo. Sundání značky nic neoživí. Stejný stav projde a nic nezmění.");
+
         g.MapPut("/{lod:int}/vazby/{vazba:int}/role", ZmenRoliAsync)
             .WithSummary("Změní roli jedné vazby k lodi")
             .WithDescription(
@@ -133,6 +142,18 @@ public static class KapitanstviEndpoints
         if (!await VRocnikuAsync(db, rozsah!.SerieId, lod, ct)) return Results.NotFound();
 
         var chyba = await kategorie.ZmenAsync(rozsah.SerieId, lod, vstup.KategorieId, spravce, ct);
+        return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
+    }
+
+    private static async Task<IResult> PujcovniAsync(
+        string serie, int lod, PujcovniVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, PujcovniSprava sprava, AppDbContext db, CancellationToken ct)
+    {
+        var (rozsah, spravce, odpoved) = await SpravceAsync(serie, kdo, rozsahy, ct);
+        if (odpoved is not null) return odpoved;
+        if (!await VRocnikuAsync(db, rozsah!.SerieId, lod, ct)) return Results.NotFound();
+
+        var chyba = await sprava.NastavAsync(lod, vstup.Pujcovni, spravce, ct);
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }
 

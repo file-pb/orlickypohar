@@ -35,6 +35,7 @@ import {
 import {
   odeberVazbuAkce,
   potvrdRoliAkce,
+  pujcovniAkce,
   urciKapitanaAkce,
   zmenKategoriiAkce,
   zmenRoliAkce,
@@ -69,6 +70,8 @@ const HOTOVO: Record<string, string> = {
   prejmenovano: "Jméno a plachta jsou uložené. Minulé ročníky si nechaly ty dřívější.",
   kapitan: "Kapitán je určený.",
   potvrzeno: "Role je potvrzená. Párování podle e-mailu do ní už nesáhne.",
+  pujcovni: "Loď je půjčovní. Stálé klíče, kapitán i posádka jsou odebrané.",
+  soukroma: "Značka půjčovní je sundaná. Nic odebraného se nevrátilo.",
   role: "Role je změněná.",
   odebrano: "Vazba je odebraná. Párování podle e-mailu ji nevrátí.",
   kategorie: "Loď je přeřazená. Pořadí obou kategorií je přepočítané.",
@@ -269,7 +272,10 @@ export default async function LodeRocnikuStranka({ params, searchParams }: Param
 
   // Kapitánství lodí v seznamu — jen pro toho, koho kapitánské API pustí.
   const kapitaniLodi = new Map((kapitani.data ?? []).map((l) => [l.lodId, l]));
-  const cekaNaKapitana = (kapitani.data ?? []).filter((l) => !l.maKapitana || l.keKontrole);
+  // Půjčovní loď kapitána mít nesmí, takže na něj ani nečeká.
+  const cekaNaKapitana = (kapitani.data ?? []).filter(
+    (l) => !l.pujcovni && (!l.maKapitana || l.keKontrole),
+  );
 
   const vybrana = vybranaId ? data.lode.find((l) => String(l.lodId) === vybranaId) : undefined;
 
@@ -383,6 +389,7 @@ export default async function LodeRocnikuStranka({ params, searchParams }: Param
 
 /** Stav kapitánství do řádku. Je to vlastnost lodi, ne další oddíl (bod 4). */
 function KapitanVRadku({ lod }: { lod: LodSpravy }) {
+  if (lod.pujcovni) return <span className="stitek">půjčovní</span>;
   if (!lod.maKapitana) return <span className="stitek">bez kapitána</span>;
   if (lod.keKontrole) return <span className="stitek">kapitán od kódu, ke kontrole</span>;
   const kapitan = lod.vazby.find((v) => v.role === "Kapitan" || v.role === "Majitel");
@@ -623,7 +630,7 @@ function Detail({
 
       {/* <b>Co se nedá vrátit</b> (bod 4): poslední oddíl, každý úkon za
           druhým klepnutím. Vratná deaktivace zůstává mezi stavy přihlášky. */}
-      {(p.smiVyndat || vazby.length > 0 || prerazeni) && (
+      {(p.smiVyndat || vazby.length > 0 || prerazeni || (k && !k.lod!.pujcovni)) && (
         <>
           <h3>Co se nedá vrátit</h3>
           <div className="stavy">
@@ -654,6 +661,21 @@ function Detail({
                 <input type="hidden" name="vazba" value={v.id} />
               </DruheKlepnuti>
             ))}
+
+            {/* Značka půjčovní lodi (konzilium půjčovní lodi, bod 4): úklid
+                v téže transakci odebere trvalý přístup a sundání ho nevrátí. */}
+            {k && !k.lod!.pujcovni && (
+              <DruheKlepnuti
+                shrnuti="Označit jako půjčovní…"
+                veta="Půjčovní loď jede každou regatu s jinou posádkou. Stálé klíče, kapitán, posádka, připojovací kódy i čekající žádosti od lodi hned zmizí a posádka pak dostane QR na regatu. Sundání značky nic z toho nevrátí."
+                tlacitko={`Označit ${p.lod} jako půjčovní`}
+                akce={pujcovniAkce}
+              >
+                <input type="hidden" name="serie" value={serie} />
+                <input type="hidden" name="lod" value={p.lodId} />
+                <input type="hidden" name="pujcovni" value="ano" />
+              </DruheKlepnuti>
+            )}
 
             {/* Přeřazení přepočítá body obou kategorií, i soupeřům. Dřív
                 to hlídalo zaškrtávací pole; druhé klepnutí s větou následku
@@ -728,8 +750,30 @@ function Kapitani({
         </ul>
       )}
 
-      <h3>Určit kapitána</h3>
-      {ostatni.length === 0 ? (
+      {lod.pujcovni && (
+        <div className="stavy">
+          <p className="poznamka">
+            Půjčovní loď
+            {lod.pujcovniZmenil && ` · značku dal ${lod.pujcovniZmenil}`}
+            {lod.pujcovniZmenenoV && ` ${okamzik(lod.pujcovniZmenenoV)}`}. Posádka dostane QR na
+            regatu u prezence.
+          </p>
+          <DruheKlepnuti
+            shrnuti="Sundat značku půjčovní…"
+            veta="Loď bude zase soukromá. Odebrané klíče a vazby se nevrátí, telefony se spárují znovu."
+            tlacitko={`Sundat značku u ${lod.nazev}`}
+            akce={pujcovniAkce}
+            nebezpecne={false}
+          >
+            <input type="hidden" name="serie" value={serie} />
+            <input type="hidden" name="lod" value={lod.lodId} />
+            <input type="hidden" name="pujcovni" value="ne" />
+          </DruheKlepnuti>
+        </div>
+      )}
+
+      {!lod.pujcovni && <h3>Určit kapitána</h3>}
+      {lod.pujcovni ? null : ostatni.length === 0 ? (
         <p className="prazdno">
           Všechny přihlášené účty už k lodi patří. Kapitána urči u konkrétního
           člověka výš.

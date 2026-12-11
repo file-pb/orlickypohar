@@ -886,6 +886,15 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<bool>("Pujcovni")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("PujcovniZmenenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PujcovniZmenilId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Typ")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");

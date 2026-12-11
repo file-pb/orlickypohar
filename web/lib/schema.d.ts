@@ -7115,6 +7115,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/lode/{lod}/pujcovni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Nastaví nebo sundá značku půjčovní lodi
+         * @description Správce ročníku, se záznamem kdo a kdy. Zapnutí v téže transakci uklidí trvalý přístup k lodi: stálé klíče a nevyužité pozvánky, vazby kapitána a posádky, připojovací kódy a zamluvení, čekající nároky; majitel s účtem jen sleduje. Odebraná vazba se zapíše do historie rolí, aby ji párování nevrátilo. Sundání značky nic neoživí. Stejný stav projde a nic nezmění.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    lod: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PujcovniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/lode/{lod}/vazby/{vazba}/role": {
         parameters: {
             query?: never;
@@ -7481,6 +7525,96 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/klony": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Které nejeté tratě ještě stojí na staré poloze bóje
+         * @description Pořadatel regaty, nebo rozhodčí. `boje` je ta **stará**, přenastavená. Vrací nepřijaté tratě regaty, jejichž prvky na ni pořád ukazují — klony pro rozjížďky, které se ještě nejely —, a bóji, která ji nahradila.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    boje: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KlonyNaStareBojiDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/prepoj": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Přesun bóje převezmou i vybrané další tratě
+         * @description Pořadatel regaty, nebo rozhodčí. Prvky vybraných tratí se přepojí ze staré bóje na tu, která ji nahradila. Přijatá trať se přeskočí — jelo se podle ní.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    boje: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrepojKlonyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrepojKlonyDto"];
+                    };
                 };
             };
         };
@@ -8406,7 +8540,7 @@ export interface paths {
         put?: never;
         /**
          * Vytvoří pozvánku pro člena posádky, nebo QR na regatu
-         * @description Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen tady a už nikdy — ukládá se otisk. S `zavodId` je to **QR na regatu**: telefon pak posílá za loď jen po dobu té regaty a vrátí se ke svému stálému klíči. Ten vydá jen majitel nebo kapitán a jen na regatu, na kterou je loď přihlášená a která neskončila; jinak 409 s větou.
+         * @description Vrátí kód pro QR a krátký kód k opsání pod něj. Oba jsou čitelné jen tady a už nikdy — ukládá se otisk. S `zavodId` je to **QR na regatu**: telefon pak posílá za loď jen po dobu té regaty a vrátí se ke svému stálému klíči. Ten vydá jen majitel nebo kapitán a jen na regatu, na kterou je loď přihlášená a která neskončila; jinak 409 s větou. Půjčovní loď stálý klíč nemá: bez `zavodId` vrátí 409.
          */
         post: {
             parameters: {
@@ -9697,96 +9831,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/klony": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Které nejeté tratě ještě stojí na staré poloze bóje
-         * @description Pořadatel regaty, nebo rozhodčí. `boje` je ta **stará**, přenastavená. Vrací nepřijaté tratě regaty, jejichž prvky na ni pořád ukazují — klony pro rozjížďky, které se ještě nejely —, a bóji, která ji nahradila.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    serie: string;
-                    zavod: string;
-                    boje: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["KlonyNaStareBojiDto"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/prepoj": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Přesun bóje převezmou i vybrané další tratě
-         * @description Pořadatel regaty, nebo rozhodčí. Prvky vybraných tratí se přepojí ze staré bóje na tu, která ji nahradila. Přijatá trať se přeskočí — jelo se podle ní.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    serie: string;
-                    zavod: string;
-                    boje: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PrepojKlonyVstup"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PrepojKlonyDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9866,22 +9910,6 @@ export interface components {
             tvar?: null | components["schemas"]["TvarBoje"];
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOkna: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
         };
         CilZTrasovaniDto: {
             procNe: null | string;
@@ -10088,6 +10116,22 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         /** Format: binary */
         IFormFile: string;
         JaDto: {
@@ -10170,6 +10214,12 @@ export interface components {
             /** Format: int32 */
             rozjizdka: null | number;
             stav: null | components["schemas"]["StavTrati"];
+        };
+        KlonyNaStareBojiDto: {
+            /** Format: int32 */
+            novaId: null | number;
+            nazev: string;
+            trate: components["schemas"]["TratNaStareBojiDto"][];
         };
         KodDto: {
             kod: string;
@@ -10345,6 +10395,11 @@ export interface components {
             maKapitana: boolean;
             keKontrole: boolean;
             vazby: components["schemas"]["VazbaSpravaDto"][];
+            /** @default false */
+            pujcovni: boolean;
+            pujcovniZmenil?: null | string;
+            /** Format: date-time */
+            pujcovniZmenenoV?: null | string;
         };
         LodVRocnikuDto: {
             /** Format: int32 */
@@ -10352,6 +10407,8 @@ export interface components {
             nazev: string;
             cisloPlachty: null | string;
             kategorie: string;
+            /** @default false */
+            pujcovni: boolean;
         };
         LodVstup: {
             klic: string;
@@ -10548,6 +10605,7 @@ export interface components {
             majitelPrijmeni: string;
             cisloPlachty?: null | string;
             typ?: null | string;
+            pujcovna?: null | string;
         };
         NovaRozjizdkaVstup: {
             /** @default true */
@@ -10990,6 +11048,13 @@ export interface components {
             nazev: string;
             cisloPlachty: null | string;
         };
+        PrepojKlonyDto: {
+            /** Format: int32 */
+            pocet: number;
+        };
+        PrepojKlonyVstup: {
+            trate: number[];
+        };
         PrevzatyClanekDto: {
             titulek: string;
             perex: null | string;
@@ -11041,6 +11106,8 @@ export interface components {
             typLodi: null | string;
             majitel: string;
             kategorie: string;
+            /** @default false */
+            pujcovni: boolean;
         };
         PrihlaskaKapitanaVstup: {
             /** Format: int32 */
@@ -11211,6 +11278,9 @@ export interface components {
         PublikaceVstup: {
             publikovano: boolean;
         };
+        PujcovniVstup: {
+            pujcovni: boolean;
+        };
         /** @enum {unknown} */
         PuvodClena: "Prihlaska" | "QrNaRegatu" | "Poradatel";
         /** @enum {unknown} */
@@ -11268,6 +11338,7 @@ export interface components {
             kategorie: string;
             cisloPlachty?: null | string;
             typ?: null | string;
+            pujcovna?: null | string;
         };
         RevizeRozjizdkyDto: {
             /** Format: int32 */
@@ -11689,6 +11760,13 @@ export interface components {
             zkratil?: null | string;
             /** @default false */
             smiZkratit: boolean;
+        };
+        TratNaStareBojiDto: {
+            /** Format: int32 */
+            tratId: number;
+            /** Format: int32 */
+            rozjizdka: null | number;
+            stav: components["schemas"]["StavTrati"];
         };
         TratNaVyberDto: {
             /** Format: int32 */
@@ -12611,26 +12689,6 @@ export interface components {
             /** Format: int32 */
             rozdelaneTrasy: number;
             neco?: boolean;
-        };
-        KlonyNaStareBojiDto: {
-            /** Format: int32 */
-            novaId: null | number;
-            nazev: string;
-            trate: components["schemas"]["TratNaStareBojiDto"][];
-        };
-        PrepojKlonyDto: {
-            /** Format: int32 */
-            pocet: number;
-        };
-        PrepojKlonyVstup: {
-            trate: number[];
-        };
-        TratNaStareBojiDto: {
-            /** Format: int32 */
-            tratId: number;
-            /** Format: int32 */
-            rozjizdka: null | number;
-            stav: components["schemas"]["StavTrati"];
         };
     };
     responses: never;

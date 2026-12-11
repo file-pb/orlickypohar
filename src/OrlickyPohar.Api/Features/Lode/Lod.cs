@@ -69,4 +69,23 @@ public class Lod
 
     public int MajitelId { get; set; }
     public Osoba? Majitel { get; set; }
+
+    /// <summary>
+    /// <b>Půjčovní loď</b> (konzilium půjčovní lodi, 11. 12. 2026, body 4,
+    /// 5 a 8): každou regatu ji jede jiná posádka. Kapitána ani stálou
+    /// posádku nemá a stálý klíč k ní nevznikne — posádka dostane QR na
+    /// regatu. Majitelem je půjčovna, vedená jménem; s účtem jen sleduje.
+    /// <para>
+    /// Hlídá to aplikace na každé cestě zápisu <b>a databáze</b>: trigger
+    /// z migrace <c>PujcovniLod</c> odmítne vazbu Majitel, Kapitán
+    /// i Posádka k takové lodi a stálý klíč.
+    /// </para>
+    /// </summary>
+    public bool Pujcovni { get; set; }
+
+    /// <summary>Kdo značku naposledy nastavil nebo sundal. Jen stopa.</summary>
+    public Guid? PujcovniZmenilId { get; set; }
+
+    /// <summary>Kdy se značka naposledy změnila.</summary>
+    public DateTimeOffset? PujcovniZmenenoV { get; set; }
 }

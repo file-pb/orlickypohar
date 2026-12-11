@@ -20,7 +20,9 @@ public record ZavodShrnutiDto(
     DateOnly? PuvodniDatum);
 
 public record PrihlaskaDto(
-    string Lod, string? CisloPlachty, string? TypLodi, string Majitel, string Kategorie);
+    string Lod, string? CisloPlachty, string? TypLodi, string Majitel, string Kategorie,
+    // Půjčovní loď: „Majitel“ je pak název půjčovny. Aditivně.
+    bool Pujcovni = false);
 
 /// <summary>
 /// Ročník. <c>Zavody</c> jsou <b>jen kola poháru</b>, komunitní akce jdou
@@ -71,7 +73,7 @@ public record PravidlaRocnikuDto(
 /// ne 403: prozradit, že něco existuje a jen se to neukazuje, je taky informace.
 /// </summary>
 /// <summary>Loď ročníku pro výběr — jméno, číslo plachty a kategorie.</summary>
-public record LodVRocnikuDto(int LodId, string Nazev, string? CisloPlachty, string Kategorie);
+public record LodVRocnikuDto(int LodId, string Nazev, string? CisloPlachty, string Kategorie, bool Pujcovni = false);
 
 public static class SerieEndpoints
 {
@@ -101,7 +103,8 @@ public static class SerieEndpoints
                         && PrihlaskyRocniku.Pocitane.Contains(p.Stav))
             .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => (p.NazevLodi ?? p.Lod!.Nazev))
             .Select(p => new LodVRocnikuDto(
-                p.LodId, (p.NazevLodi ?? p.Lod!.Nazev), (p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty), p.Kategorie!.Nazev))
+                p.LodId, (p.NazevLodi ?? p.Lod!.Nazev), (p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty), p.Kategorie!.Nazev,
+                p.Lod!.Pujcovni))
             .ToListAsync(ct);
 
     private static async Task<Ok<List<SerieShrnutiDto>>> SeznamAsync(AppDbContext db, CancellationToken ct)
@@ -155,8 +158,9 @@ public static class SerieEndpoints
             .OrderBy(p => p.Kategorie!.Poradi).ThenBy(p => (p.NazevLodi ?? p.Lod!.Nazev))
             .Select(p => new PrihlaskaDto(
                 (p.NazevLodi ?? p.Lod!.Nazev), (p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty), p.Lod!.Typ,
-                p.MajitelJmeno ?? p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
-                p.Kategorie!.Nazev))
+                p.MajitelJmeno ?? (p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni).Trim(),
+                p.Kategorie!.Nazev,
+                p.Lod!.Pujcovni))
             .ToListAsync(ct);
 
         var pravidla = PravidlaBodovani.Podle(serie.VerzePravidel);

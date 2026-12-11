@@ -44,6 +44,13 @@ public class KapitanUStoluSprava(
         "Loď už kapitána má. Změnit ho smí jen správce ročníku.";
 
     /// <summary>
+    /// Půjčovní loď kapitána nemá (konzilium půjčovní lodi, ZAVER bod 1):
+    /// posádka dostane od stolu QR na regatu, ne účet s trvalou vazbou.
+    /// </summary>
+    public const string Pujcovni =
+        "Půjčovní loď kapitána nemá. Posádce dej QR na regatu.";
+
+    /// <summary>
     /// Založí účet, udělá kapitána a vystaví kód napojení. Vrací kód, nebo
     /// chybu k zobrazení; <c>(null, null)</c> znamená, že přihláška na
     /// regatě není.
@@ -68,6 +75,8 @@ public class KapitanUStoluSprava(
 
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
         await VazbyLodi.ZamkniLodAsync(db, lodId.Value, ct);
+
+        if (await VazbyLodi.PujcovniAsync(db, lodId.Value, ct)) return (null, Pujcovni);
 
         if (await db.VazbyKLodim.AnyAsync(
                 v => v.LodId == lodId && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan), ct))

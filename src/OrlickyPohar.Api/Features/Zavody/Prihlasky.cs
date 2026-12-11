@@ -10,7 +10,14 @@ public record NovaLodVstup(
     string MajitelJmeno,
     string MajitelPrijmeni,
     string? CisloPlachty = null,
-    string? Typ = null);
+    string? Typ = null,
+    /// <summary>
+    /// <b>Loď z půjčovny</b> (konzilium půjčovní lodi, Filipovo rozhodnutí):
+    /// název půjčovny. Vyplněný znamená, že nová loď je půjčovní a jejím
+    /// majitelem je půjčovna; jméno majitele pak netřeba. U lodi, která už
+    /// v evidenci je, se nepoužije — značku jí přepne jen správce ročníku.
+    /// </summary>
+    string? Pujcovna = null);
 
 /// <summary>
 /// Přihlášky lodí na zastávku: kdy se smí a co s nimi jde udělat.
@@ -195,12 +202,16 @@ public static class Prihlasky
         if (v.Nazev.Trim().Length > 120) return "Název lodi má nejvýš 120 znaků.";
         if (string.IsNullOrWhiteSpace(v.Kategorie)) return "Vyber kategorii, ve které loď pojede.";
 
+        // Půjčovna je majitel jedním polem — název firmy příjmení nemá.
+        if (!string.IsNullOrWhiteSpace(v.Pujcovna))
+        {
+            if (v.Pujcovna.Trim().Length > 80) return "Název půjčovny má nejvýš 80 znaků.";
+        }
         // Majitel stojí ve výsledcích vedle lodi, takže bez něj by řádek
         // v tabulce zůstal napůl prázdný.
-        if (string.IsNullOrWhiteSpace(v.MajitelJmeno) || string.IsNullOrWhiteSpace(v.MajitelPrijmeni))
+        else if (string.IsNullOrWhiteSpace(v.MajitelJmeno) || string.IsNullOrWhiteSpace(v.MajitelPrijmeni))
             return "Vyplň jméno i příjmení majitele. Ve výsledcích stojí vedle lodi.";
-
-        if (v.MajitelJmeno.Trim().Length > 80 || v.MajitelPrijmeni.Trim().Length > 80)
+        else if (v.MajitelJmeno.Trim().Length > 80 || v.MajitelPrijmeni.Trim().Length > 80)
             return "Jméno i příjmení majitele mají nejvýš 80 znaků.";
 
         if (v.CisloPlachty?.Trim().Length > 20) return "Číslo plachty má nejvýš 20 znaků.";

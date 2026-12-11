@@ -124,3 +124,12 @@ export const odeberVazbu = (serie: string, lod: number, vazba: number) =>
  */
 export const zmenKategorii = (serie: string, lod: number, kategorieId: number) =>
   zapis(`${KOREN(serie)}/${lod}/kategorie`, "PUT", { kategorieId });
+
+/**
+ * Nastaví nebo sundá značku půjčovní lodi (konzilium půjčovní lodi, bod 4).
+ * Zapnutí na straně API v téže transakci uklidí trvalý přístup k lodi:
+ * stálé klíče, kapitána, posádku, kódy a čekající žádosti. Sundání nic
+ * nevrátí.
+ */
+export const nastavPujcovni = (serie: string, lod: number, pujcovni: boolean) =>
+  zapis(`${KOREN(serie)}/${lod}/pujcovni`, "PUT", { pujcovni });

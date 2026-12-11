@@ -117,6 +117,7 @@ public static class PrevzetiLodi
         var nazev = (v.Lod ?? "").Trim();
         var lod = await db.Lode.Include(l => l.Majitel).FirstOrDefaultAsync(l => l.Nazev == nazev, ct);
         if (lod is null) return (null, $"Loď {nazev} v poháru neznáme.");
+        if (lod.Pujcovni) return (null, VazbyLodi.PujcovniMajitel);
 
         if (lod.Majitel?.UserId == uzivatelId) return (null, NarokySprava.UzPatris);
 
@@ -257,6 +258,7 @@ public static class PrevzetiLodi
         if (narok is not { VracenoV: null, PredchoziMajitelId: not null }) return NeniCoVratit;
 
         var lod = await db.Lode.Include(l => l.Majitel).FirstAsync(l => l.Id == lodId, ct);
+        if (lod.Pujcovni) return VazbyLodi.PujcovniMajitel;
         if (lod.Majitel?.UserId != narok.UzivatelId) return NeniCoVratit;
         var predchozi = await db.Osoby.FirstAsync(o => o.Id == narok.PredchoziMajitelId, ct);
 
@@ -304,6 +306,7 @@ public static class PrevzetiLodi
         if (prijmout)
         {
             var lod = await db.Lode.Include(l => l.Majitel).FirstAsync(l => l.Id == lodId, ct);
+            if (lod.Pujcovni) return VazbyLodi.PujcovniMajitel;
             if (lod.Majitel?.UserId is { } jiny && jiny != narok.UzivatelId
                 && role != PrihlaskyRocniku.Kdo.Rozhodci)
                 return JenRozhodci;

@@ -16,7 +16,13 @@ public record RegistraceLodiVstup(
     string Lod,
     string Kategorie,
     string? CisloPlachty = null,
-    string? Typ = null);
+    string? Typ = null,
+    /// <summary>
+    /// <b>Loď z půjčovny</b> (konzilium půjčovní lodi, Filipovo rozhodnutí):
+    /// název půjčovny. Vyplněný znamená, že loď je půjčovní — majitelem je
+    /// půjčovna a ten, kdo loď přihlašuje, k ní trvalou vazbu nedostane.
+    /// </summary>
+    string? Pujcovna = null);
 
 public record RegistraceLodiDto(int Prihlaska, string Lod, string Kategorie, StavPrihlasky Stav);
 
@@ -83,6 +89,7 @@ public static class RegistraceLodi
                 v.Lod ?? "", v.Kategorie ?? "", v.Jmeno ?? "", v.Prijmeni ?? "", v.CisloPlachty, v.Typ)) is { } chyba)
             return chyba;
         if (v.Telefon?.Trim().Length > 30) return "Telefon má nejvýš 30 znaků.";
+        if (v.Pujcovna?.Trim().Length > 80) return "Název půjčovny má nejvýš 80 znaků.";
         return null;
     }
 
@@ -103,6 +110,8 @@ public static class RegistraceLodi
         // Stejné párování názvu jako všude jinde (`PrihlaskaNoveLodiAsync`):
         // přesná shoda. Podobné názvy hlídá web nabídkou „nemyslíš tuhle
         // loď?" ještě před odesláním.
+        if (await db.Lode.AnyAsync(l => l.Nazev == nazev && l.Pujcovni, ct))
+            return (null, VazbyLodi.PujcovniMajitel);
         if (await db.Lode.AnyAsync(l => l.Nazev == nazev, ct))
             return (null, $"Loď {nazev} už v evidenci je. Jestli je tvoje, požádej o její převzetí "
                           + "— rozhodčí ji předá na tvůj účet. Jestli jde o jinou loď se stejným jménem, "
@@ -117,12 +126,19 @@ public static class RegistraceLodi
             db.Osoby.Add(osoba);
         }
 
+        // <b>Z půjčovny:</b> majitelem je půjčovna, vedená jménem bez účtu
+        // (ZAVER bod 8), a vazba k lodi nevznikne (bod 1). Osoba účtu zůstává
+        // kontaktem pro rozhodčího. U nové lodi není co uklízet.
+        var pujcovna = Prazdne(v.Pujcovna);
         var lod = new Lod
         {
             Nazev = nazev,
             CisloPlachty = Prazdne(v.CisloPlachty),
             Typ = Prazdne(v.Typ),
-            Majitel = osoba,
+            Majitel = pujcovna is null ? osoba : await Pujcovny.NajdiNeboZalozAsync(db, pujcovna, ct),
+            Pujcovni = pujcovna is not null,
+            PujcovniZmenilId = pujcovna is null ? null : uzivatelId,
+            PujcovniZmenenoV = pujcovna is null ? null : ted,
         };
         db.Lode.Add(lod);
 
@@ -130,14 +146,15 @@ public static class RegistraceLodi
         PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Ceka, ted, uzivatelId, rozhodci: false, vznik: true);
         db.Prihlasky.Add(prihlaska);
 
-        db.VazbyKLodim.Add(new VazbaKLodi
-        {
-            Lod = lod,
-            UzivatelId = uzivatelId,
-            Role = RoleKLodi.Majitel,
-            Puvod = PuvodVazby.Registrace,
-            VzniklaV = ted,
-        });
+        if (!lod.Pujcovni)
+            db.VazbyKLodim.Add(new VazbaKLodi
+            {
+                Lod = lod,
+                UzivatelId = uzivatelId,
+                Role = RoleKLodi.Majitel,
+                Puvod = PuvodVazby.Registrace,
+                VzniklaV = ted,
+            });
 
         // Kontakt, aby se rozhodčí měl jak ozvat — e-mail z účtu, telefon
         // z formuláře. Stejné pravidlo jako u formuláře regaty: nový záznam

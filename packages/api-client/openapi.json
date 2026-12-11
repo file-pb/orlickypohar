@@ -7232,6 +7232,50 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/lode/{lod}/pujcovni": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Nastav\u00ed nebo sund\u00e1 zna\u010dku p\u016fj\u010dovn\u00ed lodi",
+                "description": "Spr\u00e1vce ro\u010dn\u00edku, se z\u00e1znamem kdo a kdy. Zapnut\u00ed v t\u00e9\u017ee transakci uklid\u00ed trval\u00fd p\u0159\u00edstup k lodi: st\u00e1l\u00e9 kl\u00ed\u010de a nevyu\u017eit\u00e9 pozv\u00e1nky, vazby kapit\u00e1na a pos\u00e1dky, p\u0159ipojovac\u00ed k\u00f3dy a zamluven\u00ed, \u010dekaj\u00edc\u00ed n\u00e1roky; majitel s \u00fa\u010dtem jen sleduje. Odebran\u00e1 vazba se zap\u00ed\u0161e do historie rol\u00ed, aby ji p\u00e1rov\u00e1n\u00ed nevr\u00e1tilo. Sund\u00e1n\u00ed zna\u010dky nic neo\u017eiv\u00ed. Stejn\u00fd stav projde a nic nezm\u011bn\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PujcovniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/lode/{lod}/vazby/{vazba}/role": {
             "put": {
                 "tags": [
@@ -7640,6 +7684,114 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/klony": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Kter\u00e9 nejet\u00e9 trat\u011b je\u0161t\u011b stoj\u00ed na star\u00e9 poloze b\u00f3je",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. `boje` je ta **star\u00e1**, p\u0159enastaven\u00e1. Vrac\u00ed nep\u0159ijat\u00e9 trat\u011b regaty, jejich\u017e prvky na ni po\u0159\u00e1d ukazuj\u00ed \u2014 klony pro rozj\u00ed\u017e\u010fky, kter\u00e9 se je\u0161t\u011b nejely \u2014, a b\u00f3ji, kter\u00e1 ji nahradila.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "boje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/KlonyNaStareBojiDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/prepoj": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "P\u0159esun b\u00f3je p\u0159evezmou i vybran\u00e9 dal\u0161\u00ed trat\u011b",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. Prvky vybran\u00fdch trat\u00ed se p\u0159epoj\u00ed ze star\u00e9 b\u00f3je na tu, kter\u00e1 ji nahradila. P\u0159ijat\u00e1 tra\u0165 se p\u0159esko\u010d\u00ed \u2014 jelo se podle n\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "boje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrepojKlonyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrepojKlonyDto"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -8620,7 +8772,7 @@
                     "Kl\u00ed\u010de"
                 ],
                 "summary": "Vytvo\u0159\u00ed pozv\u00e1nku pro \u010dlena pos\u00e1dky, nebo QR na regatu",
-                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR a kr\u00e1tk\u00fd k\u00f3d k ops\u00e1n\u00ed pod n\u011bj. Oba jsou \u010diteln\u00e9 jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk. S `zavodId` je to **QR na regatu**: telefon pak pos\u00edl\u00e1 za lo\u010f jen po dobu t\u00e9 regaty a vr\u00e1t\u00ed se ke sv\u00e9mu st\u00e1l\u00e9mu kl\u00ed\u010di. Ten vyd\u00e1 jen majitel nebo kapit\u00e1n a jen na regatu, na kterou je lo\u010f p\u0159ihl\u00e1\u0161en\u00e1 a kter\u00e1 neskon\u010dila; jinak 409 s v\u011btou.",
+                "description": "Vr\u00e1t\u00ed k\u00f3d pro QR a kr\u00e1tk\u00fd k\u00f3d k ops\u00e1n\u00ed pod n\u011bj. Oba jsou \u010diteln\u00e9 jen tady a u\u017e nikdy \u2014 ukl\u00e1d\u00e1 se otisk. S `zavodId` je to **QR na regatu**: telefon pak pos\u00edl\u00e1 za lo\u010f jen po dobu t\u00e9 regaty a vr\u00e1t\u00ed se ke sv\u00e9mu st\u00e1l\u00e9mu kl\u00ed\u010di. Ten vyd\u00e1 jen majitel nebo kapit\u00e1n a jen na regatu, na kterou je lo\u010f p\u0159ihl\u00e1\u0161en\u00e1 a kter\u00e1 neskon\u010dila; jinak 409 s v\u011btou. P\u016fj\u010dovn\u00ed lo\u010f st\u00e1l\u00fd kl\u00ed\u010d nem\u00e1: bez `zavodId` vr\u00e1t\u00ed 409.",
                 "parameters": [
                     {
                         "name": "lod",
@@ -10156,114 +10308,6 @@
                     }
                 }
             }
-        },
-        "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/klony": {
-            "get": {
-                "tags": [
-                    "Spr\u00e1va"
-                ],
-                "summary": "Kter\u00e9 nejet\u00e9 trat\u011b je\u0161t\u011b stoj\u00ed na star\u00e9 poloze b\u00f3je",
-                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. `boje` je ta **star\u00e1**, p\u0159enastaven\u00e1. Vrac\u00ed nep\u0159ijat\u00e9 trat\u011b regaty, jejich\u017e prvky na ni po\u0159\u00e1d ukazuj\u00ed \u2014 klony pro rozj\u00ed\u017e\u010fky, kter\u00e9 se je\u0161t\u011b nejely \u2014, a b\u00f3ji, kter\u00e1 ji nahradila.",
-                "parameters": [
-                    {
-                        "name": "serie",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "zavod",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "boje",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/KlonyNaStareBojiDto"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/sprava/serie/{serie}/zastavky/{zavod}/boje/{boje}/prepoj": {
-            "post": {
-                "tags": [
-                    "Spr\u00e1va"
-                ],
-                "summary": "P\u0159esun b\u00f3je p\u0159evezmou i vybran\u00e9 dal\u0161\u00ed trat\u011b",
-                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. Prvky vybran\u00fdch trat\u00ed se p\u0159epoj\u00ed ze star\u00e9 b\u00f3je na tu, kter\u00e1 ji nahradila. P\u0159ijat\u00e1 tra\u0165 se p\u0159esko\u010d\u00ed \u2014 jelo se podle n\u00ed.",
-                "parameters": [
-                    {
-                        "name": "serie",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "zavod",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "boje",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/PrepojKlonyVstup"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/PrepojKlonyDto"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     },
     "components": {
@@ -10572,65 +10616,6 @@
                             "null",
                             "string"
                         ]
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOkna": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
                     }
                 }
             },
@@ -11443,6 +11428,65 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOkna": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "IFormFile": {
                 "type": "string",
                 "format": "binary"
@@ -11759,6 +11803,32 @@
                                 "$ref": "#/components/schemas/StavTrati"
                             }
                         ]
+                    }
+                }
+            },
+            "KlonyNaStareBojiDto": {
+                "required": [
+                    "novaId",
+                    "nazev",
+                    "trate"
+                ],
+                "type": "object",
+                "properties": {
+                    "novaId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "trate": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TratNaStareBojiDto"
+                        }
                     }
                 }
             },
@@ -12521,6 +12591,23 @@
                         "items": {
                             "$ref": "#/components/schemas/VazbaSpravaDto"
                         }
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "pujcovniZmenil": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "pujcovniZmenenoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -12548,6 +12635,10 @@
                     },
                     "kategorie": {
                         "type": "string"
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -13340,6 +13431,12 @@
                         ]
                     },
                     "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "pujcovna": {
                         "type": [
                             "null",
                             "string"
@@ -15127,6 +15224,33 @@
                     }
                 }
             },
+            "PrepojKlonyDto": {
+                "required": [
+                    "pocet"
+                ],
+                "type": "object",
+                "properties": {
+                    "pocet": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "PrepojKlonyVstup": {
+                "required": [
+                    "trate"
+                ],
+                "type": "object",
+                "properties": {
+                    "trate": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                }
+            },
             "PrevzatyClanekDto": {
                 "required": [
                     "titulek",
@@ -15349,6 +15473,10 @@
                     },
                     "kategorie": {
                         "type": "string"
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -16070,6 +16198,17 @@
                     }
                 }
             },
+            "PujcovniVstup": {
+                "required": [
+                    "pujcovni"
+                ],
+                "type": "object",
+                "properties": {
+                    "pujcovni": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "PuvodClena": {
                 "enum": [
                     "Prihlaska",
@@ -16293,6 +16432,12 @@
                         ]
                     },
                     "typ": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "pujcovna": {
                         "type": [
                             "null",
                             "string"
@@ -17837,6 +17982,30 @@
                     "smiZkratit": {
                         "type": "boolean",
                         "default": false
+                    }
+                }
+            },
+            "TratNaStareBojiDto": {
+                "required": [
+                    "tratId",
+                    "rozjizdka",
+                    "stav"
+                ],
+                "type": "object",
+                "properties": {
+                    "tratId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rozjizdka": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavTrati"
                     }
                 }
             },
@@ -21390,83 +21559,6 @@
                     },
                     "neco": {
                         "type": "boolean"
-                    }
-                }
-            },
-            "KlonyNaStareBojiDto": {
-                "required": [
-                    "novaId",
-                    "nazev",
-                    "trate"
-                ],
-                "type": "object",
-                "properties": {
-                    "novaId": {
-                        "type": [
-                            "null",
-                            "integer"
-                        ],
-                        "format": "int32"
-                    },
-                    "nazev": {
-                        "type": "string"
-                    },
-                    "trate": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/TratNaStareBojiDto"
-                        }
-                    }
-                }
-            },
-            "PrepojKlonyDto": {
-                "required": [
-                    "pocet"
-                ],
-                "type": "object",
-                "properties": {
-                    "pocet": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                }
-            },
-            "PrepojKlonyVstup": {
-                "required": [
-                    "trate"
-                ],
-                "type": "object",
-                "properties": {
-                    "trate": {
-                        "type": "array",
-                        "items": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                }
-            },
-            "TratNaStareBojiDto": {
-                "required": [
-                    "tratId",
-                    "rozjizdka",
-                    "stav"
-                ],
-                "type": "object",
-                "properties": {
-                    "tratId": {
-                        "type": "integer",
-                        "format": "int32"
-                    },
-                    "rozjizdka": {
-                        "type": [
-                            "null",
-                            "integer"
-                        ],
-                        "format": "int32"
-                    },
-                    "stav": {
-                        "$ref": "#/components/schemas/StavTrati"
                     }
                 }
             }

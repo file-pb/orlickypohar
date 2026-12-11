@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import {
+  nastavPujcovni,
   odeberVazbu,
   urciKapitana,
   zmenKategorii,
@@ -94,4 +95,15 @@ export async function zmenKategoriiAkce(formular: FormData) {
     );
 
   zpet(serie, lod, await zmenKategorii(serie, lod, kategorie), "kategorie");
+}
+
+/**
+ * Značka půjčovní lodi. Zapnutí je druhé klepnutí s větou následku na
+ * obrazovce — API v téže transakci odebere stálé klíče, kapitána i posádku.
+ */
+export async function pujcovniAkce(formular: FormData) {
+  const { serie, lod } = cisla(formular);
+  const zapnout = formular.get("pujcovni") === "ano";
+
+  zpet(serie, lod, await nastavPujcovni(serie, lod, zapnout), zapnout ? "pujcovni" : "soukroma");
 }

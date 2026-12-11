@@ -84,9 +84,20 @@ public class Parovani(AppDbContext db, TimeProvider cas, ILogger<Parovani> log)
             .Distinct()
             .ToListAsync(ct);
 
+        // <b>Půjčovní loď</b> (konzilium půjčovní lodi, body 5 a 8): kormidelník
+        // účasti z ní nedostane nic — jede ji každou regatu někdo jiný a byl
+        // by to trvalý kapitán. Majitel (půjčovna) jen sleduje, nikdy Majitel.
+        var vsechny = jakoKapitan.Concat(jakoMajitel).Distinct().ToList();
+        var pujcovni = (await db.Lode
+                .Where(l => vsechny.Contains(l.Id) && l.Pujcovni)
+                .Select(l => l.Id)
+                .ToListAsync(ct))
+            .ToHashSet();
+
         var role = new Dictionary<int, RoleKLodi>();
-        foreach (var lod in jakoKapitan) role[lod] = RoleKLodi.Kapitan;
-        foreach (var lod in jakoMajitel) role[lod] = RoleKLodi.Majitel;
+        foreach (var lod in jakoKapitan.Where(l => !pujcovni.Contains(l))) role[lod] = RoleKLodi.Kapitan;
+        foreach (var lod in jakoMajitel)
+            role[lod] = pujcovni.Contains(lod) ? RoleKLodi.Fanousek : RoleKLodi.Majitel;
         if (role.Count == 0) return 0;
 
         var lodeKParovani = role.Keys.ToList();

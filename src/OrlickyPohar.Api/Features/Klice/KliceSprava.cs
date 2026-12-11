@@ -219,6 +219,14 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             v => v.LodId == lodId && v.UzivatelId == uzivatelId
                  && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan), ct);
 
+    /// <summary>Proč k půjčovní lodi nejde stálý klíč (konzilium půjčovní lodi, bod 1).</summary>
+    public const string PujcovniBezStalehoKlice =
+        "Půjčovní loď stálé klíče nemá. Posádka dostane QR na regatu.";
+
+    /// <summary>Je loď půjčovní?</summary>
+    public Task<bool> PujcovniAsync(int lodId, CancellationToken ct) =>
+        db.Lode.AnyAsync(l => l.Id == lodId && l.Pujcovni, ct);
+
     /// <summary>Kolikrát zkusit nový krátký kód, když se srazí s existujícím.</summary>
     private const int PokusuOKratkyKod = 5;
 
@@ -235,6 +243,10 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     public async Task<PozvankaDto> PozviAsync(
         int lodId, Guid kdo, string? jmeno, CancellationToken ct, RegataProKlicDto? regata = null)
     {
+        // Endpoint to odmítne větou; tady je to pojistka pro další volající.
+        if (regata is null && await PujcovniAsync(lodId, ct))
+            throw new InvalidOperationException(PujcovniBezStalehoKlice);
+
         for (var pokus = 1; ; pokus++)
         {
             var kod = Tajemstvi();
@@ -366,6 +378,10 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     {
         var (pozvanka, duvod) = await NajdiPozvankuAsync(kod, ct);
         if (duvod is not null || pozvanka is null) return (null, duvod ?? DuvodPozvanky.Neplatna);
+        // Stálá pozvánka k půjčovní lodi: značka ji zneplatnila, a kdyby
+        // přece zbyla, stálý klíč z ní nevznikne (trigger by zápis odmítl).
+        if (pozvanka.ZavodId is null && pozvanka.Lod is { Pujcovni: true })
+            return (null, DuvodPozvanky.Vyprsela);
 
         // QR na regatu: účast lodi B na té regatě, do jejíž posádky se zapíše.
         var posadka = new PosadkaNaRegatu(db, cas);

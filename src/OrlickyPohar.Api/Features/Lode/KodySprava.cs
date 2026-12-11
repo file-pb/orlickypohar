@@ -64,6 +64,8 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
         // Propadlý i vymyšlený kód dávají tutéž odpověď: ať z ní nejde
         // vyčíst, že loď s takovým kódem existuje.
         if (kod?.Lod is not { } lod) return (null, Kody.Neplatny);
+        // Půjčovní loď stálou posádku nemá (konzilium půjčovní lodi, bod 5).
+        if (lod.Pujcovni) return (null, VazbyLodi.Pujcovni);
 
         var vazba = await db.VazbyKLodim
             .FirstOrDefaultAsync(v => v.LodId == kod.LodId && v.UzivatelId == uzivatelId, ct);
@@ -115,6 +117,8 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
         var kod = await db.PripojovaciKody.Include(k => k.Lod)
             .FirstOrDefaultAsync(k => k.Kod == hledany, ct);
         if (kod?.Lod is not { } lod) return new(null, "neplatny");
+        // Kódy půjčovní lodi zneplatnila značka; nový se k ní nevystaví.
+        if (lod.Pujcovni) return new(null, "neplatny");
         if (kod.PlatiDo <= ted) return new(null, "vyprsel");
         if (kod.StropUctu <= 0) return new(null, "bez-uctu");
 
@@ -177,6 +181,7 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
         var z = await db.ZamluveniKodu.Include(x => x.Kod).ThenInclude(k => k!.Lod)
             .FirstOrDefaultAsync(x => x.Otisk == otisk, ct);
         if (z?.Kod?.Lod is not { } lod) return (null, Kody.ZamluveniPropadlo);
+        if (lod.Pujcovni) return (null, VazbyLodi.Pujcovni);
 
         // Uplatněné týmž účtem podruhé (dvakrát odeslaný návrat z přihlášení)
         // není chyba, jen „už bylo".

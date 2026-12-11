@@ -94,6 +94,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
     public async Task<string?> PodejAsync(Guid uzivatelId, NarokVstup vstup, CancellationToken ct)
     {
         if (!await db.Lode.AnyAsync(l => l.Id == vstup.LodId, ct)) return "Taková loď tu není.";
+        if (await VazbyLodi.PujcovniAsync(db, vstup.LodId, ct)) return VazbyLodi.Pujcovni;
 
         if (await db.VazbyKLodim.AnyAsync(
                 v => v.LodId == vstup.LodId && v.UzivatelId == uzivatelId, ct))
@@ -152,6 +153,7 @@ public class NarokySprava(AppDbContext db, TimeProvider cas, ILogger<NarokySprav
             .FirstOrDefaultAsync(n => n.Id == narokId && n.LodId == lodId && !n.Prevzeti, ct);
         if (narok is null) return "Takový nárok u lodi není.";
         if (narok.RozhodnutoV is not null) return "O tomhle nároku už je rozhodnuto.";
+        if (prijmout && await VazbyLodi.PujcovniAsync(db, lodId, ct)) return VazbyLodi.Pujcovni;
 
         narok.RozhodnutoV = cas.GetUtcNow();
         narok.RozhodlId = kdo;
