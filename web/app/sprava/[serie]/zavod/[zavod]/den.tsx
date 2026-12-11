@@ -75,12 +75,28 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                 {m === "voda" && !vse && <small> · řídí appka</small>}
               </h2>
               {sbalit ? (
-                <p className="den-sbal">{kroky.map((x) => `✓ ${x.nazev}`).join(" · ")}</p>
+                <p className="den-sbal">
+                  {kroky.map((x, i) => {
+                    const kam = kamKrok(x, k, cesta, den.naRade);
+                    return (
+                      <span key={x.id}>
+                        {i > 0 && " · "}
+                        {kam ? (
+                          <Link className="den-sbal-odkaz" href={kam}>
+                            ✓ {x.nazev}
+                          </Link>
+                        ) : (
+                          `✓ ${x.nazev}`
+                        )}
+                      </span>
+                    );
+                  })}
+                </p>
               ) : (
                 <ol className="den-kroky">
                   {kroky.map((x) => (
                     <li key={x.id}>
-                      <RadekKroku krok={x} naRade={x.id === den.naRade} />
+                      <RadekKroku krok={x} naRade={x.id === den.naRade} href={kamKrok(x, k, cesta, den.naRade)} />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
                       {x.id === "rozprava" && x.stav === "hotovo" && <VratitDen k={k} />}
                       {/* Brána uznání bydlí v kroku 13 (Filip, 10. 12. 2026). Je
@@ -120,6 +136,49 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
   );
 }
 
+/**
+ * <b>Kam vede řádek kroku</b> (Filip, 11. 12. 2026: „vidím, co mám udělat,
+ * a kliknutím na to se mohu přepnout"). Cíle jsou tytéž jako odkazy v kartě
+ * kroku na řadě — jedna pravda, ne druhá mapa. `null` = krok nemá panel
+ * mimo tohle okno: rozprava se otevírá tady, v kartě kroku.
+ */
+function kamKrok(
+  krok: Krok,
+  k: Kontext,
+  cesta: (co: string, navic?: string) => string,
+  naRade: string | null,
+): string | null {
+  switch (krok.id) {
+    case "vypsani":
+      return cesta("vypsani");
+    case "prihlasky":
+    case "prezence":
+      return cesta("prihlasky");
+    case "smernice":
+      return cesta("smernice");
+    case "telefony":
+      // Listina na Lodích na vodě nese u každé lodi spárované telefony.
+      return cesta("tracker", "#listina");
+    case "videni":
+      return cesta("tracker", "#kdo-uvidi");
+    case "trat":
+      return cesta("boje");
+    case "rozjizdky":
+    case "vysledky":
+    case "lhuta":
+      return cesta("vysledky");
+    case "pristav":
+      return cesta("tracker");
+    case "uznani":
+      // Brána bydlí tady v kroku 13; když vidět není, řeší se ve Výsledcích.
+      return k.brana && (krok.id === naRade || krok.stav === "hotovo" || dojeto(k)) ? "#uznani" : cesta("vysledky");
+    case "vyhlaseni":
+      return `/sprava/${encodeURIComponent(k.serie)}/zavod/${encodeURIComponent(k.zavod)}/tisk`;
+    default:
+      return null;
+  }
+}
+
 function dojeto(k: Kontext) {
   return k.rozjizdky.some((r) => r.stav === "Dokoncena");
 }
@@ -134,7 +193,7 @@ const TRIDY: Record<StavKroku, string> = {
   pozdeji: "pozdeji",
 };
 
-function RadekKroku({ krok, naRade }: { krok: Krok; naRade: boolean }) {
+function RadekKroku({ krok, naRade, href }: { krok: Krok; naRade: boolean; href: string | null }) {
   const znak =
     krok.stav === "hotovo" ? (
       <I n="hotovo" />
@@ -147,11 +206,9 @@ function RadekKroku({ krok, naRade }: { krok: Krok; naRade: boolean }) {
     ) : (
       krok.cislo
     );
-  return (
-    <div
-      className={`den-krok ${TRIDY[krok.stav]}${naRade ? " na-rade" : ""}`}
-      aria-current={naRade ? "step" : undefined}
-    >
+  const trida = `den-krok ${TRIDY[krok.stav]}${naRade ? " na-rade" : ""}`;
+  const obsah = (
+    <>
       <span className="den-t" aria-hidden="true">
         {znak}
       </span>
@@ -160,6 +217,16 @@ function RadekKroku({ krok, naRade }: { krok: Krok; naRade: boolean }) {
         <small>{krok.veta}</small>
       </span>
       <span className="den-kdy">{naRade ? "teď" : krok.kdy ?? ""}</span>
+    </>
+  );
+  // Celý řádek je proklik do panelu, který krok řeší; vzhled zůstává řádkem.
+  return href ? (
+    <Link className={`${trida} den-krok-odkaz`} href={href} aria-current={naRade ? "step" : undefined}>
+      {obsah}
+    </Link>
+  ) : (
+    <div className={trida} aria-current={naRade ? "step" : undefined}>
+      {obsah}
     </div>
   );
 }

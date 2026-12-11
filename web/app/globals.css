@@ -8428,6 +8428,16 @@ span.rp-stitek { cursor: default; }
 .den-krok.appka .den-t, .den-krok.bezi .den-t { border-style: dotted; border-color: var(--voda); color: var(--voda); }
 .den-krok.na-rade .den-t { background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 4px color-mix(in srgb, var(--voda) 22%, transparent); }
 .den-krok.na-rade .den-co b { color: var(--voda); }
+/* Řádek kroku jako proklik do panelu: bez podtržení bloku, hover a fokus jako karty správy. */
+a.den-krok-odkaz { color: inherit; text-decoration: none; border-radius: var(--r-pole); }
+a.den-krok-odkaz:hover { text-decoration: none; background: var(--zvyrazneni); }
+a.den-krok-odkaz:hover .den-co b { color: var(--voda); text-decoration: underline; text-underline-offset: 2px; }
+a.den-krok-odkaz:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
+.den-sbal { flex-wrap: wrap; }
+.den-sbal > span { white-space: pre; }
+a.den-sbal-odkaz { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; border-radius: var(--r-pole); }
+a.den-sbal-odkaz:hover { color: var(--voda); text-decoration: underline; text-underline-offset: 2px; }
+a.den-sbal-odkaz:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
 .den-karta { margin: 4px 0 8px 34px; padding: 10px 12px; background: var(--papir); border: 1.5px solid var(--voda); border-radius: var(--r); }
 .den-karta.appka { border-style: dashed; }
 .den-karta > p { margin: 0 0 6px; font-size: var(--pismo-drobne); }

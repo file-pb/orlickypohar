@@ -242,7 +242,7 @@ function CoJeVidet({
 }) {
   if (!nastaveni)
     return (
-      <details className="lnv-sb">
+      <details className="lnv-sb" id="kdo-uvidi">
         <summary>
           <b>Kdo polohy uvidí</b>
           <small>nastavení se teď nedaří načíst</small>
@@ -262,7 +262,7 @@ function CoJeVidet({
   ].join(" · ");
 
   return (
-    <details className="lnv-sb">
+    <details className="lnv-sb" id="kdo-uvidi">
       <summary>
         <b>Kdo polohy uvidí</b>
         <small>{stav}</small>

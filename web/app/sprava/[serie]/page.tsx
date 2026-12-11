@@ -142,7 +142,7 @@ export default async function RozcestnikRocniku({
 
       <ul className="seznam ukoly-ted">
         {ukoly.map((u) => (
-          <li key={u.kam}>
+          <li key={`${u.nazev}|${u.kam}`}>
             <Link className="karta" href={u.kam}>
               <div className="nazev">{u.nazev}</div>
               <div className="detail">{u.popis}</div>
