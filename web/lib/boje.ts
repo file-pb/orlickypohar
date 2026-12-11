@@ -194,6 +194,7 @@ export async function pipni(
     delka: number;
     presnostM: number | null;
     nahrazujeId: number | null;
+    tratId?: number | null;
     zdroj?: ZdrojPolohy;
     barva?: BarvaBoje;
     tvar?: TvarBoje;

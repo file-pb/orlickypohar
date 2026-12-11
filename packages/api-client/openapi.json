@@ -13907,6 +13907,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "tratId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

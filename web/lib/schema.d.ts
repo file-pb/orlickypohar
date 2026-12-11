@@ -10619,6 +10619,8 @@ export interface components {
             popis?: null | string;
             /** Format: date-time */
             postavenaV?: null | string;
+            /** Format: int32 */
+            tratId?: null | number;
         };
         /**
          * @default Android

@@ -179,6 +179,7 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                 bezNadpisu
                 serie={serie}
                 zavod={zavod}
+                trat={stavTrati.trat?.id}
                 prenastavuje={
                   prenastavovana
                     ? {

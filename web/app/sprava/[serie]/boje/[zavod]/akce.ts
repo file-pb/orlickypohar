@@ -58,6 +58,7 @@ export async function pipniAkce(
     delka: number;
     presnostM: number | null;
     nahrazujeId: number | null;
+    tratId?: number | null;
     zdroj?: ZdrojPolohy;
     barva?: BarvaBoje;
     tvar?: TvarBoje;
@@ -96,6 +97,7 @@ export async function pipniAkce(
     delka: vstup.delka,
     presnostM,
     nahrazujeId,
+    tratId: Number.isInteger(vstup.tratId) && (vstup.tratId ?? 0) > 0 ? vstup.tratId : null,
     zdroj,
     // Barva a tvar se sem dřív nepředávaly: typ je přijímal a `pipni` je
     // zahazoval, takže výběr ve formuláři nic nedělal. Chyba z 9. 10.

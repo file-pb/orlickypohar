@@ -937,6 +937,7 @@ export default function StavbaTrati() {
           prvky={prvky ?? []}
           serie={slug}
           zavod={zavod}
+          trat={zavodData?.id}
           fix={fix}
           posudek={posudek}
           zamcena={zamcena}

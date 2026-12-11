@@ -613,6 +613,53 @@ public class TratSpravaTests(PostgresFixture fixture)
         Assert.NotNull(stary!.NahrazenaV);
     }
 
+    /// <summary>
+    /// <b>Klon se při přenastavení bóje nepřepojí</b> (Filip, 11. 12. 2026:
+    /// klon je kopie pro rozjížďku, bez aktivní vazby na vzor). Pípnutí
+    /// nese trať, na které se staví, a přepojí se jen ta — oběma směry.
+    /// </summary>
+    [Fact]
+    public async Task Prenastaveni_boje_prepoji_jen_trat_na_ktere_se_stavi()
+    {
+        var (db, boje, trate, prvky) = SluzbyIPrvky();
+        var (zavod, kdo) = await RegataAsync(db);
+
+        var (levy, _) = await boje.PipniAsync(zavod.Id, Bod("start levý"), kdo.Id, default);
+        var (pravy, _) = await boje.PipniAsync(zavod.Id, Bod("start pravý"), kdo.Id, default);
+        await prvky.ZalozAsync(zavod.Id, new PrvekVstup(
+            TypPrvku.Start, 1, levy!.Id, pravy!.Id), kdo.Id, default);
+        var vzor = (await trate.AktualniAsync(zavod.Id, default))!;
+        var druha = await RozjizdkaAsync(db, zavod, 2);
+        var (klon, chyba) = await trate.KlonujAsync(
+            zavod.Id, vzor.Id, new KlonTratiVstup(druha.Cislo, null), kdo.Id, true, default);
+        Assert.Null(chyba);
+
+        // Přesun ve vzoru: klon zůstane na staré poloze.
+        var (novy, e1) = await boje.PipniAsync(zavod.Id,
+            new PipnutiVstup("start levý", 0, 49.5205, 14.1702, 4, levy.Id, TratId: vzor.Id),
+            kdo.Id, default);
+        Assert.Null(e1);
+        Assert.Equal(novy!.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == vzor.Id)).BojeAId);
+        Assert.Equal(levy.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == klon!.Id)).BojeAId);
+
+        // Přesun v klonu: vzor zůstane na své (už nové) poloze.
+        var (vKlonu, e2) = await boje.PipniAsync(zavod.Id,
+            new PipnutiVstup("start pravý", 0, 49.5206, 14.1703, 4, pravy.Id, TratId: klon!.Id),
+            kdo.Id, default);
+        Assert.Null(e2);
+        Assert.Equal(vKlonu!.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == klon.Id)).BojeBId);
+        Assert.Equal(pravy.Id, (await db.PrvkyTrati.SingleAsync(x => x.TratId == vzor.Id)).BojeBId);
+
+        // Starý záznam drží prvek klonu, takže se neuklidí.
+        Assert.NotNull(await db.Boje.SingleOrDefaultAsync(b => b.Id == levy.Id));
+
+        // Cizí trať se odmítne, místo aby se tiše nepřepojilo nic.
+        var (_, cizi) = await boje.PipniAsync(zavod.Id,
+            new PipnutiVstup("start levý", 0, 49.5207, 14.1704, 4, novy.Id, TratId: 999999),
+            kdo.Id, default);
+        Assert.Equal("Trať, na které stavíš, u téhle regaty není.", cizi);
+    }
+
     [Fact]
     public async Task Prijaty_klon_smi_jen_rozhodci()
     {

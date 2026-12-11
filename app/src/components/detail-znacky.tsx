@@ -104,6 +104,7 @@ export function DetailZnacky({
   onZmena,
   konce = [],
   onPrepni,
+  trat,
 }: {
   znacka: ZnackaNaOse;
   /**
@@ -114,6 +115,11 @@ export function DetailZnacky({
    */
   konce?: ZnackaNaOse[];
   onPrepni?: (z: ZnackaNaOse) => void;
+  /**
+   * Trať, na které se staví. Přesun bóje přepojí prvky jen v ní, klony
+   * ostatních rozjížděk zůstanou (Filip, 11. 12. 2026).
+   */
+  trat?: number;
   /** Celá trať: přerovnání potřebuje souseda, ne jen tenhle prvek. */
   prvky: PrvekSpravy[];
   serie: string;
@@ -271,6 +277,7 @@ export function DetailZnacky({
         delka: fix.delka,
         presnostM: fix.presnostM ?? null,
         nahrazujeId: znacka.boje.id,
+        tratId: trat ?? null,
         zdroj: 'Telefon',
         postavenaV: new Date().toISOString(),
       });
@@ -294,6 +301,7 @@ export function DetailZnacky({
         delka: bod.delka,
         presnostM: null,
         nahrazujeId: znacka.boje.id,
+        tratId: trat ?? null,
         zdroj: 'Mapa',
         postavenaV: new Date().toISOString(),
       });

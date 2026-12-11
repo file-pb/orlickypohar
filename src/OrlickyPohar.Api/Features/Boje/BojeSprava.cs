@@ -58,7 +58,11 @@ public class BojeSprava(
         // Do trati, kterou rozhodčí přijal, se nesahá. Bez téhle kontroly by
         // „zamčeno" byl jen nápis a veřejně vydaná trať by se dala tiše změnit
         // pod lodí, která podle ní pluje.
-        if (await trate.ProcNejdeStavetAsync(zavodId, ct) is { } zamceno) return (null, zamceno);
+        if (await trate.ProcNejdeStavetAsync(zavodId, ct, vstup.TratId) is { } zamceno) return (null, zamceno);
+        // Vybraná trať musí patřit téhle regatě; jinak by se přepojilo nic
+        // a stavitel by se to nedozvěděl.
+        if (vstup.TratId is { } tratId && await trate.VybranaAsync(zavodId, tratId, ct) is null)
+            return (null, "Trať, na které stavíš, u téhle regaty není.");
 
         // Stavba začíná první bójí, ne zvláštním knoflíkem, který by nikdo
         // nestiskl.
@@ -141,7 +145,7 @@ public class BojeSprava(
         // A starý záznam nejde uklidit, protože na něj prvek ukazuje.
         // </para>
         var byloVPrvku = stara is not null
-            && await PrepojPrvkyAsync(zavodId, stara.Id, nova.Id, ct);
+            && await PrepojPrvkyAsync(zavodId, stara.Id, nova.Id, vstup.TratId, ct);
 
         // <b>Záznam, který byl součástí trati, se drží.</b> `ZahodAsync`
         // existuje kvůli překlepům — pípnuto a hned přenastaveno, nic na
@@ -194,6 +198,16 @@ public class BojeSprava(
     /// </para>
     ///
     /// <para>
+    /// <b>Klon se nepřepojuje</b> (Filip, 11. 12. 2026): <i>„klony nejsou
+    /// sdílené instance… tam není aktivní vazba na její vzor."</i> Když
+    /// pípnutí řekne, na které trati se staví (<c>TratId</c>), přepojí se
+    /// jen ta. Klon ostatních rozjížděk zůstane na starém záznamu; kdo ho
+    /// chce mít podle nové polohy, smaže ho a naklonuje znovu, nebo ho
+    /// nechá jako jinou trať. Bez <c>TratId</c> (starší klient) platí
+    /// filtr na nepřijaté tratě výš.
+    /// </para>
+    ///
+    /// <para>
     /// Starý záznam se tím nestane zbytečným: <see cref="ZbytecnyAsync"/>
     /// se ptá na <b>jakýkoliv</b> prvek, takže ho prvek zamčené trati
     /// udrží i bez návratové hodnoty odsud.
@@ -206,12 +220,13 @@ public class BojeSprava(
     /// </summary>
     /// <returns>Jestli se nějaký prvek přepojil.</returns>
     private async Task<bool> PrepojPrvkyAsync(
-        int zavodId, int staraId, int novaId, CancellationToken ct)
+        int zavodId, int staraId, int novaId, int? tratId, CancellationToken ct)
     {
         var prvky = await db.PrvkyTrati
             .Where(p => (p.BojeAId == staraId || p.BojeBId == staraId)
                         && p.Trat!.ZavodId == zavodId
-                        && p.Trat.Stav != StavTrati.Prijato)
+                        && p.Trat.Stav != StavTrati.Prijato
+                        && (tratId == null || p.TratId == tratId))
             .ToListAsync(ct);
 
         if (prvky.Count == 0) return false;

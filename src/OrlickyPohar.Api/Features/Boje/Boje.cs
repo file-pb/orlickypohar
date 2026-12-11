@@ -340,7 +340,12 @@ public record PipnutiVstup(
     // podrží a odešle později; serverový čas zápisu by pak byl čas, kdy
     // telefon chytil síť. Mimo okno v `CasKlienta` se nepřijme a platí
     // server — cizí hodiny se nesmí brát naslepo.
-    DateTimeOffset? PostavenaV = null);
+    DateTimeOffset? PostavenaV = null,
+    // Trať, na které se staví. U přenastavení se prvky přepojí jen v ní:
+    // klon je kopie pro svou rozjížďku, ne vazba na vzor (Filip,
+    // 11. 12. 2026). Bez ní (starší klienti) platí dřívější chování —
+    // přepojí se všechny nepřijaté tratě regaty.
+    int? TratId = null);
 
 /// <summary>
 /// <b>Čím ta značka je</b> — barva, tvar, druh značení a poznámka.

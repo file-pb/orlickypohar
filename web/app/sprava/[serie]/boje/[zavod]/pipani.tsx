@@ -54,9 +54,15 @@ export function Pipani({
   byvala,
   stred,
   bezNadpisu,
+  trat,
 }: {
   serie: string;
   zavod: string;
+  /**
+   * Trať, na které se staví. Přenastavení přepojí prvky jen v ní, klony
+   * ostatních rozjížděk zůstanou (Filip, 11. 12. 2026).
+   */
+  trat?: number;
   /**
    * Když se přenastavuje, bóje, která tam stojí dosud — i s polohou.
    * Poloha je tu kvůli mapě: viz střed u <c>MapkaVyber</c> níž.
@@ -242,6 +248,7 @@ export function Pipani({
       delka: poloha.delka,
       presnostM: poloha.presnost,
       nahrazujeId: prenastavuje?.id ?? null,
+      tratId: trat ?? null,
       barva: barva || null,
       tvar: tvar || null,
     });
@@ -288,6 +295,7 @@ export function Pipani({
       delka: bod.delka,
       presnostM: null,
       nahrazujeId: prenastavuje?.id ?? null,
+      tratId: trat ?? null,
       zdroj: "Mapa",
       barva: barva || null,
       tvar: tvar || null,
@@ -508,6 +516,7 @@ export function Pipani({
         nazev={nazev}
         poradi={poradi}
         prenastavuje={prenastavuje}
+        trat={trat}
         poUlozeni={(zprava) => {
           poUlozeni.current = true;
           setHotovo(zprava);
@@ -545,12 +554,14 @@ function ZOdkazu({
   poradi,
   prenastavuje,
   poUlozeni,
+  trat,
 }: {
   serie: string;
   zavod: string;
   nazev: string;
   poradi: string;
   prenastavuje: { id: number; nazev: string } | null;
+  trat?: number;
   poUlozeni: (zprava: string) => void;
 }) {
   const [vstup, setVstup] = useState("");
@@ -635,6 +646,7 @@ function ZOdkazu({
       delka: precteno.poloha.delka,
       presnostM: null,
       nahrazujeId: prenastavuje?.id ?? null,
+      tratId: trat ?? null,
       zdroj,
     });
 
