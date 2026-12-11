@@ -22,8 +22,16 @@ proti `bcbb9858`**, zbytek je starší. Co ověřené není, je **u toho
 napsané** — a jedna položka ve skupině E je právě to ověření.
 
 **Co se 11. 12. změnilo nejvíc:** skupina A už prázdná není a skupina C,
-kde do 9. 12. stálo „nic", drží dnes šestnáct otázek. Konzilia od začátku
+kde do 9. 12. stálo „nic", drží dnes sedmnáct otázek. Konzilia od začátku
 prosince přibývala rychleji, než se tenhle soupis přepisoval.
+
+**Druhá mez, na kterou se přišlo až odpoledne 11. 12.:** soupis se sbíral
+ze **závěrů konzilií**, ne z toho, co která sesše rozestavěla. Sesše, která
+staví revizi webu, měla osm otevřených věcí, ze kterých tady nestála ani
+jedna — po její archivaci by je nikdo nenašel. Doplněné jsou ve skupinách
+A (dvě opravy v kódu), B (jméno od Miloše), C (body 17 a 18) a E (sedm věcí
+mimo revizi). **V kódu jsem je neověřoval**; stojí to u nich. Zbytek
+projektu má tutéž díru — co drží jiné sesše, tady není.
 
 ---
 
@@ -40,7 +48,21 @@ v kódu 11. 12.). Jsou malá a jdou vzít v jedné dávce.
 | **Řádek „Y · pokyn v appce"** v tabulce zpráv (R41) | tamtéž, *Rozhodl moderátor* | slovo „pokyn" je jen v závěru konzilia |
 | **Pilulky *zrušená · odmítnutá · vyloučená · zamítnutá* šedé „mimo hru"**, ne červené | tamtéž | „mimo hru" není v `globals.css` ani v žádné `.tsx` |
 
-**Osm Dependabot PR mimo appku** taky nic nedrží — podrobně ve skupině F.
+~~**Osm Dependabot PR mimo appku** taky nic nedrží~~ — **sloučené 11. 12.**,
+podrobně ve skupině F.
+
+**Dvě opravy z revize webu** (`konzilium/revize-webu/ZAVER.md`) taky nic
+nedrží. Hlásí je 11. 12. sesše, která tu revizi staví; **v kódu jsem je
+neověřoval**, na rozdíl od čtyř položek v tabulce.
+
+- **`?kam=` po přihlášení v Mých lodích a na `/prihlaseni`.**
+  `lib/prihlaseni-zpet.ts` ho od várky 8. 12. nese ve správě a v Mém účtu
+  (`ZAVER.md:465`), tyhle dvě cesty ne — kdo se přihlásí odtud, skončí
+  jinde, než odkud šel.
+- **Klíč k telefonu `?klic=` v adrese Mých lodí.** Traefik píše cestu i
+  s dotazem (`ZAVER.md:596`), takže klíč leží v logu, který rotuje
+  3 × 10 MB. Je to tatáž oprava, jakou dostal připojovací kód 6. 12.
+  (`lib/kod-v-cookie.ts`): do httpOnly cookie a v QR za `#`.
 
 **Pozor na mez téhle skupiny:** ověřoval jsem ty čtyři položky, ne celý
 seznam moderátorských rozhodnutí z 5.–6. 12. Zbytek (vrácení vyloučení,
@@ -65,7 +87,7 @@ slovníku) jsem **nekontroloval** — a to je taky tvrzení, jen opačné.
 > konání se ve vypsání pořád tiskne jako *neuvedené* (ověřeno na produkci
 > 22. 11.). Vyplnění těch sedmi kolonek ty tři body zaplní.
 
-## B) Čeká na Miloše — přípravná vlajka (R39)
+## B) Čeká na Miloše — přípravná vlajka (R39), jméno a prezence
 
 **Přípravná vlajka u startu** (R39, 9. 12. 2026): Filip ji nechal na
 Milošovi a appka ji do jeho odpovědi nestaví. Do té doby se každý
@@ -83,7 +105,14 @@ soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
 dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
 připisují tam.
 
-## C) Čeká na rozhodnutí Filipa — patnáct otázek ze sedmi konzilií
+**Jméno poháru a dvě věci za ním** (`konzilium/revize-webu/ZAVER.md:535`,
+krok 6). Dokud Miloš neřekne, které jméno platí — jeho dokumenty mluví
+o „Orlické série" —, nejde ven `openGraph`, nápis na úvodu ani věta pro
+cizího: všechny tři to jméno nesou natrvalo. Krok 6 proto stojí celý.
+Druhá otázka závěru je **prezence**: u stolu před rozpravou, nebo i na
+molu? 5-jachting soudil podle zvyku klubových regat a neověřil to.
+
+## C) Čeká na rozhodnutí Filipa — sedmnáct otázek ze sedmi konzilií
 
 **Tohle je dnes to, co drží nejvíc práce**, a nedrží to kód, jen odpovědi.
 Do 9. 12. tu stálo „nic" a byla to pravda: čtyři otázky z 22. 11. rozhodl
@@ -144,6 +173,16 @@ jsou tvoje ruce, ne rozhodnutí, ale stojí před lednovou výzvou.
     v appce — je od 8. 12. opravená: dialog o DNF už nelže a trest i OCS
     jdou frontou.)
 
+**Revize webu — doplněno 11. 12. ze závěru** (hlásí sesše, která revizi
+staví).
+17. **Vodoznak loga u převzaté novinky bez fotky** — konzilium ho chce
+    pryč, ty sis ho 29. 10. výslovně vyžádal (`nahled-prevzateho.tsx`,
+    `ZAVER.md:444`). Nikdo ho neodstraní bez tvého slova.
+18. **Pět věcí, které posoudí jedině oko** (`ZAVER.md:407`, `:421`, `:627`):
+    závoj pod textem na fotce úvodu (má být aspoň 50 % černé), popisky na
+    panelech počasí o 1–2 px větší, poloha výřezu zvlášť pro každou fotku
+    a dvě drobné vady, které se v kódu nepoznají.
+
 **Mimo konzilia, z paměti sezení:** distribuce pro iPhone (Apple Developer
 Program, 99 USD ročně — podle toho, kolik závodníků má iPhone), veřejný
 záznam v Play (až na jaro před sezónou), APK na `/appka` (odloženo
@@ -158,6 +197,12 @@ plachty z makety) — čeká na tvůj soud.
   celý průvodce projde **na suchu**; na vodě zbývá jen to, co vodu doopravdy
   potřebuje. Tohle je dnes nejvýš položená věc ve frontě: tři týdny stavby
   nikdo nedržel v ruce.
+  **Od 11. 12. k tomu patří instalace balíčku.** Sloučením appkové dávky
+  (PR 585, `be2ffebf`) se posunul otisk, takže telefon s dnes
+  nainstalovanou appkou **už žádnou aktualizaci po síti nedostane**. Ty
+  i Miloš si před zkouškou musíte vzít balíček z interního testu Play;
+  jinak se zkouší starý JavaScript a vypadá to, že se stavba neprojevila
+  (`AGENTS.md`, oddíl o pastech).
 - **R18 — že push dojde na telefon posádky do minuty.** Takt kódu je minuta,
   doručení neměřil nikdo.
 - **Tracking z telefonu.** Nasazený 24. 10., z telefonu neověřený.
@@ -194,6 +239,16 @@ plachty z makety) — čeká na tvůj soud.
   akce detailu značky, které do té doby bez signálu padaly. Dávka bodů
   trasy se do něj nestěhuje (tisíce řádků, byl by to druhý tracker) a
   fronta prvků trati až po vodě.
+- **Mimo revizi webu — do plánu** (`konzilium/revize-webu/ZAVER.md:541`).
+  Sedm věcí, které konzilium vyřadilo z kol, protože chtějí **nový model
+  nebo API**, ne jen jinou obrazovku: záznam „kdo to udělal" u stavů
+  a publikace regaty, ročníku a oprávnění · verze fotek papíru místo
+  přepisu (držet do vyhlášení ročníku) · mazání přihlášky v jedné
+  transakci · zpráva do telefonů „výsledky staženy k opravě" · rozprava
+  v modelu a na stránce regaty · náhradní termín regaty a automat, který
+  ji zavírá. Ten automat podle 9-rizika **přepíše každý povolený krok
+  zpět**, takže se nedá postavit zvlášť od pravidel kroků.
+
 ## F) Údržba a drobnosti
 
 - **Přeložený termín i mailem** (Filip, 4. 12. 2026: může být, ale není
@@ -201,14 +256,21 @@ plachty z makety) — čeká na tvůj soud.
   telefonů (zbytek K5); mail přihlášeným lodím by dorazil i těm bez appky.
   SMS ne. Nízká priorita.
 
-- ~~**Tři nativní Dependabot PR**~~ (#534, #546, #553) **sloučené
-  11. 12. 2026 jednou dávkou #585** (`be2ffebf`) se zapsaným otiskem;
-  JS pro starý otisk vyšel předtím (`89622fd2`), balíček do Play prošel
-  během 48798650041. Stalo se to **před zkouškou stavitele** ze skupiny D,
-  na kterou dávka původně čekala: telefon s dnešním buildem dostává
-  aktualizace po síti až po instalaci nového balíčku z interního testu
-  Play. Kdo zkoušku dělá, má si nejdřív appku aktualizovat z Play.
-  Otevřený Dependabot PR teď není žádný (ověřeno 11. 12.).
+- ~~**Dependabot: deset otevřených PR**~~ — **dotaženo 11. 12. 2026**, jinou
+  sesší, ne tady. **Appková dávka je sloučená:**
+  `@react-native-community/datetimepicker`, `expo-sharing`
+  a `react-native-safe-area-context` šly v jednom PR 585 (`be2ffebf`,
+  sloučeno 13:23 UTC) **se zapsaným otiskem**, jak to úloha `otisk`
+  vyžaduje; JS pro starý otisk vyšel předtím (`89622fd2`) a balíček do Play
+  prošel během 48798650041. **Osm mimo appku je taky sloučených** — `next`,
+  `actions/setup-node`, skupina `typy` ve webu a pět balíčků API.
+  Otevřený Dependabot PR teď není žádný (ověřeno 11. 12. přes `gh pr list`;
+  #534 zavřel Dependabot sám, protože ho dávka obsahově duplikovala).
+  **Co to posunulo do skupiny D:** posunutý otisk znamená, že telefon se
+  starým balíčkem už aktualizaci po síti nedostane. Zkouška stavitele proto
+  začíná instalací balíčku z interního testu, ne spuštěním appky. Dřív tu
+  stálo, že appkovou dávku ta zkouška **drží**; platilo to do 11. 12. a
+  Filip rozhodl závislosti dotáhnout.
 - **Zrušený krok `Deploy` ověření verze už neobejde** (22. 11.). Stálo tu,
   že záplata je volba mezi falešnou červenou a nezabitelným během; volba to
   nebyla. Ověření běží na `always()` a po zrušení se produkce **jednou**
