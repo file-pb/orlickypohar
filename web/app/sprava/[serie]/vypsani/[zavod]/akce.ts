@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { okamzikZMistniho } from "@/lib/cas-praha";
-import { ulozVypsani } from "@/lib/kalendar";
+import { prepniProtesty, ulozVypsani } from "@/lib/kalendar";
 
 /**
  * Uloží kolonky vypsání závodu.
@@ -46,4 +46,20 @@ export async function vypsaniAkce(formular: FormData) {
 
   const kam = `/sprava/${encodeURIComponent(serie)}/vypsani/${encodeURIComponent(zavod)}`;
   redirect(`${kam}?${new URLSearchParams(chyba ? { chyba } : { stav: "ulozeno" })}`);
+}
+
+/**
+ * Zapne, nebo vypne protesty u regaty (Filip, 12. 12. 2026). Vlastní
+ * formulář, ne kolonka vypsání: ten posílá všechno naráz a prázdné maže.
+ */
+export async function protestyAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const zapnute = formular.get("zapnute") === "ano";
+
+  const chyba = await prepniProtesty(serie, zavod, zapnute);
+
+  const kam = `/sprava/${encodeURIComponent(serie)}/vypsani/${encodeURIComponent(zavod)}`;
+  const stav = zapnute ? "protestyZapnute" : "protestyVypnute";
+  redirect(`${kam}?${new URLSearchParams(chyba ? { chyba } : { stav })}#protesty`);
 }

@@ -6,7 +6,9 @@ import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { mistniZOkamziku } from "@/lib/cas-praha";
 import { jeKrokVpred, prechod, zastavka } from "@/lib/kalendar";
 import { stavRegatyAkce } from "@/app/sprava/stav-regaty-akce";
-import { vypsaniAkce } from "./akce";
+import { nactiRozjizdky } from "@/lib/vysledky";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
+import { protestyAkce, vypsaniAkce } from "./akce";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
@@ -52,6 +54,17 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
   const napoveda = (co: string | null | undefined) => (co ? `Minule: ${co}` : undefined);
 
+  // Kolik podaných protestů by vypnutí schovalo — jen u zapnutých a jen
+  // tomu, kdo přepínač smí. Nenačtené = neznámo, a pak se ptá vždycky.
+  const zapnute = z.protestyZapnute !== false;
+  const podanych =
+    z.smiProtesty && zapnute
+      ? (await nactiRozjizdky(serie, zavod).catch(() => ({ data: undefined }))).data?.rozjizdky.reduce(
+          (n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV).length,
+          0,
+        )
+      : 0;
+
   return (
     <>
       <Drobecky
@@ -66,6 +79,16 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
       {zpravy.chyba && (
         <p className="chyba" role="alert">
           {zpravy.chyba}
+        </p>
+      )}
+      {zpravy.stav === "protestyZapnute" && (
+        <p className="hlaska" role="status">
+          Protesty jsou zapnuté. Posádky je podávají z telefonu, lhůta drží zamčení rozjížděk i uznání.
+        </p>
+      )}
+      {zpravy.stav === "protestyVypnute" && (
+        <p className="hlaska" role="status">
+          Protesty jsou vypnuté. Agenda protestů je všude schovaná, lhůta nic nedrží.
         </p>
       )}
       {zpravy.stav === "ulozeno" && (
@@ -173,6 +196,61 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
         <button type="submit">Uložit vypsání</button>
       </form>
+
+      {/* <b>Protesty zapnout a vypnout</b> (Filip, 12. 12. 2026: *„v nastavení
+          regaty dej pro pořadatele, rozhodčího i správce možnost zapnout
+          a vypnout protesty"*). Bydlí tady, protože Vypsání je jediná
+          obrazovka nastavení regaty, kam smějí všichni tři; Regaty patří
+          rozhodčímu, Lodě na vodě poloze. Vlastní formulář, ne kolonka:
+          vypsání posílá všechno naráz a prázdné maže. Vratné oběma směry;
+          druhé klepnutí jen u vypnutí, které schová už podané protesty. */}
+      {z.smiProtesty && (
+        <section className="vypsat-zavod" id="protesty">
+          <h2>Protesty</h2>
+          <p className="poznamka">
+            {zapnute ? (
+              <>
+                <b>Zapnuté.</b> Posádky podávají protest z telefonu v protestní lhůtě, lhůta drží
+                zamčení rozjížděk i uznání a v Dni regaty je krok Protestní lhůta.
+              </>
+            ) : (
+              <>
+                <b>Vypnuté.</b> Protest z telefonu nejde podat, lhůta nic nedrží a agenda protestů je
+                schovaná. Co už bylo podané nebo rozhodnuté, zůstává a po zapnutí se vrátí.
+              </>
+            )}
+          </p>
+          {zapnute && podanych !== 0 ? (
+            <DruheKlepnuti
+              shrnuti="Vypnout protesty…"
+              nebezpecne={false}
+              veta={
+                <>
+                  {podanych === undefined
+                    ? "Podané protesty se nepodařilo načíst. "
+                    : `${podanych} ${podanych === 1 ? "podaný protest" : podanych <= 4 ? "podané protesty" : "podaných protestů"} zmizí z očí komise i posádek. `}
+                  Nic se nesmaže; po zapnutí se vrátí. Lhůta přestane držet zamčení rozjížděk i uznání.
+                </>
+              }
+              tlacitko={`Vypnout protesty u regaty ${z.nazev}`}
+              akce={protestyAkce}
+            >
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zavod} />
+              <input type="hidden" name="zapnute" value="ne" />
+            </DruheKlepnuti>
+          ) : (
+            <form action={protestyAkce}>
+              <input type="hidden" name="serie" value={serie} />
+              <input type="hidden" name="zavod" value={zavod} />
+              <input type="hidden" name="zapnute" value={zapnute ? "ne" : "ano"} />
+              <button type="submit" className="obrys">
+                {zapnute ? `Vypnout protesty u regaty ${z.nazev}` : `Zapnout protesty u regaty ${z.nazev}`}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
 
       {/* <b>Vypsat závod bydlí tady</b> (konzilium nad navigací ročníku,
           10. 12. 2026, H3 7 : 0; postaveno 11. 12. 2026). Do té doby stál

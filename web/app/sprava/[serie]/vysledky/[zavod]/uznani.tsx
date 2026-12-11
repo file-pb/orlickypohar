@@ -73,13 +73,18 @@ export function BlokUznani({
     zeSnimku: uznani.snimekV !== null,
   };
   const jde = uznani.smiUznat && (uznani.jdeUznat || uznani.jdeUznatSeZkracenim);
-  const agenda = agendaZ(rozjizdky);
-  const splneno = skore(uznani.podminky);
+  // <b>Vypnuté protesty</b> (12. 12. 2026): bez dlaždice lhůty, osy lhůty,
+  // agendy i zápisu rozhodnutí. Server rozhodnutí v řádcích nevydá, takže
+  // agenda je prázdná tak jako tak; tady se schová i to, co z dat neplyne.
+  const protesty = uznani.protestyZapnute !== false;
+  const agenda = protesty ? agendaZ(rozjizdky) : [];
+  const splneno = skore(uznani.podminky, protesty);
+  const celkem = protesty ? 5 : 4;
   const naKartu = (cislo: number) => `/sprava/${serie}/vysledky/${zavod}?cislo=${cislo}#rozjizdka-${cislo}`;
 
   return (
     <section className="uznani" id="uznani" aria-labelledby="uznani-nadpis">
-      <PruhUznani uznani={verejne} kde="sprava" poznamka={uznani.poznamka} />
+      <PruhUznani uznani={verejne} kde="sprava" poznamka={uznani.poznamka} protesty={protesty} />
 
       <div className="blok-uznani rz-brana">
         <div className="rz-brana-h">
@@ -87,17 +92,21 @@ export function BlokUznani({
             <I n="zamek" />
           </span>
           <h2 id="uznani-nadpis">{uznani.uznano ? "Regata uznaná" : "Uznání regaty"}</h2>
-          {!uznani.uznano && splneno < 5 && <span className="rz-skore">{splneno} z 5</span>}
+          {!uznani.uznano && splneno < celkem && (
+            <span className="rz-skore">
+              {splneno} z {celkem}
+            </span>
+          )}
         </div>
 
         {uznani.uznano ? (
           <>
-            <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
+            {protesty && <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />}
             <Agenda radky={agenda} naKartu={naKartu} />
             <p className="poznamka">
               Regata je v pořadí poháru. Opravit jde až po vzetí uznání zpět. Žádost o nápravu
               bodování jde podat do 24 h po vyvěšení výsledků (ZPJ 90.3(e)) — pak uznání vezmi zpět.
-              {uznani.lhuta.duvodZkraceni && (
+              {protesty && uznani.lhuta.duvodZkraceni && (
                 <> Lhůta zkrácena: {uznani.lhuta.duvodZkraceni}</>
               )}
             </p>
@@ -135,13 +144,15 @@ export function BlokUznani({
           <>
             {/* <b>Skóre po splnění zmizí</b> (konzilium Průvodce dnem, bod 7):
                 brána o protestech neví, „5 z 5" by slibovalo víc. */}
-            {splneno === 5 && (
-              <p className="rz-splneno">Z dat je všechno splněno. Jestli neleží protest, víš jen ty.</p>
+            {splneno === celkem && (
+              <p className="rz-splneno">
+                Z dat je všechno splněno.{protesty && " Jestli neleží protest, víš jen ty."}
+              </p>
             )}
-            <DlazdicePodminek podminky={uznani.podminky} naKartu={naKartu} />
-            <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />
+            <DlazdicePodminek podminky={uznani.podminky} naKartu={naKartu} protesty={protesty} />
+            {protesty && <OsaLhuty lhuta={uznani.lhuta} rozhodnuti={agenda} ted={ted} />}
             <Agenda radky={agenda} naKartu={naKartu} />
-            {smiProtest && (
+            {smiProtest && protesty && (
               <ZapisProtestu
                 serie={serie}
                 zavod={zavod}
@@ -165,7 +176,7 @@ export function BlokUznani({
                 <span className="rz-uznat vyp" aria-disabled="true" title="Lhůta smí běžet, zkrátí se v témž kroku.">
                   <I n="zamek" /> Uznat
                 </span>
-                <p className="rz-proc-ne">✗ čeká na {mnozne(Math.max(1, 5 - splneno))}</p>
+                <p className="rz-proc-ne">✗ čeká na {mnozne(Math.max(1, celkem - splneno))}</p>
               </>
             ) : (
               <p className="rz-pozn">Uznává rozhodčí ročníku.</p>
@@ -266,16 +277,20 @@ function Souhrn({
         <dd>
           {s.lodi} {tridach(s.kategorii)}
         </dd>
-        <dt>Lhůta</dt>
-        <dd>
-          {uznani.lhuta.do === null
-            ? "nepočítá se — žádná loď nemá čas dojezdu"
-            : zkratit
-              ? `běží do ${cas(uznani.lhuta.do)} — zkrátí se na teď`
-              : uznani.lhuta.zkracena
-                ? `zkrácená, skončila v ${cas(uznani.lhuta.do)}`
-                : `uplynula v ${cas(uznani.lhuta.do)}`}
-        </dd>
+        {uznani.protestyZapnute !== false && (
+          <>
+            <dt>Lhůta</dt>
+            <dd>
+              {uznani.lhuta.do === null
+                ? "nepočítá se — žádná loď nemá čas dojezdu"
+                : zkratit
+                  ? `běží do ${cas(uznani.lhuta.do)} — zkrátí se na teď`
+                  : uznani.lhuta.zkracena
+                    ? `zkrácená, skončila v ${cas(uznani.lhuta.do)}`
+                    : `uplynula v ${cas(uznani.lhuta.do)}`}
+            </dd>
+          </>
+        )}
         <dt>Změněno po vyvěšení</dt>
         <dd>
           {zmenene.length === 0

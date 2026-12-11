@@ -80,6 +80,32 @@ namespace OrlickyPohar.Api.Features.Zavody;
 public static class Protesty
 {
     /// <summary>
+    /// Proč posádka protest nepodá ani nestáhne, když je u regaty vypnutý —
+    /// věta pro <c>409</c>.
+    ///
+    /// <para>
+    /// <b>Vypnuté protesty</b> (<see cref="Zavod.ProtestyVypnute"/>, Filip,
+    /// 12. 12. 2026) schovají celou agendu: podání z telefonu, protestní
+    /// lhůtu, zápis rozhodnutí a agendu u brány uznání. <b>Nic se
+    /// nemaže</b> — podání, zkrácení lhůty i zapsaná rozhodnutí v databázi
+    /// zůstávají a po zapnutí se vrátí. Výsledky se nemění: rozhodnutí,
+    /// které už změnilo kód lodi, je v zápisu dál, jen bez kladívka.
+    /// </para>
+    /// <para>
+    /// <b>Lhůta pak nedrží podpis rozjížďky ani uznání regaty.</b> Rozhodnuto
+    /// při stavbě: regata, která protesty nevede, nemá na co čekat — lhůta
+    /// by držela podpis kvůli podání, které nejde podat. Tentýž důvod, proč
+    /// lhůta bez času dojezdu nedrží (<see cref="ProcNejdePodepsat"/>):
+    /// netvrdí se, že běží něco, co neběží.
+    /// </para>
+    /// </summary>
+    public const string Vypnute = "Protesty jsou u téhle regaty vypnuté. Řeš to s rozhodčím.";
+
+    /// <summary>Věta pro úkony rozhodčího (zápis rozhodnutí, zkrácení lhůty) nad vypnutými protesty.</summary>
+    public const string VypnuteSprava =
+        "Protesty jsou u téhle regaty vypnuté. Zapnout je jde ve Vypsání závodu.";
+
+    /// <summary>
     /// Proč rozhodnutí protestu nejde zapsat — nebo <c>null</c>. Protest se
     /// týká odjeté rozjížďky; u nejeté nebo jedoucí není co měnit.
     /// </summary>

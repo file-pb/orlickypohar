@@ -35,8 +35,8 @@ public static class PodaniProtestuEndpoints
             .WithSummary("Posádka podá protest")
             .WithDescription(
                 "Za loď, za kterou telefon jede, a jen v protestní lhůtě rozjížďky. "
-                + "**409** s větou, když rozjížďka nedojela, lhůta uplynula nebo je "
-                + "regata uznaná; **400** u chyby ve vstupu. Výsledky to nemění — "
+                + "**409** s větou, když rozjížďka nedojela, lhůta uplynula, je "
+                + "regata uznaná nebo má protesty vypnuté; **400** u chyby ve vstupu. Výsledky to nemění — "
                 + "rozhoduje komise zápisem rozhodnutí.");
 
         g.MapDelete("/{id:int}", StahniAsync)

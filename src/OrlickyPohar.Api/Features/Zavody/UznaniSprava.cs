@@ -78,7 +78,9 @@ public record UznaniRegatyDto(
     string? DuvodVzetiZpet,
     IReadOnlyList<int> Opravuje,
     // Aditivně, na konci.
-    string? Poznamka = null);
+    string? Poznamka = null,
+    // Vede regata protesty? Vypnuté nemají podmínku lhůty (12. 12. 2026).
+    bool ProtestyZapnute = true);
 
 /// <summary>
 /// Uznání. <c>Otisk</c> jsou revize ze souhrnu; <c>DuvodZkraceni</c> zkrátí
@@ -329,7 +331,7 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
                     souhrny.GetValueOrDefault(r.Id)?.Posledni)),
             ],
             zavod.LhutaRegatyZkracenaDo, zavod.LhutaRegatyZaklad,
-            zavod.LhutaRegatyFixovanaDo, zavod.RozjizdkyPriUznani);
+            zavod.LhutaRegatyFixovanaDo, zavod.RozjizdkyPriUznani, zavod.ProtestyVypnute);
     }
 
     private async Task<UznaniRegatyDto> DtoAsync(
@@ -407,7 +409,8 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
             [.. historie.Select(h => new ZaznamUznaniDto(h.Udalost, h.Kdy, h.Kdo, h.Duvod))],
             vzato?.Kdy, vzato?.Duvod,
             opravuje,
-            zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null);
+            zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null,
+            ProtestyZapnute: !zavod.ProtestyVypnute);
     }
 
     /// <summary>

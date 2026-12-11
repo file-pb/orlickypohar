@@ -636,6 +636,16 @@ public class Zavod
     public bool PoradatelUznava { get; set; }
 
     /// <summary>
+    /// <b>Protesty u téhle regaty vypnuté</b> (Filip, 12. 12. 2026: *„v
+    /// nastavení regaty dej pro pořadatele, rozhodčího i správce možnost
+    /// zapnout a vypnout protesty. Pokud to bude vypnuté, celá agenda
+    /// protestů se všude schová."*). Výchozí <c>false</c>, tedy zapnuto —
+    /// nová i stávající regata jede jako dosud. Co vypnutí znamená, stojí
+    /// u <see cref="Protesty.Vypnute"/>.
+    /// </summary>
+    public bool ProtestyVypnute { get; set; }
+
+    /// <summary>
     /// Kdy rozhodčí výsledky regaty uznal. <c>null</c>, dokud nikdo neuznal,
     /// nebo když se uznání vzalo zpět. <b>Bez výchozí hodnoty</b>: migrace
     /// ho doplnila přesně tam, kam do té doby sahalo pořadí poháru.

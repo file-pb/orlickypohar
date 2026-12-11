@@ -426,7 +426,10 @@ public static class VysledkyEndpoints
 
         var hlavicka = await db.Zavody
             .Where(z => z.Id == rozsah.ZavodId)
-            .Select(z => new { z.Nazev, z.Stav, z.Publikovano, z.Druh, SerieNazev = z.Serie!.Nazev })
+            .Select(z => new
+            {
+                z.Nazev, z.Stav, z.Publikovano, z.Druh, SerieNazev = z.Serie!.Nazev, z.ProtestyVypnute,
+            })
             .FirstAsync(ct);
 
         // Komunitní akce výsledky nemá, takže tahle stránka pro ni neexistuje.
@@ -460,17 +463,31 @@ public static class VysledkyEndpoints
         if (pohled.Rozhodci || pohled.Poradatel(rozsah.ZavodId.Value))
             podani = await podaniSprava.SPrilohamiAsync(podani, ct);
 
+        // <b>Vypnuté protesty se schovají celé</b> (Filip, 12. 12. 2026):
+        // lhůta, její zkrácení, podání i agenda rozhodnutí. V databázi
+        // zůstávají a po zapnutí se vrátí; viz `Protesty.Vypnute`.
+        var vypnute = hlavicka.ProtestyVypnute;
+
         return Results.Ok(new PrehledVysledkuDto(
             serie, hlavicka.SerieNazev, zavod, hlavicka.Nazev, hlavicka.Stav, hlavicka.Publikovano,
             [.. rozjizdky.Select(r => pohled.Radek(
                 rozsah.ZavodId.Value, r.Rozjizdka, r.PocetVysledku, r.PosledniDojezd,
-                cas.GetUtcNow()) with
+                cas.GetUtcNow()) switch
                 {
-                    Protesty = [.. protesty[r.Rozjizdka.Cislo]],
-                    Podani = [.. podani.Where(p => p.Rozjizdka == r.Rozjizdka.Cislo)],
+                    var radek when vypnute => radek with
+                    {
+                        ProtestniLimit = null, LimitUplynul = false, LhutaZkracena = false,
+                        DuvodZkraceniLhuty = null, SmiZkratitLhutu = false, Protesty = [], Podani = [],
+                    },
+                    var radek => radek with
+                    {
+                        Protesty = [.. protesty[r.Rozjizdka.Cislo]],
+                        Podani = [.. podani.Where(p => p.Rozjizdka == r.Rozjizdka.Cislo)],
+                    },
                 })],
             SmiPridatRozjizdku: Workflow.SmiOhlasitRozjizdku(pohled.Poradatel(rozsah.ZavodId.Value), pohled.Rozhodci)
-                                && Zapis.ProcNejdeNaZavod(hlavicka.Stav) is null));
+                                && Zapis.ProcNejdeNaZavod(hlavicka.Stav) is null,
+            ProtestyZapnute: !vypnute));
     }
 
     private static async Task<IResult> VelitelAsync(
@@ -748,13 +765,15 @@ public static class VysledkyEndpoints
 
     private static async Task<IResult> ProtestAsync(
         string serie, string zavod, int cislo, ProtestVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, CancellationToken ct)
+        Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, AppDbContext db, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
             return Results.NotFound();
 
         var (rozsah, rozjizdka) = nalezena;
         if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+        if (await ProtestyVypnuteAsync(db, rozjizdka.ZavodId, ct))
+            return Results.Json(new { error = Protesty.VypnuteSprava }, statusCode: StatusCodes.Status409Conflict);
 
         var vysledek = await zapis.ProtestAsync(
             rozjizdka, vstup.Lode, vstup.Revize, await rozsahy.UzivatelIdAsync(kdo, ct), ct);
@@ -838,7 +857,7 @@ public static class VysledkyEndpoints
     private static async Task<IResult> ZkratLhutuAsync(
         string serie, string zavod, int cislo, ZkraceniLhutyVstup vstup, ClaimsPrincipal kdo,
         Rozsahy rozsahy, VysledkySprava sprava, PomocniciSprava pomocnici, TimeProvider cas,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
             return Results.NotFound();
@@ -847,6 +866,8 @@ public static class VysledkyEndpoints
 
         if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct))
             return Results.Forbid();
+        if (await ProtestyVypnuteAsync(db, rozjizdka.ZavodId, ct))
+            return Results.Json(new { error = Protesty.VypnuteSprava }, statusCode: StatusCodes.Status409Conflict);
 
         var chyba = await sprava.ZkratLhutuAsync(
             rozjizdka, vstup.Do, vstup.Duvod, await rozsahy.UzivatelIdAsync(kdo, ct), ct);
@@ -1141,6 +1162,10 @@ public static class VysledkyEndpoints
             await pomocnici.KdePomahaAsync(
                 serieId, await rozsahy.UzivatelIdAsync(kdo, ct), ct));
     }
+
+    /// <summary>Má regata protesty vypnuté? (<see cref="Zavod.ProtestyVypnute"/>)</summary>
+    private static Task<bool> ProtestyVypnuteAsync(AppDbContext db, int zavodId, CancellationToken ct) =>
+        db.Zavody.Where(z => z.Id == zavodId).Select(z => z.ProtestyVypnute).FirstOrDefaultAsync(ct);
 
     /// <summary>Jeden řádek po zápisu — aby si obrazovka nemusela nový stav domýšlet.</summary>
     private static async Task<RozjizdkaSpravaRadek> RadekAsync(

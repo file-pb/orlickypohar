@@ -54,13 +54,30 @@ function bezNadpisu(veta: string | undefined, nadpis: string) {
   return veta.startsWith(nadpis) ? veta.slice(nadpis.length).trim() || null : veta;
 }
 
-export function skore(podminky: PodminkaUznani[]) {
-  return SKUPINY.filter((s) => stavSkupiny(s.kod, podminky).stav === "ok").length;
+/**
+ * Skupiny, které regata má. <b>Bez protestů není dlaždice lhůty</b>
+ * (12. 12. 2026): server podmínku lhůty neposílá, a „Lhůta?" s otazníkem
+ * by tvrdila, že o něčem neví — přitom žádná není.
+ */
+export function skupiny(protesty = true) {
+  return protesty ? SKUPINY : SKUPINY.filter((s) => s.kod !== "lhuta");
 }
 
-/** Pět dlaždic podmínek. Nesplněná ukáže čísla rozjížděk, které ji drží. */
+export function skore(podminky: PodminkaUznani[], protesty = true) {
+  return skupiny(protesty).filter((s) => stavSkupiny(s.kod, podminky).stav === "ok").length;
+}
+
+/** Pět dlaždic podmínek (čtyři bez protestů). Nesplněná ukáže čísla rozjížděk, které ji drží. */
 /** `naKartu` vede na kartu rozjížďky; brána bydlí v Dni, karty na obrazovce Rozjížďky. */
-export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUznani[]; naKartu: (cislo: number) => string }) {
+export function DlazdicePodminek({
+  podminky,
+  naKartu,
+  protesty = true,
+}: {
+  podminky: PodminkaUznani[];
+  naKartu: (cislo: number) => string;
+  protesty?: boolean;
+}) {
   const navic = podminky.filter((p) => !p.splnena && (p.kod === "stav" || p.kod === "uznana"));
   return (
     <>
@@ -70,7 +87,7 @@ export function DlazdicePodminek({ podminky, naKartu }: { podminky: PodminkaUzna
         </p>
       ))}
       <ul className="rz-podm">
-        {SKUPINY.map((s) => {
+        {skupiny(protesty).map((s) => {
           const { stav, polozky } = stavSkupiny(s.kod, podminky);
           const znak = stav === "ok" ? "✓" : stav === "ceka" ? "◷" : stav === "nezname" ? "?" : "✗";
           const sRozjizdkou = polozky.filter((p) => p.rozjizdka !== null && p.rozjizdka !== undefined);

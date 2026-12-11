@@ -65,6 +65,17 @@ public static class KalendarEndpoints
                 + "vypsání vyplňuje, takže překlep musí jít vzít zpět. Termínu, názvu "
                 + "ani počtů do poháru se to netýká.");
 
+        // <b>Protesty zapnout a vypnout</b> (Filip, 12. 12. 2026). Vlastní
+        // cesta, ne kolonka vypsání: ta posílá všechno naráz a prázdné maže,
+        // tohle je jeden přepínač s vlastní větou následku.
+        g.MapPut("/{zavod}/protesty", ProtestyAsync)
+            .Produces<ZastavkaRadek>()
+            .WithSummary("Zapne nebo vypne protesty u regaty")
+            .WithDescription(
+                "Pořadatel téhle regaty, rozhodčí nebo správce ročníku. Vypnuté protesty "
+                + "schovají podání z telefonů, protestní lhůtu i zápis rozhodnutí; lhůta pak "
+                + "nedrží podpis ani uznání. Nic se nemaže — po zapnutí se vrátí.");
+
         g.MapPost("/{zavod}/stav", StavAsync)
             .Produces<ZastavkaRadek>()
             .WithSummary("Posune regatu v jejím životním cyklu")
@@ -156,6 +167,28 @@ public static class KalendarEndpoints
 
         if (await sprava.VypsaniAsync(zastavka, vstup, ct) is { } chyba)
             return Results.BadRequest(new { error = chyba });
+
+        return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
+    }
+
+    private static async Task<IResult> ProtestyAsync(
+        string serie, string zavod, ProtestyRegatyVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, KalendarSprava sprava, AppDbContext db, CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, rozsahy, sprava, ct) is not { } zastavka)
+            return Results.NotFound();
+
+        // Pořadatel téhle regaty, nebo rozhodčí — ročníku i jen téhle regaty.
+        // Správce oboje pokrývá přes `Prava.Pokryva`. Posádka (jen klíč
+        // lodi nebo účet bez role) neprojde.
+        var smi = await rozsahy.SmiAsync(
+                      kdo, new Pozadavek(Role.Organizator, zastavka.SerieId, zastavka.Id), ct)
+                  || await rozsahy.SmiAsync(
+                      kdo, new Pozadavek(Role.Rozhodci, zastavka.SerieId, zastavka.Id), ct);
+        if (!smi) return Results.Forbid();
+
+        zastavka.ProtestyVypnute = !vstup.Zapnute;
+        await db.SaveChangesAsync(ct);
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
@@ -253,7 +286,11 @@ public static class KalendarEndpoints
                 napoveda.Misto, napoveda.Draha, napoveda.PosledniStart,
                 procNejdeZpet,
                 z.PoradatelUznava,
-                z.VysledkyUznanoV);
+                z.VysledkyUznanoV,
+                ProtestyZapnute: !z.ProtestyVypnute,
+                // Stejná brána jako `ProtestyAsync`: pořadatel téhle regaty,
+                // rozhodčí, správce (ten je obojí přes `Prava.Pokryva`).
+                SmiProtesty: SmiKalendar || organizator);
         }
     }
 

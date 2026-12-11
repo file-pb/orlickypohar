@@ -606,6 +606,7 @@ function protestUkazky(
       },
     ],
     podane: protestyUkazky,
+    protestyZapnute: true,
     // Protest proti mé lodi, aby šel předvést i druhý pohled karty.
     protiMne: ostatni[0]
       ? [

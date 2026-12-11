@@ -397,7 +397,9 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       {prehled.rozjizdky.length > 0 && (
         <p className="odkaz-na-den">
           <Link className="tlacitko" href={`/sprava/${serie}/zavod/${zavod}#uznani`}>
-            {uznana ? "Uznání regaty v Dni regaty" : "Uznání a protesty v Dni regaty"}
+            {uznana || prehled.protestyZapnute === false
+              ? "Uznání regaty v Dni regaty"
+              : "Uznání a protesty v Dni regaty"}
           </Link>
         </p>
       )}

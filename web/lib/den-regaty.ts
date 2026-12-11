@@ -102,6 +102,11 @@ export type VstupDne = {
   lhuta?: { do: string | null; uplynula: boolean } | null;
   /** Kolik protestů posádky podaly z telefonu a nestáhly (11. 12. 2026). */
   protestu?: number;
+  /**
+   * <b>Protesty u regaty vypnuté</b> (Filip, 12. 12. 2026): krok Protestní
+   * lhůta se nepřidá a uznání na lhůtu nečeká. Další kroky se přečíslují.
+   */
+  protestyVypnute?: boolean;
   uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean } | null;
   /**
    * <b>Vícedenní regata</b> (konzilium Průvodce dnem, bod 3): kolikátý den
@@ -379,7 +384,7 @@ export function denRegaty(v: VstupDne): Den {
   const mezidenni = !!v.vicedenni && v.vicedenni.den < v.vicedenni.z;
   const l = v.lhuta;
   const uznano = !!v.uznani?.uznano;
-  pridej({
+  if (!v.protestyVypnute) pridej({
     id: "lhuta",
     misto: "navrat",
     nazev: "Protestní lhůta",
@@ -393,7 +398,7 @@ export function denRegaty(v: VstupDne): Den {
             ? { stav: "hotovo", veta: "uplynula", kdy: hodiny(l.do) }
             : { stav: "bezi", veta: `běží do ${hodiny(l.do)}`, kdy: hodiny(l.do) }),
   });
-  if (v.protestu) {
+  if (v.protestu && !v.protestyVypnute) {
     const k = kroky[kroky.length - 1];
     k.veta += ` · ${v.protestu} ${v.protestu === 1 ? "podaný protest" : v.protestu <= 4 ? "podané protesty" : "podaných protestů"}`;
   }
@@ -411,7 +416,10 @@ export function denRegaty(v: VstupDne): Den {
         ? { stav: "hotovo", veta: "uznáno", kdy: hodiny(v.uznani?.uznanoV) }
         : v.uznani?.jdeUznat && nezamcene.length === 0
           ? { stav: "ceka", veta: "z dat je všechno splněno" }
-          : { stav: "pozdeji", veta: "po lhůtě a po zamčení všech rozjížděk" }),
+          : {
+              stav: "pozdeji",
+              veta: v.protestyVypnute ? "po zamčení všech rozjížděk" : "po lhůtě a po zamčení všech rozjížděk",
+            }),
   });
 
   // 14 Vyhlášení — v datech se nezapisuje; pořadí je k vyhlášení, jakmile

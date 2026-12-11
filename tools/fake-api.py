@@ -348,7 +348,10 @@ def podminky_uznani(z, ted, s_zkracenim=False):
             p.append({"kod": "revize", "splnena": False, "veta": f'{r["cislo"]}. rozjížďka je vrácená k opravě.',
                       "detail": "Od vrácení ji nikdo neuložil.", "rozjizdka": r["cislo"], "zkratitJde": False})
     _, do, uplynula, zkracena, _ = lhuta_regaty(z, ted)
-    if uplynula:
+    if not protesty_zapnute(z):
+        # Bez protestů podmínka lhůty vůbec není (`Uznani.Podminky`).
+        pass
+    elif uplynula:
         p.append({"kod": "lhuta", "splnena": True, "zkratitJde": False,
                   "veta": "Protestní lhůta se nepočítá — žádná loď nemá čas dojezdu." if do is None
                   else (f"Protestní lhůta zkrácená, skončila v {_cas_praha(_iso_utc(do))}." if zkracena
@@ -383,8 +386,11 @@ def uznani_sprava(z):
         "jdeUznat": not nesplnene,
         "jdeUznatSeZkracenim": bool(nesplnene) and all(x["zkratitJde"] for x in nesplnene),
         "podminky": podminky,
-        "lhuta": {"zaklad": _iso_utc(zaklad) if zaklad else None, "do": _iso_utc(do) if do else None,
-                  "uplynula": uplynula, "zkracena": zkracena, "fixovana": fixovana,
+        "protestyZapnute": protesty_zapnute(z),
+        "lhuta": {"zaklad": _iso_utc(zaklad) if zaklad else None,
+                  "do": _iso_utc(do) if do and protesty_zapnute(z) else None,
+                  "uplynula": uplynula or not protesty_zapnute(z), "zkracena": zkracena and protesty_zapnute(z),
+                  "fixovana": fixovana,
                   "zkraceniNeplati": None,
                   "duvodZkraceni": u.get("lhutaDuvod") if u.get("lhutaZkracenaDo") else None,
                   "zkratil": "Miloš Zvonař" if u.get("lhutaZkracenaDo") else None},
@@ -3149,6 +3155,9 @@ def rozjizdka_radek(r, zavod=None):
     smi = smi_ted
     spravce = smi("Spravce")
     organizator = smi("Organizator", zavod)
+    # Vypnuté protesty: rozhodnutí ani podání se nevydají (12. 12. 2026).
+    regata = next((x for x in D["zavody"] if x["slug"] == zavod), None)
+    protesty = regata is None or protesty_zapnute(regata)
 
     return {"cislo": r["cislo"], "startV": r.get("startV"),
             # Orientační čas startu (10. 12. 2026): jen informace.
@@ -3176,10 +3185,10 @@ def rozjizdka_radek(r, zavod=None):
                 [{"prihlaskaId": PRIHLASKA_ID[v["lod"]], "lod": nazvy(v["lod"]), "kod": v.get("kod"),
                   "poradiVCili": v.get("poradiVCili"), "pravidlo": v.get("protestPravidlo"),
                   "zapsanoV": v["protestZapsanoV"]}
-                 for v in r.get("vysledky", []) if v.get("protestZapsanoV")],
+                 for v in r.get("vysledky", []) if protesty and v.get("protestZapsanoV")],
                 key=lambda x: x["zapsanoV"]),
             # Protesty podané z telefonů (11. 12. 2026), jako `Podani` v API.
-            "podani": [_podani_dto(p, r["cislo"]) for p in r.get("podani", [])]}
+            "podani": [_podani_dto(p, r["cislo"]) for p in r.get("podani", [])] if protesty else []}
 
 
 def _podani_dto(p, cislo):
@@ -3591,6 +3600,16 @@ def prerad_kalendar():
             z["poradi"] = i + 1
 
 
+def protesty_zapnute(z):
+    """
+    Vede regata protesty? (`Zavod.ProtestyVypnute`, Filip 12. 12. 2026.)
+    Výchozí ano; přepíná `PUT …/zastavky/{z}/protesty`. Vypnuté schovají
+    lhůtu, podání i rozhodnutí v řádcích rozjížděk, podmínku lhůty
+    v uznání a protesty v appce — v datech mocku přitom zůstanou.
+    """
+    return not z.get("protestyVypnute")
+
+
 def zastavka_radek(z):
     # Kalendář je práce rozhodčího: vypsat regatu, posunout termín, zrušit.
     rozhodci = smi_ted("Rozhodci")
@@ -3620,6 +3639,10 @@ def zastavka_radek(z):
             "procesniDej": bool(z.get("procesniDej")),
             "poradatelUznava": bool(z.get("poradatelUznava")),
             "vysledkyUznanoV": (z.get("uznani") or {}).get("uznanoV"),
+            # Protesty u regaty (`ZastavkaRadek.ProtestyZapnute`, 12. 12. 2026).
+            # Přepíná pořadatel té regaty, rozhodčí i správce.
+            "protestyZapnute": protesty_zapnute(z),
+            "smiProtesty": rozhodci or organizator,
             # Vypsat a odjet patří pořadateli, zbytek řady rozhodčímu
             # (`Kalendar.KdoSmi`); zrušit smí i pořadatel té regaty
             # (`Kalendar.SmiIPoradatel`, Filip 10. 12. 2026).
@@ -3978,6 +4001,11 @@ def role_pro_cestu(metoda, cesta):
         # rozhodčí. Brána tu dřív chtěla rozhodčího, takže pořadatel v mocku
         # neprošel ani na krok, který mu API dovolí.
         if zbytek.endswith("/stav"):
+            return (NAHLED, zavod)
+        # Protesty zapnout a vypnout: pořadatel té regaty, nebo rozhodčí
+        # (`KalendarEndpoints.ProtestyAsync`, 12. 12. 2026). Hlídá to
+        # `prepni_protesty`, protože `Rozhodci` pořadatele nepokrývá.
+        if zbytek.endswith("/protesty"):
             return (NAHLED, zavod)
         # Zápis do kalendáře: založit regatu, posunout termín.
         return ("Rozhodci", None)
@@ -5154,6 +5182,8 @@ class H(BaseHTTPRequestHandler):
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/lode/(\d+)/pujcovni$', cesta)):
             return self.nastav_pujcovni(int(m.group(1)))
 
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/protesty$', cesta)):
+            return self.prepni_protesty(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)$', cesta)):
             return self.uprav_zastavku(m.group(1))
 
@@ -6795,6 +6825,8 @@ class H(BaseHTTPRequestHandler):
             return None
         if not smi_ted("Rozhodci"):
             return self.chyba(403, "Rozhodnutí protestu zapisuje rozhodčí ročníku.")
+        if not protesty_zapnute(z):
+            return self.chyba(409, "Protesty jsou u téhle regaty vypnuté. Zapnout je jde ve Vypsání závodu.")
         if uznana(z):
             return self.chyba(400, RECIT_UZNANI)
         if r["stav"] != "Dokoncena":
@@ -7562,6 +7594,16 @@ class H(BaseHTTPRequestHandler):
         prerad_kalendar()
         return self.odpoved(zastavka_radek(z))
 
+    def prepni_protesty(self, slug):
+        """Zapne, nebo vypne protesty (`KalendarEndpoints.ProtestyAsync`)."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or smi_ted("Organizator", slug)):
+            return self.chyba(403, "Protesty přepíná pořadatel té regaty, rozhodčí nebo správce.")
+        z["protestyVypnute"] = not bool(self.telo_zadosti().get("zapnute"))
+        return self.odpoved(zastavka_radek(z))
+
     def prepni_stav_zastavky(self, slug):
         z = self.zastavka(slug)
         if not z:
@@ -8288,7 +8330,8 @@ class H(BaseHTTPRequestHandler):
                     "rozjizdky": [rozjizdka_radek(r, z["slug"])
                                   for r in z["rozjizdky"]],
                     "smiPridatRozjizdku": proc_nejde_na_zavod(z["stav"], z["druh"]) is None
-                    and (smi_ted("Organizator", z["slug"]) or smi_ted("Rozhodci"))}
+                    and (smi_ted("Organizator", z["slug"]) or smi_ted("Rozhodci")),
+                    "protestyZapnute": protesty_zapnute(z)}
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)/velitel$', cesta)):
             # Kdo velí startu — telefon se na to ptá při každém připojení
             # (nález R19). Bez toho by se startér, kterému velení někdo

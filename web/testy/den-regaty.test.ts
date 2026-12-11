@@ -180,6 +180,21 @@ zkus('vícedenní: poslední den se uznává jako jednodenní', () => {
   assert.equal(d.denZ, '2. den ze 2');
 });
 
+zkus('vypnuté protesty: krok lhůty není a uznání na ni nečeká', () => {
+  const d = denRegaty(navrat({
+    rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'Schvaleno', startV: null }],
+    protestyVypnute: true,
+    protestu: 2,
+    lhuta: null,
+    uznani: { uznano: false, uznanoV: null, jdeUznat: true },
+  }));
+  assert.equal(d.kroky.length, 13);
+  assert.equal(d.kroky.some((k) => k.id === 'lhuta'), false);
+  assert.equal(krok(d, 'uznani').cislo, 12);
+  assert.equal(d.naRade, 'uznani');
+  assert.doesNotMatch(d.ted, /lhůt/);
+});
+
 zkus('předložka čísla: ze 2, z 5, ze 7', () => {
   assert.deepEqual([2, 3, 5, 7, 12].map(zeZ), ['ze', 'ze', 'z', 'ze', 'z']);
 });

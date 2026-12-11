@@ -116,7 +116,13 @@ public record ProtestyLodiDto(
     /// vědět, že ji čeká projednání. Jen nestažené a nerozhodnuté — i po
     /// konci lhůty, dokud komise nerozhodne. Aditivně.
     /// </summary>
-    IReadOnlyList<PodaniProtestuDto>? ProtiMne = null);
+    IReadOnlyList<PodaniProtestuDto>? ProtiMne = null,
+    /// <summary>
+    /// <b>Vede regata protesty?</b> (Filip, 12. 12. 2026). Vypnuté vrací
+    /// prázdné seznamy, takže i starší appka kartu protestu neukáže; tenhle
+    /// příznak to jen říká nahlas. Aditivně, výchozí zapnuto.
+    /// </summary>
+    bool ProtestyZapnute = true);
 
 /// <summary>Co posádka podává.</summary>
 public record PodaniProtestuVstup(int Rozjizdka, IReadOnlyList<int> Proti, string? Popis = null);
@@ -150,7 +156,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
     /// <summary>Delší popis komise u stolu stejně nepřečte.</summary>
     public const int MaxPopis = 300;
 
-    private sealed record Kontext(int ZavodId, string Serie, string Zavod, bool Uznana, Ucast Ucast);
+    private sealed record Kontext(int ZavodId, string Serie, string Zavod, bool Uznana, Ucast Ucast, bool Vypnute);
 
     /// <summary>
     /// Najde regatu a přihlášku lodi, za kterou telefon jede. <c>null</c>
@@ -166,7 +172,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
     {
         var z = await db.Zavody
             .Where(x => x.Serie!.Slug == serie && x.Slug == zavod)
-            .Select(x => new { x.Id, x.VysledkyUznanoV })
+            .Select(x => new { x.Id, x.VysledkyUznanoV, x.ProtestyVypnute })
             .FirstOrDefaultAsync(ct);
         if (z is null) return (false, null);
         if (klic.ZavodId is { } jen && jen != z.Id) return (true, null);
@@ -176,7 +182,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
             .FirstOrDefaultAsync(u => u.ZavodId == z.Id && u.Prihlaska!.LodId == klic.LodId, ct);
         return ucast is null
             ? (true, null)
-            : (true, new Kontext(z.Id, serie, zavod, z.VysledkyUznanoV is not null, ucast));
+            : (true, new Kontext(z.Id, serie, zavod, z.VysledkyUznanoV is not null, ucast, z.ProtestyVypnute));
     }
 
     /// <summary>Co telefon u regaty uvidí: dojeté rozjížďky, lhůty, lodě a vlastní podání.</summary>
@@ -186,6 +192,12 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
         var (nalezeno, k) = await KontextAsync(klic, serie, zavod, ct);
         if (!nalezeno) return (OdmitnutiProtestu.Nenalezeno, null);
         if (k is null) return (OdmitnutiProtestu.CiziLod, null);
+
+        // Vypnuté protesty: prázdno, ne 404. Telefon pozná, že je regata
+        // vidí a jen je nevede — a starší appka podle prázdna kartu schová.
+        if (k.Vypnute)
+            return (OdmitnutiProtestu.Nic, new ProtestyLodiDto(
+                k.Serie, k.Zavod, Lod(k.Ucast.Prihlaska!), [], [], [], ProtestyZapnute: false));
 
         var ted = cas.GetUtcNow();
         var rozjizdky = await db.Rozjizdky
@@ -225,6 +237,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
         if (!nalezeno) return new(OdmitnutiProtestu.Nenalezeno, "Taková regata není.");
         if (k is null)
             return new(OdmitnutiProtestu.CiziLod, "Tenhle telefon na téhle regatě za žádnou loď nejede.");
+        if (k.Vypnute) return new(OdmitnutiProtestu.Stav, Protesty.Vypnute);
 
         var rozjizdka = await db.Rozjizdky
             .FirstOrDefaultAsync(r => r.ZavodId == k.ZavodId && r.Cislo == vstup.Rozjizdka, ct);
@@ -276,6 +289,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
         if (!nalezeno) return new(OdmitnutiProtestu.Nenalezeno, "Taková regata není.");
         if (k is null)
             return new(OdmitnutiProtestu.CiziLod, "Tenhle telefon na téhle regatě za žádnou loď nejede.");
+        if (k.Vypnute) return new(OdmitnutiProtestu.Stav, Protesty.Vypnute);
 
         var podani = await db.PodaniProtestu
             .FirstOrDefaultAsync(p => p.Id == id && p.Rozjizdka!.ZavodId == k.ZavodId, ct);

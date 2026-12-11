@@ -31,7 +31,9 @@ public record RegataProUznani(
     DateTimeOffset? ZkracenaDo = null,
     DateTimeOffset? ZkracenaZaklad = null,
     DateTimeOffset? FixovanaDo = null,
-    IReadOnlyCollection<int>? RozjizdkyPriUznani = null);
+    IReadOnlyCollection<int>? RozjizdkyPriUznani = null,
+    /// <summary>Protesty u regaty vypnuté — lhůta pak není a uznání nedrží (<see cref="Protesty.Vypnute"/>).</summary>
+    bool ProtestyVypnute = false);
 
 /// <summary>
 /// Jedna podmínka uznání a jestli platí. Web je ukazuje všechny najednou,
@@ -174,6 +176,11 @@ public static class Uznani
         var pocitane = r.Rozjizdky.Where(Pocitana).ToList();
         var zaklad = pocitane.Max(x => x.PosledniDojezd);
 
+        // Vypnuté protesty: lhůta není, a tedy ani nedrží (12. 12. 2026).
+        // Fixace ani zkrácení se nemažou — po zapnutí platí dál.
+        if (r.ProtestyVypnute)
+            return new LhutaRegaty(zaklad, null, true, Zkracena: false, Fixovana: false, null);
+
         if (r.RozjizdkyPriUznani is { } pri
             && !pocitane.Any(x => x.PosledniDojezd is not null && !pri.Contains(x.Id)))
             return new LhutaRegaty(zaklad, r.FixovanaDo,
@@ -261,6 +268,10 @@ public static class Uznani
                                             && x.RevizePriVraceni is { } pri && x.Revize <= pri))
             podminky.Add(new("revize", false, $"{x.Cislo}. rozjížďka je vrácená k opravě.",
                 "Od vrácení ji nikdo neuložil. Ulož opravený zápis, zamkne se uznáním.", x.Cislo));
+
+        // Bez protestů podmínka lhůty vůbec není — ani splněná: dlaždice
+        // „Lhůta uplynula" by tvrdila, že nějaká běžela.
+        if (r.ProtestyVypnute) return podminky;
 
         var lhuta = Lhuta(r, ted);
         if (lhuta.Uplynula)

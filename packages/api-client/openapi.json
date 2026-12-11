@@ -3915,6 +3915,55 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/protesty": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Zapne nebo vypne protesty u regaty",
+                "description": "Po\u0159adatel t\u00e9hle regaty, rozhod\u010d\u00ed nebo spr\u00e1vce ro\u010dn\u00edku. Vypnut\u00e9 protesty schovaj\u00ed pod\u00e1n\u00ed z telefon\u016f, protestn\u00ed lh\u016ftu i z\u00e1pis rozhodnut\u00ed; lh\u016fta pak nedr\u017e\u00ed podpis ani uzn\u00e1n\u00ed. Nic se nema\u017ee \u2014 po zapnut\u00ed se vr\u00e1t\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProtestyRegatyVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZastavkaRadek"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/stav": {
             "post": {
                 "tags": [
@@ -6218,7 +6267,7 @@
                     "Z\u00e1vodn\u00edk"
                 ],
                 "summary": "Pos\u00e1dka pod\u00e1 protest",
-                "description": "Za lo\u010f, za kterou telefon jede, a jen v protestn\u00ed lh\u016ft\u011b rozj\u00ed\u017e\u010fky. **409** s v\u011btou, kdy\u017e rozj\u00ed\u017e\u010fka nedojela, lh\u016fta uplynula nebo je regata uznan\u00e1; **400** u chyby ve vstupu. V\u00fdsledky to nem\u011bn\u00ed \u2014 rozhoduje komise z\u00e1pisem rozhodnut\u00ed.",
+                "description": "Za lo\u010f, za kterou telefon jede, a jen v protestn\u00ed lh\u016ft\u011b rozj\u00ed\u017e\u010fky. **409** s v\u011btou, kdy\u017e rozj\u00ed\u017e\u010fka nedojela, lh\u016fta uplynula, je regata uznan\u00e1 nebo m\u00e1 protesty vypnut\u00e9; **400** u chyby ve vstupu. V\u00fdsledky to nem\u011bn\u00ed \u2014 rozhoduje komise z\u00e1pisem rozhodnut\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -15955,6 +16004,10 @@
                     "smiPridatRozjizdku": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "protestyZapnute": {
+                        "type": "boolean",
+                        "default": true
                     }
                 }
             },
@@ -16819,6 +16872,21 @@
                         "items": {
                             "$ref": "#/components/schemas/PodaniProtestuDto"
                         }
+                    },
+                    "protestyZapnute": {
+                        "type": "boolean",
+                        "default": true
+                    }
+                }
+            },
+            "ProtestyRegatyVstup": {
+                "required": [
+                    "zapnute"
+                ],
+                "type": "object",
+                "properties": {
+                    "zapnute": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -19776,6 +19844,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "protestyZapnute": {
+                        "type": "boolean",
+                        "default": true
                     }
                 }
             },
@@ -21443,6 +21515,14 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "protestyZapnute": {
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "smiProtesty": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

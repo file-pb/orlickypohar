@@ -153,6 +153,18 @@ export async function ulozVypsani(
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}/vypsani`), "PUT", vstup);
 }
 
+/**
+ * Zapne, nebo vypne protesty u regaty (Filip, 12. 12. 2026). Smí pořadatel
+ * té regaty, rozhodčí a správce; hlídá to server.
+ */
+export async function prepniProtesty(
+  serie: string,
+  zavod: string,
+  zapnute: boolean,
+): Promise<string | null> {
+  return zapis(kam(serie, `/${encodeURIComponent(zavod)}/protesty`), "PUT", { zapnute });
+}
+
 export async function prepniStav(
   serie: string,
   zavod: string,

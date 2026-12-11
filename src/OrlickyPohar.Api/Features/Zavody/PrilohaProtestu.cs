@@ -193,6 +193,9 @@ public partial class PodaniProtestuSprava
         if (!nalezeno) return (OdmitnutiProtestu.Nenalezeno, "Taková regata není.", null);
         if (k is null)
             return (OdmitnutiProtestu.CiziLod, "Tenhle telefon na téhle regatě za žádnou loď nejede.", null);
+        // Vypnuté protesty (12. 12. 2026) schovají i přílohy: přidat ani
+        // smazat nejde, po zapnutí jsou zpátky beze změny.
+        if (k.Vypnute) return (OdmitnutiProtestu.Stav, Protesty.Vypnute, null);
 
         var podani = await db.PodaniProtestu
             .FirstOrDefaultAsync(p => p.Id == id && p.Rozjizdka!.ZavodId == k.ZavodId, ct);

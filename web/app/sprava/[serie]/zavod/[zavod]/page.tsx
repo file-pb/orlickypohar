@@ -215,8 +215,10 @@ async function nactiDen(
       nactiUznani(serie, zavod),
     ]);
 
-  // Zápis protestu v bráně uznání: jen rozhodčí ročníku (API to hlídá taky).
-  const smiProtest = smi(udelena, { role: "Rozhodci", serie });
+  // Zápis protestu v bráně uznání: jen rozhodčí ročníku (API to hlídá taky),
+  // a jen u regaty, která protesty vede (12. 12. 2026).
+  const protestyVypnute = radek.protestyZapnute === false;
+  const smiProtest = !protestyVypnute && smi(udelena, { role: "Rozhodci", serie });
   const protestVybrana = zpravy.protest && /^\d+$/.test(zpravy.protest) ? Number(zpravy.protest) : null;
   const protestZapis =
     smiProtest && protestVybrana !== null ? ((await nactiZapis(serie, zavod, protestVybrana)).data ?? null) : null;
@@ -301,6 +303,8 @@ async function nactiDen(
     lhuta,
     // Protesty podané z telefonů, bez stažených (11. 12. 2026).
     protestu: rj?.reduce((n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV).length, 0),
+    // Vypnuté protesty: krok lhůty se nepřidá (12. 12. 2026).
+    protestyVypnute,
     vicedenni,
     uznani: uznani.data
       ? { uznano: uznani.data.uznano, uznanoV: uznani.data.uznanoV, jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat }

@@ -209,6 +209,32 @@ public class UznaniTests
         Assert.Empty(Uznani.ProcNejdeUznat(regata, Ted, false));
     }
 
+    /// <summary>
+    /// <b>Vypnuté protesty</b> (Filip, 12. 12. 2026): komise nečeká na
+    /// lhůtu — běžící lhůta uznání nedrží a podmínka lhůty v seznamu není.
+    /// Zkrácení i fixace zůstávají v datech, jen se nepoužijí.
+    /// </summary>
+    [Fact]
+    public void Vypnute_protesty_lhutu_nemaji_a_uznani_nedrzi()
+    {
+        var odjeta = Regata(Dojeta(1, Ted.AddMinutes(-10))) with
+        {
+            Stav = StavZavodu.Odjety,
+            ZkracenaDo = Ted.AddMinutes(-5),
+            ZkracenaZaklad = Ted.AddMinutes(-10),
+        };
+        Assert.Contains(Uznani.ProcNejdeUznat(odjeta with { ZkracenaDo = null }, Ted, false), p => p.Kod == "lhuta");
+
+        var vypnute = odjeta with { ProtestyVypnute = true };
+        var lhuta = Uznani.Lhuta(vypnute, Ted);
+
+        Assert.True(lhuta.Uplynula);
+        Assert.Null(lhuta.Do);
+        Assert.False(lhuta.Zkracena);
+        Assert.DoesNotContain(Uznani.Podminky(vypnute, Ted), p => p.Kod == "lhuta");
+        Assert.Empty(Uznani.ProcNejdeUznat(vypnute, Ted, false));
+    }
+
     // ---- zmrazení -------------------------------------------------------------
 
     [Theory]

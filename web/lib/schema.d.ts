@@ -4388,6 +4388,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/protesty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Zapne nebo vypne protesty u regaty
+         * @description Pořadatel téhle regaty, rozhodčí nebo správce ročníku. Vypnuté protesty schovají podání z telefonů, protestní lhůtu i zápis rozhodnutí; lhůta pak nedrží podpis ani uznání. Nic se nemaže — po zapnutí se vrátí.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProtestyRegatyVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZastavkaRadek"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/stav": {
         parameters: {
             query?: never;
@@ -6264,7 +6310,7 @@ export interface paths {
         put?: never;
         /**
          * Posádka podá protest
-         * @description Za loď, za kterou telefon jede, a jen v protestní lhůtě rozjížďky. **409** s větou, když rozjížďka nedojela, lhůta uplynula nebo je regata uznaná; **400** u chyby ve vstupu. Výsledky to nemění — rozhoduje komise zápisem rozhodnutí.
+         * @description Za loď, za kterou telefon jede, a jen v protestní lhůtě rozjížďky. **409** s větou, když rozjížďka nedojela, lhůta uplynula, je regata uznaná nebo má protesty vypnuté; **400** u chyby ve vstupu. Výsledky to nemění — rozhoduje komise zápisem rozhodnutí.
          */
         post: {
             parameters: {
@@ -11717,6 +11763,8 @@ export interface components {
             rozjizdky: components["schemas"]["RozjizdkaSpravaRadek"][];
             /** @default false */
             smiPridatRozjizdku: boolean;
+            /** @default true */
+            protestyZapnute: boolean;
         };
         PrehledWebuDto: {
             opravneni: components["schemas"]["OpravneniRadek"][];
@@ -11922,6 +11970,11 @@ export interface components {
             rozjizdky: components["schemas"]["RozjizdkaKProtestuDto"][];
             podane: components["schemas"]["PodaniProtestuDto"][];
             protiMne?: null | components["schemas"]["PodaniProtestuDto"][];
+            /** @default true */
+            protestyZapnute: boolean;
+        };
+        ProtestyRegatyVstup: {
+            zapnute: boolean;
         };
         PrujezdCilemDto: {
             /** Format: int32 */
@@ -12703,6 +12756,8 @@ export interface components {
             duvodVzetiZpet: null | string;
             opravuje: number[];
             poznamka?: null | string;
+            /** @default true */
+            protestyZapnute: boolean;
         };
         UznaniVerejneDto: {
             uznano: boolean;
@@ -13135,6 +13190,10 @@ export interface components {
             poradatelUznava: boolean;
             /** Format: date-time */
             vysledkyUznanoV?: null | string;
+            /** @default true */
+            protestyZapnute: boolean;
+            /** @default false */
+            smiProtesty: boolean;
         };
         ZastavkaVolbaDto: {
             slug: string;

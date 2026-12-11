@@ -2930,6 +2930,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<bool>("ProcesniDej")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ProtestyVypnute")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("PrvniVyzyvaciZnameni")
                         .HasColumnType("timestamp with time zone");
 

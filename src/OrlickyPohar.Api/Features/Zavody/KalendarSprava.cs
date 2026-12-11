@@ -76,7 +76,14 @@ public record ZastavkaRadek(
     bool PoradatelUznava = false,
     // Kdy byly výsledky uznané — uznaná regata nejde měnit v tom, co hýbe
     // body (koeficient, posun, škrty, vyhodnocení, stav, publikace).
-    DateTimeOffset? VysledkyUznanoV = null);
+    DateTimeOffset? VysledkyUznanoV = null,
+    // Vede regata protesty, a smí to přihlášený přepnout? (Filip,
+    // 12. 12. 2026) Aditivně, na konci. Viz `Zavod.ProtestyVypnute`.
+    bool ProtestyZapnute = true,
+    bool SmiProtesty = false);
+
+/// <summary>Zapnout, nebo vypnout protesty u regaty.</summary>
+public record ProtestyRegatyVstup(bool Zapnute);
 
 public record PrehledZastavekDto(
     string Serie,

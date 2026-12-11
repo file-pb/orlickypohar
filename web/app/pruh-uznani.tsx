@@ -13,13 +13,16 @@ export function PruhUznani({
   uznani,
   kde = "verejne",
   poznamka,
+  protesty = true,
 }: {
   uznani: UznaniVerejne | null | undefined;
   kde?: "verejne" | "sprava";
   /** Věta rozhodčího k předběžným výsledkům (Z4). U uznaných se neukáže. */
   poznamka?: string | null;
+  /** Vede regata protesty? Bez nich pruh o protestech nemluví (12. 12. 2026). */
+  protesty?: boolean;
 }) {
-  const p = pruhUznani(uznani, kde, poznamka);
+  const p = pruhUznani(uznani, kde, poznamka, protesty);
   return (
     <div className={`pruh-uznani ${p.druh}`} role="status">
       <b>{p.titulek}</b>

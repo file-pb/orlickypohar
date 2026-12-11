@@ -75,7 +75,10 @@ public record PrehledVysledkuDto(
     StavZavodu StavZavodu,
     bool ZavodPublikovan,
     IReadOnlyList<RozjizdkaSpravaRadek> Rozjizdky,
-    bool SmiPridatRozjizdku = false);
+    bool SmiPridatRozjizdku = false,
+    // Vede regata protesty? (12. 12. 2026) Vypnuté mají prázdnou lhůtu,
+    // podání i rozhodnutí v řádcích. Aditivně, výchozí zapnuto.
+    bool ProtestyZapnute = true);
 
 /// <summary>
 /// Zastávka v rozcestníku výsledků.
@@ -262,7 +265,11 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         // zrušení ani potvrzení už podepsaného pořadí by to nedávalo
         // smysl, a dotaz do databáze se tím platí jednou za rozjížďku,
         // ne při každém přepnutí stavu.
+        // Regata s vypnutými protesty na lhůtu nečeká (12. 12. 2026,
+        // `Protesty.Vypnute`).
         if (na == StavVysledku.Schvaleno && lhutaDrzi
+            && !await db.Zavody.Where(z => z.Id == rozjizdka.ZavodId)
+                .Select(z => z.ProtestyVypnute).FirstOrDefaultAsync(ct)
             && Protesty.ProcNejdePodepsat(await PosledniDojezdAsync(rozjizdka.Id, ct),
                 cas.GetUtcNow(), rozjizdka.ProtestniLhutaDo) is { } lhuta)
             return lhuta;

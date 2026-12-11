@@ -457,4 +457,44 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         var id = f.Id.ToString("N");
         Assert.True(await s.Db.SouboryKeSmazani.AnyAsync(x => x.Klic.Contains(id)));
     });
+
+    /// <summary>
+    /// <b>Vypnuté protesty</b> (Filip, 12. 12. 2026): podání se odmítne
+    /// konfliktem s větou, přehled je prázdný s příznakem — a podaný protest
+    /// nezmizí, po zapnutí je zpátky.
+    /// </summary>
+    [Fact]
+    public Task Vypnute_protesty_odmitnou_podani_a_schovaji_podane() => VeSveteAsync(async s =>
+    {
+        var podany = (await s.Sprava.PodejAsync(
+            s.Klic, s.Serie, s.Zavod, new PodaniProtestuVstup(1, [s.Druha], "ZPJ 10"), default)).Podani!;
+
+        var zavod = await s.Db.Zavody.SingleAsync(z => z.Slug == s.Zavod);
+        zavod.ProtestyVypnute = true;
+        await s.Db.SaveChangesAsync();
+
+        var v = await s.Sprava.PodejAsync(
+            s.Klic, s.Serie, s.Zavod, new PodaniProtestuVstup(1, [s.Druha]), default);
+        Assert.Equal(OdmitnutiProtestu.Stav, v.Odmitnuti);
+        Assert.Equal(Protesty.Vypnute, v.Chyba);
+        Assert.Equal(OdmitnutiProtestu.Stav,
+            (await s.Sprava.StahniAsync(s.Klic, s.Serie, s.Zavod, podany.Id, default)).Odmitnuti);
+
+        var (odmitnuti, data) = await s.Sprava.PrehledAsync(s.Klic, s.Serie, s.Zavod, default);
+        Assert.Equal(OdmitnutiProtestu.Nic, odmitnuti);
+        Assert.False(data!.ProtestyZapnute);
+        Assert.Empty(data.Rozjizdky);
+        Assert.Empty(data.Podane);
+        Assert.Empty(data.ProtiMne!);
+        var (_, druha) = await s.Sprava.PrehledAsync(s.DruhaKlic, s.Serie, s.Zavod, default);
+        Assert.Empty(druha!.ProtiMne!);
+
+        // Nic se nesmazalo; po zapnutí je podání zpátky.
+        Assert.True(await s.Db.PodaniProtestu.AnyAsync(p => p.Id == podany.Id && p.StazenoV == null));
+        zavod.ProtestyVypnute = false;
+        await s.Db.SaveChangesAsync();
+        var (_, zase) = await s.Sprava.PrehledAsync(s.Klic, s.Serie, s.Zavod, default);
+        Assert.True(zase!.ProtestyZapnute);
+        Assert.Equal([podany.Id], zase.Podane.Select(p => p.Id));
+    });
 }

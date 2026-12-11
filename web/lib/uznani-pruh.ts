@@ -90,6 +90,8 @@ export function pruhUznani(
   u: UznaniVerejne | null | undefined,
   kde: "verejne" | "sprava" = "verejne",
   poznamkaRozhodciho?: string | null,
+  /** Regata s vypnutými protesty (12. 12. 2026) o protestech nemluví. Zatím jen ve správě. */
+  protesty = true,
 ): Pruh {
   const oprava = radekOpravy(u);
   const poznamka = u?.uznano ? null : poznamkaRozhodciho?.trim() || null;
@@ -118,7 +120,7 @@ export function pruhUznani(
   return {
     druh: "predbezne",
     titulek: "Předběžné výsledky",
-    radek: "Po protestech se ještě mohou změnit.",
+    radek: protesty ? "Po protestech se ještě mohou změnit." : "Do uznání se ještě mohou změnit.",
     oprava,
     poznamka,
   };
