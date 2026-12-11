@@ -1818,6 +1818,88 @@
                 }
             }
         },
+        "/klice/qr-na-regatu": {
+            "get": {
+                "tags": [
+                    "Kl\u00ed\u010de"
+                ],
+                "summary": "\u0158ekne telefonu kormideln\u00edka, kolik QR na regatu je\u0161t\u011b vyd\u00e1 a do kdy",
+                "description": "Prokazuje se kl\u00ed\u010dem k lodi. Kl\u00ed\u010d, kter\u00fd vyd\u00e1vat nesm\u00ed, dostane `smi: false` s v\u011btou. Vyd\u00e1vat sm\u00ed jen kl\u00ed\u010d kormideln\u00edka: QR na regatu, kter\u00e9 k p\u016fj\u010dovn\u00ed lodi vydal po\u0159adatel nebo rozhod\u010d\u00ed od stolu.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StavKormidelnikaDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Kl\u00ed\u010de"
+                ],
+                "summary": "Telefon kormideln\u00edka p\u016fj\u010dovn\u00ed lodi vyd\u00e1 pos\u00e1dce dal\u0161\u00ed QR na regatu",
+                "description": "Prokazuje se kl\u00ed\u010dem k lodi. \u010cty\u0159i meze kontroluje server: jen kl\u00ed\u010d kormideln\u00edka od stolu (kl\u00ed\u010d, kter\u00fd vydal kormideln\u00edk, d\u00e1l nevyd\u00e1v\u00e1 \u2014 403), jen na tut\u00e9\u017e regatu s t\u00edmt\u00e9\u017e koncem platnosti, strop po\u010dtu kl\u00ed\u010d\u016f na \u00fa\u010dast (po\u010det osob na palub\u011b, bez n\u011bj 6) a jen do konce kl\u00ed\u010de kormideln\u00edka; vy\u010derpan\u00fd strop i zru\u0161en\u00e1 regata vrac\u00ed 409. Odpov\u011b\u010f nese, kolik QR je\u0161t\u011b zb\u00fdv\u00e1 a do kdy lze vyd\u00e1vat.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/JsonElement"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PozvankaKormidelnikaDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StavKormidelnikaDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StavKormidelnikaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/klice/rozpoznat": {
             "post": {
                 "tags": [
@@ -12549,6 +12631,25 @@
                     "bezKapitana": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "qrNaRegatu": {
+                        "type": "integer",
+                        "format": "int32",
+                        "default": 0
+                    },
+                    "vypadaJakoPujcovni": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "plachtaPujcovni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -12608,6 +12709,10 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "vypadaJakoPujcovni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -14884,6 +14989,36 @@
                             "string"
                         ],
                         "format": "date"
+                    },
+                    "kormidelnik": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                }
+            },
+            "PozvankaKormidelnikaDto": {
+                "required": [
+                    "pozvanka",
+                    "strop",
+                    "zbyva",
+                    "vydavatDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "pozvanka": {
+                        "$ref": "#/components/schemas/PozvankaDto"
+                    },
+                    "strop": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "zbyva": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "vydavatDo": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             },
@@ -17571,6 +17706,42 @@
                     "Skryty",
                     "Smazano"
                 ]
+            },
+            "StavKormidelnikaDto": {
+                "required": [
+                    "smi",
+                    "strop",
+                    "zbyva",
+                    "vydavatDo",
+                    "chyba"
+                ],
+                "type": "object",
+                "properties": {
+                    "smi": {
+                        "type": "boolean"
+                    },
+                    "strop": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "zbyva": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "vydavatDo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "chyba": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
             },
             "StavLodiDto": {
                 "required": [

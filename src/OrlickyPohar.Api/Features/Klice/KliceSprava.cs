@@ -19,9 +19,14 @@ namespace OrlickyPohar.Api.Features.Klice;
 /// „Na regatu X za loď B · pro 1 telefon · do ne 13. 12.".
 /// </param>
 /// <param name="RegataDo">Poslední den regaty; pruh pod QR píše „do …".</param>
+/// <param name="Kormidelnik">
+/// QR dá <b>klíč kormidelníka</b> (konzilium půjčovní lodi, bod 2): jeho
+/// telefon smí posádce vydat další QR na regatu.
+/// </param>
 public record PozvankaDto(
     int Id, string Kod, string? Jmeno, DateTimeOffset PlatiDo, string KratkyKod,
-    int? ZavodId = null, string? Regata = null, DateOnly? RegataOd = null, DateOnly? RegataDo = null);
+    int? ZavodId = null, string? Regata = null, DateOnly? RegataOd = null, DateOnly? RegataDo = null,
+    bool Kormidelnik = false);
 
 /// <summary>Klíč, jak ho vidí kapitán ve výpisu. Bez tajemství.</summary>
 /// <param name="Regata">U klíče na regatu její název; stálý klíč <c>null</c>.</param>
@@ -240,8 +245,14 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     /// a vystavení to zkusí znovu s jiným kódem.
     /// </para>
     /// </summary>
+    /// <param name="kormidelnik">Pozvánka dá klíč kormidelníka — jen od stolu k půjčovní lodi.</param>
+    /// <param name="odKlice">
+    /// Klíč kormidelníka, který pozvánku vydává. Pozvánka pak nese jeho
+    /// vydavatele a nepřežije jeho <see cref="KlicLodi.PlatiDo"/>.
+    /// </param>
     public async Task<PozvankaDto> PozviAsync(
-        int lodId, Guid kdo, string? jmeno, CancellationToken ct, RegataProKlicDto? regata = null)
+        int lodId, Guid kdo, string? jmeno, CancellationToken ct, RegataProKlicDto? regata = null,
+        bool kormidelnik = false, KlicLodi? odKlice = null)
     {
         // Endpoint to odmítne větou; tady je to pojistka pro další volající.
         if (regata is null && await PujcovniAsync(lodId, ct))
@@ -267,6 +278,7 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
                 var konec = KonecKliceNaRegatu(regata.DatumKonce ?? regata.Datum);
                 if (konec < platiDo) platiDo = konec;
             }
+            if (odKlice?.PlatiDo is { } doKormidelnika && doKormidelnika < platiDo) platiDo = doKormidelnika;
             var p = new PozvankaKlice
             {
                 LodId = lodId,
@@ -274,9 +286,12 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
                 OtiskKratky = otiskKratky,
                 Jmeno = string.IsNullOrWhiteSpace(jmeno) ? null : jmeno.Trim(),
                 ZavodId = regata?.ZavodId,
-                VydalUcetId = kdo,
+                VydalUcetId = odKlice?.VydalUcetId ?? kdo,
                 VydanaV = ted,
                 PlatiDo = platiDo,
+                // Klíč vydaný kormidelníkem příznak nedostane nikdy (mez 1).
+                Kormidelnik = kormidelnik && odKlice is null,
+                VydalKlicId = odKlice?.Id,
             };
             db.Pozvanky.Add(p);
             try
@@ -284,7 +299,8 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
                 await db.SaveChangesAsync(ct);
                 return new PozvankaDto(
                     p.Id, kod, p.Jmeno, p.PlatiDo, kratky,
-                    regata?.ZavodId, regata?.Nazev, regata?.Datum, regata is null ? null : regata.DatumKonce ?? regata.Datum);
+                    regata?.ZavodId, regata?.Nazev, regata?.Datum, regata is null ? null : regata.DatumKonce ?? regata.Datum,
+                    p.Kormidelnik);
             }
             catch (DbUpdateException e) when (pokus < PokusuOKratkyKod
                 && e.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
@@ -416,7 +432,19 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             PlatiOd = z is null ? null : ZacatekKliceNaRegatu(z.Datum),
             PlatiDo = posledniDen is { } d ? KonecKliceNaRegatu(d) : null,
             DrzitelUcetId = ucet,
+            Kormidelnik = pozvanka.Kormidelnik && pozvanka.VydalKlicId is null,
+            VydalKlicId = pozvanka.VydalKlicId,
         };
+        // <b>Klíč od kormidelníka dědí konec jeho klíče</b> (mez 2): kdyby
+        // klíč kormidelníka skončil dřív, nepřežije ho ani posádka.
+        if (pozvanka.VydalKlicId is { } odKlice)
+        {
+            var rodic = await db.Klice.AsNoTracking().Where(k => k.Id == odKlice)
+                .Select(k => new { k.ZavodId, k.PlatiOd, k.PlatiDo }).FirstOrDefaultAsync(ct);
+            if (rodic is null || rodic.ZavodId != novy.ZavodId) return (null, DuvodPozvanky.Neplatna);
+            novy.PlatiOd = rodic.PlatiOd;
+            novy.PlatiDo = rodic.PlatiDo;
+        }
         db.Klice.Add(novy);
         await db.SaveChangesAsync(ct);
 

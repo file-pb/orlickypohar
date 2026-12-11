@@ -85,6 +85,22 @@ public class KlicLodi : IHlasiVerzi
     public Guid VydalUcetId { get; set; }
     public Uzivatel? Vydal { get; set; }
 
+    /// <summary>
+    /// <b>Klíč kormidelníka</b> (konzilium půjčovní lodi, ZAVER bod 2): klíč
+    /// na regatu, který k půjčovní lodi vydal pořadatel nebo rozhodčí od
+    /// stolu prezence. Jeho držitel smí — i bez účtu — vydat posádce další
+    /// QR na regatu téže lodi (<see cref="KlicKormidelnika"/>). Klíč vydaný
+    /// tímhle klíčem příznak nemá: první koleno, dál se nevydává.
+    /// </summary>
+    public bool Kormidelnik { get; set; }
+
+    /// <summary>
+    /// Klíč kormidelníka, který tenhle klíč vydal; <c>null</c> u klíče od
+    /// stolu nebo od kapitána. <see cref="VydalUcetId"/> pak nese účet, který
+    /// vydal klíč kormidelníka — za každým klíčem tak dál stojí účet.
+    /// </summary>
+    public int? VydalKlicId { get; set; }
+
     public DateTimeOffset VydanV { get; set; }
 
     /// <summary>Kdy se klíč naposledy ozval. Podle toho se pozná nepoužitý.</summary>
@@ -226,6 +242,12 @@ public class PozvankaKlice
 
     public Guid VydalUcetId { get; set; }
     public DateTimeOffset VydanaV { get; set; }
+
+    /// <summary>Uplatní se jako klíč kormidelníka (<see cref="KlicLodi.Kormidelnik"/>).</summary>
+    public bool Kormidelnik { get; set; }
+
+    /// <summary>Klíč kormidelníka, který pozvánku vystavil (<see cref="KlicLodi.VydalKlicId"/>).</summary>
+    public int? VydalKlicId { get; set; }
 
     /// <summary>
     /// Dokdy se dá uplatnit. Pozvánka je na rozpravu, ne na celou sezónu —

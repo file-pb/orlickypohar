@@ -230,6 +230,11 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                         && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
             .Select(v => v.UzivatelId)
             .ToListAsync(ct);
+        // <b>Půjčovní loď kapitána nemá; jeho telefon je klíč kormidelníka</b>
+        // (konzilium půjčovní lodi, bod 2): pravidlo 2b „pravdu má kapitán“
+        // ho proto bere jako kapitánův, i bez účtu. U ostatních lodí
+        // příznak nic neznamená — role tam dál stojí na účtu.
+        var pujcovni = await db.Lode.AnyAsync(l => l.Id == muj.LodId && l.Pujcovni, ct);
 
         var klice = await db.Klice
             .Where(k => k.LodId == muj.LodId && k.OdebranV == null && k.Sleduje)
@@ -237,6 +242,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             .Select(k => new
             {
                 k.Id, k.Jmeno, k.BaterieProcent, k.PosledniPouzitiV, k.DrzitelUcetId,
+                Kormidelnika = k.Kormidelnik && k.VydalKlicId == null,
             })
             .ToListAsync(ct);
 
@@ -247,9 +253,9 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                 k.PosledniPouzitiV,
                 k.PosledniPouzitiV != null
                 && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve,
-                k.DrzitelUcetId is not { } ucet ? null
-                    : ucet == kormidelnik ? RolePosadky.Kormidelnik
-                    : kapitani.Contains(ucet) ? RolePosadky.Kapitan
+                k.DrzitelUcetId is { } ucet && ucet == kormidelnik ? RolePosadky.Kormidelnik
+                    : pujcovni && k.Kormidelnika ? RolePosadky.Kapitan
+                    : k.DrzitelUcetId is { } u && kapitani.Contains(u) ? RolePosadky.Kapitan
                     : null))
             .ToList();
     }

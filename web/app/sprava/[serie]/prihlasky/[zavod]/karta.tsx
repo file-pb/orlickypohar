@@ -278,7 +278,18 @@ export type Appka = {
  * jede (zapsaná nebo na místě) — API to hlídá znovu (`KapitanUStoluSprava`).
  */
 const doAppky = (l: LodNaZastavce) =>
-    l.bezKapitana && (l.stav === "Prihlasena" || l.stav === "Potvrzena");
+    !l.pujcovni && l.bezKapitana && (l.stav === "Prihlasena" || l.stav === "Potvrzena");
+
+/**
+ * <b>QR na regatu jako hlavní úkon řádku</b> (konzilium půjčovní lodi,
+ * body 3 a 4). U lodi se značkou vždycky; u lodi bez značky, jejíž majitel
+ * není nikdo z přihlášky, místo „Do appky" — to by z cizího člověka udělalo
+ * trvalého kapitána. Jedno klepnutí vydá QR, bez formuláře, a panel s QR
+ * stojí pod řádkem, ne v rozbalovači (1-ergonomie: jinak se 4 klepnutí
+ * vrátí na 8). Ostatní lodě mají řádek jako dřív.
+ */
+const qrVHlavnim = (l: LodNaZastavce) =>
+    naRegatuQr(l) && (l.pujcovni || (l.vypadaJakoPujcovni && doAppky(l)));
 
 const adresaAppky = (s: Spolecne, l: LodNaZastavce) =>
     `/sprava/${encodeURIComponent(s.serie)}/prihlasky/${encodeURIComponent(s.zavod)}` +
@@ -464,7 +475,23 @@ function Fakta({
                     tr="ok"
                 />
             )}
-            {!listina && l.kapitan && (
+            {l.pujcovni && (
+                <Fakt
+                    n="qr"
+                    text={`QR na regatu: ${l.qrNaRegatu}`}
+                    title={`QR na regatu: ${l.qrNaRegatu} — telefony, které za loď ${l.lod} na téhle regatě vysílají`}
+                    tr={l.qrNaRegatu === 0 && naRegatuQr(l) ? "pozor" : undefined}
+                />
+            )}
+            {l.plachtaPujcovni && (
+                <Fakt
+                    n="plachta"
+                    text={`plachta lodi ${l.plachtaPujcovni}`}
+                    title={`Plachtu ${l.cisloPlachty ?? ""} nese půjčovní loď ${l.plachtaPujcovni}. Není to ona?`}
+                    tr="pozor"
+                />
+            )}
+            {!listina && !l.pujcovni && l.kapitan && (
                 <Fakt
                     n="ty"
                     text={l.kapitan}
@@ -553,13 +580,13 @@ export function Radek({
     return (
         <li
             id={`lod-${l.prihlaskaId}`}
-            className={`rp-r rp-r-${druh(l.stav)}${na || doAppky(l) ? " s-ukonem" : ""}`}
+            className={`rp-r rp-r-${druh(l.stav)}${na || doAppky(l) || qrVHlavnim(l) ? " s-ukonem" : ""}`}
         >
             <details
                 className="rp-d"
                 open={
                     s.appka?.prihlaskaId === l.prihlaskaId ||
-                    s.qrRegaty?.prihlaskaId === l.prihlaskaId ||
+                    (s.qrRegaty?.prihlaskaId === l.prihlaskaId && !qrVHlavnim(l)) ||
                     undefined
                 }
             >
@@ -569,6 +596,7 @@ export function Radek({
                         <small>
                             {[
                                 l.cisloPlachty ?? "bez čísla",
+                                l.pujcovni ? "půjčovní" : null,
                                 l.typLodi,
                                 listina ? null : l.kategorie,
                             ]
@@ -598,6 +626,24 @@ export function Radek({
                             {tlacitko(l.stav, na)}
                         </button>
                     </form>
+                ) : qrVHlavnim(l) ? (
+                    <form action={qrNaRegatuAkce}>
+                        <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                        <input type="hidden" name="lodId" value={l.lodId ?? ""} />
+                        <button
+                            type="submit"
+                            className="rz-btn sek rp-qr-hl"
+                            title={
+                                l.pujcovni
+                                    ? `Vydat QR na regatu: z toho telefonu pak dostane QR i zbytek posádky lodi ${l.lod}`
+                                    : `Vydat QR na regatu pro loď ${l.lod}`
+                            }
+                            aria-label={`QR na regatu — ${l.lod}`}
+                        >
+                            <I n="qr" />
+                            QR na regatu
+                        </button>
+                    </form>
                 ) : doAppky(l) ? (
                     <Link
                         href={adresaAppky(s, l)}
@@ -619,6 +665,7 @@ export function Radek({
             {l.stav === "KDoplneni" && l.duvod && (
                 <p className="rp-duvod">{l.duvod}</p>
             )}
+            {qrVHlavnim(l) && <QrNaRegatu l={l} s={s} jednimKlepnutim />}
         </li>
     );
 }
@@ -647,7 +694,7 @@ function Detail({
                         <I n="ty" />
                         <span>
                             <b>{l.kapitan}</b>
-                            <small>kapitán</small>
+                            <small>{l.pujcovni ? "kormidelník" : "kapitán"}</small>
                         </span>
                     </div>
                 )}
@@ -733,7 +780,7 @@ function Detail({
                         <I n="papir" />
                         <span>
                             <b>„{l.poznamka}"</b>
-                            <small>poznámka kapitána</small>
+                            <small>{l.pujcovni ? "poznámka z přihlášky" : "poznámka kapitána"}</small>
                         </span>
                     </div>
                 )}
@@ -770,7 +817,9 @@ function Detail({
                 ze shody e-mailu, nebo z převzetí přes správce. Na tomtéž místě
                 je od kroku 3b QR na regatu. */}
             {doAppky(l) && <DoAppky l={l} s={s} />}
-            {naRegatuQr(l) && <QrNaRegatu l={l} s={s} />}
+            {/* Kde je QR na regatu hlavním úkonem, panel stojí pod řádkem,
+                ne tady v rozbalovači. */}
+            {naRegatuQr(l) && !qrVHlavnim(l) && <QrNaRegatu l={l} s={s} />}
 
             <div className="rp-ukony">
                 {dalsi
@@ -1161,7 +1210,19 @@ function DoAppky({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
  * klepnutím zvětší přes celou obrazovku (`:target`, bez javascriptu).
  * Pruh je uvnitř rámečku, ať je i na snímku (bod 7).
  */
-function QrNaRegatu({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
+function QrNaRegatu({
+    l,
+    s,
+    jednimKlepnutim = false,
+}: {
+    l: LodNaZastavce;
+    s: Spolecne;
+    /**
+     * QR na regatu je hlavní úkon řádku (půjčovní loď a loď, která tak
+     * vypadá): žádný rozbalovač ani formulář, „Další QR" je tlačítko.
+     */
+    jednimKlepnutim?: boolean;
+}) {
     const q = s.qrRegaty?.prihlaskaId === l.prihlaskaId ? s.qrRegaty : undefined;
     const cela = `qr-cela-${l.prihlaskaId}`;
     const pruh = q?.qr
@@ -1201,7 +1262,7 @@ function QrNaRegatu({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
 
     if (q?.qr)
         return (
-            <div className="rp-stul">
+            <div className={`rp-stul${jednimKlepnutim ? " rp-qr-mimo" : ""}`}>
                 <h5>
                     <I n="qr" />
                     QR na regatu · loď {l.lod}
@@ -1213,6 +1274,9 @@ function QrNaRegatu({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                     <div>
                         <b>Ať to načte foťákem telefon, který poveze{q.komu ? ` (${q.komu})` : ""}.</b>
                         <small>
+                            {l.pujcovni && (
+                                <>Z toho telefonu pak dostane QR na regatu i zbytek posádky. </>
+                            )}
                             Klepnutím na QR ho zvětšíš.
                             {q.kratky && (
                                 <>
@@ -1232,12 +1296,31 @@ function QrNaRegatu({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                         Zavřít
                     </a>
                 </div>
-                <details className="rp-dalsi-qr">
-                    <summary>Další QR na regatu…</summary>
-                    {formular("Ukázat další QR")}
-                </details>
+                {jednimKlepnutim ? (
+                    <form action={qrNaRegatuAkce} className="rp-dalsi-qr-b">
+                        <Skryte serie={s.serie} zavod={s.zavod} lod={l} />
+                        <input type="hidden" name="lodId" value={l.lodId ?? ""} />
+                        <button type="submit" className="rz-btn sek" aria-label={`Další QR na regatu — ${l.lod}`}>
+                            <I n="qr" />
+                            Další QR
+                        </button>
+                    </form>
+                ) : (
+                    <details className="rp-dalsi-qr">
+                        <summary>Další QR na regatu…</summary>
+                        {formular("Ukázat další QR")}
+                    </details>
+                )}
             </div>
         );
+
+    // Hlavní úkon řádku: panel je jen tam, kde je co ukázat — QR, nebo chyba.
+    if (jednimKlepnutim)
+        return q?.chyba ? (
+            <p className="hlaska chyba rp-qr-mimo" role="alert">
+                {q.chyba}
+            </p>
+        ) : null;
 
     return (
         <details className="rp-stul rp-qr-regata" open={q?.chyba ? true : undefined}>

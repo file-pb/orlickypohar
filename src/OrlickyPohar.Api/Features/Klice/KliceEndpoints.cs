@@ -113,6 +113,35 @@ public static class KliceEndpoints
                 "na vodě by povel nedošel právě té lodi, které je potřeba nejvíc. " +
                 "Posádka u toho neklepe na nic; naposledy klepla v klubovně.");
 
+        // <b>Klíč kormidelníka</b> (konzilium půjčovní lodi, bod 2): telefon
+        // od stolu u půjčovní lodi vydá posádce další QR na regatu. Taky bez
+        // přihlášení — kormidelník půjčovní lodi účet mít nemusí.
+        app.MapGet("/klice/qr-na-regatu", StavKormidelnikaAsync)
+            .WithTags("Klíče")
+            .Produces<StavKormidelnikaDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .WithSummary("Řekne telefonu kormidelníka, kolik QR na regatu ještě vydá a do kdy")
+            .WithDescription(
+                "Prokazuje se klíčem k lodi. Klíč, který vydávat nesmí, dostane `smi: false` " +
+                "s větou. Vydávat smí jen klíč kormidelníka: QR na regatu, které k půjčovní " +
+                "lodi vydal pořadatel nebo rozhodčí od stolu.");
+
+        app.MapPost("/klice/qr-na-regatu", QrOdKormidelnikaAsync)
+            .WithTags("Klíče")
+            .Accepts<QrKormidelnikaVstup>("application/json")
+            .Produces<PozvankaKormidelnikaDto>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces<StavKormidelnikaDto>(StatusCodes.Status403Forbidden)
+            .Produces<StavKormidelnikaDto>(StatusCodes.Status409Conflict)
+            .WithSummary("Telefon kormidelníka půjčovní lodi vydá posádce další QR na regatu")
+            .WithDescription(
+                "Prokazuje se klíčem k lodi. Čtyři meze kontroluje server: jen klíč " +
+                "kormidelníka od stolu (klíč, který vydal kormidelník, dál nevydává — 403), " +
+                "jen na tutéž regatu s tímtéž koncem platnosti, strop počtu klíčů na účast " +
+                "(počet osob na palubě, bez něj 6) a jen do konce klíče kormidelníka; " +
+                "vyčerpaný strop i zrušená regata vrací 409. Odpověď nese, kolik QR ještě " +
+                "zbývá a do kdy lze vydávat.");
+
         var g = app.MapGroup("/ja/lode/{lod:int}/klice").WithTags("Klíče").RequireAuthorization();
 
         g.MapGet("/", SeznamAsync)
@@ -233,7 +262,10 @@ public static class KliceEndpoints
             return Results.Conflict(new KlicNaRegatuChybaDto(
                 "Loď na tuhle regatu zapsaná není, nebo regata už skončila. QR na regatu jde jen pro loď, která ji jede."));
 
-        var pozvanka = await klice.PozviAsync(vstup.LodId, uzivatel, vstup.Jmeno, ct, regata);
+        // U půjčovní lodi je QR od stolu klíč kormidelníka (konzilium
+        // půjčovní lodi, bod 2): jeho telefon pak vydá posádce další.
+        var pozvanka = await klice.PozviAsync(
+            vstup.LodId, uzivatel, vstup.Jmeno, ct, regata, kormidelnik: await klice.PujcovniAsync(vstup.LodId, ct));
         return Results.Created($"/sprava/serie/{serie}/zastavky/{zavod}/klice", pozvanka);
     }
 
@@ -328,6 +360,34 @@ public static class KliceEndpoints
         return nahled is not null
             ? Results.Ok(nahled)
             : Results.BadRequest(DuvodPozvanky.Dto(duvod ?? DuvodPozvanky.Neplatna));
+    }
+
+    private static async Task<IResult> StavKormidelnikaAsync(
+        HttpContext ctx, KliceSprava klice, KlicKormidelnika kormidelnik, CancellationToken ct)
+    {
+        if (await klice.ProSebeAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+        return Results.Ok(await kormidelnik.StavAsync(klic, ct));
+    }
+
+    /// <summary>
+    /// Tělo jako <c>JsonElement</c> ze stejného důvodu jako u sledování:
+    /// bez klíče musí přijít 401, ne 400 za tvar těla.
+    /// </summary>
+    private static async Task<IResult> QrOdKormidelnikaAsync(
+        JsonElement? telo, HttpContext ctx, KliceSprava klice, KlicKormidelnika kormidelnik, CancellationToken ct)
+    {
+        if (await klice.ProSebeAsync(ctx, ct) is not { } klic) return Results.Unauthorized();
+
+        var jmeno = telo is { ValueKind: JsonValueKind.Object } o
+                    && o.TryGetProperty("jmeno", out var j) && j.ValueKind == JsonValueKind.String
+            ? j.GetString()
+            : null;
+
+        var (pozvanka, stav) = await kormidelnik.VydejAsync(klic, jmeno, ct);
+        if (pozvanka is not null) return Results.Created("/klice/qr-na-regatu", pozvanka);
+        return stav.Chyba == KlicKormidelnika.NeniKormidelnik
+            ? Results.Json(stav, statusCode: StatusCodes.Status403Forbidden)
+            : Results.Conflict(stav);
     }
 
     private static async Task<Results<Ok<SledovaniDto>, UnauthorizedHttpResult>>

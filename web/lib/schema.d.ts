@@ -2195,6 +2195,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/klice/qr-na-regatu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Řekne telefonu kormidelníka, kolik QR na regatu ještě vydá a do kdy
+         * @description Prokazuje se klíčem k lodi. Klíč, který vydávat nesmí, dostane `smi: false` s větou. Vydávat smí jen klíč kormidelníka: QR na regatu, které k půjčovní lodi vydal pořadatel nebo rozhodčí od stolu.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StavKormidelnikaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Telefon kormidelníka půjčovní lodi vydá posádce další QR na regatu
+         * @description Prokazuje se klíčem k lodi. Čtyři meze kontroluje server: jen klíč kormidelníka od stolu (klíč, který vydal kormidelník, dál nevydává — 403), jen na tutéž regatu s tímtéž koncem platnosti, strop počtu klíčů na účast (počet osob na palubě, bez něj 6) a jen do konce klíče kormidelníka; vyčerpaný strop i zrušená regata vrací 409. Odpověď nese, kolik QR ještě zbývá a do kdy lze vydávat.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["JsonElement"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PozvankaKormidelnikaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StavKormidelnikaDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StavKormidelnikaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/klice/rozpoznat": {
         parameters: {
             query?: never;
@@ -10385,6 +10483,16 @@ export interface components {
             konflikty?: null | components["schemas"]["KonfliktRoleDto"][];
             /** @default false */
             bezKapitana: boolean;
+            /** @default false */
+            pujcovni: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qrNaRegatu: number;
+            /** @default false */
+            vypadaJakoPujcovni: boolean;
+            plachtaPujcovni?: null | string;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -10400,6 +10508,8 @@ export interface components {
             pujcovniZmenil?: null | string;
             /** Format: date-time */
             pujcovniZmenenoV?: null | string;
+            /** @default false */
+            vypadaJakoPujcovni: boolean;
         };
         LodVRocnikuDto: {
             /** Format: int32 */
@@ -10957,6 +11067,17 @@ export interface components {
             regataOd?: null | string;
             /** Format: date */
             regataDo?: null | string;
+            /** @default false */
+            kormidelnik: boolean;
+        };
+        PozvankaKormidelnikaDto: {
+            pozvanka: components["schemas"]["PozvankaDto"];
+            /** Format: int32 */
+            strop: number;
+            /** Format: int32 */
+            zbyva: number;
+            /** Format: date-time */
+            vydavatDo: string;
         };
         PraceDto: {
             /** Format: double */
@@ -11654,6 +11775,16 @@ export interface components {
         };
         /** @enum {unknown} */
         StavClanku: "Draft" | "Publikovano" | "Skryty" | "Smazano";
+        StavKormidelnikaDto: {
+            smi: boolean;
+            /** Format: int32 */
+            strop: number;
+            /** Format: int32 */
+            zbyva: number;
+            /** Format: date-time */
+            vydavatDo: null | string;
+            chyba: null | string;
+        };
         StavLodiDto: {
             veta: string;
             /** Format: date-time */

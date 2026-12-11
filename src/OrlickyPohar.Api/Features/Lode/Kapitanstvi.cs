@@ -166,7 +166,15 @@ public record LodSpravaDto(
     // Značka půjčovní lodi a kdo ji kdy naposledy změnil. Aditivně.
     bool Pujcovni = false,
     string? PujcovniZmenil = null,
-    DateTimeOffset? PujcovniZmenenoV = null);
+    DateTimeOffset? PujcovniZmenenoV = null,
+    /// <summary>
+    /// <b>Podnět „{loď} vypadá jako půjčovní“</b> (konzilium půjčovní lodi,
+    /// bod 4): loď bez značky a bez kapitána, jejíž kormidelník na regatě
+    /// ročníku není majitel, dostala od stolu QR na regatu. Záznamem je ta
+    /// pozvánka sama — nový sloupec ani tabulka nevznikly. Zmizí, když
+    /// správce nastaví značku, nebo když loď dostane kapitána.
+    /// </summary>
+    bool VypadaJakoPujcovni = false);
 
 /// <summary>Jedna změna role v historii lodi.</summary>
 public record ZmenaRoleDto(
@@ -220,6 +228,12 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
                 p.Lod.Pujcovni,
                 p.Lod.PujcovniZmenilId,
                 p.Lod.PujcovniZmenenoV,
+                // QR na regatu k lodi bez kapitána vydal jen stůl prezence
+                // (kapitán ani majitel s účtem tu není, kdo jiný by ho vydal).
+                Podnet = !p.Lod.Pujcovni
+                    && db.Pozvanky.Any(z => z.LodId == p.LodId && z.ZavodId != null)
+                    && db.Ucasti.Any(u => u.PrihlaskaId == p.Id
+                        && u.KormidelnikId != null && u.KormidelnikId != p.Lod.MajitelId),
             })
             .ToListAsync(ct);
 
@@ -274,7 +288,8 @@ public class KapitanstviSprava(AppDbContext db, TimeProvider cas, ILogger<Kapita
                         moje,
                         l.Pujcovni,
                         l.PujcovniZmenilId is { } z ? jmena.GetValueOrDefault(z) : null,
-                        l.PujcovniZmenenoV);
+                        l.PujcovniZmenenoV,
+                        l.Podnet && !moje.Any(v => Kapitanstvi.Odpovedny(v.Role)));
                 })
                 // Co čeká na správce, patří nahoru: loď bez kapitána, pak
                 // kapitán od kódu, pak zbytek abecedně. Půjčovní loď kapitána

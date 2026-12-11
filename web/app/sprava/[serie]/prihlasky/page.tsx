@@ -390,6 +390,17 @@ export default async function LodeRocnikuStranka({ params, searchParams }: Param
 /** Stav kapitánství do řádku. Je to vlastnost lodi, ne další oddíl (bod 4). */
 function KapitanVRadku({ lod }: { lod: LodSpravy }) {
   if (lod.pujcovni) return <span className="stitek">půjčovní</span>;
+  // Podnět ze stolu prezence (konzilium půjčovní lodi, bod 4): loď bez
+  // značky dostala QR na regatu a její kormidelník není majitel.
+  if (lod.vypadaJakoPujcovni)
+    return (
+      <span
+        className="stitek"
+        title={`${lod.nazev} vypadá jako půjčovní: u stolu prezence dostala QR na regatu a kormidelník není majitel. Značku půjčovní nastavíš v detailu lodi.`}
+      >
+        vypadá jako půjčovní
+      </span>
+    );
   if (!lod.maKapitana) return <span className="stitek">bez kapitána</span>;
   if (lod.keKontrole) return <span className="stitek">kapitán od kódu, ke kontrole</span>;
   const kapitan = lod.vazby.find((v) => v.role === "Kapitan" || v.role === "Majitel");

@@ -599,6 +599,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<bool>("Kormidelnik")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("LodId")
                         .HasColumnType("integer");
 
@@ -652,6 +655,9 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.Property<Guid?>("VydalId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("VydalKlicId")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("VydalUcetId")
                         .HasColumnType("uuid");
@@ -790,6 +796,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<bool>("Kormidelnik")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("LodId")
                         .HasColumnType("integer");
 
@@ -807,6 +816,9 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.Property<DateTimeOffset?>("UplatnenaV")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("VydalKlicId")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("VydalUcetId")
                         .HasColumnType("uuid");

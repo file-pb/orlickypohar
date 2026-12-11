@@ -8476,6 +8476,11 @@ details.den-otevrit button { min-height: 44px; }
 .rp-stul-f label { display: grid; gap: 4px; font-size: var(--pismo-drobne); }
 .rp-stul-f input[name="jmeno"] { min-height: 44px; font-size: var(--pismo); }
 .rp-dalsi-qr > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+/* Půjčovní loď (konzilium půjčovní lodi, bod 3): QR na regatu je hlavní
+   úkon řádku, panel stojí pod řádkem a „Další QR" je tlačítko. */
+.rp-qr-mimo { margin: 0 12px 10px; }
+.rp-hl .rp-qr-hl { gap: 4px; line-height: 1.15; text-align: left; }
+.rp-dalsi-qr-b { margin-top: 8px; }
 .rp-pak a.qr { display: block; color: inherit; text-decoration: none; }
 .qr-cela { display: none; }
 .qr-cela:target {

@@ -80,7 +80,29 @@ public record LodNaZastavceDto(
     /// rozhodčí smí dát kapitánovi do appky (<see cref="Lode.KapitanUStoluSprava"/>).
     /// Aditivně, na konci.
     /// </summary>
-    bool BezKapitana = false);
+    bool BezKapitana = false,
+    /// <summary>
+    /// Značka půjčovní lodi (konzilium půjčovní lodi, bod 3): řádek prezence
+    /// pak místo kapitána nabízí QR na regatu a nese slovo „půjčovní“.
+    /// </summary>
+    bool Pujcovni = false,
+    /// <summary>
+    /// Kolik klíčů na regatu (telefonů) loď na téhle regatě má, neodebraných.
+    /// U půjčovní lodi stojí v listině místo stavu kapitána.
+    /// </summary>
+    int QrNaRegatu = 0,
+    /// <summary>
+    /// <b>Loď bez značky, jejíž majitel není nikdo z přihlášky</b> (bod 4):
+    /// bez kapitána s účtem a kormidelník regaty není majitel. Hlavní úkon
+    /// řádku pak není „Do appky“ (to by z cizího člověka udělalo trvalého
+    /// kapitána), ale QR na regatu.
+    /// </summary>
+    bool VypadaJakoPujcovni = false,
+    /// <summary>
+    /// Loď bez značky nese číslo plachty půjčovní lodi — název té půjčovní
+    /// lodi, ať si toho stůl všimne (bod 6). Jinak <c>null</c>.
+    /// </summary>
+    string? PlachtaPujcovni = null);
 
 /// <summary>Člen posádky, který je na téže regatě kapitánem jiné lodi.</summary>
 public record KonfliktRoleDto(int ClenId, string Veta);
@@ -851,7 +873,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             .Where(p => p.SerieId == serieId && (jenPrihlaska == null || p.Id == jenPrihlaska))
             .Select(p => new
             {
-                p.Id, p.LodId, p.Lod!.Nazev, p.Lod.CisloPlachty, p.Lod.Typ,
+                p.Id, p.LodId, p.Lod!.Nazev, p.Lod.CisloPlachty, p.Lod.Typ, p.Lod.Pujcovni, p.Lod.MajitelId,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
                 Kategorie = p.Kategorie!.Nazev, KategoriePoradi = p.Kategorie.Poradi,
                 BezKapitana = !db.VazbyKLodim.Any(v => v.LodId == p.LodId
@@ -871,6 +893,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 Duvod = u.Zmeny.OrderByDescending(z => z.Id).Select(z => z.Duvod).FirstOrDefault(),
                 RozhodlRozhodci = u.Zmeny.OrderByDescending(z => z.Id).Select(z => z.Rozhodci).FirstOrDefault(),
                 Kapitan = u.Kormidelnik == null ? null : u.Kormidelnik.Jmeno + " " + u.Kormidelnik.Prijmeni,
+                u.KormidelnikId,
                 // Kopie z přihlášky; když chybí (loď zapsal pořadatel), poslední
                 // známý kontakt kapitána.
                 Email = u.KontaktEmail ?? db.Set<KontaktOsoby>()
@@ -889,6 +912,23 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 }).ToList(),
             })
             .ToDictionaryAsync(u => u.PrihlaskaId, ct);
+
+        // Klíče na regatu (telefony) podle lodi — fakt „QR na regatu: N“.
+        var lodeId = prihlasky.Select(p => p.LodId).ToList();
+        var qr = await db.Klice
+            .Where(k => k.ZavodId == zavodId && k.OdebranV == null && lodeId.Contains(k.LodId))
+            .GroupBy(k => k.LodId)
+            .Select(g => new { LodId = g.Key, Pocet = g.Count() })
+            .ToDictionaryAsync(x => x.LodId, x => x.Pocet, ct);
+
+        // Plachty půjčovních lodí: nová loď s takovou plachtou je nejspíš
+        // překlep v přihlášce, ne jiná loď (konzilium půjčovní lodi, bod 6).
+        var plachtyPujcovnich = (await db.Lode
+                .Where(l => l.Pujcovni && l.CisloPlachty != null)
+                .Select(l => new { l.Id, l.Nazev, l.CisloPlachty })
+                .ToListAsync(ct))
+            .GroupBy(l => Plachta(l.CisloPlachty))
+            .ToDictionary(g => g.Key, g => g.First());
 
         // Po kategoriích, uvnitř podle jména — jako všude, kde se loď hledá očima.
         return prihlasky
@@ -924,10 +964,21 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     u is null || !konflikty.TryGetValue(u.Id, out var k)
                         ? null
                         : [.. k.Select(x => new KonfliktRoleDto(x.ClenId, x.Veta))],
-                    p.BezKapitana);
+                    p.BezKapitana,
+                    p.Pujcovni,
+                    qr.GetValueOrDefault(p.LodId),
+                    !p.Pujcovni && p.BezKapitana && u?.KormidelnikId is { } kid && kid != p.MajitelId,
+                    p.Pujcovni || p.CisloPlachty is null
+                        || !plachtyPujcovnich.TryGetValue(Plachta(p.CisloPlachty), out var shoda) || shoda.Id == p.LodId
+                        ? null
+                        : shoda.Nazev);
             })
             .ToList();
     }
+
+    /// <summary>Číslo plachty bez mezer a velikosti písmen: „CZE 9“ i „cze9“ jsou totéž.</summary>
+    private static string Plachta(string? cislo) =>
+        new string((cislo ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
 
     private static string? Prazdne(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

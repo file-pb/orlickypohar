@@ -66,6 +66,7 @@ try
     builder.Services.AddScoped<PolohySprava>();
     builder.Services.AddScoped<NastaveniSprava>();
     builder.Services.AddScoped<KliceSprava>();
+    builder.Services.AddScoped<KlicKormidelnika>();
     builder.Services.AddScoped<KalendarSprava>();
     builder.Services.AddScoped<OrlickyPohar.Api.Features.Spolecne.OkolnostiSprava>();
     builder.Services.AddScoped<VysledkySprava>();

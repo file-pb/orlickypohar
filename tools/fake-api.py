@@ -1217,6 +1217,36 @@ ZMENY_ROLI = []
 # `PujcovniZmenilId`, `PujcovniZmenenoV`). V mocku začíná žádná loď
 # půjčovní; přepíná ji správce ročníku jako v API.
 PUJCOVNI = {}
+# QR na regatu od stolu: (klíč lodi, slug regaty) → kolik jich stůl vydal.
+# API počítá naskenované klíče (`LodNaZastavceDto.QrNaRegatu`); mock
+# skenování nezná, tak počítá vydaná QR.
+QR_OD_STOLU = {}
+# Podnět „{loď} vypadá jako půjčovní“ (`LodSpravaDto.VypadaJakoPujcovni`):
+# lodě bez značky, kterým stůl vydal QR na regatu, ač kormidelník není majitel.
+PODNETY_PUJCOVNI = set()
+
+
+def plachta_klic(cislo):
+    """Číslo plachty bez mezer a velikosti písmen, jako `PrihlaskySprava.Plachta`."""
+    return "".join(ch for ch in (cislo or "") if ch.isalnum()).upper()
+
+
+def plachta_pujcovni(lod):
+    """Název půjčovní lodi se stejnou plachtou, jako `LodNaZastavceDto.PlachtaPujcovni`."""
+    if lod in PUJCOVNI or not LODE[lod].get("cisloPlachty"):
+        return None
+    moje = plachta_klic(LODE[lod]["cisloPlachty"])
+    return next((nazvy(k) for k in PUJCOVNI
+                 if k != lod and plachta_klic(LODE[k].get("cisloPlachty")) == moje), None)
+
+
+def vypada_jako_pujcovni(lod, u):
+    """Loď bez značky a bez kapitána, kormidelník není majitel (bod 4 závěru)."""
+    bez_kapitana = not any(v["lodId"] == PRIHLASKA_ID[lod] and v["role"] in ("Majitel", "Kapitan")
+                           for v in VAZBY)
+    kapitan = (u or {}).get("kapitan")
+    return (lod not in PUJCOVNI and bez_kapitana and bool(kapitan)
+            and kapitan != jmeno(LODE[lod]["majitel"]))
 
 
 def _nasad_vazby():
@@ -2781,6 +2811,8 @@ def lod_sprava_dto(klic):
         "pujcovniZmenil": (ucet_podle_id(PUJCOVNI[klic]["zmenilId"]) or {}).get("zobrazovane")
         if klic in PUJCOVNI else None,
         "pujcovniZmenenoV": PUJCOVNI[klic]["kdy"] if klic in PUJCOVNI else None,
+        "vypadaJakoPujcovni": klic in PODNETY_PUJCOVNI and klic not in PUJCOVNI
+        and not any(v["role"] in ("Majitel", "Kapitan") for v in vazby),
     }
 
 
@@ -3322,6 +3354,11 @@ def lod_na_zastavce(z, lod, smi=True):
             # do appky (`LodNaZastavceDto.BezKapitana`, 9. 12. 2026).
             "bezKapitana": not any(v["lodId"] == PRIHLASKA_ID[lod]
                                    and v["role"] in ("Majitel", "Kapitan") for v in VAZBY),
+            # Půjčovní loď (`LodNaZastavceDto`, 11. 12. 2026).
+            "pujcovni": lod in PUJCOVNI,
+            "qrNaRegatu": QR_OD_STOLU.get((lod, z["slug"]), 0),
+            "vypadaJakoPujcovni": vypada_jako_pujcovni(lod, u),
+            "plachtaPujcovni": plachta_pujcovni(lod),
             "smiSmazat": bool(u) and smi and not vysledky
                          and u["stav"] in ("Pozadavek", "KDoplneni", "Odmitnuta"),
             "mozneStavy": [] if not u or not smi or not kdo else
@@ -6188,12 +6225,18 @@ class H(BaseHTTPRequestHandler):
                 return self.odpoved({"chyba": "Loď na tuhle regatu zapsaná není, nebo regata už skončila. "
                                               "QR na regatu jde jen pro loď, která ji jede."}, 409)
             jmeno = (telo.get("jmeno") or "").strip() or None
+            QR_OD_STOLU[(lod, z["slug"])] = QR_OD_STOLU.get((lod, z["slug"]), 0) + 1
+            u = next(u for u in z["ucasti"] if u["lod"] == lod)
+            if vypada_jako_pujcovni(lod, u):
+                PODNETY_PUJCOVNI.add(lod)
             kod = f"poz-{len(POZVANKY) + 1}"
             POZVANKY[kod] = {"lodId": telo["lodId"], "jmeno": jmeno, "uplatnena": False}
             return self.odpoved(
                 {"id": len(POZVANKY), "kod": kod, "jmeno": jmeno, "kratkyKod": f"{len(POZVANKY):06d}",
                  "platiDo": _iso(_ted() + timedelta(hours=48)), "zavodId": z.get("id"),
-                 "regata": z["nazev"], "regataOd": z["datum"], "regataDo": z.get("datumKonce") or z["datum"]},
+                 "regata": z["nazev"], "regataOd": z["datum"], "regataDo": z.get("datumKonce") or z["datum"],
+                 # U půjčovní lodi je QR od stolu klíč kormidelníka (bod 2).
+                 "kormidelnik": lod in PUJCOVNI},
                 201)
 
         if (m := re.match(r'^/ja/lode/(\d+)/klice$', cesta)):
