@@ -49,6 +49,12 @@ Co se tím mění:
   u majitele je to schovaná výjimka“*). Model to umí dnes (`Lod.MajitelId`
   povinný), žádná změna schématu. Podmínka z konzilia platí: půjčovna nemá
   majitelská práva — vedená jménem bez účtu, s účtem jen `Fanousek`.
+- **Rozhraní reaguje samo** (Filip: *„design musí reagovat na půjčovnu
+  automaticky a nabídnout ten mód hned; majitelská pojede, jak je,
+  a výjimka bude zašitá, aby neotravovala“*). U půjčovní lodi se dočasný
+  kapitán a QR na regatu nabídnou bez ptaní, všude, kde se s lodí
+  pracuje — přihláška na regatu i prezence (bod 3). U lodi s majitelem se
+  nic nemění a dočasný kapitán zůstává pod rozbalovačem.
 - **Bod 9 — jméno:** Filip říká té roli **dočasný kapitán** i u půjčovní
   lodi. Doporučení 4-jazyk vyhradit to slovo jen lodi od kamaráda tím
   padá; holé „kapitán“ dál jen pro trvalou roli.
