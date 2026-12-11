@@ -4161,6 +4161,25 @@ body:has(.tabule) {
   .tabule [data-prechod] { transition: none; }
 }
 
+/* <b>Tabule má vlastní písmo, protože `system-ui` je na každém boxu jiné</b>
+   (konzilium Režie tabule, 10. 12. 2026). Tabule běží na cizí televizi
+   a jména lodí mají `text-overflow: ellipsis` — s písmem z operačního
+   systému tatáž tabule jedno jméno na jednom boxu doveze a na druhém ho
+   tiše zkrátí, a nejde dopředu říct, o kolik. Dvě podmnožiny po 26 kB
+   (`web/scripts/pismo-tabule.py`), latinka s diakritikou včetně polské
+   a německé; `tnum` v nich zůstává, protože `.tabule` si o tabulková
+   čísla říká na dvou desítkách míst. Nadpis závodu dál kreslí Inter Black
+   ze `pismo-nadpis.py`. */
+@font-face {
+  font-family: "Tabule";
+  src: url("/pismo/inter-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Tabule";
+  src: url("/pismo/inter-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
 .tabule {
   /* <b>Tabule je tmavá vždycky, ať si televize myslí cokoliv</b>
      (konzilium Režie tabule, 10. 12. 2026). Nic tady dřív tmavý vzhled
@@ -4188,6 +4207,9 @@ body:has(.tabule) {
   --pozor: #e8a33d;
   background: var(--pozadi);
   color: var(--text);
+  /* Záloha je tatáž řada jako jinde na webu — kdyby se woff2 nestáhl,
+     tabule vypadá jako dnes, ne rozsypaně. */
+  font-family: "Tabule", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   /* <b>Šířka sloupce s pořadím na jednom místě.</b> Dřív si ji každý
      počítal po svém: mapa z `--tv`, panel z `vw`. Jenže `--tv` je
      `min(1vw, 1.78vh)`, takže na nízkém okně vyjde míň než `1vw` —
