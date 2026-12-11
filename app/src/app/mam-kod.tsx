@@ -26,6 +26,14 @@ import {
 } from '@/lib/klic-uctu';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { zapomenOpravneni } from '@/lib/opravneni';
+import {
+  coPoNahledu,
+  nahledPosadky,
+  pridejSeDoPosadky,
+  vetaUzVPosadce,
+  vetaVPosadce,
+  type PridaniDoPosadky,
+} from '@/lib/posadka';
 import { coSKodem, rozpoznej } from '@/lib/rozpoznani-kodu';
 
 const WEB = 'https://orlickypohar.klihovka.cz';
@@ -34,8 +42,8 @@ const WEB = 'https://orlickypohar.klihovka.cz';
 const VETA_DELKA = 'Kód z webu má osm znaků, pozvánka od kapitána i kód do posádky šest.';
 /** Šestiznakový kód, o kterém server nerozhodl (síť, ukázka). */
 const VETA_NEVIM =
-  'Šest znaků má pozvánka od kapitána (patří do Klíče k lodi) i kód do posádky (zadává se na webu). Který to je, teď zjistit nejde — zkontroluj připojení.';
-/** Kód do posádky z QR, appka bez účtu: web se otevře sám, tohle stojí pod tím. */
+  'Šest znaků má pozvánka od kapitána (patří do Klíče k lodi) i kód do posádky. Který to je, teď zjistit nejde — zkontroluj připojení.';
+/** Kód do posádky, appka bez účtu: web se otevře sám, tohle stojí pod tím. */
 const VETA_POSADKA_WEB = 'Do posádky se přidáš na webu. Otevřel se ti v prohlížeči, kód je už vyplněný.';
 /** QR, který appka nezná (ZÁVĚR bod 2: hledáček nemlčí). */
 const VETA_CIZI = 'Tohle není QR Orlického poháru.';
@@ -60,7 +68,7 @@ const VETA_CIZI = 'Tohle není QR Orlického poháru.';
  * 9. 12. 2026, ZAVER.md B-2). Opsaná pozvánka od kapitána tu dřív dostala
  * „kód neplatí", přestože platila. Kód k účtu se pozná podle délky, šest
  * znaků rozliší server (`lib/rozpoznani-kodu.ts`): pozvánka jde do *Klíče
- * k lodi*, kód do posádky na web — stejně jako z QR.
+ * k lodi*, kód do posádky do `nalozPosadku` — stejně jako z QR.
  *
  * Pořadí na obrazovce je pořadí podle četnosti: u počítače je nejblíž
  * namířit foťák, snímek obrazovky ve zprávě je druhý nejčastější a opsání
@@ -77,6 +85,11 @@ export default function MamKod() {
   const [kdo, setKdo] = useState<string | null>(null);
   const [hledacek, setHledacek] = useState(false);
   const [doNastaveni, setDoNastaveni] = useState(false);
+  // Kód do posádky po náhledu: loď a tlačítko, dokud člověk nepotvrdí.
+  // Kód se drží jen tady v paměti, do adresy ani do logu nejde.
+  const [posadka, setPosadka] = useState<{ kod: string; lod: PridaniDoPosadky } | null>(null);
+  // „Už jsi v posádce" je hlášení, ne chyba — jiná barva než `chyba`.
+  const [zprava, setZprava] = useState<string | null>(null);
   const [opravneni, zadejOpravneni] = useCameraPermissions();
   // Hledáček právě vidí QR, který není náš — místo ticha věta.
   const [cizi, setCizi] = useState(false);
@@ -93,11 +106,72 @@ export default function MamKod() {
   }, []);
 
   /**
+   * <b>Kód do posádky</b> (Filip, 11. 12. 2026): s účtem v appce se člověk
+   * přidá tady — náhled ukáže loď a tlačítko, přidá až klepnutí. Bez účtu
+   * jde na web, protože účet zakládá jen web (`lib/posadka.ts`).
+   */
+  const nalozPosadku = useCallback(async (kodPosadky: string) => {
+    setPosadka(null);
+    setZprava(null);
+    setChyba(null);
+    setPracuje(true);
+    try {
+      const dal = coPoNahledu(await nahledPosadky(kodPosadky));
+      if (dal.krok === 'web') {
+        setChyba(VETA_POSADKA_WEB);
+        await Linking.openURL(adresaPripojeni(kodPosadky));
+      } else if (dal.krok === 'potvrdit') {
+        setPosadka({ kod: kodPosadky, lod: dal.lod });
+      } else if (dal.krok === 'uz') {
+        setZprava(dal.veta);
+      } else {
+        setChyba(dal.veta);
+      }
+    } finally {
+      setPracuje(false);
+    }
+  }, []);
+
+  const pridejSe = async () => {
+    if (!posadka) return;
+    setPracuje(true);
+    setChyba(null);
+    try {
+      const o = await pridejSeDoPosadky(posadka.kod);
+      if ('lod' in o) {
+        setPosadka(null);
+        setKod('');
+        zapomenOpravneni();
+        // Moje lodě: nová loď je tam vidět a odtud se párují telefony.
+        router.replace({
+          pathname: '/lode',
+          params: {
+            posadka: o.lod.jizBylo ? vetaUzVPosadce(o.lod.nazev) : vetaVPosadce(o.lod.nazev),
+          },
+        });
+        return;
+      }
+      if ('bezUctu' in o) {
+        // Doklad mezi náhledem a klepnutím přestal platit.
+        setPosadka(null);
+        setChyba(VETA_POSADKA_WEB);
+        await Linking.openURL(adresaPripojeni(posadka.kod));
+        return;
+      }
+      setChyba(o.chyba);
+    } finally {
+      setPracuje(false);
+    }
+  };
+
+  /**
    * Jediný konec všech tří cest. Co se sem dostane, je už srovnaný kód;
    * jestli platí, rozhoduje server.
    */
   const napojKodem = useCallback(
     async (cisty: string) => {
+      setPosadka(null);
+      setZprava(null);
       const co = coSKodem(cisty);
       if (co === 'prazdny') {
         setChyba('Zadej kód ze svého účtu na webu, nebo pozvánku od kapitána.');
@@ -119,8 +193,7 @@ export default function MamKod() {
             return;
           }
           if ('druh' in r && r.druh === 'posadka') {
-            setChyba(kdo ? null : VETA_POSADKA_WEB);
-            await Linking.openURL(adresaPripojeni(cisty));
+            await nalozPosadku(cisty);
             return;
           }
           if ('odmitnuto' in r) {
@@ -158,15 +231,15 @@ export default function MamKod() {
         setPracuje(false);
       }
     },
-    [router, kdo],
+    [router, nalozPosadku],
   );
 
   /**
    * Co dělat s rozpoznaným QR — jediné místo pro foťák i galerii
    * (*jedna čtečka*, ZÁVĚR bod 2, krok 1):
    * - pozvánka ke klíči → *Klíč k lodi*, ta se před přepsáním sama zeptá;
-   * - kód do posádky → web `/pripojeni#kod=…`. S účtem se tam člověk
-   *   rovnou přidá, bez účtu dostane větu, že se přidává na webu;
+   * - kód do posádky → `nalozPosadku`: s účtem loď a tlačítko tady,
+   *   bez účtu web `/pripojeni#kod=…`;
    * - napojení účtu → `napojKodem`, jako dřív.
    */
   const nalozS = async (qr: DruhQr) => {
@@ -176,8 +249,7 @@ export default function MamKod() {
       return;
     }
     if (qr.druh === 'posadka') {
-      setChyba(kdo ? null : VETA_POSADKA_WEB);
-      await Linking.openURL(adresaPripojeni(qr.kod));
+      await nalozPosadku(qr.kod);
       return;
     }
     await napojKodem(qr.kod);
@@ -334,6 +406,24 @@ export default function MamKod() {
         />
       </Karta>
 
+      {posadka ? (
+        <Karta>
+          <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>
+            Kód do posádky lodi {posadka.lod.nazev}
+          </Text>
+          <Text style={{ color: t.tlumeny, marginTop: 2 }}>
+            Budeš ve stálé posádce té lodi.
+          </Text>
+          <Akce
+            text={pracuje ? 'Moment…' : 'Přidat se do posádky'}
+            onPress={() => void pridejSe()}
+            pracuje={pracuje}
+          />
+          <Akce text="Teď ne" onPress={() => setPosadka(null)} vypnuto={pracuje} />
+        </Karta>
+      ) : null}
+
+      {zprava ? <Text style={{ color: t.text, marginTop: 8 }}>{zprava}</Text> : null}
       {chyba ? (
         <Text style={{ color: t.stavZruseny, marginTop: 8 }}>{chyba}</Text>
       ) : null}

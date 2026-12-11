@@ -42,6 +42,37 @@ public class KodySprava(AppDbContext db, TimeProvider cas, ILogger<KodySprava> l
     }
 
     /// <summary>
+    /// <b>Náhled před přidáním</b> (appka, 11. 12. 2026): ke které lodi kód
+    /// vede, a jestli už v její posádce účet je — bez zápisu. Appka po skenu
+    /// ukáže loď a tlačítko; přidá teprve <see cref="PripojAsync"/>.
+    /// <para>
+    /// Chyby jsou tytéž jako u přidání, aby náhled neřekl víc než přidání
+    /// samo: propadlý i vymyšlený kód dopadnou stejně.
+    /// </para>
+    /// </summary>
+    public async Task<(PripojeniDto? Pripojeni, string? Chyba)> NahledAsync(
+        string? zadany, Guid uzivatelId, CancellationToken ct)
+    {
+        var hledany = Kody.Uprav(zadany);
+        if (hledany.Length != Kody.Delka) return (null, Kody.Neplatny);
+
+        var ted = cas.GetUtcNow();
+        var kod = await db.PripojovaciKody.AsNoTracking()
+            .Include(k => k.Lod)
+            .FirstOrDefaultAsync(k => k.Kod == hledany && k.PlatiDo > ted, ct);
+
+        if (kod?.Lod is not { } lod) return (null, Kody.Neplatny);
+        if (lod.Pujcovni) return (null, VazbyLodi.Pujcovni);
+
+        var vazba = await db.VazbyKLodim.AsNoTracking()
+            .FirstOrDefaultAsync(v => v.LodId == kod.LodId && v.UzivatelId == uzivatelId, ct);
+
+        return vazba is not null
+            ? (new PripojeniDto(lod.Id, lod.Nazev, vazba.Role, JizBylo: true), null)
+            : (new PripojeniDto(lod.Id, lod.Nazev, Kody.RoleProNoveho, JizBylo: false), null);
+    }
+
+    /// <summary>
     /// Připojí účet k lodi podle kódu. Vrací, co se stalo, nebo chybu
     /// k zobrazení.
     /// <para>

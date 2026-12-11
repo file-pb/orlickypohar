@@ -81,6 +81,10 @@ echo
 echo "== Rozpoznání kódu za Přihlásit =="
 "${NODE[@]}" ./rozpoznani-kodu.test.ts
 
+echo
+echo "== Kód do posádky v appce =="
+TEST_DB=":memory:" "${NODE[@]}" ./posadka.test.ts
+
 # Kdy se appka sama restartuje do nové verze, co si pamatuje a co hlásí
 # serveru. `TZ` kvůli času poslední kontroly, který se skládá z místních složek.
 echo

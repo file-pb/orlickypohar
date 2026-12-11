@@ -86,6 +86,40 @@ public class KodyPripojeniTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Nahled_ukaze_lod_a_nic_nezapise()
+    {
+        var (db, kody, _) = Sluzby();
+        var lod = await LodAsync(db);
+        var kod = await kody.VystavAsync(lod.Id, (await UcetAsync(db)).Id, default);
+        var ucet = await UcetAsync(db);
+
+        var (pred, chyba) = await kody.NahledAsync(kod.Kod, ucet.Id, default);
+
+        Assert.Null(chyba);
+        Assert.Equal(lod.Id, pred!.LodId);
+        Assert.Equal(lod.Nazev, pred.Nazev);
+        Assert.False(pred.JizBylo);
+        Assert.Empty(await db.VazbyKLodim.Where(v => v.UzivatelId == ucet.Id).ToListAsync());
+
+        await kody.PripojAsync(kod.Kod, ucet.Id, default);
+        var (po, _) = await kody.NahledAsync(kod.Kod, ucet.Id, default);
+        Assert.True(po!.JizBylo);
+    }
+
+    [Fact]
+    public async Task Nahled_vymysleneho_kodu_je_tataz_chyba_jako_pridani()
+    {
+        var (db, kody, _) = Sluzby();
+        var ucet = await UcetAsync(db);
+
+        var (nahled, chyba) = await kody.NahledAsync("ZZZZZZ", ucet.Id, default);
+        var (_, chybaPridani) = await kody.PripojAsync("ZZZZZZ", ucet.Id, default);
+
+        Assert.Null(nahled);
+        Assert.Equal(chybaPridani, chyba);
+    }
+
+    [Fact]
     public async Task Opsany_kod_s_mezerami_a_malymi_pismeny_projde()
     {
         var (db, kody, _) = Sluzby();

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 
@@ -32,6 +33,8 @@ export default function MojeLode() {
   const [pohar, setPohar] = useState<MujPohar | null>(null);
   const [nacita, setNacita] = useState(true);
   const [chyba, setChyba] = useState<string | null>(null);
+  // Věta po přidání do posádky kódem z QR (`mam-kod.tsx`, `lib/posadka.ts`).
+  const { posadka } = useLocalSearchParams<{ posadka?: string }>();
 
   const nacti = useCallback(async () => {
     setNacita(true);
@@ -64,6 +67,12 @@ export default function MojeLode() {
         Moje lodě a posádka
       </Nadpis>
 
+      {posadka ? (
+        <Karta>
+          <Text style={{ color: t.text, fontWeight: '600' }}>{posadka}</Text>
+        </Karta>
+      ) : null}
+
       {nacita ? <Nacitani /> : null}
 
       {!nacita && pohar === null ? (
@@ -79,8 +88,8 @@ export default function MojeLode() {
           <Text style={{ color: t.text }}>Zatím u tebe žádná loď není.</Text>
           <Text style={{ color: t.tlumeny, marginTop: 8 }}>
             Loď přihlásíš do poháru na webu. Jezdíš s lodí pravidelně? Nech si od kapitána
-            ukázat kód do posádky a zadej ho na webu v Přidat se do posádky. Na jednu regatu ti
-            stačí QR pro telefon.
+            ukázat kód do posádky a naskenuj ho v Klíči k lodi. Na jednu regatu ti stačí QR
+            pro telefon.
           </Text>
         </Karta>
       ) : null}

@@ -76,6 +76,15 @@ public static class KodyEndpoints
                 "Připojený je vždycky posádka — kapitánem dělá jen správce ročníku. " +
                 "Kdo už u lodi roli má, o ni zadáním kódu nepřijde.");
 
+        app.MapPost("/ja/pripojeni/nahled", NahledAsync)
+            .RequireAuthorization()
+            .Produces<PripojeniDto>()
+            .WithTags("Identita")
+            .WithSummary("Řekne, ke které lodi kód do posádky vede, a nic nezapíše")
+            .WithDescription(
+                "Pro appku: po skenu ukáže loď a tlačítko, přidá až `POST /ja/pripojeni`. " +
+                "`jizBylo` říká, že účet v posádce té lodi už je. Chyby jsou tytéž jako u přidání.");
+
         app.MapPost("/ja/naroky", PodejNarokAsync)
             .RequireAuthorization()
             .WithTags("Identita")
@@ -163,6 +172,16 @@ public static class KodyEndpoints
             ? await kody.PripojAsync(vstup.Kod, uzivatel, ct)
             : await kody.PripojZamluvenimAsync(vstup.Zamluveni.Trim(), uzivatel, ct);
         return chyba is null ? Results.Ok(pripojeni) : Results.BadRequest(new { error = chyba });
+    }
+
+    private static async Task<IResult> NahledAsync(
+        PripojeniVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy, KodySprava kody,
+        CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
+
+        var (nahled, chyba) = await kody.NahledAsync(vstup.Kod, uzivatel, ct);
+        return chyba is null ? Results.Ok(nahled) : Results.BadRequest(new { error = chyba });
     }
 
     private static async Task<IResult> PodejNarokAsync(

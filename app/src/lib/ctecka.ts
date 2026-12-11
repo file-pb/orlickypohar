@@ -8,7 +8,8 @@
  *   v `lib/klic.ts` a `web/lib/klice.ts`) → uplatní se v *Klíči k lodi*;
  * - **napojení účtu** (`/napojeni?kod=…` nebo holých 8 znaků) → *Účet*;
  * - **kód do posádky** (`/pripojeni#kod=…`, `web/lib/pripojeni.ts`) →
- *   přidat se do posádky na webu.
+ *   s účtem v appce přidat se rovnou tady (`lib/posadka.ts`), bez účtu
+ *   na webu.
  *
  * Pozvánka a kód do posádky se poznávají <b>dřív</b> než účet:
  * `kodZeSkenu` by si z kterékoli adresy s `kod=` vyškrábal osm znaků.
