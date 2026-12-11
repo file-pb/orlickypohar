@@ -43,10 +43,12 @@ Co se tím mění:
   klíč kormidelníka z bodu 2, po regatě nic nezůstane. Na obrazovce to
   vypadá jako přihláška kapitána, pod tím trvalá vazba nevzniká (bod 1 a 5
   platí beze změny).
-- **Bod 8 — majitel je nepovinný.** V poháru zůstává jen loď. Půjčovnu jako
-  majitele lze vést, není to podmínka; seriál pak ve druhé řádce ukáže
-  jen „půjčovní loď“. Stavba: `Lod.MajitelId` je dnes povinný — buď
-  rozšířit na nepovinný (aditivně), nebo zapsat půjčovnu, je-li známá.
+- **Bod 8 — půjčovna je trvale majitel** (Filip, doplněno týž den: *„půjčovna
+  bude trvale majitel a ten, co si půjčuje, bude dočasný kapitán; rozdíl
+  proti té výjimce bude ten, že půjčovní loď jede v tom módu vždy a
+  u majitele je to schovaná výjimka“*). Model to umí dnes (`Lod.MajitelId`
+  povinný), žádná změna schématu. Podmínka z konzilia platí: půjčovna nemá
+  majitelská práva — vedená jménem bez účtu, s účtem jen `Fanousek`.
 - **Bod 9 — jméno:** Filip říká té roli **dočasný kapitán** i u půjčovní
   lodi. Doporučení 4-jazyk vyhradit to slovo jen lodi od kamaráda tím
   padá; holé „kapitán“ dál jen pro trvalou roli.
