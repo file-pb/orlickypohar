@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/"
+            "url": "http://orlickypohar-api.klihovka.cz/"
         }
     ],
     "paths": {
@@ -8962,7 +8962,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Odebere kl\u00ed\u010d natrvalo",
-                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed. Kl\u00ed\u010d zanik\u00e1 a ned\u00e1 se o\u017eivit.",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo spr\u00e1vce \u2014 po\u0159adatel regaty ne, ten telefon jen odep\u00edn\u00e1. Kl\u00ed\u010d zanik\u00e1 a ned\u00e1 se o\u017eivit.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -10467,6 +10467,65 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOkna": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -11273,65 +11332,6 @@
                                 "type": "string"
                             }
                         }
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOkna": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
                     }
                 }
             },

@@ -8728,7 +8728,7 @@ export interface paths {
         post?: never;
         /**
          * Odebere klíč natrvalo
-         * @description Pořadatel regaty, nebo rozhodčí. Klíč zaniká a nedá se oživit.
+         * @description Rozhodčí ročníku nebo správce — pořadatel regaty ne, ten telefon jen odepíná. Klíč zaniká a nedá se oživit.
          */
         delete: {
             parameters: {
@@ -9777,6 +9777,22 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -9981,22 +9997,6 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOkna: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
