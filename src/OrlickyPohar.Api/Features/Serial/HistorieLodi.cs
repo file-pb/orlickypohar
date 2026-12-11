@@ -31,7 +31,8 @@ public static class HistorieLodi
             {
                 l.Nazev,
                 l.CisloPlachty,
-                Majitel = l.Majitel == null ? null : l.Majitel.Jmeno + " " + l.Majitel.Prijmeni,
+                // Půjčovna nemá příjmení — bez ořezu by se zamrazila s mezerou.
+                Majitel = l.Majitel == null ? null : (l.Majitel.Jmeno + " " + l.Majitel.Prijmeni).Trim(),
             })
             .FirstOrDefaultAsync(ct);
         if (lod is null) return;

@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://orlickypohar-api.klihovka.cz/"
+            "url": "http://localhost/"
         }
     ],
     "paths": {
@@ -899,6 +899,48 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PrijataPrihlaskaDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ja/serie/{serie}/zavody/{zavod}/prihlaska/pujcovni": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Vyp\u00ed\u0161e lodi z p\u016fj\u010dovny, kter\u00e9 jde p\u0159ihl\u00e1sit na regatu",
+                "description": "Lod\u011b se zna\u010dkou p\u016fj\u010dovn\u00ed, schv\u00e1len\u00e9 do poh\u00e1ru. P\u0159ihl\u00e1s\u00ed je kdokoli s \u00fa\u010dtem, kormideln\u00edk je povinn\u00fd a vazba k lodi nevznikne.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LodKapitanaNaRegatuDto"
+                                    }
                                 }
                             }
                         }
@@ -12198,6 +12240,25 @@
                     }
                 }
             },
+            "KormidelnikNaRegateDto": {
+                "required": [
+                    "zavod",
+                    "zavodNazev",
+                    "kormidelnik"
+                ],
+                "type": "object",
+                "properties": {
+                    "zavod": {
+                        "type": "string"
+                    },
+                    "zavodNazev": {
+                        "type": "string"
+                    },
+                    "kormidelnik": {
+                        "type": "string"
+                    }
+                }
+            },
             "LhutaUznaniDto": {
                 "required": [
                     "zaklad",
@@ -14766,6 +14827,19 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "pujcovni": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "kormidelnici": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },
@@ -15612,6 +15686,15 @@
                     "pujcovni": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "jeli": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/KormidelnikNaRegateDto"
+                        }
                     }
                 }
             },

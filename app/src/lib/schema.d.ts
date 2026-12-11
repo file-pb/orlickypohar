@@ -1124,6 +1124,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/serie/{serie}/zavody/{zavod}/prihlaska/pujcovni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vypíše lodi z půjčovny, které jde přihlásit na regatu
+         * @description Lodě se značkou půjčovní, schválené do poháru. Přihlásí je kdokoli s účtem, kormidelník je povinný a vazba k lodi nevznikne.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LodKapitanaNaRegatuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ja/serie/{serie}/obnova": {
         parameters: {
             query?: never;
@@ -10387,6 +10429,11 @@ export interface components {
             clenId: number;
             veta: string;
         };
+        KormidelnikNaRegateDto: {
+            zavod: string;
+            zavodNazev: string;
+            kormidelnik: string;
+        };
         LhutaUznaniDto: {
             /** Format: date-time */
             zaklad: null | string;
@@ -11011,6 +11058,9 @@ export interface components {
             skrtnute: number[];
             /** Format: int32 */
             poradiPred?: null | number;
+            /** @default false */
+            pujcovni: boolean;
+            kormidelnici?: null | string[];
         };
         PoradiSerieDto: {
             slug: string;
@@ -11229,6 +11279,7 @@ export interface components {
             kategorie: string;
             /** @default false */
             pujcovni: boolean;
+            jeli?: null | components["schemas"]["KormidelnikNaRegateDto"][];
         };
         PrihlaskaKapitanaVstup: {
             /** Format: int32 */

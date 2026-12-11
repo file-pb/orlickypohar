@@ -63,6 +63,9 @@ const STRANKY = [
   `${R}/prihlasky?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
   "/prihlaseni/login?authRequest=V2_1", // vlastní přihlašovací stránka
   "/serie/2026-nanecisto/prihlaska", // přihláška lodi do poháru
+  // Přihláška na regatu z účtu: výběr lodi z půjčovny s povinným
+  // kormidelníkem (konzilium půjčovní lodi, bod 6).
+  "/serie/2026-nanecisto/zavody/zkusebni-regata/prihlaska",
   `${R}/clanky`,
   `${R}/opravneni`,
   `${R}/zavod/radavska-regata`,

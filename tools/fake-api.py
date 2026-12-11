@@ -478,7 +478,8 @@ if _dnes:
 
 def jmeno(klic):
     o = OSOBY[klic]
-    return f'{o["jmeno"]} {o["prijmeni"]}'
+    # Půjčovna nemá příjmení — bez ořezu by za názvem visela mezera.
+    return f'{o["jmeno"]} {o["prijmeni"]}'.strip()
 
 
 def body_rozjizdky(vysledky, prihlaseno=None):
@@ -808,7 +809,10 @@ def poradi_serie():
              "skrtnuto": (soucty[lod] - po_skrtu[lod]) if skrty[lod] else None,
              "kody": [x[2] if x else None for x in b],
              "skrtnute": sorted(skrty[lod]),
-             "poradiPred": pred.get(lod)}
+             "poradiPred": pred.get(lod),
+             # Půjčovní loď: kormidelník po zastávkách (`PoradiEndpoints.cs`).
+             "pujcovni": lod in PUJCOVNI,
+             "kormidelnici": [kormidelnik_na(z, lod) for z in zastavky] if lod in PUJCOVNI else None}
             for lod, b in sorted(lode.items(), key=lambda x: podle_skrtu[x[0]])]})
 
     return {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"],
@@ -820,6 +824,30 @@ def poradi_serie():
                          for z in zastavky],
             "kategorie": kategorie,
             "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None}
+
+
+def kormidelnik_na(z, lod):
+    """Kdo kormidloval loď na zastávce — jméno, nebo None."""
+    jela = any(v["lod"] == lod for r in z.get("rozjizdky", []) for v in r.get("vysledky", []))
+    if (z["slug"], lod) in KORMIDELNIK_PUJCOVNI:
+        return jmeno(KORMIDELNIK_PUJCOVNI[(z["slug"], lod)]) if jela else None
+    u = next((u for u in z.get("ucasti", []) if u["lod"] == lod), None)
+    return jmeno(u["kormidelnik"]) if u and u.get("kormidelnik") else None
+
+
+def jeli_dto(lod):
+    """
+    Kdo půjčovní loď kormidloval po odjetých regatách, kde má výsledek
+    (`SerieEndpoints.cs`, `KormidelnikNaRegateDto`).
+    """
+    radky = []
+    for z in sorted(D["zavody"], key=lambda z: z["poradi"]):
+        if z.get("stav") != "Odjety" or not z.get("publikovano", True):
+            continue
+        jela = any(v["lod"] == lod for r in z.get("rozjizdky", []) for v in r.get("vysledky", []))
+        if jela and (k := kormidelnik_na(z, lod)):
+            radky.append({"zavod": z["slug"], "zavodNazev": z["nazev"], "kormidelnik": k})
+    return radky
 
 
 def clanek_shrnuti(c):
@@ -1247,6 +1275,24 @@ def vypada_jako_pujcovni(lod, u):
     kapitan = (u or {}).get("kapitan")
     return (lod not in PUJCOVNI and bez_kapitana and bool(kapitan)
             and kapitan != jmeno(LODE[lod]["majitel"]))
+
+# <b>Jedna půjčovní loď v mock ročníku</b> (konzilium půjčovní lodi, bod 7):
+# Depresso patří půjčovně a každou regatu ji kormidloval někdo jiný. Jméno
+# půjčovny je schválně dlouhé — na něm se měří výpustek ve druhé řádce
+# seriálu (126 px na 390 pt). V datech jen název firmy, bez slova
+# „půjčovna“; to skládá obrazovka. Importní soubor se nemění: značku import
+# nezná a kontrakt mocku hlídají testy API.
+PUJCOVNA_MOCK = "Yacht Point Orlík Velká Ves"
+KORMIDELNIK_PUJCOVNI = {}
+if "depresso" in LODE:
+    OSOBY["pujcovna-mock"] = {"klic": "pujcovna-mock", "jmeno": PUJCOVNA_MOCK, "prijmeni": ""}
+    LODE["depresso"] = {**LODE["depresso"], "majitel": "pujcovna-mock"}
+    PUJCOVNI["depresso"] = {"zmenilId": None, "kdy": "2026-04-01T08:00:00+00:00"}
+    # Kormidelník po regatách: pokaždé jiná osoba z ročníku. Zvlášť, ne do
+    # `ucasti` — přidaná účast by v mocku pohnula počtem přihlášených.
+    _kdo = [o["klic"] for o in D["osoby"]]
+    KORMIDELNIK_PUJCOVNI = {(_z["slug"], "depresso"): _kdo[(_i * 7 + 3) % len(_kdo)]
+                            for _i, _z in enumerate(sorted(D["zavody"], key=lambda z: z["poradi"]))}
 
 
 def _nasad_vazby():
@@ -4791,10 +4837,23 @@ class H(BaseHTTPRequestHandler):
              "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady."}
             for i, l in enumerate(moje)])
 
+    def lode_z_pujcovny(self):
+        # Lodě se značkou pro výběr (`PrihlaskySprava.LodeZPujcovnyAsync`):
+        # přihlásí je kdokoli s účtem.
+        return self.odpoved([
+            {"lodId": PRIHLASKA_ID[k], "lod": LODE[k]["nazev"], "cisloPlachty": LODE[k].get("cisloPlachty"),
+             "rocnik": "Schvalena", "regata": None, "procNe": None}
+            for k in PUJCOVNI if k in PRIHLASKA_ID])
+
     def prihlas_z_uctu(self):
         vstup = self.telo_zadosti() or {}
         if not vstup.get("souhlas"):
             return self.chyba(400, "Bez souhlasu s pravidly se přihlásit nejde.")
+        # Půjčovní loď: kormidelník povinný, majitel se nedosadí (bod 6).
+        pujcovni = {PRIHLASKA_ID[k] for k in PUJCOVNI if k in PRIHLASKA_ID}
+        if vstup.get("lodId") in pujcovni and not (vstup.get("kormidelnik") or "").strip():
+            return self.chyba(400, "Napiš kormidelníka jménem i příjmením. "
+                                   "U lodi z půjčovny stojí ve výsledcích on.")
         return self.odpoved({"zavod": "Regata", "lod": "loď", "stav": "Pozadavek"}, kod=201)
 
     def moje_naroky(self):
@@ -7836,7 +7895,9 @@ class H(BaseHTTPRequestHandler):
                                "typLodi": LODE[p["lod"]]["typ"],
                                "majitel": jmeno(LODE[p["lod"]]["majitel"]),
                                "kategorie": p["kategorie"],
-                               "pujcovni": p["lod"] in PUJCOVNI} for p in D["prihlasky"]],
+                               "pujcovni": p["lod"] in PUJCOVNI,
+                               "jeli": jeli_dto(p["lod"]) if p["lod"] in PUJCOVNI else None}
+                              for p in D["prihlasky"]],
                 # Podle čeho se ročník boduje — ZPJ 25.1 to chce venku dřív,
                 # než se loď přihlásí. Čísla jsou opsaná z `PravidlaBodovani.V1`
                 # a ze `Serie.PocetSkrtu`, stejně jako zbytek bodování v mocku:
@@ -7881,6 +7942,10 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.lode_kapitana()
+        elif re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska/pujcovni$', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            return self.lode_z_pujcovny()
         elif cesta == "/ja/naroky":
             if not self.headers.get("authorization"):
                 return self.send_error(401)

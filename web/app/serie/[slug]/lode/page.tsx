@@ -6,6 +6,7 @@ import { Vypadek } from "@/app/vypadek";
 import { Boky } from "@/app/boky";
 import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
+import { STITEK_PUJCOVNI, jeli, lodZPujcovny } from "@/lib/slovnik-kapitana";
 
 // Stránka stojí na databázi, ne na obsahu známém v době buildu.
 export const dynamic = "force-dynamic";
@@ -107,10 +108,24 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
                   <tbody>
                     {k.lode.map((p: Prihlaska) => (
                       <tr key={p.lod}>
-                        <td className="lod">{p.lod}</td>
+                        <td className="lod">
+                          {p.lod}
+                          {/* Značka jen slovem, bez barvy (konzilium
+                              půjčovní lodi, „Co se nemění“). */}
+                          {p.pujcovni && <span className="stitek">{STITEK_PUJCOVNI}</span>}
+                        </td>
                         <td style={{ textAlign: "left" }}>{p.typLodi ?? "—"}</td>
                         <td style={{ textAlign: "left" }}>{p.cisloPlachty ?? "—"}</td>
-                        <td style={{ textAlign: "left" }}>{p.majitel}</td>
+                        <td style={{ textAlign: "left" }}>
+                          {p.pujcovni ? lodZPujcovny(p.majitel) : p.majitel}
+                          {/* Kdo půjčovní loď jel, po regatách (bod 7):
+                              kormidelník té regaty, jména v 1. pádě. */}
+                          {p.pujcovni && p.jeli && p.jeli.length > 0 && (
+                            <div className="majitel">
+                              {jeli(p.jeli.map((j) => ({ kormidelnik: j.kormidelnik, regata: j.zavodNazev })))}
+                            </div>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

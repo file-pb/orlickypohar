@@ -132,3 +132,63 @@ export function kdoRozhoduje(rozhodci: readonly string[]): string {
   if (rozhodci.length === 1) return `rozhodčí ${rozhodci[0]}`;
   return `rozhodčí ${rozhodci.slice(0, -1).join(", ")} nebo ${rozhodci[rozhodci.length - 1]}`;
 }
+
+/*
+ * <b>Půjčovní loď</b> (konzilium půjčovní lodi, 11. 12. 2026, ZAVER bod 9).
+ * Slova jsou tu dřív než obrazovky; appka má táž v
+ * `app/src/lib/slovnik-kapitana.ts`.
+ *
+ * - Holé „kapitán“ u půjčovní lodi nepadne. Právo kormidelníka se jmenuje
+ *   úkonem: <i>QR na regatu pro posádku</i>.
+ * - Na obrazovce ne „půjčená“, „pronájem“, „nájemce“, „hostující“,
+ *   „charter“ (hlídá `ZAKAZANE_POSADKA` ve `web/testy/slovnik.test.ts`).
+ * - Do dat jde jen název firmy; slovo „půjčovna“ skládá obrazovka ze
+ *   značky lodi (výhrada 4-jazyk, ZAVER bod 8).
+ * - Jména lodí a regat v 1. pádě za řídícím slovem („do konce regaty
+ *   {název}“), nikdy ručně skloňovaná. Bez mužského rodu minulého času.
+ */
+
+/** Štítek lodi se značkou — jen slovo, bez barvy (ZAVER „Co se nemění“). */
+export const STITEK_PUJCOVNI = "půjčovní";
+
+/** Druhá řádka seriálu: „půjčovna {název}“, bez názvu „půjčovní loď“. */
+export const pujcovna = (nazev?: string | null) =>
+  nazev?.trim() ? `půjčovna ${nazev.trim()}` : "půjčovní loď";
+
+/** Celá věta tam, kde je místo (Lodě ročníku). */
+export const lodZPujcovny = (nazev?: string | null) =>
+  nazev?.trim() ? `loď z půjčovny ${nazev.trim()}` : "půjčovní loď";
+
+/** Úkon kormidelníka v appce — místo role. */
+export const QR_NA_REGATU_PRO_POSADKU = "QR na regatu pro posádku";
+
+/** Výběr půjčovní lodi v přihlášce na regatu (ZAVER bod 6). */
+export const JEDU_NA_LODI_Z_PUJCOVNY = "Jedu na lodi z půjčovny";
+
+/** Volba při prvním přihlášení lodi do poháru (Filipovo rozhodnutí). */
+export const MOJE_LOD = "Moje loď";
+export const Z_PUJCOVNY = "Z půjčovny";
+export const NAZEV_PUJCOVNY = "Název půjčovny";
+
+/** Kdo jel: kormidelník po regatách (ZAVER bod 7), jména v 1. pádě. */
+export const jeli = (kdo: readonly { kormidelnik: string; regata: string }[]) =>
+  `jeli: ${kdo.map((k) => `${k.kormidelnik} (${k.regata})`).join(", ")}`;
+
+/** Buňka zastávky v seriálu: kdo kormidloval (pro `title` a `aria-label`). */
+export const kormidelnikRegaty = (kormidelnik: string) => `kormidelník ${kormidelnik}`;
+
+/** Podnět správci u lodi bez značky (ZAVER bod 4, znění 4-jazyk). */
+export const vypadaJakoPujcovni = (lod: string) => `${lod} vypadá jako půjčovní loď`;
+
+/**
+ * Věta předem — pruh QR od stolu a appka po načtení (ZAVER bod 9, znění
+ * 4-jazyk). `doKdy` je hotový údaj, třeba „v neděli ve 12:00“.
+ */
+export const vetaPujcovniPredem = (lod: string, regata: string, doKdy: string) =>
+  `Za loď ${lod} vysíláš polohu do konce regaty ${regata}, nejpozději ${doKdy}. ` +
+  `${lod} je půjčovní loď: na každou regatu dostane posádka nové QR.`;
+
+/** Věta po konci — řádek v appce a v Můj účet, s odkazem na výsledky. */
+export const vetaPujcovniPoKonci = (lod: string, regata: string) =>
+  `Regata ${regata} skončila a QR na regatu pro loď ${lod} s ní. ` +
+  `Výsledky najdeš ve výsledcích regaty. Pojedeš ${lod} znovu? QR ti dá pořadatel u prezence.`;

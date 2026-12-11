@@ -484,6 +484,40 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         ];
     }
 
+    /// <summary>
+    /// <b>Lodě z půjčovny</b>, jak stojí vůči regatě (konzilium půjčovní
+    /// lodi, bod 6): výběr místo volného pole, aby překlep nezaložil druhou
+    /// loď a nerozdělil body. Jen lodě se značkou, které v ročníku jsou.
+    /// </summary>
+    public async Task<List<LodKapitanaNaRegatuDto>> LodeZPujcovnyAsync(int zavodId, CancellationToken ct)
+    {
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId, ct);
+        var zamceno = Kalendar.ProcNejdePoharove(zavod.Druh) ?? Prihlasky.ProcNejdeNaZavod(zavod.Stav);
+        if (zamceno is null && await PoRozpraveAsync(zavodId, ct))
+            zamceno = PoRozpraveZavreno;
+
+        var lode = await db.Prihlasky
+            .Where(p => p.SerieId == zavod.SerieId && p.Lod!.Pujcovni && p.Stav == StavPrihlasky.Schvalena)
+            .Select(p => new
+            {
+                p.LodId, Nazev = p.NazevLodi ?? p.Lod!.Nazev,
+                CisloPlachty = p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty,
+                p.Stav,
+                Regata = db.Ucasti.Where(u => u.ZavodId == zavodId && u.PrihlaskaId == p.Id)
+                    .Select(u => (StavUcasti?)u.Stav).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. lode.OrderBy(l => l.Nazev, Jmena.Cesky).Select(l => new LodKapitanaNaRegatuDto(
+                l.LodId, l.Nazev, l.CisloPlachty, l.Stav, l.Regata,
+                l.Regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
+                : l.Regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
+                : zamceno)),
+        ];
+    }
+
     private const string PoRozpraveZavreno =
         "Rozprava už proběhla a přihlašování je zavřené. Ozvi se rozhodčímu přímo na place.";
 
@@ -505,10 +539,17 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         var lod = await db.Lode.Include(l => l.Majitel).FirstOrDefaultAsync(l => l.Id == vstup.LodId, ct);
         if (lod is null) return (null, "Taková loď tu není.");
 
-        var smi = lod.Majitel?.UserId == uzivatelId
+        // <b>Půjčovní loď přihlásí kdokoli</b> (konzilium půjčovní lodi,
+        // bod 6): kapitána nemá, takže přihlášku předem (ZPJ 75) by jinak
+        // nepodal nikdo. Vazba k lodi tím nevznikne — jen požadavek na
+        // tuhle regatu s kormidelníkem.
+        var smi = lod.Pujcovni
+                  || lod.Majitel?.UserId == uzivatelId
                   || await db.VazbyKLodim.AnyAsync(v => v.LodId == lod.Id && v.UzivatelId == uzivatelId
                                                         && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan), ct);
         if (!smi) return (null, PrihlaskaKapitana.BezPrava);
+        if (lod.Pujcovni && Prazdne(vstup.Kormidelnik) is null)
+            return (null, PrihlaskaKapitana.KormidelnikPujcovni);
 
         var prihlaska = await db.Prihlasky
             .FirstOrDefaultAsync(p => p.SerieId == zavod.SerieId && p.LodId == lod.Id, ct);
@@ -539,7 +580,10 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
 
         // Kontakt je kapitán sám — jeho osoba z účtu, jinak majitel lodi.
         // Kontakt z účtu a z posledního známého telefonu; nic se nevyplňuje znovu.
-        var osoba = await db.Osoby.FirstOrDefaultAsync(o => o.UserId == uzivatelId, ct) ?? lod.Majitel;
+        // <b>U půjčovní lodi se majitel nedosazuje</b> (bod 6): ve výsledcích
+        // by jela půjčovna a pořadatel by volal firmě místo posádce.
+        var osoba = await db.Osoby.FirstOrDefaultAsync(o => o.UserId == uzivatelId, ct)
+                    ?? (lod.Pujcovni ? null : lod.Majitel);
         var email = await db.Uzivatele.Where(u => u.Id == uzivatelId).Select(u => u.Email).FirstAsync(ct);
 
         // <b>Kormidelník</b> (konzilium vstup kapitána, ZAVER bod 10): bez

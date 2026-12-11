@@ -1041,6 +1041,11 @@ td.kod { color: var(--tlumeny); font-variant-numeric: tabular-nums; }
    směr nese šipka, ne zelená a červená. */
 .posun { margin-left: 0.4rem; color: var(--tlumeny); font-size: var(--pismo-drobne); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .majitel { font-size: var(--pismo-popisek); color: var(--tlumeny); font-weight: 400; }
+/* Půjčovna ve druhé řádce seriálu (konzilium půjčovní lodi, bod 7): obsah
+   ukotveného sloupce lodi má na 390 pt jen 126 px, delší název se zkrátí
+   výpustkem a celý je v `title`. Nic nad 126 px, jinak ho po posuvu
+   zakryjí body. */
+.majitel.pujcovna { max-width: 7.875rem; overflow: hidden; text-overflow: ellipsis; }
 /* Kód závodních pravidel u bodů: body platí, kód říká, odkud jsou. */
 .znacka { font-size: var(--pismo-popisek); color: var(--tlumeny); margin-left: 0.3rem; letter-spacing: 0.03em; }
 /* Škrt nese závorka kolem čísla, ne přeškrtnutí: přes čáru se kód pod
@@ -1964,6 +1969,14 @@ th.vlevo, td.vlevo { text-align: left; }
   font-weight: normal;
 }
 .formular label.volba input { width: auto; margin: 0; }
+
+/* <b>Moje loď / z půjčovny</b> v přihlášce do poháru (konzilium půjčovní
+   lodi): rozhraní reaguje samo, bez javascriptu. Prohlížeč bez `:has`
+   ukáže obojí, nic se tím neschová. Volba je řádek na celou šířku,
+   aby měl prst 44 px. */
+.volba-vlastnika label.volba { min-height: 2.75rem; }
+.registrace-lodi:has(input[name="vlastnik"][value="moje"]:checked) .jen-pujcovna { display: none; }
+.registrace-lodi:has(input[name="vlastnik"][value="pujcovna"]:checked) .jen-moje { display: none; }
 
 /* Druhý konec je jedna věc, ne tři pole za sebou — rámeček to říká dřív,
    než si to člověk přečte. */

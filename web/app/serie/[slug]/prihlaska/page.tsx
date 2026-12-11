@@ -14,9 +14,13 @@ import {
 } from "@/lib/registrace-lodi";
 import { prihlasovaniJde } from "@/lib/oidc";
 import {
+  JEDU_NA_LODI_Z_PUJCOVNY,
+  MOJE_LOD,
+  NAZEV_PUJCOVNY,
   VETA_KATEGORIE,
   VETA_NIC_NEMUSIS,
   VETA_VYSLEDKY,
+  Z_PUJCOVNY,
   prihlaskaDoPoharu,
   prihlasitLodDoPoharu,
 } from "@/lib/slovnik-kapitana";
@@ -90,6 +94,36 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
       <h1>Přihláška do poháru {rocnik.rok}</h1>
     </>
   );
+
+  // <b>Loď z půjčovny</b> (konzilium půjčovní lodi, Filipovo rozhodnutí):
+  // majitelem je půjčovna a k účtu nic nepřibude, takže Moje lodě ji
+  // neukážou. Slib je jen ten, který platí.
+  if (q.hotovo === "pujcovna") {
+    return (
+      <>
+        {hlava}
+        <p className="hlaska" role="status">
+          {q.lod ?? "Loď"} čeká na rozhodčího. {VETA_NIC_NEMUSIS}
+        </p>
+        <p>
+          Majitelem lodi je půjčovna, k tvému účtu proto nic nepřibude a v Mých lodích ji
+          neuvidíš. Až ji rozhodčí přijme, přihlásí ji na regatu kdokoli z posádky: v přihlášce
+          regaty v nabídce „{JEDU_NA_LODI_Z_PUJCOVNY}“.
+        </p>
+        {q.ucet === "novy" && (
+          <p>
+            Na tvůj e-mail přišel odkaz k potvrzení. Klepni na něj — rozhodčí pak u přihlášky
+            vidí, že účet je opravdu tvůj. Nevidíš ho? Mrkni do spamu.
+          </p>
+        )}
+        {regata && (
+          <p>
+            <Link href={`/serie/${slug}/zavody/${regata.slug}/prihlaska`}>{regata.nazev}</Link>
+          </p>
+        )}
+      </>
+    );
+  }
 
   if (q.hotovo) {
     const prevzeti = q.hotovo === "prevzeti";
@@ -171,6 +205,33 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
               Vyplnit znovu
             </Link>
           </p>
+        </>
+      );
+    // Půjčovní loď se nepřebírá (ZAVER bod 5): je-li to ona, vybere se
+    // u regaty ze seznamu, jinak by překlep rozdělil body na dva řádky.
+    if (r.lod.pujcovna)
+      return (
+        <>
+          {hlava}
+          <h2>Je to tahle loď?</h2>
+          <p>
+            V poháru už jela loď s podobným jménem jako <b>{r.lod.lod}</b>:{" "}
+            {podobne.map((l, i) => (
+              <span key={l}>
+                {i > 0 && ", "}
+                <b>{l}</b>
+              </span>
+            ))}
+            . Jestli je to ona, nezakládej ji znovu. Na regatu ji vybereš v přihlášce regaty
+            v nabídce „{JEDU_NA_LODI_Z_PUJCOVNY}“.
+          </p>
+          <form action={`/serie/${slug}/prihlaska/odeslat`} method="post" className="formular">
+            <input type="hidden" name="akce" value="rozhodnuti" />
+            <input type="hidden" name="rozhodnuti" value="jina" />
+            <button type="submit" className="druhotne">
+              Loď je jiná
+            </button>
+          </form>
         </>
       );
     return (
@@ -328,7 +389,31 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
         </label>
 
         <h2>Loď</h2>
-        <p className="poznamka" style={{ margin: 0 }}>
+        {/* <b>Moje loď / z půjčovny</b> (konzilium půjčovní lodi, Filipovo
+            rozhodnutí): kdo loď přihlašuje poprvé, zvolí, čí je. U půjčovny
+            jedno pole s názvem firmy — majitelem bude půjčovna, přihlašující
+            nic trvalého nedostane. Pole půjčovny se ukáže jen u volby
+            „z půjčovny“ (CSS `:has`, bez javascriptu). */}
+        <fieldset className="volba-vlastnika">
+          <legend>Čí je loď?</legend>
+          <label className="volba">
+            <input type="radio" name="vlastnik" value="moje" defaultChecked={v?.pujcovna == null} />
+            {MOJE_LOD}
+          </label>
+          <label className="volba">
+            <input type="radio" name="vlastnik" value="pujcovna" defaultChecked={v?.pujcovna != null} />
+            {Z_PUJCOVNY}
+          </label>
+        </fieldset>
+        <label className="jen-pujcovna">
+          {NAZEV_PUJCOVNY}
+          <input name="pujcovna" maxLength={80} defaultValue={v?.pujcovna ?? undefined} />
+          <span className="poznamka">
+            Majitelem lodi bude půjčovna. K tvému účtu nic nepřibude; na každou regatu loď
+            přihlásí posádka, která ji zrovna jede.
+          </span>
+        </label>
+        <p className="poznamka jen-moje" style={{ margin: 0 }}>
           Koupil jsi loď, která už pohár jela? Napiš její jméno, poznáme ji.
         </p>
         <label>

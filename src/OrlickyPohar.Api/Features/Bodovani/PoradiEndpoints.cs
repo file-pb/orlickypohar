@@ -41,7 +41,13 @@ public record PoradiLodiDto(
     // Pořadí po škrtu před poslední zastávkou (5. 12. 2026), aditivně. Prázdné
     // u první zastávky a u lodi, která tehdy v pořadí nebyla. Obsahuje i škrt,
     // který poslední zastávkou naskočil — je to posun v pořadí, ne za jízdu.
-    int? PoradiPred = null);
+    int? PoradiPred = null,
+    // Půjčovní loď (konzilium půjčovní lodi, bod 7), aditivně. `Majitel` je
+    // pak název půjčovny; slovo „půjčovna“ skládá obrazovka.
+    bool Pujcovni = false,
+    // Kormidelník po zastávkách, souběžně se `Zastavky` — jen u půjčovní
+    // lodi, která jede každou regatu s jinou posádkou. U ostatních prázdné.
+    IReadOnlyList<string?>? Kormidelnici = null);
 
 public record PoradiKategorieDto(string Kategorie, IReadOnlyList<PoradiLodiDto> Lode);
 
@@ -161,11 +167,14 @@ public static class PoradiEndpoints
             {
                 Lod = (p.NazevLodi ?? p.Lod!.Nazev),
                 Kategorie = p.Kategorie!.Nazev,
-                Majitel = p.MajitelJmeno ?? p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
+                // Půjčovna nemá příjmení — bez ořezu by za názvem visela mezera.
+                Majitel = p.MajitelJmeno ?? (p.Lod!.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni).Trim(),
+                p.Lod!.Pujcovni,
             })
             .ToListAsync(ct);
 
         var majitele = prihlasky.ToDictionary(p => p.Lod, p => p.Majitel);
+        var pujcovni = prihlasky.Where(p => p.Pujcovni).Select(p => p.Lod).ToHashSet();
 
         // Přihlášené do závodu po zastávkách a kategoriích. Z nich se počítá
         // neúčast i kódy (A5.2), ne z lodí, které dojely.
@@ -174,6 +183,18 @@ public static class PoradiEndpoints
             .Where(u => zastavkyId.Contains(u.ZavodId) && Bodovani.PrihlasenaDoZavodu.Contains(u.Stav)
                         && PrihlaskyRocniku.Pocitane.Contains(u.Prihlaska!.Stav))
             .Select(u => new { u.ZavodId, Lod = (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev), Kategorie = u.Prihlaska.Kategorie!.Nazev })
+            .ToListAsync(ct);
+
+        // Kdo kormidloval půjčovní loď na které zastávce (bod 7): kdo jel, je
+        // o klepnutí dál — v `title` buňky zastávky. Jen lodě se značkou.
+        var kormidelnici = await db.Ucasti
+            .Where(u => zastavkyId.Contains(u.ZavodId) && u.Prihlaska!.SerieId == serie.Id
+                        && u.Prihlaska.Lod!.Pujcovni && u.Kormidelnik != null)
+            .Select(u => new
+            {
+                u.ZavodId, Lod = (u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev),
+                Kormidelnik = (u.Kormidelnik!.Jmeno + " " + u.Kormidelnik.Prijmeni).Trim(),
+            })
             .ToListAsync(ct);
 
         // Loď přihlášená do ročníku, která na zastávku nepřijela, dostane
@@ -252,7 +273,12 @@ public static class PoradiEndpoints
                             p.Body, p.Poradi, p.BodyPoSkrtu, p.PoradiPoSkrtu, p.Skrtnuto,
                             [.. rada.Select(b => b?.Kod)],
                             [.. p.Skrtnute.Select(i => obsazene[i])],
-                            pred.TryGetValue(p.Lod, out var predtim) ? predtim : null);
+                            pred.TryGetValue(p.Lod, out var predtim) ? predtim : null,
+                            pujcovni.Contains(p.Lod),
+                            pujcovni.Contains(p.Lod)
+                                ? [.. zastavky.Select(z => kormidelnici
+                                    .FirstOrDefault(k => k.ZavodId == z.Zavod.Id && k.Lod == p.Lod)?.Kormidelnik)]
+                                : null);
                     }),
                 ]);
             })

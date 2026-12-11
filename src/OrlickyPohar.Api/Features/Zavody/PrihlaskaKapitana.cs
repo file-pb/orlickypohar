@@ -14,7 +14,8 @@ public record PrijataPrihlaskaDto(string Zavod, string Lod, StavUcasti Stav);
 public record PrihlaskaKapitanaVstup(
     int LodId, string? Posadka = null, string? Poznamka = null, bool Souhlas = false,
     // Kdo bude kormidlovat, jménem a příjmením (konzilium vstup kapitána,
-    // ZAVER bod 10). Prázdné = přihlášený sám. Ve startovní listině
+    // ZAVER bod 10). Prázdné = přihlášený sám; u půjčovní lodi povinné.
+    // Ve startovní listině
     // a výsledcích regaty stojí kormidelník, v pořadí poháru majitel lodi.
     string? Kormidelnik = null,
     // Počet osob na palubě (ZÁVĚR posádka na regatu, bod 5). Aditivně.
@@ -59,6 +60,13 @@ public static class PrihlaskaKapitana
     public const string Ceka = "Přihláška na regatu už čeká, až ji pořadatel potvrdí.";
     public const string BezPrava = "K téhle lodi nemáš právo kapitána. Přihlásí ji její majitel nebo kapitán.";
 
+    /// <summary>
+    /// Půjčovní loď kapitána nemá, takže kormidelník se za přihlašujícího
+    /// ani za půjčovnu nedosadí (konzilium půjčovní lodi, bod 6).
+    /// </summary>
+    public const string KormidelnikPujcovni =
+        "Napiš kormidelníka jménem i příjmením. U lodi z půjčovny stojí ve výsledcích on.";
+
     public static void MapPrihlaskaKapitana(this IEndpointRouteBuilder app)
     {
         app.MapGet("/ja/serie/{serie}/zavody/{zavod}/prihlaska", LodeAsync)
@@ -69,6 +77,15 @@ public static class PrihlaskaKapitana
             .WithDescription(
                 "Lodě, kde je přihlášený majitel nebo kapitán, se stavem v ročníku a na regatě. " +
                 "U lodi, kterou přihlásit nejde, je důvod.");
+
+        app.MapGet("/ja/serie/{serie}/zavody/{zavod}/prihlaska/pujcovni", LodeZPujcovnyAsync)
+            .RequireAuthorization()
+            .Produces<List<LodKapitanaNaRegatuDto>>()
+            .WithTags("Přihlášky")
+            .WithSummary("Vypíše lodi z půjčovny, které jde přihlásit na regatu")
+            .WithDescription(
+                "Lodě se značkou půjčovní, schválené do poháru. Přihlásí je kdokoli s účtem, " +
+                "kormidelník je povinný a vazba k lodi nevznikne.");
 
         app.MapPost("/ja/serie/{serie}/zavody/{zavod}/prihlaska", PrihlasAsync)
             .RequireAuthorization()
@@ -87,6 +104,15 @@ public static class PrihlaskaKapitana
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatelId) return Results.Unauthorized();
         if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
         return Results.Ok(await sprava.LodeKapitanaAsync(z.Id, uzivatelId, ct));
+    }
+
+    private static async Task<IResult> LodeZPujcovnyAsync(
+        string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, AppDbContext db,
+        PrihlaskySprava sprava, CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is null) return Results.Unauthorized();
+        if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
+        return Results.Ok(await sprava.LodeZPujcovnyAsync(z.Id, ct));
     }
 
     private static async Task<IResult> PrihlasAsync(

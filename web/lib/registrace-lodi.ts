@@ -75,6 +75,10 @@ export function lodZFormulare(f: FormData): RegistraceLodiVstup {
     kategorie: text("kategorie"),
     cisloPlachty: text("cisloPlachty") || null,
     typ: text("typ") || null,
+    // <b>Moje loď / z půjčovny</b> (konzilium půjčovní lodi, Filipovo
+    // rozhodnutí): u půjčovny název firmy, prázdný řetězec znamená zvolenou
+    // půjčovnu bez názvu — to odmítne odeslání, ne API.
+    pujcovna: f.get("vlastnik") === "pujcovna" ? text("pujcovna") : null,
   };
 }
 

@@ -30,6 +30,25 @@ export async function lodeKapitana(serie: string, zavod: string): Promise<LodKap
   }
 }
 
+/**
+ * <b>Lodě z půjčovny</b> pro výběr (konzilium půjčovní lodi, bod 6): loď se
+ * vybírá, nepíše — překlep by založil druhou loď a rozdělil body. Přihlásí
+ * je kdokoli s účtem. Bez přihlášení nebo při výpadku prázdné.
+ */
+export async function lodeZPujcovny(serie: string, zavod: string): Promise<LodKapitana[]> {
+  const t = await tokenZeSezeni();
+  if (!t) return [];
+  try {
+    const odpoved = await fetch(`${cesta(serie, zavod)}/pujcovni`, {
+      headers: { authorization: `Bearer ${t}`, accept: "application/json" },
+      cache: "no-store",
+    });
+    return odpoved.ok ? ((await odpoved.json()) as LodKapitana[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Přihlásí loď. Vrací chybu k zobrazení, nebo `null`. */
 export async function prihlasZUctu(
   serie: string,

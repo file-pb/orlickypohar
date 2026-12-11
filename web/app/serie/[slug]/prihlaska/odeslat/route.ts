@@ -61,8 +61,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     odpoved.cookies.set(COOKIE_FORMULAR, JSON.stringify(r), COOKIE);
     return odpoved;
   };
-  const hotovo = (lod: string, prevzeti: boolean, zavod?: string) => {
-    const q = new URLSearchParams({ hotovo: prevzeti ? "prevzeti" : "1", lod });
+  const hotovo = (lod: string, prevzeti: boolean, zavod?: string, pujcovna = false) => {
+    const q = new URLSearchParams({ hotovo: prevzeti ? "prevzeti" : pujcovna ? "pujcovna" : "1", lod });
     if (zavod) q.set("zavod", zavod);
     const odpoved = presmeruj(naWebu(`${formular}?${q}`));
     odpoved.cookies.delete({ name: COOKIE_FORMULAR, path: "/" });
@@ -115,6 +115,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
 
   if (!r.lod.lod) return zpet(r, { chyba: "Vyplň název lodi." });
   if (!r.lod.kategorie) return zpet(r, { chyba: "Vyber kategorii." });
+  if (r.lod.pujcovna === "") return zpet(r, { chyba: "Napiš název půjčovny." });
 
   // <b>Je to tvoje loď?</b> Ještě před založením účtu: „Far Star 3“ je
   // nejspíš „FAR STAR III“, která už v poháru jela, a druhá loď by
@@ -128,14 +129,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     ].map((l) => l.lod);
     if (podobne.length > 0) return zpet({ ...r, podobne }, { krok: "shoda" });
   }
-  const prevzit = r.rozhodnuti && r.rozhodnuti !== "jina" ? r.rozhodnuti : null;
+  // Půjčovní loď se nepřebírá: majitelem je půjčovna (ZAVER bod 5).
+  const prevzit = r.rozhodnuti && r.rozhodnuti !== "jina" && !r.lod.pujcovna ? r.rozhodnuti : null;
   const lod = prevzit ? { ...r.lod, lod: prevzit } : r.lod;
 
   if (!lod.jmeno || !lod.prijmeni) return zpet(r, { chyba: "Vyplň jméno i příjmení." });
 
   if (prihlasen) {
     const chyba = await prihlasLodDoPoharu(slug, lod, !!prevzit);
-    return chyba ? zpet(r, { chyba }) : hotovo(lod.lod, !!prevzit, r.zavod);
+    return chyba ? zpet(r, { chyba }) : hotovo(lod.lod, !!prevzit, r.zavod, !!lod.pujcovna);
   }
 
   const email = r.email ?? "";

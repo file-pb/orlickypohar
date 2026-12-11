@@ -7,6 +7,7 @@ import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
 import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { body } from "@/app/body";
 import { radekOpravy, VETA_PORADI } from "@/lib/uznani-pruh";
+import { kormidelnikRegaty, pujcovna } from "@/lib/slovnik-kapitana";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
 // by je Next předrenderoval při sestavení — a build by pak vyžadoval běžící
@@ -155,7 +156,18 @@ function Tabulka({
                 <td className="lod">
                   <span className="poradi-cislo">{l.poradiPoSkrtu}.</span> {l.lod}
                   <Posun ted={l.poradiPoSkrtu} pred={l.poradiPred} />
-                  {l.majitel && <div className="majitel">{l.majitel}</div>}
+                  {/* <b>Půjčovní loď</b> (konzilium půjčovní lodi, bod 7):
+                      „půjčovna {název}“ textem, bez štítku a bez
+                      kormidelníků — do ukotveného sloupce se na 390 pt
+                      vejde jen 126 px. Delší název zkrátí výpustek, celý
+                      je v `title`. Slovo „půjčovna“ skládá obrazovka. */}
+                  {l.pujcovni ? (
+                    <div className="majitel pujcovna" title={pujcovna(l.majitel)}>
+                      {pujcovna(l.majitel)}
+                    </div>
+                  ) : (
+                    l.majitel && <div className="majitel">{l.majitel}</div>
+                  )}
                 </td>
                 <td className="body">{body(l.bodyPoSkrtu)}</td>
                 <td className="cislo">{body(l.body)}</td>
@@ -164,13 +176,20 @@ function Tabulka({
                   // API pole `kody` a `skrtnute` nevydávalo, proto `?.`.
                   const kod = l.kody?.[i];
                   const skrtnuto = l.skrtnute?.includes(i);
+                  // Kdo jel, je o klepnutí dál (bod 7): u půjčovní lodi nese
+                  // buňka kormidelníka té regaty, na šířce nepřidá nic.
+                  const kormidelnik = l.pujcovni ? l.kormidelnici?.[i] : null;
+                  const popis =
+                    [kormidelnik && kormidelnikRegaty(kormidelnik), kod && POPIS_KODU[kod], skrtnuto && "škrtnuto"]
+                      .filter(Boolean)
+                      .join(", ") || undefined;
                   return (
                     <td
                       key={i}
                       className={skrtnuto ? "cislo skrtnuto" : "cislo"}
-                      title={
-                        [kod && POPIS_KODU[kod], skrtnuto && "škrtnuto"].filter(Boolean).join(", ") ||
-                        undefined
+                      title={popis}
+                      aria-label={
+                        kormidelnik ? `${zastavky[i]?.nazev ?? ""}: ${bodu(b)}, ${popis}` : undefined
                       }
                     >
                       {/* Škrt závorkou, kód pod číslem týmž písmem (ZAVER
@@ -187,6 +206,12 @@ function Tabulka({
       </div>
     </div>
   );
+}
+
+/** „2 body“ pro čtečku obrazovky; bez čísla pomlčka. */
+function bodu(b: number | null | undefined) {
+  if (b == null) return "bez bodů";
+  return `${b} ${b === 1 ? "bod" : b >= 2 && b <= 4 ? "body" : "bodů"}`;
 }
 
 const POPIS_KODU: Record<string, string> = {

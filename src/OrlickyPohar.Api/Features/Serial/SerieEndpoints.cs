@@ -22,7 +22,13 @@ public record ZavodShrnutiDto(
 public record PrihlaskaDto(
     string Lod, string? CisloPlachty, string? TypLodi, string Majitel, string Kategorie,
     // Půjčovní loď: „Majitel“ je pak název půjčovny. Aditivně.
-    bool Pujcovni = false);
+    bool Pujcovni = false,
+    // Kdo půjčovní loď kormidloval, po odjetých regatách ročníku (konzilium
+    // půjčovní lodi, bod 7: „jeli: …“ v Lodích ročníku). U ostatních prázdné.
+    IReadOnlyList<KormidelnikNaRegateDto>? Jeli = null);
+
+/// <summary>Kormidelník půjčovní lodi na jedné regatě; obě jména v 1. pádě.</summary>
+public record KormidelnikNaRegateDto(string Zavod, string ZavodNazev, string Kormidelnik);
 
 /// <summary>
 /// Ročník. <c>Zavody</c> jsou <b>jen kola poháru</b>, komunitní akce jdou
@@ -162,6 +168,31 @@ public static class SerieEndpoints
                 p.Kategorie!.Nazev,
                 p.Lod!.Pujcovni))
             .ToListAsync(ct);
+
+        // Půjčovní loď jede každou regatu s jinou posádkou (bod 7): kdo ji
+        // kormidloval, po odjetých regatách, kde má loď výsledek.
+        if (prihlasky.Any(p => p.Pujcovni))
+        {
+            var jeli = await db.Ucasti
+                .Where(u => u.Prihlaska!.SerieId == serie.Id && u.Prihlaska.Lod!.Pujcovni
+                            && u.Zavod!.Publikovano && u.Zavod.Stav == Zavody.StavZavodu.Odjety
+                            && u.Kormidelnik != null && db.Vysledky.Any(v => v.UcastId == u.Id))
+                .OrderBy(u => u.Zavod!.Poradi)
+                .Select(u => new
+                {
+                    Lod = u.Prihlaska!.NazevLodi ?? u.Prihlaska!.Lod!.Nazev,
+                    Radek = new KormidelnikNaRegateDto(
+                        u.Zavod!.Slug, u.Zavod.Nazev,
+                        (u.Kormidelnik!.Jmeno + " " + u.Kormidelnik.Prijmeni).Trim()),
+                })
+                .ToListAsync(ct);
+            prihlasky =
+            [
+                .. prihlasky.Select(p => p.Pujcovni
+                    ? p with { Jeli = [.. jeli.Where(j => j.Lod == p.Lod).Select(j => j.Radek)] }
+                    : p),
+            ];
+        }
 
         var pravidla = PravidlaBodovani.Podle(serie.VerzePravidel);
 

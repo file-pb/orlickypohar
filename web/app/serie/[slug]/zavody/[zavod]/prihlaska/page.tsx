@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { JEN_TUHLE_REGATU, prihlasitNaRegatu } from "@/lib/slovnik-kapitana";
+import {
+  JEDU_NA_LODI_Z_PUJCOVNY,
+  JEN_TUHLE_REGATU,
+  STITEK_PUJCOVNI,
+  prihlasitNaRegatu,
+} from "@/lib/slovnik-kapitana";
 import { notFound } from "next/navigation";
 import { nactiZavod, ApiNedostupne } from "@/lib/api";
 import { Drobecky } from "@/app/drobecky";
@@ -9,7 +14,7 @@ import { prihlasZUctuAkce } from "./akce";
 import { nactiRozepsanou } from "./rozepsana";
 import { nactiJa } from "@/lib/ja";
 import { prihlasovaniJde } from "@/lib/oidc";
-import { lodeKapitana } from "@/lib/prihlaska-kapitana";
+import { lodeKapitana, lodeZPujcovny, type LodKapitana } from "@/lib/prihlaska-kapitana";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +111,10 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
   const { ja } = await nactiJa();
   // <b>Schválený kapitán vybírá svou loď</b> (VSTUP-LODI.md, *Každá další
   // regata*): nic nevyplňuje znovu, pořadatel přihlášku jen potvrdí.
-  const mojeLode = ja ? await lodeKapitana(slug, zavodSlug) : [];
+  const [mojeLode, zPujcovny] = ja
+    ? await Promise.all([lodeKapitana(slug, zavodSlug), lodeZPujcovny(slug, zavodSlug)])
+    : [[], []];
+  const chybaUPujcovny = !!chyba && zPujcovny.some((l) => !l.procNe && l.lodId === rozepsana?.lodId);
   const zpatky = `/serie/${slug}/zavody/${zavodSlug}/prihlaska`;
 
   return (
@@ -116,7 +124,7 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
       {/* Chyba patří k formuláři lodi, na který se po odmítnutí skočí —
           nahoře by po skoku zůstala mimo obrazovku. Bez rozepsané
           přihlášky (cookie vypršela) stojí tady. */}
-      {chyba && !mojeLode.some((l) => !l.procNe && l.lodId === rozepsana?.lodId) && (
+      {chyba && !chybaUPujcovny && !mojeLode.some((l) => !l.procNe && l.lodId === rozepsana?.lodId) && (
         <p className="hlaska chyba" role="alert">
           {chyba}
         </p>
@@ -131,7 +139,7 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
         <>
           <p>
             Loď se na regatu přihlašuje z účtu kapitána. Přihlas se a vybereš svou loď — nic dalšího
-            se nevyplňuje.
+            se nevyplňuje. Jedeš na lodi z půjčovny? Po přihlášení ji vybereš ze seznamu.
           </p>
           <p className="hero-odkazy">
             {prihlasovaniJde && (
@@ -260,6 +268,18 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
         </>
       )}
 
+      {zPujcovny.length > 0 && (
+        <LodZPujcovny
+          lode={zPujcovny}
+          serie={slug}
+          zavod={zavodSlug}
+          regata={zavod.nazev}
+          chyba={chybaUPujcovny ? chyba : undefined}
+          rozepsana={chybaUPujcovny ? rozepsana : null}
+          kormidelnik={ja?.zobrazovane}
+        />
+      )}
+
       <p className="poznamka">
         {JEN_TUHLE_REGATU} Domluv se s pořadatelem
         {zavod.poradatel ? ` (${zavod.poradatel})` : ""}, loď zapíše sám.
@@ -269,11 +289,127 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
 }
 
 /**
+ * <b>Jedu na lodi z půjčovny</b> (konzilium půjčovní lodi, bod 6 a Filipovo
+ * rozhodnutí po konziliu). Loď se vybírá ze seznamu lodí se značkou, ne
+ * píše: překlep by založil druhou loď a body jedné lodi rozdělil na dva
+ * řádky seriálu. Přihlásí ji kdokoli s účtem a k lodi tím nic trvalého
+ * nedostane.
+ *
+ * <b>Rozhraní reaguje samo:</b> kormidelník je rovnou na očích a povinný —
+ * kdo kormidluje, je na tu regatu za loď odpovědný, a majitel (půjčovna)
+ * se za něj nedosadí. U lodi s majitelem zůstává jiný kormidelník pod
+ * rozbalovačem (výš), tady se neptá.
+ */
+function LodZPujcovny({
+  lode,
+  serie,
+  zavod,
+  regata,
+  chyba,
+  rozepsana,
+  kormidelnik,
+}: {
+  lode: LodKapitana[];
+  serie: string;
+  zavod: string;
+  regata: string;
+  chyba?: string;
+  rozepsana: Awaited<ReturnType<typeof nactiRozepsanou>>;
+  kormidelnik?: string;
+}) {
+  const volne = lode.filter((l) => !l.procNe);
+  return (
+    <>
+      <h2 id="lod-z-pujcovny">{JEDU_NA_LODI_Z_PUJCOVNY}</h2>
+      {lode
+        .filter((l) => l.procNe)
+        .map((l) => (
+          <p key={l.lodId}>
+            <b>{l.lod}</b>
+            {l.cisloPlachty && ` · ${l.cisloPlachty}`} — {l.procNe}
+          </p>
+        ))}
+      {volne.length > 0 && (
+        <form action={prihlasZUctuAkce} className="formular">
+          <input type="hidden" name="serie" value={serie} />
+          <input type="hidden" name="zavod" value={zavod} />
+          <input type="hidden" name="kotva" value="lod-z-pujcovny" />
+          {volne.map((l) => (
+            <input key={l.lodId} type="hidden" name={`nazev-${l.lodId}`} value={l.lod} />
+          ))}
+          {chyba && (
+            <p className="hlaska chyba" role="alert">
+              {chyba}
+            </p>
+          )}
+          <label>
+            Loď
+            <select name="lodId" required defaultValue={rozepsana?.lodId ?? (volne.length === 1 ? volne[0].lodId : "")}>
+              {volne.length > 1 && (
+                <option value="" disabled>
+                  Vyber loď
+                </option>
+              )}
+              {volne.map((l) => (
+                <option key={l.lodId} value={l.lodId}>
+                  {l.lod}
+                  {l.cisloPlachty ? ` · ${l.cisloPlachty}` : ""} · {STITEK_PUJCOVNI}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Kormidelník
+            <input
+              name="kormidelnik"
+              required
+              maxLength={161}
+              autoComplete="name"
+              defaultValue={rozepsana ? (rozepsana.kormidelnik ?? "") : (kormidelnik ?? "")}
+            />
+            <span className="poznamka">
+              Jménem i příjmením. Stojí ve výsledcích regaty a u prezence dostane QR na regatu.
+              Loď zůstává půjčovně, k účtu ti nic nepřibude.
+            </span>
+          </label>
+          <label>
+            Počet osob na palubě
+            <input
+              name="pocetOsob"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={30}
+              defaultValue={rozepsana?.pocetOsob ?? undefined}
+            />
+          </label>
+          <label>
+            Posádka
+            <input
+              name="posadka"
+              maxLength={400}
+              placeholder="Kdo pojede s kormidelníkem"
+              defaultValue={rozepsana?.posadka ?? ""}
+            />
+          </label>
+          <label>
+            Poznámka pro pořadatele
+            <textarea name="poznamka" rows={2} maxLength={1000} defaultValue={rozepsana?.poznamka ?? ""} />
+          </label>
+          <SouhlasPravidel serie={serie} zavod={zavod} kdo="kormidelník" />
+          <button type="submit">{prihlasitNaRegatu("loď z půjčovny", regata)}</button>
+        </form>
+      )}
+    </>
+  );
+}
+
+/**
  * Prohlášení, se kterým kapitán odesláním přihlášky souhlasí. Znění musí
  * sedět se `Souhlas.Zneni` v API — hlídá to `tools/kontrola-souhlasu.py`
  * v tomhle souboru.
  */
-function SouhlasPravidel({ serie, zavod }: { serie: string; zavod: string }) {
+function SouhlasPravidel({ serie, zavod, kdo = "kapitán" }: { serie: string; zavod: string; kdo?: string }) {
   return (
     <div className="prohlaseni">
       {/* <b>Zaškrtávátko zmizelo 6. 12. 2026</b> (Filip, konzilium nad
@@ -282,7 +418,9 @@ function SouhlasPravidel({ serie, zavod }: { serie: string; zavod: string }) {
           pole ho pošle s formulářem, takže API dál ukládá čas i verzi
           znění. Věta o pravidlech stojí navíc ve vypsání (J1.2(12)). */}
       <input type="hidden" name="souhlas" value="on" />
-      <p className="poznamka">Odesláním přihlášky kapitán prohlašuje:</p>
+      {/* U půjčovní lodi slovo „kapitán“ nepadne (konzilium půjčovní lodi,
+          bod 9) — prohlašuje kormidelník; znění v citaci se nemění. */}
+      <p className="poznamka">Odesláním přihlášky {kdo} prohlašuje:</p>
       <blockquote>
           Souhlasím s tím, že budu vázán Závodními pravidly jachtingu a všemi
           dalšími pravidly, která řídí tento závod, a že se závodu účastním{" "}

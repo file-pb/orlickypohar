@@ -181,7 +181,17 @@ zkus('na webu nezbylo „registrace“ ani holé „Přihlásit“', () => {
  */
 export const HOST =
   /(?<![\p{L}("'`._\-])[Hh]ost(?:a|ovi|em|é|ů|ům|y|ující\p{L}*)?(?![\p{L}"'`)(:]| ===| =|\.\p{L})/u;
-const ZAKAZANE_POSADKA = [HOST, /Poslat odkaz do telefonu/u, /Připojení k lodi/u];
+// Půjčovní loď (konzilium půjčovní lodi, ZAVER bod 9): ne „půjčená“,
+// „pronájem“, „nájemce“. „Půjčovna“ a „půjčovní“ zůstávají.
+export const PUJCENA = /pronaj|pronáj|nájemc|půjčen/iu;
+const ZAKAZANE_POSADKA = [HOST, /Poslat odkaz do telefonu/u, /Připojení k lodi/u, PUJCENA];
+
+zkus('„půjčen-“ chytí půjčenou loď, ne půjčovnu', () => {
+  for (const ano of ['půjčená loď', 'Půjčené lodě', 'pronájem lodi', 'Pronajmout', 'nájemce', 'Nájemci lodi'])
+    assert.equal(PUJCENA.test(ano), true, ano);
+  for (const ne of ['půjčovna Yacht Point', 'půjčovní loď', 'Z půjčovny', 'loď z půjčovny Orlík', 'půjčil'])
+    assert.equal(PUJCENA.test(ne), false, ne);
+});
 
 zkus('„host“ chytí text, ne proměnnou', () => {
   for (const ano of ['Host na jednu regatu', 'jako host a do poháru', 'hostující loď', 'host, který přijede', 'je host.'])

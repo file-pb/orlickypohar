@@ -43,3 +43,23 @@ export function kdoRozhoduje(rozhodci: readonly string[]): string {
 }
 
 export const VETA_NIC_NEMUSIS = 'Nic nemusíš, rozhodčí přihlášku posoudí.';
+
+/*
+ * Půjčovní loď (konzilium půjčovní lodi, ZAVER bod 9) — táž slova jako
+ * `web/lib/slovnik-kapitana.ts`, tam i s pravidly. Žádná obrazovka appky
+ * je zatím nepoužívá; jsou tu dřív, než vznikne první.
+ */
+export const STITEK_PUJCOVNI = 'půjčovní';
+
+export const pujcovna = (nazev?: string | null) =>
+  nazev?.trim() ? `půjčovna ${nazev.trim()}` : 'půjčovní loď';
+
+export const QR_NA_REGATU_PRO_POSADKU = 'QR na regatu pro posádku';
+
+export const vetaPujcovniPredem = (lod: string, regata: string, doKdy: string) =>
+  `Za loď ${lod} vysíláš polohu do konce regaty ${regata}, nejpozději ${doKdy}. ` +
+  `${lod} je půjčovní loď: na každou regatu dostane posádka nové QR.`;
+
+export const vetaPujcovniPoKonci = (lod: string, regata: string) =>
+  `Regata ${regata} skončila a QR na regatu pro loď ${lod} s ní. ` +
+  `Výsledky najdeš ve výsledcích regaty. Pojedeš ${lod} znovu? QR ti dá pořadatel u prezence.`;

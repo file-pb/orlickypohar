@@ -20,9 +20,11 @@ const text = (formular: FormData, klic: string) =>
 export async function prihlasZUctuAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
-  const lod = String(formular.get("lod") ?? "");
-
   const lodId = Number(formular.get("lodId") ?? 0);
+  // U lodi z půjčovny se loď vybírá ze seznamu: pole `lod` tam není,
+  // jméno vybrané lodi nese skryté pole `nazev-{id}`.
+  const lod = String(formular.get("lod") ?? "") || String(formular.get(`nazev-${lodId}`) ?? "");
+
   const vstup = {
     lodId,
     posadka: text(formular, "posadka") ?? null,
@@ -54,7 +56,7 @@ export async function prihlasZUctuAkce(formular: FormData) {
       path: "/",
       maxAge: 600,
     });
-    redirect(`${kam(serie, zavod, { chyba })}#lod-${lodId}`);
+    redirect(`${kam(serie, zavod, { chyba })}#${String(formular.get("kotva") ?? "") || `lod-${lodId}`}`);
   }
 
   jar.delete(ROZEPSANA);
