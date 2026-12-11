@@ -1,4 +1,4 @@
-# Fronta: co se má vzít (22. 11. 2026)
+# Fronta: co se má vzít (11. 12. 2026)
 
 Jeden řádek na každou věc, která doopravdy zbývá — ze **všech** řezů, ne jen
 z jednoho. U každé je to jediné, co o ní potřebuješ vědět dřív, než ji vezmeš:
@@ -16,17 +16,39 @@ dokumentu, s jiným datem a jiným dělením. Z žádné z nich nešlo přečís
 *„vezmi si tohle"*, protože ani jedna neviděla ostatní tři.
 
 **Mez poctivosti.** Řádek odsud odejde jedině tak, že je věc **doložená
-v kódu nebo nasazená**. Cesty a čísla řádků níž jsou ověřené proti `main` na
-commitu `0b00bb36` dnes; co ověřené není, je **u toho napsané** — a jedna
-položka ve skupině E je právě to ověření.
+v kódu nebo nasazená**. Cesty a čísla řádků níž byly ověřené proti `main` na
+commitu `0b00bb36` (22. 11.); **skupiny A, C, D a F jsou přepsané 11. 12.
+proti `bcbb9858`**, zbytek je starší. Co ověřené není, je **u toho
+napsané** — a jedna položka ve skupině E je právě to ověření.
+
+**Co se 11. 12. změnilo nejvíc:** skupina A už prázdná není a skupina C,
+kde do 9. 12. stálo „nic", drží dnes šestnáct otázek. Konzilia od začátku
+prosince přibývala rychleji, než se tenhle soupis přepisoval.
 
 ---
 
 ## A) Nic to nedrží — dá se vzít hned
 
-**Skupina A je prázdná.** Stavitel podle Filipova videa ze 4. 12. je postavený a nasazený, viz
-*Co z fronty vypadlo*. Starší čtyři položky
-z Filipových odpovědí jsou postavené a nasazené (22. 11.):
+Od 22. 11. tu stálo „skupina A je prázdná". Dnes prázdná není: **čtyři
+rozhodnutí z 5.–6. 12. nejsou postavená** a nikdo na ně nečeká (ověřeno
+v kódu 11. 12.). Jsou malá a jdou vzít v jedné dávce.
+
+| Co | Odkud | Kde je vidět, že to není |
+| --- | --- | --- |
+| **Pořadatel smí odškrtnout pomocníka** u své regaty (R38) | `konzilium/rozhodci-2/ZAVER.md`, *Rozhodl Filip 5. 12.* | `PomocniciEndpoints.NastavAsync` pouští jen rozhodčího (`:80`) a komentář pod ním pořád obhajuje opak |
+| **Push při přesunu termínu regaty** (R46): „Regata {název} se přesouvá na {datum}: {důvod}." | tamtéž | věta není nikde ve `src/` ani ve webu |
+| **Řádek „Y · pokyn v appce"** v tabulce zpráv (R41) | tamtéž, *Rozhodl moderátor* | slovo „pokyn" je jen v závěru konzilia |
+| **Pilulky *zrušená · odmítnutá · vyloučená · zamítnutá* šedé „mimo hru"**, ne červené | tamtéž | „mimo hru" není v `globals.css` ani v žádné `.tsx` |
+
+**Osm Dependabot PR mimo appku** taky nic nedrží — podrobně ve skupině F.
+
+**Pozor na mez téhle skupiny:** ověřoval jsem ty čtyři položky, ne celý
+seznam moderátorských rozhodnutí z 5.–6. 12. Zbytek (vrácení vyloučení,
+DNE jedním úkonem, žádost o nápravu blokující uznání, dvě slova do
+slovníku) jsem **nekontroloval** — a to je taky tvrzení, jen opačné.
+
+**Čtyři starší položky z Filipových odpovědí jsou postavené a nasazené**
+(22. 11.):
 
 | Co | Jak to dopadlo |
 | --- | --- |
@@ -61,22 +83,72 @@ soupis toho, co se rozhodlo za něj — uchovává se a Miloš ho dostane
 dodatečně k posouzení (Filip, 4. 12.). Nová rozhodnutí za Miloše se
 připisují tam.
 
-## C) Čeká na rozhodnutí Filipa — nic
+## C) Čeká na rozhodnutí Filipa — patnáct otázek ze sedmi konzilií
 
-Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
+**Tohle je dnes to, co drží nejvíc práce**, a nedrží to kód, jen odpovědi.
+Do 9. 12. tu stálo „nic" a byla to pravda: čtyři otázky z 22. 11. rozhodl
+Filip 4. 12. Jenže konzilia od té doby přibývala rychleji, než se fronta
+přepisovala. Jedna věta na otázku, zdůvodnění je v závěru, na který
+odkazuje. Co už rozhodnuté je, tady nestojí.
 
-- **Přeložený termín pro lidi bez appky:** mail ano, ale *„není to zas tak
-  úplně must"*; SMS se řešit nebudou. Pořadí kanálů: appka, pak mail.
-  Stavba je ve skupině F.
-- **Licence:** do Play se vydává (interní test). Zbývá **veřejný záznam**,
-  a ten až **na jaro před sezónou**; o **Applu** (99 USD ročně) se rozhodne
-  podle toho, kolik závodníků má iPhone. Podklady pro záznam jsou hotové
-  (`app/listing`), Play na `cz.klihovka.orlickypohar` vrací 404.
-- **Zastávky 2027 a směrnice:** termínová listina se bude ještě ladit.
-  Před sezónou se pohár vyčistí — data, termíny, definitivní podoba;
-  Milošova listina se finále hodně podobá, ale *„pořád je to trénink
-  a stavba"*. Do té doby zůstává vypsaný jen *Jarní vítr* (ověřeno
-  4. 12.: osm zastávek *Plánovaný*).
+**Tabule** (`konzilium/rezie-tabule/ZAVER.md`, *Mimo dávky*). Zbytek závěru
+je postavený a nasazený (11. 12., viz *Co z fronty vypadlo*).
+1. **Podoba `start`** — co tabule ukazuje mezi startovní procedurou a prvním
+   dojezdem. Plátno podob (`Konec`, `Pauza`, `Po-dojeti`, `Rank`,
+   `Zavod-mapa`, `Zavod-bez-poloh`) `start` nemá, takže se nemá co kreslit.
+2. **Karta o poháru** — jestli a kdy tabule ukáže, co se dnešní regatou mění
+   v celkovém pořadí seriálu.
+
+**Lodě na vodě** (`konzilium/lode-zive/ZAVER.md`; otázky 1, 2, 5 a 6 jsi
+rozhodl 10. 12. a jsou postavené).
+3. ~~**Smí se dlaždice přejmenovat na „Lodě na vodě"?**~~ *Rozhodnuto
+   10. 12. („realizuj obojí") a postavené:* `co-smim.ts:537` a `:545` nesou
+   „Lodě na vodě" a jméno je krátké dost i pro úzkou dlaždici, takže `uzky`
+   nepotřebuje. Číslo zůstává, ať se dá párovat se závěrem konzilia.
+4. **Vidí posádky zprávy z tabule v appce?** Jestli ne, druh „výstraha"
+   dostane větu „uvidí tabule, ne lodě na vodě".
+
+**Vstup kapitána** (`konzilium/vstup-kapitana/ZAVER.md`, *Co čeká na Filipa*).
+5. **Kontakt do „ozvi se"** — čí (rozhodčí ročníku, pořadatel, adresa
+   poháru) a komu se ukáže. Bez toho žádná hláška „ozvi se" nevznikne.
+6. **Zveřejnit ročník 2027 před lednovou výzvou?** Na tom visí fáze 3
+   (výzva) celá.
+7. **„Obvykle do X dnů"** — jen se skutečným číslem, jinak věta bez slibu.
+8. **Push o schválení do appky dřív než pošta?** Vyžaduje vázat zařízení
+   na účet, což dnes schválně není (`ucet.tsx:149`).
+9. **Stavět fázi 4 podle pořadí ze závěru?** Historie podle ročníku →
+   převod lodí → přejmenování. Je to změna modelu s migrací.
+
+**Posádka na regatu** (`konzilium/posadka-na-regatu/ZAVER.md`).
+10. **Souhlas s pořadím stavby** (bod 9). Otázky 2 a 3 jsi rozhodl 9. 12.
+
+**Revize webu** (`konzilium/revize-webu/ZAVER.md`, *Co čeká na Filipa*).
+11. **Kdy web ven s ostrými daty a pod jakou adresou?** 5. 12. „zatím
+    nevím". Jakmile ano, `noindex` na ukázkovém ročníku je první krok.
+12. **Kdo kromě tebe letos správu použil a kvůli čemu volal?** Otázka
+    přeformulovaná 5. 12., bez odpovědi.
+
+**Vstup návštěvníka** (`konzilium/vstup-navstevnika/ZAVER.md`). Body 13 a 14
+jsou tvoje ruce, ne rozhodnutí, ale stojí před lednovou výzvou.
+13. **Výchozí jazyk instance Zitadelu na češtinu** — nastavení
+    u poskytovatele, ne kód. Do té doby se k odkazu píše „(zatím anglicky)".
+14. **Úklid produkce před výzvou** — pruh *Ukázková data*, zkušební lodě
+    „ZKOUŠKA — smazat" a „test3", vada stavu „Právě se jede 4. rozjížďka"
+    na Jarním větru v prosinci.
+15. **Strop pošty 30/h** tiše zahazuje. Doporučení konzilia: strop nechat
+    a doplnit limit před poštou; správa má ukázat počet zahozených spojení.
+
+**Druhé konzilium rozhodčího** (`konzilium/rozhodci-2/ZAVER.md`).
+16. **Push při změně prvního vyzývacího znamení?** Doporučení: ano, jen
+    přihlášeným lodím regaty. (Otázka 1 téhož závěru — dvě nepravdy
+    v appce — je od 8. 12. opravená: dialog o DNF už nelže a trest i OCS
+    jdou frontou.)
+
+**Mimo konzilia, z paměti sezení:** distribuce pro iPhone (Apple Developer
+Program, 99 USD ročně — podle toho, kolik závodníků má iPhone), veřejný
+záznam v Play (až na jaro před sezónou), APK na `/appka` (odloženo
+26. 11., *„až jindy"*) a *Vykonáno* na dvě klepnutí u Z5 (Alert místo
+plachty z makety) — čeká na tvůj soud.
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
@@ -92,6 +164,14 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 - **Sezení se skutečným pořadatelem.** Ze 37 scénářů (`SCENARE-OVLADANI.md`)
   jsou skupiny E a F odjeté **reprodukcí** (9. 10.) a část C a D při
   reprodukci 8. 10.; u skutečného pořadatele neodjel zatím nikdo.
+- **Tabule na skutečné televizi.** Celá *Režie tabule* je postavená
+  a nasazená, ale viděl ji jen prohlížeč: měřeno na 1024 × 768, 1600 × 900
+  a 1920 × 1080. **Ultrawide 3440 × 820 změřený není** — a přitom právě kvůli
+  němu se všechno přepisovalo z `vw` na `--tv` (pokus 11. 12. v panelu
+  prohlížeče selhal: na výšce 410 px stránka podstrčí telefonní podobu).
+  Čtení ze čtyř metrů, barvy na cizí televizi a nové písmo Inter 400/700
+  posoudí jedině oko u obrazovky.
+
 - **Nerušit si dirigent na iPhonu nevyžádá** (na Androidu ano). Není to vada,
   je to mez systému — patří sem proto, aby se u vody nečekalo, že to zabere.
 
@@ -145,6 +225,26 @@ Všechno z 22. 11. rozhodl Filip 4. 12. 2026:
 ---
 
 ## Co z fronty vypadlo
+
+- **10.–11. 12. 2026 — *Režie tabule* postavená celá, všechny čtyři
+  dávky.** Tabule přestala lhát (tma natvrdo, zrušená regata, jeden
+  `pocet()`, stav zápisu na kartě), čte se ze čtyř metrů (podlaha písma,
+  title-safe, pečeti, připíchnutá trojice), pozná, co se děje (podobu volí
+  stav rozjížďky, pauza s časem dalšího startu, shrnutí poháru v `konec`)
+  a je televizní (přechody, clona jen pro výstrahu, souboj se spouští
+  blízkostí a nevybírá podle pozice, třídy v režii, dav podle typu značky,
+  souběžné výměny, `vw` → `--tv`). Poslední kus je **Inter 400/700 pro celé
+  `.tabule`** (`78228e31`, `a67ad815`): dvě podmnožiny po 26 kB
+  z Interu 4.1 vyrábí `web/scripts/pismo-tabule.py`, `tnum` v nich zůstává.
+  Zbývají dvě věci a obě čekají na Filipa — skupina C, body 1 a 2.
+
+- **10.–11. 12. 2026 — posádky a klíče: kroky 0, 1, 3, 3b a 4 postavené**
+  (`a3a27298`, `5003a7ee`, `55ff0a4f`, `389cc305`, `2a94d984`, `3ff682dd`).
+  Dialog před přepsáním klíče, jedna čtečka s krátkým kódem pod QR, klíč
+  na regatu se dvěma sloty a platností od půlnoci do poledne po regatě,
+  QR od stolu prezence a posádka na regatu jménem. Ve frontě zůstává
+  **krok 2** (důvod ze serveru a dvojí poloha ze závěru
+  `posadka-na-regatu`, body 1 a 2) — ověřeno čtením závěru, ne kódu.
 
 - **5. 12. 2026 — obě ranní otázky k tabuli rozhodl Filip a jsou
   postavené.**
