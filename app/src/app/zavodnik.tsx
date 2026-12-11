@@ -372,6 +372,12 @@ export default function Zavodnik() {
         ) : null}
       </View>
 
+      {/* <b>Protest hned pod trestem</b> (Filip, 12. 12. 2026: *„protest musí
+          být vidět hned pod tresty"*). Obojí je to, co o lodi rozhoduje
+          komise; dole pod kartami telefonů ho posádka nenašla. Ukáže se,
+          jen když běží protestní lhůta nebo protest podala či dostala. */}
+      <ProtestPosadky serie={data.serie} zavod={data.zavod} obnoveni={odpoved} />
+
       {/* Pokyn komise je tu, jen když nějaký je — a nezmizí sám. */}
       {data.pokyny.map((p) => (
         <View
@@ -460,10 +466,6 @@ export default function Zavodnik() {
       <StavTelefonu nahravatOd={data.nahravatOd} posadka={data.posadka} konecDne={Boolean(konec)} />
 
       <TelefonyNaLodi posadka={data.posadka} />
-
-      {/* <b>Protest posádky</b> (Filip, 11. 12. 2026): jen když běží
-          protestní lhůta nebo loď už protest podala. */}
-      <ProtestPosadky serie={data.serie} zavod={data.zavod} obnoveni={odpoved} />
 
       {/* <b>Přeskok čekání</b> (Filip, 7. 11. 2026: *„ukázku pro závodníka
           vybav také modalem pro přeskočení času"*). Táž součástka jako na
