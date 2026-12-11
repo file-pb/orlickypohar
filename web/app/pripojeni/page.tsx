@@ -68,7 +68,8 @@ export default async function Pripojeni({ searchParams }: Parametry) {
       {/* Cesta se dělí podle času, ne podle osoby (konzilium
           posadky-ergonomie, ZAVER bod 4, 9. 12. 2026): kód do posádky dává
           trvalou roli, na jednu regatu stačí QR na regatu (krok 3). */}
-      <p className="podtitulek">Zadej kód do posádky od kapitána.</p>
+      <p className="podtitulek">Naskenuj v appce QR od kapitána.</p>
+      <p className="poznamka">QR nejde načíst? Opiš kód do posádky, který stojí pod ním.</p>
       {!prihlasen && (
         <p className="poznamka">Účet nemáš? Po zadání kódu si ho založíš, jen pro tuhle loď.</p>
       )}
@@ -269,7 +270,7 @@ function JenNaRegatu({ z }: { z: "regata" | "pujcovna" }) {
 /** Krok 1 průvodce: jedna otázka, tři odpovědi, každá vede na jednu instrukci. */
 function JakJedes() {
   const volby = [
-    { jedu: "stale", nazev: "Jezdím s lodí pravidelně", detail: "Mám kód do posádky od kapitána." },
+    { jedu: "stale", nazev: "Jezdím s lodí pravidelně", detail: "Kapitán mi ukáže QR do posádky." },
     { jedu: "regata", nazev: "Jedu jednu regatu na cizí lodi", detail: "Stačí QR na regatu." },
     { jedu: "pujcovna", nazev: "Jedu na lodi z půjčovny", detail: "Stačí QR na regatu." },
   ];
