@@ -191,7 +191,7 @@ function nachystejZavodnika(data: Record<string, unknown>): void {
     // obrazovce"*). Dva záznamy stačí: pokyn komise a to, co o lodi
     // zapsal rozhodčí.
     stavLodi: {
-      veta: 'Trest 720° — nevykonán',
+      veta: 'Trest 720° — odkružit, pak jet dál',
       kdy: new Date(Date.now() - 4 * 60_000).toISOString(),
     },
     // <b>Pokyn musí být ten, který server opravdu vydává.</b> Do 8. 11.

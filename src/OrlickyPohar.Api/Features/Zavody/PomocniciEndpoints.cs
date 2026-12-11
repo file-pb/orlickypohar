@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Sprava;
 
@@ -31,8 +33,10 @@ public static class PomocniciEndpoints
             .Produces<PomocniciDto>()
             .WithSummary("Pořadatelé ročníku a kdo z nich pomáhá u startu a cíle")
             .WithDescription(
-                "Čte rozhodčí ročníku i pořadatel regaty; zaškrtávat smí jen "
-                + "rozhodčí, a odpověď to říká v `smiZaskrtavat`.\n\n"
+                "Čte rozhodčí ročníku i pořadatel regaty. Zaškrtávat smí "
+                + "rozhodčí a správce vždy, pořadatel své regaty tehdy, když "
+                + "to má regata zapnuté (`poradatelZapisujeVysledky`); odpověď "
+                + "to říká v `smiZaskrtavat`.\n\n"
                 + "Kandidáti jsou pořadatelé **kterékoliv zastávky ročníku**, ne "
                 + "jen téhle — o to jde: u cíle stojí často pořadatel odjinud, "
                 + "který by jinak musel dostat celou tuhle regatu. U koho je "
@@ -40,10 +44,12 @@ public static class PomocniciEndpoints
 
         g.MapPut("/{uzivatel:guid}", NastavAsync)
             .Produces<PomocniciDto>()
-            .WithSummary("Rozhodčí zaškrtne, nebo odškrtne pomocníka u startu a cíle")
+            .WithSummary("Zaškrtnutí, nebo odškrtnutí pomocníka u startu a cíle")
             .WithDescription(
-                "Jen rozhodčí ročníku, a jen u někoho, kdo už je pořadatelem "
-                + "některé zastávky ročníku — příznak se neudílí jako role.\n\n"
+                "Rozhodčí ročníku a správce; pořadatel **své** regaty tehdy, "
+                + "když to regata dovolí (R38, 11. 12. 2026). Jen u někoho, kdo "
+                + "už je pořadatelem některé zastávky ročníku — příznak se "
+                + "neudílí jako role.\n\n"
                 + "**Co otevírá:** převzetí velení, startovní proceduru, zápis "
                 + "startu a konce, zápis dojezdů a papírový zápis. **Co "
                 + "neotevírá:** startovní listinu, zakládání rozjížděk, posun "
@@ -55,29 +61,33 @@ public static class PomocniciEndpoints
 
     private static async Task<IResult> SeznamAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy,
-        PomocniciSprava sprava, CancellationToken ct)
+        PomocniciSprava sprava, AppDbContext db, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
 
-        var rozhodci = await JeRozhodciAsync(kdo, rozsahy, rozsah, ct);
         var poradatel = await rozsahy.SmiAsync(
             kdo, new Pozadavek(Role.Organizator, rozsah.SerieId, rozsah.ZavodId), ct);
+        var smi = await SmiSpravovatAsync(kdo, rozsahy, db, rozsah, poradatel, ct);
 
-        if (!rozhodci && !poradatel) return Results.Forbid();
+        if (!smi && !poradatel) return Results.Forbid();
 
         return Results.Ok(new PomocniciDto(
-            rozhodci,
+            smi,
             await sprava.PoradateleAsync(rozsah.SerieId, rozsah.ZavodId.Value, ct)));
     }
 
     private static async Task<IResult> NastavAsync(
         string serie, string zavod, Guid uzivatel, PomocVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, PomocniciSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, PomocniciSprava sprava, AppDbContext db, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return Results.NotFound();
-        if (!await JeRozhodciAsync(kdo, rozsahy, rozsah, ct)) return Results.Forbid();
+
+        var poradatel = await rozsahy.SmiAsync(
+            kdo, new Pozadavek(Role.Organizator, rozsah.SerieId, rozsah.ZavodId), ct);
+        if (!await SmiSpravovatAsync(kdo, rozsahy, db, rozsah, poradatel, ct))
+            return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
 
         var chyba = vstup.Pomaha
@@ -92,11 +102,35 @@ public static class PomocniciEndpoints
     }
 
     /// <summary>
-    /// Zaškrtává rozhodčí ročníku; správce ho pokrývá. Pořadatel ne — kdyby
-    /// si pomocníka zaškrtl sám, obešel by tím to, co rozhodčí právě
-    /// uzamkl: že o startovní listině a o výsledcích rozhoduje on.
+    /// Zaškrtává a odškrtává rozhodčí ročníku, správce, a pořadatel své
+    /// regaty, když mu to regata dovolí (R38). Pravidlo samo je
+    /// v <see cref="Pomocnici.SmiSpravovatPomocniky"/>, aby šlo otestovat
+    /// bez databáze.
+    ///
+    /// <para>
+    /// <b>Přepínač se čte jen tehdy, když o něj jde.</b> Rozhodčí ani
+    /// správce na něm nevisí, takže se za ně do databáze nechodí — týž
+    /// vzorec jako u zápisu dojezdů (<c>SmiZapsatVysledkyAsync</c>).
+    /// </para>
     /// </summary>
-    private static Task<bool> JeRozhodciAsync(
-        ClaimsPrincipal kdo, Rozsahy rozsahy, Rozsahy.Rozsah rozsah, CancellationToken ct) =>
-        rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
+    private static async Task<bool> SmiSpravovatAsync(
+        ClaimsPrincipal kdo, Rozsahy rozsahy, AppDbContext db, Rozsahy.Rozsah rozsah,
+        bool poradatel, CancellationToken ct)
+    {
+        var rozhodci = await rozsahy.SmiAsync(
+            kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
+        var spravce = !rozhodci
+                      && await rozsahy.SmiAsync(
+                          kdo, new Pozadavek(Role.Spravce, rozsah.SerieId), ct);
+
+        var pusti = !rozhodci && !spravce && poradatel
+                    && await db.Zavody
+                        .Where(z => z.Id == rozsah.ZavodId!.Value)
+                        .Select(z => z.PoradatelZapisujeVysledky)
+                        .FirstOrDefaultAsync(ct);
+
+        return Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: rozhodci, spravce: spravce,
+            poradatel: poradatel, regataPustiPoradatele: pusti);
+    }
 }

@@ -187,4 +187,55 @@ public class PomocniciTests
     {
         Assert.True(Pomocnici.SmiUVody(poradatel: true, pomocnik: false));
     }
+
+    /// <summary>
+    /// <b>R38, jak ho Filip rozšířil 11. 12. 2026.</b> Pořadatel, kterému
+    /// Miloš regatu svěřil, si lidi u čáry řadí sám — zaškrtne i odškrtne.
+    /// </summary>
+    [Fact]
+    public void Poradatel_se_zapnutym_prepinacem_pomocniky_spravuje()
+    {
+        Assert.True(Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: false, spravce: false, poradatel: true,
+            regataPustiPoradatele: true));
+    }
+
+    /// <summary>
+    /// <b>Výchozí stav je Milošova věta.</b> Bez přepínače pořadatel
+    /// pomocníky nespravuje, i když je pořadatelem téhle regaty.
+    /// </summary>
+    [Fact]
+    public void Poradatel_bez_prepinace_pomocniky_nespravuje()
+    {
+        Assert.False(Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: false, spravce: false, poradatel: true,
+            regataPustiPoradatele: false));
+    }
+
+    /// <summary>
+    /// Rozhodčí i správce spravují pomocníky bez ohledu na přepínač — ten
+    /// je souhlas pořadateli, ne omezení jim.
+    /// </summary>
+    [Fact]
+    public void Rozhodci_a_spravce_na_prepinaci_nevisi()
+    {
+        Assert.True(Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: true, spravce: false, poradatel: false,
+            regataPustiPoradatele: false));
+        Assert.True(Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: false, spravce: true, poradatel: false,
+            regataPustiPoradatele: false));
+    }
+
+    /// <summary>
+    /// <b>Zapnutý přepínač nezakládá právo</b> — stejně jako u zápisu
+    /// dojezdů. Kdo není ani pořadatel téhle regaty, nespravuje nic.
+    /// </summary>
+    [Fact]
+    public void Cizi_clovek_pomocniky_nespravuje_ani_se_zapnutym_prepinacem()
+    {
+        Assert.False(Pomocnici.SmiSpravovatPomocniky(
+            rozhodci: false, spravce: false, poradatel: false,
+            regataPustiPoradatele: true));
+    }
 }

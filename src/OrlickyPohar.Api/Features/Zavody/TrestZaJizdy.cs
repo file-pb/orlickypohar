@@ -42,7 +42,9 @@ public enum DruhTrestu
 ///
 /// <para>
 /// <b>Vykonání se eviduje, ale nevyžaduje.</b> Návrh rozhraní počítá se
-/// stavem *„Trest 720° — nevykonán"*, který posádka uvidí v patičce.
+/// stavem *„Trest 720° — odkružit, pak jet dál"*, který posádka uvidí
+/// v hlavičce pod hodinami (od 11. 12. 2026; dřív v patičce, kam se
+/// muselo odscrollovat).
 /// Potvrzovat vykonání ale posádka nebude — Miloš si to sám omezil
 /// (R34): *„abychom jim nekomplikovali život."* Zapisuje ho rozhodčí,
 /// nebo nikdo.

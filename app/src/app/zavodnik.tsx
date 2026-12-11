@@ -250,7 +250,16 @@ export default function Zavodnik() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
       <Stack.Screen options={{ title: data.zavodNazev }} />
 
-      <View style={{ backgroundColor: vypln, borderRadius: 14, padding: 18, marginBottom: 12 }}>
+      <View
+        style={{
+          backgroundColor: vypln,
+          borderRadius: 14,
+          padding: 18,
+          marginBottom: 12,
+          // Pruh stavu lodi dole sahá k hranám karty, proto se
+          // ořezává rádiusem.
+          overflow: 'hidden',
+        }}>
         {/* <b>Vpravo nahoře sedí kebab.</b> Nabídka se kreslí nad celým
             zásobníkem obrazovek, takže prvních ~48 pt zprava patří jí —
             7. 11. 2026 v simulátoru se z názvu regaty četlo *„Izole"* a
@@ -320,6 +329,47 @@ export default function Zavodnik() {
             zbývá. Zpožděná by nelhala, protože hodiny nikdo neposílá po
             síti; jdou z telefonu. */}
         <Hodiny barva={naVyplni} />
+
+        {/* <b>Stav naší lodi patří k hodinám, ne na konec obrazovky</b>
+            (Filip, 11. 12. 2026: *„když je loď v trestu, ta informace se
+            zobrazuje až dole, musí se za ni odscrollovat … klidně jako
+            součást hodin dole pruh, že prostě má trest a co tam musí
+            udělat dál"*). Do té doby to byl pruh pod kartami telefonů:
+            na vodě ho posádka bez odscrollování nenašla, takže se
+            o trestu nedozvěděla ta jediná, kdo ho může odkroužit.
+
+            <b>Je to jediné místo v appce, kde posádka vidí, co o ní
+            zapsal někdo jiný</b>, a není to na klepání. Vykonání trestu
+            si potvrzovat nebude — Miloš to sám odmítl. */}
+        {data.stavLodi ? (
+          <View
+            style={{
+              marginHorizontal: -18,
+              marginBottom: -18,
+              marginTop: 14,
+              paddingHorizontal: 18,
+              paddingVertical: 12,
+              // Tmavší vrstva přes barvu stavu, ne vlastní barva: pruh
+              // musí odsadit od hodin na všech čtyřech výplních, které
+              // hlavička umí, a čtvrtý token by se s nimi rozešel.
+              backgroundColor: 'rgba(0, 0, 0, 0.16)',
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}>
+            <Text style={{ color: naVyplni, fontSize: 17, fontWeight: '800', flex: 1 }}>
+              {data.stavLodi.veta}
+            </Text>
+            {data.stavLodi.kdy ? (
+              <Text
+                style={{ color: naVyplni, fontSize: 13, opacity: 0.72, marginLeft: 8 }}>
+                {new Date(data.stavLodi.kdy).toLocaleTimeString('cs-CZ', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       {/* Pokyn komise je tu, jen když nějaký je — a nezmizí sám. */}
@@ -410,38 +460,6 @@ export default function Zavodnik() {
       <StavTelefonu nahravatOd={data.nahravatOd} posadka={data.posadka} konecDne={Boolean(konec)} />
 
       <TelefonyNaLodi posadka={data.posadka} />
-
-      {/* <b>Jak loď eviduje rozhodčí.</b> Jediné místo v appce, kde se
-          posádka dozví, co o ní zapsal někdo jiný. Není to na klepání. */}
-      {data.stavLodi ? (
-        <View
-          style={{
-            backgroundColor: t.text,
-            borderRadius: 12,
-            padding: 14,
-            marginTop: 10,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}>
-          <Text
-            style={{
-              color: pismoNaVyplni(t, t.text),
-              fontSize: 15,
-              fontWeight: '700',
-              flex: 1,
-            }}>
-            {data.stavLodi.veta}
-          </Text>
-          {data.stavLodi.kdy ? (
-            <Text style={{ color: pismoNaVyplni(t, t.text), fontSize: 13, opacity: 0.72 }}>
-              {new Date(data.stavLodi.kdy).toLocaleTimeString('cs-CZ', {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
 
       {/* <b>Protest posádky</b> (Filip, 11. 12. 2026): jen když běží
           protestní lhůta nebo loď už protest podala. */}

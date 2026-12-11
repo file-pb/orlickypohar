@@ -294,7 +294,14 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
         {
             var otacek = trest.Druh == DruhTrestu.Otacka360 ? "360°" : "720°";
             return new StavLodiDto(
-                trest.VykonanoV is null ? $"Trest {otacek} — nevykonán" : $"Trest {otacek} — vykonán",
+                // <b>Věta řekne, co má posádka udělat</b> (Filip,
+                // 11. 12. 2026: *„ta loď se musí dozvědět, že je v trestu
+                // a že to odčinila"*). „Nevykonán" byl stav, ne pokyn:
+                // kdo ho čte, pozná, že něco visí, ale ne že to má
+                // odkroužit. Jediná posádka s tím může něco udělat.
+                trest.VykonanoV is null
+                    ? $"Trest {otacek} — odkružit, pak jet dál"
+                    : $"Trest {otacek} — odčiněno",
                 trest.VykonanoV ?? trest.UlozenoV);
         }
 

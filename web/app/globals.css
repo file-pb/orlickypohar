@@ -2309,9 +2309,19 @@ th.vlevo, td.vlevo { text-align: left; }
    přihlášená je čárkovaná jako návrh, zrušená červená. */
 .stitek.ucast-potvrzena { color: var(--text); border-color: currentColor; }
 .stitek.ucast-prihlasena { color: var(--tlumeny); border-style: dashed; }
+/* <b>Mimo hru je plná šedá, ne červená</b> (konzilium rozhodčího 2,
+   schválil Filip 11. 12. 2026 po srovnání obrazem). Červená na webu
+   znamená „pozor, něco je špatně"; vyloučená loď tři týdny po regatě
+   špatně není, jen už nehraje. Plná výplň je druhý kanál kromě barvy —
+   na slunci se obrys ztratí, plocha ne. Kontrast 5,60 : 1 světle,
+   7,03 : 1 tmavě (`konzilium/rozhodci-2/navrh/makety/STYL-REZIMY.md`,
+   mapa P4). „Nedostavila se" v té mapě nestojí, ale je to týž stav:
+   loď byla v listině a nepřijela. */
 .stitek.ucast-zrusena,
 .stitek.ucast-odmitnuta,
-.stitek.ucast-nedostavila { color: var(--stav-zruseny); border-color: currentColor; }
+.stitek.ucast-nedostavila {
+  color: var(--pozadi); background: var(--tlumeny); border-color: var(--tlumeny);
+}
 .stitek.ucast-pozadavek,
 .stitek.ucast-kdoplneni { color: var(--text); border-style: dashed; border-color: currentColor; }
 /* Podrobnosti přihlášky v tabulce pořadatele: sbalené, rozbalí se klikem. */
@@ -2330,7 +2340,10 @@ th.vlevo, td.vlevo { text-align: left; }
 .stavy details.s-duvodem[open] form { display: grid; gap: 0.35rem; margin-top: 0.35rem; min-width: 14rem; }
 .stavy button.nebezpecne { color: var(--stav-zruseny); border-color: currentColor; }
 .stavy details.s-duvodem.nebezpecne > summary { color: var(--stav-zruseny); border-color: currentColor; }
-.stitek.ucast-vyloucena { color: var(--stav-zruseny); border-color: currentColor; font-weight: 600; }
+.stitek.ucast-vyloucena {
+  color: var(--pozadi); background: var(--tlumeny);
+  border-color: var(--tlumeny); font-weight: 600;
+}
 td .stavy { margin-top: 0; justify-content: flex-end; }
 /* Úkon s větou následku v řádku tlačítek: věta nad tlačítkem, přes celou
    šířku, ať se nečte jako popisek vedlejšího tlačítka. */

@@ -220,4 +220,36 @@ public static class Pomocnici
     /// </summary>
     public static string? ProcNejdeOdskrtnout(bool jizPomaha) =>
         jizPomaha ? null : NepomahaOdkdy;
+
+    /// <summary>
+    /// <b>Smí tenhle člověk spravovat pomocníky té regaty?</b> Zaškrtnout
+    /// i odškrtnout — obojí je týž úkon o lidech, jen opačně.
+    ///
+    /// <para>
+    /// <b>Pořadatel smí, když mu to regata dovolí</b> (R38, rozšířil Filip
+    /// 11. 12. 2026). Do té doby to smel jen rozhodčí, a stálo tu, že by
+    /// pořadatel zaškrtnutím *„obešel to, co rozhodčí právě uzamkl"*. To
+    /// platilo pro svět bez přepínače z 21. 11. Teď je přepínač ten
+    /// souhlas: Filip popsal, jak to chodí u Izolepy a u Fuckcanceru —
+    /// *„pořadatelský tým dělá starty i cíl … pořadatel potom si může dál
+    /// definovat pomocníka na té trati, aby mu pomohl zachytávat lodě"*.
+    /// Miloš svěří regatu týmu, kterému věří, a ten si pak lidi u čáry
+    /// řadí sám, bez telefonátu na rozhodčího.
+    /// </para>
+    /// <para>
+    /// <b>Je to týž přepínač jako u zápisu dojezdů</b>
+    /// (<see cref="Zavod.PoradatelZapisujeVysledky"/>), ne druhý vedle
+    /// něj: svěřit tým a nesvěřit mu lidi u čáry by znamenalo, že zapisuje
+    /// dojezdy, ale nesmí si k tomu nikoho přibrat. Výchozí stav zůstává
+    /// ne, i u regat založených dřív.
+    /// </para>
+    /// <para>
+    /// <b>Jen u své regaty.</b> Pořadatelství se tu ověřuje na tuhle
+    /// zastávku, ne na ročník — pořadatel odjinud zaškrtávat nesmí, i když
+    /// kandidátem na pomocníka být může.
+    /// </para>
+    /// </summary>
+    public static bool SmiSpravovatPomocniky(
+        bool rozhodci, bool spravce, bool poradatel, bool regataPustiPoradatele) =>
+        rozhodci || spravce || (poradatel && regataPustiPoradatele);
 }
