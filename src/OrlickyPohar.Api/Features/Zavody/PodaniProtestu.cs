@@ -104,7 +104,13 @@ public record ProtestyLodiDto(
     string Zavod,
     LodKProtestuDto Lod,
     IReadOnlyList<RozjizdkaKProtestuDto> Rozjizdky,
-    IReadOnlyList<PodaniProtestuDto> Podane);
+    IReadOnlyList<PodaniProtestuDto> Podane,
+    /// <summary>
+    /// <b>Protesty proti téhle lodi</b> (Filip, 11. 12. 2026): posádka má
+    /// vědět, že ji čeká projednání. Jen nestažené a nerozhodnuté — i po
+    /// konci lhůty, dokud komise nerozhodne. Aditivně.
+    /// </summary>
+    IReadOnlyList<PodaniProtestuDto>? ProtiMne = null);
 
 /// <summary>Co posádka podává.</summary>
 public record PodaniProtestuVstup(int Rozjizdka, IReadOnlyList<int> Proti, string? Popis = null);
@@ -185,12 +191,15 @@ public class PodaniProtestuSprava(AppDbContext db, TimeProvider cas)
                 [.. lode[r.Id].Where(l => l.PrihlaskaId != k.Ucast.PrihlaskaId)]));
         }
 
-        var podane = (await PodaniAsync(k.ZavodId, ct))
-            .Where(p => p.Protestujici.PrihlaskaId == k.Ucast.PrihlaskaId)
+        var vsechna = await PodaniAsync(k.ZavodId, ct);
+        var moje = k.Ucast.PrihlaskaId;
+        var podane = vsechna.Where(p => p.Protestujici.PrihlaskaId == moje).ToList();
+        var protiMne = vsechna
+            .Where(p => p.StazenoV is null && !p.Rozhodnuto && p.Proti.Any(l => l.PrihlaskaId == moje))
             .ToList();
 
         return (OdmitnutiProtestu.Nic, new ProtestyLodiDto(
-            k.Serie, k.Zavod, Lod(k.Ucast.Prihlaska!), vystup, podane));
+            k.Serie, k.Zavod, Lod(k.Ucast.Prihlaska!), vystup, podane, protiMne));
     }
 
     /// <summary>Posádka podá protest. Jen v protestní lhůtě a jen za svou loď.</summary>

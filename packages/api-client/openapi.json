@@ -16415,6 +16415,15 @@
                         "items": {
                             "$ref": "#/components/schemas/PodaniProtestuDto"
                         }
+                    },
+                    "protiMne": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/PodaniProtestuDto"
+                        }
                     }
                 }
             },

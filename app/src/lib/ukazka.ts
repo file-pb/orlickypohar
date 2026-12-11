@@ -606,6 +606,21 @@ function protestUkazky(
       },
     ],
     podane: protestyUkazky,
+    // Protest proti mé lodi, aby šel předvést i druhý pohled karty.
+    protiMne: ostatni[0]
+      ? [
+          {
+            id: 900,
+            rozjizdka: 1,
+            protestujici: ostatni[0],
+            proti: [moje],
+            popis: 'ZPJ 18 u návětrné značky',
+            podanoV: new Date(dojetoUkazky + 5 * 60_000).toISOString(),
+            stazenoV: null,
+            rozhodnuto: false,
+          },
+        ]
+      : [],
   };
   return odpoved(200, dto);
 }

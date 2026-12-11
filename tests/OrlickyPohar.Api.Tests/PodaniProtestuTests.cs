@@ -20,7 +20,8 @@ public class PodaniProtestuTests(PostgresFixture fixture)
 {
     private sealed record Svet(
         AppDbContext Db, PodaniProtestuSprava Sprava, KlicLodi Klic, KlicLodi CiziKlic,
-        string Serie, string Zavod, int Moje, int Druha, int RozjizdkaId);
+        string Serie, string Zavod, int Moje, int Druha, int RozjizdkaId,
+        KlicLodi DruhaKlic, KlicLodi TretiKlic);
 
     /// <summary>
     /// Regata se dvěma loděmi a klíčem k první; třetí loď má klíč, ale na
@@ -41,7 +42,7 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         db.Osoby.Add(osoba);
         await db.SaveChangesAsync();
 
-        var lode = new[] { "LUNA", "VLNA", "CIZÍ" }
+        var lode = new[] { "LUNA", "VLNA", "CIZÍ", "BÁRA" }
             .Select(n => new Lod { Nazev = $"{n} {znacka}", MajitelId = osoba.Id })
             .ToArray();
         db.Lode.AddRange(lode);
@@ -66,7 +67,8 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         db.Zavody.Add(zavod);
         await db.SaveChangesAsync();
 
-        var prihlasky = lode.Take(2)
+        // Na regatě jsou LUNA, VLNA a BÁRA; CIZÍ má klíč, ale na regatě není.
+        var prihlasky = new[] { lode[0], lode[1], lode[3] }
             .Select(l => new Prihlaska { SerieId = serie.Id, LodId = l.Id, KategorieId = kategorie.Id })
             .ToArray();
         db.Prihlasky.AddRange(prihlasky);
@@ -100,11 +102,14 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         await klice.UplatniAsync(pozvanka.Kod, default);
         var cizi = await klice.PozviAsync(lode[2].Id, kapitan.Id, "Pepa", default);
         await klice.UplatniAsync(cizi.Kod, default);
+        foreach (var l in new[] { lode[1], lode[3] })
+            await klice.UplatniAsync((await klice.PozviAsync(l.Id, kapitan.Id, "Posádka", default)).Kod, default);
 
         await co(new Svet(
             db, new PodaniProtestuSprava(db, TimeProvider.System),
             db.Klice.Single(k => k.LodId == lode[0].Id), db.Klice.Single(k => k.LodId == lode[2].Id),
-            serie.Slug, zavod.Slug, prihlasky[0].Id, prihlasky[1].Id, rozjizdky[0].Id));
+            serie.Slug, zavod.Slug, prihlasky[0].Id, prihlasky[1].Id, rozjizdky[0].Id,
+            db.Klice.Single(k => k.LodId == lode[1].Id), db.Klice.Single(k => k.LodId == lode[3].Id)));
     }
 
     [Fact]
@@ -177,7 +182,33 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         Assert.Equal([1, 2], data!.Rozjizdky.Select(r => r.Cislo));
         Assert.True(data.Rozjizdky[0].LzePodat);
         Assert.False(data.Rozjizdky[1].LzePodat);
-        Assert.Equal([s.Druha], data.Rozjizdky[0].Lode.Select(l => l.PrihlaskaId));
+        Assert.Contains(s.Druha, data.Rozjizdky[0].Lode.Select(l => l.PrihlaskaId));
+        Assert.DoesNotContain(s.Moje, data.Rozjizdky[0].Lode.Select(l => l.PrihlaskaId));
+    });
+
+    /// <summary>
+    /// Protestovaná loď vidí, že na ni někdo protestuje; třetí loď ne,
+    /// a stažený protest zmizí (Filip, 11. 12. 2026).
+    /// </summary>
+    [Fact]
+    public Task Protestovana_lod_protest_vidi() => VeSveteAsync(async s =>
+    {
+        var p = (await s.Sprava.PodejAsync(
+            s.Klic, s.Serie, s.Zavod, new PodaniProtestuVstup(1, [s.Druha], "ZPJ 10"), default)).Podani!;
+
+        var (_, druha) = await s.Sprava.PrehledAsync(s.DruhaKlic, s.Serie, s.Zavod, default);
+        var proti = Assert.Single(druha!.ProtiMne!);
+        Assert.Equal(s.Moje, proti.Protestujici.PrihlaskaId);
+        Assert.Equal("ZPJ 10", proti.Popis);
+
+        var (_, treti) = await s.Sprava.PrehledAsync(s.TretiKlic, s.Serie, s.Zavod, default);
+        Assert.Empty(treti!.ProtiMne!);
+        var (_, moje) = await s.Sprava.PrehledAsync(s.Klic, s.Serie, s.Zavod, default);
+        Assert.Empty(moje!.ProtiMne!);
+
+        await s.Sprava.StahniAsync(s.Klic, s.Serie, s.Zavod, p.Id, default);
+        var (_, po) = await s.Sprava.PrehledAsync(s.DruhaKlic, s.Serie, s.Zavod, default);
+        Assert.Empty(po!.ProtiMne!);
     });
 
     [Fact]

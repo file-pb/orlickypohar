@@ -11587,6 +11587,7 @@ export interface components {
             lod: components["schemas"]["LodKProtestuDto"];
             rozjizdky: components["schemas"]["RozjizdkaKProtestuDto"][];
             podane: components["schemas"]["PodaniProtestuDto"][];
+            protiMne?: null | components["schemas"]["PodaniProtestuDto"][];
         };
         PrujezdCilemDto: {
             /** Format: int32 */

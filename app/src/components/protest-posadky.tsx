@@ -47,7 +47,10 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
 
   if (!data) return null;
   const otevrene = data.rozjizdky.filter((r) => r.lzePodat);
-  if (otevrene.length === 0 && data.podane.length === 0) return null;
+  // Protesty proti mé lodi (Filip, 11. 12. 2026): i po lhůtě, dokud komise
+  // nerozhodne; stažený server nevydá.
+  const protiMne = data.protiMne ?? [];
+  if (otevrene.length === 0 && data.podane.length === 0 && protiMne.length === 0) return null;
 
   const vybrana = otevrene.find((r) => r.cislo === rozjizdka) ?? (otevrene.length === 1 ? otevrene[0] : null);
   const konecLhuty = otevrene.reduce<string | null>(
@@ -111,6 +114,22 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
       <Text style={{ color: t.tlumeny, fontSize: 11, fontWeight: '700', letterSpacing: 0.8, marginBottom: 2 }}>
         PROTEST
       </Text>
+
+      {protiMne.map((p) => (
+        <View
+          key={`proti-${p.id}`}
+          style={{ borderLeftWidth: 4, borderLeftColor: t.vystraha, paddingLeft: 10, marginBottom: 10 }}>
+          <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
+            {p.protestujici.lod} protestuje proti tvé lodi
+          </Text>
+          <Text style={{ color: t.tlumeny, marginTop: 2 }}>
+            {p.rozjizdka}. rozjížďka{p.popis ? ` · ${p.popis}` : ''} · podáno {cas(p.podanoV)}
+          </Text>
+          <Text style={{ color: t.text, marginTop: 4 }}>
+            Přijď na projednání k rozhodčímu a sleduj vývěsku.
+          </Text>
+        </View>
+      ))}
 
       {otevrene.length > 0 && !otevreno ? (
         <>

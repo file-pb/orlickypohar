@@ -23,6 +23,14 @@ namespace OrlickyPohar.Api.Features.Zavody;
 /// </para>
 ///
 /// <para>
+/// <b>Upřesněno týž den</b> (Filip, 11. 12. 2026): (1) rozjížďka bez času
+/// dojezdu lhůtu nemá a protest se u ní podává na papíře; (2) protestovaná
+/// loď v appce vidí, že na ni někdo protestuje — kdo, ve které rozjížďce
+/// a s jakým popisem, i po lhůtě, dokud komise nerozhodne; stažený zmizí;
+/// (3) podává jen telefon s klíčem lodi, ne účet kapitána.
+/// </para>
+///
+/// <para>
 /// <b>Data na to má jediná ze všech.</b> Čas dojezdu poslední lodi je
 /// v <c>Vysledek.DojezdV</c> — tedy přesně to, od čeho pravidlo limit
 /// odvozuje:
