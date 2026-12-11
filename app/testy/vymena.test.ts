@@ -15,6 +15,7 @@ import {
   vetaVymeny,
   vstupVymeny,
 } from '../src/lib/stavba/vymena.ts';
+import { prerovnani } from '../src/lib/stavba/poradi.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -129,6 +130,21 @@ zkus('čísla ve jménech ostatních značek se srovnají s pořadím, cizí jm�
   assert.equal(r[0].vstup.typ, 'OtocnaBoje');
   assert.equal(r[0].vstup.poradi, 2);
   assert.equal(r[0].vstup.strana, 'PoLeve');
+});
+
+zkus('po „Hotovo, pořadí sedí" dostanou prohozené prvky číslo nového místa', () => {
+  const prvni = { ...otocna, id: 31, poradi: 1, a: konec(41, 'otočná 1', 49.5, 14.1) } as any;
+  const druhy = { ...otocna, id: 32, poradi: 2, a: konec(42, 'otočná 2', 49.5, 14.2) } as any;
+  const ukony = prerovnani([prvni, druhy], 32, true);
+  const po = [prvni, druhy].map((p) => {
+    const u = ukony.find((x) => x.prvek === p.id);
+    return u ? { ...p, poradi: u.vstup.poradi } : p;
+  });
+  const r = precislovani(po, -1);
+  assert.deepEqual(
+    r.map((x) => [x.prvek.id, x.vstup.poradi, x.vstup.nazevA]),
+    [[31, 2, 'otočná 2'], [32, 1, 'otočná 1']],
+  );
 });
 
 console.log(`  ${prosly} prošlo`);

@@ -39,7 +39,8 @@ import { lzePotvrdit, vyprselo } from '@/lib/stavba/potvrzeni';
 import { naMapuZeSpravy, popisekPrvku } from '@/lib/mapka-trati';
 import { moznostiPosunu, prerovnani } from '@/lib/stavba/poradi';
 import { podminkyPrijeti } from '@/lib/stavba/prijeti';
-import { posliUkony, zaradPoradi } from '@/lib/stavba/ukony';
+import { posliUkony, zaradPoradi, zaradVymenu } from '@/lib/stavba/ukony';
+import { precislovani } from '@/lib/stavba/vymena';
 import { cekajici as cekajiciUkony } from '@/lib/outbox';
 import { jePouzePomocnik } from '@/lib/role';
 import {
@@ -346,6 +347,30 @@ export default function StavbaTrati() {
     },
     [posouva, prvky, slug, zavod, nactiPrvky],
   );
+
+  // <b>Čísla ve jménech po přerovnání</b> (Filip, 11. 12. 2026): po
+  // „Hotovo, pořadí sedí" dostanou značky číslo svého nového místa, aby
+  // „2. otočná 3" nemátlo. Jména jsou prvku v téhle trati, klonů se to
+  // netýká. Fronta jde podle zařazení, takže přejmenování dojde až po
+  // přerovnání, které už v ní leží.
+  const potvrdPoradi = useCallback(async () => {
+    if (!prvky) return;
+    const prejmenovat = precislovani(prvky, -1);
+    if (prejmenovat.length === 0) return;
+    for (const { prvek: q, vstup } of prejmenovat)
+      zaradVymenu({ serie: slug, zavod }, q.id, `jména značek ${q.poradi}. prvku`, vstup);
+    try {
+      const v = await posliUkony();
+      const odmitnuty = v.stoji.find((x) => x.odmitnuto);
+      if (odmitnuty) setChybaPoradi(odmitnuty.proc);
+      else if (v.stoji.length > 0) setChybaPoradi('Bez signálu — jména značek se srovnají, až bude.');
+      if (v.stoji.length === 0 || odmitnuty) await nactiPrvky().catch(() => undefined);
+    } catch (e) {
+      setChybaPoradi(e instanceof Error ? e.message : 'Srovnat jména značek se nepovedlo.');
+    } finally {
+      setCekaUkonu(cekajiciUkony().length);
+    }
+  }, [prvky, slug, zavod, nactiPrvky]);
 
   const obnovFrontu = useCallback(() => {
     setFronta(cekajici(slug, zavod));
@@ -800,6 +825,7 @@ export default function StavbaTrati() {
               onPress={() => {
                 setPrerovnava((x) => !x);
                 setChybaPoradi(null);
+                if (prerovnava) void potvrdPoradi();
               }}
               accessibilityRole="button"
               style={({ pressed }) => [
