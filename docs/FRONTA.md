@@ -156,8 +156,9 @@ v cestě lednové výzvě.
   jen nad ročníkem nanečisto a zmizí s jeho skrytím (další položka,
   `noindex`).
 - **Ročník 2027 ven i s nejistými termíny** a web s ostrými daty na
-  `orlickypohar.klihovka.cz`. S tím `noindex` na ukázkových datech, ať se
-  vyhledávači nepodstrčí vymyšlený ročník jako skutečný. Doména se dohodne
+  `orlickypohar.klihovka.cz`. Ročník 2027 je publikovaný od 8. 10.;
+  **`noindex` na ukázkových datech je od 12. 12.** (`web/app/serie/[slug]/
+  layout.tsx`, řídí ho `UKAZKOVE_SERIE`). **Zbývá doména** — dohodne se
   s Milošem, do té doby se nic nekupuje.
 - **Texty přihlášky:** „ozvi se" ukáže rozhodčího nebo správce (u regaty
   pořadatele nebo jeho pomocníka) a u čekající přihlášky stojí „obvykle do
