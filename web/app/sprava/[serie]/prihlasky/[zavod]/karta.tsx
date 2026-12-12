@@ -635,13 +635,16 @@ export function Radek({
                             className="rz-btn sek rp-qr-hl"
                             title={
                                 l.pujcovni
-                                    ? `Vydat QR na regatu: z toho telefonu pak dostane QR i zbytek posádky lodi ${l.lod}`
+                                    ? `Dočasný kapitán: jen na tuhle regatu dostane QR a z jeho telefonu pak QR i zbytek posádky lodi ${l.lod}`
                                     : `Vydat QR na regatu pro loď ${l.lod}`
                             }
-                            aria-label={`QR na regatu — ${l.lod}`}
+                            aria-label={`${l.pujcovni ? "Dočasný kapitán" : "QR na regatu"} — ${l.lod}`}
                         >
                             <I n="qr" />
-                            QR na regatu
+                            {/* Filip 12. 12. 2026: pár k „Trvalý kapitán". Jen u půjčovní
+                                lodi — klíč kormidelníka dostane jen ta (`KlicLodi.Kormidelnik`);
+                                jinde QR na regatu kapitánem nedělá. */}
+                            {l.pujcovni ? "Dočasný kapitán" : "QR na regatu"}
                         </button>
                     </form>
                 ) : doAppky(l) ? (
@@ -1265,7 +1268,7 @@ function QrNaRegatu({
             <div className={`rp-stul${jednimKlepnutim ? " rp-qr-mimo" : ""}`}>
                 <h5>
                     <I n="qr" />
-                    QR na regatu · loď {l.lod}
+                    {l.pujcovni ? "Dočasný kapitán" : "QR na regatu"} · loď {l.lod}
                 </h5>
                 <div className="rp-pak">
                     <a href={`#${cela}`} className="qr s-pruhem" aria-label="Zvětšit QR přes celou obrazovku">
