@@ -5630,6 +5630,17 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   width: calc(0.55 * var(--tv, 0.6rem)); height: calc(0.55 * var(--tv, 0.6rem));
   border-radius: 2px; flex: none; align-self: center;
 }
+/* Deska `Zavod-bez-poloh`: čas od startu u běžící rozjížďky a sloupec
+   `P` s pořadím v poháru u každé lodi. */
+.tabule .tabule-vysledky-odstartu {
+  margin-left: calc(0.8 * var(--tv)); color: var(--tlumeny);
+  font-variant-numeric: tabular-nums;
+}
+.tabule .tabule-vysledky-pohar {
+  color: var(--tlumeny); font-size: calc(1.1 * var(--tv));
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
 /* Karta „V cíli" na mapě záznamu (deska `Po-dojeti`) a klidnější
    hlavička panelu: u zapsaných dojezdů je to stav, ne výstraha —
    jantarová pilulka „záznam, zrychleně" by křičela o něčem, co se

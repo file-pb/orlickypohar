@@ -34,6 +34,14 @@ export function Vysledky({
   /** Po dojetí regaty, nebo mezi rozjížďkami. Liší se tím, co se čeká. */
   konec: boolean;
 }) {
+  /*
+    <b>Sloupec `P` z desky `Zavod-bez-poloh` tady nebude.</b> Vyzkoušeno
+    12. 12. 2026: čtyři sloupce tříd mají na řádek 390 px a pořadí
+    v poháru za jménem lodi ukrojilo tolik, že se „FAR STAR III" zkrátilo
+    na „FAR STA…" a body spadly na druhý řádek. Deska ho kreslí u tří
+    sloupců s dojezdy jedné rozjížďky, ne u čtyř s pořadím poháru.
+    Kde je loď v poháru, říká panel na mapě (sloupec `P`).
+  */
   /**
    * <b>Sloupce se ořezávaly uprostřed řádku.</b> Server posílá až deset
    * lodí na panel a kolik se jich vejde, rozhoduje výška scény — a ta
@@ -52,7 +60,17 @@ export function Vysledky({
   // dne mlčela přesně ve chvíli, kdy pole jede do přístavu.
   const konecDne = platnyKonecDne(snimek.konecDne, ted);
   /** Číslo rozjížďky, která zrovna běží — viz věta ve vršku. */
-  const bezici = snimek.rozjizdky.find((r) => r.stav === "Probiha")?.cislo ?? null;
+  const beziciR = snimek.rozjizdky.find((r) => r.stav === "Probiha") ?? null;
+  const bezici = beziciR?.cislo ?? null;
+  /** Kolik uběhlo od startu běžící rozjížďky (deska `Zavod-bez-poloh`). */
+  const odStartu = (() => {
+    if (!beziciR?.startV) return null;
+    const od = Date.parse(beziciR.startV);
+    if (!Number.isFinite(od)) return null;
+    const s = Math.floor((ted - od) / 1000);
+    if (s < 0) return null;
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  })();
 
   // <b>Stav regaty místo „Průběžné/Konečné pořadí" a „N z M potvrzeno"</b>
   // (konzilium nad uznáním, 4. 12. 2026, ZAVER bod 7). Veřejně platí dva
@@ -128,6 +146,11 @@ export function Vysledky({
         {bezici !== null && (
           <p className="tabule-vysledky-stav tabule-vysledky-bezi" data-prechod="">
             <strong>Jede se {bezici}. rozjížďka</strong> — čísla jsou z předchozí
+            {/* Deska `Zavod-bez-poloh`: kolik je od startu. Bez polohy
+                lodí je to jediné, co o běžící rozjížďce víme jistě,
+                a divák z toho pozná, jestli se čeká dojezd, nebo se
+                teprve odstartovalo. */}
+            {odStartu !== null && <span className="tabule-vysledky-odstartu">od startu {odStartu}</span>}
           </p>
         )}
         {konecDne && (

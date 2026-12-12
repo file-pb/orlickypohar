@@ -572,6 +572,28 @@ export function Obrazovka({
       .map((p) => ({ misto: p.misto, lod: p.lod, kategorie: p.kategorie, cas: p.cas }));
   }, [posledniDojeta, snimek.rozjizdky]);
 
+  /**
+   * <b>Mapa se čas od času prostřídá s deskou</b> (Filip, 12. 12. 2026:
+   * *„klidně ji můžeš čas od času prostřídat s deskou i když polohy
+   * znát budeš, jako v televizi"*). Mapa se souboji zůstává tím
+   * hlavním — proto drží {MAPA_MS / 1000} s a deska jen
+   * {DESKA_MS / 1000} s. V televizi je to totéž: záběr na pole a mezi
+   * tím na chvíli tabulka, aby divák věděl, o co se hraje.
+   */
+  const [ukazujeDesku, setUkazujeDesku] = useState(false);
+  const lzeStridat = rezim === "mapa" && jsouOdjete;
+  useEffect(() => {
+    if (!lzeStridat) {
+      setUkazujeDesku(false);
+      return;
+    }
+    const kdy = setTimeout(
+      () => setUkazujeDesku((v) => !v),
+      ukazujeDesku ? DESKA_MS : MAPA_MS,
+    );
+    return () => clearTimeout(kdy);
+  }, [lzeStridat, ukazujeDesku]);
+
   const [ukazujeZaznam, setUkazujeZaznam] = useState(false);
   const lzePrehrat =
     (rezim === "pauza" || rezim === "konec") &&
@@ -941,6 +963,11 @@ export function Obrazovka({
         ) : (
           <Vysledky snimek={snimekDemo} ted={ted} konec={rezim === "konec"} />
         )
+      ) : ukazujeDesku ? (
+        /* Televizní střídačka: na chvíli deska s pořadím, pak zpátky
+           na vodu. Je to táž podoba jako mezi rozjížďkami, takže
+           tabule nepřibyla, jen se zařadila do sledu. */
+        <Vysledky snimek={snimekDemo} ted={ted} konec={false} />
       ) : (
       <div className="tabule-mapa" aria-hidden="true">
         <MapaTrackeru
@@ -1271,6 +1298,14 @@ const DEMO_BATERIE = [84, 61, 12, 97, 38, 7, 73, 25];
  * Poměr je schválně nerovný: výsledky jsou to, kvůli čemu se divák dívá,
  * přehrávka je vsuvka.
  */
+/**
+ * Televizní střídačka za závodu: jak dlouho drží mapa a jak dlouho
+ * deska. Poměr je sedm ku jedné, protože mapa se souboji je to hlavní
+ * a deska jen připomene, o co se hraje (Filip, 12. 12. 2026).
+ */
+const MAPA_MS = 105_000;
+const DESKA_MS = 15_000;
+
 const SEZNAM_MS = 75_000;
 const PREHRAVKA_MS = 30_000;
 /**
