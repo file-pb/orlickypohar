@@ -9709,7 +9709,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Vyd\u00e1 QR na regatu pro lo\u010f, kter\u00e1 ji jede \u2014 od stolu prezence",
-                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku (ergonomie pos\u00e1dek, Z\u00c1V\u011aR bod 8: z\u00e1loha za appku kapit\u00e1na). Kl\u00ed\u010d plat\u00ed jen na tuhle regatu a pro jeden telefon. Lo\u010f, kter\u00e1 na regatu p\u0159ihl\u00e1\u0161en\u00e1 nen\u00ed, vr\u00e1t\u00ed 409.",
+                "description": "Po\u0159adatel regaty, nebo rozhod\u010d\u00ed ro\u010dn\u00edku (ergonomie pos\u00e1dek, Z\u00c1V\u011aR bod 8: z\u00e1loha za appku kapit\u00e1na). Kl\u00ed\u010d plat\u00ed jen na tuhle regatu a pro jeden telefon. Lo\u010f, kter\u00e1 na regatu p\u0159ihl\u00e1\u0161en\u00e1 nen\u00ed, vr\u00e1t\u00ed 409. S `docasnyKapitan` d\u00e1 kl\u00ed\u010d kormideln\u00edka i lodi bez zna\u010dky (Do\u010dasn\u00fd kapit\u00e1n), jen na tuhle regatu.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -13330,6 +13330,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "docasnyKapitan": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -16462,6 +16466,10 @@
                     "souhlas": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "naMiste": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -17396,6 +17404,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "docasnyKapitan": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

@@ -9546,7 +9546,7 @@ export interface paths {
         put?: never;
         /**
          * Vydá QR na regatu pro loď, která ji jede — od stolu prezence
-         * @description Pořadatel regaty, nebo rozhodčí ročníku (ergonomie posádek, ZÁVĚR bod 8: záloha za appku kapitána). Klíč platí jen na tuhle regatu a pro jeden telefon. Loď, která na regatu přihlášená není, vrátí 409.
+         * @description Pořadatel regaty, nebo rozhodčí ročníku (ergonomie posádek, ZÁVĚR bod 8: záloha za appku kapitána). Klíč platí jen na tuhle regatu a pro jeden telefon. Loď, která na regatu přihlášená není, vrátí 409. S `docasnyKapitan` dá klíč kormidelníka i lodi bez značky (Dočasný kapitán), jen na tuhle regatu.
          */
         post: {
             parameters: {
@@ -11193,6 +11193,8 @@ export interface components {
             /** @default false */
             vypadaJakoPujcovni: boolean;
             plachtaPujcovni?: null | string;
+            /** @default false */
+            docasnyKapitan: boolean;
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -11978,6 +11980,8 @@ export interface components {
             potvrzeno: boolean;
             /** @default false */
             souhlas: boolean;
+            /** @default false */
+            naMiste: boolean;
         };
         PrihlaskaDto: {
             lod: string;
@@ -12198,6 +12202,8 @@ export interface components {
             /** Format: int32 */
             lodId: number;
             jmeno?: null | string;
+            /** @default false */
+            docasnyKapitan: boolean;
         };
         RadaHladinyDto: {
             rozsah: string;
