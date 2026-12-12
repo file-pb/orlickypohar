@@ -26,6 +26,7 @@ import type { Lod, Znacka } from "@/app/nacrt/mapa/plavba";
 import { seradNaVode } from "@/lib/poradi-na-vode";
 import { KROK_M, bodyTrati, kamPadneKolmice, postupVMetrech } from "@/lib/postup-po-trase";
 import { planRezie, type Zaber } from "@/lib/rezie-tabule";
+import { LODE, pocet } from "@/lib/tabule-slova";
 
 const KATEGORIE: Lod["kategorie"][] = ["Race", "Nad7m", "Pod7m"];
 
@@ -363,6 +364,20 @@ function Lodicka({
   );
 }
 
+/**
+ * Zkratka třídy do sloupce vedle jména — `Nad7m` → `NAD`.
+ *
+ * Deska `Zavod-mapa` má u každého řádku třídu i pořadí, jenže na znak
+ * třídy vedle čísel není místo: štítek o třech písmenech se čte stejně
+ * a zabere třetinu.
+ */
+function zkratkaTridy(kategorie: string): string {
+  const k = kategorie.toLowerCase();
+  if (k.startsWith("nad")) return "NAD";
+  if (k.startsWith("pod")) return "POD";
+  return kategorie.slice(0, 4).toUpperCase();
+}
+
 export function MapaTrackeru({
   znacky,
   lode,
@@ -375,6 +390,8 @@ export function MapaTrackeru({
   prehravkaMs,
   odsazeni,
   zebricek,
+  poradiZP,
+  nazevZavodu,
   hlavickaPoradi,
   onPoradi,
   onUdalost,
@@ -441,6 +458,18 @@ export function MapaTrackeru({
    * (Filip, 25. 10. 2026). Posílá to obrazovka, protože mapa o regatě
    * nic neví a vědět nemá.
    */
+  /**
+   * Sloupce <b>Z</b> (pořadí dnešní regaty) a <b>P</b> (pořadí poháru)
+   * u každé lodi, podle jména — deska `Zavod-mapa` z konzilia *Režie
+   * tabule*. Bez nich se panel kreslí jako dřív, takže správa ani
+   * projednání se nemění (AGENTS, pravidlo 8).
+   *
+   * <b>Pořadí uvnitř třídy</b>, ne přes celé pole: body se počítají po
+   * kategoriích, takže číslo přes pole by nic neznamenalo.
+   */
+  poradiZP?: Map<string, { z: number | null; p: number | null }>;
+  /** Jméno regaty do legendy sloupce `Z` — „Z Izolepa". */
+  nazevZavodu?: string;
   hlavickaPoradi?: React.ReactNode;
   /**
    * Měřicí trasa po vodě, ze serveru. <b>Nikdy se nekreslí</b> (Filip,
@@ -1591,6 +1620,30 @@ export function MapaTrackeru({
   const poradiKZobrazeni = zobrazene
     .map((id) => poradi.find((v) => v.lod.id === id))
     .filter((v): v is (typeof poradi)[number] => Boolean(v));
+  /**
+   * Vedoucí každé třídy v dnešní regatě, pro kartu nad seznamem.
+   * Vede ten, kdo má ve sloupci `Z` jedničku; `vodou` je jeho pořadí
+   * mezi hlásícími se loděmi, tedy řádek v seznamu pod tím.
+   */
+  const vedouciTrid = !poradiZP
+    ? []
+    : [...new Set(poradi.map((v) => v.lod.kategorie))]
+        .map((kategorie) => {
+          const vede = poradi.find(
+            (v) => v.lod.kategorie === kategorie && poradiZP.get(v.lod.nazev)?.z === 1,
+          );
+          if (!vede) return null;
+          const i = poradiKZobrazeni.findIndex((v) => v.lod.id === vede.lod.id);
+          return {
+            id: vede.lod.id,
+            nazev: vede.lod.nazev,
+            kategorie,
+            barva: barva(vede.lod.id),
+            vodou: i >= 0 && vede.stav !== "nedostupna" ? i + 1 : null,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
   /** Jede jen jedna třída — pak je pořadí na vodě pořadím závodu. */
   const jednaTrida = new Set(poradi.map((v) => v.lod.kategorie)).size === 1;
 
@@ -2023,18 +2076,71 @@ export function MapaTrackeru({
         )}
       </div>
 
-      <aside className="nacrt-poradi">
+      <aside className={`nacrt-poradi${poradiZP ? " nacrt-se-zp" : ""}`}>
         {hlavickaPoradi}
+        {poradiZP && vedouciTrid.length > 0 && (
+          /*
+            <b>Kdo vede na regatě</b> — karta z desky `Zavod-mapa`.
+            Seznam na vodě je dvacet řádků a vítěz každé třídy se v něm
+            ztrácí; tohle jsou tři řádky, které divák přečte z chodby.
+            Čte se ze sloupce Z (vede ten, kdo má jedničku) a vedle
+            stojí, kolikátý je zrovna po vodě.
+          */
+          <div className="nacrt-vedouci" aria-hidden="true">
+            <p className="nacrt-vedouci-nadpis">
+              {/* Bez předložky: „na Izolepě" by znamenalo skloňovat
+                  jméno regaty, a to tabule nemá podle čeho — jména jsou
+                  Izolepa, Dřevo, Ročník mistrů… Pomlčka je přečte správně
+                  všechna. */}
+              <span>Kdo vede{nazevZavodu ? ` — ${nazevZavodu}` : ""}</span>
+              <span>vítězové tříd</span>
+            </p>
+            {vedouciTrid.map((v) => (
+              <p className="nacrt-vedouci-radek" key={v.id}>
+                <span className="nacrt-vedouci-stit">1</span>
+                <span className="nacrt-tecka" style={{ background: v.barva }} />
+                <span className="nacrt-vedouci-nazev">{v.nazev}</span>
+                <span className="nacrt-zp-trida">{zkratkaTridy(v.kategorie)}</span>
+                <span className="nacrt-vedouci-vodou">
+                  {v.vodou === null ? "nehlásí" : `vodou ${v.vodou}.`}
+                </span>
+              </p>
+            ))}
+          </div>
+        )}
         {/*
           Jeden nadpis místo dvou (Filip, 24. 10. 2026: *„tohle do jednoho
           nadpisu, např. Celé pole — pořadí"*). Dva řádky nad sebou říkaly
           totéž dvakrát a braly panelu dva centimetry.
         */}
         <h2>
-          {tabule && <ZnakTridy nazev={filtr ?? CELKEM} />}
-          {tabule ? `${filtr ?? "Celé pole"} — pořadí` : "Pomyslné pořadí"}
+          {tabule && !poradiZP && <ZnakTridy nazev={filtr ?? CELKEM} />}
+          {/* Deska `Zavod-mapa`: panel se jmenuje podle toho, co ukazuje
+              — lodě na vodě —, a vedle nese velikost pole. „Celé pole —
+              pořadí" říkalo slovo pořadí podruhé, hned nad legendou. */}
+          {poradiZP
+            ? "Na vodě"
+            : tabule
+              ? `${filtr ?? "Celé pole"} — pořadí`
+              : "Pomyslné pořadí"}
+          {poradiZP && (
+            <span className="nacrt-pocet">{pocet(poradiKZobrazeni.length, LODE)}</span>
+          )}
           {ukazka && <span className="nacrt-ukazka">ukázka</span>}
         </h2>
+        {poradiZP && (
+          /* Legenda sloupců z desky: bez ní jsou to dvě čísla bez jména
+             a divák by hádal, které je dnešek a které pohár. */
+          <p className="nacrt-legenda" aria-hidden="true">
+            <span>pořadí podle vody, všechny třídy</span>
+            <span>
+              <b>Z</b> {nazevZavodu ?? "regata"}
+            </span>
+            <span>
+              <b>P</b> pohár
+            </span>
+          </p>
+        )}
         {tabule ? null : (
         <div className="nacrt-taby" role="tablist" aria-label="třída lodí">
           <button
@@ -2184,19 +2290,61 @@ export function MapaTrackeru({
                   <b>Před jménem</b> (Filip, 25. 10. 2026): oko pak sjíždí
                   sloupec znaků a jmen zvlášť, místo aby je přeskakovalo.
                 */}
+                {poradiZP ? (
+                  /* Barevná tečka místo znaku třídy: třída stojí ve
+                     štítku u čísel a znak by ji řekl podruhé, kdežto
+                     barva spojí řádek se stopou na mapě (deska
+                     `Zavod-mapa`). */
+                  <span
+                    className="nacrt-tecka"
+                    style={{ background: barva(v.lod.id) }}
+                    aria-hidden="true"
+                  />
+                ) : (
                 <span className="nacrt-trida" title={v.lod.kategorie}>
                   <ZnakTridy nazev={v.lod.kategorie} />
                 </span>
+                )}
                 <span className="nacrt-nazev">{v.lod.nazev}</span>
+                {/*
+                  Sloupce Z a P podle desky `Zavod-mapa`: kde je loď
+                  dnes v regatě a kde v poháru. Panel do téhle chvíle
+                  říkal jen pořadí podle vody, a to je pořadí, které se
+                  nejede — divák z něj nepoznal, komu dnešek něco mění.
+                */}
+                {poradiZP && (
+                  <span className="nacrt-zp" aria-hidden="true">
+                    <span className="nacrt-zp-trida">{zkratkaTridy(v.lod.kategorie)}</span>
+                    <span
+                      className={`nacrt-zp-cislo${
+                        (poradiZP.get(v.lod.nazev)?.z ?? 0) === 1 ? " nacrt-zp-vede" : ""
+                      }`}
+                    >
+                      {poradiZP.get(v.lod.nazev)?.z != null ? `${poradiZP.get(v.lod.nazev)!.z}.` : "—"}
+                    </span>
+                    <span
+                      className={`nacrt-zp-cislo${
+                        (poradiZP.get(v.lod.nazev)?.p ?? 9) <= 3 ? " nacrt-zp-vede" : ""
+                      }`}
+                    >
+                      {poradiZP.get(v.lod.nazev)?.p != null ? `${poradiZP.get(v.lod.nazev)!.p}.` : "—"}
+                    </span>
+                  </span>
+                )}
                 {/*
                   Dojetá loď to má napsané u sebe (Filip, 24. 10. 2026:
                   *„to se dá taky udělat nějakým tagem do ranku"*).
                   Samostatný widget „Právě dojeli" vedle pořadí říkal
                   totéž podruhé.
                 */}
-                {v.dojela && <span className="nacrt-stitek-cil">v cíli</span>}
+                {v.dojela && !poradiZP && <span className="nacrt-stitek-cil">v cíli</span>}
+                {/* Se sloupci Z/P zbyde na stáří signálu říct jen to, co
+                    jinak nikde nestojí: že loď nehlásí. „signál 3 min"
+                    u každého řádku bralo místo sázce. */}
                 <span className={`nacrt-stav nacrt-${v.stav}`}>
-                  {v.stariS === null
+                  {poradiZP && v.stariS !== null
+                    ? ""
+                    : v.stariS === null
                     ? zPoloh.length === 0
                       ? ""
                       : tabule
@@ -2217,10 +2365,15 @@ export function MapaTrackeru({
         </ol>
         {/* Výhrada patří pod čísla, ne nad ně (Filip, 24. 10. 2026):
             nahoře zabírala místo a strašila dřív, než bylo co číst. */}
+        {/* Se sloupci Z/P stojí vysvětlení nahoře v legendě („pořadí
+            podle vody") a tenhle odstavec by říkal totéž podruhé — za
+            dva řádky, o které přijde seznam. */}
+        {!poradiZP && (
         <p className="nacrt-vysvetlivka">
           Pořadí mezi loděmi, které hlásí polohu — ne pořadí závodu. O výsledku
           rozhoduje cíl.
         </p>
+        )}
       </aside>
     </div>
   );

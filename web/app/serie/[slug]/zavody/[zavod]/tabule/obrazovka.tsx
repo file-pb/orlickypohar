@@ -123,6 +123,31 @@ export function Obrazovka({
           })),
       );
   }, [poradi]);
+
+  /**
+   * Kde loď stojí <b>dnes v regatě</b> (Z) a <b>v poháru</b> (P) — pro
+   * sloupce v seznamu na vodě. Klíčem je jméno lodi: snímek i pořadí
+   * série vydávají lodě jménem, tracker má vlastní id a nic je nespojí
+   * jinak.
+   *
+   * <b>Pořadí uvnitř třídy</b> v obou sloupcích, protože v obou se
+   * boduje po kategoriích; číslo přes celé pole by nic neznamenalo.
+   */
+  const poradiZP = useMemo(() => {
+    const m = new Map<string, { z: number | null; p: number | null }>();
+    for (const panel of snimek.tabule ?? []) {
+      if (panel.kategorie === "Celkem") continue;
+      for (const l of panel.lode) m.set(l.lod, { z: l.misto ?? null, p: null });
+    }
+    for (const k of poradi ?? []) {
+      if (k.kategorie === "Celkem") continue;
+      for (const l of k.lode) {
+        const stav = m.get(l.lod) ?? { z: null, p: null };
+        m.set(l.lod, { ...stav, p: l.poradiPoSkrtu ?? null });
+      }
+    }
+    return m.size > 0 ? m : undefined;
+  }, [snimek.tabule, poradi]);
   const [ted, setTed] = useState(() => Date.now());
   /**
    * Živé polohy, když je regata pouští ven. Dokud nechodí, je na místě
@@ -900,6 +925,12 @@ export function Obrazovka({
               : undefined
           }
           odsazeni={odsazeni}
+          /* Sloupce Z a P v seznamu na vodě — deska `Zavod-mapa`.
+             Pořadí podle vody samo o sobě je pořadí, které se nejede;
+             teprve vedle dneška a poháru je z něj vidět, komu to něco
+             mění. */
+          poradiZP={poradiZP}
+          nazevZavodu={snimek.nazev}
           onUdalost={zarad}
           onPoradi={setPoradiLodi}
           // <b>Nad pořadím zůstal jen název</b> (Filip, 25. 10. 2026:

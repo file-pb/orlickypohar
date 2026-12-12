@@ -5588,6 +5588,79 @@ body:has(.tracker-strana) main.obal { max-width: none; }
    lodě bez něj na 1891,2. */
 .nacrt-poradi li button .nacrt-stav { grid-column: 5; }
 
+/* <b>Sloupce Z a P</b> (deska `Zavod-mapa`): třída, pořadí dnešní
+   regaty a pořadí poháru. Řádek má o sloupec víc a stáří signálu se
+   odsune na šestý — jinak by `grid-column: 5` výš posadilo stav pod
+   čísla. Čísla mají pevnou šířku a tabulkové číslice, aby se sloupec
+   nehoupal mezi „1." a „12.". */
+/* Seznam končí u patičky a poslední řádek do výšky nevyjde celý —
+   výška panelu se mění s pruhem upozornění, takže ji nejde zaokrouhlit
+   předem. Rozplynutí řekne „pokračuje to", kdežto uříznutá půlka řádku
+   vypadá jako vada. */
+.nacrt-se-zp ol {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.6rem), transparent);
+}
+.nacrt-se-zp li button { grid-template-columns: 1.6rem auto minmax(0, 1fr) auto auto auto; }
+.nacrt-se-zp li button .nacrt-zp { grid-column: 4; }
+.nacrt-se-zp li button .nacrt-stitek-cil { grid-column: 5; }
+.nacrt-se-zp li button .nacrt-stav { grid-column: 6; }
+.nacrt-zp { display: flex; align-items: baseline; gap: calc(0.5 * var(--tv, 0.6rem)); }
+.nacrt-zp-trida {
+  font-size: calc(0.75 * var(--tv, 1rem)); letter-spacing: 0.08em;
+  color: var(--tlumeny); border: 1px solid var(--linka);
+  border-radius: var(--r-stitek); padding: 0 calc(0.3 * var(--tv, 0.4rem));
+}
+.nacrt-zp-cislo {
+  min-width: calc(2.2 * var(--tv, 1rem)); text-align: right;
+  font-variant-numeric: tabular-nums; color: var(--tlumeny);
+}
+.nacrt-zp-vede { color: var(--pozor); font-weight: 700; }
+
+/* Legenda sloupců nad seznamem. */
+.nacrt-legenda {
+  display: flex; gap: calc(0.8 * var(--tv, 0.8rem)); align-items: baseline;
+  margin: 0 0 calc(0.3 * var(--tv, 0.3rem)); padding: 0 calc(0.3 * var(--tv, 0.3rem));
+  font-size: calc(0.8 * var(--tv, 0.85rem)); color: var(--tlumeny);
+}
+.nacrt-legenda > :first-child { flex: 1; }
+.nacrt-legenda b { color: var(--text); }
+
+/* Barevná tečka u jména: tatáž barva, jakou má stopa lodi na mapě. */
+.nacrt-tecka {
+  width: calc(0.55 * var(--tv, 0.6rem)); height: calc(0.55 * var(--tv, 0.6rem));
+  border-radius: 2px; flex: none; align-self: center;
+}
+/* Karta „Kdo vede na regatě" nad seznamem na vodě. */
+.nacrt-vedouci {
+  border: 1px solid var(--linka); border-radius: var(--r-pole);
+  padding: calc(0.4 * var(--tv, 0.5rem)) calc(0.5 * var(--tv, 0.6rem));
+  margin-bottom: calc(0.5 * var(--tv, 0.6rem));
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+}
+.nacrt-vedouci-nadpis {
+  display: flex; align-items: baseline; gap: calc(0.5 * var(--tv, 0.6rem));
+  margin: 0 0 calc(0.3 * var(--tv, 0.3rem));
+  font-size: calc(0.8 * var(--tv, 0.85rem)); letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--tlumeny); font-weight: 600;
+}
+.nacrt-vedouci-nadpis > :last-child { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nacrt-vedouci-radek {
+  display: flex; align-items: center; gap: calc(0.5 * var(--tv, 0.6rem));
+  margin: 0; padding: calc(0.12 * var(--tv, 0.15rem)) 0;
+}
+.nacrt-vedouci-stit {
+  width: calc(1.3 * var(--tv, 1.4rem)); flex: none; text-align: center;
+  background: var(--pozor); color: var(--pozadi); font-weight: 800;
+  font-size: calc(0.9 * var(--tv, 1rem));
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  padding-bottom: calc(0.25 * var(--tv, 0.3rem));
+}
+.nacrt-vedouci-nazev { flex: 1; min-width: 0; font-weight: 700; font-size: calc(1.15 * var(--tv, 1.1rem)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nacrt-vedouci-vodou { color: var(--tlumeny); font-variant-numeric: tabular-nums; font-size: calc(0.85 * var(--tv, 0.9rem)); }
+
+/* Velikost pole vedle nadpisu panelu. */
+.nacrt-pocet { margin-left: auto; font-size: calc(0.85 * var(--tv, 0.9rem)); color: var(--pozor); font-weight: 600; }
+
 .nacrt-poradi li button:hover { background: var(--zvyrazneni); }
 
 .nacrt-poradi li button.vybrana {
@@ -6108,6 +6181,11 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule-tridy .poradi-radek {
   display: grid; grid-template-columns: calc(7 * var(--tv)) minmax(0, 1fr);
   align-items: center; gap: calc(0.6 * var(--tv));
+  /* <b>Řádek je vysoký textem, ne polstrováním.</b> Polstrování tu bylo
+     2,3 px a řádek přesto 35: řádkování 1,5 dělalo z písmen o 19 px
+     pruh o 29 (Filip, 12. 12. 2026: *„tady jsou řádky příliš vysoké"*).
+     Při 1,15 je to 22 px a pás o 30 px nižší — ty jdou mapě. */
+  line-height: 1.15;
   padding: calc(0.12 * var(--tv)) calc(0.5 * var(--tv));
   border: 0; border-radius: 0;
   background: none;
@@ -6132,7 +6210,11 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   text-transform: none; letter-spacing: 0; color: var(--pozor);
 }
 .tabule-tridy .karusel-pas { display: flex; gap: calc(1.3 * var(--tv)); }
-.tabule-tridy .karusel-pas li { display: flex; gap: calc(0.3 * var(--tv)); align-items: baseline; white-space: nowrap; }
+/* Řádkování z `.tabule li` (1,5) sem nepatří: to je pravidlo pro
+   seznamy uvnitř scény, kde je prostor, kdežto tady je řádek jeden
+   a dělalo z něj 29 px místo 22. Zdědit se nedá — výslovné pravidlo
+   na `li` přebije dědění z řádku. */
+.tabule-tridy .karusel-pas li { display: flex; gap: calc(0.3 * var(--tv)); align-items: baseline; white-space: nowrap; line-height: 1.15; }
 .tabule-tridy .poradi-cislo { color: var(--tlumeny); font-size: calc(1 * var(--tv)); }
 .tabule-tridy .bok-lod { font-size: calc(1 * var(--tv)); font-weight: 600; }
 .tabule-tridy .pas-stari { font-size: calc(1 * var(--tv)); color: var(--stav-vypsany); }
