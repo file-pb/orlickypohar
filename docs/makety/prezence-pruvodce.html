@@ -127,9 +127,9 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
 .mo i.chybi{border-color:var(--pozor)}
 .rb .vpravo{display:grid;justify-items:end;gap:4px}
 
-/* tablet */
-.tablet{border:1px solid var(--linka);border-radius:18px;padding:12px;background:var(--pozadi);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-@media(max-width:760px){.tablet{grid-template-columns:minmax(0,1fr)}}
+/* tablet a monitor: jeden sloupec jako Den regaty (59168df6) */
+.sirka{border:1px solid var(--linka);border-radius:18px;padding:16px 12px;background:var(--pozadi);margin-top:.6rem}
+.sloupec{max-width:44rem;margin:0 auto}
 
 /* změny */
 .zmeny{counter-reset:z;list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:8px}
@@ -206,7 +206,7 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
  </table>
 </section>
 
-<section class="band">
+<section class="band" id="varianta-a">
  <h2>Varianta A — průvodce lodí (doporučená)</h2>
  <p class="uvod">Nahoře pás celé prezence. Pod ním fronta lodí, které ještě něco potřebují, seřazená podle toho, co blokuje start.
  Klepnutí na loď ji rozbalí do <b>svislé osy kroků</b> v jazyce Dne regaty: hotové zelené, krok na řadě modrý s prstencem a pod ním jen jeho volby, zbývající šedé.
@@ -316,29 +316,38 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
   </div>
  </div>
 
- <h3>Tablet a monitor (≥ 900 px)</h3>
- <div class="tablet">
-  <div>
+ <h3>Tablet a monitor — jeden sloupec</h3>
+ <p class="uvod">Stejně jako Den regaty (59168df6): jeden sloupec široký nejvýš 44 rem, vycentrovaný. Otevřená loď se rozbalí na místě v seznamu, osa kroků je pod jejím řádkem a lodě pod ní se jen odsunou.</p>
+ <div class="sirka">
+  <div class="sloupec">
    <div class="pres"><p class="pres-h"><b>Prezence · odbaveno 1 z 12</b><span>1 na tobě · 3 nepřijely · 7 chybí něco</span></p>
-    <div class="mira" aria-hidden="true"><i class="m-ok" style="width:8.3%"></i><i class="m-chybi" style="width:58.3%"></i><i class="m-ceka" style="width:25%"></i><i class="m-ty" style="width:8.4%"></i></div></div>
-   <p class="sk" style="--c:var(--vystraha)"><i></i>Nepřijely · 3</p>
+    <div class="mira" aria-hidden="true"><i class="m-ok" style="width:8.3%"></i><i class="m-chybi" style="width:58.3%"></i><i class="m-ceka" style="width:25%"></i><i class="m-ty" style="width:8.4%"></i></div>
+    <p class="leg"><span style="--c:var(--voda)">1 přihláška na tobě</span><span style="--c:var(--vystraha)">3 nepřijely</span><span style="--c:var(--pozor)">7 na místě, něco chybí</span><span style="--c:var(--ok)">1 odbavená</span></p></div>
+   <p class="sk" style="--c:var(--vystraha)"><i></i>Nepřijely · 3 <small>zapsané, čeká se na loď</small></p>
    <ul class="seznam">
-    <li class="r"><div class="rh"><span class="jm"><b>CASSIOPEIA</b><small>CZE 926 · Nad7m</small></span><span class="stav s-ceka">nepřijela</span><span class="zb">zbývá: <em>příjezd</em><em>startovné</em><em>kapitán</em></span></div></li>
-    <li class="r otevrena"><div class="rh"><span class="jm"><b>DEPRESSO</b><small>CZE 568 · půjčovní</small></span><span class="stav s-ceka">nepřijela</span><span class="zb">zbývá: <em>příjezd</em><em>startovné</em><em>QR na regatu</em></span></div></li>
-    <li class="r"><div class="rh"><span class="jm"><b>M1</b><small>CZE 576 · Nad7m</small></span><span class="stav s-ceka">nepřijela</span><span class="zb">zbývá: <em>příjezd</em></span></div></li>
+    <li class="r"><div class="rh"><span class="jm"><b>CASSIOPEIA</b><small>CZE 926 · Beneteau First · Nad7m</small></span><span class="stav s-ceka">nepřijela</span><span class="zb">zbývá: <em>příjezd</em><em>startovné</em><em>kapitán</em></span></div></li>
+    <li class="r otevrena">
+     <div class="rh"><span class="jm"><b>DEPRESSO</b><small>CZE 568 · půjčovní · Fireball · Nad7m</small></span><span class="stav s-ceka">nepřijela</span></div>
+     <ol class="osa">
+      <li class="krok ok"><span class="uzel"><svg class="i"><use href="#i-ok"/></svg></span><span class="kt"><b>Zapsaná</b></span></li>
+      <li class="krok na-rade"><span class="uzel"><svg class="i"><use href="#i-kotva"/></svg></span>
+       <span class="kt"><b>Přijela?</b><small>kormidelník u stolu</small>
+        <span class="volby">
+         <span class="volba"><a class="btn" href="#"><svg class="i"><use href="#i-kotva"/></svg>Přijela</a><small>Na webu bez poznámky, startuje.</small></span>
+         <span class="volba"><a class="btn cihla" href="#"><svg class="i"><use href="#i-zrus"/></svg>Nepřijede</a><small>Druhé klepnutí. Body za neúčast.</small></span>
+        </span></span></li>
+      <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-penize"/></svg></span><span class="kt"><b>Startovné</b><small>hotově / převodem — jedno klepnutí</small></span></li>
+      <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-souhlas"/></svg></span><span class="kt"><b>Souhlas kormidelníka</b></span></li>
+      <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-qr"/></svg></span><span class="kt"><b>QR na regatu</b><small>půjčovní loď: kapitán do appky se nenabízí</small></span></li>
+      <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-signal"/></svg></span><span class="kt"><b>Telefony na trackeru</b></span></li>
+      <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-ok"/></svg></span><span class="kt"><b>Odbavená</b></span></li>
+     </ol>
+     <p class="detail-zbytek">Kontakt · poznámka · historie · další přechody (odhlásit, vrátit…) ▸</p>
+    </li>
+    <li class="r"><div class="rh"><span class="jm"><b>M1</b><small>CZE 576 · Laser · Nad7m</small></span><span class="stav s-ceka">nepřijela</span><span class="zb">zbývá: <em>příjezd</em></span></div></li>
    </ul>
-  </div>
-  <div style="background:var(--papir);border:1px solid var(--linka);border-radius:12px">
-   <div class="rh"><span class="jm"><b>DEPRESSO</b><small>vybraná loď — osa zůstává vpravo, seznam vlevo se nehýbe</small></span><span class="stav s-ceka">nepřijela</span></div>
-   <ol class="osa">
-    <li class="krok ok"><span class="uzel"><svg class="i"><use href="#i-ok"/></svg></span><span class="kt"><b>Zapsaná</b></span></li>
-    <li class="krok na-rade"><span class="uzel"><svg class="i"><use href="#i-kotva"/></svg></span><span class="kt"><b>Přijela?</b>
-     <span class="volby"><span class="volba"><a class="btn" href="#">Přijela</a><small>Startuje.</small></span><span class="volba"><a class="btn cihla" href="#">Nepřijede</a><small>Druhé klepnutí.</small></span></span></span></li>
-    <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-penize"/></svg></span><span class="kt"><b>Startovné</b></span></li>
-    <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-souhlas"/></svg></span><span class="kt"><b>Souhlas</b></span></li>
-    <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-qr"/></svg></span><span class="kt"><b>QR na regatu</b></span></li>
-    <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-signal"/></svg></span><span class="kt"><b>Telefony</b></span></li>
-   </ol>
+   <p class="sk" style="--c:var(--pozor)"><i></i>Na místě, něco chybí · 7 ▸</p>
+   <p class="sk" style="--c:var(--ok)"><i></i>Odbavené · 1 ▸ <small>sbalené</small></p>
   </div>
  </div>
 </section>
@@ -388,7 +397,7 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
    <tr><td><b>3 Co zbývá</b></td><td class="vyhra">šedé uzly se slovy + „zbývá:" v řádku</td><td>šedé tečky</td></tr>
    <tr><td><b>Klepnutí na loď</b> (příjezd → telefony)</td><td>6 (1 otevřít + 5 kroků)</td><td class="vyhra">5–6 (dvě cesty +1)</td></tr>
    <tr><td><b>Fronta lidí u stolu</b></td><td>jedna loď = jeden otevřený blok, nic nehledáš</td><td>po každém klepnutí loď může přeskočit do jiné skupiny</td></tr>
-   <tr><td><b>390 px / tablet</b></td><td>osa pod řádkem / osa vpravo vedle seznamu</td><td>stejné na obou</td></tr>
+   <tr><td><b>390 px / tablet</b></td><td>jeden sloupec, osa pod řádkem lodi; na širokém nejvýš 44 rem</td><td>stejné na obou</td></tr>
    <tr><td><b>Stavba</b></td><td>nová komponenta osy; detail se přeskládá</td><td>menší: řádek a tlačítko</td></tr>
   </tbody>
  </table>
@@ -411,7 +420,7 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
   <li><span><b>Krok souhlas: „Kapitán souhlasí" i u zapsané lodi.</b><small>Proč: dnes jde jen při přihlášení volné lodi a v listině chybějící souhlas ani není vidět. API to umí tímtéž voláním (<code>PrihlaskySprava.cs:331–338</code>, souhlas se jen přidává); web potřebuje jen formulář. Plné znění zůstává v <code>title</code>.</small><span class="misto">page.tsx :420, karta.tsx :519</span></span></li>
   <li><span><b>Krok kapitán: obě cesty vedle sebe, pod každou věta následku.</b><small>Proč: Filipovi nebylo jasné, čím se liší. „Kapitán do appky — účet a kapitán lodi i na dalších regatách" | „QR na regatu — telefon vysílá za loď jen dnes". U půjčovní lodi jen QR (pravidlo <code>qrVHlavnim</code> zůstává); kapitán s účtem má krok hotový sám.</small><span class="misto">:280–292, DoAppky :1149, QrNaRegatu :1213</span></span></li>
   <li><span><b>Krok telefony: stav slovem a jediná volba „Další QR na regatu", když žádný telefon nevysílá.</b><small>Proč: „na trackeru ji nevidíme" dnes nikam nevede. Telefony dál vydává kapitán z appky; krok je hotový s prvním telefonem na trackeru a nikoho nezdrží.</small><span class="misto">Telefon :376, Tracker :402</span></span></li>
-  <li><span><b>Tablet a monitor: seznam vlevo, osa vybrané lodi vpravo.</b><small>Proč: na šířce se seznam po úkonu nehýbe a vybraná loď je pořád na očích. Na 390 px osa pod řádkem. Všechny volby ≥ 44 px.</small><span class="misto">CSS rp-*, globals.css</span></span></li>
+  <li><span><b>Tablet a monitor: jeden sloupec jako Den regaty, nejvýš 44 rem, vycentrovaný.</b><small>Proč: Filip 12. 12. 2026 — „na jeden sloupec". Otevřená loď se rozbalí na místě v seznamu, osa kroků je pod jejím řádkem na každé šířce, takže telefon i monitor čtou totéž shora dolů. Všechny volby ≥ 44 px.</small><span class="misto">CSS rp-*, globals.css (vzor .den-regaty, 59168df6)</span></span></li>
  </ol>
  <p class="uvod" style="margin-top:1rem">Mimo návrh, k rozhodnutí zvlášť: co je „odbavená" (navrhuji: na místě + startovné + souhlas + kapitán nebo QR + aspoň jeden telefon) a jestli přeskočený krok smí loď do „odbavené" pustit.</p>
 </section>
