@@ -470,6 +470,19 @@ if _otevrene:
                    if all(u["lod"] != p["lod"] for u in _z["ucasti"])), None)
     if _volna:
         _z["ucasti"].append({"lod": _volna, "kormidelnik": None, "posadka": None, "stav": "Pozadavek"})
+    # <b>Online přihlášky z účtu kapitána</b> (prezence, 12. 12. 2026): od
+    # 5. 12. jde přihláška z webu jen z účtu a se souhlasem. Dvě takové, ať
+    # je vidět „Zapsat 2 prověřené" a osa, na které souhlas i kapitán jsou
+    # hotové samy a u stolu zbývá zapsat, příjezd, startovné a telefon.
+    # Vazba kapitána se k nim přidá u `_nasad_vazby` (ONLINE_KAPITANI).
+    _volne = [p["lod"] for p in D["prihlasky"]
+              if all(u["lod"] != p["lod"] for u in _z["ucasti"])][:2]
+    for _i, _lod in enumerate(_volne):
+        _z["ucasti"].append({
+            "lod": _lod, "kormidelnik": LODE[_lod]["majitel"], "posadka": None, "stav": "Pozadavek",
+            "kapitan": None, "email": f"kapitan{_i + 1}@example.test", "telefon": "+420 777 000 00" + str(_i),
+            "podanoV": "2026-12-05T18:20:00+00:00", "souhlasV": "2026-12-05T18:20:00+00:00",
+            "zUctu": True, "onlineKapitan": True})
 
 # Posádka na regatu jménem a jeden konflikt rolí (krok 4, 10. 12. 2026):
 # u první přihlášené lodi regaty dne dva hosté, z nichž jeden je na téže
@@ -1261,6 +1274,9 @@ PUJCOVNI = {}
 # API počítá naskenované klíče (`LodNaZastavceDto.QrNaRegatu`); mock
 # skenování nezná, tak počítá vydaná QR.
 QR_OD_STOLU = {}
+# Lodě s dočasným kapitánem: (klíč lodi, slug regaty). QR od stolu s volbou
+# „Dočasný kapitán“, u půjčovní lodi každé (`KliceEndpoints`, 12. 12. 2026).
+DOCASNI_KAPITANI = set()
 # Podnět „{loď} vypadá jako půjčovní“ (`LodSpravaDto.VypadaJakoPujcovni`):
 # lodě bez značky, kterým stůl vydal QR na regatu, ač kormidelník není majitel.
 PODNETY_PUJCOVNI = set()
@@ -3239,6 +3255,14 @@ LOD_PODLE_ID = {i: lod for lod, i in PRIHLASKA_ID.items()}
 # Až tady, protože snímek i vazby k lodím potřebují čísla přihlášek.
 _nasad_druhy_snimek()
 _nasad_vazby()
+for _z in D["zavody"]:
+    for _u in _z["ucasti"]:
+        if _u.get("onlineKapitan") and _u["lod"] in PRIHLASKA_ID:
+            _u["kapitan"] = jmeno(LODE[_u["lod"]]["majitel"])
+            VAZBY.append({"id": max([v["id"] for v in VAZBY], default=0) + 1,
+                          "lodId": PRIHLASKA_ID[_u["lod"]], "uzivatelId": list(UCTY.values())[0]["id"],
+                          "role": "Kapitan", "puvod": "Email", "vzniklaV": "2026-12-05T18:20:00+00:00",
+                          "roleUrcilId": None, "roleUrcenaV": None})
 _nasad_smernice()
 _nasad_boje()
 _nasad_kody()
@@ -3457,6 +3481,9 @@ def lod_na_zastavce(z, lod, smi=True):
             # Půjčovní loď (`LodNaZastavceDto`, 11. 12. 2026).
             "pujcovni": lod in PUJCOVNI,
             "qrNaRegatu": QR_OD_STOLU.get((lod, z["slug"]), 0),
+            # Dočasný kapitán: klíč kormidelníka od stolu (`LodNaZastavceDto`, 12. 12. 2026).
+            "docasnyKapitan": (lod, z["slug"]) in DOCASNI_KAPITANI,
+            "zUctuKapitana": bool((u or {}).get("zUctu")),
             "vypadaJakoPujcovni": vypada_jako_pujcovni(lod, u),
             "plachtaPujcovni": plachta_pujcovni(lod),
             "smiSmazat": bool(u) and smi and not vysledky
@@ -6360,6 +6387,9 @@ class H(BaseHTTPRequestHandler):
                                               "QR na regatu jde jen pro loď, která ji jede."}, 409)
             jmeno = (telo.get("jmeno") or "").strip() or None
             QR_OD_STOLU[(lod, z["slug"])] = QR_OD_STOLU.get((lod, z["slug"]), 0) + 1
+            kormidelnik = lod in PUJCOVNI or bool(telo.get("docasnyKapitan"))
+            if kormidelnik:
+                DOCASNI_KAPITANI.add((lod, z["slug"]))
             u = next(u for u in z["ucasti"] if u["lod"] == lod)
             if vypada_jako_pujcovni(lod, u):
                 PODNETY_PUJCOVNI.add(lod)
@@ -6369,8 +6399,9 @@ class H(BaseHTTPRequestHandler):
                 {"id": len(POZVANKY), "kod": kod, "jmeno": jmeno, "kratkyKod": f"{len(POZVANKY):06d}",
                  "platiDo": _iso(_ted() + timedelta(hours=48)), "zavodId": z.get("id"),
                  "regata": z["nazev"], "regataOd": z["datum"], "regataDo": z.get("datumKonce") or z["datum"],
-                 # U půjčovní lodi je QR od stolu klíč kormidelníka (bod 2).
-                 "kormidelnik": lod in PUJCOVNI},
+                 # U půjčovní lodi je QR od stolu klíč kormidelníka (bod 2),
+                 # u ostatních na volbu „Dočasný kapitán“.
+                 "kormidelnik": kormidelnik},
                 201)
 
         if (m := re.match(r'^/ja/lode/(\d+)/klice$', cesta)):
@@ -7007,8 +7038,15 @@ class H(BaseHTTPRequestHandler):
                 ucast["souhlasV"] = _iso(_ted())
                 ucast["souhlasVerze"] = 2
 
+        # Přihlášení na místě (`PrihlaseniVstup.NaMiste`, 12. 12. 2026): loď
+        # stojí u stolu, zapíše se rovnou jako na místě.
+        def na_miste(ucast):
+            if vstup.get("naMiste") and ucast["stav"] == "Prihlasena":
+                ucast["stav"] = "Potvrzena"
+
         if u and u["stav"] in VEREJNE_UCASTI:
             zapis_souhlas(u)
+            na_miste(u)
             return self.odpoved(lod_na_zastavce(z, lod))
         if u:
             u["stav"], u["duvod"] = "Prihlasena", None
@@ -7017,6 +7055,7 @@ class H(BaseHTTPRequestHandler):
             u = {"lod": lod, "kormidelnik": None, "posadka": None, "stav": "Prihlasena"}
             zapis_souhlas(u)
             z["ucasti"].append(u)
+        na_miste(u)
         return self.odpoved(lod_na_zastavce(z, lod), 201)
 
     def prepni_lod(self, zavod, prihlaska):

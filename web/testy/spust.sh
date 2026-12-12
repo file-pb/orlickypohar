@@ -181,3 +181,7 @@ node --experimental-strip-types ./posta.test.ts
 echo
 echo "== Kdo co udělal =="
 node --experimental-strip-types ./zaznamy.test.ts
+
+echo
+echo "== Prezence u stolu: průvodce lodí =="
+node --experimental-strip-types ./prezence.test.ts

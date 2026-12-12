@@ -36,6 +36,26 @@ const kam = (serie: string, zavod: string, zprava: Record<string, string | undef
 
 const text = (formular: FormData, pole: string) => String(formular.get(pole) ?? "").trim();
 
+/**
+ * <b>Po úkonu zpátky na tutéž loď</b> (prezence, Z6): `?lod=ID#lod-ID`
+ * drží otevřenou osu kroků, další krok je na řadě. `preskoc` nese doklady,
+ * které pořadatel odložil „Později“, ať se po dalším úkonu nevrátí na řadu.
+ */
+const kLodi = (
+  formular: FormData,
+  prihlaskaId: number | string,
+  zprava: Record<string, string | undefined>,
+) => {
+  const id = String(prihlaskaId);
+  return (
+    kam(text(formular, "serie"), text(formular, "zavod"), {
+      ...zprava,
+      lod: id,
+      preskoc: text(formular, "preskoc") || undefined,
+    }) + `#lod-${id}`
+  );
+};
+
 
 export async function prihlasAkce(formular: FormData) {
   const serie = text(formular, "serie");
@@ -49,22 +69,56 @@ export async function prihlasAkce(formular: FormData) {
   const potvrzeno = text(formular, "potvrzeno") === "ano";
   // Souhlas s pravidly, který kapitán dal pořadateli mimo web (nález R9).
   const souhlas = text(formular, "souhlas") === "ano";
-  const vysledek = await prihlas(serie, zavod, { prihlaskaId }, potvrzeno, souhlas);
+  // <b>Přihlášení na místě</b> (Filip, 12. 12. 2026): loď stojí u stolu,
+  // zapíše se rovnou jako na místě a otevře se její osa kroků.
+  const naMiste = text(formular, "naMiste") === "ano";
+  const vysledek = await prihlas(serie, zavod, { prihlaskaId }, potvrzeno, souhlas, naMiste);
 
-  redirect(
-    kam(
-      serie,
-      zavod,
-      "chyba" in vysledek
-        ? vysledek.potvrdit
+  if ("chyba" in vysledek)
+    redirect(
+      kam(
+        serie,
+        zavod,
+        vysledek.potvrdit
           ? // <b>Souhlas se nese do otázky s sebou</b> (nález R9,
             // 28. 10. 2026). Bez toho by zaškrtnutý souhlas padl pod
             // stůl pokaždé, když se server zeptá na pozdní přihlášku —
             // a pořadatel by o něm nevěděl, protože druhé klepnutí je
             // „Přihlásit i tak", ne nový formulář.
-            { chyba: vysledek.chyba, potvrdit: String(prihlaskaId), souhlas: souhlas ? "ano" : undefined }
-          : { chyba: vysledek.chyba }
-        : { stav: vysledek.nova ? "prihlasena" : "jiz", lod: vysledek.lod.lod },
+            {
+              chyba: vysledek.chyba,
+              potvrdit: String(prihlaskaId),
+              souhlas: souhlas ? "ano" : undefined,
+              naMiste: naMiste ? "ano" : undefined,
+            }
+          : { chyba: vysledek.chyba },
+      ),
+    );
+
+  redirect(
+    kLodi(formular, vysledek.lod.prihlaskaId, {
+      stav: vysledek.nova ? (naMiste ? "naMiste" : "prihlasena") : "jiz",
+      lodNazev: vysledek.lod.lod,
+    }),
+  );
+}
+
+/**
+ * <b>Souhlas kapitána u zapsané lodi</b> (prezence, Z9). Server ho umí
+ * tímtéž voláním jako přihlášení: zapsaná loď zůstane, souhlas se jen
+ * přidá (`PrihlaskySprava`, „Souhlas se jen přidává“).
+ */
+export async function souhlasAkce(formular: FormData) {
+  const serie = text(formular, "serie");
+  const zavod = text(formular, "zavod");
+  const prihlaskaId = Number(text(formular, "prihlaskaId"));
+  const vysledek = await prihlas(serie, zavod, { prihlaskaId }, false, text(formular, "souhlas") === "ano");
+
+  redirect(
+    kLodi(
+      formular,
+      prihlaskaId,
+      "chyba" in vysledek ? { chyba: vysledek.chyba } : { stav: "souhlas", lodNazev: vysledek.lod.lod },
     ),
   );
 }
@@ -88,6 +142,7 @@ export async function novaLodAkce(formular: FormData) {
   // otázka přišla, odpovědět na ni nebylo kde (16. 10. 2026).
   const potvrzeno = text(formular, "potvrzeno") === "ano";
   const souhlas = text(formular, "souhlas") === "ano";
+  const naMiste = text(formular, "naMiste") === "ano";
 
   // <b>Nemyslíš tuhle?</b> (zadání `VSTUP-LODI.md`, 2. 12. 2026). Server
   // páruje loď jen podle přesného jména, takže „Far Star 3" by vedle
@@ -101,6 +156,7 @@ export async function novaLodAkce(formular: FormData) {
         kam(serie, zavod, {
           podobna: podobne.map((l) => l.lod).join("\n"),
           souhlas: souhlas ? "ano" : undefined,
+          naMiste: naMiste ? "ano" : undefined,
           nova: "1",
           nazev: novaLod.nazev,
           kategorie: novaLod.kategorie,
@@ -112,7 +168,7 @@ export async function novaLodAkce(formular: FormData) {
       );
   }
 
-  const vysledek = await prihlas(serie, zavod, { novaLod }, potvrzeno, souhlas);
+  const vysledek = await prihlas(serie, zavod, { novaLod }, potvrzeno, souhlas, naMiste);
 
   if ("chyba" in vysledek)
     redirect(
@@ -121,6 +177,7 @@ export async function novaLodAkce(formular: FormData) {
         potvrdit: vysledek.potvrdit ? NOVA : undefined,
         // Souhlas se nese do otázky stejně jako zbytek zadání — viz výš.
         souhlas: souhlas ? "ano" : undefined,
+        naMiste: naMiste ? "ano" : undefined,
         nova: "1",
         nazev: novaLod.nazev,
         kategorie: novaLod.kategorie,
@@ -131,7 +188,12 @@ export async function novaLodAkce(formular: FormData) {
       }),
     );
 
-  redirect(kam(serie, zavod, { stav: vysledek.nova ? "prihlasena" : "jiz", lod: vysledek.lod.lod }));
+  redirect(
+    kLodi(formular, vysledek.lod.prihlaskaId, {
+      stav: vysledek.nova ? (naMiste ? "naMiste" : "prihlasena") : "jiz",
+      lodNazev: vysledek.lod.lod,
+    }),
+  );
 }
 
 export async function stavLodiAkce(formular: FormData) {
@@ -144,7 +206,7 @@ export async function stavLodiAkce(formular: FormData) {
 
   const chyba = await prepniLod(serie, zavod, prihlaskaId, stav, duvod);
 
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "prepnuto", lod, nastav: stav }));
+  redirect(kLodi(formular, prihlaskaId, chyba ? { chyba } : { stav: "prepnuto", lodNazev: lod, nastav: stav }));
 }
 
 /**
@@ -168,7 +230,7 @@ export async function zapsatProvereneAkce(formular: FormData) {
     proslo++;
   }
 
-  redirect(kam(serie, zavod, { stav: "zapsano", lod: String(proslo) }));
+  redirect(kam(serie, zavod, { stav: "zapsano", pocet: String(proslo) }));
 }
 
 export async function startovneAkce(formular: FormData) {
@@ -176,15 +238,18 @@ export async function startovneAkce(formular: FormData) {
   const zavod = text(formular, "zavod");
   const lod = text(formular, "lod");
 
+  const prihlaskaId = Number(text(formular, "prihlaskaId"));
   const chyba = await zapisStartovne(
     serie,
     zavod,
-    Number(text(formular, "prihlaskaId")),
+    prihlaskaId,
+    // „Hotově“ a „Převodem“ jsou tlačítka se `zaplaceno=on` (Z8); formulář
+    // s políčkem v detailu posílá totéž pole jako dřív.
     formular.get("zaplaceno") === "on",
     text(formular, "poznamka") || undefined,
   );
 
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "startovne", lod }));
+  redirect(kLodi(formular, prihlaskaId, chyba ? { chyba } : { stav: "startovne", lodNazev: lod }));
 }
 
 export async function smazAkce(formular: FormData) {
@@ -192,9 +257,11 @@ export async function smazAkce(formular: FormData) {
   const zavod = text(formular, "zavod");
   const lod = text(formular, "lod");
 
-  const chyba = await smazPrihlasku(serie, zavod, Number(text(formular, "prihlaskaId")));
+  const prihlaskaId = Number(text(formular, "prihlaskaId"));
+  const chyba = await smazPrihlasku(serie, zavod, prihlaskaId);
 
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "smazano", lod }));
+  // Smazaná loď není kam vrátit; chyba ano.
+  redirect(chyba ? kLodi(formular, prihlaskaId, { chyba }) : kam(serie, zavod, { stav: "smazano", lodNazev: lod }));
 }
 
 /**
@@ -206,19 +273,22 @@ export async function qrNaRegatuAkce(formular: FormData) {
   const serie = text(formular, "serie");
   const zavod = text(formular, "zavod");
   const qrRegata = text(formular, "prihlaskaId");
-  const vysledek = await qrNaRegatu(serie, zavod, Number(text(formular, "lodId")), text(formular, "jmeno"));
-  // Kotva na loď: panel s QR je v detailu lodi, ne nahoře na stránce.
-  const kotva = `#lod-${qrRegata}`;
-  if ("chyba" in vysledek) redirect(kam(serie, zavod, { qrRegata, chyba: vysledek.chyba }) + kotva);
+  // Dočasný kapitán (krok Kapitán, Z10): klíč kormidelníka i u soukromé
+  // lodi, jen na tuhle regatu. Bez volby je to QR pro posádku (krok Telefony).
+  const docasny = text(formular, "docasnyKapitan") === "ano";
+  const vysledek = await qrNaRegatu(serie, zavod, Number(text(formular, "lodId")), text(formular, "jmeno"), docasny);
+  // Kotva na loď: panel s QR je u lodi, ne nahoře na stránce.
+  if ("chyba" in vysledek) redirect(kLodi(formular, qrRegata, { qrRegata, chyba: vysledek.chyba }));
   redirect(
-    kam(serie, zavod, {
+    kLodi(formular, qrRegata, {
       qrRegata,
       pozvanka: vysledek.kod,
       kratky: vysledek.kratkyKod,
       doKdy: vysledek.platiDo,
       regataDo: vysledek.regataDo ?? undefined,
       komu: vysledek.jmeno ?? undefined,
-    }) + kotva,
+      docasny: vysledek.kormidelnik ? "ano" : undefined,
+    }),
   );
 }
 
@@ -235,7 +305,7 @@ export async function vyradZPosadkyAkce(formular: FormData) {
 
   const chyba = await vyradZPosadky(serie, zavod, Number(text(formular, "clenId")));
 
-  redirect(kam(serie, zavod, chyba ? { chyba } : { stav: "vyrazen", lod, clen }));
+  redirect(kLodi(formular, text(formular, "prihlaskaId"), chyba ? { chyba } : { stav: "vyrazen", lodNazev: lod, clen }));
 }
 
 /**
@@ -280,7 +350,7 @@ export async function doAppkyAkce(formular: FormData) {
   const cele = text(formular, "jmeno");
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-    redirect(kam(serie, zavod, { appka, chyba: "Napiš kapitánův e-mail." }));
+    redirect(kLodi(formular, appka, { appka, chyba: "Napiš kapitánův e-mail." }));
 
   // Poskytovatel chce jméno i příjmení zvlášť; z přihlášky je máme v jednom.
   const [jmeno, ...zbytek] = (cele || email.split("@")[0]).split(/\s+/);
@@ -294,20 +364,20 @@ export async function doAppkyAkce(formular: FormData) {
   });
   if ("existuje" in ucet)
     redirect(
-      kam(serie, zavod, {
+      kLodi(formular, appka, {
         appka,
         chyba:
           "Na tenhle e-mail už účet je. Ať se kapitán přihlásí na webu a QR si ukáže v Můj účet; kapitánem ho udělá správce ročníku.",
       }),
     );
-  if ("chyba" in ucet) redirect(kam(serie, zavod, { appka, chyba: ucet.chyba }));
+  if ("chyba" in ucet) redirect(kLodi(formular, appka, { appka, chyba: ucet.chyba }));
 
   const vysledek = await kapitanUStolu(serie, zavod, prihlaskaId, {
     subjekt: ucet.subjekt,
     email,
     jmeno: cele || undefined,
   });
-  if ("chyba" in vysledek) redirect(kam(serie, zavod, { appka, chyba: vysledek.chyba }));
+  if ("chyba" in vysledek) redirect(kLodi(formular, appka, { appka, chyba: vysledek.chyba }));
 
-  redirect(kam(serie, zavod, { appka, kod: vysledek.kod, doKdy: vysledek.platiDo }));
+  redirect(kLodi(formular, appka, { appka, kod: vysledek.kod, doKdy: vysledek.platiDo }));
 }

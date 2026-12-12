@@ -8721,7 +8721,9 @@ svg.rp-l-ty { color: var(--voda); fill: color-mix(in srgb, var(--voda) 25%, tran
 svg.rp-l-zap { color: var(--stav-vypsany); }
 svg.rp-l-ok { color: var(--stav-vypsany); fill: var(--stav-vypsany); }
 svg.rp-l-vr { color: var(--stav-zruseny); stroke-dasharray: 2 2; }
-svg.rp-l-mimo { color: var(--tlumeny); opacity: 0.5; }
+/* Bez průhlednosti: v tmavém režimu by poloviční `--tlumeny` na papíru
+   dalo 1,6:1, ikona chce aspoň 3:1. Mimo závod odliší čárkovaný obrys. */
+svg.rp-l-mimo { color: var(--tlumeny); stroke-dasharray: 2 2; }
 
 /* ---------- schéma ---------- */
 .rp-schema { background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 10px 14px 12px; margin: 1rem 0; }
@@ -9036,6 +9038,141 @@ details.den-otevrit button { min-height: 44px; }
 .rp-hl .rp-qr-hl { gap: 4px; line-height: 1.15; text-align: left; }
 .rp-dalsi-qr-b { margin-top: 8px; }
 .rp-pak a.qr { display: block; color: inherit; text-decoration: none; }
+
+/* ---------- prezence jako průvodce lodí (varianta A, 12. 12. 2026) ----------
+   Maketa `docs/makety/prezence-pruvodce.html`. Jeden sloupec nejvýš 44 rem
+   na každé šířce, jako Den regaty (Z12); osa kroků lodi jeho jazykem. */
+.prezence { max-width: 44rem; margin: 0.5rem auto 1.5rem; }
+.prezence .rp-pridat { display: block; margin-top: 0; }
+.prezence .rp-pridat h2 { margin: 0 0 6px; }
+@media (min-width: 600px) {
+  .prezence .rp-pridat-f { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+  .prezence .rp-pridat-f .rz-btn { width: auto; padding: 0 18px; }
+}
+.prezence .rp-tah-h { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) {
+  .prezence .rp-tah-h { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .prezence .rp-tah-h .rz-btn { width: auto; padding: 0 18px; }
+}
+
+/* Pás prezence (Z1) */
+.pz-pas { background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 10px 14px 12px; margin: 1rem 0; }
+.pz-pas-h { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 6px; }
+.pz-pas-h b { font-size: var(--pismo-nadpis); }
+.pz-pas-h span { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.pz-mira { display: flex; height: 10px; border-radius: var(--r-stitek); overflow: hidden; background: var(--zvyrazneni); margin: 0 0 8px; }
+.pz-mira i { display: block; }
+.pz-m-ok { background: var(--stav-vypsany); }
+.pz-m-chybi { background: var(--pozor); }
+.pz-m-ceka { background: var(--stav-zruseny); }
+.pz-m-ty { background: var(--voda); }
+.pz-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.pz-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.pz-leg span::before { content: ""; width: 10px; height: 10px; border-radius: var(--r-pole); background: var(--c, var(--linka)); }
+.pz-leg-ok { --c: var(--stav-vypsany); }
+.pz-leg-chybi { --c: var(--pozor); }
+.pz-leg-ceka { --c: var(--stav-zruseny); }
+.pz-leg-ty { --c: var(--voda); }
+.pz-leg-vr span::before, .pz-leg-vr::before, .pz-leg-mimo::before { background: transparent; border: 1.5px dashed var(--tlumeny); }
+.pz-pas .rp-kat:first-child { margin-top: 8px; }
+svg.rp-l-ceka { color: var(--stav-zruseny); }
+svg.rp-l-chybi { color: var(--pozor-pismo); fill: color-mix(in srgb, var(--pozor) 35%, transparent); }
+
+/* Fronta (Z2) */
+.pz-fronta { margin: 1rem 0; }
+.pz-sk { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 14px 0 4px; font-size: var(--pismo-popisek); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--tlumeny); }
+.pz-sk > i { width: 10px; height: 10px; border-radius: var(--r-pole); background: var(--c, var(--linka)); }
+.pz-sk small { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.pz-sk-ty { --c: var(--voda); }
+.pz-sk-vr { --c: var(--stav-zruseny); }
+.pz-sk-ceka { --c: var(--stav-zruseny); }
+.pz-sk-chybi { --c: var(--pozor); }
+.pz-sk-ok { --c: var(--stav-vypsany); }
+.pz-sk-vyl { --c: var(--tlumeny); }
+.rp-tah-h .pz-sk { margin-bottom: 0; }
+details.pz-sbal > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; }
+details.pz-sbal > summary::-webkit-details-marker { display: none; }
+details.pz-sbal > summary .pz-sk { margin: 0; }
+details.pz-sbal > summary .pz-sk::after { content: "▸"; font-weight: 400; }
+details.pz-sbal[open] > summary .pz-sk::after { content: "▾"; }
+
+/* Řádek lodi (Z3, Z4) */
+.pz-d > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; min-height: 56px; padding: 8px 12px; }
+.pz-d > summary::-webkit-details-marker { display: none; }
+.pz-d > summary:hover .rp-jm b { color: var(--voda); }
+.pz-d[open] { background: color-mix(in srgb, var(--voda) 5%, var(--papir)); box-shadow: inset 3px 0 0 var(--voda); }
+.pz-stav { font-size: var(--pismo-popisek); font-weight: 700; border-radius: var(--r-stitek); padding: 2px 9px; white-space: nowrap; border: 1.5px solid var(--c); color: var(--c); }
+.pz-s-ty { --c: var(--voda); }
+.pz-s-vr, .pz-s-ceka { --c: var(--stav-zruseny); }
+.pz-s-chybi { --c: var(--pozor-pismo); }
+.pz-s-ok { --c: var(--stav-vypsany); }
+.pz-s-vyl, .pz-s-mimo { --c: var(--tlumeny); }
+.pz-zb { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.pz-zb em { font-style: normal; border: 1px dashed var(--linka); border-radius: var(--r-pole); padding: 0 6px; }
+.pz-zb em.hot { border-style: solid; color: var(--stav-vypsany); border-color: color-mix(in srgb, var(--stav-vypsany) 40%, transparent); }
+.pz-zb em.chybi { border-style: solid; color: var(--pozor-pismo); border-color: var(--pozor); font-weight: 600; }
+.pz-znacky { grid-column: 1 / -1; }
+.pz-hlaska { margin: 0 12px 6px; }
+/* Pole v kartě mimo `.formular` (důvod vrácení, poznámka ke startovnému,
+   jméno u QR, e-mail kapitána, výběr lodi): barvy jako `.formular`. Bez
+   nich je kreslí prohlížeč a v tmavém režimu nápověda vychází 2,4:1. */
+.prezence :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text); border-radius: var(--r-pole);
+}
+.prezence :is(input, textarea)::placeholder { color: var(--tlumeny); opacity: 1; }
+/* Kotva `#lod-ID` po úkonu: jméno lodi nesmí zajet pod hlavičku. */
+.pz-r { scroll-margin-top: 5rem; }
+
+/* Osa kroků lodi (Z5–Z11) — jazyk Dne regaty */
+.pz-osa { list-style: none; margin: 0; padding: 4px 12px 10px; }
+.pz-krok { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; min-height: 44px; padding: 3px 0; }
+.pz-krok::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 4px; background: var(--linka); }
+.pz-krok.ok::before { background: var(--stav-vypsany); }
+.pz-krok:first-child::before { top: 50%; }
+.pz-krok:last-child::before { bottom: 50%; }
+.pz-uzel { position: relative; z-index: 1; align-self: start; justify-self: center; margin-top: 5px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--papir); border: 2px solid var(--linka); color: var(--tlumeny); }
+.pz-uzel svg.rz-i { width: 14px; height: 14px; }
+.pz-krok.ok .pz-uzel { background: var(--stav-vypsany); border-color: var(--stav-vypsany); color: var(--papir); }
+.pz-krok.chybi .pz-uzel { border-color: var(--pozor); color: var(--pozor-pismo); }
+.pz-krok.na-rade .pz-uzel { width: 36px; height: 36px; margin-top: 2px; border-width: 3px; background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 5px color-mix(in srgb, var(--voda) 20%, transparent); }
+.pz-kt { align-self: center; min-width: 0; font-size: var(--pismo-drobne); }
+.pz-kt > b { display: block; }
+.pz-kt > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--tlumeny); font-size: var(--pismo-popisek); line-height: 1.3; }
+.pz-krok.ok .pz-kt > b { color: var(--tlumeny); font-weight: 600; }
+.pz-krok.zbyva .pz-kt { color: var(--tlumeny); }
+.pz-krok.chybi .pz-kt > b { color: var(--pozor-pismo); }
+.pz-krok.na-rade .pz-kt > b { color: var(--voda); font-size: var(--pismo); }
+.pz-kt > small a { display: inline-flex; align-items: center; min-height: 44px; }
+.pz-volby { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.pz-volby.jedna { grid-template-columns: minmax(0, 1fr); }
+.pz-volba { display: grid; grid-template-rows: auto 1fr; gap: 4px; align-content: start; }
+.pz-volba > form { display: contents; }
+.pz-volba .rz-btn { margin: 0; min-height: 52px; justify-content: flex-start; padding: 6px 12px; text-align: left; line-height: 1.15; white-space: normal; }
+.pz-volba > small { font-size: var(--pismo-popisek); color: var(--tlumeny); line-height: 1.3; }
+.pz-volba > small b { color: var(--text); }
+.pz-qr-f { display: grid; gap: 6px; }
+.pz-qr-f input { min-height: 44px; font: inherit; width: 100%; }
+details.pz-neprijede > summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 12px; border: 1.5px solid var(--stav-zruseny); border-radius: var(--r); color: var(--stav-zruseny); font-weight: 600; list-style: none; cursor: pointer; }
+details.pz-neprijede > summary::-webkit-details-marker { display: none; }
+.pz-volba:has(> details.pz-neprijede[open]) { grid-column: 1 / -1; }
+details.pz-neprijede form .rz-btn { background: var(--stav-zruseny); border-color: var(--stav-zruseny); min-height: 44px; }
+.pz-preskoc { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.pz-preskoc > a { display: inline-flex; align-items: center; min-height: 44px; }
+details.pz-jinak > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--voda); }
+details.pz-jinak[open] { flex-basis: 100%; }
+.pz-kt .rp-stul { margin-top: 6px; }
+.pz-kt .rp-tels { display: inline-flex; vertical-align: -2px; margin-right: 2px; }
+
+/* Zbytek detailu pod osou (Z5): kontakt, poznámka, historie, přechody */
+details.pz-zbytek { margin: 0 12px 10px 56px; border-top: 1px dashed var(--linka); }
+details.pz-zbytek > summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pismo-popisek); color: var(--tlumeny); cursor: pointer; }
+details.pz-zbytek > summary::after { content: " ▸"; white-space: pre; }
+details.pz-zbytek[open] > summary::after { content: " ▾"; }
+details.pz-zbytek > .rp-detail { margin: 0 -12px 0 -56px; }
+@media (max-width: 480px) {
+  details.pz-zbytek { margin-left: 12px; }
+  details.pz-zbytek > .rp-detail { margin-left: -12px; }
+}
 .qr-cela { display: none; }
 .qr-cela:target {
   position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;

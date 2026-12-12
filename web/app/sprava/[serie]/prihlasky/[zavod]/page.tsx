@@ -23,13 +23,14 @@ import { adresaNapojeni } from "@/lib/klice-uctu";
 import { adresaKlice } from "@/lib/klice";
 import {
   Fronta,
-  Listina,
   MimoZavod,
   Schema,
   type Appka,
   type QrRegaty,
+  type Spolecne,
   type Telefony,
 } from "./karta";
+import { preskoceneZAdresy } from "@/lib/prezence-lodi";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -52,8 +53,19 @@ type Parametry = {
     podobna?: string;
     /** Souhlas zaškrtnutý před otázkou na pozdní přihlášku — nese se dál. */
     souhlas?: string;
+    /** Přihlášení na místě, nesené přes otázku serveru. */
+    naMiste?: string;
     stav?: string;
+    /**
+     * <b>Otevřená loď</b> (prezence, Z6): id přihlášky. Akce se na ni
+     * vracejí s kotvou `#lod-ID`. Jméno lodi do hlášky nese `lodNazev`.
+     */
     lod?: string;
+    lodNazev?: string;
+    /** Kolik prověřených přihlášek se zapsalo naráz. */
+    pocet?: string;
+    /** Doklady odložené „Později" u otevřené lodi: `startovne,souhlas`. */
+    preskoc?: string;
     nastav?: StavUcasti;
     /** Jméno vyřazeného člena posádky na regatu. */
     clen?: string;
@@ -77,6 +89,8 @@ type Parametry = {
     kratky?: string;
     regataDo?: string;
     komu?: string;
+    /** Vydaný QR na regatu je klíč kormidelníka: dočasný kapitán. */
+    docasny?: string;
   }>;
 };
 
@@ -168,8 +182,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
 
   // Požadavky z webu nahoře: čekají na pořadatele a nemají se ztratit
   // mezi zapsanými.
-  const cekaji = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "ceka");
-  const prihlasene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "jede");
+  const vZavode = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) !== "mimo");
   const zrusene = prehled.lode.filter((l) => l.stav && skupinaStavu(l.stav) === "mimo");
   const volne = prehled.lode.filter((l) => !l.stav);
   // Kód napojení se vrací v adrese jako na Můj účet; QR se kreslí tady,
@@ -195,12 +208,14 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         regataDo: zpravy.regataDo,
         komu: zpravy.komu,
         chyba: zpravy.chyba,
+        docasny: zpravy.docasny === "ano",
         qr: zpravy.pozvanka
           ? await QRCode.toString(adresaKlice(zpravy.pozvanka), { type: "svg", margin: 1 })
           : undefined,
       }
     : undefined;
-  const spolecne = {
+  const otevrena = Number(zpravy.lod) || undefined;
+  const spolecne: Spolecne = {
     serie,
     zavod,
     zavodNazev: prehled.zavodNazev,
@@ -208,7 +223,21 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
     telefony,
     appka,
     qrRegaty,
+    otevrena,
+    preskoc: otevrena ? preskoceneZAdresy(zpravy.preskoc) : [],
+    souhlasZneni: SOUHLAS,
   };
+  // Hláška úkonu u otevřené lodi patří k lodi, ne nad celou stránku: kotva
+  // stránku odroluje na loď a nahoře by ji nikdo neviděl. Panely appky
+  // a QR chybu kreslí samy.
+  const uLodi = !!otevrena && !appka && !qrRegaty;
+  if (uLodi) {
+    spolecne.hlaska = zpravy.chyba
+      ? { chyba: true, text: zpravy.chyba }
+      : zpravy.stav
+        ? { chyba: false, text: hotovo(zpravy.stav, zpravy.lodNazev, zpravy.nastav, zpravy.clen, zpravy.pocet) }
+        : undefined;
+  }
 
   return (
     <>
@@ -225,7 +254,8 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         <Stav stav={prehled.stavZavodu} />
       </NadpisUkonu>
 
-      {zpravy.chyba && !appka && (
+      <div className="prezence">
+      {zpravy.chyba && !appka && !qrRegaty && !uLodi && (
         <p className="hlaska chyba" role="alert">
           {zpravy.chyba}
         </p>
@@ -275,6 +305,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
             {zpravy.souhlas === "ano" && (
               <input type="hidden" name="souhlas" value="ano" />
             )}
+            {zpravy.naMiste === "ano" && <input type="hidden" name="naMiste" value="ano" />}
             <button type="submit">Založit a přihlásit i tak</button>
           </form>
         ) : (
@@ -286,12 +317,13 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
             {zpravy.souhlas === "ano" && (
               <input type="hidden" name="souhlas" value="ano" />
             )}
+            {zpravy.naMiste === "ano" && <input type="hidden" name="naMiste" value="ano" />}
             <button type="submit">Přihlásit i tak</button>
           </form>
         ))}
-      {zpravy.stav && !zpravy.chyba && (
+      {zpravy.stav && !zpravy.chyba && !uLodi && (
         <p className="hlaska hotovo" role="status">
-          {hotovo(zpravy.stav, zpravy.lod, zpravy.nastav, zpravy.clen)}
+          {hotovo(zpravy.stav, zpravy.lodNazev, zpravy.nastav, zpravy.clen, zpravy.pocet)}
         </p>
       )}
       {zpravy.pomoc && !zpravy.chyba && (
@@ -329,22 +361,27 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         polohy={polohy}
         telefony={telefony}
         tracker={`/sprava/${serie}/tracker/${zavod}`}
+        zavodNazev={prehled.zavodNazev}
       />
 
-      <Fronta lode={cekaji} s={spolecne} smiSpravovat={prehled.smiSpravovat} />
+      <Fronta
+        lode={vZavode}
+        kategorie={prehled.kategorie}
+        s={spolecne}
+        smiSpravovat={prehled.smiSpravovat}
+        pridat={
+          prehled.smiSpravovat && (
+            <PridatLod serie={serie} zavod={zavod} volne={volne} kategorie={prehled.kategorie} zpravy={zpravy} />
+          )
+        }
+      />
 
-      {prehled.smiSpravovat && (
-        <PridatLod serie={serie} zavod={zavod} volne={volne} kategorie={prehled.kategorie} zpravy={zpravy} />
-      )}
-
-      {prihlasene.length === 0 ? (
+      {vZavode.length === 0 && (
         <p className="prazdno">
           Zapsaná zatím není žádná loď.{" "}
           <Link href={`/serie/${serie}/zavody/${zavod}/prihlaska`}>Veřejná přihláška</Link> ·{" "}
           <Link href={`/serie/${serie}/zavody/${zavod}`}>co je venku</Link>
         </p>
-      ) : (
-        <Listina lode={prihlasene} kategorie={prehled.kategorie} s={spolecne} />
       )}
 
       <MimoZavod lode={zrusene} s={spolecne} />
@@ -358,6 +395,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         />
       )}
 
+      </div>
       <PataRegaty serie={serie} zavod={zavod} usek="prihlasky" hlaseni={zpravy.regata} />
     </>
   );
@@ -368,9 +406,11 @@ const SOUHLAS =
   "Kapitán mi potvrdil souhlas s pravidly závodu, s účastí na vlastní nebezpečí, se zaznamenáváním polohy lodi a splnění podmínek účasti závodu";
 
 /**
- * <b>Přihlásit loď</b> stojí nad listinou, aby neutekla pod seznam (Filip,
- * 7. 12. 2026). Jeden řádek: loď z ročníku, souhlas, tlačítko. Nová loď je
- * výjimka, takže se rozbaluje.
+ * <b>Přihlásit loď na místě</b> je první řádek fronty, nad „Na tahu jsi
+ * ty" (Filip, 12. 12. 2026). Loď stojí u stolu, takže se zapíše rovnou
+ * jako na místě (`naMiste`, jedno volání API) a otevře se její osa na
+ * prvním nehotovém kroku. Loď z ročníku jedním řádkem, nová loď se
+ * rozbaluje.
  *
  * Souhlas kapitána pořadatel jen zaznamenává za něj, takže se
  * <b>nevynucuje</b> — loď domluvená telefonem na startu se zapsat musí
@@ -395,12 +435,13 @@ function PridatLod({
     <section className="rp-pridat" aria-labelledby="rp-pridat-h">
       <h2 id="rp-pridat-h">
         <I n="pridat" />
-        Přihlásit loď
+        Přihlásit loď na místě
       </h2>
       {volne.length > 0 && (
         <form action={prihlasAkce} className="rp-pridat-f">
           <input type="hidden" name="serie" value={serie} />
           <input type="hidden" name="zavod" value={zavod} />
+          <input type="hidden" name="naMiste" value="ano" />
           <select name="prihlaskaId" required defaultValue="" aria-label="Loď z ročníku">
             <option value="" disabled>
               Loď z ročníku · {volne.length} volných
@@ -438,6 +479,7 @@ function PridatLod({
         <form action={novaLodAkce} className="formular">
           <input type="hidden" name="serie" value={serie} />
           <input type="hidden" name="zavod" value={zavod} />
+          <input type="hidden" name="naMiste" value="ano" />
           <label>
             Název lodi
             <input name="nazev" required maxLength={120} defaultValue={zpravy.nazev} />
@@ -565,14 +607,18 @@ function PomocUVody({
 }
 
 /** Věta po zápisu. Skládá se tady, protože akce zná jen jméno a stav. */
-function hotovo(stav: string, lod?: string, nastav?: StavUcasti, clen?: string) {
+function hotovo(stav: string, lod?: string, nastav?: StavUcasti, clen?: string, pocet?: string) {
   const kdo = lod ?? "Loď";
 
   switch (stav) {
     case "prihlasena":
-      return `${kdo} je zapsaná. Až dorazí, klepni Na místě.`;
+      return `${kdo} je zapsaná. Až dorazí, klepni Přijela.`;
+    case "naMiste":
+      return `${kdo} je zapsaná a na místě. Další krok je na řadě u lodi.`;
+    case "souhlas":
+      return `${kdo}: souhlas zaznamenaný.`;
     case "zapsano":
-      return `Prověřené přihlášky zapsané: ${lod ?? 0}.`;
+      return `Prověřené přihlášky zapsané: ${pocet ?? 0}.`;
     case "jiz":
       return `${kdo} už přihlášená byla. Nic se nezměnilo.`;
     case "prepnuto":
@@ -600,7 +646,7 @@ function SkryteZadani({
 }: {
   serie: string;
   zavod: string;
-  zpravy: { kategorie?: string; jmeno?: string; prijmeni?: string; cisloPlachty?: string; typ?: string; souhlas?: string };
+  zpravy: { kategorie?: string; jmeno?: string; prijmeni?: string; cisloPlachty?: string; typ?: string; souhlas?: string; naMiste?: string };
   nazev: string;
 }) {
   return (
@@ -615,6 +661,7 @@ function SkryteZadani({
       <input type="hidden" name="typ" value={zpravy.typ ?? ""} />
       <input type="hidden" name="jinaLod" value="ano" />
       {zpravy.souhlas === "ano" && <input type="hidden" name="souhlas" value="ano" />}
+      {zpravy.naMiste === "ano" && <input type="hidden" name="naMiste" value="ano" />}
     </>
   );
 }

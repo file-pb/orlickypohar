@@ -20,6 +20,11 @@ Kontroluje se dvojí:
      v `sprava/[serie]/prihlasky/[zavod]/page.tsx`. Tam pořadatel
      zaznamenává, co mu kapitán potvrdil; jiné znění než ve formuláři je
      schválně, ale taky se nesmí rozejít.
+  3. SOUHLAS U ZAPSANÉ LODI — krok Souhlas v ose lodi (`karta.tsx`,
+     prezence 12. 12. 2026). Tlačítko „Kapitán souhlasí" nese plné znění
+     v `title` z vlastnosti `souhlasZneni`, a tu stránka plní konstantou
+     `SOUHLAS` — tou, kterou měří bod 2. Měří se obojí: tlačítko bez
+     znění i stránka, která do karty pošle jiný text, je rozchod.
 
     python3 tools/kontrola-souhlasu.py
 
@@ -37,6 +42,7 @@ KOREN = Path(__file__).resolve().parent.parent
 SOUHLAS_CS = KOREN / "src/OrlickyPohar.Api/Features/Zavody/Souhlas.cs"
 FORMULAR = KOREN / "web/app/serie/[slug]/zavody/[zavod]/prihlaska/page.tsx"
 SPRAVA = KOREN / "web/app/sprava/[serie]/prihlasky/[zavod]/page.tsx"
+KARTA = KOREN / "web/app/sprava/[serie]/prihlasky/[zavod]/karta.tsx"
 
 
 def konstanty(zdroj: str) -> dict[str, str]:
@@ -78,7 +84,7 @@ def vysek(zdroj: str, od: str, do: str) -> str | None:
 
 
 def main() -> int:
-    chybi = [p for p in (SOUHLAS_CS, FORMULAR, SPRAVA) if not p.exists()]
+    chybi = [p for p in (SOUHLAS_CS, FORMULAR, SPRAVA, KARTA) if not p.exists()]
     if chybi:
         for p in chybi:
             print(f"  ! nenalezeno: {p.relative_to(KOREN)}")
@@ -149,6 +155,23 @@ def main() -> int:
             print(f"    web: {p}")
     else:
         print(f"  ✓ popisky pořadatele ({len(popisky)}) nesou ZaKapitana")
+
+    # 3. Souhlas u zapsané lodi: formulář `souhlasAkce` v kartě.
+    karta = KARTA.read_text(encoding="utf-8")
+    formulare = re.findall(r"<form action=\{souhlasAkce\}>(.*?)</form>", karta, re.DOTALL)
+    if not formulare:
+        print("  ! v kartě přihlášek nenalezen formulář souhlasu (souhlasAkce)")
+        return 2
+    bez_zneni = [f for f in formulare if "title={s.souhlasZneni}" not in f]
+    predava = re.search(r"souhlasZneni:\s*SOUHLAS\b", zdroj_spravy)
+    if bez_zneni or not predava or not m:
+        spadlo = True
+        if bez_zneni:
+            print(f"  ✗ tlačítko souhlasu v kartě bez plného znění ({len(bez_zneni)} z {len(formulare)})")
+        if not predava:
+            print("  ✗ stránka nepředává kartě znění konstantou SOUHLAS (souhlasZneni: SOUHLAS)")
+    else:
+        print(f"  ✓ souhlas u zapsané lodi ({len(formulare)}) nese SOUHLAS, tedy ZaKapitana")
 
     print(
         "\n  Mez téhle kontroly: hlídá shodu dvou textů, ne jejich správnost.\n"

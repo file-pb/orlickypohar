@@ -160,8 +160,13 @@ export async function prihlas(
    * která se domluví telefonem na startu, se zapsat musí i bez něj.
    */
   souhlas = false,
+  /**
+   * Loď stojí u stolu: zapsat ji rovnou jako na místě (prezence, Filip
+   * 12. 12. 2026). Server to udělá v jednom uložení, napůl stav nevznikne.
+   */
+  naMiste = false,
 ): Promise<{ chyba: string; potvrdit?: boolean } | { lod: LodNaZastavce; nova: boolean }> {
-  const odpoved = await posli(kam(serie, zavod), { ...vstup, potvrzeno, souhlas });
+  const odpoved = await posli(kam(serie, zavod), { ...vstup, potvrzeno, souhlas, naMiste });
   if (typeof odpoved === "string") return { chyba: odpoved };
   if (!odpoved.ok)
     return { chyba: await hlaska(odpoved), potvrdit: odpoved.status === 409 };
@@ -198,10 +203,15 @@ export async function qrNaRegatu(
   zavod: string,
   lodId: number,
   jmeno?: string,
+  /**
+   * Dočasný kapitán: QR dá klíč kormidelníka i lodi bez značky — jen na
+   * tuhle regatu (prezence, Filip 12. 12. 2026). U půjčovní lodi vždycky.
+   */
+  docasnyKapitan = false,
 ): Promise<{ chyba: string } | S["PozvankaDto"]> {
   const adresa =
     `${API}/sprava/serie/${encodeURIComponent(serie)}/zastavky/${encodeURIComponent(zavod)}/klice/qr-na-regatu`;
-  const odpoved = await posli(adresa, { lodId, jmeno: jmeno || null });
+  const odpoved = await posli(adresa, { lodId, jmeno: jmeno || null, docasnyKapitan });
   if (typeof odpoved === "string") return { chyba: odpoved };
   if (odpoved.status === 409) {
     const telo = (await odpoved.json().catch(() => null)) as { chyba?: string } | null;
