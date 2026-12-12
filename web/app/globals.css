@@ -8969,9 +8969,14 @@ details.lnv-lod > summary::after { grid-column: 4; }
 /* <b>Slovo „rozjížďka" ustoupí jako první.</b> Na mapě ukrajuje panel
    s pořadím třetinu šířky a na kartu zbude 320 px, do kterých se číslo,
    stav i sázka nevejdou — a ořezané „do poh…" je horší než chybějící
-   slovo, které stojí na každé kartě stejně. Pod 360 px se tedy skryje
-   a zůstane „1. · Odjeto · mimo pohár". */
-@container (max-width: 360px) {
+   slovo, které stojí na každé kartě stejně.
+
+   <b>Mez se měří proti obsahu karty, ne proti kartě.</b> Při 360 px se
+   slovo schovávalo i u tří rozjížděk, kde je karta 375 px široká —
+   jenže `container-type: inline-size` se ptá na vnitřek, tedy 345 px
+   (změřeno na produkci 12. 12. 2026). Čtyři karty mají vnitřek 254 px,
+   takže 300 px je mez, která ty dva případy rozdělí. */
+@container (max-width: 300px) {
   .tabule .pas-rozjizdka .pas-slovo { display: none; }
 }
 .tabule .pas-rozjizdka b {
