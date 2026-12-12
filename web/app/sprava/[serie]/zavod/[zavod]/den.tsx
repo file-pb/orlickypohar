@@ -12,7 +12,8 @@ import { rozpravaAkce, vratDenAkce } from "../../tracker/[zavod]/akce";
  * <b>Den regaty, obrazem</b> (maketa `docs/makety/den-regaty.html`, druhá
  * verze). Jízdní řád: místa dne a na nich kroky. Hotové kroky jsou řádek
  * s časem, krok na řadě je karta a jen v ní je tlačítko. Co se smí, říká
- * server; tady se jen skládá obraz.
+ * server; tady se jen skládá obraz. Od 12. 12. 2026 jedna svislá osa
+ * v pořadí čísel kroků, i na širokém monitoru (Filip: „jako u rozjížděk").
  */
 
 const IKONY_MIST: Record<Misto, Ikona> = { pred: "papir", rano: "ty", voda: "plachta", navrat: "vysledky" };
@@ -67,12 +68,17 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
           // Hotové místo bez kroku na řadě se sbalí do jednoho řádku.
           const sbalit = vse && !maNaRade && !den.hotovo;
           return (
-            <li key={m} className="den-misto">
+            <li key={m} className={`den-misto${vse ? " hotove" : ""}`}>
+              {/* Místo je mezititulek na ose: ikona v uzlu, za ní název. */}
               <h2 className="den-misto-nadpis">
-                <I n={IKONY_MIST[m]} />
-                {NAZVY_MIST[m]}
-                {vse && <small> · hotovo</small>}
-                {m === "voda" && !vse && <small> · řídí appka</small>}
+                <span className="den-misto-ik" aria-hidden="true">
+                  <I n={IKONY_MIST[m]} />
+                </span>
+                <span>
+                  {NAZVY_MIST[m]}
+                  {vse && <small> · hotovo</small>}
+                  {m === "voda" && !vse && <small> · řídí appka</small>}
+                </span>
               </h2>
               {sbalit ? (
                 <p className="den-sbal">

@@ -8432,13 +8432,30 @@ span.rp-stitek { cursor: default; }
 .den-hotovo-ik { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 0.5rem; border-radius: 50%; background: var(--stav-vypsany); color: var(--papir); }
 .den-hotovo-ik svg.rz-i { width: 28px; height: 28px; }
 .den-rad, .den-kroky { list-style: none; margin: 0; padding: 0; }
-.den-misto { margin: 0 0 0.6rem; }
-.den-misto-nadpis { display: flex; align-items: center; gap: 6px; margin: 0.6rem 0 0.15rem; font-size: var(--pismo-popisek); font-weight: 700; color: var(--tlumeny); text-transform: uppercase; letter-spacing: 0.02em; }
+/* <b>Den jako osa</b> (Filip, 12. 12. 2026: „jednosloupcově jako osu, co po
+   sobě jde, tak jako u rozjížděk"). Jedna svislá čára přes všechna místa
+   i karty pod kroky, uzly v kolečkách jako zastávky karty rozjížďky
+   (`.rz-kr`): 4px čára v barvě linky, za hotovým krokem zelená, krok na
+   řadě větší s prstencem. Místa jsou mezititulky s ikonou v uzlu. Čáru
+   kreslí položky samy (`::before`), proto nemají vnější okraje — mezera
+   by ji přerušila; `flow-root` drží okraje karet uvnitř. */
+.den-rad { --den-osa: 32px; --den-odsaz: 42px; }
+.den-misto, .den-kroky > li { position: relative; display: flow-root; }
+.den-misto-nadpis, .den-sbal { position: relative; }
+.den-misto-nadpis::before, .den-kroky > li::before, .den-sbal::before {
+  content: ""; position: absolute; left: calc(var(--den-osa) / 2 - 2px); top: 0; bottom: 0; width: 4px; background: var(--linka);
+}
+.den-kroky > li:has(> .den-krok.ok)::before, .den-sbal::before { background: var(--stav-vypsany); }
+.den-misto:first-child > .den-misto-nadpis::before { top: 50%; }
+.den-misto:last-child > .den-kroky > li:last-child::before { bottom: auto; height: 27px; }
+.den-misto-nadpis { display: grid; grid-template-columns: var(--den-osa) minmax(0, 1fr); gap: 10px; align-items: center; margin: 0; padding: 0.75rem 0 0.25rem; font-size: var(--pismo-popisek); font-weight: 700; color: var(--tlumeny); text-transform: uppercase; letter-spacing: 0.02em; }
 .den-misto-nadpis small { font-weight: 400; text-transform: none; }
-.den-sbal { margin: 0; padding: 2px 0 2px 34px; min-height: 32px; display: flex; align-items: center; font-size: var(--pismo-drobne); color: var(--tlumeny); }
-.den-krok { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 2px 0; }
-.den-krok::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: var(--linka); }
-.den-t { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--papir); border: 2px solid var(--tlumeny); color: var(--tlumeny); font-size: var(--pismo-popisek); font-weight: 800; }
+.den-misto-ik { position: relative; z-index: 1; justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--zvyrazneni); border: 2px solid var(--linka); color: var(--tlumeny); }
+.den-misto-ik svg.rz-i { width: 14px; height: 14px; }
+.den-misto.hotove .den-misto-ik { border-color: var(--stav-vypsany); color: var(--stav-vypsany); }
+.den-sbal { margin: 0; padding: 2px 0 2px var(--den-odsaz); min-height: 32px; display: flex; align-items: center; font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.den-krok { position: relative; display: grid; grid-template-columns: var(--den-osa) minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 3px 0; }
+.den-t { position: relative; z-index: 1; justify-self: center; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--papir); border: 2px solid var(--tlumeny); color: var(--tlumeny); font-size: var(--pismo-popisek); font-weight: 800; }
 .den-t svg.rz-i { width: 14px; height: 14px; }
 .den-co { min-width: 0; }
 .den-co b { display: block; font-size: var(--pismo-drobne); }
@@ -8449,7 +8466,7 @@ span.rp-stitek { cursor: default; }
 .den-krok.pozor .den-t { border-color: var(--pozor-pismo); color: var(--pozor-pismo); }
 .den-krok.nezname .den-t { border-style: dashed; }
 .den-krok.appka .den-t, .den-krok.bezi .den-t { border-style: dotted; border-color: var(--voda); color: var(--voda); }
-.den-krok.na-rade .den-t { background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 4px color-mix(in srgb, var(--voda) 22%, transparent); }
+.den-krok.na-rade .den-t { width: 36px; height: 36px; border-width: 3px; background: var(--voda); border-color: var(--voda); color: var(--papir); box-shadow: 0 0 0 5px color-mix(in srgb, var(--voda) 20%, transparent); }
 .den-krok.na-rade .den-co b { color: var(--voda); }
 /* Řádek kroku jako proklik do panelu: bez podtržení bloku, hover a fokus jako karty správy. */
 a.den-krok-odkaz { color: inherit; text-decoration: none; border-radius: var(--r-pole); }
@@ -8461,7 +8478,7 @@ a.den-krok-odkaz:focus-visible { outline: 2px solid var(--voda); outline-offset:
 a.den-sbal-odkaz { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; border-radius: var(--r-pole); }
 a.den-sbal-odkaz:hover { color: var(--voda); text-decoration: underline; text-underline-offset: 2px; }
 a.den-sbal-odkaz:focus-visible { outline: 2px solid var(--voda); outline-offset: 2px; }
-.den-karta { margin: 4px 0 8px 34px; padding: 10px 12px; background: var(--papir); border: 1.5px solid var(--voda); border-radius: var(--r); }
+.den-karta { margin: 4px 0 8px var(--den-odsaz); padding: 10px 12px; background: var(--papir); border: 1.5px solid var(--voda); border-radius: var(--r); }
 .den-karta.appka { border-style: dashed; }
 .den-karta > p { margin: 0 0 6px; font-size: var(--pismo-drobne); }
 .den-regaty > .den-karta { margin-left: 0; }
@@ -8511,7 +8528,7 @@ details.den-otevrit button { min-height: 44px; }
 .rp-pak b { display: block; font-size: var(--pismo); }
 .rp-pak small { display: block; font-size: var(--pismo-drobne); color: var(--tlumeny); line-height: 1.35; }
 /* Brána uznání v kroku 13 Dne regaty (10. 12. 2026). */
-.den-brana { margin: 8px 0 4px; }
+.den-brana { margin: 8px 0 8px var(--den-odsaz); }
 .den-brana .uznani { margin: 0; }
 .odkaz-na-den { margin: 1rem 0; }
 /* QR na regatu od stolu (krok 3b). Rozbalovač s cílem 44 px; náhled je
@@ -8545,7 +8562,7 @@ details.den-otevrit button { min-height: 44px; }
 .den-videni legend { font-weight: 700; padding: 0 4px; }
 .den-trvani { display: grid; gap: 4px; font-size: var(--pismo-drobne); }
 .den-trvani input { max-width: 8rem; min-height: 44px; }
-.den-vratit { margin: 2px 0 6px 34px; }
+.den-vratit { margin: 2px 0 6px var(--den-odsaz); }
 .den-cislo { margin: 0 0 2px; font-size: var(--pismo-drobne); color: var(--tlumeny); font-weight: 600; }
 /* Pořadí k tisku na vyhlášení (krok 14 Dne regaty). */
 .tisk-trida { margin: 1.5rem 0; }
@@ -8554,12 +8571,13 @@ details.den-otevrit button { min-height: 44px; }
   .tisk-trida { break-inside: avoid-page; }
   .tisk-poradi h1 { margin-top: 0; }
 }
-/* Den regaty na širokém monitoru (konzilium Průvodce dnem, bod 4): dva
-   sloupce, ať je karta na řadě i při 1280 × 800 nad ohybem. Místa jdou
-   po řádcích: před regatou | ráno, na vodě | po návratu. */
-@media (min-width: 1100px) {
-  .den-regaty { max-width: none; }
-  .den-rad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+/* Den regaty na širokém monitoru: dřív dva sloupce (konzilium Průvodce
+   dnem, bod 4), od 12. 12. 2026 jedna osa jako na telefonu (Filip).
+   Sloupec drží šířku `.den-regaty` výš, 44 rem, ať se řádek čte jedním
+   pohledem. Na úzkém telefonu je osa užší, ať brána nepřijde o šířku. */
+@media (max-width: 479.98px) {
+  .den-rad { --den-osa: 30px; --den-odsaz: 36px; }
+  .den-krok, .den-misto-nadpis { gap: 6px; }
 }
 
 /* ==========================================================================
