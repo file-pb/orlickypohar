@@ -1,4 +1,5 @@
 import Link from "@/app/sprava/odkaz";
+import { ZaznamyUkonu } from "@/app/sprava/zaznamy-ukonu";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
@@ -269,6 +270,8 @@ export default async function Opravneni({ params, searchParams }: Parametry) {
       {prehled.ucty && (
         <Ucty ucty={prehled.ucty} opravneni={prehled.opravneni} zastavky={prehled.zastavky} />
       )}
+
+      <ZaznamyUkonu kde={{ serie }} />
     </>
   );
 }

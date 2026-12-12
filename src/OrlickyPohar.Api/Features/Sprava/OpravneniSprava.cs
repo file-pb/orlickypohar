@@ -195,7 +195,7 @@ public class OpravneniSprava(AppDbContext db, TimeProvider cas)
     /// </para>
     /// </summary>
     public async Task<(StavUdeleni Stav, OpravneniRadek? Radek)> UdelAsync(
-        int? serieId, int? zavodId, string email, Role role, CancellationToken ct)
+        int? serieId, int? zavodId, string email, Role role, CancellationToken ct, Guid? kdo = null)
     {
         // Poskytovatelé si s velikostí písmen v e-mailu dělají, co chtějí,
         // a správce ho opisuje z papíru. Porovnávat doslova by znamenalo
@@ -236,6 +236,8 @@ public class OpravneniSprava(AppDbContext db, TimeProvider cas)
         };
 
         db.Opravneni.Add(opravneni);
+        Zaznamy.Pridej(db, cas, kdo, serieId is null ? PredmetZaznamu.Web : PredmetZaznamu.Rocnik, serieId,
+            "role", null, role.ToString(), Komu(ucet.Email, ucet.Zobrazovane, zavodId));
         await db.SaveChangesAsync(ct);
 
         return (StavUdeleni.Udeleno, await RadekAsync(opravneni.Id, ct));
@@ -246,7 +248,10 @@ public class OpravneniSprava(AppDbContext db, TimeProvider cas)
     /// všichni zamkli ven a zpátky by vedla jen cesta přes importní token,
     /// tedy přes tajemství na serveru.
     /// </summary>
-    public async Task<StavOdebrani> OdeberAsync(int? serieId, int opravneniId, CancellationToken ct)
+    private static string Komu(string? email, string? jmeno, int? zavodId) =>
+        $"{jmeno ?? "?"} <{email ?? "?"}>" + (zavodId is { } z ? $", regata {z}" : "");
+
+    public async Task<StavOdebrani> OdeberAsync(int? serieId, int opravneniId, CancellationToken ct, Guid? kdo = null)
     {
         var opravneni = await db.Opravneni
             .FirstOrDefaultAsync(o => o.Id == opravneniId && o.SerieId == serieId, ct);
@@ -264,6 +269,10 @@ public class OpravneniSprava(AppDbContext db, TimeProvider cas)
             if (spravcu <= 1) return StavOdebrani.PosledniSpravce;
         }
 
+        var ucet = await db.Uzivatele.Where(u => u.Id == opravneni.UzivatelId)
+            .Select(u => new { u.Email, u.Zobrazovane }).FirstOrDefaultAsync(ct);
+        Zaznamy.Pridej(db, cas, kdo, serieId is null ? PredmetZaznamu.Web : PredmetZaznamu.Rocnik, serieId,
+            "role", opravneni.Role.ToString(), null, Komu(ucet?.Email, ucet?.Zobrazovane, opravneni.ZavodId));
         db.Opravneni.Remove(opravneni);
         await db.SaveChangesAsync(ct);
 

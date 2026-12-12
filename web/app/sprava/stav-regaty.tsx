@@ -1,5 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { popisStavu } from "@/app/stav";
+import { ZaznamyUkonu } from "@/app/sprava/zaznamy-ukonu";
 import {
   jeKrokVpred,
   nasledekKroku,
@@ -62,6 +63,7 @@ export function StavRegaty({
   sVpred = false,
   kotva,
   termin,
+  zaznamy,
 }: {
   serie: string;
   zastavka: ZastavkaRadek;
@@ -78,6 +80,8 @@ export function StavRegaty({
    * `usek` je obrazovka, na kterou se po zápisu vrátit.
    */
   termin?: { usek: string; chyba?: { text?: string; pole: Record<string, string> } };
+  /** Kdo co udělal — jen v patě okna, na konci oddílu. */
+  zaznamy?: React.ReactNode;
 }) {
   const { stav, druh, nazev } = zastavka;
   const akce = druh === "Akce";
@@ -226,6 +230,8 @@ export function StavRegaty({
           )}
         </ul>
       )}
+
+      {zaznamy}
     </details>
   );
 }
@@ -267,6 +273,7 @@ export async function PataRegaty({
       sVpred
       kotva="stav-regaty"
       termin={{ usek, chyba }}
+      zaznamy={<ZaznamyUkonu kde={{ serie, zavod }} />}
     />
   );
 }

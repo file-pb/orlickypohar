@@ -239,7 +239,7 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// </param>
     public async Task<string?> PrepniStavAsync(
         Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct,
-        bool lhutaDrzi = true)
+        bool lhutaDrzi = true, Guid? kdo = null)
     {
         // <b>Zámek regaty, potom rozjížďky</b> (ZamekRegaty). Dřív tu
         // nezamykalo nic, takže vrácení k revizi mohlo projít mezi tím, co
@@ -306,6 +306,9 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
             Uznani.Vyves(rozjizdka, cas.GetUtcNow());
         }
 
+        if (rozjizdka.StavVysledku != na)
+            Sprava.Zaznamy.Pridej(db, cas, kdo, Sprava.PredmetZaznamu.Rozjizdka, rozjizdka.Id, "vysledky",
+                rozjizdka.StavVysledku.ToString(), na.ToString(), string.IsNullOrWhiteSpace(duvod) ? null : duvod.Trim());
         rozjizdka.StavVysledku = na;
         await db.SaveChangesAsync(ct);
         if (transakce is not null) await transakce.CommitAsync(ct);

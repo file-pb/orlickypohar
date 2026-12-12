@@ -2216,6 +2216,71 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zaznamy": {
+            "get": {
+                "tags": [
+                    "ZaznamyEndpoints"
+                ],
+                "summary": "Kdo co ud\u011blal v ro\u010dn\u00edku, nebo u jedn\u00e9 regaty",
+                "description": "Bez parametru zavod: publikace ro\u010dn\u00edku a role v n\u011bm, vy\u017eaduje rozhod\u010d\u00edho ro\u010dn\u00edku. Se zavod: stav a publikace regaty, stav v\u00fdsledk\u016f a k\u00f3dy lod\u00ed jej\u00edch rozj\u00ed\u017ed\u011bk, vy\u017eaduje po\u0159adatele t\u00e9 regaty. Nejnov\u011bj\u0161\u00ed prvn\u00ed, nejv\u00fd\u0161 50.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ZaznamUkonuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/web/zaznamy": {
+            "get": {
+                "tags": [
+                    "ZaznamyEndpoints"
+                ],
+                "summary": "Kdo komu ud\u011blil a odebral roli na cel\u00fd web",
+                "description": "Jen spr\u00e1vce cel\u00e9ho webu. Nejnov\u011bj\u0161\u00ed prvn\u00ed, nejv\u00fd\u0161 50.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ZaznamUkonuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/flotila": {
             "get": {
                 "tags": [
@@ -15960,6 +16025,14 @@
                     }
                 }
             },
+            "PredmetZaznamu": {
+                "enum": [
+                    "Regata",
+                    "Rocnik",
+                    "Web",
+                    "Rozjizdka"
+                ]
+            },
             "PrehledClankuDto": {
                 "required": [
                     "serie",
@@ -22370,6 +22443,67 @@
                     }
                 }
             },
+            "ZaznamUkonuDto": {
+                "required": [
+                    "id",
+                    "kdy",
+                    "kdo",
+                    "predmet",
+                    "rozjizdka",
+                    "co",
+                    "ze",
+                    "na",
+                    "poznamka"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "kdy": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "kdo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "predmet": {
+                        "$ref": "#/components/schemas/PredmetZaznamu"
+                    },
+                    "rozjizdka": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "co": {
+                        "type": "string"
+                    },
+                    "ze": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "na": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "ZaznamUznaniDto": {
                 "required": [
                     "udalost",
@@ -22848,6 +22982,9 @@
         },
         {
             "name": "B\u00f3je"
+        },
+        {
+            "name": "ZaznamyEndpoints"
         },
         {
             "name": "V\u00fdsledky"

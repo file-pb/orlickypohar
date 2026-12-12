@@ -328,6 +328,7 @@ try
         app.MapSpravaPoradatelu();
         app.MapNaklady();
         app.MapStavPosty();
+        app.MapZaznamyUkonu();
         app.MapFlotila();
     }
 

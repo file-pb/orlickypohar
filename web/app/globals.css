@@ -3733,6 +3733,17 @@ details.stav-regaty > summary:hover { color: var(--voda); }
 .stav-regaty .kroky-zpet li { margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--linka); }
 .stav-regaty .kroky-zpet li:first-child { border-top: 0; padding-top: 0; }
 .stav-regaty .kroky-zpet p { margin: 0; font-size: var(--pismo-drobne); max-width: 44rem; }
+/* Kdo co udělal (12. 12. 2026) — zavřené, na konci oddílu. */
+details.zaznamy-ukonu { margin-top: 1.5rem; border-top: 1px solid var(--linka); }
+details.zaznamy-ukonu > summary {
+  cursor: pointer; padding: 0.7rem 0; min-height: 44px; box-sizing: border-box;
+  font-size: var(--pismo-drobne); color: var(--tlumeny);
+}
+details.zaznamy-ukonu > summary:hover { color: var(--voda); }
+.zaznamy-ukonu ul { list-style: none; padding: 0; margin: 0 0 1rem; font-size: var(--pismo-drobne); }
+.zaznamy-ukonu li { padding: 0.35rem 0; border-top: 1px solid var(--linka); max-width: 44rem; }
+.zaznamy-ukonu li:first-child { border-top: 0; }
+.zaznamy-ukonu .poznamka { margin: 0; display: inline; }
 .stav-regaty .kroky-zpet p + form { margin-top: 0.6rem; }
 /* Obrysově, nikdy výplní: uvnitř jsou kroky zpět a plné tlačítko patří
    na obrazovce jedinému, hlavnímu úkonu (bod 15). */

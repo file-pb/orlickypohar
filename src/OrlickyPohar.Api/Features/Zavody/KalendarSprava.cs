@@ -540,7 +540,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
     /// zavře, kdo ji zavře, a štítek po minulém automatu by o tom lhal.
     /// </para>
     /// </summary>
-    public async Task<string?> PrepniStavAsync(Zavod zastavka, StavZavodu na, CancellationToken ct)
+    public async Task<string?> PrepniStavAsync(Zavod zastavka, StavZavodu na, CancellationToken ct, Guid? kdo = null)
     {
         await using var transakce = await db.Database.BeginTransactionAsync(ct);
         await ZamekRegaty.ZamkniAsync(db, zastavka.Id, ct);
@@ -586,6 +586,8 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
                 Upozorneni.Zpravy.Zrusena(zastavka.Druh, zastavka.Nazev), ct);
         }
 
+        if (ze != na)
+            Sprava.Zaznamy.Pridej(db, cas, kdo, Sprava.PredmetZaznamu.Regata, zastavka.Id, "stav", ze.ToString(), na.ToString());
         zastavka.Stav = na;
         await db.SaveChangesAsync(ct);
         await transakce.CommitAsync(ct);
@@ -598,7 +600,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
     /// než se cokoliv vypíše, a odjetá se smí stáhnout, aniž by se
     /// odjetou přestala být.
     /// </summary>
-    public async Task<string?> PublikujAsync(Zavod zastavka, bool publikovano, CancellationToken ct)
+    public async Task<string?> PublikujAsync(Zavod zastavka, bool publikovano, CancellationToken ct, Guid? kdo = null)
     {
         // Stažení uznané regaty by ji tiše vyndalo z pořadí poháru (ZAVER,
         // bod 4, 9-rizika oddíl D). Zveřejnění projde.
@@ -607,6 +609,9 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
                 is { } uznana)
             return uznana;
 
+        if (zastavka.Publikovano != publikovano)
+            Sprava.Zaznamy.Pridej(db, cas, kdo, Sprava.PredmetZaznamu.Regata, zastavka.Id, "publikace",
+                zastavka.Publikovano ? "venku" : "stazeno", publikovano ? "venku" : "stazeno");
         zastavka.Publikovano = publikovano;
         await db.SaveChangesAsync(ct);
         return null;

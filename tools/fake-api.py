@@ -8429,6 +8429,25 @@ class H(BaseHTTPRequestHandler):
             telo = {"zapnuto": True, "ceka": 34, "odeslanoVOkne": 20, "vzdano": 1,
                     "davka": 20, "oknoMinut": 90,
                     "dalsiDavkaV": dalsi.isoformat().replace("+00:00", "Z")}
+        elif cesta == '/sprava/web/zaznamy' or re.fullmatch(r'/sprava/serie/[^/]+/zaznamy', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            # Kdo co udělal (12. 12. 2026): vyloučení lodi, stažení regaty, role.
+            ted = _Dt.now(_Tz.utc)
+            def kdy(min): return (ted - _Td(minutes=min)).isoformat().replace("+00:00", "Z")
+            if 'zavod' in dotaz:
+                telo = [
+                    {"id": 3, "kdy": kdy(12), "kdo": "Miloš Rozhodčí", "predmet": "Rozjizdka", "rozjizdka": 2,
+                     "co": "kod", "ze": None, "na": "Dsq", "poznamka": "Relax (rozhodnutí protestu)"},
+                    {"id": 2, "kdy": kdy(95), "kdo": "Filip Burda", "predmet": "Regata", "rozjizdka": None,
+                     "co": "publikace", "ze": "stazeno", "na": "venku", "poznamka": None},
+                    {"id": 1, "kdy": kdy(300), "kdo": None, "predmet": "Regata", "rozjizdka": None,
+                     "co": "stav", "ze": "Potvrzeny", "na": "Vypsany", "poznamka": None},
+                ]
+            else:
+                telo = [{"id": 4, "kdy": kdy(30), "kdo": "Filip Burda",
+                         "predmet": "Web" if 'web' in cesta else "Rocnik", "rozjizdka": None, "co": "role",
+                         "ze": None, "na": "Rozhodci", "poznamka": "Miloš Rozhodčí <milos@example.test>"}]
         elif cesta == '/sprava/flotila':
             if not self.headers.get("authorization"):
                 return self.send_error(401)

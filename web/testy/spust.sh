@@ -177,3 +177,7 @@ node --experimental-strip-types ./o-co-se-jede.test.ts
 echo
 echo "== Fronta e-mailů ve správě =="
 node --experimental-strip-types ./posta.test.ts
+
+echo
+echo "== Kdo co udělal =="
+node --experimental-strip-types ./zaznamy.test.ts

@@ -363,6 +363,7 @@ public class ZapisSprava(
             .Include(v => v.Ucast)
             .ToDictionaryAsync(v => v.Ucast!.PrihlaskaId, ct);
 
+        var zmenyKodu = new List<(int PrihlaskaId, KodVysledku? Ze, KodVysledku? Na)>();
         foreach (var r in zapis.Where(r => r.MaVysledek))
         {
             if (!ucasti.TryGetValue(r.Vstup.PrihlaskaId, out var ucast))
@@ -384,6 +385,9 @@ public class ZapisSprava(
             }
 
             vysledek.PoradiVCili = r.Vstup.PoradiVCili;
+            // Kdo loď vyloučil: změna kódu (DSQ, OCS…) jde do záznamu.
+            if (vysledek.Kod != r.Vstup.Kod)
+                zmenyKodu.Add((r.Vstup.PrihlaskaId, vysledek.Kod, r.Vstup.Kod));
             vysledek.Kod = r.Vstup.Kod;
 
             // Rozhodnutí protestu se zapisuje touž cestou jako oprava, jen
@@ -407,6 +411,18 @@ public class ZapisSprava(
         // zapsaný řádek nedal odstranit jinak než ručně v databázi.
         var sVysledkem = zapis.Where(r => r.MaVysledek).Select(r => r.Vstup.PrihlaskaId).ToHashSet();
         db.Vysledky.RemoveRange(existujici.Where(x => !sVysledkem.Contains(x.Key)).Select(x => x.Value));
+
+        if (zmenyKodu.Count > 0)
+        {
+            var ids = zmenyKodu.Select(z => z.PrihlaskaId).ToList();
+            var lode = await db.Prihlasky.Where(p => ids.Contains(p.Id))
+                .Select(p => new { p.Id, p.Lod!.Nazev })
+                .ToDictionaryAsync(p => p.Id, p => p.Nazev, ct);
+            foreach (var (prihlaskaId, ze, na) in zmenyKodu)
+                Sprava.Zaznamy.Pridej(db, cas, kdo, Sprava.PredmetZaznamu.Rozjizdka, rozjizdka.Id, "kod",
+                    ze?.ToString(), na?.ToString(),
+                    lode.GetValueOrDefault(prihlaskaId) + (protest is not null ? " (rozhodnutí protestu)" : ""));
+        }
 
         if (kdo is { } zapisovatel) await SnimekAsync(rozjizdka.Id, zapisovatel, radky, ct);
 

@@ -902,7 +902,8 @@ public static class VysledkyEndpoints
 
         var spravce = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, rozsah.SerieId), ct);
 
-        if (await sprava.PrepniStavAsync(rozjizdka, vstup.Stav, vstup.Duvod, spravce, ct) is { } chyba)
+        if (await sprava.PrepniStavAsync(rozjizdka, vstup.Stav, vstup.Duvod, spravce, ct,
+                kdo: await rozsahy.UzivatelIdAsync(kdo, ct)) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));

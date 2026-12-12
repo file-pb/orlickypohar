@@ -1793,6 +1793,52 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("OkolnostiRozhodnuti");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Sprava.ZaznamUkonu", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Co")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid?>("KdoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Kdy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Na")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Poznamka")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Predmet")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PredmetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Ze")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KdoId");
+
+                    b.HasIndex("Predmet", "PredmetId", "Kdy");
+
+                    b.ToTable("ZaznamyUkonu", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Tracker.NastaveniTrackeru", b =>
                 {
                     b.Property<int>("Id")
@@ -3749,6 +3795,16 @@ namespace OrlickyPohar.Api.Migrations
                     b.Navigation("Rozjizdka");
 
                     b.Navigation("Zavod");
+                });
+
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Sprava.ZaznamUkonu", b =>
+                {
+                    b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", "Kdo")
+                        .WithMany()
+                        .HasForeignKey("KdoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Kdo");
                 });
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Tracker.NastaveniTrackeru", b =>

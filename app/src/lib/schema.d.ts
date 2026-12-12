@@ -2722,6 +2722,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zaznamy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kdo co udělal v ročníku, nebo u jedné regaty
+         * @description Bez parametru zavod: publikace ročníku a role v něm, vyžaduje rozhodčího ročníku. Se zavod: stav a publikace regaty, stav výsledků a kódy lodí jejích rozjížděk, vyžaduje pořadatele té regaty. Nejnovější první, nejvýš 50.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    zavod?: string;
+                };
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaznamUkonuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/web/zaznamy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kdo komu udělil a odebral roli na celý web
+         * @description Jen správce celého webu. Nejnovější první, nejvýš 50.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaznamUkonuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/flotila": {
         parameters: {
             query?: never;
@@ -11791,6 +11873,8 @@ export interface components {
             /** Format: uuid */
             klic?: null | string;
         };
+        /** @enum {unknown} */
+        PredmetZaznamu: "Regata" | "Rocnik" | "Web" | "Rozjizdka";
         PrehledClankuDto: {
             serie: string;
             serieNazev: string;
@@ -13455,6 +13539,20 @@ export interface components {
             /** Format: date-time */
             do: null | string;
             lode: components["schemas"]["LodZaznamu"][];
+        };
+        ZaznamUkonuDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            kdy: string;
+            kdo: null | string;
+            predmet: components["schemas"]["PredmetZaznamu"];
+            /** Format: int32 */
+            rozjizdka: null | number;
+            co: string;
+            ze: null | string;
+            na: null | string;
+            poznamka: null | string;
         };
         ZaznamUznaniDto: {
             udalost: components["schemas"]["UdalostUznani"];

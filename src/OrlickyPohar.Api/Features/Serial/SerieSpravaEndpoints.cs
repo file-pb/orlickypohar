@@ -80,6 +80,9 @@ public static class SerieSpravaEndpoints
         if (!await SpravceAsync(kdo, rozsahy, rozsah.SerieId, ct)) return Results.Forbid();
 
         var rocnik = await db.Serie.FirstAsync(s => s.Id == rozsah.SerieId, ct);
+        if (rocnik.Publikovano != vstup.Publikovano)
+            Zaznamy.Pridej(db, TimeProvider.System, await rozsahy.UzivatelIdAsync(kdo, ct), PredmetZaznamu.Rocnik,
+                rocnik.Id, "publikace", rocnik.Publikovano ? "venku" : "stazeno", vstup.Publikovano ? "venku" : "stazeno");
         rocnik.Publikovano = vstup.Publikovano;
         await db.SaveChangesAsync(ct);
 
@@ -94,6 +97,10 @@ public static class SerieSpravaEndpoints
         if (!await SpravceAsync(kdo, rozsahy, rozsah.SerieId, ct)) return Results.Forbid();
 
         var rocnik = await db.Serie.FirstAsync(s => s.Id == rozsah.SerieId, ct);
+        if (rocnik.VysledkyZavoduVerejne != vstup.Verejne)
+            Zaznamy.Pridej(db, TimeProvider.System, await rozsahy.UzivatelIdAsync(kdo, ct), PredmetZaznamu.Rocnik,
+                rocnik.Id, "vysledky-regat", rocnik.VysledkyZavoduVerejne ? "verejne" : "skryte",
+                vstup.Verejne ? "verejne" : "skryte");
         rocnik.VysledkyZavoduVerejne = vstup.Verejne;
         await db.SaveChangesAsync(ct);
 

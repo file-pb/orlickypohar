@@ -130,7 +130,7 @@ public static class OpravneniEndpoints
                 "Bootstrap: první správce celého webu se uděluje na importní token.");
         }
 
-        var (stav, radek) = await sprava.UdelAsync(null, null, telo.Email, telo.Role, ct);
+        var (stav, radek) = await sprava.UdelAsync(null, null, telo.Email, telo.Role, ct, await rozsahy.UzivatelIdAsync(kdo, ct));
 
         return stav switch
         {
@@ -153,7 +153,7 @@ public static class OpravneniEndpoints
     {
         if (!await rozsahy.SmiAsync(kdo, SpravceWebu, ct)) return Nesmi(kdo);
 
-        return await sprava.OdeberAsync(null, id, ct) switch
+        return await sprava.OdeberAsync(null, id, ct, await rozsahy.UzivatelIdAsync(kdo, ct)) switch
         {
             StavOdebrani.Neni => Results.NotFound(),
             StavOdebrani.PosledniSpravce => Results.Conflict(new
@@ -241,7 +241,7 @@ public static class OpravneniEndpoints
         }
 
         var (stav, radek) = await sprava.UdelAsync(
-            rozsah.SerieId, rozsah.ZavodId, telo.Email, telo.Role, ct);
+            rozsah.SerieId, rozsah.ZavodId, telo.Email, telo.Role, ct, await rozsahy.UzivatelIdAsync(kdo, ct));
 
         return stav switch
         {
@@ -285,7 +285,7 @@ public static class OpravneniEndpoints
             if (!Udeleni.RozhodciSmiUdelit(co.Role, co.NaZavod)) return Nesmi(kdo);
         }
 
-        return await sprava.OdeberAsync(rozsah.SerieId, id, ct) switch
+        return await sprava.OdeberAsync(rozsah.SerieId, id, ct, await rozsahy.UzivatelIdAsync(kdo, ct)) switch
         {
             StavOdebrani.Neni => Results.NotFound(),
             StavOdebrani.PosledniSpravce => Results.Conflict(new

@@ -58,7 +58,7 @@ public class KonecDneSprava(
         {
             // Druhé klepnutí od rozhodčího po pořadatelově konci dne ale
             // zamknout smí: zámek je jeho, ne konce dne.
-            var zamcenoZnovu = rozhodci ? await ZamkniDojeteAsync(zavodId, ct) : [];
+            var zamcenoZnovu = rozhodci ? await ZamkniDojeteAsync(zavodId, kdo, ct) : [];
             if (zamcenoZnovu.Count > 0) await db.SaveChangesAsync(ct);
             await transakce.CommitAsync(ct);
             var (dojeta, _) = await DojeteAsync(zavodId, ct);
@@ -102,7 +102,7 @@ public class KonecDneSprava(
             {
                 // Smí i rozhodčí (Workflow.ZrusitSmiIRozhodci, KonecDne.Smi).
                 if (await vysledky.PrepniStavAsync(
-                        r, StavVysledku.Eliminovano, KonecDne.DuvodVyrazeni(vstup.Duvod), spravce: false, ct)
+                        r, StavVysledku.Eliminovano, KonecDne.DuvodVyrazeni(vstup.Duvod), spravce: false, ct, kdo: kdo)
                     is { } chyba)
                     return (null, $"Rozjížďku {r.Cislo} se nepovedlo vyřadit: {chyba}");
                 vyrazene.Add(r);
@@ -123,7 +123,7 @@ public class KonecDneSprava(
             }
         }
 
-        var zamcene = rozhodci ? await ZamkniDojeteAsync(zavodId, ct) : [];
+        var zamcene = rozhodci ? await ZamkniDojeteAsync(zavodId, kdo, ct) : [];
 
         if (!uzPlati)
         {
@@ -207,7 +207,7 @@ public class KonecDneSprava(
             var r = await db.Rozjizdky.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (r is not { StavVysledku: StavVysledku.Eliminovano }) continue;
 
-            if (await vysledky.PrepniStavAsync(r, StavVysledku.Navrzeno, null, spravce: false, ct) is { } chyba)
+            if (await vysledky.PrepniStavAsync(r, StavVysledku.Navrzeno, null, spravce: false, ct, kdo: kdo) is { } chyba)
                 return (null, $"Rozjížďku {r.Cislo} se nepovedlo vrátit do programu: {chyba}");
             vracene.Add(r.Cislo);
         }
@@ -319,7 +319,7 @@ public class KonecDneSprava(
     /// rozjížďka z minulého dne, kterou nikdo nezamkl, je tatáž díra.
     /// </para>
     /// </summary>
-    private async Task<List<int>> ZamkniDojeteAsync(int zavodId, CancellationToken ct)
+    private async Task<List<int>> ZamkniDojeteAsync(int zavodId, Guid kdo, CancellationToken ct)
     {
         var dojete = await db.Rozjizdky
             .Where(r => r.ZavodId == zavodId
@@ -331,7 +331,7 @@ public class KonecDneSprava(
         var zamcene = new List<int>();
         foreach (var r in dojete)
             if (await vysledky.PrepniStavAsync(
-                    r, StavVysledku.Schvaleno, null, spravce: false, ct, lhutaDrzi: false) is null)
+                    r, StavVysledku.Schvaleno, null, spravce: false, ct, lhutaDrzi: false, kdo: kdo) is null)
                 zamcene.Add(r.Cislo);
         return zamcene;
     }

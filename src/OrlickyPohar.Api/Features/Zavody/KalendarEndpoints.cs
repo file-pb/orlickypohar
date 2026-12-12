@@ -211,7 +211,7 @@ public static class KalendarEndpoints
                           kdo, new Pozadavek(Role.Organizator, zastavka.SerieId, zastavka.Id), ct));
         if (!smi) return Results.Forbid();
 
-        if (await sprava.PrepniStavAsync(zastavka, vstup.Stav, ct) is { } chyba)
+        if (await sprava.PrepniStavAsync(zastavka, vstup.Stav, ct, await rozsahy.UzivatelIdAsync(kdo, ct)) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
@@ -229,7 +229,7 @@ public static class KalendarEndpoints
         if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, zastavka.SerieId), ct))
             return Results.Forbid();
 
-        if (await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct) is { } chyba)
+        if (await sprava.PublikujAsync(zastavka, vstup.Publikovano, ct, await rozsahy.UzivatelIdAsync(kdo, ct)) is { } chyba)
             return Results.BadRequest(new { error = chyba });
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }

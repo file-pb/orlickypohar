@@ -1,4 +1,5 @@
 import Link from "@/app/sprava/odkaz";
+import { ZaznamyUkonu } from "@/app/sprava/zaznamy-ukonu";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
@@ -198,6 +199,8 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
         /* Znění od 4-jazyk, upravené na druhé klepnutí (bod 7). */
         <p className="poznamka">Klepnutím na roli se nabídne její odebrání.</p>
       )}
+
+      <ZaznamyUkonu kde="web" />
     </>
   );
 }

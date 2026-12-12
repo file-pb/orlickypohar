@@ -205,8 +205,18 @@ v cestě lednové výzvě.
     a už neslibují, že „nový čas oznámí závodní komise".
   - **Nepostaveno: zkrácení dráhy (vlajka S).** V systému zatím není
     úkon, na který by se push dal pověsit; přijde s ním.
-- **Záznam „kdo to udělal"** u stavů a publikací. Je to změna modelu
-  s migrací, ale bez ní není při sporu doklad, kdo loď vyloučil.
+- ~~**Záznam „kdo to udělal"**~~ — **12. 12. hotovo.** Tabulka
+  `ZaznamyUkonu` (kdo, kdy, čeho se týká, z čeho na co, poznámka), jen
+  přibývá. Zapisuje se: stav a publikace regaty, publikace ročníku
+  a viditelnost výsledků regat, udělení a odebrání role (ročník i web),
+  stav výsledků rozjížďky (i z konce dne) a **změna kódu lodi** v zápisu
+  i z rozhodnutí protestu — tím je doklad, kdo loď vyloučil. Čte se
+  zavřeným rozbalovačem *Kdo co udělal* na konci oddílu Stav regaty,
+  na oprávněních ročníku a na oprávněních webu
+  (`GET /sprava/serie/{serie}/zaznamy[?zavod=]`, `/sprava/web/zaznamy`).
+  Přihlášky a uznání mají vlastní záznam už dřív. Záznam se vede od
+  12. 12. 2026 — starší úkony v něm nejsou. Uzavření regaty automatem
+  má dál jen svůj štítek „uzavřeno samo".
 - **Zbytek protestů z R13:** protest vytlačené lodi, náprava podle
   61.4(c), zproštění viny podle 43.1(a).
 - **Push o schválení přihlášky** — a s ním vazba telefonu na účet, která

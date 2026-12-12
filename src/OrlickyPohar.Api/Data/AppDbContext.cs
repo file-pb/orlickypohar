@@ -33,6 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Pomocnik> Pomocnici => Set<Pomocnik>();
     public DbSet<Rozjizdka> Rozjizdky => Set<Rozjizdka>();
     public DbSet<ZaznamUznani> HistorieUznani => Set<ZaznamUznani>();
+    public DbSet<Features.Sprava.ZaznamUkonu> ZaznamyUkonu => Set<Features.Sprava.ZaznamUkonu>();
 
     /// <summary>
     /// Co komise vyhlásila za jízdy — změna úseku a chybějící značka
@@ -189,6 +190,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Restrict);
         zaznamUznani.Property(x => x.Duvod).HasMaxLength(Features.Zavody.Uznani.DuvodNejvic);
         zaznamUznani.HasIndex(x => new { x.ZavodId, x.Kdy });
+
+        // Kdo to udělal (12. 12. 2026). Smazaný účet záznam nesmaže, jen
+        // z něj zmizí jméno — doklad o tom, že se to stalo, zůstává.
+        var zaznam = b.Entity<Features.Sprava.ZaznamUkonu>();
+        zaznam.ToTable("ZaznamyUkonu");
+        zaznam.HasOne(x => x.Kdo).WithMany().HasForeignKey(x => x.KdoId).OnDelete(DeleteBehavior.SetNull);
+        zaznam.Property(x => x.Co).HasMaxLength(Features.Sprava.Zaznamy.CoMax);
+        zaznam.Property(x => x.Ze).HasMaxLength(Features.Sprava.Zaznamy.HodnotaMax);
+        zaznam.Property(x => x.Na).HasMaxLength(Features.Sprava.Zaznamy.HodnotaMax);
+        zaznam.Property(x => x.Poznamka).HasMaxLength(Features.Sprava.Zaznamy.PoznamkaMax);
+        zaznam.HasIndex(x => new { x.Predmet, x.PredmetId, x.Kdy });
 
         var poradatel = b.Entity<Poradatel>();
         poradatel.Property(x => x.Slug).HasMaxLength(Medailonek.SlugNejvic).IsRequired();
