@@ -1957,6 +1957,11 @@ th.vlevo, td.vlevo { text-align: left; }
   width: 100%;
 }
 .formular textarea { resize: vertical; line-height: 1.6; font-family: inherit; }
+/* Kroužek a zaškrtávátko nejsou pole na celou šířku. `width: 100 %` výš
+   z nich dělalo prvek přes celý řádek: v popisku s flexem stál kroužek
+   uprostřed a text se mačkal do úzkého sloupce vpravo (oponentura,
+   12. 12. 2026). Jednotlivá místa to dřív obcházela každé zvlášť. */
+.formular input:is([type="radio"], [type="checkbox"]) { width: auto; }
 .formular :focus-visible { outline: 2px solid var(--voda); outline-offset: 1px; }
 .formular label > .poznamka { margin: 0; font-size: var(--pismo-popisek); }
 
@@ -7101,8 +7106,28 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .otazka .formular {
   margin: 0.9rem 0 0; padding: 0; background: none; border: 0; max-width: none;
 }
-.otazka-volby { background: var(--pozadi); }
-.otazka-volby .zaskrtnuti { display: flex; }
+/* Volby jako dlaždice (Filip, 12. 12. 2026): celý řádek je popisek
+   a terč, kroužek vlevo u textu, vybraná dlaždice zvýrazněná. Bez
+   javascriptu — `:has` to umí sám; prohlížeč bez něj ukáže jen kroužek. */
+.otazka-volby { background: var(--pozadi); gap: 0.5rem; }
+.otazka-volby .dlazdice {
+  display: flex; align-items: center; gap: 0.75rem;
+  min-height: var(--dotyk, 44px); padding: 0.6rem 0.9rem;
+  border: 1px solid var(--linka); border-radius: var(--r);
+  background: var(--papir); color: var(--text);
+  font-size: var(--pismo); line-height: 1.4; cursor: pointer;
+}
+.otazka-volby .dlazdice input {
+  flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--voda);
+}
+.otazka-volby .dlazdice:hover { border-color: var(--voda); }
+.otazka-volby .dlazdice:has(input:checked) {
+  border-color: var(--voda); box-shadow: inset 0 0 0 1px var(--voda);
+  background: color-mix(in srgb, var(--voda) 10%, var(--papir));
+  font-weight: 600;
+}
+.otazka-volby .dlazdice:has(input:focus-visible) { outline: 2px solid var(--voda); outline-offset: 2px; }
+.otazka-volby .dlazdice input:focus-visible { outline: none; }
 .otazka-uvolni { font-size: var(--pismo-popisek); }
 
 /* Mikrofon. Vedle textu, ne pod ním — hlas je u téhle obrazovky hlavní
@@ -7121,6 +7146,37 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .hlas .hlas-stop { border-color: var(--hlas-bezi); color: var(--hlas-bezi); }
 .hlas-bezi { font-size: var(--pismo-drobne); color: var(--hlas-bezi); }
 .hlas-chyba { font-size: var(--pismo-drobne); color: var(--stav-zruseny); }
+
+/* Vybuzení mikrofonu (12. 12. 2026): čas, sloupec úrovně a věta. Sloupec
+   kreslí `hlas.tsx` přímo přes `transform`, bez překreslení Reactu. Při
+   tichu sloupec zešedne a věta se změní. */
+.hlas-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem;
+  flex: 1 1 16rem;
+}
+.hlas-cas {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hlas-bezi);
+}
+.hlas-tecka {
+  width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--hlas-bezi);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hlas-tecka { animation: hlas-blik 1.2s ease-in-out infinite; }
+}
+@keyframes hlas-blik { 50% { opacity: 0.25; } }
+.hlas-uroven {
+  flex: 1 1 8rem; min-width: 6rem; max-width: 16rem; height: 0.6rem;
+  border-radius: var(--r-stitek); background: var(--linka); overflow: hidden;
+}
+.hlas-uroven > span {
+  display: block; height: 100%; background: var(--voda);
+  transform: scaleX(0); transform-origin: left; transition: transform 60ms linear;
+}
+.hlas-panel .hlas-bezi { flex-basis: 100%; }
+.hlas-panel.ticho .hlas-uroven > span { background: var(--tlumeny); }
+.hlas-panel.ticho .hlas-bezi { color: var(--stav-zruseny); font-weight: 600; }
+.hlas-prepis { flex-basis: 100%; font-size: var(--pismo-drobne); color: var(--tlumeny); }
 
 .nahravky { list-style: none; padding: 0; margin: 0.9rem 0 0; display: grid; gap: 0.8rem; }
 .nahravky li {

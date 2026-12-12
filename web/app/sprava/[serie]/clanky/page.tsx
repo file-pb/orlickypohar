@@ -174,7 +174,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
             text číst. Vložený obsah se čistí při uložení — projdou odstavce,
             nadpisy, seznamy, tučné, kurzíva, odkazy a obrázky, zbytek se
             zahodí i s formátováním z Wordu. */}
-        <label>
+        <label className="volba">
           <input type="checkbox" name="vlozene" value="1" /> Převzít nadpisy, seznamy a odkazy
           z vloženého textu
         </label>

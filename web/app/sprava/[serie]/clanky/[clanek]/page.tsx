@@ -210,7 +210,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         {/* Zaškrtnuté zůstane u článku, který už jako vložený uložený je:
             jeho tělo je HTML a odškrtnutím by se z něj staly odstavce
             plné značek. */}
-        <label>
+        <label className="volba">
           <input type="checkbox" name="vlozene" value="1" defaultChecked={vlozeny} /> Převzít
           nadpisy, seznamy a odkazy z vloženého textu
         </label>
@@ -248,7 +248,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
               <input name="popis" maxLength={300} />
               <span className="poznamka">Stojí pod obrázkem a čte ho hlasová čtečka.</span>
             </label>
-            <label>
+            <label className="volba">
               <input name="souhlas" type="checkbox" required /> Autor souhlasí se zveřejněním
             </label>
             <button type="submit">Nahrát obrázek</button>

@@ -129,6 +129,10 @@ export default async function SadaOtazek({ params, searchParams }: Parametry) {
  * <b>Volby jsou `radio`, nebo `checkbox`</b> podle toho, co otázka
  * připouští. Pamatuje si to API (`VolbyVice`), ne obrazovka — jinak by
  * zaškrtnutí dvou voleb prošlo formulářem a spadlo až na API.
+ *
+ * Každá volba je <b>dlaždice</b>: celý řádek je popisek, kroužek stojí
+ * vlevo u textu a vybraná dlaždice se zvýrazní přes `:has(:checked)` —
+ * bez javascriptu (Filip, 12. 12. 2026).
  */
 function Polozka({
   serie,
@@ -140,6 +144,8 @@ function Polozka({
   otazka: Otazka;
 }) {
   const vice = otazka.volbyVice;
+  // Sem píše přepis hlasu (`Hlas`), formulář pak pole uloží jako text.
+  const pole = `odpoved-${otazka.kod}`;
 
   return (
     <div className="otazka">
@@ -155,14 +161,14 @@ function Polozka({
           <fieldset className="otazka-volby">
             <legend>{vice ? "Zaškrtni, co platí" : "Vyber jedno"}</legend>
             {otazka.volby.map((v) => (
-              <label key={v.kod} className="zaskrtnuti">
+              <label key={v.kod} className="dlazdice">
                 <input
                   type={vice ? "checkbox" : "radio"}
                   name="volba"
                   value={v.kod}
                   defaultChecked={otazka.zaskrtnuto.includes(v.kod)}
                 />
-                {v.text}
+                <span>{v.text}</span>
               </label>
             ))}
           </fieldset>
@@ -171,6 +177,7 @@ function Polozka({
         <label>
           Odpověď textem (nepovinné)
           <textarea
+            id={pole}
             name="text"
             rows={3}
             maxLength={4000}
@@ -182,7 +189,7 @@ function Polozka({
         <button type="submit">Uložit odpověď</button>
       </form>
 
-      <Hlas serie={serie} sada={sada} kod={otazka.kod} />
+      <Hlas serie={serie} sada={sada} kod={otazka.kod} pole={pole} />
 
       {otazka.nahravky.length > 0 && (
         <ul className="nahravky">
