@@ -210,7 +210,8 @@ public static class KliceEndpoints
             .WithDescription(
                 "Pořadatel regaty, nebo rozhodčí ročníku (ergonomie posádek, ZÁVĚR bod 8: " +
                 "záloha za appku kapitána). Klíč platí jen na tuhle regatu a pro jeden " +
-                "telefon. Loď, která na regatu přihlášená není, vrátí 409.");
+                "telefon. Loď, která na regatu přihlášená není, vrátí 409. S `docasnyKapitan` " +
+                "dá klíč kormidelníka i lodi bez značky (Dočasný kapitán), jen na tuhle regatu.");
 
         g.MapPost("/{klic:int}/sledovani", SledovaniRegatyAsync)
             .Produces(StatusCodes.Status204NoContent)
@@ -245,7 +246,13 @@ public static class KliceEndpoints
     }
 
     /// <summary>Kterou loď a pro koho — jméno je nepovinné, jako u appky.</summary>
-    public record QrNaRegatuVstup(int LodId, string? Jmeno = null);
+    /// <param name="DocasnyKapitan">
+    /// <b>Dočasný kapitán</b> (prezence, Filip 12. 12. 2026): QR dá klíč
+    /// kormidelníka i lodi bez značky — jen na tuhle regatu. Trvalý kapitán
+    /// lodi zůstává; dočasný se na regatu přidává. U půjčovní lodi je QR od
+    /// stolu klíčem kormidelníka vždycky. Aditivně, na konci.
+    /// </param>
+    public record QrNaRegatuVstup(int LodId, string? Jmeno = null, bool DocasnyKapitan = false);
 
     private static async Task<IResult> QrNaRegatuOdStoluAsync(
         string serie, string zavod, QrNaRegatuVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
@@ -264,8 +271,12 @@ public static class KliceEndpoints
 
         // U půjčovní lodi je QR od stolu klíč kormidelníka (konzilium
         // půjčovní lodi, bod 2): jeho telefon pak vydá posádce další.
+        // U lodi bez značky jen na výslovnou volbu „Dočasný kapitán“ —
+        // tohle je jediné místo, kde ten příznak vzniká, a pouští sem jen
+        // pořadatel té regaty, rozhodčí ročníku nebo správce (výš).
         var pozvanka = await klice.PozviAsync(
-            vstup.LodId, uzivatel, vstup.Jmeno, ct, regata, kormidelnik: await klice.PujcovniAsync(vstup.LodId, ct));
+            vstup.LodId, uzivatel, vstup.Jmeno, ct, regata,
+            kormidelnik: vstup.DocasnyKapitan || await klice.PujcovniAsync(vstup.LodId, ct));
         return Results.Created($"/sprava/serie/{serie}/zastavky/{zavod}/klice", pozvanka);
     }
 

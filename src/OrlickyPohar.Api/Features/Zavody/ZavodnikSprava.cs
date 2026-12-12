@@ -248,8 +248,8 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             .ToListAsync(ct);
         // <b>Půjčovní loď kapitána nemá; jeho telefon je klíč kormidelníka</b>
         // (konzilium půjčovní lodi, bod 2): pravidlo 2b „pravdu má kapitán“
-        // ho proto bere jako kapitánův, i bez účtu. U ostatních lodí
-        // příznak nic neznamená — role tam dál stojí na účtu.
+        // ho proto bere jako kapitánův, i bez účtu. U ostatních lodí jen
+        // u dočasného kapitána od stolu (níž); jinak role stojí na účtu.
         var pujcovni = await db.Lode.AnyAsync(l => l.Id == muj.LodId && l.Pujcovni, ct);
 
         var klice = await db.Klice
@@ -259,8 +259,19 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             {
                 k.Id, k.Jmeno, k.BaterieProcent, k.PosledniPouzitiV, k.DrzitelUcetId,
                 Kormidelnika = k.Kormidelnik && k.VydalKlicId == null,
+                k.VydalUcetId, k.ZavodId,
             })
             .ToListAsync(ct);
+
+        // <b>Dočasný kapitán lodi bez značky</b> (prezence, 12. 12. 2026):
+        // klíč kormidelníka je kapitánův jen tehdy, když ho od stolu vydal
+        // ten, kdo to pořád smí — stejná mez jako u vydávání posádce
+        // (<see cref="Klice.KlicKormidelnika.VydalPoradatelAsync"/>).
+        var docasni = new HashSet<int>();
+        if (!pujcovni)
+            foreach (var k in klice.Where(k => k.Kormidelnika && k.ZavodId != null))
+                if (await Klice.KlicKormidelnika.VydalPoradatelAsync(db, k.VydalUcetId, k.ZavodId!.Value, ct))
+                    docasni.Add(k.Id);
 
         return klice.Select(k => new ClenPosadkyDto(
                 k.Jmeno,
@@ -270,7 +281,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                 k.PosledniPouzitiV != null
                 && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve,
                 k.DrzitelUcetId is { } ucet && ucet == kormidelnik ? RolePosadky.Kormidelnik
-                    : pujcovni && k.Kormidelnika ? RolePosadky.Kapitan
+                    : k.Kormidelnika && (pujcovni || docasni.Contains(k.Id)) ? RolePosadky.Kapitan
                     : k.DrzitelUcetId is { } u && kapitani.Contains(u) ? RolePosadky.Kapitan
                     : null))
             .ToList();

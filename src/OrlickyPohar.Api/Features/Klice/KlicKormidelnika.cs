@@ -25,9 +25,10 @@ public record QrKormidelnikaVstup(string? Jmeno);
 /// <b>Klíč kormidelníka vydává posádce další QR na regatu</b> (konzilium
 /// půjčovní lodi, ZAVER bod 2; 9-rizika, kolo 2). Je to <b>výjimka</b>
 /// z pravidla „držitel klíče bez účtu vydávat nesmí“
-/// (<see cref="KliceSprava.SmiVydavatAsync"/>) — jen pro lodě se značkou
-/// a jen pro klíč, který vydal pořadatel nebo rozhodčí od stolu. U ostatních
-/// lodí se nic nemění.
+/// (<see cref="KliceSprava.SmiVydavatAsync"/>) — jen pro klíč, který vydal
+/// pořadatel nebo rozhodčí od stolu: u lodi se značkou vždycky, u lodi bez
+/// značky jen na volbu „Dočasný kapitán“ (prezence, 12. 12. 2026) a jen dokud
+/// vydavatel to právo má.
 /// <para>
 /// <b>Čtyři meze, všechny tady na serveru:</b>
 /// </para>
@@ -75,13 +76,19 @@ public class KlicKormidelnika(AppDbContext db, TimeProvider cas, KliceSprava kli
         // je pojistka pro případ, že by ho někdo nastavil i klíči z druhého.
         if (!klic.Kormidelnik || klic.VydalKlicId is not null) return Ne(NeniKormidelnik);
 
-        // Jen půjčovní loď. Značku mohl správce mezitím sundat.
         var lod = await db.Lode.AsNoTracking().Where(l => l.Id == klic.LodId)
             .Select(l => new { l.Nazev, l.Pujcovni }).FirstOrDefaultAsync(ct);
-        if (lod is not { Pujcovni: true }) return Ne(NeniKormidelnik);
+        if (lod is null) return Ne(NeniKormidelnik);
 
         // Mez 2: klíč na regatu. Stálý klíč nemá co dědit.
         if (klic.ZavodId is not { } zavodId || klic.PlatiDo is not { } platiDo) return Ne(NeniKormidelnik);
+
+        // <b>Dočasný kapitán lodi bez značky</b> (prezence, Filip 12. 12. 2026):
+        // příznak tu vzniká jen volbou od stolu, a ten, kdo klíč vydal, musí
+        // být pořád pořadatelem té regaty, rozhodčím ročníku nebo správcem.
+        // Bez toho by stačil příznak — u půjčovní lodi ho kryje značka.
+        if (!lod.Pujcovni && !await VydalPoradatelAsync(db, klic.VydalUcetId, zavodId, ct))
+            return Ne(NeniKormidelnik);
 
         // Mez 4: jen do konce klíče kormidelníka a jen nezrušený klíč.
         var ted = cas.GetUtcNow();
@@ -113,6 +120,23 @@ public class KlicKormidelnika(AppDbContext db, TimeProvider cas, KliceSprava kli
 
         return new(new StavKormidelnikaDto(true, strop, zbyva, platiDo, null),
             new RegataProKlicDto(zavodId, ucast.Nazev, ucast.Datum, ucast.DatumKonce));
+    }
+
+    /// <summary>
+    /// Je účet pořadatelem regaty, rozhodčím jejího ročníku, nebo správcem?
+    /// Táž dvojice jako u QR od stolu (<c>KliceEndpoints.SmiNaRegateAsync</c>),
+    /// jen podle účtu, ne podle přihlášeného — ptá se telefon bez účtu.
+    /// </summary>
+    public static async Task<bool> VydalPoradatelAsync(
+        AppDbContext db, Guid ucet, int zavodId, CancellationToken ct)
+    {
+        var serieId = await db.Zavody.Where(z => z.Id == zavodId).Select(z => z.SerieId).FirstOrDefaultAsync(ct);
+        var prava = await db.Opravneni.AsNoTracking()
+            .Where(o => o.UzivatelId == ucet)
+            .Select(o => new Identita.UdeleneRole(o.Role, o.SerieId, o.ZavodId))
+            .ToListAsync(ct);
+        return Identita.Prava.Smi(prava, new Identita.Pozadavek(Identita.Role.Organizator, serieId, zavodId))
+            || Identita.Prava.Smi(prava, new Identita.Pozadavek(Identita.Role.Rozhodci, serieId));
     }
 
     /// <summary>

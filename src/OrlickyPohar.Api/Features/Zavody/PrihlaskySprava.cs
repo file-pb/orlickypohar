@@ -102,7 +102,14 @@ public record LodNaZastavceDto(
     /// Loď bez značky nese číslo plachty půjčovní lodi — název té půjčovní
     /// lodi, ať si toho stůl všimne (bod 6). Jinak <c>null</c>.
     /// </summary>
-    string? PlachtaPujcovni = null);
+    string? PlachtaPujcovni = null,
+    /// <summary>
+    /// <b>Loď má na téhle regatě dočasného kapitána</b> (prezence, Filip
+    /// 12. 12. 2026): klíč kormidelníka od stolu, nebo jeho QR, které ještě
+    /// nikdo nenaskenoval a pořád platí. Krok „Kapitán“ prezence je pak
+    /// hotový i u lodi bez kapitána s účtem. Aditivně, na konci.
+    /// </summary>
+    bool DocasnyKapitan = false);
 
 /// <summary>Člen posádky, který je na téže regatě kapitánem jiné lodi.</summary>
 public record KonfliktRoleDto(int ClenId, string Veta);
@@ -157,7 +164,14 @@ public record PrihlaseniVstup(
     /// doklad o něčem, co se nestalo.
     /// </para>
     /// </summary>
-    bool Souhlas = false);
+    bool Souhlas = false,
+    /// <summary>
+    /// <b>Přihlášení na místě</b> (prezence, Filip 12. 12. 2026): loď stojí
+    /// u stolu, takže se zapíše rovnou jako na místě (<see cref="StavUcasti.Potvrzena"/>).
+    /// Obojí v jedné transakci — napůl stav „zapsaná, ale nepotvrzená“
+    /// nevznikne. Loď, která už na místě je, zůstane. Aditivně, na konci.
+    /// </summary>
+    bool NaMiste = false);
 
 public record StavUcastiVstup(StavUcasti Stav, string? Duvod = null);
 
@@ -336,6 +350,20 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         {
             ucast.SouhlasV = cas.GetUtcNow();
             ucast.SouhlasVerze = Souhlas.Verze;
+        }
+
+        // <b>Na místě rovnou</b>: týž přechod a tatáž pravidla jako tlačítko
+        // „Přijela“, jen v jednom uložení s přihlášením. Když přechod nejde,
+        // neuloží se nic — ani přihlášení.
+        if (vstup.NaMiste && ucast.Stav == StavUcasti.Prihlasena)
+        {
+            var maVysledky = ucast.Id != 0 && await db.Vysledky.AnyAsync(v => v.UcastId == ucast.Id, ct);
+            var rozhodl = ucast.Id != 0 && await RozhodlRozhodciAsync(ucast.Id, ct);
+            if (Prihlasky.ProcNejdePrepnout(StavUcasti.Prihlasena, StavUcasti.Potvrzena, maVysledky, role,
+                    poRozprave, rozhodl) is { } nejdeNaMisto)
+                return (null, false, nejdeNaMisto, false);
+            Zaznamenej(ucast, StavUcasti.Prihlasena, StavUcasti.Potvrzena, kdo, null, rozhodci);
+            ucast.Stav = StavUcasti.Potvrzena;
         }
 
         await db.SaveChangesAsync(ct);
@@ -965,6 +993,19 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             .Select(g => new { LodId = g.Key, Pocet = g.Count() })
             .ToDictionaryAsync(x => x.LodId, x => x.Pocet, ct);
 
+        // Dočasný kapitán: klíč kormidelníka od stolu na téhle regatě, nebo
+        // jeho platné nenaskenované QR. Klíč vydaný kormidelníkem se nepočítá.
+        var ted = cas.GetUtcNow();
+        var docasni = (await db.Klice
+                .Where(k => k.ZavodId == zavodId && k.OdebranV == null && k.Kormidelnik && k.VydalKlicId == null
+                            && lodeId.Contains(k.LodId))
+                .Select(k => k.LodId).ToListAsync(ct))
+            .Concat(await db.Pozvanky
+                .Where(p => p.ZavodId == zavodId && p.UplatnenaV == null && p.PlatiDo > ted && p.Kormidelnik
+                            && p.VydalKlicId == null && lodeId.Contains(p.LodId))
+                .Select(p => p.LodId).ToListAsync(ct))
+            .ToHashSet();
+
         // Plachty půjčovních lodí: nová loď s takovou plachtou je nejspíš
         // překlep v přihlášce, ne jiná loď (konzilium půjčovní lodi, bod 6).
         var plachtyPujcovnich = (await db.Lode
@@ -1015,7 +1056,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     p.Pujcovni || p.CisloPlachty is null
                         || !plachtyPujcovnich.TryGetValue(Plachta(p.CisloPlachty), out var shoda) || shoda.Id == p.LodId
                         ? null
-                        : shoda.Nazev);
+                        : shoda.Nazev,
+                    docasni.Contains(p.LodId));
             })
             .ToList();
     }

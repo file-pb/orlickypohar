@@ -104,6 +104,23 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
         return (await odpoved.Content.ReadFromJsonAsync<PozvankaDto>())!;
     }
 
+    private static async Task<PozvankaDto> DocasnyAsync(Svet s, string? jmeno = null)
+    {
+        var odpoved = await s.Stul.PostAsJsonAsync(s.Cesta, new { lodId = s.LodId, jmeno, docasnyKapitan = true });
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+        return (await odpoved.Content.ReadFromJsonAsync<PozvankaDto>())!;
+    }
+
+    /// <summary>Účet bez jediného oprávnění — přihlášený, ale k regatě nic nesmí.</summary>
+    private async Task<(HttpClient Klient, Guid Id)> UcetBezPravAsync(string predpona)
+    {
+        var subjekt = $"{predpona}-{Guid.NewGuid():N}"[..30];
+        var klient = fixture.KlientJako(subjekt, "Bez práv", $"{subjekt}@example.test");
+        (await klient.GetAsync("/ja")).EnsureSuccessStatusCode();
+        var id = await VeScope(db => db.Vazby.Where(v => v.Subject == subjekt).Select(v => v.UzivatelId).SingleAsync());
+        return (klient, id);
+    }
+
     private async Task<(UplatneniDto Klic, HttpClient Telefon)> UplatniAsync(string kod)
     {
         var odpoved = await fixture.CreateClient().PostAsJsonAsync("/klice/uplatnit", new { kod });
@@ -301,9 +318,12 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
         Assert.False(klic.Kormidelnik);
         Assert.Equal(HttpStatusCode.Forbidden, (await VydejAsync(telefon)).StatusCode);
 
-        // Sabotáž: příznak podvržený klíči soukromé lodi.
+        // Sabotáž: příznak podvržený klíči soukromé lodi, který vydal účet
+        // bez práv k regatě (třeba kapitán z appky). U lodi bez značky
+        // rozhoduje vydavatel, ne příznak (dočasný kapitán, 12. 12. 2026).
+        var (_, cizi) = await UcetBezPravAsync("cizi");
         await VeScope(db => db.Klice.Where(k => k.Otisk == Otisk(klic.Klic))
-            .ExecuteUpdateAsync(x => x.SetProperty(k => k.Kormidelnik, true)));
+            .ExecuteUpdateAsync(x => x.SetProperty(k => k.Kormidelnik, true).SetProperty(k => k.VydalUcetId, cizi)));
         Assert.Equal(HttpStatusCode.Forbidden, (await VydejAsync(telefon)).StatusCode);
 
         // Bez klíče 401, ne 400 za tělo.
@@ -336,8 +356,9 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
         var soukroma = await SvetAsync(pujcovni: false);
         var p = await OdStoluAsync(soukroma, "Pavel");
         var (klic, _) = await UplatniAsync(p.Kod);
+        var (_, cizi) = await UcetBezPravAsync("cizi2b");
         await VeScope(db => db.Klice.Where(k => k.Otisk == Otisk(klic.Klic))
-            .ExecuteUpdateAsync(x => x.SetProperty(k => k.Kormidelnik, true)));
+            .ExecuteUpdateAsync(x => x.SetProperty(k => k.Kormidelnik, true).SetProperty(k => k.VydalUcetId, cizi)));
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -386,5 +407,101 @@ public class KlicKormidelnikaTests(PostgresFixture fixture)
             .ExecuteUpdateAsync(x => x.SetProperty(l => l.CisloPlachty, plachta.CisloPlachty!.ToLowerInvariant().Replace(" ", "")));
         jina = (await prihlasky.PrehledAsync(soukroma.ZavodId, poradatel: true, default)).Lode.Single();
         Assert.Equal(plachta.Nazev, jina.PlachtaPujcovni);
+    }
+
+    /// <summary>
+    /// <b>Dočasný kapitán lodi bez značky</b> (prezence, Filip 12. 12. 2026):
+    /// QR od stolu s volbou „Dočasný kapitán“ dá klíč kormidelníka i soukromé
+    /// lodi — jen na tuhle regatu a se stejným stropem. Trvalý kapitán lodi
+    /// zůstává; klíč posádky dál nevydává.
+    /// </summary>
+    [Fact]
+    public async Task Docasny_kapitan_soukrome_lodi_vyda_posadce_jen_na_regatu()
+    {
+        var s = await SvetAsync(pujcovni: false, pocetOsob: 2);
+        var (_, trvaly) = await UcetBezPravAsync("trvaly");
+        await VeScope(async db =>
+        {
+            db.VazbyKLodim.Add(new VazbaKLodi
+            {
+                LodId = s.LodId, UzivatelId = trvaly, Role = RoleKLodi.Kapitan, Puvod = PuvodVazby.Email,
+                VzniklaV = DateTimeOffset.UtcNow,
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var prihlasky = scope.ServiceProvider.GetRequiredService<PrihlaskySprava>();
+            Assert.False((await prihlasky.PrehledAsync(s.ZavodId, poradatel: true, default)).Lode.Single().DocasnyKapitan);
+        }
+
+        var p = await DocasnyAsync(s, "Pavel");
+        Assert.True(p.Kormidelnik);
+        Assert.Equal(s.ZavodId, p.ZavodId);
+
+        // Prezence to ví už z nenaskenovaného QR.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var prihlasky = scope.ServiceProvider.GetRequiredService<PrihlaskySprava>();
+            Assert.True((await prihlasky.PrehledAsync(s.ZavodId, poradatel: true, default)).Lode.Single().DocasnyKapitan);
+        }
+
+        var (klic, telefon) = await UplatniAsync(p.Kod);
+        Assert.True(klic.Kormidelnik);
+        Assert.False(klic.Pujcovni);
+        Assert.Equal(s.ZavodId, klic.ZavodId);
+        Assert.NotNull(klic.PlatiDo);
+
+        // Strop 2: klíč dočasného kapitána a jeden další.
+        var vydana = await VydejAsync(telefon, "Jana");
+        Assert.Equal(HttpStatusCode.Created, vydana.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await VydejAsync(telefon)).StatusCode);
+        var posadka = (await vydana.Content.ReadFromJsonAsync<PozvankaKormidelnikaDto>())!;
+        Assert.False(posadka.Pozvanka.Kormidelnik);
+        var (klicPosadky, telefonPosadky) = await UplatniAsync(posadka.Pozvanka.Kod);
+        Assert.False(klicPosadky.Kormidelnik);
+        Assert.Equal(klic.PlatiDo, klicPosadky.PlatiDo);
+        Assert.Equal(HttpStatusCode.Forbidden, (await VydejAsync(telefonPosadky)).StatusCode);
+
+        // Trvalý kapitán zůstal a klíč dočasného je na regatě kapitánův.
+        Assert.True(await VeScope(db => db.VazbyKLodim.AnyAsync(
+            v => v.LodId == s.LodId && v.UzivatelId == trvaly && v.Role == RoleKLodi.Kapitan)));
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var muj = await db.Klice.SingleAsync(k => k.Otisk == Otisk(klicPosadky.Klic));
+            var obrazovka = (await new ZavodnikSprava(db, TimeProvider.System).DnesAsync(muj, default))!;
+            Assert.Equal(RolePosadky.Kapitan, obrazovka.Posadka.Single(c => c.Jmeno == "Pavel").Role);
+            Assert.Null(obrazovka.Posadka.Single(c => c.Jmeno == "Jana").Role);
+        }
+
+        // Sabotáž: vydavatel přijde o právo pořadatele — klíč přestane vydávat.
+        await VeScope(db => db.Opravneni.Where(o => o.UzivatelId == s.StulId).ExecuteDeleteAsync());
+        await VeScope(db => db.Ucasti.Where(u => u.Id == s.UcastId)
+            .ExecuteUpdateAsync(x => x.SetProperty(u => u.PocetOsob, 5)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await VydejAsync(telefon)).StatusCode);
+    }
+
+    /// <summary>
+    /// Dočasného kapitána vydá jen pořadatel té regaty, rozhodčí ročníku nebo
+    /// správce: účet bez práv (třeba člen posádky) ani pořadatel cizí regaty
+    /// ne, a loď, která regatu nejede, taky ne.
+    /// </summary>
+    [Fact]
+    public async Task Docasneho_kapitana_nevyda_posadka_ani_cizi_poradatel()
+    {
+        var s = await SvetAsync(pujcovni: false);
+        var jina = await SvetAsync(pujcovni: false);
+        var telo = new { lodId = s.LodId, docasnyKapitan = true };
+
+        var (clen, _) = await UcetBezPravAsync("clen");
+        Assert.Equal(HttpStatusCode.Forbidden, (await clen.PostAsJsonAsync(s.Cesta, telo)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await jina.Stul.PostAsJsonAsync(s.Cesta, telo)).StatusCode);
+
+        // Pořadatel své regaty, ale s lodí, která ji nejede: 409, nic nevznikne.
+        var odpoved = await jina.Stul.PostAsJsonAsync(jina.Cesta, telo);
+        Assert.Equal(HttpStatusCode.Conflict, odpoved.StatusCode);
+        Assert.False(await VeScope(db => db.Pozvanky.AnyAsync(p => p.LodId == s.LodId)));
     }
 }

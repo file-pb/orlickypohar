@@ -609,4 +609,71 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
         Assert.True(nova);
         Assert.NotNull(lod);
     }
+
+    /// <summary>
+    /// <b>Přihlášení na místě</b> (prezence, Filip 12. 12. 2026): loď u stolu
+    /// se zapíše rovnou jako na místě, jedním voláním. Sabotáž: bez příznaku
+    /// zůstane zapsaná — o stavu tedy rozhoduje příznak, ne náhoda.
+    /// </summary>
+    [Fact]
+    public async Task Prihlaseni_na_miste_zapise_lod_rovnou_jako_na_miste()
+    {
+        var slug = "prihlasky-na-miste";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        var (lod, nova, chyba, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true, Souhlas: true, NaMiste: true), default);
+        Assert.Null(chyba);
+        Assert.True(nova);
+        Assert.Equal(StavUcasti.Potvrzena, lod!.Stav);
+        Assert.NotNull(lod.SouhlasV);
+        Assert.Equal([StavUcasti.Prihlasena, StavUcasti.Potvrzena], lod.Historie!.Select(z => z.Na));
+
+        // Druhé odeslání nic nezdvojí: loď na místě zůstane, historie taky.
+        var (znovu, _, chybaZnovu, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true, NaMiste: true), default);
+        Assert.Null(chybaZnovu);
+        Assert.Equal(StavUcasti.Potvrzena, znovu!.Stav);
+        Assert.Equal(2, znovu.Historie!.Count);
+
+        // Sabotáž: bez příznaku zůstane jen zapsaná.
+        var slug2 = "prihlasky-na-miste-bez";
+        await Nahraj(Rocnik(slug2));
+        var k2 = await KontextAsync(scope, slug2);
+        var (jen, _, _, _) = await k2.Sprava.PrihlasAsync(
+            k2.ZavodId, new PrihlaseniVstup(PrihlaskaId: k2.Bora, Potvrzeno: true), default);
+        Assert.Equal(StavUcasti.Prihlasena, jen!.Stav);
+    }
+
+    /// <summary>
+    /// Když druhá část (na místě) neprojde, neuloží se ani první: žádný
+    /// napůl stav, ani souhlas. Loď, o které naposledy rozhodl rozhodčí,
+    /// pořadatel na místo nepřepne.
+    /// </summary>
+    [Fact]
+    public async Task Prihlaseni_na_miste_bez_napul_stavu_kdyz_potvrzeni_nejde()
+    {
+        var slug = "prihlasky-na-miste-napul";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        Assert.Null((await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true), default,
+            role: Prihlasky.Kdo.Rozhodci)).Chyba);
+
+        var (lod, _, chyba, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true, Souhlas: true, NaMiste: true), default);
+        Assert.Null(lod);
+        Assert.Equal(Prihlasky.RozhodlRozhodci, chyba);
+
+        await using var cerstvy = fixture.Services.CreateAsyncScope();
+        var db = cerstvy.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ucast = await db.Ucasti.AsNoTracking().SingleAsync(u => u.ZavodId == k.ZavodId && u.PrihlaskaId == k.Bora);
+        Assert.Equal(StavUcasti.Prihlasena, ucast.Stav);
+        Assert.Null(ucast.SouhlasV);
+        Assert.Single(await db.Set<ZmenaUcasti>().Where(z => z.UcastId == ucast.Id).ToListAsync());
+    }
 }
