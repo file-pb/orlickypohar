@@ -113,7 +113,29 @@ public static class Odbery
 
     public static string Serie(string slug) => $"serie:{slug}";
 
-    public static string Zavod(string slug) => $"zavod:{slug}";
+    /// <summary>
+    /// Zprávy jedné regatě: <c>zavod:{ročník}/{regata}</c>. Slug regaty
+    /// sám jednoznačný není — Jarní vítr je v každém ročníku.
+    /// <para>
+    /// <b>Komu to dojde, rozhoduje server</b> (konzilium rozhodci-2, P3;
+    /// 12. 12. 2026): telefonům účtů, které mají loď přihlášenou na regatu,
+    /// a členům její posádky s účtem — viz <c>UpozorneniSprava.TokenyAsync</c>.
+    /// Appka se k regatě hlásit nemusí, takže zprávu dostanou i telefony
+    /// s appkou, která o kanálu regaty neví. Kdo si ho zapíše výslovně,
+    /// dostane ji taky.
+    /// </para>
+    /// </summary>
+    public static string Zavod(string serie, string slug) => $"{PredponaZavodu}{serie}/{slug}";
+
+    public const string PredponaZavodu = "zavod:";
+
+    /// <summary>Rozloží odběr regaty na ročník a regatu; jiný tvar vrátí <c>null</c>.</summary>
+    public static (string Serie, string Zavod)? ZeZavodu(string odber)
+    {
+        if (!odber.StartsWith(PredponaZavodu, StringComparison.Ordinal)) return null;
+        var casti = odber[PredponaZavodu.Length..].Split('/');
+        return casti.Length == 2 && casti[0].Length > 0 && casti[1].Length > 0 ? (casti[0], casti[1]) : null;
+    }
 
     /// <summary>
     /// Zprávy jednomu účtu. <b>Nedá se odebírat</b> — <see cref="ProcNejdeZapsat"/>

@@ -187,6 +187,15 @@ v cestě lednové výzvě.
   posun prvního vyzývacího znamení. **Všeobecné odvolání a zkrácení
   dráhy pushem taky.** Texty mají žít na jednom místě, ne roztroušeně
   po kódu.
+  - **12. 12. hotový předpoklad — kanál regaty dojde.** Odběr
+    `zavod:{ročník}/{regata}` rozbaluje server: telefony účtů s lodí
+    přihlášenou na regatu a posádky s účtem (`TokenyRegatyAsync`). Appka
+    se hlásit nemusí, takže odklad a odvolání, které už se posílaly
+    do prázdna, teď dojdou i dnešním appkám. Telefon bez účtu (jen
+    s klíčem lodi) je zatím mimo.
+  - **Zbývá:** zkrácení dráhy, „dnes už se nejede", zrušená rozjížďka,
+    nová verze směrnice, zrušená regata, posun prvního vyzývacího
+    znamení, pokyn komise, mail o přesunu — a texty do jednoho katalogu.
 - **Záznam „kdo to udělal"** u stavů a publikací. Je to změna modelu
   s migrací, ale bez ní není při sporu doklad, kdo loď vyloučil.
 - **Zbytek protestů z R13:** protest vytlačené lodi, náprava podle

@@ -939,7 +939,7 @@ public class ZapisSprava(
             };
 
             upozorneni.Zarad(
-                Upozorneni.Odbery.Zavod(zavod.Slug),
+                Upozorneni.Odbery.Zavod(serie, zavod.Slug),
                 nadpis,
                 veta + kdy,
                 $"/serie/{serie}/zavody/{zavod.Slug}",

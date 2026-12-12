@@ -200,6 +200,9 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             return db.Zarizeni.Where(z => z.UzivatelId == ucet).Select(z => z.Token).ToListAsync(ct);
         }
 
+        if (Features.Upozorneni.Odbery.ZeZavodu(odber) is { } regata)
+            return TokenyRegatyAsync(odber, regata.Serie, regata.Zavod, ct);
+
         return db.Zarizeni
             // `LIKE` nad sloupcem s čárkami: hledá se odběr jako celá
             // položka, ne podřetězec — jinak by „serie:2026" chytilo
@@ -210,6 +213,31 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     }
 
     /// <summary>Označí úkol za odeslaný.</summary>
+    /// <summary>
+    /// Telefony lodí na regatě: účty s vazbou k lodi, která má na regatě
+    /// účast (ne zrušenou), a členové posádky s účtem; k tomu zařízení,
+    /// která si regatu zapsala výslovně.
+    /// </summary>
+    private async Task<List<string>> TokenyRegatyAsync(
+        string odber, string serie, string zavod, CancellationToken ct)
+    {
+        var ucasti = db.Ucasti.Where(u => u.Zavod!.Slug == zavod && u.Zavod.Serie!.Slug == serie
+                                          && u.Stav != Features.Zavody.StavUcasti.Zrusena);
+        var ucty = db.VazbyKLodim
+            .Where(v => ucasti.Any(u => u.Prihlaska!.LodId == v.LodId))
+            .Select(v => (Guid?)v.UzivatelId)
+            .Union(db.ClenovePosadky
+                .Where(c => c.UzivatelId != null && ucasti.Any(u => u.Id == c.UcastId))
+                .Select(c => c.UzivatelId));
+
+        return await db.Zarizeni
+            .Where(z => (z.UzivatelId != null && ucty.Contains(z.UzivatelId))
+                        || (z.Odbery + ",").Contains(odber + ","))
+            .Select(z => z.Token)
+            .Distinct()
+            .ToListAsync(ct);
+    }
+
     public async Task HotovoAsync(Odeslani ukol, CancellationToken ct)
     {
         ukol.OdeslanoV = cas.GetUtcNow();
