@@ -375,12 +375,6 @@ export default function Zavodnik() {
         ) : null}
       </View>
 
-      {/* <b>Protest hned pod trestem</b> (Filip, 12. 12. 2026: *„protest musí
-          být vidět hned pod tresty"*). Obojí je to, co o lodi rozhoduje
-          komise; dole pod kartami telefonů ho posádka nenašla. Ukáže se,
-          jen když běží protestní lhůta nebo protest podala či dostala. */}
-      <ProtestPosadky serie={data.serie} zavod={data.zavod} obnoveni={odpoved} />
-
       {/* Pokyn komise je tu, jen když nějaký je — a nezmizí sám. */}
       {data.pokyny.map((p, i) => (
         <View
@@ -419,6 +413,15 @@ export default function Zavodnik() {
           </Text>
         </View>
       ))}
+
+      {/* <b>Protest hned pod trestem</b> (Filip, 12. 12. 2026: *„protest musí
+          být vidět hned pod tresty"*). Obojí je to, co o lodi rozhoduje
+          komise; dole pod kartami telefonů ho posádka nenašla. Ukáže se,
+          jen když běží protestní lhůta nebo protest podala či dostala.
+          <b>Až za pokyny komise</b> (Filip, 12. 12. 2026: *„protesty až za
+          pokyny pořadatelů"*): pokyn platí pro jízdu teď, protest je až
+          po ní. */}
+      <ProtestPosadky serie={data.serie} zavod={data.zavod} obnoveni={odpoved} />
 
       {/* Tohle posádka kontroluje na břehu: že telefon visí u správné lodi.
           <b>Jméno lodi na to nestačí</b> (zbytek R34) — dvě Luny na Orlíku
