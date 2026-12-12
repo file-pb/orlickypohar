@@ -147,9 +147,14 @@ tímhle oddílem.
 Žádnou z těchhle věcí už nic nedrží. Pořadí je podle toho, co stojí
 v cestě lednové výzvě.
 
-- **Zkušební data z produkce pryč** (Filip to výslovně odsouhlasil):
-  lodě „ZKOUŠKA — smazat" a „test3", vymyšlený průběh Jarního větru
-  a pruh *Ukázková data*. Nevratné, skutečných dat se to netýká.
+- ~~**Zkušební data z produkce pryč**~~ — **12. 12. datovou migrací
+  `UklidZkusebnichDat`** podle soupisu, který Filip odsouhlasil záznam po
+  záznamu: lodě „ZKOUŠKA — smazat" a „test3" z ročníku 2027, rozjížďky
+  Jarního větru 2027 s výsledky, okna a stopy uznání a konce dne,
+  zkušební směrnice stažená. **Relax zůstává.** Nemazalo se: tratě,
+  boje, zprávy regaty a trasy Jarního větru. Pruh *Ukázková data* visí
+  jen nad ročníkem nanečisto a zmizí s jeho skrytím (další položka,
+  `noindex`).
 - **Ročník 2027 ven i s nejistými termíny** a web s ostrými daty na
   `orlickypohar.klihovka.cz`. S tím `noindex` na ukázkových datech, ať se
   vyhledávači nepodstrčí vymyšlený ročník jako skutečný. Doména se dohodne
