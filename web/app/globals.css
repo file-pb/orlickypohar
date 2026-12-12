@@ -8638,7 +8638,7 @@ span.rp-stitek { cursor: default; }
    na nich kroky; hotové zelené, na řadě modrý kroužek a karta, na vodě
    tečkovaně (řídí appka), neznámo čárkovaně s otazníkem. */
 .dlazdice-sekci > li[data-polozka="zavod"] { --ukon: var(--ukon-uvod); }
-.den-regaty { margin: 0.5rem 0 1.5rem; max-width: 44rem; }
+.den-regaty { margin: 0.5rem auto 1.5rem; max-width: 44rem; }
 .den-ted { font-size: var(--pismo-nadpis); font-weight: 700; line-height: 1.25; margin: 0 0 0.75rem; }
 .den-hotovo { text-align: center; padding: 0.5rem 0; }
 .den-hotovo-ik { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 0.5rem; border-radius: 50%; background: var(--stav-vypsany); color: var(--papir); }
