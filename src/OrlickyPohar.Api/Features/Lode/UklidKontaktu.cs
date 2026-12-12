@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 
 namespace OrlickyPohar.Api.Features.Lode;
 
@@ -45,7 +46,9 @@ public class UklidKontaktu(IServiceScopeFactory sluzby, TimeProvider cas, ILogge
         AppDbContext db, DateTimeOffset ted, CancellationToken ct)
     {
         var hranice = Kontakty.SmazatStarsiNez(ted);
-        var denHranice = DateOnly.FromDateTime(hranice.UtcDateTime);
+        // Pražský den hranice: hranice je pražská půlnoc vyjádřená v UTC,
+        // takže den z UTC by vyšel o den dřív (31. 12.).
+        var denHranice = Praha.Den(hranice);
 
         var kontaktu = await db.Set<KontaktOsoby>()
             .Where(k => k.ZadanoV < hranice)

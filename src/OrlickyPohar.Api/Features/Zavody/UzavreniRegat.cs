@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
@@ -56,8 +57,9 @@ public class UzavreniRegat(IServiceScopeFactory sluzby, TimeProvider cas, ILogge
     {
         // Hrubé síto podle data: poslední vypsaný den starší než lhůta —
         // u dvoudenní regaty tedy ten druhý, ne ten první. Jemné síto
-        // (skutečný konec dne) se počítá až na vybraných.
-        var hranice = DateOnly.FromDateTime((ted - Uzavirani.Lhuta).UtcDateTime);
+        // (skutečný konec dne) se počítá až na vybraných. Den je pražský,
+        // stejně jako v jemném sítu (12. 12. 2026).
+        var hranice = Praha.Den(ted - Uzavirani.Lhuta);
 
         var kandidati = await db.Zavody
             .Where(z => z.Stav == StavZavodu.Vypsany

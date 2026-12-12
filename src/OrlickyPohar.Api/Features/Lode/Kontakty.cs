@@ -1,3 +1,5 @@
+using OrlickyPohar.Api.Features.Spolecne;
+
 namespace OrlickyPohar.Api.Features.Lode;
 
 /// <summary>
@@ -77,7 +79,13 @@ public static class Kontakty
     /// Odkdy jsou kontakty staré a mažou se. <b>Drží se do konce následující
     /// sezóny</b> (Filip, 17. 9. 2026) — kvůli pozvánkám na další ročník.
     /// Kontakt z roku 2026 tedy vydrží celý rok 2027 a 1. 1. 2028 zmizí.
+    /// <para>
+    /// <b>Rok i půlnoc jsou pražské</b> (12. 12. 2026). Do té doby se rok
+    /// bral z UTC a mez byla půlnoc v UTC: mezi pražskou a UTC půlnocí na
+    /// Silvestra se nemazalo nic, a kontakt zadaný v tu hodinu se počítal
+    /// do starého roku. Hodnota je v UTC kvůli Npgsql.
+    /// </para>
     /// </summary>
     public static DateTimeOffset SmazatStarsiNez(DateTimeOffset ted) =>
-        new(ted.Year - 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Praha.Pulnoc(new DateOnly(Praha.Den(ted).Year - 1, 1, 1));
 }

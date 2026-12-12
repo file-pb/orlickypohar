@@ -23,6 +23,17 @@ public static class Praha
     public static DateOnly Den(DateTimeOffset kdy) => DateOnly.FromDateTime(Cas(kdy).DateTime);
 
     /// <summary>
+    /// Pražská půlnoc na začátku dne <paramref name="den"/>, <b>v UTC</b> —
+    /// jde do dotazů nad <c>timestamp with time zone</c> a Npgsql jiný posun
+    /// než nulu nezapíše.
+    /// </summary>
+    public static DateTimeOffset Pulnoc(DateOnly den)
+    {
+        var pulnoc = den.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(pulnoc, Zona.GetUtcOffset(pulnoc)).ToUniversalTime();
+    }
+
+    /// <summary>
     /// Pražská půlnoc, která po <paramref name="kdy"/> přijde. Přechod času
     /// je na Orlíku ve dvě a ve tři ráno, takže půlnoc posun má vždycky
     /// jednoznačný.

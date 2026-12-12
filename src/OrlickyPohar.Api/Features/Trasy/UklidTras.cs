@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 
 namespace OrlickyPohar.Api.Features.Trasy;
 
@@ -21,7 +22,7 @@ public static class Retence
     /// </para>
     /// </summary>
     public static DateTimeOffset SmazatStarsiNez(DateTimeOffset ted) =>
-        new(ted.Year - 1, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        Praha.Pulnoc(new DateOnly(Praha.Den(ted).Year - 1, 1, 1));
 }
 
 /// <summary>

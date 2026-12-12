@@ -118,7 +118,8 @@ public class UklidTrasTests
     {
         // Záznam z července 2026 musí být v prosinci 2027 ještě na světě:
         // podklad k protestu má přežít do dalšího ročníku.
-        var hranice = Retence.SmazatStarsiNez(new DateTimeOffset(2027, 12, 31, 23, 0, 0, TimeSpan.Zero));
+        // 22:30 UTC je 23:30 v Praze; ve 23:00 UTC už je v Praze Nový rok.
+        var hranice = Retence.SmazatStarsiNez(new DateTimeOffset(2027, 12, 31, 22, 30, 0, TimeSpan.Zero));
         Assert.True(new DateTimeOffset(2026, 7, 10, 12, 0, 0, TimeSpan.Zero) >= hranice);
     }
 
