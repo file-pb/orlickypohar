@@ -17,18 +17,37 @@ nepošlu obrázky, nedají se zodpovědět.
 
 ---
 
-## Zbývají tři — a potřebují, abys to viděl
+## Zbývají tři — obrázky poslané 12. 12.
 
-### 1. Co má tabule ukazovat mezi startem a prvním dojezdem?
+### 1. Co má tabule ukazovat během startovní procedury?
 
-Tabule v klubovně dnes mezi startovní procedurou a prvním dojezdem
-**nechá viset to předchozí**. Plátno podob má `Konec`, `Pauza`,
-`Po-dojeti`, `Rank`, `Zavod-mapa` a `Zavod-bez-poloh` — podobu `start`
-nemá, takže se nemá co kreslit a nikdo neví, co tam chybí.
+**Oprava formulace z 11. 12. (Filip se právem ptal, jestli to není
+regrese).** Nebyla: podoba `mapa` — souboje, dav u bóje, kolotoč a pás
+pořadí na vodě — **stojí a je to ta odladěná věc z konzilia**
+(`rezie-tabule.ts`, `b6affaa5`, `1b2360b4`). Mezera je jinde, než tu
+původně stálo.
 
-Nabídnu tři podoby jako obrázky (pole na mapě · startovní listina ·
-velké hodiny a kdo velí) a vybereš. Dokud nevybereš, tabule tu mezeru má.
-Zdroj: `konzilium/rezie-tabule/ZAVER.md`.
+Režie vybírá podobu na jednom místě (`obrazovka.tsx:384`):
+
+| Kdy | Co se ukáže |
+|---|---|
+| lodě hlásí polohu | **`mapa`** — souboj, bóje, kolotoč, pořadí na vodě |
+| jede se, ale polohy nechodí, a něco už je odjeté | `pauza` — pořadí předchozí rozjížďky s větou o té běžící |
+| jede se první rozjížďka a polohy nechodí | `listina` |
+| **startovní procedura** | nic vlastního — drží se předchozí podoba, odpočet je panýlek v rohu |
+
+Mezera je tedy **těch pět minut procedury** (`PROCEDURA_S = 300`,
+`rozjizdky-tabule.ts:54`) — jediné okno dne, jehož délku tabule zná
+dopředu a které se nenaplánovalo. Druhá, horší mezera není návrhová:
+**v ročníku 2026 podoba `mapa` nenastala ani jednou**, protože se
+neposílaly polohy (komentář u `bezici`). Tabule tak celý den visela na
+`pauza`/`listina` — a to je nejspíš to, co je v paměti jako „stará"
+podoba. Tracking je nasazený od 24. 10., z telefonu neověřený (skupina D).
+
+Tři podoby k výběru jsem poslal obrazem 12. 12.: velké hodiny a kdo velí ·
+startovní listina s pruhem odpočtu · mapa s pruhem. Dokud nevybereš,
+procedura vlastní podobu nemá.
+Zdroj: `konzilium/rezie-tabule/ZAVER.md`, oddíl S4.
 
 ### 2. Má tabule mezi koly ukázat, co se mění v celkovém pořadí?
 
