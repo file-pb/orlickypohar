@@ -915,35 +915,14 @@ public class ZapisSprava(
             or DruhProcedury.OpakovacDolu;
         if (spesna)
         {
-            var kdy = rozjizdka.StartV is { } s
-                ? $" Nový start {Vypsani.CasVPraze(s)}."
-                // <b>U odvolání je tohle ta pravdivá věta.</b> Čas
-                // doopravdy ještě neexistuje: vznikne až svěšením
-                // opakovače, a to je druhá zpráva.
-                : " Nový čas oznámí závodní komise.";
-
-            var serie = await db.Serie.Where(x => x.Id == zavod.SerieId)
-                .Select(x => x.Slug).FirstAsync(ct);
-
-            var (nadpis, veta) = druh switch
+            await upozorneni.ZaradRegateAsync(zavod.Id, druh switch
             {
-                DruhProcedury.Odlozit =>
-                    ($"{rozjizdka.Cislo}. rozjížďka: start odložen", "Start se odkládá."),
-                DruhProcedury.Odvolat => (
-                    $"{rozjizdka.Cislo}. rozjížďka: všeobecné odvolání",
-                    "Start byl odvolán, jede se znovu. Vrať se za startovní čáru — "
-                    + "nový start běží od svěšení opakovače."),
-                _ => (
-                    $"{rozjizdka.Cislo}. rozjížďka: nový start",
-                    "První opakovač je dole."),
-            };
-
-            upozorneni.Zarad(
-                Upozorneni.Odbery.Zavod(serie, zavod.Slug),
-                nadpis,
-                veta + kdy,
-                $"/serie/{serie}/zavody/{zavod.Slug}",
-                spesne: true);
+                DruhProcedury.Odlozit => Upozorneni.Zpravy.Odklad(rozjizdka.Cislo, rozjizdka.StartV),
+                // U odvolání čas doopravdy ještě neexistuje: vznikne až
+                // svěšením opakovače, a to je druhá zpráva.
+                DruhProcedury.Odvolat => Upozorneni.Zpravy.Odvolani(rozjizdka.Cislo, rozjizdka.StartV),
+                _ => Upozorneni.Zpravy.OpakovacDolu(rozjizdka.Cislo, rozjizdka.StartV),
+            }, ct, spesne: true);
         }
 
         // Nový čas vzešel z pravidla, ne z ručně zapsaného velitelského

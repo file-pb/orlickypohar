@@ -337,12 +337,8 @@ public static class Kalendar
     /// dostal zprávu, nevěděl proč, a starý termín, na který se chystal,
     /// zná sám. Komunitní akce se jmenuje akce, ne regata.
     /// </summary>
-    public static string VetaPresunu(DruhZastavky druh, string nazev, string novyDen, string? duvod)
-    {
-        var co = druh == DruhZastavky.Akce ? "Akce" : "Regata";
-        var proc = string.IsNullOrWhiteSpace(duvod) ? "." : $": {duvod.Trim().TrimEnd('.')}.";
-        return $"{co} {nazev} se přesouvá na {novyDen}{proc}";
-    }
+    public static string VetaPresunu(DruhZastavky druh, string nazev, string novyDen, string? duvod) =>
+        Upozorneni.Zpravy.Presun(druh, nazev, novyDen, duvod);
 
     public static bool JdeOPresun(StavZavodu stav, DateOnly stare, DateOnly nove) =>
         stare != nove && stav != StavZavodu.Planovany;

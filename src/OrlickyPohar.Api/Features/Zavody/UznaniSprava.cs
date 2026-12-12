@@ -214,7 +214,7 @@ public class UznaniSprava(AppDbContext db, TimeProvider cas)
         upozorneni.Zarad(
             Upozorneni.Odbery.Serie(serie),
             zavod.Nazev,
-            opakovane ? Uznani.PushZnovu : Uznani.PushPrvni,
+            opakovane ? Upozorneni.Zpravy.UznaniZnovu : Upozorneni.Zpravy.UznaniPrvni,
             $"/serie/{serie}/zavody/{zavod.Slug}/vysledky");
 
         await db.SaveChangesAsync(ct);

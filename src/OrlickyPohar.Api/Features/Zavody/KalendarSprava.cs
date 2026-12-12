@@ -410,6 +410,15 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         zastavka.PosledniStartV = vstup.PosledniStartV;
         zastavka.UzaverkaPrihlasek = vstup.UzaverkaPrihlasek;
         zastavka.Startovne = Prazdne(vstup.Startovne);
+        // Posun prvního vyzývacího znamení u vypsané regaty jde pushem lodím
+        // na regatě (Filip 11. 12. 2026): kdo už jede k vodě, se to jinak
+        // nedozví. Nastavení času poprvé posunem není.
+        if (zastavka.PrvniVyzyvaciZnameni is { } puvodni && vstup.PrvniVyzyvaciZnameni is { } nove
+            && puvodni != nove && zastavka.Stav == StavZavodu.Vypsany
+            && DateOnly.FromDateTime(Vypsani.VPraze(cas.GetUtcNow()).DateTime) <= (zastavka.DatumKonce ?? zastavka.Datum))
+            await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(
+                zastavka.Id, Upozorneni.Zpravy.PrvniZnameni(nove, puvodni), ct);
+
         zastavka.PrvniVyzyvaciZnameni = vstup.PrvniVyzyvaciZnameni;
         zastavka.DelkaProceduryMin = vstup.DelkaProceduryMin ?? Procedura.DelkaVychozi;
 
@@ -471,8 +480,12 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
             upozorneni.Zarad(
                 Upozorneni.Odbery.Serie(serie),
                 zastavka.Nazev,
-                Kalendar.VetaPresunu(zastavka.Druh, vstup.Nazev.Trim(), Den(vstup.Datum), vstup.DuvodPresunu),
+                Upozorneni.Zpravy.Presun(zastavka.Druh, vstup.Nazev.Trim(), Den(vstup.Datum), vstup.DuvodPresunu),
                 $"/serie/{serie}/zavody/{zastavka.Slug}");
+            // A mailem kapitánům přihlášených lodí (Filip 11. 12. 2026):
+            // push dostane jen ten, kdo má appku.
+            await upozorneni.ZaradMailKapitanumAsync(zastavka.Id, "přesun",
+                Upozorneni.Zpravy.Presun(zastavka.Druh, vstup.Nazev.Trim(), Den(vstup.Datum), vstup.DuvodPresunu), ct);
         }
 
         zastavka.PuvodniDatum = Kalendar.PuvodniPoPresunu(
@@ -559,6 +572,18 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         if (na == StavZavodu.Zruseny)
         {
             KonecDne.Zapomen(zastavka);
+        }
+
+        // Zrušená regata: push sledujícím ročník a mail kapitánům
+        // přihlášených lodí, v téže transakci jako změna (outbox).
+        if (na == StavZavodu.Zruseny && ze != StavZavodu.Zruseny)
+        {
+            var upozorneni = new Upozorneni.UpozorneniSprava(db, cas);
+            var serie = await db.Serie.Where(x => x.Id == zastavka.SerieId).Select(x => x.Slug).FirstAsync(ct);
+            upozorneni.Zarad(Upozorneni.Odbery.Serie(serie), zastavka.Nazev,
+                Upozorneni.Zpravy.Zrusena(zastavka.Druh, zastavka.Nazev), $"/serie/{serie}/zavody/{zastavka.Slug}");
+            await upozorneni.ZaradMailKapitanumAsync(zastavka.Id, "nekoná se",
+                Upozorneni.Zpravy.Zrusena(zastavka.Druh, zastavka.Nazev), ct);
         }
 
         zastavka.Stav = na;

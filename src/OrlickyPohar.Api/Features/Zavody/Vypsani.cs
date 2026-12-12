@@ -358,7 +358,7 @@ public static class Vypsani
     /// Čas v pražské zóně, ne v zóně serveru. Regata se jede na Orlíku a
     /// „9:55" musí znamenat devět padesát pět tam.
     /// </summary>
-    private static DateTimeOffset VPraze(DateTimeOffset kdy) =>
+    public static DateTimeOffset VPraze(DateTimeOffset kdy) =>
         TimeZoneInfo.ConvertTime(kdy, Praha);
 
     private static readonly TimeZoneInfo Praha =

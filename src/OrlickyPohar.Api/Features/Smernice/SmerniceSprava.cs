@@ -80,6 +80,11 @@ public class SmerniceSprava(
         try
         {
             db.Smernice.Add(smernice);
+            // Nová verze jde pushem lodím na regatě; první vyvěšení ne —
+            // tabulka zpráv mluví o nové verzi, ne o první.
+            if (smernice.Verze > 1)
+                await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(zavodId,
+                    Upozorneni.Zpravy.Smernice(smernice.Verze, smernice.Poznamka), ct);
             await db.SaveChangesAsync(ct);
         }
         catch

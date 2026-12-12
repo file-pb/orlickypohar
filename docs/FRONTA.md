@@ -193,9 +193,18 @@ v cestě lednové výzvě.
     se hlásit nemusí, takže odklad a odvolání, které už se posílaly
     do prázdna, teď dojdou i dnešním appkám. Telefon bez účtu (jen
     s klíčem lodi) je zatím mimo.
-  - **Zbývá:** zkrácení dráhy, „dnes už se nejede", zrušená rozjížďka,
-    nová verze směrnice, zrušená regata, posun prvního vyzývacího
-    znamení, pokyn komise, mail o přesunu — a texty do jednoho katalogu.
+  - **12. 12. hotovo — tabulka zpráv.** Texty žijí v
+    `Features/Upozorneni/Zpravy.cs` (v hlavičce tabulka událost · komu ·
+    kanál) a `ZpravyTests` hlídá, že žádné zařazení zprávy nemá text
+    jinde (výjimky: radar a zpráva kapitánovi o přihlášce, mají vlastní
+    slovník). Nově jdou pushem lodím na regatě: „dnes už se nejede",
+    zrušená rozjížďka, pokyn komise, posun prvního vyzývacího znamení
+    a nová verze směrnice (od verze 2). Zrušená regata jde pushem
+    sledujícím ročník a mailem kapitánům přihlášených lodí, přesun
+    navíc taky mailem. Odklad a odvolání mají titulek = název regaty
+    a už neslibují, že „nový čas oznámí závodní komise".
+  - **Nepostaveno: zkrácení dráhy (vlajka S).** V systému zatím není
+    úkon, na který by se push dal pověsit; přijde s ním.
 - **Záznam „kdo to udělal"** u stavů a publikací. Je to změna modelu
   s migrací, ale bez ní není při sporu doklad, kdo loď vyloučil.
 - **Zbytek protestů z R13:** protest vytlačené lodi, náprava podle

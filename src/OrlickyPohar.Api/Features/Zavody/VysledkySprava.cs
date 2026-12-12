@@ -293,7 +293,13 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         // Drží se to tady, u jediného přechodu stavu, schválně: druhá
         // cesta k témuž by se s touhle rozešla při první změně.
         if (na == StavVysledku.Eliminovano)
+        {
             rozjizdka.Stav = StavRozjizdky.Zrusena;
+            // Push lodím na regatě, v téže transakci jako zrušení.
+            if (rozjizdka.StavVysledku != StavVysledku.Eliminovano)
+                await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(rozjizdka.ZavodId,
+                    Upozorneni.Zpravy.ZrusenaRozjizdka(rozjizdka.Cislo, rozjizdka.DuvodZruseni!), ct);
+        }
         else if (rozjizdka.StavVysledku == StavVysledku.Eliminovano)
         {
             rozjizdka.Stav = await StavPodleZapisuAsync(rozjizdka, ct);

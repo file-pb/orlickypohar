@@ -117,8 +117,8 @@ public static class Uznani
 
     public const string RegataJeUznana = "Regata je uznaná. Nejdřív vezmi uznání zpět.";
 
-    public const string PushPrvni = "Výsledky jsou uznané. Počítají se do poháru.";
-    public const string PushZnovu = "Opravené výsledky jsou znovu uznané.";
+    public const string PushPrvni = Upozorneni.Zpravy.UznaniPrvni;
+    public const string PushZnovu = Upozorneni.Zpravy.UznaniZnovu;
 
     /// <summary>
     /// <b>Věta pro veřejnost v bloku uznání</b> (revize průchodů, Z4,

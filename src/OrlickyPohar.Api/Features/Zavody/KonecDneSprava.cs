@@ -130,6 +130,10 @@ public class KonecDneSprava(
             zavod.KonecDneV = kdy;
             zavod.KonecDneKdoId = kdo;
             zavod.KonecDneDuvod = vstup.Duvod;
+            // „Dnes už se nejede" pushem lodím na regatě — jen při prvním
+            // vyhlášení, ne při zpřesnění na konec regaty.
+            await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(
+                zavodId, Upozorneni.Zpravy.DnesUzNe(vstup.Duvod, regataKonci), ct, spesne: true);
             zavod.KonecDneVyrazene = null;
             zavod.KonecDneOknoId = null;
             zavod.KonecDnePuvodniKonecOkna = null;

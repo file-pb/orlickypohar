@@ -173,6 +173,9 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
             PosunCasu = posun,
             VyhlasilId = kdo,
         });
+        // Pokyn komise pushem lodím na regatě (Filip 11. 12. 2026).
+        await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(
+            rozjizdka.ZavodId, Upozorneni.Zpravy.Pokyn(rozjizdka.Cislo, vstup.Rozsah, text!), ct, spesne: true);
         await db.SaveChangesAsync(ct);
         return null;
     }

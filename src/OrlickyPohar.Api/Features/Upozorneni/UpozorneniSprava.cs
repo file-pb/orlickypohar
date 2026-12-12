@@ -214,6 +214,41 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
 
     /// <summary>Označí úkol za odeslaný.</summary>
     /// <summary>
+    /// Push lodím na regatě (kanál regaty, viz <see cref="Odbery.Zavod"/>).
+    /// Titulek je název regaty; text bere z <see cref="Zpravy"/>.
+    /// <b>Neukládá</b> — patří do transakce volajícího.
+    /// </summary>
+    public async Task ZaradRegateAsync(
+        int zavodId, string text, CancellationToken ct, string? podcesta = null, bool spesne = false)
+    {
+        var z = await db.Zavody.Where(x => x.Id == zavodId)
+            .Select(x => new { x.Nazev, x.Slug, Serie = x.Serie!.Slug }).FirstAsync(ct);
+        Zarad(Features.Upozorneni.Odbery.Zavod(z.Serie, z.Slug), z.Nazev, text,
+            $"/serie/{z.Serie}/zavody/{z.Slug}{podcesta}", spesne);
+    }
+
+    /// <summary>
+    /// Mail kapitánům lodí přihlášených na regatu (účast ne zrušená):
+    /// kontakt z přihlášky, jinak poslední známý kontakt kormidelníka —
+    /// tentýž, kam jde zpráva o přihlášce. Každá adresa jednou.
+    /// <b>Neukládá.</b>
+    /// </summary>
+    public async Task ZaradMailKapitanumAsync(int zavodId, string co, string text, CancellationToken ct)
+    {
+        var z = await db.Zavody.Where(x => x.Id == zavodId)
+            .Select(x => new { x.Nazev, x.Slug, Serie = x.Serie!.Slug }).FirstAsync(ct);
+        var adresy = await db.Ucasti
+            .Where(u => u.ZavodId == zavodId && u.Stav != Features.Zavody.StavUcasti.Zrusena)
+            .Select(u => u.KontaktEmail ?? db.Set<OrlickyPohar.Api.Features.Lode.KontaktOsoby>()
+                .Where(k => k.OsobaId == u.KormidelnikId)
+                .OrderByDescending(k => k.ZadanoV).Select(k => k.Email).FirstOrDefault())
+            .ToListAsync(ct);
+        foreach (var adresa in adresy.Select(Features.Zavody.ZpravaKapitanovi.Adresa).OfType<string>()
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+            ZaradEmail(adresa, Zpravy.PredmetMailu(z.Nazev, co), text, $"/serie/{z.Serie}/zavody/{z.Slug}");
+    }
+
+    /// <summary>
     /// Telefony lodí na regatě: účty s vazbou k lodi, která má na regatě
     /// účast (ne zrušenou), a členové posádky s účtem; k tomu zařízení,
     /// která si regatu zapsala výslovně.
