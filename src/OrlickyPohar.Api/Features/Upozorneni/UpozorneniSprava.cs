@@ -129,15 +129,61 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// padesát zablokovalo push, který odejít může.
     /// </para>
     /// </summary>
-    public Task<List<Odeslani>> CekajiciAsync(CancellationToken ct, bool emaily = true)
+    public async Task<List<Odeslani>> CekajiciAsync(CancellationToken ct, bool emaily = true)
     {
         var ted = cas.GetUtcNow();
-        return db.Odeslani
-            .Where(o => o.OdeslanoV == null && !o.Vzdano && (o.ZkusitPo == null || o.ZkusitPo <= ted))
-            .Where(o => emaily || o.Druh != DruhOdeslani.Email)
+        var cekajici = db.Odeslani
+            .Where(o => o.OdeslanoV == null && !o.Vzdano && (o.ZkusitPo == null || o.ZkusitPo <= ted));
+
+        var pushe = await cekajici
+            .Where(o => o.Druh != DruhOdeslani.Email)
             .OrderBy(o => o.VzniklV).ThenBy(o => o.Id)
             .Take(Features.Upozorneni.Odbery.DavkaOdeslani)
             .ToListAsync(ct);
+
+        // <b>E-maily po dávkách</b> (konzilium vstup-navstevnika, Filip
+        // 11. 12. 2026): pošle se, co se vejde, a další dávka jede až po
+        // okně. Strop spojení na Zoner hlídá firewall a nad ním zahazuje
+        // potichu; ve frontě se nic neztratí.
+        var volno = emaily ? Math.Max(0, PostaDavka.Davka - await OdeslanoVOkneAsync(ted, ct)) : 0;
+        var maily = volno == 0
+            ? []
+            : await cekajici
+                .Where(o => o.Druh == DruhOdeslani.Email)
+                .OrderBy(o => o.VzniklV).ThenBy(o => o.Id)
+                .Take(volno)
+                .ToListAsync(ct);
+
+        return pushe.Concat(maily).OrderBy(o => o.VzniklV).ThenBy(o => o.Id).ToList();
+    }
+
+    private Task<int> OdeslanoVOkneAsync(DateTimeOffset ted, CancellationToken ct)
+    {
+        var od = ted - PostaDavka.Okno;
+        return db.Odeslani.CountAsync(o => o.Druh == DruhOdeslani.Email && o.OdeslanoV > od, ct);
+    }
+
+    /// <summary>Stav pošty pro správu: kolik čeká a kdy jede další dávka.</summary>
+    public async Task<PostaStavDto> StavPostyAsync(bool zapnuto, CancellationToken ct)
+    {
+        var ted = cas.GetUtcNow();
+        var od = ted - PostaDavka.Okno;
+        var ceka = await db.Odeslani.CountAsync(
+            o => o.Druh == DruhOdeslani.Email && o.OdeslanoV == null && !o.Vzdano, ct);
+        var vOkne = await db.Odeslani
+            .Where(o => o.Druh == DruhOdeslani.Email && o.OdeslanoV > od)
+            .OrderBy(o => o.OdeslanoV)
+            .Select(o => o.OdeslanoV!.Value)
+            .ToListAsync(ct);
+        var vzdano = await db.Odeslani.CountAsync(o => o.Druh == DruhOdeslani.Email && o.Vzdano, ct);
+
+        // Místo v dávce se uvolní, až nejstarší mail z okna z okna vypadne.
+        DateTimeOffset? dalsi = ceka == 0 || vOkne.Count < PostaDavka.Davka
+            ? null
+            : vOkne[vOkne.Count - PostaDavka.Davka] + PostaDavka.Okno;
+
+        return new PostaStavDto(zapnuto, ceka, vOkne.Count, vzdano, PostaDavka.Davka,
+            (int)PostaDavka.Okno.TotalMinutes, dalsi);
     }
 
     /// <summary>
@@ -202,3 +248,26 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
         await db.Zarizeni.Where(z => tokeny.Contains(z.Token)).ExecuteDeleteAsync(ct);
     }
 }
+
+/// <summary>
+/// Dávka pošty: nejvýš <see cref="Davka"/> e-mailů za <see cref="Okno"/>.
+/// <b>Proč dvacet za hodinu a půl.</b> Firewall pouští na Zoner 30 spojení
+/// za hodinu a sdílí je se Zitadelem, který posílá ověření a obnovu hesla —
+/// ten musí projít vždycky. Dvacet za devadesát minut nechá v každé hodině
+/// nejméně deset spojení identitě a dávky se nepřekrývají.
+/// </summary>
+public static class PostaDavka
+{
+    public const int Davka = 20;
+    public static readonly TimeSpan Okno = TimeSpan.FromMinutes(90);
+}
+
+/// <summary>Stav fronty e-mailů pro správce webu.</summary>
+public record PostaStavDto(
+    bool Zapnuto,
+    int Ceka,
+    int OdeslanoVOkne,
+    int Vzdano,
+    int Davka,
+    int OknoMinut,
+    DateTimeOffset? DalsiDavkaV);

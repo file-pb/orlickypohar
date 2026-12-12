@@ -2195,6 +2195,27 @@
                 }
             }
         },
+        "/sprava/posta": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Vr\u00e1t\u00ed, kolik e-mail\u016f \u010dek\u00e1 ve front\u011b a kdy jede dal\u0161\u00ed d\u00e1vka",
+                "description": "Vy\u017eaduje roli spr\u00e1vce cel\u00e9ho webu. E-maily odch\u00e1zej\u00ed po d\u00e1vk\u00e1ch (davka za oknoMinut), aby se ve\u0161ly pod strop spojen\u00ed na po\u0161tovn\u00ed server; dalsiDavkaV je pr\u00e1zdn\u00e9, kdy\u017e se d\u00e1 pos\u00edlat hned nebo nic ne\u010dek\u00e1.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostaStavDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/flotila": {
             "get": {
                 "tags": [
@@ -15572,6 +15593,50 @@
                     },
                     "vydanoV": {
                         "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PostaStavDto": {
+                "required": [
+                    "zapnuto",
+                    "ceka",
+                    "odeslanoVOkne",
+                    "vzdano",
+                    "davka",
+                    "oknoMinut",
+                    "dalsiDavkaV"
+                ],
+                "type": "object",
+                "properties": {
+                    "zapnuto": {
+                        "type": "boolean"
+                    },
+                    "ceka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "odeslanoVOkne": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "vzdano": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "davka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "oknoMinut": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "dalsiDavkaV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
                         "format": "date-time"
                     }
                 }

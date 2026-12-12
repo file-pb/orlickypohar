@@ -8421,6 +8421,14 @@ class H(BaseHTTPRequestHandler):
                     "uctyBezLodi": 0,
                     "ucty": sorted(UCTY.values(),
                                    key=lambda u: u["naposledyPrihlasenV"], reverse=True)}
+        elif cesta == '/sprava/posta':
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            # Výzva do poháru právě vyčerpala dávku: 34 mailů čeká na další.
+            dalsi = _Dt.now(_Tz.utc) + _Td(minutes=52)
+            telo = {"zapnuto": True, "ceka": 34, "odeslanoVOkne": 20, "vzdano": 1,
+                    "davka": 20, "oknoMinut": 90,
+                    "dalsiDavkaV": dalsi.isoformat().replace("+00:00", "Z")}
         elif cesta == '/sprava/flotila':
             if not self.headers.get("authorization"):
                 return self.send_error(401)

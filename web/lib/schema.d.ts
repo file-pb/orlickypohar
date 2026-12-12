@@ -2683,6 +2683,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/posta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vrátí, kolik e-mailů čeká ve frontě a kdy jede další dávka
+         * @description Vyžaduje roli správce celého webu. E-maily odcházejí po dávkách (davka za oknoMinut), aby se vešly pod strop spojení na poštovní server; dalsiDavkaV je prázdné, když se dá posílat hned nebo nic nečeká.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostaStavDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/flotila": {
         parameters: {
             query?: never;
@@ -11647,6 +11686,21 @@ export interface components {
             otisk: string;
             /** Format: date-time */
             vydanoV: string;
+        };
+        PostaStavDto: {
+            zapnuto: boolean;
+            /** Format: int32 */
+            ceka: number;
+            /** Format: int32 */
+            odeslanoVOkne: number;
+            /** Format: int32 */
+            vzdano: number;
+            /** Format: int32 */
+            davka: number;
+            /** Format: int32 */
+            oknoMinut: number;
+            /** Format: date-time */
+            dalsiDavkaV: null | string;
         };
         PostavPrvekVstup: {
             /** Format: uuid */

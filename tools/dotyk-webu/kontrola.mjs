@@ -89,6 +89,7 @@ const STRANKY = [
   `${R}/tracker/jarni-vitr`,
   "/sprava/opravneni-webu",
   "/sprava/flotila",
+  "/sprava/posta",
   "/moje-lode",
   "/muj-ucet",
 ];

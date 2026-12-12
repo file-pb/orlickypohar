@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using OrlickyPohar.Api.Features.Appka;
+using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Sprava;
 
 namespace OrlickyPohar.Api.Features.Upozorneni;
@@ -30,6 +31,31 @@ public static class UpozorneniEndpoints
                 + "tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`. "
                 + "S klíčem účtu (X-Klic-Uctu) nebo tokenem se zařízení přiřadí účtu a dostává "
                 + "i zprávy jen pro něj (přihlášky jeho lodí); registrace bez nich přiřazení zruší.");
+    }
+
+    private static readonly Pozadavek SpravceWebu = new(Role.Spravce, null);
+
+    public static void MapStavPosty(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/sprava/posta", StavPostyAsync)
+            .RequireAuthorization()
+            .WithTags("Správa")
+            .Produces<PostaStavDto>()
+            .WithSummary("Vrátí, kolik e-mailů čeká ve frontě a kdy jede další dávka")
+            .WithDescription(
+                "Vyžaduje roli správce celého webu. E-maily odcházejí po dávkách (davka za "
+                + "oknoMinut), aby se vešly pod strop spojení na poštovní server; "
+                + "dalsiDavkaV je prázdné, když se dá posílat hned nebo nic nečeká.");
+    }
+
+    private static async Task<IResult> StavPostyAsync(
+        System.Security.Claims.ClaimsPrincipal kdo, Rozsahy rozsahy, UpozorneniSprava sprava,
+        Posta posta, CancellationToken ct)
+    {
+        if (!await rozsahy.SmiAsync(kdo, SpravceWebu, ct))
+            return Results.Json(new { error = "Poštu vidí jen správce celého webu." },
+                statusCode: StatusCodes.Status403Forbidden);
+        return Results.Ok(await sprava.StavPostyAsync(posta.Zapnuto, ct));
     }
 
     private static async Task<IResult> ZapisAsync(

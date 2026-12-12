@@ -327,6 +327,7 @@ try
         app.MapTrat();
         app.MapSpravaPoradatelu();
         app.MapNaklady();
+        app.MapStavPosty();
         app.MapFlotila();
     }
 

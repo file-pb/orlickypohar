@@ -51,7 +51,7 @@ export async function PruhWebu({
   aktivni,
   maRocniky = true,
 }: {
-  /** Klíč otevřeného tabu: `rocniky`, `clanky`, `opravneni-webu`, `naklady`, `flotila`. */
+  /** Klíč otevřeného tabu: `rocniky`, `clanky`, `opravneni-webu`, `naklady`, `flotila`, `posta`. */
   aktivni?: string;
   /** Má přihlášený roli aspoň v jednom ročníku? Bez toho tab Ročníky nedává smysl. */
   maRocniky?: boolean;

@@ -165,9 +165,12 @@ v cestě lednové výzvě.
   u čekající přihlášky „Nic nemusíš, rozhodnutí přijde obvykle do 3 dnů."
   na webu i v appce. **Regata** „ozvi se" dnes nikde nepíše — pořadatel
   a pomocník přijdou na řadu, až tam taková věta vznikne.
-- **Fronta před poštou, která dávkuje:** pošle, co se vejde do stropu 30
-  za hodinu, počká hodinu a půl, pošle další. Ve správě je vidět, kolik
-  čeká. Tím se nic neztratí.
+- ~~**Fronta před poštou, která dávkuje**~~ — **12. 12.:** e-maily
+  z outboxu jdou po dávkách 20 za 90 minut (`PostaDavka`), ať zbude
+  v hodině nejméně deset spojení Zitadelu; zbytek čeká. Správa webu má
+  dlaždici *Pošta* (`/sprava/posta`): kolik čeká, kolik odešlo v okně
+  a kdy jede další dávka. Nepovedené pokusy se do okna nepočítají —
+  i ony ale spotřebují spojení na firewallu.
 - ~~**Pokyn komise dostane rozsah**~~ — **postavený 12. 12. (R41):**
   `DruhUkonu.Pokyn` bez prvku, s textem, vlajkou Y a rozsahem rozjížďka /
   celý den (migrace `PokynKomise`). Rozhodčí ho vyhlašuje v appce na

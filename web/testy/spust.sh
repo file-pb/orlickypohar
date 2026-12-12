@@ -173,3 +173,7 @@ node --experimental-strip-types ./start.test.ts
 echo
 echo "== O co se jede: věty pod pásem rozjížděk =="
 node --experimental-strip-types ./o-co-se-jede.test.ts
+
+echo
+echo "== Fronta e-mailů ve správě =="
+node --experimental-strip-types ./posta.test.ts
