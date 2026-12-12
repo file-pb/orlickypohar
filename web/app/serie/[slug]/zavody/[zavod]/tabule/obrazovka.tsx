@@ -290,7 +290,13 @@ export function Obrazovka({
    */
   const [demoVolba, setDemoVolba] = useState<null | VolbaDema>(null);
   const demo: Rezim | null =
-    demoVolba === "pauza-ticho" ? "pauza" : demoVolba === "konec-zmeny" ? "konec" : demoVolba;
+    demoVolba === "pauza-ticho"
+      ? "pauza"
+      : demoVolba === "konec-zmeny" || demoVolba === "jede-bez-poloh"
+        ? demoVolba === "jede-bez-poloh"
+          ? "pauza"
+          : "konec"
+        : demoVolba;
   const kebab = useRef<HTMLDetailsElement>(null);
   const kebabZhasne = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zavriKebab = useCallback(() => {
@@ -645,8 +651,8 @@ export function Obrazovka({
 
   /** Snímek, jak ho vidí demo — počítá se jednou pro celou obrazovku. */
   const snimekDemo = useMemo(
-    () => (demo ? sDemoDaty(snimek, rezim, demoTridy) : snimek),
-    [demo, snimek, rezim, demoTridy],
+    () => (demo ? sDemoDaty(snimek, rezim, demoTridy, demoVolba) : snimek),
+    [demo, snimek, rezim, demoTridy, demoVolba],
   );
 
   /**
@@ -1051,6 +1057,7 @@ export function Obrazovka({
               ["mapa", "Mapa se závodem"],
               ["pauza", "Mezi rozjížďkami"],
               ["pauza-ticho", "Pauza — kdy se pojede"],
+              ["jede-bez-poloh", "Jede se, polohy nejsou"],
               ["konec", "Po dojetí regaty"],
               ["konec-zmeny", "Po regatě — co se změnilo v poháru"],
               [null, "Zpátky naživo"],
@@ -1355,7 +1362,7 @@ const PODOBA_DRZI_S = 90;
 type Rezim = "start" | "listina" | "mapa" | "pauza" | "konec";
 
 /** Co jde vybrat v demu: podoby a navíc tichá tvář pauzy. */
-type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny";
+type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny" | "jede-bez-poloh";
 
 /**
  * Snímek doplněný o to, co demo potřebuje ukázat.
@@ -1364,7 +1371,7 @@ type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny";
  * vlastní — demo není náhrada dat, ale způsob, jak projít režimy i na
  * tabuli, kde se zrovna nic neděje.
  */
-function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[]): Snimek {
+function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[], volba?: VolbaDema | null): Snimek {
   snimek = sPlnymPolem(snimek, tridy);
   /**
    * <b>Po dojetí je zajímavý právě ten nehotový stav</b> (Filip, 26. 10.
@@ -1414,6 +1421,30 @@ function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[]): Snimek {
         },
       ],
     };
+  }
+  /**
+   * <b>Podoba „jede se, polohy nejsou"</b> (deska `Zavod-bez-poloh`)
+   * potřebuje rozjížďku ve stavu `Probiha` se startem před chvílí.
+   * Regata s dojeto žádnou nemá, takže si ji demo dopíše — stejně jako
+   * si dopisuje plánovaný start pro pauzu.
+   */
+  if (volba === "jede-bez-poloh") {
+    const dalsi = Math.max(0, ...snimek.rozjizdky.map((r) => r.cislo)) + 1;
+    snimek = {
+      ...snimek,
+      rozjizdky: [
+        ...snimek.rozjizdky.filter((r) => r.stav !== "Planovana"),
+        {
+          cislo: dalsi,
+          stav: "Probiha",
+          stavVysledku: null,
+          startV: new Date(Date.now() - 1450 * 1000).toISOString(),
+          doSerie: true,
+          poradi: [],
+        },
+      ],
+    };
+    return snimek;
   }
   if (
     rezim === "pauza" &&

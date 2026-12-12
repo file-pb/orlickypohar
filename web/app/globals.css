@@ -5633,9 +5633,10 @@ body:has(.tracker-strana) main.obal { max-width: none; }
 /* Deska `Zavod-bez-poloh`: čas od startu u běžící rozjížďky a sloupec
    `P` s pořadím v poháru u každé lodi. */
 .tabule .tabule-vysledky-odstartu {
-  margin-left: calc(0.8 * var(--tv)); color: var(--tlumeny);
-  font-variant-numeric: tabular-nums;
+  margin-left: calc(0.5 * var(--tv)); color: var(--tlumeny);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+.tabule .tabule-vysledky-dojezd strong { font-weight: 600; }
 .tabule .tabule-vysledky-pohar {
   color: var(--tlumeny); font-size: calc(1.1 * var(--tv));
   font-variant-numeric: tabular-nums; white-space: nowrap;

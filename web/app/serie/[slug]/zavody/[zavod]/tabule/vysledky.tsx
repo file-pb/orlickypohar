@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Znak } from "@/app/logo";
 import { NazevZavodu } from "@/app/tabule-nazev";
 import { ZnakTridy } from "@/app/tridy";
@@ -12,6 +12,13 @@ import { LODE, pocet } from "@/lib/tabule-slova";
 import { body } from "@/app/body";
 import { platnyKonecDne, vetaKonceDne } from "@/lib/konec-dne";
 import { PruhUznani } from "@/app/pruh-uznani";
+
+/** Čas od startu v minutách a vteřinách — tak, jak ho čte rozhodčí. */
+function casOdStartu(sekundy: number): string {
+  const m = Math.floor(sekundy / 60);
+  const s = Math.round(sekundy % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
 /**
  * Co tabule ukazuje mezi rozjížďkami a po dojetí regaty.
@@ -49,8 +56,14 @@ export function Vysledky({
    * zbytek pole dořekne věta „a další N lodí" pod sloupcem.
    */
   const sloupce = useRef<HTMLDivElement>(null);
+  /*
+    Podlaha dvou řádků u dojezdu: vršek nese o jednu větu víc (jede se
+    a dojezd předchozí) a do sloupce se pak tři lodě s větou „a další"
+    nevejdou. Dvě lodě pořád řeknou, kdo třídu vyhrál a kdo byl druhý.
+  */
+  const jeDojezd = snimek.rozjizdky.some((r) => r.stav === "Probiha");
   const radku = useKolikRadku(sloupce, ".tabule-vysledky-trida ol", {
-    min: 3,
+    min: jeDojezd ? 2 : 3,
     max: 10,
     vychozi: 5,
   });
@@ -71,6 +84,46 @@ export function Vysledky({
     if (s < 0) return null;
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   })();
+
+  /**
+   * <b>Dojezd poslední rozjížďky po třídách</b> (deska `Zavod-bez-poloh`).
+   *
+   * Když se jede a polohy nechodí, tabule ukazovala průběžné body
+   * poháru — jenže ty se od rána nehnuly a divák, co přišel před
+   * chvílí, z nich nepozná, co se dnes stalo. Dojezd poslední
+   * rozjížďky je ta čerstvá zpráva: kdo v které třídě vyhrál a za
+   * jak dlouho. Body se z něj nedělají, ty umí spočítat až rozhodčí
+   * po potvrzení.
+   *
+   * Ukazuje se <b>jen za běžící rozjížďky</b>: mezi rozjížďkami
+   * a po regatě je otázka jiná — co to udělalo s pohárem —, a na tu
+   * odpovídají sloupce s body.
+   */
+  const dojezd = useMemo(() => {
+    if (bezici === null) return null;
+    const dokoncene = snimek.rozjizdky.filter(
+      (r) => r.stav === "Dokoncena" && r.poradi.some((p) => p.misto !== null),
+    );
+    const posledni = dokoncene[dokoncene.length - 1];
+    if (!posledni) return null;
+    const podleTridy = new Map<string, { lod: string; misto: number; cas: number | null }[]>();
+    for (const p of [...posledni.poradi].sort((a, b) => (a.misto ?? 999) - (b.misto ?? 999))) {
+      if (p.misto === null) continue;
+      const kam = podleTridy.get(p.kategorie) ?? [];
+      // Pořadí ve třídě, ne v celém poli: do poháru se boduje po
+      // kategoriích a „sedmý" by u třídy o šesti lodích nedával smysl.
+      kam.push({ lod: p.lod, misto: kam.length + 1, cas: p.cas });
+      podleTridy.set(p.kategorie, kam);
+    }
+    if (podleTridy.size === 0) return null;
+    return {
+      cislo: posledni.cislo,
+      // `null` u staršího API: štítek se radši nevykreslí, než aby
+      // tvrdil „potvrzeno" o něčem, co potvrzené být nemusí.
+      potvrzeno: posledni.stavVysledku === null ? null : posledni.stavVysledku === "Potvrzeno",
+      tridy: [...podleTridy].map(([kategorie, lode]) => ({ kategorie, lode })),
+    };
+  }, [bezici, snimek.rozjizdky]);
 
   // <b>Stav regaty místo „Průběžné/Konečné pořadí" a „N z M potvrzeno"</b>
   // (konzilium nad uznáním, 4. 12. 2026, ZAVER bod 7). Veřejně platí dva
@@ -145,12 +198,29 @@ export function Vysledky({
             ostatními stavy, aby se vršek nepřeskládal. */}
         {bezici !== null && (
           <p className="tabule-vysledky-stav tabule-vysledky-bezi" data-prechod="">
-            <strong>Jede se {bezici}. rozjížďka</strong> — čísla jsou z předchozí
+            <strong>Jede se {bezici}. rozjížďka</strong>
+            {/* „Čísla jsou z předchozí" říká větu, kterou pod tím
+                opakuje řádek s dojezdem — a dva řádky ve vršku stály
+                sloupce jednu loď z tří (změřeno 12. 12. 2026). Když
+                se dojezd vypisuje, stačí tedy jednou. */}
+            {!dojezd && " — čísla jsou z předchozí"}
             {/* Deska `Zavod-bez-poloh`: kolik je od startu. Bez polohy
                 lodí je to jediné, co o běžící rozjížďce víme jistě,
                 a divák z toho pozná, jestli se čeká dojezd, nebo se
                 teprve odstartovalo. */}
-            {odStartu !== null && <span className="tabule-vysledky-odstartu">od startu {odStartu}</span>}
+            {odStartu !== null && (
+              <span className="tabule-vysledky-odstartu">· od startu {odStartu}</span>
+            )}
+          </p>
+        )}
+        {dojezd && (
+          <p className="tabule-vysledky-stav tabule-vysledky-dojezd">
+            <strong>Dojezd {dojezd.cislo}. rozjížďky</strong>
+            {dojezd.potvrzeno === null
+              ? ""
+              : dojezd.potvrzeno
+                ? " · potvrzeno rozhodčím"
+                : " · zapisuje se"}
           </p>
         )}
         {konecDne && (
@@ -172,7 +242,46 @@ export function Vysledky({
         </p>
       ) : (
         <div className="tabule-vysledky-tridy" ref={sloupce}>
-          {snimek.tabule.map((t) => (
+          {/* Za běžící rozjížďky stojí ve sloupcích dojezd té předchozí
+              (deska `Zavod-bez-poloh`), jinak průběžné pořadí poháru.
+              Tvar řádku je týž, takže se tabule mezi podobami dne
+              nepřeskládá — mění se obsah, ne rozvržení. */}
+          {dojezd
+            ? dojezd.tridy.map((t) => {
+                const zbyva = t.lode.length - Math.min(radku, t.lode.length);
+                return (
+                  <div key={t.kategorie} className="tabule-vysledky-trida">
+                    <h2>
+                      <ZnakTridy nazev={t.kategorie} />
+                      {t.kategorie}
+                      <span className="hlavicka-body">čas od startu</span>
+                    </h2>
+                    <ol>
+                      {t.lode.slice(0, radku).map((l) => (
+                        <li key={l.lod}>
+                          {/* Pečeť jen vítězi třídy, ne první trojici:
+                              řádek s pečetí je o pět pixelů vyšší
+                              a tři takové ukrojily ze sloupce celou
+                              loď. Vítěz je tu navíc ta zpráva. */}
+                          {l.misto === 1 ? (
+                            <b className="pecet" aria-label={`${l.misto}.`}>
+                              {l.misto}
+                            </b>
+                          ) : (
+                            <b>{l.misto}.</b>
+                          )}
+                          <span className="lod">{l.lod}</span>
+                          <span className="body">
+                            {l.cas === null ? "—" : casOdStartu(l.cas)}
+                          </span>
+                        </li>
+                      ))}
+                      {zbyva > 0 && <li className="dalsi">a další {pocet(zbyva, LODE)}</li>}
+                    </ol>
+                  </div>
+                );
+              })
+            : snimek.tabule.map((t) => (
             <div key={t.kategorie} className="tabule-vysledky-trida">
               <h2>
                 <ZnakTridy nazev={t.kategorie} />
