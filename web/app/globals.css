@@ -8954,7 +8954,11 @@ details.lnv-lod > summary::after { grid-column: 4; }
      zmizelo úplně — ellipsis se v nulové šířce nevykreslí. */
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: calc(0.8 * var(--tv));
+  /* <b>Mezera 0,5 --tv, ne 0,8.</b> U tří rozjížděk má karta vnitřek
+     352 px a číslo se sázkou z něj vezmou 252; na „Odjeto" zbylo 68 px
+     proti potřebným 78 a ořezalo se na „Odj…". Užší mezery a kratší
+     prostrkání čísla uvolní 19 px (změřeno 12. 12. 2026). */
+  gap: calc(0.5 * var(--tv));
   padding: calc(0.3 * var(--tv)) calc(0.8 * var(--tv));
   border: 1px solid var(--linka);
   border-radius: calc(0.4 * var(--tv));
@@ -8978,11 +8982,19 @@ details.lnv-lod > summary::after { grid-column: 4; }
    takže 300 px je mez, která ty dva případy rozdělí. */
 @container (max-width: 300px) {
   .tabule .pas-rozjizdka .pas-slovo { display: none; }
+  /* Na nejužší kartě ustoupí i předpona stavu: zbyde „12:30" místo
+     ořezaného „jede se 1…". Čas je ten údaj, kvůli kterému tam stav
+     je, předpona se dá domyslet z místa na pásu. */
+  .tabule .pas-rozjizdka .pas-predpona { display: none; }
 }
+/* Totéž, když je dlouhý stav: „jede se 12:30" potřebuje 135 px a vedle
+   slova jich má 88. Ořízlo by se na „jede se 1…", tedy právě o ten
+   údaj, kvůli kterému na kartě je. */
+.tabule .pas-rozjizdka.pas-stav-dlouhy .pas-slovo { display: none; }
 .tabule .pas-rozjizdka b {
   white-space: nowrap;
   font-size: calc(1 * var(--tv));
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--tlumeny);
   font-weight: 600;

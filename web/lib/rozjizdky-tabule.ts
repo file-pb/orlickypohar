@@ -271,3 +271,19 @@ export function casomira(
   }
   return { druh: "ceka", text: `procedura ve ${vHodin(nejblizsi.start - delkaS * 1000)}` };
 }
+
+/**
+ * Rozdělí stav rozjížďky na <b>předponu a údaj</b> — „jede se" + „12:30".
+ *
+ * Spodní pás tabule má na úzké kartě (čtyři rozjížďky a panel s pořadím
+ * vedle) kolem sta pixelů; „jede se 12:30" potřebuje 156 a ořezalo by
+ * se na „jede se 1…", tedy právě o ten čas, kvůli kterému tam stav je.
+ * Předpona proto dostane vlastní element a na úzké kartě zmizí.
+ *
+ * <b>Dělí se jen tam, kde zbyde údaj</b>: „Odjeto" ani „zrušena" nic
+ * jiného nenesou, takže jdou celé do údaje a předpona je prázdná.
+ */
+export function rozdelStav(text: string): { predpona: string; hodnota: string } {
+  const m = /^(.+ )(\d+:\d{2})$/.exec(text);
+  return m ? { predpona: m[1]!, hodnota: m[2]! } : { predpona: "", hodnota: text };
+}

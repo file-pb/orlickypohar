@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { casomira, popis, procedura, stavDne } from '../lib/rozjizdky-tabule.ts';
+import { casomira, popis, procedura, rozdelStav, stavDne } from '../lib/rozjizdky-tabule.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -217,6 +217,25 @@ zkus('konec regaty půlnocí nezhasne', () => {
     { konecDne: { ...PRO_DNESEK, regataKonci: true, platiDo: null, duvod: null } },
   );
   assert.equal(stavDne(s, Date.parse('2027-05-16T08:00:00Z')), 'Regata skončila — jedeme do přístavu od 11:50');
+});
+
+// --- rozdelStav: předpona a údaj na kartě spodního pásu ---
+
+zkus('"jede se 12:30" se dělí na předponu a čas', () => {
+  assert.deepEqual(rozdelStav('jede se 12:30'), { predpona: 'jede se ', hodnota: '12:30' });
+});
+
+zkus('„Startuje za 3:45" taky', () => {
+  assert.deepEqual(rozdelStav('Startuje za 3:45'), { predpona: 'Startuje za ', hodnota: '3:45' });
+});
+
+zkus('stav bez údaje se nedělí', () => {
+  assert.deepEqual(rozdelStav('Odjeto'), { predpona: '', hodnota: 'Odjeto' });
+  assert.deepEqual(rozdelStav('zrušena'), { predpona: '', hodnota: 'zrušena' });
+});
+
+zkus('číslo bez dvojtečky údaj není', () => {
+  assert.deepEqual(rozdelStav('za 3 minuty'), { predpona: '', hodnota: 'za 3 minuty' });
 });
 
 console.log(`\n${prosly} kontrol prošlo.`);

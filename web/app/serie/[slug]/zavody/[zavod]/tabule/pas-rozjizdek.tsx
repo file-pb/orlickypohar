@@ -3,7 +3,7 @@
 import type { PoradiKategorie } from "@/lib/api";
 import type { Snimek } from "@/lib/tabule";
 import { vetaOdstupu, vetaPoharu, vetaSazky } from "@/lib/o-co-se-jede";
-import { casomira, popis } from "@/lib/rozjizdky-tabule";
+import { casomira, popis, rozdelStav } from "@/lib/rozjizdky-tabule";
 
 /**
  * Spodní pás rozjížděk a řádek „O co se jede" (Filip, 12. 12. 2026:
@@ -51,16 +51,31 @@ export function PasRozjizdek({
           const bezi = r.stav === "Probiha";
           const text = popis(r, ted);
           const ceka = r.stav === "Planovana" && hodiny?.druh === "procedura";
+          const stav =
+            ceka && hodiny ? `Startuje za ${hodiny.text}` : (text ?? STAV[r.stav]);
+          const { predpona, hodnota } = rozdelStav(stav);
           return (
             <i
               key={r.cislo}
-              className={`pas-rozjizdka pas-${r.stav.toLowerCase()}${bezi || ceka ? " pas-ted" : ""}`}
+              className={[
+                "pas-rozjizdka",
+                `pas-${r.stav.toLowerCase()}`,
+                bezi || ceka ? "pas-ted" : "",
+                // Dlouhý stav („jede se 12:30", „Startuje za 3:45") se
+                // do karty vedle slova „rozjížďka" nevejde a ořezal by
+                // se zrovna o ty číslice, kvůli kterým tam je. Slovo
+                // ustoupí jemu stejně jako úzké kartě.
+                stav.length > 8 ? "pas-stav-dlouhy" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <b>
                 {r.cislo}. <span className="pas-slovo">rozjížďka</span>
               </b>
               <span className="pas-stav">
-                {ceka && hodiny ? `Startuje za ${hodiny.text}` : (text ?? STAV[r.stav])}
+                {predpona && <span className="pas-predpona">{predpona}</span>}
+                {hodnota}
               </span>
               <span className={`pas-sazka${r.doSerie ? " pas-sazka-do" : ""}`}>
                 {r.doSerie ? "do poháru" : "mimo pohár"}
