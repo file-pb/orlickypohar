@@ -113,16 +113,26 @@ Oprava zadání: série nemá ~15 lodí. Sešit rozhodčího
 
 ## 5. Co převzít a kde spolupracovat
 
-**A. Vítr ze stanice výboru na tabuli a u startu.** Jeden Veetr Vane
-(ESP32 a BLE, MIT) by stál na lodi výboru nebo na bóji. Telefon rozhodčího
-by ho přečetl přes BLE a poslal do API jako nový řez `Features/Vitr`.
-Tabule by ho ukázala v `tabule/infopanel.tsx`, appka u startu
-v `zavody/[zavod]/index.tsx`.
-- Tabule teď vítr neukazuje (v `infopanel.tsx` ani `lib/tabule.ts` nic).
-  Přidat ho jde tak, aby se nic nepřerovnalo (pravidlo 8).
-- Práce: hardware zhruba 250 USD a stavba podle `docs/HARDWARE.md`.
-  Nativní BLE modul do Expa, endpoint a panel zaberou asi 1,5–2 týdny.
-  Nový nativní modul posune otisk, takže to znamená nový balíček.
+**A. Společné API pro data z lodi (doporučený směr, Filip 12. 12. 2026).**
+Hranice je jednoduchá: Veetr dodá data z lodi, pohár je použije v regatě
+a nikdo nesahá do jádra toho druhého. Kontrakt definuje pohár. Veetr appka,
+která už s čidlem Vane mluví přes BLE, posílá do API poháru tak, jako dnes
+telefon posílá polohy (`Features/Polohy`, `Features/Trasy`). Pohár tím
+nepotřebuje vlastní BLE modul ani nový nativní balíček.
+- **Zpráva:** loď, čas, poloha a volitelně zdánlivý i dopočtený vítr, kurz
+  a náklon. Pole, která loď nemá, chybí.
+- **Identita:** párování jako u trackeru, token pro loď a regatu. Veetr
+  nevytváří vlastní identitu lodí poháru.
+- **Verze:** změny jen aditivní, nebo verzované API. Veetr žije
+  v telefonech stejně jako appka poháru.
+- **Přínos:** jeden Vane u výboru dá vítr na trati pro tabuli
+  (`tabule/infopanel.tsx`, dnes vítr neukazuje) a pro appku u startu.
+  Přidat ho jde tak, aby se nic nepřerovnalo (pravidlo 8). Lodě s Vane
+  obohatí záznam rozjížďky o vítr a náklon. Lodě bez čidla jedou dál jen
+  s telefonem a nic jim nechybí; čidlo na každé lodi není podmínka.
+- **Práce na straně poháru:** endpoint, tabulka a zobrazení, odhadem pár
+  dní. Hardware jeden kus zhruba za 250 USD, investice pořadatele.
+  Začít až po dohodě formátu s Honzou.
 
 **B. Export tras a výsledků (GPX/CSV) pro závodníky.** Veetr exportuje GPX
 a plavby sdílí. U poháru by šlo o GPX trasy lodi v rozjížďce vedle
@@ -136,13 +146,12 @@ JSON pod otevřenou licencí. Veetr by pak počítal stejně a pořadatelé by
 neviděli dvě různá pořadí. Práce: 1 den na sepsání formátu, pak jen
 rozhodnutí o licenci.
 
-**Doporučuji C, a to dřív než A.** Dvě veřejná pořadí téhož seriálu, která
-se liší ve 35 lodích ze 37, jsou pro pořadatele i rozhodčího horší než
-jakákoliv konkurence. Po Milošově přechodu je referenční pořadí to
-poháru. Pro Veetr by sdílená data znamenala možnost dál ukazovat Orlík
-správně, místo aby jeho pořadí od sešitu odcházelo dál. Kontakt s autorem je Filipovo rozhodnutí; tenhle
-posudek nikoho nekontaktoval. Nápad A má smysl teprve tehdy, až půjde
-hardware koupit nebo ho autor sám nabídne.
+**Doporučuji A.** Je to jediná spolupráce, ve které oba stavíte na svém
+jádru: Veetr na přístroji pro závodníka, pohár na regatě pro pořadatele
+a rozhodčího. C zůstává jako doplněk, kdyby Veetr chtěl dál ukazovat
+výsledky Orlíku. Pak ať je bere z čtecího API poháru, aby neexistovala
+dvě různá pořadí. Kontakt s autorem je Filipův; tenhle posudek nikoho
+nekontaktoval.
 
 ## 6. Rizika a otevřené otázky
 
