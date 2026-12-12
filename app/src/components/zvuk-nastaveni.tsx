@@ -10,6 +10,10 @@
  * <b>Dvě volby, ne jedna</b> (týž den: *„bych udělal, že hlásí zvlášť
  * a troubí taky zvlášť, ať si to může uživatel nastavit sám"*). Proč
  * mají ty dvě věci na vodě různý smysl, stojí v `lib/zvuk.ts`.
+ *
+ * <b>Třetí je vibrace</b> (Filip, 12. 12. 2026: *„v nastavení hlásí,
+ * troubí přidej přepínač vibruje"*) — na znamení a v odpočtu, nezávisle
+ * na zvuku. Co kdy vibruje, říká `coZavibruje` v `lib/hlaseni.ts`.
  */
 import { useAudioPlayer } from 'expo-audio';
 import { Pressable, Switch, Text, View } from 'react-native';
@@ -26,7 +30,7 @@ export function ZvukNastaveni() {
   // obrazovka o něm nic neví. Zvuk je tentýž soubor.
   const kratky = useAudioPlayer(KLAKSON_KRATCE);
 
-  const prepni = (co: 'hlas' | 'klakson') => {
+  const prepni = (co: 'hlas' | 'klakson' | 'vibrace') => {
     const nove = !volba[co];
     nastavZvuk({ [co]: nove });
     if (nove) ukazZvuk(co, kratky);
@@ -50,10 +54,18 @@ export function ZvukNastaveni() {
           zapnuto={volba.klakson}
           naPrepnuti={() => prepni('klakson')}
         />
+        <View style={{ height: 1, backgroundColor: t.linka, marginVertical: 10 }} />
+        <Volba
+          text="Vibruje"
+          popis="na znamení procedury a v posledních pěti vteřinách před ním"
+          zapnuto={volba.vibrace}
+          naPrepnuti={() => prepni('vibrace')}
+        />
       </Karta>
       <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 6, marginBottom: 4 }}>
         Platí jen pro toho, kdo velí startu — závodníkovi ani divákovi
-        telefon netroubí. Zapnutí se hned ozve, ať je slyšet, jak nahlas.
+        telefon netroubí ani nevibruje. Zapnutí se hned ozve, ať je slyšet,
+        jak nahlas. Na iPhonu vibruje, jen když je appka na obrazovce.
       </Text>
     </>
   );

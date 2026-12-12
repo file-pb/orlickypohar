@@ -12,6 +12,7 @@ import {
   casHlasem,
   coOkamzik,
   coPrehrat,
+  coZavibruje,
   coZazni,
   nejblizsiOkamzik,
   partitura,
@@ -379,6 +380,34 @@ zkus('celá partitura s vypnutým klaksonem nezatroubí ani jednou', () => {
   for (const z of partitura()) {
     assert.equal(coZazni([z], { mluvi: true, troubi: false }).troubeni, null);
   }
+});
+
+zkus('vibruje se na každé znamení, délkou klaksonu', () => {
+  // Filip, 12. 12. 2026: „na sirénu a odpočet posledních sec".
+  const znameni = partitura().filter((z) => z.troubi);
+  assert.deepEqual(
+    znameni.map((z) => [z.vterinDoStartu, coZavibruje([z], true)]),
+    znameni.map((z) => [z.vterinDoStartu, z.troubi]),
+  );
+});
+
+zkus('odpočet pět až jedna vibruje ťuknutím, oznámení ne', () => {
+  const p = partitura();
+  const tiky = p.filter((z) => coZavibruje([z], true) === 'tik').map((z) => z.vterinDoStartu);
+  // Pět tiků před každým ze čtyř znamení.
+  assert.equal(tiky.length, 4 * 5);
+  for (const z of p.filter((x) => !x.troubi && !['pět', 'čtyři', 'tři', 'dva', 'jedna'].includes(x.rekni)))
+    assert.equal(coZavibruje([z], true), null, z.rekni);
+});
+
+zkus('vypnutá vibrace nevibruje nic, klakson ani hlas ji nezapnou', () => {
+  for (const z of partitura()) assert.equal(coZavibruje([z], false), null);
+});
+
+zkus('vibrace nezávisí na klaksonu: znamení se ucítí i s vypnutým', () => {
+  const okamzik: Znameni[] = [{ vterinDoStartu: 60, rekni: 'jedna minuta', troubi: 'dlouze' }];
+  assert.equal(coZazni(okamzik, { mluvi: true, troubi: false }).troubeni, null);
+  assert.equal(coZavibruje(okamzik, true), 'dlouze');
 });
 
 console.log(`  ${prosly} prošlo`);

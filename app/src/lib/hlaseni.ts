@@ -120,6 +120,34 @@ export function coZazni(
   };
 }
 
+/**
+ * <b>Čím telefon zavibruje</b> v okamžiku partitury (Filip, 12. 12. 2026:
+ * *„na sirénu a odpočet posledních sec"*).
+ *
+ * Vibrace je třetí volba vedle hlasu a klaksonu a nezávisí na nich:
+ * telefon v kapse se dá cítit i tam, kde by klakson přes klubovnu zněl
+ * jako znamení, které nikdo nedal. Proto se čte z <b>partitury</b>, ne
+ * z toho, co zazní — u vypnutého klaksonu telefon vibrací pořád řekne,
+ * kdy zmáčknout houkačku.
+ *
+ * <ul>
+ *   <li><code>kratce</code> / <code>dlouze</code> — znamení procedury,
+ *       stejně dlouhé jako klakson, který by zazněl;</li>
+ *   <li><code>tik</code> — číslovka odpočtu pět až jedna;</li>
+ *   <li><code>null</code> — jen věta (oznámení, předehra), nevibruje se.
+ *       Vibrace u každé věty by z ní udělala šum, kterému se přestane
+ *       věřit.</li>
+ * </ul>
+ */
+export type Vibrace = Troubeni | 'tik';
+
+export function coZavibruje(okamzik: readonly Znameni[], vibruje: boolean): Vibrace | null {
+  if (!vibruje) return null;
+  const troubi = okamzik.find((z) => z.troubi)?.troubi;
+  if (troubi) return troubi;
+  return okamzik.some((z) => CISLOVKY.includes(z.rekni)) ? 'tik' : null;
+}
+
 export const ODPOCET_S = 5;
 
 /**

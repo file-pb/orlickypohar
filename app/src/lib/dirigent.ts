@@ -35,20 +35,23 @@
  * (Filip tamtéž: *„telefon nemusí být na očích"*).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 
 import { useAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 
 import {
   casHlasem,
   coOkamzik,
+  coZavibruje,
   coZazni,
   DELKA_PINGU_MS,
   DELKA_TROUBENI_MS,
   nejblizsiOkamzik,
   type Troubeni,
+  type Vibrace,
   type Znameni,
 } from './hlaseni';
 import { jdeTo as klidJdeTo, nastav as nastavKlid, otevriNastaveni, smime } from './nerusit';
@@ -192,6 +195,8 @@ export type Dirigent = {
   hlas: boolean;
   /** Troubí appka klaksonem? */
   klakson: boolean;
+  /** Vibruje telefon na znamení a v odpočtu? */
+  vibrace: boolean;
 
   /** Telefon nemá český hlas — hlášení by bylo k nepoznání. */
   bezCestiny: boolean;
@@ -281,8 +286,13 @@ export function useDirigent(
   // podmínka, ne volba: obrazovku regaty čte i závodník a divák.
   const mluvi = veli && volba.hlas;
   const troubi = veli && volba.klakson;
+  // Vibrace je třetí, nezávislá volba (12. 12. 2026). Zvukovou relaci
+  // nepotřebuje, takže sama o sobě hudbu v telefonu nezastaví.
+  const vibruje = veli && volba.vibrace;
   /** Zní z telefonu vůbec něco? Pro to, co platí pro obojí stejně. */
   const zni = mluvi || troubi;
+  /** Dá telefon v okamžiku partitury vůbec něco najevo — zvukem či vibrací? */
+  const hlida = zni || vibruje;
 
   // <b>Displej nesmí zhasnout v okně procedury.</b> Mimo něj se o něj
   // appka nestará — svítící telefon celý den sežere baterku, kterou
@@ -348,8 +358,10 @@ export function useDirigent(
   // <b>Drží to ref, ne proměnná.</b> Naplánovaný zvuk se ptá až ve chvíli,
   // kdy má zaznít — a mezi naplánováním a tou chvílí mohl rozhodčí volbu
   // změnit.
-  const zniTed = useRef({ mluvi, troubi });
-  zniTed.current = { mluvi, troubi };
+  const zniTed = useRef({ mluvi, troubi, vibruje });
+  zniTed.current = { mluvi, troubi, vibruje };
+  /** Má se kvůli okamžiku budit zvuková relace? Jen když něco zazní. */
+  const budit = () => zniTed.current.mluvi || zniTed.current.troubi;
 
   // Kdy se relace budila naposledy. Uvnitř odpočtu se nebudí znovu —
   // viz `RELACE_CERSTVA_MS`.
@@ -376,7 +388,7 @@ export function useDirigent(
 
     // První tik jen zapamatuje, kde jsme; jinak by se po otevření
     // obrazovky přehrálo všechno, co už dávno platilo.
-    if (minule === null || !zni) return;
+    if (minule === null || !hlida) return;
 
     const vyriz = (okamzik: Znameni[], zaMs: number) => {
       const kdy = okamzik[0].vterinDoStartu;
@@ -387,7 +399,7 @@ export function useDirigent(
       // relace nic nezhorší a bez ní by nebylo slyšet nic.
       if (zaMs <= 0) {
         void (async () => {
-          await probud();
+          if (budit()) await probud();
           prehraj(okamzik, kratky, dlouhy, cislovky.current, zniTed.current);
         })();
         return;
@@ -396,11 +408,12 @@ export function useDirigent(
       // <b>Relace se budí napřed.</b> Kdyby se budila až v okamžiku,
       // stála by před zvukem — a právě to dělalo odpočet nepravidelným.
       const predem = zaMs - PROBUZENI_PREDEM_MS;
-      if (predem <= 0) void probud();
-      else
+      if (predem <= 0) {
+        if (budit()) void probud();
+      } else
         casovace.current.push(
           setTimeout(() => {
-            if (zniTed.current.mluvi || zniTed.current.troubi) void probud();
+            if (budit()) void probud();
           }, predem),
         );
 
@@ -417,7 +430,7 @@ export function useDirigent(
 
     const propadlo = coOkamzik(minule, doStartu, delkaS);
     if (propadlo.length > 0) vyriz(propadlo, 0);
-  }, [doStartu, zni, delkaS, kratky, dlouhy]);
+  }, [doStartu, hlida, delkaS, kratky, dlouhy]);
 
   // Naplánovaný zvuk nesmí přežít odchod z obrazovky.
   useEffect(
@@ -475,7 +488,16 @@ export function useDirigent(
    */
   const zruseno = useCallback(
     (cislo: number) => {
-      const { mluvi: m, troubi: tr } = zniTed.current;
+      const { mluvi: m, troubi: tr, vibruje: vi } = zniTed.current;
+      if (!m && !tr && !vi) return;
+      // Dva dlouhé i vibrací, ve stejném taktu jako klakson. Nečeká na
+      // zvukovou relaci — ta s vibrací nemá co dělat.
+      if (vi) {
+        zavibruj('dlouze');
+        casovaceZruseni.current.push(
+          setTimeout(() => zavibruj('dlouze'), DELKA_TROUBENI_MS.dlouze),
+        );
+      }
       if (!m && !tr) return;
       void (async () => {
         await probud();
@@ -587,6 +609,7 @@ export function useDirigent(
     konecDne,
     hlas: volba.hlas,
     klakson: volba.klakson,
+    vibrace: volba.vibrace,
     bezCestiny: mluvi && bezCestiny,
     klidChybiPovoleni: veli && klidJdeTo() && !smimeKlid,
     povolKlid: () => void otevriNastaveni(),
@@ -605,7 +628,11 @@ export const KLAKSON_KRATCE = KLAKSON.kratce;
  * zapnul hlas, by přitom bylo zavádějící: slyšel by zvuk, který mu pak
  * nezazní.
  */
-export function ukazZvuk(co: 'hlas' | 'klakson', kratky: Prehravac): void {
+export function ukazZvuk(co: 'hlas' | 'klakson' | 'vibrace', kratky: Prehravac): void {
+  if (co === 'vibrace') {
+    zavibruj('kratce');
+    return;
+  }
   void (async () => {
     await probudRelaci();
     if (co === 'klakson') {
@@ -640,9 +667,14 @@ function prehraj(
   kratky: Prehravac,
   dlouhy: Prehravac,
   cislovky: Record<string, Prehravac>,
-  /** Co z toho zní: hlas, klakson, nebo obojí. */
-  zni: { mluvi: boolean; troubi: boolean },
+  /** Co z toho zní: hlas, klakson, nebo obojí — a jestli se vibruje. */
+  zni: { mluvi: boolean; troubi: boolean; vibruje: boolean },
 ): void {
+  // Vibrace první: nečeká na nic a na milisekundách tu záleží stejně
+  // jako u číslovky — podle ní se taky mačká houkačka.
+  const vibrace = coZavibruje(okamzik, zni.vibruje);
+  if (vibrace) zavibruj(vibrace);
+
   const { troubeni, veta } = coZazni(okamzik, zni);
 
   if (troubeni) troub(troubeni, kratky, dlouhy);
@@ -673,6 +705,40 @@ function prehraj(
   // pro ty, kdo ho slyší.
   if (troubeni) setTimeout(rekni, DELKA_TROUBENI_MS[troubeni]);
   else rekni();
+}
+
+/**
+ * Zavibruje znamení, nebo tik odpočtu.
+ *
+ * <b>Tik je ťuknutí, znamení je bzučení</b> — v kapse se musí dát poznat
+ * od sebe, jinak by pátá vteřina odpočtu a start splývaly.
+ *
+ * <ul>
+ *   <li><b>Android</b> bere délku, takže znamení vibruje tak dlouho jako
+ *       klakson (krátce 0,4 s, dlouze 1 s) a tik 0,12 s.</li>
+ *   <li><b>iOS</b> délku nebere: `Vibration` bzučí vždycky asi 0,4 s.
+ *       Dlouhé znamení jsou proto dvě bzučení hned za sebou, krátké
+ *       jedno, a tik je ťuknutí Taptic Engine.</li>
+ * </ul>
+ *
+ * <b>Mez, kterou žádná appka neobejde:</b> iOS appce na pozadí
+ * vibrovat nedá. Telefon v kapse vibruje, dokud je appka vepředu —
+ * a v okně procedury drží dirigent displej rozsvícený, takže je.
+ */
+function zavibruj(co: Vibrace): void {
+  try {
+    if (co === 'tik') {
+      if (Platform.OS === 'android') Vibration.vibrate(120);
+      else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+      return;
+    }
+    if (Platform.OS === 'android') Vibration.vibrate(co === 'dlouze' ? 1000 : 400);
+    // Vzor na iOSu jsou pauzy mezi pevnými bzučeními: [0, 50] je bzuč,
+    // padesát milisekund ticho, bzuč.
+    else Vibration.vibrate(co === 'dlouze' ? [0, 50] : 400);
+  } catch {
+    // Telefon, který nevibruje, nesmí shodit odpočet.
+  }
 }
 
 function troub(druh: Troubeni, kratky: Prehravac, dlouhy: Prehravac): void {

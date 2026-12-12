@@ -20,12 +20,17 @@ import { useSyncExternalStore } from 'react';
 
 import { File, Paths } from 'expo-file-system';
 
-/** Hlásí appka slovy, a troubí klaksonem? Obojí zvlášť. */
+/** Hlásí appka slovy, troubí klaksonem, vibruje? Každé zvlášť. */
 export type VolbaZvuku = {
   /** Mluvené hlášení a odpočet číslovkami. */
   hlas: boolean;
   /** Klakson: znamení procedury a dva dlouhé při zrušení. */
   klakson: boolean;
+  /**
+   * Vibrace na znamení procedury a v posledních pěti vteřinách před ním
+   * (Filip, 12. 12. 2026). Třetí volba, nezávislá na prvních dvou.
+   */
+  vibrace: boolean;
 };
 
 /**
@@ -37,7 +42,7 @@ export type VolbaZvuku = {
  */
 const PAMET = 'dirigent.json';
 
-const VYCHOZI: VolbaZvuku = { hlas: true, klakson: true };
+const VYCHOZI: VolbaZvuku = { hlas: true, klakson: true, vibrace: true };
 
 /** Co je v souboru — i ve starém tvaru s jediným přepínačem. */
 function zeSouboru(): VolbaZvuku {
@@ -47,17 +52,21 @@ function zeSouboru(): VolbaZvuku {
     const v = JSON.parse(f.textSync()) as Record<string, unknown>;
 
     // Nový tvar.
+    // Vibrace přibyla 12. 12. 2026; kdo ji v souboru nemá, dostane
+    // výchozí zapnuto — stejně jako ten, kdo appku instaluje poprvé.
     if (typeof v?.hlas === 'boolean' || typeof v?.klakson === 'boolean') {
       return {
         hlas: typeof v.hlas === 'boolean' ? v.hlas : VYCHOZI.hlas,
         klakson: typeof v.klakson === 'boolean' ? v.klakson : VYCHOZI.klakson,
+        vibrace: typeof v.vibrace === 'boolean' ? v.vibrace : VYCHOZI.vibrace,
       };
     }
 
     // <b>Starý tvar se nezahazuje.</b> Kdo měl hlas vypnutý, chtěl ticho
     // — a po aktualizaci by mu telefon začal troubit, protože nová volba
     // má výchozí „obojí zapnuto".
-    if (typeof v?.zapnuto === 'boolean') return { hlas: v.zapnuto, klakson: v.zapnuto };
+    if (typeof v?.zapnuto === 'boolean')
+      return { hlas: v.zapnuto, klakson: v.zapnuto, vibrace: VYCHOZI.vibrace };
 
     return VYCHOZI;
   } catch {

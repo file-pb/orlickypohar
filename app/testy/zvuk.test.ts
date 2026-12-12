@@ -47,29 +47,29 @@ async function cerstvy(obsah?: Record<string, unknown>) {
 async function vse() {
   await zkus('bez souboru hlásí i troubí', async () => {
     const z = await cerstvy();
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true, vibrace: true });
   });
 
   await zkus('vypnutý starý přepínač umlčí obojí', async () => {
     // Tohle je ta past: `{ zapnuto: false }` znamenalo ticho, a ticho
     // musí zůstat tichem i po rozdělení na dvě volby.
     const z = await cerstvy({ zapnuto: false });
-    assert.deepEqual(z.zvukTed(), { hlas: false, klakson: false });
+    assert.deepEqual(z.zvukTed(), { hlas: false, klakson: false, vibrace: true });
   });
 
   await zkus('zapnutý starý přepínač zapne obojí', async () => {
     const z = await cerstvy({ zapnuto: true });
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true, vibrace: true });
   });
 
   await zkus('nový tvar se čte, jak je zapsaný', async () => {
     const z = await cerstvy({ hlas: false, klakson: true });
-    assert.deepEqual(z.zvukTed(), { hlas: false, klakson: true });
+    assert.deepEqual(z.zvukTed(), { hlas: false, klakson: true, vibrace: true });
   });
 
   await zkus('chybějící půlka nového tvaru padne na výchozí', async () => {
     const z = await cerstvy({ klakson: false });
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false, vibrace: true });
   });
 
   await zkus('nesmysl v souboru shodí nanejvýš volbu', async () => {
@@ -78,23 +78,34 @@ async function vse() {
     f.create();
     f.write('tohle není JSON');
     const z = await cerstvy();
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: true, vibrace: true });
   });
 
   await zkus('změna se zapamatuje a přečte zpátky', async () => {
     const z = await cerstvy();
     z.nastavZvuk({ klakson: false });
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false, vibrace: true });
 
     // A přežije konec appky: nový běh ji musí najít v souboru.
     const znovu = await import(`../src/lib/zvuk.ts?${Math.random()}`);
-    assert.deepEqual(znovu.zvukTed(), { hlas: true, klakson: false });
+    assert.deepEqual(znovu.zvukTed(), { hlas: true, klakson: false, vibrace: true });
   });
 
   await zkus('jedna volba druhou nepřepíše', async () => {
     const z = await cerstvy({ hlas: false, klakson: false });
     z.nastavZvuk({ hlas: true });
-    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false });
+    assert.deepEqual(z.zvukTed(), { hlas: true, klakson: false, vibrace: true });
+  });
+
+  await zkus('vibrace přibyla jako třetí volba: starý soubor ji má zapnutou', async () => {
+    const z = await cerstvy({ hlas: false, klakson: false });
+    assert.equal(z.zvukTed().vibrace, true);
+  });
+
+  await zkus('vypnutá vibrace se zapamatuje a hlas s klaksonem nechá být', async () => {
+    const z = await cerstvy({ hlas: false, klakson: true });
+    z.nastavZvuk({ vibrace: false });
+    assert.deepEqual(z.zvukTed(), { hlas: false, klakson: true, vibrace: false });
   });
 
   console.log(`  ${prosly} prošlo`);
