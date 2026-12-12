@@ -117,6 +117,12 @@ export type Snimek = {
   /** Věta rozhodčího k předběžným výsledkům (Z4), do pruhu. */
   poznamkaUznani: string | null;
   /**
+   * Vede regata protesty? `null` = API pole neposlalo (starší verze) —
+   * pravděpodobná hodnota se nedosazuje; pruh pak `!== false` čte jako
+   * zapnuté, tedy beze změny proti dřívějšku (12. 12. 2026).
+   */
+  protestyZapnute: boolean | null;
+  /**
    * Značky trati pro mapu. <b>Prázdné, dokud trať není</b> — tabule pak
    * jede po trati ukázkové plavby a napíše to u sebe.
    */
@@ -200,6 +206,7 @@ export function snimekZavodu(
     konecDne: detail.konecDne ?? null,
     uznani: detail.uznani ?? null,
     poznamkaUznani: detail.poznamkaUznani ?? null,
+    protestyZapnute: detail.protestyZapnute ?? null,
     znacky: znackyZTrati(trat),
     trat: trat
       ? {
