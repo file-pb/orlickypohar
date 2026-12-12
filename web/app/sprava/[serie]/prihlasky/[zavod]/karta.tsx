@@ -257,6 +257,13 @@ export type Spolecne = {
     /** Doklady, které pořadatel u otevřené lodi odložil „Později". */
     preskoc: Krok[];
     /**
+     * Krok otevřené lodi, ke kterému se pořadatel vrátil (`?znovu=`): hotový
+     * nebo ještě ne na řadě. Dostane volby jako krok na řadě, aby šlo opravit
+     * překliknutí (Filip, 12. 12. 2026). Formuláře ho nenesou, takže po úkonu
+     * osa zase ukáže, co je na řadě doopravdy.
+     */
+    znovu?: Krok;
+    /**
      * Plné znění souhlasu za kapitána (`page.tsx`, konstanta `SOUHLAS`).
      * Nese ho tlačítko „Kapitán souhlasí"; shodu se `Souhlas.ZaKapitana`
      * hlídá `tools/kontrola-souhlasu.py`.
@@ -574,6 +581,10 @@ function Znacky({ l }: { l: LodNaZastavce }) {
     return znacky.length > 0 ? <span className="rp-fk pz-znacky">{znacky}</span> : null;
 }
 
+/** Kroky, ke kterým se dá vrátit (`?znovu=`). Souhlas je záznam toho, co
+ *  kapitán potvrdil, a příjezd vrací „Zrušit prezenci" v detailu. */
+export const ZNOVU: readonly Krok[] = ["startovne", "kapitan", "telefony"];
+
 const IKONA_KROKU: Record<Krok, Ikona> = {
     zapis: "hotovo",
     prijezd: "kotva",
@@ -603,7 +614,8 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
     const osa = osaLodi(v, s.otevrena === l.prihlaskaId ? s.preskoc : []);
     const h = hotove(v);
     const preskoc = s.otevrena === l.prihlaskaId ? s.preskoc : [];
-    const sk = (k: Krok) => osa.find((o) => o.krok === k)!.stav;
+    const znovu = s.otevrena === l.prihlaskaId ? s.znovu : undefined;
+    const sk = (k: Krok): StavKroku => (k === znovu ? "na-rade" : osa.find((o) => o.krok === k)!.stav);
     const skryte = <Skryte serie={s.serie} zavod={s.zavod} lod={l} preskoc={preskoc} />;
     const odloz = (k: Krok) => adresa(s, l, { preskoc: [...preskoc, k].join(",") });
     const vratit = (k: Krok) => {
@@ -747,7 +759,19 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                                 <Volba>{platba("převodem", false)}</Volba>
                             </span>
                             <span className="pz-preskoc">
-                                <Link href={odloz("startovne")}>Později</Link>
+                                {l.zaplaceno ? (
+                                    // Návrat k zaplacenému (`?znovu=`): překliknutí se vrací
+                                    // tímhle, „Později" by tu nic neznamenalo.
+                                    <form action={startovneAkce}>
+                                        {skryte}
+                                        <input type="hidden" name="poznamka" value={l.startovnePoznamka ?? ""} />
+                                        <button type="submit" className="pz-odkaz">
+                                            Nezaplaceno
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <Link href={odloz("startovne")}>Později</Link>
+                                )}
                                 <details className="pz-jinak">
                                     <summary>jinak (poznámka)…</summary>
                                     <form action={startovneAkce} className="rp-startovne">
@@ -951,8 +975,13 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
 
     return (
         <ol className="pz-osa" aria-label={`Kroky lodi ${l.lod}`}>
-            {osa.map(({ krok: k, stav }: { krok: Krok; stav: StavKroku }) => {
+            {osa.map(({ krok: k, stav: puvodni }: { krok: Krok; stav: StavKroku }) => {
+                const stav = sk(k);
                 const { nazev, drobne, volby } = krok(k);
+                // Ke každému kroku s volbami se dá vrátit i po překliknutí
+                // a sáhnout i na ten, který ještě na řadě není.
+                const zmenit =
+                    k !== znovu && ZNOVU.includes(k) && (puvodni === "ok" || puvodni === "zbyva") && (k !== "kapitan" && k !== "telefony" || naRegatuQr(l));
                 return (
                     <li key={k} className={`pz-krok ${stav}`}>
                         <span className="pz-uzel">
@@ -961,7 +990,21 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                         <span className="pz-kt">
                             <b>{nazev}</b>
                             {drobne && <small>{drobne}</small>}
+                            {zmenit && (
+                                <small className="pz-znovu">
+                                    <Link href={adresa(s, l, { znovu: k, ...(preskoc.length ? { preskoc: preskoc.join(",") } : {}) })}>
+                                        {puvodni === "ok" ? "změnit" : "udělat teď"}
+                                    </Link>
+                                </small>
+                            )}
                             {volby}
+                            {k === znovu && (
+                                <small className="pz-znovu">
+                                    <Link href={adresa(s, l, preskoc.length ? { preskoc: preskoc.join(",") } : {})}>
+                                        nechat, jak je
+                                    </Link>
+                                </small>
+                            )}
                         </span>
                     </li>
                 );

@@ -9159,6 +9159,10 @@ details.pz-neprijede > summary::-webkit-details-marker { display: none; }
 details.pz-neprijede form .rz-btn { background: var(--stav-zruseny); border-color: var(--stav-zruseny); min-height: 44px; }
 .pz-preskoc { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: var(--pismo-popisek); color: var(--tlumeny); }
 .pz-preskoc > a { display: inline-flex; align-items: center; min-height: 44px; }
+/* Návrat ke kroku po překliknutí (`?znovu=`): odkaz s plným terčem. */
+.pz-znovu > a { display: inline-flex; align-items: center; min-height: 44px; }
+.pz-preskoc > form { display: contents; }
+.pz-odkaz { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--voda); font: inherit; cursor: pointer; }
 details.pz-jinak > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--voda); }
 details.pz-jinak[open] { flex-basis: 100%; }
 .pz-kt .rp-stul { margin-top: 6px; }

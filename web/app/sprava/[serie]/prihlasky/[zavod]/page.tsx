@@ -25,6 +25,7 @@ import {
   Fronta,
   MimoZavod,
   Schema,
+  ZNOVU,
   type Appka,
   type QrRegaty,
   type Spolecne,
@@ -66,6 +67,7 @@ type Parametry = {
     pocet?: string;
     /** Doklady odložené „Později" u otevřené lodi: `startovne,souhlas`. */
     preskoc?: string;
+    znovu?: string;
     nastav?: StavUcasti;
     /** Jméno vyřazeného člena posádky na regatu. */
     clen?: string;
@@ -225,6 +227,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
     qrRegaty,
     otevrena,
     preskoc: otevrena ? preskoceneZAdresy(zpravy.preskoc) : [],
+    znovu: otevrena ? ZNOVU.find((k) => k === zpravy.znovu) : undefined,
     souhlasZneni: SOUHLAS,
   };
   // Hláška úkonu u otevřené lodi patří k lodi, ne nad celou stránku: kotva

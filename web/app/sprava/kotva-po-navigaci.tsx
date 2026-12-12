@@ -25,11 +25,48 @@ export function KotvaPoNavigaci() {
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (!id) return;
-    const snimek = requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ block: "start" });
-    });
+    const snimek = requestAnimationFrame(() => doskoc(id, false));
     return () => cancelAnimationFrame(snimek);
   }, [cesta, dotaz]);
 
+  // Odkaz na <b>tutéž</b> adresu, na které člověk stojí, nezmění cestu ani
+  // dotaz, takže efekt výš neproběhne. Typicky: loď otevřená z adresy
+  // (`?lod=6#lod-6`), člověk ji sbalí a klepne na odkaz k ní znovu — a nic
+  // (Filip, 12. 12. 2026: „nefunguje to opakovaně"). Tady se to dožene.
+  useEffect(() => {
+    const klik = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement) || a.target) return;
+      const kam = new URL(a.href, window.location.href);
+      if (kam.origin !== window.location.origin || kam.pathname !== window.location.pathname) return;
+      if (kam.search !== window.location.search || !kam.hash) return;
+      const id = decodeURIComponent(kam.hash.slice(1));
+      setTimeout(() => doskoc(id, true), 0);
+    };
+    document.addEventListener("click", klik);
+    return () => document.removeEventListener("click", klik);
+  }, []);
+
   return null;
+}
+
+/**
+ * Posune ke kotvě a <b>rozbalí ji</b>. `open` u `<details>` drží React z
+ * vlastnosti; když ji člověk ručně sbalí a server pošle tutéž hodnotu znovu,
+ * React DOM nepřepíše a cíl zůstane zavřený. Proto se otevře tady: sám cíl,
+ * jeho přímé `<details>` a všechny `<details>` nad ním.
+ *
+ * Po přesměrování z akce (`klepnuti = false`) se cíl, který je sám
+ * `<details>`, neotevírá: `#termin-…` nebo `#stav-regaty` se po uložení
+ * mají zavřít, jak je server vykreslí. Otevře se jen obal kolem kotvy
+ * (řádek lodi `#lod-…`) a co je nad ní.
+ */
+function doskoc(id: string, klepnuti: boolean) {
+  const cil = document.getElementById(id);
+  if (!cil) return;
+  const vlastni = cil instanceof HTMLDetailsElement ? cil : cil.querySelector(":scope > details");
+  if (vlastni instanceof HTMLDetailsElement && (klepnuti || vlastni !== cil)) vlastni.open = true;
+  for (let d = cil.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  cil.scrollIntoView({ block: "start" });
 }
