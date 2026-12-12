@@ -22,6 +22,7 @@ import {
   jmenoUctu,
   kodZeVstupu,
   napoj,
+  vetaPoNapojeni,
   zapomenKlic,
 } from '@/lib/klic-uctu';
 import { pismoNaVyplni } from '@/lib/kontrast';
@@ -213,12 +214,21 @@ export default function MamKod() {
         // Vizitka do seznamu na webu, ať se pozná, který telefon odebrat.
         // <b>Jen systém, ne jméno zařízení</b>: na to je potřeba nativní
         // `expo-device` a nic se podle téhle vizitky nerozhoduje.
-        const jmeno = await napoj(cisty, Platform.OS === 'ios' ? 'iPhone' : 'Android');
+        // <b>Neodpověď serveru se chytá tady</b> (nasazení 11. 12. 2026):
+        // dřív síťová chyba propadla ven a „Kód neplatí" stálo i nad
+        // výpadkem. Klíč, který telefon už má, `napoj` nemaže ani tak.
+        let jmeno: string | null;
+        try {
+          jmeno = await napoj(cisty, Platform.OS === 'ios' ? 'iPhone' : 'Android');
+        } catch (e) {
+          setChyba(vetaPoNapojeni(e, kdo));
+          return;
+        }
         if (!jmeno) {
           // Vymyšlený, propadlý i už uplatněný kód dopadnou stejně — tak
           // to odpovídá server a rada je ve všech třech případech táž.
           // Osm znaků má jen kód k účtu, pozvánku sem už nepošle nic.
-          setChyba('Kód neplatí. Vystav si na webu nový — platí jen pár minut a jednou.');
+          setChyba(vetaPoNapojeni(null, kdo));
           return;
         }
 
@@ -231,7 +241,7 @@ export default function MamKod() {
         setPracuje(false);
       }
     },
-    [router, nalozPosadku],
+    [router, nalozPosadku, kdo],
   );
 
   /**

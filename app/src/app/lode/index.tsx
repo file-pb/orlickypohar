@@ -3,8 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 
 import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
+import { ServerNeodpovidaKarta, useOpakovani } from '@/components/neodpovida';
 import { useTheme } from '@/hooks/use-theme';
 import { nactiMujPohar, type MujPohar } from '@/lib/api';
+import { coUkazat } from '@/lib/neodpovida';
 import { datum } from '@/lib/datum';
 import {
   VETA_NIC_NEMUSIS,
@@ -32,7 +34,9 @@ export default function MojeLode() {
   const t = useTheme();
   const [pohar, setPohar] = useState<MujPohar | null>(null);
   const [nacita, setNacita] = useState(true);
-  const [chyba, setChyba] = useState<string | null>(null);
+  // Chyba jako taková, ne její zpráva: podle druhu se rozhoduje, jestli
+  // je to „server neodpovídá", nebo něco jiného (`coUkazat`).
+  const [chyba, setChyba] = useState<unknown>(null);
   // Věta po přidání do posádky kódem z QR (`mam-kod.tsx`, `lib/posadka.ts`).
   const { posadka } = useLocalSearchParams<{ posadka?: string }>();
 
@@ -42,7 +46,7 @@ export default function MojeLode() {
       setPohar(await nactiMujPohar());
       setChyba(null);
     } catch (e) {
-      setChyba(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
+      setChyba(e ?? new Error('Nedaří se spojit s API.'));
     } finally {
       setNacita(false);
     }
@@ -51,6 +55,12 @@ export default function MojeLode() {
   useEffect(() => {
     void nacti();
   }, [nacti]);
+
+  // <b>Prázdno při výpadku nesmí vypadat jako „nemáš lodě"</b> (Filipovo
+  // video, 11. 12. 2026): při chybě spojení se neukáže ani „nikdo",
+  // ani prázdný seznam, ale karta, která to zkouší znovu.
+  const ukaz = coUkazat({ nacita, data: pohar, chyba });
+  useOpakovani(ukaz.neodpovida, nacita, () => void nacti());
 
   // Vydat klíč smí i posádka (Filip, 23. 10. 2026) — kapitán nemusí být
   // u každého párování. Fanoušek ne; ten loď jen sleduje.
@@ -73,9 +83,13 @@ export default function MojeLode() {
         </Karta>
       ) : null}
 
-      {nacita ? <Nacitani /> : null}
+      {ukaz.obsah === 'nacita' ? <Nacitani /> : null}
 
-      {!nacita && pohar === null ? (
+      {ukaz.neodpovida ? (
+        <ServerNeodpovidaKarta onZkusZnovu={() => void nacti()} zkousi={nacita} />
+      ) : null}
+
+      {ukaz.obsah === 'nikdo' ? (
         <Karta>
           <Text style={{ color: t.text }}>
             Nikdo není přihlášený. Lodě se načtou po přihlášení na obrazovce Účet.
@@ -159,7 +173,7 @@ export default function MojeLode() {
         </View>
       ))}
 
-      {chyba ? <Text style={{ color: t.text, marginTop: 16 }}>{chyba}</Text> : null}
+      {ukaz.chyba ? <Text style={{ color: t.text, marginTop: 16 }}>{ukaz.chyba}</Text> : null}
 
       <Sekce>K čemu to je</Sekce>
       <Karta>

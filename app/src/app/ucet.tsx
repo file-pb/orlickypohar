@@ -8,9 +8,11 @@ import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
 import { ukazkaBezi } from '@/lib/ukazka';
 import { VerzeAppky } from '@/components/verze-appky';
 import { ZvukNastaveni } from '@/components/zvuk-nastaveni';
+import { ServerNeodpovidaKarta, useOpakovani } from '@/components/neodpovida';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { nactiJa, type Ja } from '@/lib/api';
+import { coUkazat } from '@/lib/neodpovida';
 import { odhlas } from '@/lib/identita';
 import { zapomenKlic } from '@/lib/klic-uctu';
 import { zapomenOpravneni } from '@/lib/opravneni';
@@ -39,7 +41,7 @@ export default function Ucet() {
   const t = useTheme();
   const [ja, setJa] = useState<Ja | null>(null);
   const [nacita, setNacita] = useState(true);
-  const [chyba, setChyba] = useState<string | null>(null);
+  const [chyba, setChyba] = useState<unknown>(null);
   const router = useRouter();
   const [ukazka, setUkazka] = useState(ukazkaBezi());
 
@@ -49,11 +51,18 @@ export default function Ucet() {
       setJa(await nactiJa());
       setChyba(null);
     } catch (e) {
-      setChyba(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
+      setChyba(e ?? new Error('Nedaří se spojit s API.'));
     } finally {
       setNacita(false);
     }
   }, []);
+
+  // <b>Výpadek serveru není odhlášení</b> (Filipovo video, 11. 12. 2026).
+  // Dřív chyba nechala `ja` prázdné a obrazovka psala „Nikdo není
+  // přihlášený" s tlačítkem na nové napojení — nad připojeným účtem.
+  const ukaz = coUkazat({ nacita, data: ja, chyba });
+  // Odhlášení nechá `ja` prázdné bez chyby; opakování se tím zastaví samo.
+  useOpakovani(ukaz.neodpovida, nacita, () => void nacti());
 
   useEffect(() => {
     void nacti();
@@ -72,6 +81,7 @@ export default function Ucet() {
     await zapomenKlic();
     await odhlas();
     setJa(null);
+    setChyba(null);
   };
 
   return (
@@ -80,13 +90,17 @@ export default function Ucet() {
         Účet a nastavení
       </Nadpis>
 
-      {nacita ? <Nacitani /> : null}
+      {ukaz.obsah === 'nacita' ? <Nacitani /> : null}
+
+      {ukaz.neodpovida ? (
+        <ServerNeodpovidaKarta onZkusZnovu={() => void nacti()} zkousi={nacita} />
+      ) : null}
 
       {/* <b>Bez hesla a bez poskytovatele.</b> Cesta vede přes web, kde se
           role stejně udělují: u počítače se člověk přihlásí, v *Můj účet*
           mu svítí QR a kód, a telefon ho přečte. Neplatí na to
           `prihlasovaniJde` — kód na adrese poskytovatele nezávisí. */}
-      {!nacita && !ja ? (
+      {ukaz.obsah === 'nikdo' ? (
         <Karta>
           <Text style={{ color: t.text }}>Nikdo není přihlášený.</Text>
           <Text style={{ color: t.tlumeny, marginTop: 6 }}>
@@ -136,8 +150,8 @@ export default function Ucet() {
         </>
       ) : null}
 
-      {chyba ? (
-        <Text style={{ color: t.text, marginTop: 16 }}>{chyba}</Text>
+      {ukaz.chyba ? (
+        <Text style={{ color: t.text, marginTop: 16 }}>{ukaz.chyba}</Text>
       ) : null}
 
       {/* Cesty, které odešly z rozcestníku (29. 10. 2026). Tam se v nich

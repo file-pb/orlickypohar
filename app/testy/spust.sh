@@ -96,6 +96,12 @@ echo
 echo "== Přihlášení kódem =="
 "${NODE[@]}" ./prihlaseni-kodem.test.ts
 
+# Výpadek serveru při nasazení (11. 12. 2026): pravda místo „Moment…"
+# a prázdna, klíč přežije každou neodpověď.
+echo
+echo "== Server neodpovídá =="
+"${NODE[@]}" ./neodpovida.test.ts
+
 echo
 echo "== Odběry upozornění =="
 "${NODE[@]}" ./odbery.test.ts

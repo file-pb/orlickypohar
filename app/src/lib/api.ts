@@ -7,6 +7,7 @@ import { token } from './identita';
 import { tajemstvi } from './klic';
 import { potizZOdmitnuti } from './tracker/duvod';
 import { HLAVICKA, klicUctu } from './klic-uctu';
+import { ServerNeodpovida, jeVypadek } from './neodpovida';
 import { API, sit } from './sit';
 import { ukazkaBezi } from './ukazka';
 
@@ -79,6 +80,7 @@ export async function nacti<T>(cesta: string): Promise<T | null> {
   const odpoved = await sit(cesta, { headers: { accept: 'application/json' } });
 
   if (odpoved.status === 404) return null;
+  if (jeVypadek(odpoved.status)) throw new ServerNeodpovida('server', odpoved.status);
   if (!odpoved.ok) throw new Error(`API ${cesta} vrátilo ${odpoved.status}`);
   return (await odpoved.json()) as T;
 }
@@ -97,7 +99,10 @@ export const nactiZavod = (serie: string, zavod: string) =>
  * proměnné: ta funkce umí token cestou obnovit, takže volající nemusí
  * vědět, kdy vyprší.
  */
-export async function nactiZaSebe<T>(cesta: string): Promise<T | null> {
+export async function nactiZaSebe<T>(
+  cesta: string,
+  volby: { vypadek404?: boolean } = {},
+): Promise<T | null> {
   const doklad = await hlavickySebe();
   if (!doklad) return null;
 
@@ -105,7 +110,15 @@ export async function nactiZaSebe<T>(cesta: string): Promise<T | null> {
     headers: { accept: 'application/json', ...doklad },
   });
 
+  // <b>`vypadek404`: 404 na cestě, kterou aplikace zná vždycky,</b> vrací
+  // jen proxy bez běžícího kontejneru — při nasazení (11. 12. 2026). Jako
+  // `null` by se to četlo „nikdo není přihlášený" nad připojeným účtem.
+  // Ukázka neznámou cestu odbývá 404 schválně (`ukazka.ts`), tam to platí.
+  if (odpoved.status === 404 && volby.vypadek404 && !ukazkaBezi()) {
+    throw new ServerNeodpovida('server', 404);
+  }
   if (odpoved.status === 401 || odpoved.status === 404) return null;
+  if (jeVypadek(odpoved.status)) throw new ServerNeodpovida('server', odpoved.status);
   if (!odpoved.ok) throw new Error(`API ${cesta} vrátilo ${odpoved.status}`);
   return (await odpoved.json()) as T;
 }
@@ -894,7 +907,8 @@ export async function ukonciRozjizdku(serie: string, zavod: string, cislo: numbe
 
 /** Kdo jsem podle našeho API — včetně oprávnění. Tím se pozná, že token
  *  neplatí jen u poskytovatele, ale i u nás. */
-export const nactiJa = () => nactiZaSebe<Ja>('/ja');
+// `/ja` aplikace 404 nevrací nikdy (`IdentitaEndpoints.JaAsync`): 404 je proxy.
+export const nactiJa = () => nactiZaSebe<Ja>('/ja', { vypadek404: true });
 
 /**
  * Zápis za loď, ne za člověka. Telefon se prokazuje mobilním klíčem.
@@ -1078,7 +1092,8 @@ export const nactiMojeLode = () => nactiZaSebe<MojeLod[]>('/ja/lode');
 /** Stav lodí přihlášeného v aktuálním poháru — tentýž, co ukazuje web v Mých lodích. */
 export type MujPohar = S['MujPoharDto'];
 export type LodKapitana = S['LodKapitanaDto'];
-export const nactiMujPohar = () => nactiZaSebe<MujPohar>('/ja/pohar');
+// Ani `/ja/pohar` 404 nevrací (`MujPohar.EndpointAsync`): 404 je proxy.
+export const nactiMujPohar = () => nactiZaSebe<MujPohar>('/ja/pohar', { vypadek404: true });
 
 export const nactiKliceLodi = (lod: number) => nactiZaSebe<KlicLodi[]>(`/ja/lode/${lod}/klice`);
 

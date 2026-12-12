@@ -10,6 +10,7 @@
  * tajemství z `klic.ts`, a `klic.ts` potřebuje tohle.
  */
 
+import { LIMIT_CTENI_MS, ServerNeodpovida } from './neodpovida';
 import { ukazkaBezi, ukazkaOdpovez, type OdpovedSite } from './ukazka';
 import { HLAVICKA_VERZE, hlavickaTed } from './verze-hlavicka';
 
@@ -62,7 +63,17 @@ function sHlavickou(init: RequestInit | undefined, jmeno: string, hodnota: strin
   return { ...init, headers: { ...(h as Record<string, string> | undefined), [jmeno]: hodnota } };
 }
 
-export function sit(cesta: string, init?: RequestInit): Promise<OdpovedSite | Response> {
+/**
+ * `limitMs` — jak dlouho se čeká na hlavičky odpovědi (`lib/neodpovida.ts`).
+ * Čtení ho má vždycky ({@link LIMIT_CTENI_MS}), zápis jen na vyžádání:
+ * nahrání trasy na slabém signálu nesmí spadnout jen proto, že trvá.
+ * Po vypršení se vyhodí `ServerNeodpovida('limit')`, ne holé „Aborted".
+ */
+export function sit(
+  cesta: string,
+  init?: RequestInit,
+  limitMs?: number,
+): Promise<OdpovedSite | Response> {
   if (ukazkaBezi()) {
     return ukazkaOdpovez(cesta, {
       method: init?.method,
@@ -84,16 +95,36 @@ export function sit(cesta: string, init?: RequestInit): Promise<OdpovedSite | Re
   // <b>Zapisuje se dolet, ne odpověď.</b> Chyba 500 znamená, že server
   // je na příjmu a něco se nepovedlo — to není věc spojení a proužek by
   // o ní lhal. Spojení chybí tehdy, když `fetch` vůbec nedojde.
-  return fetch(`${API}${cesta}`, s).then(
+  //
+  // <b>Časový limit jen do hlaviček.</b> Bez něj čekal telefon za výpadku
+  // serveru (nasazení, 11. 12. 2026) tak dlouho, jak dovolil systém
+  // a proxy, a obrazovka visela na „Moment…". Vlastní `signal` volajícího
+  // má přednost — kdo ho posílá, ví, kdy chce přestat.
+  const limit = limitMs ?? (zapis ? undefined : LIMIT_CTENI_MS);
+  let vyprselo = false;
+  let casovac: ReturnType<typeof setTimeout> | undefined;
+  let sLimitem = s;
+  if (limit !== undefined && !s?.signal && typeof AbortController !== 'undefined') {
+    const ovladac = new AbortController();
+    casovac = setTimeout(() => {
+      vyprselo = true;
+      ovladac.abort();
+    }, limit);
+    sLimitem = { ...s, signal: ovladac.signal };
+  }
+
+  return fetch(`${API}${cesta}`, sLimitem).then(
     (odpoved) => {
+      clearTimeout(casovac);
       dopadl();
       posledni = { doletelo: true, kdy: Date.now() };
       return odpoved;
     },
     (chyba) => {
+      clearTimeout(casovac);
       dopadl();
       posledni = { doletelo: false, kdy: Date.now() };
-      throw chyba;
+      throw vyprselo ? new ServerNeodpovida('limit') : chyba;
     },
   );
 }

@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
+import { LIMIT_NAPOJENI_MS, ServerNeodpovida, jeNedostupnost } from './neodpovida';
 import { sit } from './sit';
 
 /**
@@ -68,20 +69,63 @@ export function ohlasZmenuUctu() {
  * odpovídá server a appka z toho nemá co dovozovat. Pro člověka u vody
  * je rada stejná ve všech třech případech: vystav si na webu nový.
  */
-export async function napoj(kod: string, zarizeni: string): Promise<string | null> {
-  const odpoved = await sit('/klice/napojit', {
-    method: 'POST',
-    headers: { accept: 'application/json', 'content-type': 'application/json' },
-    body: JSON.stringify({ kod: kod.trim(), zarizeni }),
-  });
+export async function napoj(
+  kod: string,
+  zarizeni: string,
+  limitMs: number = LIMIT_NAPOJENI_MS,
+): Promise<string | null> {
+  // <b>Neodpověď není odmítnutí</b> (nasazení 11. 12. 2026). Server
+  // odmítá kód jedině 401 (`KliceUctuEndpoints.NapojAsync`); 404 při
+  // nasazení vrací proxy, 5xx a vypršení taky. To všechno se vyhodí jako
+  // `ServerNeodpovida` — a klíč, který telefon už má, se nedotkne nikdo.
+  const odpoved = await sit(
+    '/klice/napojit',
+    {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ kod: kod.trim(), zarizeni }),
+    },
+    limitMs,
+  );
 
-  if (!odpoved.ok) return null;
+  if (odpoved.status === 400 || odpoved.status === 401 || odpoved.status === 403) return null;
+  if (!odpoved.ok) throw new ServerNeodpovida('server', odpoved.status);
 
   const data = (await odpoved.json()) as { klic: string; zobrazovane: string };
   await uloz(KLIC, data.klic);
   await uloz(KLIC_JMENO, data.zobrazovane);
   ohlasZmenuUctu();
   return data.zobrazovane;
+}
+
+/**
+ * Věta po nepovedeném napojení. `vysledek` je `null` z `napoj` (server kód
+ * odmítl), nebo vyhozená chyba.
+ *
+ * <b>Proč záleží na tom, za koho telefon už jedná</b> (Filipovo video,
+ * 11. 12. 2026): starý QR naskenovaný nad připojeným telefonem vrátil 401
+ * a vypadalo to, že se appka od účtu odpojila. Nic se neodpojilo — a to
+ * musí věta říct.
+ *
+ * Kód k účtu vystavuje web v *Můj účet*, ne kapitán; rada proto vede tam.
+ */
+export function vetaPoNapojeni(vysledek: null | unknown, pripojenJako: string | null): string {
+  const drzi = pripojenJako ? ` Telefon zůstává připojený jako ${pripojenJako}.` : '';
+  if (vysledek === null) {
+    return (
+      'Tenhle kód už neplatí — vypršel, nebo už byl jednou použitý. ' +
+      'Na webu v Můj účet si vystav nový a naskenuj ho.' +
+      drzi
+    );
+  }
+  if (jeNedostupnost(vysledek)) {
+    return (
+      'Server teď neodpovídá. Zkus kód za chvíli znovu; ' +
+      'platí jen pár minut, pak si na webu vystav nový.' +
+      drzi
+    );
+  }
+  return (vysledek instanceof Error ? vysledek.message : 'Napojení se nepovedlo.') + drzi;
 }
 
 /**
