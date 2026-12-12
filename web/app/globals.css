@@ -6773,7 +6773,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-start-telo {
   flex: 1 1 auto; min-height: 0;
   display: grid; gap: calc(2.5 * var(--tv));
-  grid-template-columns: 1fr minmax(calc(28 * var(--tv)), calc(38 * var(--tv)));
+  grid-template-columns: 1fr minmax(calc(22 * var(--tv)), calc(26 * var(--tv)));
   align-items: start;
 }
 .tabule .tabule-start-odpocet { align-self: center; text-align: center; }
@@ -6786,8 +6786,11 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* Odpočet je největší věc na obrazovce — ze čtyř metrů je to jediný
    údaj, který v těch pěti minutách někdo opravdu hledá. */
 .tabule .tabule-start-cas {
-  display: block; margin: calc(0.4 * var(--tv)) 0;
-  font-size: calc(11 * var(--tv)); line-height: 1;
+  display: block; margin: calc(0.3 * var(--tv)) 0;
+  /* Deset, ne jedenáct: spodní pás rozjížděk ubral scéně 53 px a hodiny
+     byly to jediné, co se o ně dalo podělit, aniž by se cokoliv přestalo
+     dát přečíst. Na 55" je to pořád přes dvacet centimetrů. */
+  font-size: calc(10 * var(--tv)); line-height: 1;
   font-variant-numeric: tabular-nums; color: var(--text);
 }
 /* Osa signálů: tečka, jméno, čas. Co už bylo, svítí; co teprve přijde,
@@ -6821,8 +6824,10 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-start-listina {
   min-height: 0; align-self: stretch;
   display: grid; align-content: start;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 calc(1.6 * var(--tv));
+  /* <b>Jeden sloupec jako na desce</b> (Filip, 12. 12. 2026). Dva se tam
+     dostaly jen proto, že se do výšky nevešly tři třídy pod sebou — od
+     chvíle, kdy se zbytek třídy střídá, se vejdou. */
+  grid-template-columns: minmax(0, 1fr);
   border-left: 1px solid var(--linka); padding-left: calc(1.6 * var(--tv));
   overflow: hidden;
 }
@@ -6842,18 +6847,34 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    ne jako „pokračuje to" (změřeno 12. 12. 2026). */
 .tabule .tabule-start-trida { flex: 0 0 auto; min-height: 0; overflow: hidden; }
 .tabule .tabule-start-trida h3 {
-  margin: calc(0.5 * var(--tv)) 0 calc(0.15 * var(--tv));
+  margin: calc(0.3 * var(--tv)) 0 calc(0.1 * var(--tv));
   display: flex; align-items: center; gap: calc(0.5 * var(--tv));
-  font-size: calc(1.2 * var(--tv)); text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: calc(1.1 * var(--tv)); text-transform: uppercase; letter-spacing: 0.08em;
   color: var(--tlumeny);
-  border-top: 1px solid var(--linka); padding-top: calc(0.5 * var(--tv));
+  border-top: 1px solid var(--linka); padding-top: calc(0.3 * var(--tv));
 }
-.tabule .tabule-start-trida h3 span { margin-left: auto; letter-spacing: 0; text-transform: none; }
+/* <b>Hlavička třídy musí zůstat na jednom řádku.</b> Když se za počet
+   lodí přidalo „· střídá se", zalomila se na dva a vyrostla z 30 px na
+   57 — a o těch 27 px přišly řádky s loděmi, tedy ta jediná věc, kvůli
+   které panel je (změřeno 12. 12. 2026). */
+.tabule .tabule-start-trida h3 { flex-wrap: nowrap; }
+/* Znak třídy si jinak nese vlastní výšku a hlavička kvůli němu měřila
+   57 px místo třiatřiceti — to jsou dva řádky s loděmi na každé třídě. */
+.tabule .tabule-start-trida h3 .znak-tridy {
+  height: calc(1.4 * var(--tv)) !important; width: auto;
+}
+.tabule .tabule-start-trida h3 span {
+  margin-left: auto; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; flex: 0 0 auto;
+}
 .tabule .tabule-start-trida ol { margin: 0; padding: 0; list-style: none; }
+/* <b>Řádky se semkly, ať se vejdou tři třídy pod sebou</b> (12. 12.
+   2026). Podlaha písma je 1 × --tv a tohle je 1,1 — pod ni se jít
+   nesmí, hlídá to `testy/pismo-tabule.test.ts`. */
 .tabule .tabule-start-trida li {
   display: flex; align-items: baseline; gap: calc(0.6 * var(--tv));
-  padding: calc(0.05 * var(--tv)) 0;
-  font-size: calc(1.3 * var(--tv)); line-height: 1.2;
+  padding: 0;
+  font-size: calc(1.1 * var(--tv)); line-height: 1.15;
 }
 .tabule .tabule-start-trida li .lod { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Místo v poháru, ne v regatě: proto „P". Loď, která v poháru ještě
@@ -6861,7 +6882,6 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-start-trida li b {
   margin-left: auto; color: var(--tlumeny); font-variant-numeric: tabular-nums;
 }
-.tabule .tabule-start-dalsi { margin: calc(0.2 * var(--tv)) 0 0; font-size: calc(1 * var(--tv)); color: var(--tlumeny); }
 
 .tabule .tabule-pauza {
   position: relative; z-index: 2;
@@ -8907,3 +8927,101 @@ details.lnv-lod > summary::after { grid-column: 4; }
 .rz-priloha-video { width: 220px; max-width: 100%; height: 124px; border-radius: var(--r); background: #000; }
 .rz-priloha-zvuk { width: 240px; max-width: 100%; height: 44px; }
 .rz-priloha-ne { color: var(--tlumeny); }
+
+/* Spodní pás rozjížděk (Filip, 12. 12. 2026). Nahradil čtverečky v rohu mapy. */
+/* <b>Spodní pás stojí na pásu tříd, ne na patičce.</b> Výšku pásu tříd
+   měří obrazovka (`--pas-nad`), protože se mění podle toho, kolik řádků
+   zrovna veze; `--dolni-blok` už nese obojí, takže scény si odečtou
+   správně bez dalšího zásahu. */
+.tabule .pas-dole {
+  position: fixed;
+  left: 0; right: var(--pravy-blok);
+  bottom: calc(var(--paticka) + var(--pas-nad, 0px));
+  z-index: 2;
+  padding-bottom: calc(0.3 * var(--tv));
+}
+.tabule .pas-rozjizdek {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: calc(0.6 * var(--tv));
+  padding: 0 var(--safe-x);
+}
+.tabule .pas-rozjizdka {
+  display: grid;
+  /* <b>Stav patří k číslu, sázka na pravý okraj.</b> S `1fr` uprostřed
+     se sloupec se stavem smrskl na nulu a slovo „Odjeto" z karty
+     zmizelo úplně — ellipsis se v nulové šířce nevykreslí. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: calc(0.8 * var(--tv));
+  padding: calc(0.3 * var(--tv)) calc(0.8 * var(--tv));
+  border: 1px solid var(--linka);
+  border-radius: calc(0.4 * var(--tv));
+  font-style: normal;
+  container-type: inline-size;
+  /* Ořezává se karta, ne text uvnitř: položka mřížky s vlastním
+     `overflow` má minimum nula, takže na stavu by sloupec zmizel. Na
+     kartě je sloupec `1fr`, tedy daný, a text z ní nevyteče pod panel
+     s pořadím. */
+  overflow: hidden;
+}
+/* <b>Slovo „rozjížďka" ustoupí jako první.</b> Na mapě ukrajuje panel
+   s pořadím třetinu šířky a na kartu zbude 320 px, do kterých se číslo,
+   stav i sázka nevejdou — a ořezané „do poh…" je horší než chybějící
+   slovo, které stojí na každé kartě stejně. Pod 360 px se tedy skryje
+   a zůstane „1. · Odjeto · mimo pohár". */
+@container (max-width: 360px) {
+  .tabule .pas-rozjizdka .pas-slovo { display: none; }
+}
+.tabule .pas-rozjizdka b {
+  white-space: nowrap;
+  font-size: calc(1 * var(--tv));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tlumeny);
+  font-weight: 600;
+}
+/* <b>Ustoupit smí stav, ne sázka.</b> Na mapě zbude na kartu třetina
+   šířky a „do poháru" se ořezávalo na „d" — přitom právě to je ta
+   věta, kvůli které pás vznikl (nález F7). Proto má stav vlastní
+   `minmax(0, 1fr)`: v úzké kartě se zkrátí tečkami on. Pouhé `auto` by
+   ho smrsklo na nulu a zmizel by celý. */
+.tabule .pas-rozjizdka .pas-stav {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: calc(1.3 * var(--tv));
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tabule .pas-rozjizdka .pas-sazka {
+  white-space: nowrap; text-align: right;
+  font-size: calc(1 * var(--tv));
+  color: var(--tlumeny);
+}
+.tabule .pas-rozjizdka .pas-sazka-do {
+  color: var(--voda);
+  font-weight: 600;
+}
+.tabule .pas-dokoncena .pas-stav {
+  color: var(--tlumeny);
+}
+/* Řádek „O co se jede" je ta část desky, kterou snímek unese dnes:
+   sázka rozjížďky, odstup nahoře a kdo vede pohár. Propočet, co by
+   dnešek udělal s pohárem, čeká na F2. */
+.tabule .pas-o-co-jde {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: calc(0.3 * var(--tv)) calc(1.4 * var(--tv));
+  padding: calc(0.35 * var(--tv)) var(--safe-x) 0;
+  font-size: calc(1 * var(--tv));
+  color: var(--tlumeny);
+  margin: 0;
+}
+.tabule .pas-o-co-jde b {
+  text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: calc(1 * var(--tv));
+  color: var(--voda);
+}
+.tabule .pas-ted {
+  border-color: color-mix(in srgb, var(--voda) 55%, transparent);
+  background: color-mix(in srgb, var(--voda) 9%, transparent);
+}

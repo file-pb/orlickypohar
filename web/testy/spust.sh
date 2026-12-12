@@ -169,3 +169,7 @@ node --experimental-strip-types ./regaty-k-zapisu.test.ts
 echo
 echo "== Podoba startu: fáze, odpočet, osa signálů =="
 node --experimental-strip-types ./start.test.ts
+
+echo
+echo "== O co se jede: věty pod pásem rozjížděk =="
+node --experimental-strip-types ./o-co-se-jede.test.ts

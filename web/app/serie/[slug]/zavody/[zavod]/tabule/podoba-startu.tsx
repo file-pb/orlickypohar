@@ -1,8 +1,13 @@
+"use client";
+
+import { useRef } from "react";
+
 import { ZnakTridy } from "@/app/tridy";
 import type { PoradiKategorie } from "@/lib/api";
 import { nazevFaze, startNaRade, vHodin } from "@/lib/rozjizdky-tabule";
 import type { Snimek } from "@/lib/tabule";
 
+import { useKolikRadku } from "./kolik-radku";
 import { VrchPodoby } from "./pauza";
 
 /**
@@ -40,6 +45,9 @@ export function Start({
   ted: number;
   poradi: PoradiKategorie[] | null;
 }) {
+  const panel = useRef<HTMLElement>(null);
+  const radku = useKolikRadku(panel, ".tabule-start-trida", { min: 3, max: 6, vychozi: LODI_VE_TRIDE });
+
   const naRade = startNaRade(snimek, ted);
   const tridy = poleNaStartu(snimek, poradi);
 
@@ -75,7 +83,7 @@ export function Start({
         </div>
 
         {tridy.length > 0 && (
-          <aside className="tabule-start-listina">
+          <aside className="tabule-start-listina" ref={panel}>
             <h2>Na startu</h2>
             <p className="tabule-start-podnadpis">po třídách, v pořadí poháru</p>
             {tridy.map((t) => (
@@ -83,21 +91,19 @@ export function Start({
                 <h3>
                   <ZnakTridy nazev={t.kategorie} />
                   {t.kategorie}
-                  <span>{pocetLodi(t.lode.length)}</span>
+                  <span>
+                    {pocetLodi(t.lode.length)}
+                    {t.lode.length > radku && " · střídá se"}
+                  </span>
                 </h3>
                 <ol>
-                  {t.lode.slice(0, LODI_VE_TRIDE).map((l) => (
+                  {okno(t.lode, ted, radku).map((l) => (
                     <li key={l.lod}>
                       <span className="lod">{l.lod}</span>
                       {l.poradi !== null && <b>P {l.poradi}.</b>}
                     </li>
                   ))}
                 </ol>
-                {t.lode.length > LODI_VE_TRIDE && (
-                  <p className="tabule-start-dalsi">
-                    + {t.lode.length - LODI_VE_TRIDE} dalších
-                  </p>
-                )}
               </div>
             ))}
           </aside>
@@ -148,12 +154,30 @@ const NEKONECNO = Number.MAX_SAFE_INTEGER;
 /**
  * Kolik lodí z třídy se do panelu vejde, než se zbytek sečte.
  *
- * Čtyři, ne šest jako na desce: deska nepočítá s pásem pořadí série
- * a proužkem sponzorů, které tabuli ukrajují spodních zhruba dvacet
- * procent. Při šesti se třetí třída nevešla a řádky se kreslily přes
- * sebe (změřeno 12. 12. 2026 na mocku dne regaty).
+ * Jen výchozí hodnota do prvního měření: kolik se jich doopravdy
+ * vejde, spočítá `useEffect` výš z naměřené výšky panelu, protože ta
+ * se mění s pruhem upozornění.
+ *
+ * <b>Zbytek třídy se proto střídá</b>, jak to deska u Nad7m říká
+ * slovem: okno se posune každých `STRIDA_S` vteřin, takže za jednu
+ * startovní proceduru projde celé pole. Nedrží to žádný stav — okno
+ * plyne z `ted`, které stejně tiká kvůli odpočtu.
  */
 const LODI_VE_TRIDE = 4;
+const STRIDA_S = 6;
+
+/**
+ * Které lodě třídy jsou zrovna vidět. Stránkuje se po celých oknech;
+ * poslední okno je dorovnané odzadu, aby se nekreslila půlprázdná
+ * stránka.
+ */
+function okno<T>(lode: T[], ted: number, kolik: number): T[] {
+  if (lode.length <= kolik) return lode;
+  const stran = Math.ceil(lode.length / kolik);
+  const strana = Math.floor(ted / (STRIDA_S * 1000)) % stran;
+  const od = Math.min(strana * kolik, lode.length - kolik);
+  return lode.slice(od, od + kolik);
+}
 
 function mmss(vterin: number): string {
   const m = Math.floor(vterin / 60);

@@ -11,7 +11,7 @@ import { Teaser } from "./teaser";
 import { Vysledky } from "./vysledky";
 import { Karusel, type Panel } from "./karusel";
 import { PoradiTrid } from "./poradi-tridy";
-import { PanylkyRozjizdek } from "./rozjizdky";
+import { PasRozjizdek } from "./pas-rozjizdek";
 import { Pauza } from "./pauza";
 // Soubor se nejmenuje `start.tsx` schválně: kontrola `za-jizdy.test.ts`
 // hlídá, že web nikde nesestaví adresu úkonu startu na API (velitelský
@@ -660,6 +660,7 @@ export function Obrazovka({
   const vrch = useRef<HTMLElement>(null);
   const hlasky = useRef<HTMLDivElement>(null);
   const tridy = useRef<HTMLElement>(null);
+  const pasDole = useRef<HTMLDivElement>(null);
   /**
    * Co leží nad tabulí. <b>Tabule není vždycky od horního okraje</b>: nad
    * ročníkem nanečisto visí pruh „Ukázková data" (`app/ukazka.tsx`), a ten
@@ -682,7 +683,7 @@ export function Obrazovka({
    * která do nich přetéká, si ji sama nespočítá.
    */
   const [mezObsahu, setMezObsahu] = useState(0);
-  const [odsazeni, setOdsazeni] = useState({ nahore: 0, dole: 0, vrch: 0 });
+  const [odsazeni, setOdsazeni] = useState({ nahore: 0, dole: 0, vrch: 0, tridyDole: 0 });
   const maTridy = poradiLodi.length > 0;
   useEffect(() => {
     const mer = () => {
@@ -695,13 +696,24 @@ export function Obrazovka({
       // nula — bez toho `Math.max` by panel s prohozením vyskočil zpátky
       // pod hlavičku, tedy přesně tam, odkud jsme ho dostávali pryč.
       const spodekHlasek = Math.round(hlasky.current?.getBoundingClientRect().bottom ?? 0);
+      // <b>Spodní blok jsou dvě věci nad sebou</b> (12. 12. 2026): pás
+      // rozjížděk sedí nad pásem tříd, ale scéně se musí odečíst obojí.
+      // `tridyDole` je jen ten spodní, aby věděl pás, kam si stoupnout.
+      const vyskaTrid = Math.round(tridy.current?.getBoundingClientRect().height ?? 0);
+      const vyskaPasu = Math.round(pasDole.current?.getBoundingClientRect().height ?? 0);
       const nove = {
         vrch: vyskaVrchu,
         nahore: Math.max(vyskaVrchu, spodekHlasek),
-        dole: Math.round(tridy.current?.getBoundingClientRect().height ?? 0),
+        dole: vyskaTrid + vyskaPasu,
+        tridyDole: vyskaTrid,
       };
       setOdsazeni((p) =>
-        p.nahore === nove.nahore && p.dole === nove.dole && p.vrch === nove.vrch ? p : nove,
+        p.nahore === nove.nahore &&
+        p.dole === nove.dole &&
+        p.vrch === nove.vrch &&
+        p.tridyDole === nove.tridyDole
+          ? p
+          : nove,
       );
       // Horní okraj tabule proti oknu: co je nad ní, si musí odečíst
       // z vlastní výšky, jinak jí spodek zmizí pod pásem partnerů.
@@ -710,7 +722,8 @@ export function Obrazovka({
       // Pásy tříd se nevykreslí, dokud není co v nich vézt; pak je mezí
       // spodek tabule.
       const mez = Math.round(
-        tridy.current?.getBoundingClientRect().top ??
+        pasDole.current?.getBoundingClientRect().top ??
+          tridy.current?.getBoundingClientRect().top ??
           plocha.current?.getBoundingClientRect().bottom ??
           0,
       );
@@ -721,6 +734,7 @@ export function Obrazovka({
     if (vrch.current) sleduj.observe(vrch.current);
     if (hlasky.current) sleduj.observe(hlasky.current);
     if (tridy.current) sleduj.observe(tridy.current);
+    if (pasDole.current) sleduj.observe(pasDole.current);
     // Pruh nad tabulí roste při zúžení okna (text se zalomí), a ten se
     // sem jinak nedostane: tabule o něm neví, jen o své poloze.
     if (plocha.current) sleduj.observe(document.documentElement);
@@ -745,6 +759,7 @@ export function Obrazovka({
           // a na televizi z toho byla pruh prázdna pod mapou (Filip,
           // 25. 10. 2026). Výšku pásů stejně měříme kvůli výřezu.
           "--dolni-blok": `${odsazeni.dole}px`,
+          "--pas-nad": `${odsazeni.tridyDole}px`,
         } as React.CSSProperties
       }
     >
@@ -900,7 +915,9 @@ export function Obrazovka({
         />
       </div>
       )}
-      <PanylkyRozjizdek snimek={snimek} ted={ted} />
+      {/* <b>Panýlky v rohu mapy skončily 12. 12. 2026</b> (Filip: *„udělej
+          jak je v návrhu"*). Totéž říká spodní pás dole, a dvakrát totéž
+          je přesně chyba, kvůli které 24. 10. odešel panel se stavy. */}
 
       {/* <b>Druhé kolečko vedle toho se stářím dat</b> (Filip, 26. 10.
           2026). Na tabuli, kterou nikdo neobsluhuje, nemá co dělat
@@ -950,6 +967,10 @@ export function Obrazovka({
       >
         {stari < 60 ? `${stari} s` : `${Math.round(stari / 60)} min`}
       </p>
+      <div className="pas-dole" ref={pasDole}>
+        <PasRozjizdek snimek={snimek} ted={ted} poradi={poradi} />
+      </div>
+
       {/* <b>Rozhoduje mapa, ne výsledky</b> (Filip, 26. 10. 2026: *„v režimu
             mapa bude ukazovat pořadí v regatě, ale pokud bude mapa bez
             zobrazování, tak tyhle pruhy budou ukazovat pořadí v celé

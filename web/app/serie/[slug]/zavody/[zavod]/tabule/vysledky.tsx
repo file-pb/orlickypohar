@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { Znak } from "@/app/logo";
 import { NazevZavodu } from "@/app/tabule-nazev";
 import { ZnakTridy } from "@/app/tridy";
 import { Infopanel } from "./infopanel";
+import { useKolikRadku } from "./kolik-radku";
 import type { Snimek } from "@/lib/tabule";
 import { LODE, pocet } from "@/lib/tabule-slova";
 import { body } from "@/app/body";
@@ -32,6 +34,18 @@ export function Vysledky({
   /** Po dojetí regaty, nebo mezi rozjížďkami. Liší se tím, co se čeká. */
   konec: boolean;
 }) {
+  /**
+   * <b>Sloupce se ořezávaly uprostřed řádku.</b> Server posílá až deset
+   * lodí na panel a kolik se jich vejde, rozhoduje výška scény — a ta
+   * se 12. 12. 2026 zmenšila o spodní pás rozjížděk. Teď se počet měří;
+   * zbytek pole dořekne věta „a další N lodí" pod sloupcem.
+   */
+  const sloupce = useRef<HTMLDivElement>(null);
+  const radku = useKolikRadku(sloupce, ".tabule-vysledky-trida ol", {
+    min: 3,
+    max: 10,
+    vychozi: 5,
+  });
   const odjete = snimek.rozjizdky.filter((r) => r.stav === "Dokoncena");
   // <b>Jedeme do přístavu</b> (28. 11. 2026). Jakmile se něco dojelo,
   // tabule ukazuje pořadí místo věty dne — a bez téhle řádky by o konci
@@ -134,7 +148,7 @@ export function Vysledky({
               : "Zatím se nejelo."}
         </p>
       ) : (
-        <div className="tabule-vysledky-tridy">
+        <div className="tabule-vysledky-tridy" ref={sloupce}>
           {snimek.tabule.map((t) => (
             <div key={t.kategorie} className="tabule-vysledky-trida">
               <h2>
@@ -145,7 +159,7 @@ export function Vysledky({
                 <span className="hlavicka-body">body — nejmíň vyhrává</span>
               </h2>
               <ol>
-                {t.lode.map((l, i) => {
+                {t.lode.slice(0, radku).map((l, i) => {
                   const pecet = (jenCelkem || t.kategorie !== "Celkem") && l.misto <= 3;
                   return (
                     <li key={l.lod}>
@@ -167,7 +181,11 @@ export function Vysledky({
                 {/* Zbytek pole patří pod poslední loď, ne na konec
                     sloupce — jako `<p>` za seznamem ho `1fr` odsunulo
                     dolů a text visel sám uprostřed prázdna. */}
-                {t.dalsich > 0 && <li className="dalsi">a další {pocet(t.dalsich, LODE)}</li>}
+                {t.dalsich + Math.max(0, t.lode.length - radku) > 0 && (
+                  <li className="dalsi">
+                    a další {pocet(t.dalsich + Math.max(0, t.lode.length - radku), LODE)}
+                  </li>
+                )}
               </ol>
             </div>
           ))}
