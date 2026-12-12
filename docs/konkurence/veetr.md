@@ -6,13 +6,16 @@ na marketingu webu, je tak označené.
 
 ## 1. Verdikt
 
-**Veetr není jiný trh: míří přesně na Orlickou sérii 2026 a staví
-na její skutečná data. Hrozba je proto střední, ne „velmi vysoká".** Jako
-nástroj pro řízení regaty je dnes o kus pozadu. Silný je ale v něčem jiném:
-jeho autor jezdí na Orlíku a Veetr navíc nabízí hardware a deník plaveb,
-které pohár nemá.
+**Veetr není jiný trh, protože míří přesně na Orlickou sérii 2026. Rozhodčí
+Miloš ale přešel ke spolupráci s Filipem, takže hrozba pro sérii je nízká.
+„Velmi vysoká" to není.** Veetr zůstává konkurentem o místo v telefonu
+závodníka (deník plaveb, hardware) a jeho autor jezdí na Orlíku.
 
-Proč ne „velmi vysoká":
+Doplněno 12. 12. 2026 podle Filipa: **Miloš přešel od Veetru ke spolupráci
+s pohárem.** Tím je zodpovězená hlavní otevřená otázka z oddílu 6. Původní
+odhad byl „střední" a stál na tom, že nevíme, s kým pořadatelé počítají.
+
+Proč hrozba nebyla „velmi vysoká" ani před Milošovým rozhodnutím:
 
 - Správa závodů je ve Veetru teprve od září 2026. Jejich vlastní doklad
   importu sedí v **2 z 37 lodí** (`veetr.org/imports/orlik-2026/reconciliation.md`).
@@ -135,15 +138,19 @@ rozhodnutí o licenci.
 
 **Doporučuji C, a to dřív než A.** Dvě veřejná pořadí téhož seriálu, která
 se liší ve 35 lodích ze 37, jsou pro pořadatele i rozhodčího horší než
-jakákoliv konkurence. Kontakt s autorem je Filipovo rozhodnutí; tenhle
+jakákoliv konkurence. Po Milošově přechodu je referenční pořadí to
+poháru. Pro Veetr by sdílená data znamenala možnost dál ukazovat Orlík
+správně, místo aby jeho pořadí od sešitu odcházelo dál. Kontakt s autorem je Filipovo rozhodnutí; tenhle
 posudek nikoho nekontaktoval. Nápad A má smysl teprve tehdy, až půjde
 hardware koupit nebo ho autor sám nabídne.
 
 ## 6. Rizika a otevřené otázky
 
-- **Komu série patří.** Nevím, jestli pořadatelé nebo rozhodčí s Veetrem
-  počítají, nebo jestli je import jen autorův pokus. Rozhoduje to celou
-  míru hrozby. Zjistit u rozhodčího, ne odhadem.
+- **Komu série patří: vyřešeno 12. 12. 2026.** Miloš přešel ke spolupráci
+  s Filipem. Zbývá vztah s autorem Veetru: jezdí na Orlíku a ztratil
+  rozhodčího. Tím je nápad C citlivější, ale i cennější, protože nabízí
+  cestu, jak se nerozejít ve zlém. **Filip Honzu Linharta osloví sám**
+  (12. 12. 2026: *„nemám potřebu mu bourat sny"*). Spolupráce, ne souboj.
 - **Dvě pravdy o pořadí.** Viz bod C. Když Veetr zveřejní své body, budou
   se lišit od sešitu i od poháru.
 - **Jednočlenný tým.** U Veetru je to riziko pro ně (bus factor 1),
