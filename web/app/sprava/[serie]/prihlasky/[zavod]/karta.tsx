@@ -904,9 +904,16 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                 return {
                     nazev: "Kapitán",
                     drobne:
-                        stav === "na-rade"
-                            ? `${l.kapitan ?? l.majitel ?? "kdo stojí u stolu"}, účet nemá · vyber jednu cestu`
-                            : undefined,
+                        stav !== "na-rade"
+                            ? undefined
+                            : znovu === "kapitan" && !doAppky(l) && !l.docasnyKapitan
+                              ? // Návrat k hotovému kapitánovi s účtem: ten zůstává,
+                                // měnit ho smí správce ročníku. U stolu jde jen
+                                // přidat, kdo dnes kormidluje místo něj.
+                                `${l.kapitan ? `${l.kapitan} — ` : ""}kapitán s účtem zůstává, mění ho správce ročníku. Kormidluje dnes někdo jiný?`
+                              : znovu === "kapitan" && l.docasnyKapitan
+                                ? "dnes dočasný · natrvalo, nebo nové QR na dnešek"
+                                : `${l.kapitan ?? l.majitel ?? "kdo stojí u stolu"}, účet nemá · vyber jednu cestu`,
                     volby: stav === "na-rade" && naRegatuQr(l) && (
                         <>
                             <span className="pz-volby">
