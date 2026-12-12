@@ -191,7 +191,14 @@ public record ZastavkaVstup(
     /// takže je to parametr regaty (nález R12, 28. 10. 2026). Nepovinné
     /// jako škrty: co nepřijde, se nemění.
     /// </summary>
-    int? DelkaProceduryMin = null);
+    int? DelkaProceduryMin = null,
+    /// <summary>
+    /// Proč se regata přesouvá — jde do upozornění o přesunu (R46, Filip
+    /// 5. a 11. 12. 2026): <i>„Regata {název} se přesouvá na {datum}:
+    /// {důvod}."</i> Nepovinné; bez něj věta končí datem. Neukládá se,
+    /// žije jen ve zprávě, protože po přesunu už nic dalšího nedělá.
+    /// </summary>
+    string? DuvodPresunu = null);
 
 public record StavZastavkyVstup(StavZavodu Stav);
 
@@ -426,6 +433,8 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
 
         if (Procedura.ProcNejdeDelka(vstup.DelkaProceduryMin) is { } delka) return delka;
 
+        if (Kalendar.ProcNejdeDuvodPresunu(vstup.DuvodPresunu) is { } duvod) return duvod;
+
         // <b>Uznaná regata nemění, co hýbe body</b> (ZAVER, bod 4): koeficient,
         // posun, škrty, vyhodnocení. Termín, název ani vypsání body nemění
         // a projdou. Zamyká se jako všechno, co sahá na sadu regaty.
@@ -462,7 +471,7 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
             upozorneni.Zarad(
                 Upozorneni.Odbery.Serie(serie),
                 zastavka.Nazev,
-                $"Termín se mění z {Den(zastavka.Datum)} na {Den(vstup.Datum)}.",
+                Kalendar.VetaPresunu(zastavka.Druh, vstup.Nazev.Trim(), Den(vstup.Datum), vstup.DuvodPresunu),
                 $"/serie/{serie}/zavody/{zastavka.Slug}");
         }
 

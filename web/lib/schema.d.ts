@@ -13229,6 +13229,7 @@ export interface components {
             prvniVyzyvaciZnameni?: null | string;
             /** Format: int32 */
             delkaProceduryMin?: null | number;
+            duvodPresunu?: null | string;
         };
         ZastavkaVysledkyDto: {
             zavod: string;

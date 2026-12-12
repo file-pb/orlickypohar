@@ -64,6 +64,25 @@ export function UpravaTerminu({
         <input type="hidden" name="zpet" value={akce ? "akce" : ""} />
         {okno && <input type="hidden" name="okno" value={okno} />}
         <PoleRegaty zastavka={zastavka} akce={akce} rozepsane={chyba?.pole} />
+        {/* <b>Důvod jen tam, kde přesun něco pošle</b> (R46): plánovaná
+            regata nemá platný termín, takže se o jejím posunu nikomu nepíše.
+            Do upozornění jde věta „Regata {název} se přesouvá na {datum}:
+            {důvod}." — bez důvodu končí datem. */}
+        {veta && (
+          <label className="siroke">
+            Důvod přesunu
+            <input
+              name="duvodPresunu"
+              maxLength={200}
+              defaultValue={chyba?.pole?.duvodPresunu ?? undefined}
+              placeholder="vysoká voda na Orlíku"
+            />
+            <span className="poznamka">
+              Jen když měníš termín. Přijde do upozornění: „{akce ? "Akce" : "Regata"} {zastavka.nazev} se přesouvá
+              na …: důvod."
+            </span>
+          </label>
+        )}
         <button type="submit">Uložit</button>
         {veta && <p className="poznamka">{veta}</p>}
       </form>

@@ -381,4 +381,24 @@ public class KalendarTests
         Assert.True(Kalendar.JdeOPresun(StavZavodu.Vypsany, druhy, treti));
         Assert.Equal(prvni, Kalendar.PuvodniPoPresunu(StavZavodu.Vypsany, druhy, treti, prvni));
     }
+    /// <summary>
+    /// R46: věta upozornění o přesunu podle závěru konzilia rozhodčího 2 —
+    /// s důvodem, bez něj, a u komunitní akce.
+    /// </summary>
+    [Theory]
+    [InlineData(DruhZastavky.Pohar, "vítr nad 15 m/s", "Regata Jarní vítr se přesouvá na 22. 5. 2027: vítr nad 15 m/s.")]
+    [InlineData(DruhZastavky.Pohar, "vysoká voda.", "Regata Jarní vítr se přesouvá na 22. 5. 2027: vysoká voda.")]
+    [InlineData(DruhZastavky.Pohar, null, "Regata Jarní vítr se přesouvá na 22. 5. 2027.")]
+    [InlineData(DruhZastavky.Pohar, "  ", "Regata Jarní vítr se přesouvá na 22. 5. 2027.")]
+    [InlineData(DruhZastavky.Akce, null, "Akce Jarní vítr se přesouvá na 22. 5. 2027.")]
+    public void Veta_presunu_nese_datum_a_duvod(DruhZastavky druh, string? duvod, string cekam) =>
+        Assert.Equal(cekam, Kalendar.VetaPresunu(druh, "Jarní vítr", "22. 5. 2027", duvod));
+
+    [Fact]
+    public void Dlouhy_duvod_presunu_se_odmitne()
+    {
+        Assert.Null(Kalendar.ProcNejdeDuvodPresunu(null));
+        Assert.Null(Kalendar.ProcNejdeDuvodPresunu(new string('x', Kalendar.DuvodPresunuMax)));
+        Assert.NotNull(Kalendar.ProcNejdeDuvodPresunu(new string('x', Kalendar.DuvodPresunuMax + 1)));
+    }
 }

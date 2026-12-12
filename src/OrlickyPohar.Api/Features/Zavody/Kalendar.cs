@@ -322,6 +322,28 @@ public static class Kalendar
     /// není přesun ani tady — u návrhu kalendáře není co překládat.
     /// </para>
     /// </summary>
+    /// <summary>Nejdelší důvod přesunu — vejde se do jedné notifikace.</summary>
+    public const int DuvodPresunuMax = 200;
+
+    public static string? ProcNejdeDuvodPresunu(string? duvod) =>
+        duvod is not null && duvod.Trim().Length > DuvodPresunuMax
+            ? $"Důvod přesunu je delší než {DuvodPresunuMax} znaků; do upozornění se nevejde."
+            : null;
+
+    /// <summary>
+    /// Věta upozornění o přesunu, jak ji stanovil závěr konzilia rozhodčího 2
+    /// (R46): <i>„Regata {název} se přesouvá na {datum}: {důvod}."</i>
+    /// Do 12. 12. 2026 tu stálo „Termín se mění z … na …" bez důvodu — kdo
+    /// dostal zprávu, nevěděl proč, a starý termín, na který se chystal,
+    /// zná sám. Komunitní akce se jmenuje akce, ne regata.
+    /// </summary>
+    public static string VetaPresunu(DruhZastavky druh, string nazev, string novyDen, string? duvod)
+    {
+        var co = druh == DruhZastavky.Akce ? "Akce" : "Regata";
+        var proc = string.IsNullOrWhiteSpace(duvod) ? "." : $": {duvod.Trim().TrimEnd('.')}.";
+        return $"{co} {nazev} se přesouvá na {novyDen}{proc}";
+    }
+
     public static bool JdeOPresun(StavZavodu stav, DateOnly stare, DateOnly nove) =>
         stare != nove && stav != StavZavodu.Planovany;
 

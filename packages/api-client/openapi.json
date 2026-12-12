@@ -21664,6 +21664,12 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "duvodPresunu": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

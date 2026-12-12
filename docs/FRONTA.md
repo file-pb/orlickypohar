@@ -44,12 +44,24 @@ v kódu 11. 12.). Jsou malá a jdou vzít v jedné dávce.
 | Co | Odkud | Kde je vidět, že to není |
 | --- | --- | --- |
 | **Pořadatel smí odškrtnout pomocníka** u své regaty (R38) | `konzilium/rozhodci-2/ZAVER.md`, *Rozhodl Filip 5. 12.* | `PomocniciEndpoints.NastavAsync` pouští jen rozhodčího (`:80`) a komentář pod ním pořád obhajuje opak |
-| **Push při přesunu termínu regaty** (R46): „Regata {název} se přesouvá na {datum}: {důvod}." | tamtéž | věta není nikde ve `src/` ani ve webu |
 | **Řádek „Y · pokyn v appce"** v tabulce zpráv (R41) | tamtéž, *Rozhodl moderátor* | slovo „pokyn" je jen v závěru konzilia |
 | **Pilulky *zrušená · odmítnutá · vyloučená · zamítnutá* šedé „mimo hru"**, ne červené | tamtéž | „mimo hru" není v `globals.css` ani v žádné `.tsx` |
 
+**12. 12.:** R38 a pilulky „mimo hru" jsou v main (`44dd33ee`, 11. 12.).
+**R46 postavený 12. 12.:** upozornění o přesunu nese větu ze závěru
+(`Kalendar.VetaPresunu`) a formulář termínu u regaty, která není plánovaná,
+pole *Důvod přesunu*. Mail kapitánům je zvlášť, ve skupině F. Ze skupiny
+zbývá **R41**, a ten 11. 12. přerostl v *pokyn komise s rozsahem*
+(skupina C2).
+
 ~~**Osm Dependabot PR mimo appku** taky nic nedrží~~ — **sloučené 11. 12.**,
 podrobně ve skupině F.
+
+~~**Dvě opravy z revize webu**~~ — **obě byly v main dřív, než se sem
+zapsaly** (ověřeno v kódu 12. 12.): `?kam=` nese Moje lodě
+(`moje-lode/page.tsx:138`, 7. 12.) i `/prihlaseni` (`route.ts:28`, 8. 12.),
+klíč k telefonu jezdí v cookie a QR ho nese za `#` (`lib/klice.ts:30`,
+krok 0 konzilia posádek, 9. 12.). Původní zápis níž zůstává jako doklad.
 
 **Dvě opravy z revize webu** (`konzilium/revize-webu/ZAVER.md`) taky nic
 nedrží. Hlásí je 11. 12. sesše, která tu revizi staví; **v kódu jsem je

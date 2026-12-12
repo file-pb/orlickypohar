@@ -87,6 +87,9 @@ function vstupZFormulare(formular: FormData) {
     poradatelZapisujeVysledky: text("poradatelZapisujeVysledky") === "ano",
     // Uznání pořadatelem, výchozí vypnuto (Filip, 4. 12. 2026).
     poradatelUznava: text("poradatelUznava") === "ano",
+    // Důvod přesunu jde jen do upozornění o přesunu (R46); bez přesunu ho
+    // API nečte a neukládá.
+    duvodPresunu: text("duvodPresunu"),
     // Druh platí jen při založení; úprava ho v API nemění.
     druh: tab(formular) === "akce" ? ("Akce" as const) : ("Pohar" as const),
   };
@@ -95,7 +98,7 @@ function vstupZFormulare(formular: FormData) {
 /** Pole, která formulář termínu nese a po chybě se mají vrátit. */
 const POLE = [
   "nazev", "datum", "datumKonce", "typ", "poradatel", "vyhodnoceni", "pocetSkrtu",
-  "koeficientDoSerie", "procesniDej", "poradatelZapisujeVysledky", "poradatelUznava",
+  "koeficientDoSerie", "procesniDej", "poradatelZapisujeVysledky", "poradatelUznava", "duvodPresunu",
 ];
 
 /**
