@@ -107,7 +107,9 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
 .krok.na-rade .kt>b{color:var(--voda);font-size:15px}
 .volby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
 .volby.jedna{grid-template-columns:minmax(0,1fr)}
-.volba{display:grid;gap:2px}
+.volba{display:grid;grid-template-rows:auto 1fr;gap:4px}
+.volba .btn{min-height:52px;justify-content:flex-start;gap:8px;padding:6px 12px;text-align:left;line-height:1.15;white-space:normal}
+.volba small b{color:var(--text);font-weight:700}
 .volba small{font-size:12px;color:var(--tlumeny);line-height:1.3}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--dotyk);padding:6px 12px;border-radius:10px;border:1.5px solid var(--voda);background:var(--voda);color:var(--papir);font:inherit;font-size:15px;font-weight:700;text-decoration:none;text-align:center;line-height:1.15}
 .btn.sek{background:transparent;color:var(--voda)}
@@ -238,16 +240,16 @@ code{font-size:12.5px;background:var(--zvyr);padding:0 4px;border-radius:4px}
    <ul class="seznam">
     <li class="r otevrena" id="charlotte">
      <div class="rh"><span class="jm"><b>Charlotte III</b><small>CZE 274 · Beneteau First · Pod7m</small></span><span class="stav s-chybi">na místě</span></div>
-     <ol class="osa znacka" aria-label="Kroky lodi Charlotte III"><span class="tri n3" style="top:44%;right:6px">3</span>
+     <ol class="osa znacka" aria-label="Kroky lodi Charlotte III"><span class="tri n3" style="top:44%;right:-14px">3</span>
       <li class="krok ok"><span class="uzel"><svg class="i"><use href="#i-ok"/></svg></span><span class="kt"><b>Zapsaná</b><small>z webu 3. 12.</small></span></li>
       <li class="krok ok"><span class="uzel"><svg class="i"><use href="#i-kotva"/></svg></span><span class="kt"><b>Přijela</b><small>9:12</small></span></li>
       <li class="krok chybi"><span class="uzel"><svg class="i"><use href="#i-penize"/></svg></span><span class="kt"><b>Startovné nezaplacené</b><small>přeskočené — vrátíš se, loď do „odbavené" nepustí</small></span></li>
       <li class="krok ok"><span class="uzel"><svg class="i"><use href="#i-souhlas"/></svg></span><span class="kt"><b>Souhlas kapitána</b><small>9:13</small></span></li>
       <li class="krok na-rade znacka"><span class="tri" style="left:-6px;right:auto;top:-4px">1</span><span class="uzel"><svg class="i"><use href="#i-ty"/></svg></span>
-       <span class="kt"><b>Kapitán do telefonu</b><small>kapitán je u stolu, účet nemá</small>
-        <span class="volby znacka"><span class="tri n2">2</span>
-         <span class="volba"><a class="btn" href="#charlotte"><svg class="i"><use href="#i-ty"/></svg>Trvalý kapitán</a><small>Účet a kapitán lodi i na dalších regatách.</small></span>
-         <span class="volba"><a class="btn sek" href="#charlotte"><svg class="i"><use href="#i-qr"/></svg>Dočasný kapitán</a><small>Jen na tuhle regatu: dostane QR, telefon vysílá za loď. Nic trvalého.</small></span>
+       <span class="kt"><b>Kapitán</b><small>stojí u stolu, účet nemá · vyber jednu cestu</small>
+        <span class="volby znacka"><span class="tri n2" style="top:-22px;right:-14px">2</span>
+         <span class="volba"><a class="btn sek" href="#charlotte"><svg class="i"><use href="#i-ty"/></svg>Trvalý kapitán</a><small><b>Natrvalo.</b> Účet a kapitán lodi i na dalších regatách.</small></span>
+         <span class="volba"><a class="btn sek" href="#charlotte"><svg class="i"><use href="#i-qr"/></svg>Dočasný kapitán</a><small><b>Jen dnes.</b> QR do telefonu na tuhle regatu, nic trvalého.</small></span>
         </span></span></li>
       <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-signal"/></svg></span><span class="kt"><b>Telefony na trackeru</b><small>zatím žádný</small></span></li>
       <li class="krok zbyva"><span class="uzel"><svg class="i"><use href="#i-ok"/></svg></span><span class="kt"><b>Odbavená</b></span></li>
