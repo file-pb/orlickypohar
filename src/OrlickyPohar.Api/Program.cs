@@ -337,10 +337,11 @@ try
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
 
-        // První sada otázek pro oponenturu s rozhodčím. Další se zakládají
+        // Sada otázek pro oponenturu s rozhodčím. Další se zakládají
         // koncovým bodem, bez nasazení — tahle jedna musí po nasazení
-        // existovat, aby šel odkaz poslat hned. Zasetí nic nepřepisuje.
-        await PrvniSada.ZasejAsync(
+        // existovat, aby šel odkaz poslat hned. Zasetí nic nepřepisuje;
+        // vyřízené sady z ZasetaSada.Odebrane předtím odstraní.
+        await ZasetaSada.ZasejAsync(
             db,
             scope.ServiceProvider.GetRequiredService<OponenturaSprava>(),
             scope.ServiceProvider.GetRequiredService<ILogger<Program>>());

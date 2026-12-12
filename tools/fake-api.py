@@ -1611,13 +1611,13 @@ def _nasad_smernice():
 # ověřit, že nahrávka doopravdy dojde až do úložiště.
 #
 # <b>Texty otázek se tu neopisují.</b> Čtou se z téhož souboru, který vkládá
-# do assembly API (`Features/Oponentura/prvni-sada.json`) — jinak by sada
+# do assembly API (`Features/Oponentura/zaseta-sada.json`) — jinak by sada
 # v mocku byla jiná než ta, kterou pak rozhodčí doopravdy dostane, a zkouška
 # by měřila něco jiného, než co se posílá.
 PRVNI_SADA = json.load(open(
     os.path.join(os.path.dirname(os.path.abspath(__file__)),
                  "..", "src", "OrlickyPohar.Api", "Features", "Oponentura",
-                 "prvni-sada.json"),
+                 "zaseta-sada.json"),
     encoding="utf-8"))
 
 # Sady podle slugu. Jedna, stejně jako po nasazení.

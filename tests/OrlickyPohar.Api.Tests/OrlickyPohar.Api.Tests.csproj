@@ -44,6 +44,8 @@
     <Content Include="..\..\data\csj\obrazky-2026-10-26\*" Link="Data\csj-obrazky\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Termínová listina 2027 od rozhodčího: kalendář k nahrání, hlídá ho KontraktTests. -->
     <Content Include="..\..\data\2027-kalendar.json" Link="Data\2027-kalendar.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- První sada oponentury (28. 10. 2026), dnes vyřízená: data pro zkoušky mechaniky sad. -->
+    <Content Include="..\..\data\oponentura-zkusebni-sada.json" Link="Data\oponentura-zkusebni-sada.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

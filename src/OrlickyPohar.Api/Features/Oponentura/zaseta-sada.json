@@ -1,0 +1,53 @@
+{
+  "slug": "prosinec-2026",
+  "nazev": "Čtyři otázky, které zbyly",
+  "uvod": "Otázky z října jsou vyřízené, díky. Zbyly tyhle čtyři. U každé můžeš zaškrtnout, napsat, nebo nahrát odpověď hlasem; nejrychlejší je hlas a přepíše se do textu. Nic není povinné a dá se to vyplňovat po částech. Až budeš mít dost, dole dej „mám to“.",
+  "poradi": 1,
+  "otazky": [
+    {
+      "kod": "vlajka",
+      "text": "Pod jakou přípravnou vlajkou se u vás startuje?",
+      "vysvetleni": "Appka každý předčasný start zapíše jako pod vlajkou P: loď se může vrátit a chybu odčinit (OCS). Jinou vlajku nevede, takže start pod I, Z, U nebo černou by se musel večer opravit ručně. Dokud neodpovíš, zůstává to tak.",
+      "volby": [
+        { "kod": "p", "text": "Vždycky P" },
+        { "kod": "i-jine", "text": "Bývá i I, Z, U nebo černá" },
+        { "kod": "megafon", "text": "Vlajka se nevyvěšuje, start se ohlásí megafonem" },
+        { "kod": "jinak", "text": "Jinak — řeknu to v nahrávce" }
+      ],
+      "volbyVice": false
+    },
+    {
+      "kod": "vlajka-kde",
+      "text": "Když se startuje pod jinou vlajkou než P, kde ji chceš zadat?",
+      "vysvetleni": "V appce na startu by byla předvybraná P a jiná by se vybrala klepnutím; ZFP, UFD nebo BFD by se pak lodím zapsaly samy. Večer u výsledků jde ten trest zapsat ručně už dnes.",
+      "volby": [
+        { "kod": "vecer", "text": "Stačí večer u výsledků" },
+        { "kod": "start", "text": "V appce na startu" },
+        { "kod": "neni", "text": "Jiná než P u nás není" }
+      ],
+      "volbyVice": false
+    },
+    {
+      "kod": "jmeno",
+      "text": "Jak se má pohár jmenovat na webu a v odkazech?",
+      "vysvetleni": "Nahoře na webu stojí „Orlická série“, appka a adresa webu říkají „Orlický pohár“. Jméno půjde i do náhledu, který se ukáže u odkazu poslaného zprávou, a na úvod webu — tam už zůstane.",
+      "volby": [
+        { "kod": "serie", "text": "Orlická série" },
+        { "kod": "pohar", "text": "Orlický pohár" },
+        { "kod": "jinak", "text": "Jinak — řeknu to v nahrávce" }
+      ],
+      "volbyVice": false
+    },
+    {
+      "kod": "prezence",
+      "text": "Kde se dělá prezence — jen u stolu před rozpravou, nebo i na molu?",
+      "vysvetleni": "Web s prezencí počítá u stolu: loď se potvrdí v přihláškách regaty. Kdyby se lodě zapisovaly i na molu, musí to jít pohodlně jednou rukou z telefonu.",
+      "volby": [
+        { "kod": "stul", "text": "Jen u stolu před rozpravou" },
+        { "kod": "molo", "text": "I na molu" },
+        { "kod": "jinak", "text": "Jinak — řeknu to v nahrávce" }
+      ],
+      "volbyVice": false
+    }
+  ]
+}

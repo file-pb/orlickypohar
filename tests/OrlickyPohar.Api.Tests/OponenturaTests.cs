@@ -165,13 +165,27 @@ public class OponenturaTests
             Dotazovani.Adresa("2027", "b-ceka-na-rozhodnuti", id));
     }
 
+    /// <summary>
+    /// Zasévaná sada projde kontrolou a nenese čísla nálezů. Řádek
+    /// „Odpověď uvolní: R31, R28" je pro Filipa, rozhodčímu nic neříká
+    /// (revize otázek 12. 12. 2026), takže ho zasévaná sada nenese.
+    /// </summary>
     [Fact]
-    public void Prvni_sada_ma_devet_otazek_a_projde_kontrolou()
+    public void Zasevana_sada_projde_kontrolou_a_nemluvi_cisly_nalezu()
     {
-        var sada = PrvniSada.Obsah();
-        Assert.Equal(9, sada.Otazky.Count);
+        var sada = ZasetaSada.Obsah();
         Assert.Null(Zalozeni.ProcNejde(sada));
-        // Kódy B1..B9 jsou to, pod čím se o otázkách mluví v dokumentech.
+        Assert.Equal(ZasetaSada.Slug, sada.Slug);
+        Assert.Equal(["vlajka", "vlajka-kde", "jmeno", "prezence"], sada.Otazky.Select(o => o.Kod));
+        Assert.All(sada.Otazky, o => Assert.Null(o.Uvolni));
+        Assert.DoesNotContain(ZasetaSada.Slug, ZasetaSada.Odebrane);
+    }
+
+    [Fact]
+    public void Zkusebni_sada_ma_devet_otazek_a_projde_kontrolou()
+    {
+        var sada = ZkusebniSada.Obsah();
+        Assert.Null(Zalozeni.ProcNejde(sada));
         Assert.Equal(
             ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"],
             sada.Otazky.Select(o => o.Kod));

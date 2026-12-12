@@ -91,11 +91,11 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
 
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         var sady = await sprava.SeznamAsync(serie.Id, kdo.Id, default);
         var sada = Assert.Single(sady);
-        Assert.Equal(PrvniSada.Slug, sada.Slug);
+        Assert.Equal(ZkusebniSada.Slug, sada.Slug);
         Assert.Equal(9, sada.PocetOtazek);
         Assert.Equal(0, sada.Odpovezeno);
         Assert.Equal(StavSady.Neodpovezeno, sada.Stav);
@@ -112,10 +112,10 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, uloziste) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         var (nahravka, chyba) = await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B5", Webm, 13, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B5", Webm, 13, kdo.Id, default);
 
         Assert.Null(chyba);
         Assert.NotNull(nahravka);
@@ -131,7 +131,7 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         Assert.Equal("no-store", uloziste.Cache[klic]);
 
         // A čte se zpátky tím, čím to vydává koncový bod.
-        var ctene = await sprava.NahravkaAsync(serie.Id, PrvniSada.Slug, nahravka.Id, default);
+        var ctene = await sprava.NahravkaAsync(serie.Id, ZkusebniSada.Slug, nahravka.Id, default);
         Assert.NotNull(ctene);
         Assert.Equal("audio/webm", ctene.Value.Typ);
         using var pamet = new MemoryStream();
@@ -156,14 +156,14 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B2", Webm, 30, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B2", Webm, 30, kdo.Id, default);
         await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B2", Webm, 12, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B2", Webm, 12, kdo.Id, default);
         Assert.Null(await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B2", new OdpovedVstup(["dve"], null), kdo.Id, default));
+            serie.Id, ZkusebniSada.Slug, "B2", new OdpovedVstup(["dve"], null), kdo.Id, default));
 
         var sada = Assert.Single(await sprava.SeznamAsync(serie.Id, kdo.Id, default));
         Assert.Equal(2, sada.PocetNahravek);
@@ -171,7 +171,7 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         Assert.Equal(1, sada.Odpovezeno);
 
         var detail = await sprava.DetailAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, kdo.Id, default);
         var b2 = Assert.Single(detail!.Otazky, o => o.Kod == "B2");
         Assert.Equal(2, b2.Nahravky.Count);
         Assert.Equal(["dve"], b2.Zaskrtnuto);
@@ -187,16 +187,16 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B2", new OdpovedVstup(["dve"], "nejsem si jistý"),
+            serie.Id, ZkusebniSada.Slug, "B2", new OdpovedVstup(["dve"], "nejsem si jistý"),
             kdo.Id, default);
         await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B2", new OdpovedVstup(["tri"], null), kdo.Id, default);
+            serie.Id, ZkusebniSada.Slug, "B2", new OdpovedVstup(["tri"], null), kdo.Id, default);
 
         var detail = await sprava.DetailAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, kdo.Id, default);
         var b2 = Assert.Single(detail!.Otazky, o => o.Kod == "B2");
         Assert.Equal(["tri"], b2.Zaskrtnuto);
         Assert.Null(b2.Odpoved);
@@ -215,11 +215,11 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B1", new OdpovedVstup(["pet"], null), kdo.Id, default);
-        Assert.Null(await sprava.DokonciAsync(serie.Id, PrvniSada.Slug, true, kdo.Id, default));
+            serie.Id, ZkusebniSada.Slug, "B1", new OdpovedVstup(["pet"], null), kdo.Id, default);
+        Assert.Null(await sprava.DokonciAsync(serie.Id, ZkusebniSada.Slug, true, kdo.Id, default));
 
         var hotova = Assert.Single(await sprava.SeznamAsync(serie.Id, kdo.Id, default));
         Assert.Equal(StavSady.Odpovezeno, hotova.Stav);
@@ -227,7 +227,7 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
 
         // Nahrávka po uzavření sadu otevře zpátky.
         await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B3", Webm, null, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B3", Webm, null, kdo.Id, default);
 
         var znovu = Assert.Single(await sprava.SeznamAsync(serie.Id, kdo.Id, default));
         Assert.Equal(StavSady.Rozpracovano, znovu.Stav);
@@ -245,11 +245,11 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         var (db, sprava, _) = Sluzby();
         var (serie, prvni) = await RocnikAsync(db);
         var (_, druhy) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B1", new OdpovedVstup(["pet"], null), prvni.Id, default);
-        await sprava.DokonciAsync(serie.Id, PrvniSada.Slug, true, prvni.Id, default);
+            serie.Id, ZkusebniSada.Slug, "B1", new OdpovedVstup(["pet"], null), prvni.Id, default);
+        await sprava.DokonciAsync(serie.Id, ZkusebniSada.Slug, true, prvni.Id, default);
 
         Assert.Equal(StavSady.Odpovezeno,
             Assert.Single(await sprava.SeznamAsync(serie.Id, prvni.Id, default)).Stav);
@@ -269,12 +269,12 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
         await sprava.OdpovezAsync(
-            serie.Id, PrvniSada.Slug, "B9", new OdpovedVstup(["jedna"], null), kdo.Id, default);
+            serie.Id, ZkusebniSada.Slug, "B9", new OdpovedVstup(["jedna"], null), kdo.Id, default);
 
         var doplnena = new SadaVstup(
-            PrvniSada.Slug, "Devět otázek a jedna navíc", "Jiný úvod", 1,
+            ZkusebniSada.Slug, "Devět otázek a jedna navíc", "Jiný úvod", 1,
             [
                 // B1 s opraveným textem, K4 jako nová. B2..B9 v souboru nejsou.
                 new OtazkaVstup("B1", "Opravená otázka?", null, "R31", null, false),
@@ -287,7 +287,7 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         Assert.Equal(1, zmeneno);
 
         var detail = await sprava.DetailAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, kdo.Id, default);
         Assert.NotNull(detail);
         Assert.Equal("Devět otázek a jedna navíc", detail.Nazev);
         Assert.Equal(10, detail.Otazky.Count);
@@ -305,14 +305,14 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         var (nahravka, _) = await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B1", Webm, null, kdo.Id, default);
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B1", Webm, null, kdo.Id, default);
         var klic = Dotazovani.Klic(nahravka!.Id, "audio/webm");
 
         Assert.Null(await sprava.SmazNahravkuAsync(
-            serie.Id, PrvniSada.Slug, nahravka.Id, default));
+            serie.Id, ZkusebniSada.Slug, nahravka.Id, default));
 
         Assert.False(await db.HlasoveOdpovedi.AnyAsync(h => h.Id == nahravka.Id));
         Assert.True(await db.SouboryKeSmazani.AnyAsync(s => s.Klic == klic));
@@ -331,11 +331,11 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
         var (db, sprava, _) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
         var (cizi, _) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
-        Assert.Null(await sprava.DetailAsync(cizi.Id, cizi.Slug, PrvniSada.Slug, kdo.Id, default));
+        Assert.Null(await sprava.DetailAsync(cizi.Id, cizi.Slug, ZkusebniSada.Slug, kdo.Id, default));
         Assert.NotNull(await sprava.OdpovezAsync(
-            cizi.Id, PrvniSada.Slug, "B1", new OdpovedVstup(["pet"], null), kdo.Id, default));
+            cizi.Id, ZkusebniSada.Slug, "B1", new OdpovedVstup(["pet"], null), kdo.Id, default));
         Assert.Empty(await sprava.SeznamAsync(cizi.Id, kdo.Id, default));
     }
 
@@ -348,14 +348,48 @@ public class OponenturaSpravaTests(PostgresFixture fixture)
     {
         var (db, sprava, uloziste) = Sluzby();
         var (serie, kdo) = await RocnikAsync(db);
-        await sprava.ZalozAsync(serie.Id, PrvniSada.Obsah(), default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah(), default);
 
         var (nahravka, chyba) = await sprava.NahrajAsync(
-            serie.Id, serie.Slug, PrvniSada.Slug, "B1", "%PDF-1.7 ..."u8.ToArray(),
+            serie.Id, serie.Slug, ZkusebniSada.Slug, "B1", "%PDF-1.7 ..."u8.ToArray(),
             null, kdo.Id, default);
 
         Assert.Null(nahravka);
         Assert.Equal(Dotazovani.NeniZvuk, chyba);
         Assert.Empty(uloziste.Soubory);
+    }
+
+    /// <summary>
+    /// Úklid vyřízené sady při startu (12. 12. 2026): sada bez nahrávky
+    /// zmizí i s odpověďmi, sada s nahrávkou zůstane — hlas je soubor
+    /// v úložišti a kaskáda v databázi by ho tam nechala bez záznamu.
+    /// <para>
+    /// Slugy jsou vlastní: databázi sdílí celá kolekce a úklid podle
+    /// <see cref="ZasetaSada.Odebrane"/> by smazal sady ostatním zkouškám.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task Uklid_odebere_sadu_bez_nahravky_a_nahranou_necha()
+    {
+        var (db, sprava, _) = Sluzby();
+        var (serie, kdo) = await RocnikAsync(db);
+        var znacka = $"{Guid.NewGuid():N}"[..8];
+        var bezHlasu = $"uklid-{znacka}-a";
+        var sHlasem = $"uklid-{znacka}-b";
+
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah() with { Slug = bezHlasu }, default);
+        await sprava.ZalozAsync(serie.Id, ZkusebniSada.Obsah() with { Slug = sHlasem }, default);
+        Assert.Null(await sprava.OdpovezAsync(
+            serie.Id, bezHlasu, "B7", new OdpovedVstup(["netreba"], null), kdo.Id, default));
+        await sprava.NahrajAsync(serie.Id, serie.Slug, sHlasem, "B1", Webm, 3, kdo.Id, default);
+
+        await ZasetaSada.OdeberAsync(
+            db, [bezHlasu, sHlasem], NullLogger.Instance, default);
+
+        db.ChangeTracker.Clear();
+        Assert.False(await db.Sady.AnyAsync(x => x.SerieId == serie.Id && x.Slug == bezHlasu));
+        // Odpověď šla s ní — ten účet jinde neodpovídal.
+        Assert.False(await db.OponenturaOdpovedi.AnyAsync(o => o.KdoId == kdo.Id));
+        Assert.True(await db.Sady.AnyAsync(x => x.SerieId == serie.Id && x.Slug == sHlasem));
     }
 }
