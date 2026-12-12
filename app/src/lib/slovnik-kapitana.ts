@@ -36,13 +36,20 @@ export function stavNaRegate(stav: string | null | undefined): string {
   }
 }
 
-export function kdoRozhoduje(rozhodci: readonly string[]): string {
+export function kdoRozhoduje(rozhodci: readonly string[], spravci: readonly string[] = []): string {
+  // Bez rozhodčího rozhoduje správce (Filip 11. 12. 2026: „ozvi se" ukáže
+  // toho, kdo s tím může hnout). API pošle správce jen tehdy.
+  if (rozhodci.length === 0 && spravci.length > 0) return `správce ${vycet(spravci)}`;
   if (rozhodci.length === 0) return 'rozhodčí poháru';
-  if (rozhodci.length === 1) return `rozhodčí ${rozhodci[0]}`;
-  return `rozhodčí ${rozhodci.slice(0, -1).join(', ')} nebo ${rozhodci[rozhodci.length - 1]}`;
+  return `rozhodčí ${vycet(rozhodci)}`;
 }
 
-export const VETA_NIC_NEMUSIS = 'Nic nemusíš, rozhodčí přihlášku posoudí.';
+function vycet(jmena: readonly string[]): string {
+  if (jmena.length === 1) return jmena[0];
+  return `${jmena.slice(0, -1).join(', ')} nebo ${jmena[jmena.length - 1]}`;
+}
+
+export const VETA_NIC_NEMUSIS = 'Nic nemusíš, rozhodnutí přijde obvykle do 3 dnů.';
 
 /*
  * Půjčovní loď (konzilium půjčovní lodi, ZAVER bod 9) — táž slova jako

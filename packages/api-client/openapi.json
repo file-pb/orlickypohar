@@ -13521,6 +13521,15 @@
                         "items": {
                             "$ref": "#/components/schemas/PredanaLodDto"
                         }
+                    },
+                    "spravci": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },

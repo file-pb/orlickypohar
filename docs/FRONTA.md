@@ -160,9 +160,11 @@ v cestě lednové výzvě.
   **`noindex` na ukázkových datech je od 12. 12.** (`web/app/serie/[slug]/
   layout.tsx`, řídí ho `UKAZKOVE_SERIE`). **Zbývá doména** — dohodne se
   s Milošem, do té doby se nic nekupuje.
-- **Texty přihlášky:** „ozvi se" ukáže rozhodčího nebo správce (u regaty
-  pořadatele nebo jeho pomocníka) a u čekající přihlášky stojí „obvykle do
-  3 dnů".
+- ~~**Texty přihlášky**~~ — **12. 12.:** bez rozhodčího ročníku ukáže
+  „Rozhoduje…" správce ročníku, jinak správce webu (`MujPoharDto.Spravci`);
+  u čekající přihlášky „Nic nemusíš, rozhodnutí přijde obvykle do 3 dnů."
+  na webu i v appce. **Regata** „ozvi se" dnes nikde nepíše — pořadatel
+  a pomocník přijdou na řadu, až tam taková věta vznikne.
 - **Fronta před poštou, která dávkuje:** pošle, co se vejde do stropu 30
   za hodinu, počká hodinu a půl, pošle další. Ve správě je vidět, kolik
   čeká. Tím se nic neztratí.

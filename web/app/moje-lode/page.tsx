@@ -76,7 +76,7 @@ type CoTed = { veta: string; tlacitko?: { text: string; kam: string } };
 function coTed(pohar: MujPohar): CoTed | null {
   const rok = pohar.rocnik?.rok;
   const slug = pohar.rocnik?.slug;
-  const kdo = kdoRozhoduje(pohar.rozhodci);
+  const kdo = kdoRozhoduje(pohar.rozhodci, pohar.spravci ?? []);
   const vracena = pohar.lode.find((l) => l.stav === "KDoplneni");
   if (vracena)
     return {
@@ -163,7 +163,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   const lode = pohar.lode;
   const rok = pohar.rocnik?.rok;
-  const kdo = kdoRozhoduje(pohar.rozhodci);
+  const kdo = kdoRozhoduje(pohar.rozhodci, pohar.spravci ?? []);
   // S jednou lodí, kterou kapitán spravuje, rovnou detail — výběr z jedné
   // položky je klepnutí navíc.
   const spravovane = lode.filter(smiPrihlasit);

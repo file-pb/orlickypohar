@@ -11140,6 +11140,7 @@ export interface components {
             lode: components["schemas"]["LodKapitanaDto"][];
             prevzeti: components["schemas"]["PrevzetiKapitanaDto"][];
             predane?: null | components["schemas"]["PredanaLodDto"][];
+            spravci?: null | string[];
         };
         NahledPozvankyDto: {
             /** Format: int32 */

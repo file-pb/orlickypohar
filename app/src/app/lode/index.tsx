@@ -96,7 +96,7 @@ export default function MojeLode() {
 
       {pohar?.lode.map((l) => {
         const rok = pohar.rocnik?.rok;
-        const kdo = kdoRozhoduje(pohar.rozhodci);
+        const kdo = kdoRozhoduje(pohar.rozhodci, pohar.spravci ?? []);
         return (
           <View key={l.lodId} style={{ marginBottom: 12 }}>
             <Karta>
@@ -153,7 +153,7 @@ export default function MojeLode() {
             <Text style={{ color: t.text, fontWeight: '600', fontSize: 16 }}>{p.lod}</Text>
             <Text style={{ color: t.text, fontWeight: '700', marginTop: 6 }}>čeká na rozhodčího</Text>
             <Text style={{ color: t.tlumeny, marginTop: 4 }}>
-              Předání lodi od {datum(p.podanV)}. Rozhoduje {kdoRozhoduje(pohar.rozhodci)}.
+              Předání lodi od {datum(p.podanV)}. Rozhoduje {kdoRozhoduje(pohar.rozhodci, pohar.spravci ?? [])}.
             </Text>
           </Karta>
         </View>

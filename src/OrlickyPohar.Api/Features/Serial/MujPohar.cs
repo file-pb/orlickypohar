@@ -44,7 +44,11 @@ public record MujPoharDto(
     IReadOnlyList<string> Rozhodci,
     IReadOnlyList<LodKapitanaDto> Lode,
     IReadOnlyList<PrevzetiKapitanaDto> Prevzeti,
-    IReadOnlyList<PredanaLodDto>? Predane = null);
+    IReadOnlyList<PredanaLodDto>? Predane = null,
+    // Komu se ozvat, když ročník rozhodčího nemá: správci ročníku, a není-li
+    // ani ten, správci webu (Filip 11. 12. 2026, „ozvi se ukáže toho, kdo
+    // s tím může hnout"). S rozhodčím je prázdné.
+    IReadOnlyList<string>? Spravci = null);
 
 /// <summary>
 /// Loď, kterou rozhodčí předal jinému majiteli (ZAVER bod 4): dosavadní
@@ -191,6 +195,18 @@ public static class MujPohar
                 .Distinct()
                 .ToListAsync(ct);
 
+        var spravci = rocnik is null || rozhodci.Count > 0
+            ? []
+            : await db.Opravneni
+                .Where(o => o.Role == Role.Spravce && o.ZavodId == null
+                            && (o.SerieId == rocnik.Id || o.SerieId == null))
+                .OrderBy(o => o.SerieId == null).ThenBy(o => o.UdelenoV)
+                .Select(o => new { o.SerieId, o.Uzivatel!.Zobrazovane })
+                .ToListAsync(ct);
+        var komuSeOzvat = spravci.Any(s => s.SerieId != null)
+            ? spravci.Where(s => s.SerieId != null).Select(s => s.Zobrazovane).Distinct().ToList()
+            : spravci.Select(s => s.Zobrazovane).Distinct().ToList();
+
         // Předané lodě za poslední rok; vrácené předání se neukazuje.
         var predane = await db.Naroky
             .Where(n => n.Prevzeti && n.Prijat && n.VracenoV == null && n.RozhodnutoV > ted.AddYears(-1)
@@ -206,6 +222,7 @@ public static class MujPohar
             rozhodci,
             lode,
             prevzeti.Select(p => new PrevzetiKapitanaDto(p.Nazev, p.PodanV, p.Stav)).ToList(),
-            predane);
+            predane,
+            komuSeOzvat);
     }
 }

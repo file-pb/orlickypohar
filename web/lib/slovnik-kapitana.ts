@@ -84,7 +84,7 @@ export const VETA_KATEGORIE = "Rozhodčí ji při posouzení potvrdí, nebo změ
 export const VETA_VYSLEDKY = "Výsledky z minulých let zůstanou u lodi.";
 
 /** Věta pro čekajícího: nemusí nic dělat. */
-export const VETA_NIC_NEMUSIS = "Nic nemusíš, rozhodčí přihlášku posoudí.";
+export const VETA_NIC_NEMUSIS = "Nic nemusíš, rozhodnutí přijde obvykle do 3 dnů.";
 
 /** Stav lodi v poháru, jak ho vrací API (`StavPrihlasky`). */
 export type StavVPoharu = "Ceka" | "KDoplneni" | "Schvalena" | "Odmitnuta" | "Deaktivovana";
@@ -124,13 +124,21 @@ export function stavNaRegate(stav: string | null | undefined): string {
 }
 
 /**
- * Kdo rozhoduje — jméno rozhodčího ročníku. Kontakt zatím ne: čí kontakt
- * a komu ho ukázat, čeká na Filipa (ZAVER „Co čeká na Filipa“ 1).
+ * Kdo rozhoduje — jméno rozhodčího ročníku, a nemá-li ho, správce
+ * (Filip 11. 12. 2026, `docs/OTAZKY.md`). Kontakt se nepíše: „ozvi se"
+ * ukazuje člověka, ne adresu.
  */
-export function kdoRozhoduje(rozhodci: readonly string[]): string {
+export function kdoRozhoduje(rozhodci: readonly string[], spravci: readonly string[] = []): string {
+  // Bez rozhodčího rozhoduje správce (Filip 11. 12. 2026: „ozvi se" ukáže
+  // toho, kdo s tím může hnout). API pošle správce jen tehdy.
+  if (rozhodci.length === 0 && spravci.length > 0) return `správce ${vycet(spravci)}`;
   if (rozhodci.length === 0) return "rozhodčí poháru";
-  if (rozhodci.length === 1) return `rozhodčí ${rozhodci[0]}`;
-  return `rozhodčí ${rozhodci.slice(0, -1).join(", ")} nebo ${rozhodci[rozhodci.length - 1]}`;
+  return `rozhodčí ${vycet(rozhodci)}`;
+}
+
+function vycet(jmena: readonly string[]): string {
+  if (jmena.length === 1) return jmena[0];
+  return `${jmena.slice(0, -1).join(", ")} nebo ${jmena[jmena.length - 1]}`;
 }
 
 /*

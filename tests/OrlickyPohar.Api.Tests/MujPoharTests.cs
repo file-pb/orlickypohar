@@ -54,7 +54,23 @@ public class MujPoharTests(PostgresFixture fixture)
         Assert.Equal(HttpStatusCode.Created, reg.StatusCode);
         var prihlaskaId = (await reg.Content.ReadFromJsonAsync<RegistraceLodiDto>(Json))!.Prihlaska;
 
+        // Rozhodčího ročník zatím nemá: ozvat se jde správci ročníku.
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var spravce = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = "Eva Správcová", ZalozenV = DateTimeOffset.UtcNow };
+            db.Uzivatele.Add(spravce);
+            db.Opravneni.Add(new Opravneni
+            {
+                UzivatelId = spravce.Id, Role = Role.Spravce, UdelenoV = DateTimeOffset.UtcNow,
+                SerieId = await db.Serie.Where(s => s.Slug == slug).Select(s => s.Id).SingleAsync(),
+            });
+            await db.SaveChangesAsync();
+        }
+
         var pohar = await klient.GetFromJsonAsync<MujPoharDto>("/ja/pohar", Json);
+        Assert.Empty(pohar!.Rozhodci);
+        Assert.Equal(["Eva Správcová"], pohar.Spravci);
         Assert.Equal(slug, pohar!.Rocnik!.Slug);
         var lod = Assert.Single(pohar.Lode, l => l.Nazev == nazev);
         Assert.Equal(StavPrihlasky.Ceka, lod.Stav);
@@ -85,6 +101,8 @@ public class MujPoharTests(PostgresFixture fixture)
         Assert.Equal(StavPrihlasky.KDoplneni, lod.Stav);
         Assert.Equal("Doplň číslo plachty.", lod.Duvod);
         Assert.Contains("Miloš Rozhodčí", pohar.Rozhodci);
+        // S rozhodčím se správce neukazuje — rozhoduje rozhodčí.
+        Assert.Empty(pohar.Spravci!);
     }
 
     [Fact]
