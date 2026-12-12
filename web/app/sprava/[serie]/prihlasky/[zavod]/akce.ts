@@ -199,7 +199,7 @@ export async function smazAkce(formular: FormData) {
 
 /**
  * QR na regatu od stolu prezence (krok 3b). Tajemství pozvánky jde zpět
- * v adrese, stejně jako kód u „Kapitán do appky": QR se kreslí na
+ * v adrese, stejně jako kód u „Trvalý kapitán": QR se kreslí na
  * serveru a nikam se neukládá; pozvánka platí jen pro jeden telefon.
  */
 export async function qrNaRegatuAkce(formular: FormData) {

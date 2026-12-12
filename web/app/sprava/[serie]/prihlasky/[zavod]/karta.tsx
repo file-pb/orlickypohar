@@ -229,7 +229,7 @@ type Spolecne = {
     zavod: string;
     polohy: Map<number, PolohaLodi> | null;
     telefony: Map<string, Telefony>;
-    /** Otevřený panel „Kapitán do appky" a co z něj vyšlo. */
+    /** Otevřený panel „Trvalý kapitán" a co z něj vyšlo. */
     appka?: Appka;
     /** Název regaty — do pruhu QR na regatu. */
     zavodNazev?: string;
@@ -262,7 +262,7 @@ const denKratce = (den: string) => {
 };
 
 /**
- * Stav panelu „Kapitán do appky" jedné lodi. Kód a QR jsou tu po úspěšném
+ * Stav panelu „Trvalý kapitán" jedné lodi. Kód a QR jsou tu po úspěšném
  * založení; chyba, když se nepovedlo — panel pak zůstává otevřený.
  */
 export type Appka = {
@@ -274,7 +274,7 @@ export type Appka = {
 };
 
 /**
- * Smí se u lodi nabídnout „Kapitán do appky"? Jen loď bez kapitána, která na regatu
+ * Smí se u lodi nabídnout „Trvalý kapitán"? Jen loď bez kapitána, která na regatu
  * jede (zapsaná nebo na místě) — API to hlídá znovu (`KapitanUStoluSprava`).
  */
 const doAppky = (l: LodNaZastavce) =>
@@ -283,7 +283,7 @@ const doAppky = (l: LodNaZastavce) =>
 /**
  * <b>QR na regatu jako hlavní úkon řádku</b> (konzilium půjčovní lodi,
  * body 3 a 4). U lodi se značkou vždycky; u lodi bez značky, jejíž majitel
- * není nikdo z přihlášky, místo „Kapitán do appky" — to by z cizího člověka udělalo
+ * není nikdo z přihlášky, místo „Trvalý kapitán" — to by z cizího člověka udělalo
  * trvalého kapitána. Jedno klepnutí vydá QR, bez formuláře, a panel s QR
  * stojí pod řádkem, ne v rozbalovači (1-ergonomie: jinak se 4 klepnutí
  * vrátí na 8). Ostatní lodě mají řádek jako dřív.
@@ -648,11 +648,11 @@ export function Radek({
                     <Link
                         href={adresaAppky(s, l)}
                         className="rz-btn sek rp-appka"
-                        title="Kapitán je u stolu: založit mu účet, udělat ho kapitánem a ukázat QR do appky"
-                        aria-label={`Kapitán do appky — loď ${l.lod}`}
+                        title="Trvalý kapitán: kdo stojí u stolu, dostane účet, bude kapitánem lodi i na dalších regatách a QR do appky"
+                        aria-label={`Trvalý kapitán — loď ${l.lod}`}
                     >
                         <I n="ty" />
-                        Kapitán do appky
+                        Trvalý kapitán
                     </Link>
                 ) : (
                     popisek && (
@@ -1154,7 +1154,7 @@ function DoAppky({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
         <div className="rp-stul">
             <h5>
                 <I n="ty" />
-                Kapitán do appky · {kdo}
+                Trvalý kapitán · {kdo}
             </h5>
             <div className="rp-krk" aria-hidden="true">
                 <I n="obalka" />e-mail<i>›</i>
