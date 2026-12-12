@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { PoradiKategorie } from "@/lib/api";
 import type { Snimek } from "@/lib/tabule";
 import { LODE, pocet, ZAPIS } from "@/lib/tabule-slova";
@@ -289,6 +290,25 @@ export function Obrazovka({
    * v hospodě nedá vyvolat. `pauza-ticho` je proto volba dema, ne podoba.
    */
   const [demoVolba, setDemoVolba] = useState<null | VolbaDema>(null);
+  /**
+   * <b>Ukázka tabule jednou adresou</b> (Filip, 12. 12. 2026: *„tak jako
+   * u apky je ukázka, mohli bychom udělat i u webu možnost ukázky
+   * (tabule na telku)"*). `/ukazka` pustí demo samo a prochází jeho
+   * podoby dokola, takže se tabule dá ukázat na telce bez regaty
+   * a bez klepání v nabídce. Pruh „simulovaná data" běží dál — ukázka
+   * se za provoz nevydává.
+   */
+  const ukazkaBezi = useSearchParams().get("ukazka") === "1";
+  useEffect(() => {
+    if (!ukazkaBezi) return;
+    setDemoVolba(PRUCHOD_UKAZKY[0]!);
+    let i = 0;
+    const kdy = setInterval(() => {
+      i = (i + 1) % PRUCHOD_UKAZKY.length;
+      setDemoVolba(PRUCHOD_UKAZKY[i]!);
+    }, UKAZKA_PODOBA_MS);
+    return () => clearInterval(kdy);
+  }, [ukazkaBezi]);
   const demo: Rezim | null =
     demoVolba === "pauza-ticho"
       ? "pauza"
@@ -1363,6 +1383,24 @@ type Rezim = "start" | "listina" | "mapa" | "pauza" | "konec";
 
 /** Co jde vybrat v demu: podoby a navíc tichá tvář pauzy. */
 type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny" | "jede-bez-poloh";
+
+/**
+ * Pořadí podob v ukázce a jak dlouho každá drží. Jde to dnem regaty,
+ * jak se opravdu stane: listina, procedura, mapa, dojezd, pauza,
+ * konec. Dvacet vteřin je tak akorát na to, aby se podoba stihla
+ * přečíst a člověk u telky neodešel dřív, než uvidí mapu.
+ */
+const PRUCHOD_UKAZKY: VolbaDema[] = [
+  "listina",
+  "start",
+  "mapa",
+  "jede-bez-poloh",
+  "pauza",
+  "pauza-ticho",
+  "konec",
+  "konec-zmeny",
+];
+const UKAZKA_PODOBA_MS = 20_000;
 
 /**
  * Snímek doplněný o to, co demo potřebuje ukázat.
