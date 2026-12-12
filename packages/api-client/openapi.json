@@ -15006,6 +15006,10 @@
                         "items": {
                             "$ref": "#/components/schemas/PrilohaProtestuDto"
                         }
+                    },
+                    "zadaZprosteni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -15032,6 +15036,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "zadaZprosteni": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -16959,7 +16967,14 @@
                         "format": "int32"
                     },
                     "kod": {
-                        "$ref": "#/components/schemas/KodVysledku"
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/KodVysledku"
+                            }
+                        ]
                     },
                     "pravidlo": {
                         "type": [

@@ -2335,6 +2335,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<DateTimeOffset?>("StazenoV")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("ZadaZprosteni")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PodalKlicId");

@@ -217,8 +217,16 @@ v cestě lednové výzvě.
   Přihlášky a uznání mají vlastní záznam už dřív. Záznam se vede od
   12. 12. 2026 — starší úkony v něm nejsou. Uzavření regaty automatem
   má dál jen svůj štítek „uzavřeno samo".
-- **Zbytek protestů z R13:** protest vytlačené lodi, náprava podle
-  61.4(c), zproštění viny podle 43.1(a).
+- ~~**Zbytek protestů z R13**~~ — **12. 12. hotovo.** Vytlačená loď
+  v appce u protestu klepne *Vytlačili nás* a žádá tím zproštění viny
+  podle 43.1(a) (`PodaniProtestu.ZadaZprosteni`); komise to vidí u podání.
+  Rozhodnutí protestu má volbu **zproštěna**: trest (DSQ, DNE, ZFP)
+  zmizí, pořadí zůstane, zapíše se „ZPJ 43.1(a)". Loď, které trest
+  pořadí nahradil, zprostit nejde — pořadí zapíše rozhodčí v zápisu.
+  Náprava podle 61.4(c) zrušením rozjížďky je zaškrtnutí u *Zrušit
+  rozjížďku* na kartě rozjížďky; do důvodu se zapíše „Náprava (ZPJ
+  61.4(c))". Zrušení na vodě v appce se nemění (pravidlo 7). Na
+  obrazovce závodníka stojí protest až za pokyny komise (Filip 12. 12.).
 - **Push o schválení přihlášky** — a s ním vazba telefonu na účet, která
   dnes schválně není (`ucet.tsx:149`). Vlastní krok, ne přílepek.
 - **Posádka na regatu, kroky 1–4** v pořadí z konzilia; krok 5 (konflikt

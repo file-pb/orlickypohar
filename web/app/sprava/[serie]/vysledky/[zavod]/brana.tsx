@@ -249,7 +249,7 @@ export function Agenda({ radky, naKartu }: { radky: RadekAgendy[]; naKartu: (cis
           </a>
           <div>
             <b>
-              {r.lod} → {r.kod?.toUpperCase() ?? "—"}
+              {r.lod} → {r.kod?.toUpperCase() ?? (r.pravidlo?.includes("43.1") ? "zproštěna" : "—")}
             </b>
             <small>
               {r.pravidlo ? `${r.pravidlo} · ` : ""}zapsáno {hodina(r.zapsanoV)}
@@ -267,6 +267,9 @@ const KODY_PROTESTU = [
   { kod: "Dsq", text: "DSQ", tip: "Diskvalifikace. Pořadí lodi se nahradí kódem." },
   { kod: "Dne", text: "DNE", tip: "Diskvalifikace, kterou nejde škrtnout." },
   { kod: "Rdg", text: "RDG · náprava", tip: "Náprava. Body podle pravidel bodování." },
+  // R13: loď, kterou porušení jiné lodi donutilo porušit pravidlo, se
+  // netrestá. Trest (DSQ, DNE, ZFP) zmizí, pořadí zůstane.
+  { kod: "Zprostena", text: "zproštěna", tip: "Zproštěna viny (ZPJ 43.1(a)). Trest zmizí, pořadí zůstane." },
 ] as const;
 
 /**
@@ -406,6 +409,7 @@ export function ZapisProtestu({
                         {p.protestujici.lod} → {p.proti.map((l) => l.lod).join(", ")}
                       </b>
                       <small>
+                        {p.zadaZprosteni ? "žádá zproštění viny, ZPJ 43.1(a) · " : ""}
                         {p.popis ? `${p.popis} · ` : ""}podáno {hodina(p.podanoV)}
                       </small>
                       <Prilohy prilohy={p.prilohy ?? []} />

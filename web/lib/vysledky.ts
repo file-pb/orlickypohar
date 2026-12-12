@@ -227,7 +227,7 @@ export async function zapisProtest(
   serie: string,
   zavod: string,
   cislo: number,
-  lode: { prihlaskaId: number; kod: KodVysledku; pravidlo?: string | null }[],
+  lode: { prihlaskaId: number; kod: KodVysledku | null; pravidlo?: string | null }[],
   revize: number,
 ): Promise<string | null> {
   return zapis(

@@ -135,6 +135,19 @@ public class PodaniProtestuTests(PostgresFixture fixture)
         Assert.Equal(s.Klic.Id, ulozene.PodalKlicId);
     });
 
+    /// <summary>Vytlačená loď žádá zproštění (ZPJ 43.1(a)) a komise to u podání vidí.</summary>
+    [Fact]
+    public Task Vytlacena_lod_zada_zprosteni() => VeSveteAsync(async s =>
+    {
+        var v = await s.Sprava.PodejAsync(
+            s.Klic, s.Serie, s.Zavod, new PodaniProtestuVstup(1, [s.Druha], ZadaZprosteni: true), default);
+        Assert.Equal(OdmitnutiProtestu.Nic, v.Odmitnuti);
+        Assert.True(v.Podani!.ZadaZprosteni);
+
+        var zavodId = await s.Db.Zavody.Where(z => z.Slug == s.Zavod).Select(z => z.Id).SingleAsync();
+        Assert.True((await s.Sprava.PodaniAsync(zavodId, default)).Single().ZadaZprosteni);
+    });
+
     [Fact]
     public Task Po_lhute_se_odmitne_konfliktem_s_vetou() => VeSveteAsync(async s =>
     {

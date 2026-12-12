@@ -537,6 +537,10 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
                   title="ZPJ 32.1: chyba v proceduře, počasí, posunutá značka, nebo jiný důvod."
                 />
               </label>
+              <label className="rz-zaskrt">
+                <input type="checkbox" name="naprava" value="ano" />
+                <span>Je to náprava po protestu (ZPJ 61.4(c))</span>
+              </label>
               <button type="submit" className="rz-btn nebezpecne">Zrušit rozjížďku</button>
               <small className="rz-pozn">
                 Důkazy před zrušením (ZPJ 61.4(d)):{" "}

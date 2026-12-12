@@ -91,7 +91,9 @@ def _nasad_den_regaty(rano=False):
          # Protest podaný posádkou z telefonu (11. 12. 2026): formulář
          # rozhodnutí ukáže tyhle dvě lodě nahoře, ostatní pod rozbalovačem.
          "podani": [{"id": 1, "protestujici": potvrzene[2], "proti": [potvrzene[0]],
-                     "popis": "ZPJ 10 u návětrné značky", "podanoV": za(-20)}]},
+                     "popis": "ZPJ 10 u návětrné značky", "podanoV": za(-20),
+                     # Vytlačili ji od bóje a uhnula (R13): žádá zproštění.
+                     "zadaZprosteni": True}]},
         # Jede se: start před čtvrthodinou, časomíra běží a v cíli jsou
         # zatím dvě lodě.
         {"cislo": 3, "startV": za(-45), "konecV": None, "stav": "Probiha",
@@ -3199,7 +3201,7 @@ def _podani_dto(p, cislo):
     return {"id": p["id"], "rozjizdka": cislo, "protestujici": lod(p["protestujici"]),
             "proti": [lod(x) for x in p["proti"]], "popis": p.get("popis"),
             "podanoV": p["podanoV"], "stazenoV": p.get("stazenoV"), "rozhodnuto": False,
-            "prilohy": _prilohy_mock(p)}
+            "prilohy": _prilohy_mock(p), "zadaZprosteni": p.get("zadaZprosteni", False)}
 
 
 # Fotka k protestu jako obrázek v adrese: mock nemá úložiště a náhled má

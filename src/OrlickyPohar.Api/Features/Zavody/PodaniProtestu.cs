@@ -68,6 +68,14 @@ public class PodaniProtestu
     /// s jejím souhlasem — tady se jen eviduje, co posádka udělala).
     /// </summary>
     public DateTimeOffset? StazenoV { get; set; }
+
+    /// <summary>
+    /// <b>Loď žádá zproštění viny</b> podle ZPJ 43.1(a) (R13, Filip
+    /// 11. 12. 2026): jiná loď ji vytlačila, a co přitom sama porušila,
+    /// porušila kvůli ní — typicky uhnula od bóje nebo mimo start. Komise
+    /// to uvidí u podání a v rozhodnutí má volbu „zproštěna".
+    /// </summary>
+    public bool ZadaZprosteni { get; set; }
 }
 
 /// <summary>Loď, jak ji posádka pozná na vodě: jméno a číslo na plachtě.</summary>
@@ -91,7 +99,9 @@ public record PodaniProtestuDto(
     /// Přílohy (12. 12. 2026). Vyplněné jen tomu, kdo je smí vidět — komisi
     /// a oběma stranám protestu; jinak <c>null</c>. Aditivně.
     /// </summary>
-    IReadOnlyList<PrilohaProtestuDto>? Prilohy = null);
+    IReadOnlyList<PrilohaProtestuDto>? Prilohy = null,
+    /// <summary>Protestující loď žádá zproštění viny podle ZPJ 43.1(a). Aditivně.</summary>
+    bool ZadaZprosteni = false);
 
 /// <summary>Dojetá rozjížďka, jak ji vidí posádka, která chce protestovat.</summary>
 public record RozjizdkaKProtestuDto(
@@ -125,7 +135,10 @@ public record ProtestyLodiDto(
     bool ProtestyZapnute = true);
 
 /// <summary>Co posádka podává.</summary>
-public record PodaniProtestuVstup(int Rozjizdka, IReadOnlyList<int> Proti, string? Popis = null);
+public record PodaniProtestuVstup(
+    int Rozjizdka, IReadOnlyList<int> Proti, string? Popis = null,
+    /// <summary>Vytlačili nás — žádáme zproštění viny (ZPJ 43.1(a)). Aditivně.</summary>
+    bool ZadaZprosteni = false);
 
 /// <summary>Jak dopadl úkon posádky. HTTP kód z něj skládá endpoint.</summary>
 public enum OdmitnutiProtestu
@@ -267,6 +280,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
             ProtestujiciPrihlaskaId = k.Ucast.PrihlaskaId,
             ProtiPrihlaskam = proti,
             Popis = popis,
+            ZadaZprosteni = vstup.ZadaZprosteni,
             PodanoV = cas.GetUtcNow(),
             PodalKlicId = klic.Id,
             PodalUcetId = klic.DrzitelUcetId,
@@ -321,7 +335,7 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
             .Select(p => new
             {
                 p.Id, p.RozjizdkaId, p.Rozjizdka!.Cislo, p.ProtestujiciPrihlaskaId, p.ProtiPrihlaskam,
-                p.Popis, p.PodanoV, p.StazenoV,
+                p.Popis, p.PodanoV, p.StazenoV, p.ZadaZprosteni,
             })
             .ToListAsync(ct);
         if (podani.Count == 0) return [];
@@ -347,7 +361,8 @@ public partial class PodaniProtestuSprava(AppDbContext db, TimeProvider cas, IUl
                 p.Popis, p.PodanoV, p.StazenoV,
                 rozhodnuti.Any(r => r.RozjizdkaId == p.RozjizdkaId && r.Kdy >= p.PodanoV
                                     && (r.PrihlaskaId == p.ProtestujiciPrihlaskaId
-                                        || p.ProtiPrihlaskam.Contains(r.PrihlaskaId))))),
+                                        || p.ProtiPrihlaskam.Contains(r.PrihlaskaId))),
+                ZadaZprosteni: p.ZadaZprosteni)),
         ];
     }
 

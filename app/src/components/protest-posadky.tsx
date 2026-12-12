@@ -32,6 +32,7 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
   const [rozjizdka, setRozjizdka] = useState<number | null>(null);
   const [proti, setProti] = useState<number[]>([]);
   const [popis, setPopis] = useState('');
+  const [zprosteni, setZprosteni] = useState(false);
   const [pracuje, setPracuje] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [hotovo, setHotovo] = useState<string | null>(null);
@@ -66,6 +67,7 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
     setRozjizdka(null);
     setProti([]);
     setPopis('');
+    setZprosteni(false);
     setChyba(null);
   }
 
@@ -78,6 +80,7 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
         rozjizdka: vybrana.cislo,
         proti,
         popis: popis.trim() || null,
+        zadaZprosteni: zprosteni,
       });
       if (!v.ok) return setChyba(v.chyba);
       zavri();
@@ -204,6 +207,16 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
                   />
                 ))}
               </View>
+              {/* <b>Vytlačená loď</b> (R13, Filip 11. 12. 2026): kdo uhnul od
+                  bóje nebo mimo start, protože ho jiná loď vytlačila, žádá
+                  zproštění viny podle ZPJ 43.1(a). Komise to uvidí u podání. */}
+              <Dlazdice
+                siroka
+                vybrana={zprosteni}
+                nahore="Vytlačili nás"
+                dole="žádáme zproštění viny, ZPJ 43.1(a)"
+                onPress={() => setZprosteni((z) => !z)}
+              />
               <TextInput
                 value={popis}
                 onChangeText={setPopis}
@@ -258,7 +271,7 @@ export function ProtestPosadky({ serie, zavod, obnoveni }: { serie: string; zavo
             {p.rozjizdka}. rozjížďka · na {p.proti.map((l) => l.lod).join(', ')}
           </Text>
           <Text style={{ color: t.tlumeny, marginTop: 2 }}>
-            {p.popis ? `${p.popis} · ` : ''}podáno {cas(p.podanoV)}
+            {p.zadaZprosteni ? 'žádáme zproštění · ' : ''}{p.popis ? `${p.popis} · ` : ''}podáno {cas(p.podanoV)}
             {p.stazenoV ? ` · staženo ${cas(p.stazenoV)}` : p.rozhodnuto ? ' · komise rozhodla' : ''}
           </Text>
           {!p.stazenoV && !p.rozhodnuto ? (

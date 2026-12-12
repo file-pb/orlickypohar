@@ -11608,12 +11608,16 @@ export interface components {
             stazenoV: null | string;
             rozhodnuto: boolean;
             prilohy?: null | components["schemas"]["PrilohaProtestuDto"][];
+            /** @default false */
+            zadaZprosteni: boolean;
         };
         PodaniProtestuVstup: {
             /** Format: int32 */
             rozjizdka: number;
             proti: number[];
             popis?: null | string;
+            /** @default false */
+            zadaZprosteni: boolean;
         };
         PodminkaUznaniDto: {
             kod: string;
@@ -12096,7 +12100,7 @@ export interface components {
         ProtestLodVstup: {
             /** Format: int32 */
             prihlaskaId: number;
-            kod: components["schemas"]["KodVysledku"];
+            kod: null | components["schemas"]["KodVysledku"];
             pravidlo?: null | string;
         };
         ProtestVstup: {

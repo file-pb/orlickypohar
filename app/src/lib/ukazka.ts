@@ -593,6 +593,7 @@ function protestUkazky(
       podanoV: new Date().toISOString(),
       stazenoV: null,
       rozhodnuto: false,
+      zadaZprosteni: false,
     };
     protestyUkazky.push(p);
     return odpoved(201, p);
@@ -630,6 +631,7 @@ function protestUkazky(
             podanoV: new Date(dojetoUkazky + 5 * 60_000).toISOString(),
             stazenoV: null,
             rozhodnuto: false,
+            zadaZprosteni: false,
           },
         ]
       : [],

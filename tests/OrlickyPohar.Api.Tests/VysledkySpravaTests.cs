@@ -496,6 +496,46 @@ public class VysledkySpravaTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// <b>Zproštění viny podle ZPJ 43.1(a)</b> (R13): rozhodnutí bez kódu
+    /// vezme lodi trest (tady ZFP) a pořadí nechá; zapíše se pravidlo.
+    /// Loď, které trest pořadí nahradil, zprostit nejde — z čeho by se
+    /// pořadí vrátilo, neví nikdo, takže ho rozhodčí zapíše sám.
+    /// </summary>
+    [Fact]
+    public async Task Zprosteni_vezme_trest_a_necha_poradi()
+    {
+        var slug = "zapis-zprosteni";
+        await Nahraj(Rocnik(slug));
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var (db, zapis, rozjizdka, prihlasky) = await OtevrenaAsync(scope, slug);
+        Assert.Null((await zapis.UlozAsync(rozjizdka,
+            [new(prihlasky[0], PoradiVCili: 1, Kod: KodVysledku.Zfp), new(prihlasky[1], PoradiVCili: 2)],
+            default, revize: rozjizdka.Revize)).Chyba);
+
+        Assert.Null((await zapis.ProtestAsync(rozjizdka,
+            [new(prihlasky[0], null), new(prihlasky[1], null)], rozjizdka.Revize, null, default)).Chyba);
+
+        var radky = await db.Vysledky.AsNoTracking()
+            .Where(v => v.RozjizdkaId == rozjizdka.Id)
+            .Include(v => v.Ucast)
+            .ToDictionaryAsync(v => v.Ucast!.PrihlaskaId);
+        Assert.Null(radky[prihlasky[0]].Kod);
+        Assert.Equal(1, radky[prihlasky[0]].PoradiVCili);
+        Assert.Equal(Protesty.Zprosteni, radky[prihlasky[0]].ProtestPravidlo);
+        Assert.Equal(2, radky[prihlasky[1]].PoradiVCili);
+        Assert.NotNull(radky[prihlasky[1]].ProtestZapsanoV);
+
+        // DSQ pořadí nahradil — zproštění bez pořadí neprojde.
+        var po = await db.Rozjizdky.AsNoTracking().FirstAsync(r => r.Id == rozjizdka.Id);
+        Assert.Null((await zapis.ProtestAsync(rozjizdka,
+            [new(prihlasky[1], KodVysledku.Dsq)], po.Revize, null, default)).Chyba);
+        po = await db.Rozjizdky.AsNoTracking().FirstAsync(r => r.Id == rozjizdka.Id);
+        Assert.Contains("nemá pořadí", (await zapis.ProtestAsync(rozjizdka,
+            [new(prihlasky[1], null)], po.Revize, null, default)).Chyba);
+    }
+
+    /// <summary>
     /// Podepsanou rozjížďku opraví rozhodčí sám, dokud regata není uznaná
     /// (Filip, 6. 12. 2026), a uložení podpis zruší. Pořadatel ne.
     /// </summary>

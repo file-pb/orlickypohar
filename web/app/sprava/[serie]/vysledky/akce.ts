@@ -52,7 +52,12 @@ export async function stavAkce(formular: FormData) {
   const zavod = String(formular.get("zavod") ?? "");
   const cislo = Number(formular.get("cislo") ?? 0);
   const stav = String(formular.get("stav") ?? "") as StavVysledku;
-  const duvod = String(formular.get("duvod") ?? "").trim() || undefined;
+  const napsany = String(formular.get("duvod") ?? "").trim() || undefined;
+  // Náprava zrušením rozjížďky (ZPJ 61.4(c), R13): rozhodnutí komise po
+  // projednání, ne zrušení na vodě. Pozná se z důvodu, který jde do
+  // zápisu, do zprávy posádkám i do záznamu „kdo co udělal".
+  const duvod =
+    napsany && stav === "Eliminovano" && formular.get("naprava") ? `Náprava (ZPJ 61.4(c)): ${napsany}` : napsany;
 
   // Důvod chce jen vrácení k revizi. Kontroluje to i API, ale bez téhle
   // odbočky by se tlačítko odeslalo a vrátilo hlášku z druhé strany drátu —
@@ -80,10 +85,17 @@ export async function protestAkce(formular: FormData) {
   const revize = Number(formular.get("revize") ?? 0);
   const pravidlo = String(formular.get("pravidlo") ?? "").trim() || null;
 
-  const lode: { prihlaskaId: number; kod: KodVysledku; pravidlo: string | null }[] = [];
+  // „Zprostena" není kód: zproštění viny (ZPJ 43.1(a)) jde do API jako
+  // rozhodnutí bez kódu, pravidlo doplní server, když ho komise nenapíše.
+  const lode: { prihlaskaId: number; kod: KodVysledku | null; pravidlo: string | null }[] = [];
   for (const [klic, hodnota] of formular.entries()) {
     const m = /^kod-(\d+)$/.exec(klic);
-    if (m && typeof hodnota === "string" && hodnota) lode.push({ prihlaskaId: Number(m[1]), kod: hodnota as KodVysledku, pravidlo });
+    if (m && typeof hodnota === "string" && hodnota)
+      lode.push({
+        prihlaskaId: Number(m[1]),
+        kod: hodnota === "Zprostena" ? null : (hodnota as KodVysledku),
+        pravidlo,
+      });
   }
 
   const zpet = (zprava: Record<string, string>) => `${kamDen(serie, zavod, zprava)}#protest`;

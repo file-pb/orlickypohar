@@ -132,7 +132,13 @@ public record NavrhyDto(
 /// </para>
 /// </summary>
 /// <summary>Rozhodnutí komise u jedné lodi: kód a nepovinně pravidlo.</summary>
-public record ProtestLodVstup(int PrihlaskaId, KodVysledku Kod, string? Pravidlo = null);
+/// <summary>
+/// Rozhodnutí u jedné lodi. <b>Kód prázdný = zproštěna viny</b> podle
+/// ZPJ 43.1(a) (R13; Filip 11. 12. 2026): loď, kterou porušení jiné lodi
+/// donutilo porušit pravidlo, se netrestá — trestný kód (DSQ, DNE, ZFP)
+/// z rozjížďky zmizí a pořadí zůstane. Do 12. 12. 2026 byl kód povinný.
+/// </summary>
+public record ProtestLodVstup(int PrihlaskaId, KodVysledku? Kod, string? Pravidlo = null);
 
 /// <summary>Rozhodnutí protestu pro jednu rozjížďku, jedna i víc lodí.</summary>
 public record ProtestVstup(IReadOnlyList<ProtestLodVstup> Lode, int? Revize = null);
@@ -468,17 +474,31 @@ public class ZapisSprava(
         if (lode.FirstOrDefault(l => zapis.Lode.All(z => z.PrihlaskaId != l.PrihlaskaId)) is { } cizi)
             return new VysledekUlozeni($"Přihláška {cizi.PrihlaskaId} do ročníku nepatří.");
 
+        // Zproštění (43.1(a)) bere jen trestný kód; pořadí, které kód
+        // nahradil, se z ničeho nevrátí — to musí rozhodčí zapsat v zápisu.
+        if (lode.Where(l => l.Kod is null)
+                .Select(l => zapis.Lode.First(z => z.PrihlaskaId == l.PrihlaskaId))
+                .FirstOrDefault(z => z.PoradiVCili is null && (z.Kod is null || Protesty.JeTrest(z.Kod.Value)))
+            is { } bezPoradi)
+            return new VysledekUlozeni(
+                $"{bezPoradi.Lod} nemá pořadí v cíli — trest ho nahradil. Zapiš jí pořadí v zápisu výsledků, "
+                + "pak ji zbav viny.");
+
         var radky = zapis.Lode
             .Where(z => z.PoradiVCili is not null || z.Kod is not null || rozhodnuti.ContainsKey(z.PrihlaskaId))
             .Select(z => rozhodnuti.TryGetValue(z.PrihlaskaId, out var r)
-                // ZFP se k pořadí přičítá (ZPJ 44.3(c)), ostatní kódy ho nahrazují.
-                ? new ZapisRadekVstup(z.PrihlaskaId, r.Kod == KodVysledku.Zfp ? z.PoradiVCili : null, r.Kod, z.DojezdV)
+                ? r.Kod is { } kod
+                    // ZFP se k pořadí přičítá (ZPJ 44.3(c)), ostatní kódy ho nahrazují.
+                    ? new ZapisRadekVstup(z.PrihlaskaId, kod == KodVysledku.Zfp ? z.PoradiVCili : null, kod, z.DojezdV)
+                    : new ZapisRadekVstup(z.PrihlaskaId, z.PoradiVCili,
+                        z.Kod is { } stary && Protesty.JeTrest(stary) ? null : z.Kod, z.DojezdV)
                 : new ZapisRadekVstup(z.PrihlaskaId, z.PoradiVCili, z.Kod, z.DojezdV))
             .ToList();
 
         return await UlozAsync(
             rozjizdka, radky, ct, kdo, revize, rozhodci: true,
-            protest: lode.ToDictionary(l => l.PrihlaskaId, l => l.Pravidlo));
+            protest: lode.ToDictionary(l => l.PrihlaskaId,
+                l => l.Pravidlo ?? (l.Kod is null ? Protesty.Zprosteni : null)));
     }
 
     /// <summary>

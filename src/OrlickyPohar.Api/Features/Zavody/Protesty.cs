@@ -109,6 +109,16 @@ public static class Protesty
     /// Proč rozhodnutí protestu nejde zapsat — nebo <c>null</c>. Protest se
     /// týká odjeté rozjížďky; u nejeté nebo jedoucí není co měnit.
     /// </summary>
+    /// <summary>
+    /// Kód, který je trestem za porušení pravidla — ten zproštění viny
+    /// podle ZPJ 43.1(a) bere. DNF, DNS, RET a spol. trest nejsou.
+    /// </summary>
+    public static bool JeTrest(KodVysledku kod) =>
+        kod is KodVysledku.Dsq or KodVysledku.Dne or KodVysledku.Zfp;
+
+    /// <summary>Pravidlo, které se zapíše u zproštění, když komise jiné neuvede.</summary>
+    public const string Zprosteni = "ZPJ 43.1(a)";
+
     public static string? ProcNejdeRozhodnuti(StavRozjizdky stav, IReadOnlyList<ProtestLodVstup> lode)
     {
         if (stav != StavRozjizdky.Dokoncena)
