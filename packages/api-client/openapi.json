@@ -11749,7 +11749,8 @@
             "DruhUkonu": {
                 "enum": [
                     "ZmenaUseku",
-                    "ChybejiciZnacka"
+                    "ChybejiciZnacka",
+                    "Pokyn"
                 ]
             },
             "DruhZastavky": {
@@ -15048,6 +15049,15 @@
                     "vyhlasenoV": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "vlajka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "naCelyDen": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -17954,6 +17964,13 @@
                     }
                 }
             },
+            "RozsahPokynu": {
+                "enum": [
+                    "Rozjizdka",
+                    "Den"
+                ],
+                "default": "Rozjizdka"
+            },
             "SadaDetailDto": {
                 "required": [
                     "slug",
@@ -19519,6 +19536,9 @@
                     "vyhlasenoV": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "rozsah": {
+                        "$ref": "#/components/schemas/RozsahPokynu"
                     }
                 }
             },
@@ -19578,7 +19598,10 @@
                         "$ref": "#/components/schemas/DruhUkonu"
                     },
                     "prvek": {
-                        "type": "integer",
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
                         "format": "int32"
                     },
                     "kurz": {
@@ -19617,6 +19640,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "rozsah": {
+                        "$ref": "#/components/schemas/RozsahPokynu"
+                    },
+                    "vlajkaY": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

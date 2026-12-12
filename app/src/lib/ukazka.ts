@@ -200,11 +200,22 @@ function nachystejZavodnika(data: Record<string, unknown>): void {
     // a chybějící značku, a věty k nim píše sama. Ukázka tím posádce
     // slibovala hlášení, o kterém appka nic neví, a `vlajkaPokynu` na
     // ten druh neměla písmeno, takže pokyn visel bez vlajky.
+    // Od R41 (12. 12. 2026) server vydává i pokyn komise — s větou
+    // rozhodčího, vlajkou jen někdy a rozsahem „celý den".
     pokyny: [
+      {
+        druh: 'Pokyn',
+        veta: 'Zákaz spinakrů',
+        vyhlasenoV: new Date(Date.now() - 40 * 60_000).toISOString(),
+        vlajka: null,
+        naCelyDen: true,
+      },
       {
         druh: 'ZmenaUseku',
         veta: 'Změna následujícího úseku dráhy',
         vyhlasenoV: new Date(Date.now() - 9 * 60_000).toISOString(),
+        vlajka: 'C',
+        naCelyDen: false,
       },
     ],
   };

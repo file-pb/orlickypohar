@@ -10699,7 +10699,7 @@ export interface components {
         /** @enum {unknown} */
         DruhTrestu: "Otacka360" | "Otacka720";
         /** @enum {unknown} */
-        DruhUkonu: "ZmenaUseku" | "ChybejiciZnacka";
+        DruhUkonu: "ZmenaUseku" | "ChybejiciZnacka" | "Pokyn";
         /**
          * @default Pohar
          * @enum {unknown}
@@ -11522,6 +11522,8 @@ export interface components {
             veta: string;
             /** Format: date-time */
             vyhlasenoV: string;
+            vlajka?: null | string;
+            naCelyDen?: boolean;
         };
         PolohaLodi: {
             /** Format: int32 */
@@ -12246,6 +12248,11 @@ export interface components {
             /** Format: int32 */
             trvaniHodin: null | number;
         };
+        /**
+         * @default Rozjizdka
+         * @enum {unknown}
+         */
+        RozsahPokynu: "Rozjizdka" | "Den";
         SadaDetailDto: {
             slug: string;
             nazev: string;
@@ -12673,6 +12680,7 @@ export interface components {
             poznamka: null | string;
             /** Format: date-time */
             vyhlasenoV: string;
+            rozsah?: components["schemas"]["RozsahPokynu"];
         };
         UkonPredcasnehoStartuDto: {
             /** Format: int32 */
@@ -12691,7 +12699,7 @@ export interface components {
         UkonVstup: {
             druh: components["schemas"]["DruhUkonu"];
             /** Format: int32 */
-            prvek: number;
+            prvek: null | number;
             /** Format: int32 */
             kurz?: null | number;
             delka?: components["schemas"]["ZmenaDelky"];
@@ -12702,6 +12710,9 @@ export interface components {
             poznamka?: null | string;
             /** Format: date-time */
             vyhlasenoV?: null | string;
+            rozsah?: components["schemas"]["RozsahPokynu"];
+            /** @default false */
+            vlajkaY: boolean;
         };
         UplatneniDto: {
             klic: string;

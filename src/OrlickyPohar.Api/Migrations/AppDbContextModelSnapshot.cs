@@ -2693,11 +2693,17 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("PrvekId")
+                    b.Property<int?>("PrvekId")
                         .HasColumnType("integer");
 
                     b.Property<int>("RozjizdkaId")
                         .HasColumnType("integer");
+
+                    b.Property<int>("Rozsah")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("VlajkaY")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("VyhlasenoV")
                         .HasColumnType("timestamp with time zone");
@@ -4001,8 +4007,7 @@ namespace OrlickyPohar.Api.Migrations
                     b.HasOne("OrlickyPohar.Api.Features.Boje.PrvekTrati", "Prvek")
                         .WithMany()
                         .HasForeignKey("PrvekId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("OrlickyPohar.Api.Features.Zavody.Rozjizdka", "Rozjizdka")
                         .WithMany()

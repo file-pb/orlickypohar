@@ -734,11 +734,16 @@ export async function vyhlasUkon(
   zavod: string,
   cislo: number,
   vstup: {
-    druh: 'ZmenaUseku' | 'ChybejiciZnacka';
-    prvek: number;
+    druh: 'ZmenaUseku' | 'ChybejiciZnacka' | 'Pokyn';
+    /** U pokynu komise `null` — pokyn se značky netýká (R41). */
+    prvek: number | null;
     kurz?: number | null;
     delka?: 'Beze' | 'Prodlouzeno' | 'Zkraceno';
     poznamka?: string | null;
+    /** Jen u pokynu: pro tuhle rozjížďku, nebo pro celý den regaty. */
+    rozsah?: 'Rozjizdka' | 'Den';
+    /** Jen u pokynu: nese se vlajkou Y (vesty). */
+    vlajkaY?: boolean;
   },
 ) {
   const v = await posliZaSebe<unknown>(

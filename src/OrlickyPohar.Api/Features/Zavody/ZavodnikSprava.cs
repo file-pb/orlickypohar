@@ -7,7 +7,18 @@ using OrlickyPohar.Api.Features.Lode;
 namespace OrlickyPohar.Api.Features.Zavody;
 
 /// <summary>Co komise vyhlásila, jak to vidí posádka.</summary>
-public record PokynDto(string Druh, string Veta, DateTimeOffset VyhlasenoV);
+public record PokynDto(string Druh, string Veta, DateTimeOffset VyhlasenoV)
+{
+    /// <summary>
+    /// Vlajka, kterou se pokyn nese (C, M, Y), nebo <c>null</c> u pokynu
+    /// bez znamení. Přibylo s R41 (12. 12. 2026); dřív si písmeno appka
+    /// odvozovala z druhu.
+    /// </summary>
+    public string? Vlajka { get; init; }
+
+    /// <summary>Platí pokyn pro celý den regaty, ne jen tuhle rozjížďku (R41).</summary>
+    public bool NaCelyDen { get; init; }
+}
 
 /// <summary>Jak loď eviduje rozhodčí — jedna věta a čas.</summary>
 public record StavLodiDto(string Veta, DateTimeOffset? Kdy);
@@ -157,7 +168,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             rozjizdka?.StartV,
             Klice.Hlaseni.NahravatOd(rozjizdka?.StartV),
             rozjizdka is null ? null : await StavLodiAsync(rozjizdka.Id, ucast.Id, ct),
-            rozjizdka is null ? [] : await PokynyAsync(rozjizdka.Id, ct),
+            rozjizdka is null ? [] : await PokynyAsync(zavod.Id, rozjizdka, ct),
             zavod.KonecDneV is null
                 ? null
                 : KonecDne.Verejne(
@@ -332,16 +343,47 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
     /// <summary>
     /// <b>Pokyny komise pro běžící rozjížďku.</b> Veřejně, protože
     /// posádka je musí vidět na vodě — dosud žily jen pod `/sprava`.
+    /// <para>
+    /// Pokyn s rozsahem <see cref="RozsahPokynu.Den"/> (R41) platí i pro
+    /// další rozjížďky téže regaty: vesty a zákaz spinakrů komise vyhlašuje
+    /// na den, ne na jednu rozjížďku. Bere se z rozjížděk s číslem nejvýš
+    /// dnešním a vyhlášený téhož pražského dne.
+    /// </para>
     /// </summary>
-    private async Task<IReadOnlyList<PokynDto>> PokynyAsync(int rozjizdkaId, CancellationToken ct) =>
-        await db.UkonyZaJizdy
-            .Where(u => u.RozjizdkaId == rozjizdkaId)
-            .OrderBy(u => u.VyhlasenoV)
-            .Select(u => new PokynDto(
-                u.Druh == DruhUkonu.ZmenaUseku ? "ZmenaUseku" : "ChybejiciZnacka",
-                u.Druh == DruhUkonu.ZmenaUseku
-                    ? "Změna následujícího úseku dráhy"
-                    : "Chybějící nebo posunutá značka",
-                u.VyhlasenoV))
+    private async Task<IReadOnlyList<PokynDto>> PokynyAsync(
+        int zavodId, Rozjizdka rozjizdka, CancellationToken ct)
+    {
+        var dnes = Praha.Den(cas.GetUtcNow());
+        var od = Praha.Pulnoc(dnes);
+        var radky = await db.UkonyZaJizdy
+            .Where(u => u.RozjizdkaId == rozjizdka.Id
+                        || (u.Druh == DruhUkonu.Pokyn && u.Rozsah == RozsahPokynu.Den
+                            && u.Rozjizdka!.ZavodId == zavodId
+                            && u.Rozjizdka.Cislo <= rozjizdka.Cislo
+                            && u.VyhlasenoV >= od))
+            .OrderBy(u => u.VyhlasenoV).ThenBy(u => u.Id)
+            .Select(u => new { u.Druh, u.Poznamka, u.VlajkaY, u.VyhlasenoV, u.Rozsah })
             .ToListAsync(ct);
+        return radky
+            .Where(u => Praha.Den(u.VyhlasenoV) == dnes || u.Rozsah == RozsahPokynu.Rozjizdka)
+            .Select(u => new PokynDto(u.Druh.ToString(), VetaPokynu(u.Druh, u.Poznamka), u.VyhlasenoV)
+            {
+                Vlajka = u.Druh switch
+                {
+                    DruhUkonu.ZmenaUseku => "C",
+                    DruhUkonu.ChybejiciZnacka => "M",
+                    _ => u.VlajkaY ? "Y" : null,
+                },
+                NaCelyDen = u.Rozsah == RozsahPokynu.Den,
+            })
+            .ToList();
+    }
+
+    /// <summary>Věta pokynu pro posádku. U pokynu komise je to jeho text.</summary>
+    public static string VetaPokynu(DruhUkonu druh, string? poznamka) => druh switch
+    {
+        DruhUkonu.ZmenaUseku => "Změna následujícího úseku dráhy",
+        DruhUkonu.ChybejiciZnacka => "Chybějící nebo posunutá značka",
+        _ => poznamka ?? "Pokyn komise",
+    };
 }

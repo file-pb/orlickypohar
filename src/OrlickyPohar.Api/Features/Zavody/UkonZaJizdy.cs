@@ -17,6 +17,33 @@ public enum DruhUkonu
     /// s vlajkou <c>M</c> — u nás typicky doprovodné plavidlo.
     /// </summary>
     ChybejiciZnacka = 1,
+
+    /// <summary>
+    /// <b>Pokyn komise lodím</b> (R41, Filip 11. 12. 2026): <i>„Zákaz
+    /// spinnakerů je prostě věc, kterou potřebuji rozeslat na všechny
+    /// lodě … Určitě ten pokyn musí vidět posádka v apce na lodi."</i>
+    /// Přikazuje i zakazuje — vlajka <c>Y</c> (vesty, ZPJ 40) a zákaz
+    /// spinakrů ve vysokém větru jsou dva případy téhož. Netýká se žádné
+    /// značky, takže nemá prvek; obsah je <see cref="UkonZaJizdy.Poznamka"/>.
+    /// </summary>
+    Pokyn = 2,
+}
+
+/// <summary>
+/// Na jak dlouho pokyn platí. Úkon patří k rozjížďce, kdežto vesty
+/// a zákaz spinakrů komise vyhlašuje typicky na celý den — proto rozsah,
+/// ne druhá tabulka (Filip 11. 12. 2026, skupina C2 ve FRONTĚ).
+/// </summary>
+public enum RozsahPokynu
+{
+    /// <summary>Jen pro rozjížďku, u které byl vyhlášený.</summary>
+    Rozjizdka = 0,
+
+    /// <summary>
+    /// Pro všechny rozjížďky regaty téhož dne (pražského), od té, u které
+    /// byl vyhlášený, dál.
+    /// </summary>
+    Den = 1,
 }
 
 /// <summary>Co se s délkou úseku stalo (ZPJ 33: znamení <c>+</c> a <c>−</c>).</summary>
@@ -88,9 +115,22 @@ public class UkonZaJizdy
     /// prvku by se do takového výpočtu nedal zapojit, i kdyby se všechno
     /// ostatní dochovalo.
     /// </para>
+    /// <para>
+    /// <c>null</c> jedině u <see cref="DruhUkonu.Pokyn"/>, který se značky
+    /// netýká; server to u ostatních druhů nepustí.
+    /// </para>
     /// </summary>
-    public int PrvekId { get; set; }
+    public int? PrvekId { get; set; }
     public PrvekTrati? Prvek { get; set; }
+
+    /// <summary>Na jak dlouho platí pokyn. U ostatních druhů vždy rozjížďka.</summary>
+    public RozsahPokynu Rozsah { get; set; } = RozsahPokynu.Rozjizdka;
+
+    /// <summary>
+    /// Nese se pokyn vlajkou <c>Y</c> — záchranné vesty (ZPJ 40)? Jen
+    /// u <see cref="DruhUkonu.Pokyn"/>.
+    /// </summary>
+    public bool VlajkaY { get; set; }
 
     /// <summary>
     /// Nový kurz ve stupních (ZPJ 33, vlajka <c>C</c> s kurzem).
@@ -145,11 +185,13 @@ public class UkonZaJizdy
     /// <summary>
     /// Vlajka, kterou se to na vodě nese. Plyne z druhu, ale vydává se ven,
     /// aby ji tabule ani appka nemusely odvozovat podruhé — a aby se
-    /// nerozešly, kdyby přibyl další úkon.
+    /// nerozešly, kdyby přibyl další úkon. Pokyn bez vlajky vydává prázdný
+    /// řetězec: komise ho vyhlašuje hlasem nebo tabulí, ne znamením.
     /// </summary>
     public string Vlajka => Druh switch
     {
         DruhUkonu.ChybejiciZnacka => "M",
+        DruhUkonu.Pokyn => VlajkaY ? "Y" : "",
         _ => "C",
     };
 }

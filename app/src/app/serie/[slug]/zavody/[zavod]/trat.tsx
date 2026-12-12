@@ -53,7 +53,11 @@ import { stavStartu } from '@/lib/start';
 const NAZVY_UKONU: Record<string, string> = {
   ZmenaUseku: 'změna úseku',
   ChybejiciZnacka: 'chybějící značka',
+  Pokyn: 'pokyn lodím',
 };
+
+/** Co se posílá serveru — tvar bere z `vyhlasUkon`, ať se nerozejde. */
+type VstupUkonu = Parameters<typeof vyhlasUkon>[3];
 
 const NAZVY_DELKY: Record<string, string> = {
   Prodlouzeno: 'delší',
@@ -80,7 +84,8 @@ function popisPrvku(p: PrvekTrati): string {
 
 type Zadani =
   | { druh: 'ZmenaUseku'; prvek: number; popis: string }
-  | { druh: 'ChybejiciZnacka'; prvek: number; popis: string };
+  | { druh: 'ChybejiciZnacka'; prvek: number; popis: string }
+  | { druh: 'Pokyn' };
 
 export default function TratZaJizdy() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
@@ -120,13 +125,7 @@ export default function TratZaJizdy() {
     void nactiObojí();
   }, [nactiObojí]);
 
-  async function vyhlas(vstup: {
-    druh: 'ZmenaUseku' | 'ChybejiciZnacka';
-    prvek: number;
-    kurz?: number | null;
-    delka?: 'Beze' | 'Prodlouzeno' | 'Zkraceno';
-    poznamka?: string | null;
-  }) {
+  async function vyhlas(vstup: VstupUkonu) {
     if (cislo === null) return;
     setPosila(true);
     setChyba(null);
@@ -204,10 +203,12 @@ export default function TratZaJizdy() {
                   <Text style={[s.vlajka, { color: t.text }]}>{u.vlajka}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: t.text, fontWeight: '600' }}>
-                      {u.prvekPoradi}. {NAZVY_UKONU[u.druh] ?? u.druh}
+                      {u.druh === 'Pokyn' ? '' : `${u.prvekPoradi}. `}
+                      {NAZVY_UKONU[u.druh] ?? u.druh}
+                      {u.druh === 'Pokyn' && u.rozsah === 'Den' ? ' · celý den' : ''}
                     </Text>
                     <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>
-                      {[
+                      {u.druh === 'Pokyn' ? u.poznamka : [
                         u.kurz != null ? `kurz ${u.kurz}°` : null,
                         u.delka !== 'Beze' ? (NAZVY_DELKY[u.delka] ?? u.delka) : null,
                         u.poznamka,
@@ -233,6 +234,22 @@ export default function TratZaJizdy() {
               ))}
             </>
           ) : null}
+
+          {/* <b>Pokyn lodím</b> (R41, Filip 11. 12. 2026): přikazuje
+              i zakazuje — vesty pod vlajkou Y, zákaz spinakrů ve větru.
+              Netýká se značky, proto stojí nad prvky trati, ne u nich.
+              Posádka ho uvidí na obrazovce Moje regata. */}
+          <Pressable
+            onPress={() => setZadani({ druh: 'Pokyn' })}
+            style={({ pressed }) => [
+              s.dlazdice,
+              { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1, marginTop: 8 },
+            ]}>
+            <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Pokyn lodím</Text>
+            <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>
+              příkaz nebo zákaz · vlajka Y · na rozjížďku nebo na den
+            </Text>
+          </Pressable>
 
           <Sekce>Rozjížďka {cislo} · prvky trati</Sekce>
           {prvky.length === 0 ? <Prazdno text="Trať nemá žádný prvek." /> : null}
@@ -278,7 +295,9 @@ export default function TratZaJizdy() {
         </>
       )}
 
-      {zadani ? (
+      {zadani?.druh === 'Pokyn' ? (
+        <OknoPokynu t={t} posila={posila} onZrus={() => setZadani(null)} onVyhlas={vyhlas} />
+      ) : zadani ? (
         <Okno
           zadani={zadani}
           t={t}
@@ -305,17 +324,11 @@ function Okno({
   onZrus,
   onVyhlas,
 }: {
-  zadani: Zadani;
+  zadani: Exclude<Zadani, { druh: 'Pokyn' }>;
   t: Barvy;
   posila: boolean;
   onZrus: () => void;
-  onVyhlas: (vstup: {
-    druh: 'ZmenaUseku' | 'ChybejiciZnacka';
-    prvek: number;
-    kurz?: number | null;
-    delka?: 'Beze' | 'Prodlouzeno' | 'Zkraceno';
-    poznamka?: string | null;
-  }) => Promise<void>;
+  onVyhlas: (vstup: VstupUkonu) => Promise<void>;
 }) {
   const [kurz, setKurz] = useState('');
   const [delka, setDelka] = useState<'Beze' | 'Prodlouzeno' | 'Zkraceno'>('Beze');
@@ -443,6 +456,154 @@ function Okno({
               ) : (
                 <Text
                   style={{ color: pismoNaVyplni(t, t.voda), fontSize: 17, fontWeight: '700' }}>
+                  Vyhlásit
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** Dvě až tři volby vedle sebe — tentýž tvar jako délka u změny úseku. */
+function Volby<T extends string | boolean>({
+  t,
+  hodnota,
+  nastav,
+  moznosti,
+}: {
+  t: Barvy;
+  hodnota: T;
+  nastav: (v: T) => void;
+  moznosti: readonly (readonly [T, string])[];
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+      {moznosti.map(([v, popis]) => (
+        <Pressable
+          key={String(v)}
+          onPress={() => nastav(v)}
+          style={({ pressed }) => [
+            s.volba,
+            {
+              borderColor: hodnota === v ? t.voda : t.linka,
+              backgroundColor: hodnota === v ? t.zvyrazneni : 'transparent',
+              opacity: pressed ? 0.6 : 1,
+            },
+          ]}>
+          <Text style={{ color: hodnota === v ? t.text : t.tlumeny }}>{popis}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * <b>Zadání pokynu lodím</b> (R41). Text je to, co posádka uvidí; vlajka Y
+ * a rozsah jsou dvě volby po dvou, jako délka u změny úseku. Pokyn bez
+ * textu jde vyhlásit jen s vlajkou Y — server k ní větu doplní sám.
+ * Výchozí rozsah je celý den: vesty i zákaz spinakrů komise vyhlašuje
+ * na den, ne na jednu rozjížďku.
+ */
+function OknoPokynu({
+  t,
+  posila,
+  onZrus,
+  onVyhlas,
+}: {
+  t: Barvy;
+  posila: boolean;
+  onZrus: () => void;
+  onVyhlas: (vstup: VstupUkonu) => Promise<void>;
+}) {
+  const [text, setText] = useState('');
+  const [vlajkaY, setVlajkaY] = useState(false);
+  const [rozsah, setRozsah] = useState<'Rozjizdka' | 'Den'>('Den');
+  const jdeVyhlasit = text.trim() !== '' || vlajkaY;
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onZrus}>
+      <View style={s.zastena}>
+        <View style={[s.okno, { backgroundColor: t.papir, borderColor: t.linka }]}>
+          <Text style={{ color: t.text, fontSize: 19, fontWeight: '700' }}>Pokyn lodím</Text>
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 4 }}>
+            Posádky ho uvidí v appce na obrazovce Moje regata.
+          </Text>
+
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 14 }}>
+            Co přikazuje nebo zakazuje
+          </Text>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder="Zákaz spinakrů"
+            placeholderTextColor={t.tlumeny}
+            maxLength={200}
+            multiline
+            style={[s.pole, { color: t.text, borderColor: t.linka, backgroundColor: t.zvyrazneni }]}
+          />
+
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 14 }}>Vlajka</Text>
+          <Volby
+            t={t}
+            hodnota={vlajkaY}
+            nastav={setVlajkaY}
+            moznosti={[
+              [false, 'bez vlajky'],
+              [true, 'Y · vesty'],
+            ]}
+          />
+
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 14 }}>Platí</Text>
+          <Volby
+            t={t}
+            hodnota={rozsah}
+            nastav={setRozsah}
+            moznosti={[
+              ['Rozjizdka', 'tahle rozjížďka'],
+              ['Den', 'celý den'],
+            ]}
+          />
+
+          {!jdeVyhlasit ? (
+            <Text style={{ color: t.tlumeny, fontSize: 12, marginTop: 10 }}>
+              Napiš, co pokyn přikazuje nebo zakazuje, nebo vyber vlajku Y.
+            </Text>
+          ) : null}
+
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+            <Pressable
+              onPress={onZrus}
+              style={({ pressed }) => [
+                s.oknoTlacitko,
+                { borderColor: t.linka, borderWidth: 1, opacity: pressed ? 0.6 : 1 },
+              ]}>
+              <Text style={{ color: t.tlumeny, fontSize: 17, fontWeight: '700' }}>Zrušit</Text>
+            </Pressable>
+            <Pressable
+              disabled={!jdeVyhlasit || posila}
+              onPress={() =>
+                void onVyhlas({
+                  druh: 'Pokyn',
+                  prvek: null,
+                  poznamka: text.trim() || null,
+                  vlajkaY,
+                  rozsah,
+                })
+              }
+              style={({ pressed }) => [
+                s.oknoTlacitko,
+                {
+                  backgroundColor: t.voda,
+                  opacity: pressed || posila ? 0.6 : jdeVyhlasit ? 1 : 0.45,
+                },
+              ]}>
+              {posila ? (
+                <ActivityIndicator color={pismoNaVyplni(t, t.voda)} />
+              ) : (
+                <Text style={{ color: pismoNaVyplni(t, t.voda), fontSize: 17, fontWeight: '700' }}>
                   Vyhlásit
                 </Text>
               )}

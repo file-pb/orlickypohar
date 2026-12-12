@@ -8,6 +8,11 @@ public record UkonDto(
     int Id,
     DruhUkonu Druh,
     string Vlajka,
+    /// <summary>
+    /// Prvek trati. <b>Nula u pokynu</b>, který se značky netýká — ne
+    /// <c>null</c>, protože telefony se starou appkou čtou číslo a změna
+    /// typu by nebyla aditivní (AGENTS.md, *Změny veřejného API*).
+    /// </summary>
     int PrvekId,
     /// <summary>Kolikátý prvek trati to je — tím se o značce mluví na vodě.</summary>
     int PrvekPoradi,
@@ -17,12 +22,15 @@ public record UkonDto(
     double? NahradniSirka,
     double? NahradniDelka,
     string? Poznamka,
-    DateTimeOffset VyhlasenoV);
+    DateTimeOffset VyhlasenoV,
+    /// <summary>Na jak dlouho platí pokyn; u ostatních druhů rozjížďka.</summary>
+    RozsahPokynu Rozsah = RozsahPokynu.Rozjizdka);
 
 /// <summary>Co se vyhlašuje. Co z polí platí, rozhoduje <see cref="Druh"/>.</summary>
 public record UkonVstup(
     DruhUkonu Druh,
-    int Prvek,
+    // U pokynu se neposílá — pokyn se značky netýká.
+    int? Prvek,
     int? Kurz = null,
     ZmenaDelky Delka = ZmenaDelky.Beze,
     double? NahradniSirka = null,
@@ -31,7 +39,11 @@ public record UkonVstup(
     // Kdy komise úkon vyhlásila, podle hodin telefonu. Bez signálu ho
     // appka podrží; serverový čas zápisu by byl čas, kdy telefon chytil
     // síť. Mimo okno v `CasKlienta` se nepřijme a platí server.
-    DateTimeOffset? VyhlasenoV = null);
+    DateTimeOffset? VyhlasenoV = null,
+    /// <summary>Jen u pokynu: platí pro rozjížďku, nebo pro celý den.</summary>
+    RozsahPokynu Rozsah = RozsahPokynu.Rozjizdka,
+    /// <summary>Jen u pokynu: nese se vlajkou Y (vesty).</summary>
+    bool VlajkaY = false);
 
 /// <summary>
 /// Úkony komise za jízdy — změna úseku (ZPJ 33) a chybějící značka (34).
@@ -48,11 +60,20 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
         await db.UkonyZaJizdy
             .Where(u => u.Rozjizdka!.ZavodId == zavodId && u.Rozjizdka.Cislo == cislo)
             .OrderBy(u => u.VyhlasenoV).ThenBy(u => u.Id)
-            .Select(u => new UkonDto(
-                u.Id, u.Druh, u.Vlajka, u.PrvekId, u.Prvek!.Poradi, u.Prvek.Typ,
+            .Select(u => new
+            {
+                u.Id, u.Druh, u.VlajkaY, u.PrvekId,
+                Poradi = (int?)u.Prvek!.Poradi, Typ = (Boje.TypPrvku?)u.Prvek.Typ,
                 u.Kurz, u.Delka, u.NahradniSirka, u.NahradniDelka,
-                u.Poznamka, u.VyhlasenoV))
-            .ToListAsync(ct);
+                u.Poznamka, u.VyhlasenoV, u.Rozsah,
+            })
+            .ToListAsync(ct) is var radky
+            ? radky.Select(u => new UkonDto(
+                u.Id, u.Druh, new UkonZaJizdy { Druh = u.Druh, VlajkaY = u.VlajkaY }.Vlajka,
+                u.PrvekId ?? 0, u.Poradi ?? 0, u.Typ ?? default,
+                u.Kurz, u.Delka, u.NahradniSirka, u.NahradniDelka,
+                u.Poznamka, u.VyhlasenoV, u.Rozsah)).ToList()
+            : [];
 
     /// <summary>Vyhlásí úkon. Vrací chybu pro člověka, nebo <c>null</c>.</summary>
     public async Task<string?> VyhlasAsync(
@@ -66,10 +87,13 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
                 ? "Rozjížďka je dojetá. Co se za jízdy vyhlásilo, se zpětně nedoplňuje."
                 : "Rozjížďka se nejede. Dokud se nevyjelo, stav rovnou jinou trať.";
 
+        if (vstup.Druh == DruhUkonu.Pokyn)
+            return await VyhlasPokynAsync(rozjizdka, vstup, kdo, ct);
+
         // Prvek musí být z trati téhle rozjížďky — jinak by úkon ukazoval na
         // značku, kterou pole nepluje.
-        var prvekSedi = await db.PrvkyTrati
-            .AnyAsync(p => p.Id == vstup.Prvek && p.Trat!.RozjizdkaId == rozjizdka.Id
+        var prvekSedi = vstup.Prvek is { } prvekId && await db.PrvkyTrati
+            .AnyAsync(p => p.Id == prvekId && p.Trat!.RozjizdkaId == rozjizdka.Id
                            && p.Trat.ZavodId == zavodId, ct);
         if (!prvekSedi) return "Takový prvek na trati téhle rozjížďky není.";
 
@@ -92,6 +116,7 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
             RozjizdkaId = rozjizdka.Id,
             Druh = vstup.Druh,
             PrvekId = vstup.Prvek,
+            Rozsah = RozsahPokynu.Rozjizdka,
             // U chybějící značky se kurz ani délka nevyhlašují; kdyby je
             // klient poslal, zahodí se tady, ne až v zobrazení.
             Kurz = vstup.Druh == DruhUkonu.ZmenaUseku ? vstup.Kurz : null,
@@ -99,6 +124,50 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
             NahradniSirka = vstup.Druh == DruhUkonu.ChybejiciZnacka ? vstup.NahradniSirka : null,
             NahradniDelka = vstup.Druh == DruhUkonu.ChybejiciZnacka ? vstup.NahradniDelka : null,
             Poznamka = string.IsNullOrWhiteSpace(vstup.Poznamka) ? null : vstup.Poznamka.Trim(),
+            VyhlasenoV = vyhlaseno,
+            ZapsanoV = ted,
+            PosunCasu = posun,
+            VyhlasilId = kdo,
+        });
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    /// <summary>Nejdelší text pokynu — vejde se na displej telefonu na lodi.</summary>
+    public const int PokynMax = 200;
+
+    /// <summary>
+    /// Text pokynu, nebo proč nejde. Pokyn bez textu nese jen vlajka Y —
+    /// a ta má větu danou pravidlem, takže ji server doplní sám.
+    /// </summary>
+    public static (string? Text, string? Chyba) TextPokynu(string? poznamka, bool vlajkaY)
+    {
+        var text = string.IsNullOrWhiteSpace(poznamka) ? null : poznamka.Trim();
+        if (text is null)
+            return vlajkaY
+                ? ("Vlajka Y: záchranné vesty na sebe.", null)
+                : (null, "Napiš, co pokyn přikazuje nebo zakazuje.");
+        return text.Length > PokynMax
+            ? (null, $"Pokyn je delší než {PokynMax} znaků — na displeji lodi by se nevešel.")
+            : (text, null);
+    }
+
+    private async Task<string?> VyhlasPokynAsync(
+        Rozjizdka rozjizdka, UkonVstup vstup, Guid kdo, CancellationToken ct)
+    {
+        var (text, chyba) = TextPokynu(vstup.Poznamka, vstup.VlajkaY);
+        if (chyba is not null) return chyba;
+
+        var ted = cas.GetUtcNow();
+        var (vyhlaseno, posun) = Spolecne.CasKlienta.Kdy(vstup.VyhlasenoV, ted);
+        db.UkonyZaJizdy.Add(new UkonZaJizdy
+        {
+            RozjizdkaId = rozjizdka.Id,
+            Druh = DruhUkonu.Pokyn,
+            PrvekId = null,
+            Rozsah = vstup.Rozsah,
+            VlajkaY = vstup.VlajkaY,
+            Poznamka = text,
             VyhlasenoV = vyhlaseno,
             ZapsanoV = ted,
             PosunCasu = posun,

@@ -190,4 +190,45 @@ public class UkonyZaJizdyTests(PostgresFixture fixture)
         Assert.Null(await ukony.OdvolejAsync(zavod.Id, 1, ukon.Id, default));
         Assert.Empty(await ukony.SeznamAsync(zavod.Id, 1, default));
     }
+    /// <summary>
+    /// <b>Pokyn komise</b> (R41): bez prvku, s textem, s vlajkou Y nebo bez
+    /// ní a s rozsahem. Ven jde s prvkem nula, ne null — telefony se starou
+    /// appkou čtou číslo.
+    /// </summary>
+    [Fact]
+    public async Task Pokyn_se_vyhlasi_bez_prvku_a_nese_rozsah()
+    {
+        var (db, ukony) = Sluzby();
+        var (zavod, _, _, kdo) = await PoleAsync(db, StavRozjizdky.Probiha);
+
+        Assert.Null(await ukony.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.Pokyn, null, Poznamka: "Zákaz spinakrů", Rozsah: RozsahPokynu.Den),
+            kdo, default));
+        Assert.Null(await ukony.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.Pokyn, null, VlajkaY: true), kdo, default));
+
+        var seznam = await ukony.SeznamAsync(zavod.Id, 1, default);
+        Assert.Equal(2, seznam.Count);
+        Assert.All(seznam, u => Assert.Equal(0, u.PrvekId));
+        Assert.Equal(("", RozsahPokynu.Den, "Zákaz spinakrů"), (seznam[0].Vlajka, seznam[0].Rozsah, seznam[0].Poznamka));
+        Assert.Equal("Y", seznam[1].Vlajka);
+        Assert.Contains("vesty", seznam[1].Poznamka);
+    }
+
+    [Fact]
+    public async Task Pokyn_bez_textu_i_vlajky_se_odmitne()
+    {
+        var (db, ukony) = Sluzby();
+        var (zavod, _, _, kdo) = await PoleAsync(db, StavRozjizdky.Probiha);
+
+        Assert.NotNull(await ukony.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.Pokyn, null, Poznamka: "  "), kdo, default));
+        Assert.NotNull(await ukony.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.Pokyn, null, Poznamka: new string('x', UkonyZaJizdySprava.PokynMax + 1)),
+            kdo, default));
+        // Úkon ke značce bez značky taky ne.
+        Assert.NotNull(await ukony.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.ChybejiciZnacka, null), kdo, default));
+        Assert.Empty(await ukony.SeznamAsync(zavod.Id, 1, default));
+    }
 }

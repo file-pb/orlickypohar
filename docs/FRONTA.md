@@ -50,9 +50,8 @@ v kódu 11. 12.). Jsou malá a jdou vzít v jedné dávce.
 **12. 12.:** R38 a pilulky „mimo hru" jsou v main (`44dd33ee`, 11. 12.).
 **R46 postavený 12. 12.:** upozornění o přesunu nese větu ze závěru
 (`Kalendar.VetaPresunu`) a formulář termínu u regaty, která není plánovaná,
-pole *Důvod přesunu*. Mail kapitánům je zvlášť, ve skupině F. Ze skupiny
-zbývá **R41**, a ten 11. 12. přerostl v *pokyn komise s rozsahem*
-(skupina C2).
+pole *Důvod přesunu*. Mail kapitánům je zvlášť, ve skupině F. R41 přerostl
+11. 12. v *pokyn komise s rozsahem* a je postavený 12. 12. (skupina C2).
 
 ~~**Osm Dependabot PR mimo appku** taky nic nedrží~~ — **sloučené 11. 12.**,
 podrobně ve skupině F.
@@ -161,9 +160,16 @@ v cestě lednové výzvě.
 - **Fronta před poštou, která dávkuje:** pošle, co se vejde do stropu 30
   za hodinu, počká hodinu a půl, pošle další. Ve správě je vidět, kolik
   čeká. Tím se nic neztratí.
-- **Pokyn komise dostane rozsah** (rozjížďka / celý den) — třetí
-  `DruhUkonu` vedle změny úseku a chybějící značky. Odemyká vlajku Y
-  a zákaz spinakrů; appka pokyny kreslí už dnes.
+- ~~**Pokyn komise dostane rozsah**~~ — **postavený 12. 12. (R41):**
+  `DruhUkonu.Pokyn` bez prvku, s textem, vlajkou Y a rozsahem rozjížďka /
+  celý den (migrace `PokynKomise`). Rozhodčí ho vyhlašuje v appce na
+  obrazovce *Trať za jízdy* (blok *Pokyn lodím*), posádka ho vidí na
+  *Moje regata* i v dalších rozjížďkách téhož dne. **Zbývá:** (1) vyhlásit
+  pokyn **před startem** — dlaždice *Trať* je jen v panelu za jízdy, a ten
+  je odladěný (pravidlo 7), takže to chce srovnání a souhlas; (2) pokyn na
+  webu a tabuli — web dnes úkony ukazuje jen u prvků trati; (3) push, ten
+  patří do zpráv do telefonů níž. Obrazovku rozhodčího ukázka nemá, v
+  simulátoru ověřená jen strana posádky.
 - **Zprávy do telefonů, všechny z tabulky konzilia** — odklad s časem
   i bez, „dnes už se nejede", zrušená rozjížďka, uznání výsledků, nová
   verze směrnice, zrušená i přesunutá regata (ta i mailem, s důvodem),
