@@ -660,6 +660,11 @@ vedle sebe (0,8 / 1,2 / 2,0 s): *„může být to klidné, to když tak uspůso
 později."* Tabule visí na stěně celý den, takže tohle je ta sázka: pohyb musí
 jít poznat, ale nesmí přetahovat pozornost z toho, co se zrovna jede.
 
+**Kde to plátno je.** Sedm desek žije jako artefakt
+[Režie tabule — návrh podob](https://claude.ai/artifact/SkU337ZtyHzLLaGjVGj8H4)
+(`project/*.dc.html` plus `canvas.json`). Odkaz je tady proto, že se
+12. 12. 2026 jednou hledal a nenašel — v chatu se ztratí, v repozitáři ne.
+
 **Dokresleno na všech sedmi deskách** (Filip, 10. 12. 2026 — nejdřív to
 nechal na dvou, pak řekl dokreslit, Rank včetně). Kam a podle čeho:
 

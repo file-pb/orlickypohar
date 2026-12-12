@@ -19,35 +19,26 @@ nepošlu obrázky, nedají se zodpovědět.
 
 ## Zbývají tři — obrázky poslané 12. 12.
 
-### 1. Co má tabule ukazovat během startovní procedury?
+### 1. Postavit desku `Main` — podobu startu z plátna?
 
-**Oprava formulace z 11. 12. (Filip se právem ptal, jestli to není
-regrese).** Nebyla: podoba `mapa` — souboje, dav u bóje, kolotoč a pás
-pořadí na vodě — **stojí a je to ta odladěná věc z konzilia**
-(`rezie-tabule.ts`, `b6affaa5`, `1b2360b4`). Mezera je jinde, než tu
-původně stálo.
+**Druhá oprava téže otázky (12. 12.).** Nejdřív jsem se ptal na „podobu
+mezi startem a dojezdem" (špatně — jízdu pokrývá podoba `mapa`), pak na
+„podobu startovní procedury" a nabídl tři vlastní návrhy. Taky zbytečně:
+**konzilium tu podobu nakreslilo**, je to deska `Main` na plátně
+[Režie tabule — návrh podob](https://claude.ai/artifact/SkU337ZtyHzLLaGjVGj8H4).
 
-Režie vybírá podobu na jednom místě (`obrazovka.tsx:384`):
+Co je na ní a v kódu není: název signálu s vlajkou (*Přípravný signál*),
+velké hodiny, osa tří signálů s časy (Výzva · Přípravný · Start), věta
+*„Na startu 22 lodí · v ročníku je přihlášeno 37"*, panel **NA STARTU**
+po třídách v pořadí poháru a pás *„O co se jede"*.
 
-| Kdy | Co se ukáže |
-|---|---|
-| lodě hlásí polohu | **`mapa`** — souboj, bóje, kolotoč, pořadí na vodě |
-| jede se, ale polohy nechodí, a něco už je odjeté | `pauza` — pořadí předchozí rozjížďky s větou o té běžící |
-| jede se první rozjížďka a polohy nechodí | `listina` |
-| **startovní procedura** | nic vlastního — drží se předchozí podoba, odpočet je panýlek v rohu |
+Co kód dnes dělá: před **první** rozjížďkou drží `listina` a odpočet je
+jen panýlek; před **další** velké hodiny má (`pauza.tsx:75`), ale bez
+vlajky, osy signálů i panelu na startu.
 
-Mezera je tedy **těch pět minut procedury** (`PROCEDURA_S = 300`,
-`rozjizdky-tabule.ts:54`) — jediné okno dne, jehož délku tabule zná
-dopředu a které se nenaplánovalo. Druhá, horší mezera není návrhová:
-**v ročníku 2026 podoba `mapa` nenastala ani jednou**, protože se
-neposílaly polohy (komentář u `bezici`). Tabule tak celý den visela na
-`pauza`/`listina` — a to je nejspíš to, co je v paměti jako „stará"
-podoba. Tracking je nasazený od 24. 10., z telefonu neověřený (skupina D).
-
-Tři podoby k výběru jsem poslal obrazem 12. 12.: velké hodiny a kdo velí ·
-startovní listina s pruhem odpočtu · mapa s pruhem. Dokud nevybereš,
-procedura vlastní podobu nemá.
-Zdroj: `konzilium/rezie-tabule/ZAVER.md`, oddíl S4.
+Otázka tedy není, jak to má vypadat, ale **jestli tu desku postavit** —
+a jestli má nahradit i `listina` před první rozjížďkou. Celé porovnání
+plátna proti kódu je v `konzilium/rezie-tabule/PLATNO-VS-KOD.md`.
 
 ### 2. Má tabule mezi koly ukázat, co se mění v celkovém pořadí?
 
