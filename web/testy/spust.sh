@@ -165,3 +165,7 @@ node --experimental-strip-types ./uz-v-poharu.test.ts
 echo
 echo "== Úkoly k zápisu výsledků v Co teď =="
 node --experimental-strip-types ./regaty-k-zapisu.test.ts
+
+echo
+echo "== Podoba startu: fáze, odpočet, osa signálů =="
+node --experimental-strip-types ./start.test.ts

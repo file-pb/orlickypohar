@@ -5888,6 +5888,30 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   opacity: 0.55;
 }
 
+/*
+ * <b>Podklad mapy se na tabuli ztmavuje</b> (Filip, 12. 12. 2026:
+ * *„nejdřív tmavá mapa"*).
+ *
+ * Dlaždice z OpenStreetMap jsou kreslené pro bílý papír: na tabuli,
+ * která celý den visí v tmavém schématu, z nich byla svítící plocha přes
+ * dvě třetiny obrazovky. Deska `Zavod-mapa` z konzilia proto podklad
+ * nemá vůbec — kreslí trajektorie na tmu. Dlaždice se ale nemůžou
+ * zahodit, protože břeh je to jediné, z čeho divák pozná, kde je voda.
+ *
+ * Filtr místo druhého zdroje dlaždic: tmavé podklady (CARTO, Mapy.com)
+ * chtějí účet nebo uvedení dalšího poskytovatele, a `invert` +
+ * `hue-rotate(180deg)` vrátí modrou vodě modrou a lesu zelenou. Zbytek
+ * (`brightness`, `saturate`) je ztlumení na úroveň, kde kresba trati
+ * a lodě zůstanou tím nejsvětlejším na obrazovce.
+ *
+ * <b>Platí jen na tabuli.</b> Třídu `nacrt-na-tv` nese jen mapa
+ * s příznakem `tabule`; tracker ve správě i projednání kreslí stejná
+ * komponenta a tam podklad zůstává světlý.
+ */
+.nacrt-na-tv .nacrt-platno image {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.72) contrast(1.05) saturate(0.35);
+}
+
 /* Mapa je plátno, ne sloupec v mřížce. */
 .nacrt-na-tv {
   display: block;
@@ -6722,6 +6746,118 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 
 /* Pauza umí být hodinu a půl. Místo sedmdesáti stejných smyček drží dvě
    věci: kdy se zase pojede, a o co se celý den hraje. */
+/*
+ * <b>Podoba startu</b> — deska `Main` z konzilia *Režie tabule* (S4),
+ * postavená 12. 12. 2026.
+ *
+ * Rozvržení je desky: vlevo odpočet s osou signálů, vpravo pole po
+ * třídách. Pozadí, vršek i velikosti písma si bere od pauzy — tabule
+ * mění mezi fázemi dne obsah, ne vzhled, a divák se na ni dívá přes
+ * místnost, ne zblízka.
+ */
+.tabule .tabule-start {
+  position: relative; z-index: 2;
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: calc(1 * var(--tv));
+  padding: calc(0.9 * var(--tv)) calc(3 * var(--tv)) var(--dolni-blok, 0px);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 18% 0%, color-mix(in srgb, var(--voda) 26%, transparent), transparent 70%),
+    var(--pozadi);
+}
+.tabule .tabule-start-telo {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; gap: calc(2.5 * var(--tv));
+  grid-template-columns: 1fr minmax(calc(28 * var(--tv)), calc(38 * var(--tv)));
+  align-items: start;
+}
+.tabule .tabule-start-odpocet { align-self: center; text-align: center; }
+.tabule .tabule-start-faze {
+  margin: 0; font-size: calc(2.6 * var(--tv)); line-height: 1.1; color: var(--text);
+}
+.tabule .tabule-start-ceho {
+  margin: calc(0.2 * var(--tv)) 0 0; font-size: calc(1.5 * var(--tv)); color: var(--tlumeny);
+}
+/* Odpočet je největší věc na obrazovce — ze čtyř metrů je to jediný
+   údaj, který v těch pěti minutách někdo opravdu hledá. */
+.tabule .tabule-start-cas {
+  display: block; margin: calc(0.4 * var(--tv)) 0;
+  font-size: calc(11 * var(--tv)); line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+/* Osa signálů: tečka, jméno, čas. Co už bylo, svítí; co teprve přijde,
+   je tlumené — fáze se tím pozná i bez čtení jména nahoře. */
+.tabule .tabule-start-signaly {
+  margin: 0; padding: 0; list-style: none;
+  display: flex; justify-content: center; align-items: center;
+  gap: calc(2.2 * var(--tv)); flex-wrap: wrap;
+  font-size: calc(1.3 * var(--tv)); color: var(--tlumeny);
+}
+.tabule .tabule-start-signaly li { display: flex; align-items: center; gap: calc(0.5 * var(--tv)); }
+.tabule .tabule-start-signaly i {
+  width: calc(0.9 * var(--tv)); height: calc(0.9 * var(--tv)); border-radius: 50%;
+  border: 2px solid var(--tlumeny);
+}
+.tabule .tabule-start-signaly li.bylo { color: var(--text); }
+.tabule .tabule-start-signaly li.bylo i { background: var(--voda); border-color: var(--voda); }
+.tabule .tabule-start-signaly b { font-variant-numeric: tabular-nums; }
+.tabule .tabule-start-pole {
+  margin: calc(1.1 * var(--tv)) 0 0; font-size: calc(1.4 * var(--tv)); color: var(--tlumeny);
+}
+.tabule .tabule-start-pole b { color: var(--text); }
+
+/*
+ * <b>Třídy vedle sebe, ne pod sebou.</b> Deska má panel přes celou výšku
+ * obrazovky, jenže tabuli ukrajuje pás pořadí série a proužek sponzorů:
+ * na pole zbylo 518 px proti 795, které tři třídy pod sebou potřebují
+ * (změřeno 12. 12. 2026 na mocku dne regaty). Ve dvou sloupcích se
+ * vejdou i se čtyřmi loděmi a nic se neořízne.
+ */
+.tabule .tabule-start-listina {
+  min-height: 0; align-self: stretch;
+  display: grid; align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 calc(1.6 * var(--tv));
+  border-left: 1px solid var(--linka); padding-left: calc(1.6 * var(--tv));
+  overflow: hidden;
+}
+.tabule .tabule-start-listina > h2,
+.tabule .tabule-start-listina > .tabule-start-podnadpis { grid-column: 1 / -1; }
+.tabule .tabule-start-listina h2 {
+  margin: 0; font-size: calc(1.3 * var(--tv));
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--tlumeny);
+}
+.tabule .tabule-start-podnadpis { margin: 0; font-size: calc(1 * var(--tv)); color: var(--tlumeny); }
+/* Bez `overflow` se delší třída nevejde a její řádky se vykreslí přes
+   další třídu — pružný sloupec ji smrskne pod obsah, ale text z ní
+   vyteče ven (změřeno 12. 12. 2026). */
+/* <b>Třída se kreslí celá, nebo vůbec</b> (`flex: 0 0 auto`). Pružné
+   bloky si prostor rozdělily rovným dílem a uřízly každé třídě řádek
+   v půlce písmen — na tabuli vypadá půlka řádku jako vada obrazovky,
+   ne jako „pokračuje to" (změřeno 12. 12. 2026). */
+.tabule .tabule-start-trida { flex: 0 0 auto; min-height: 0; overflow: hidden; }
+.tabule .tabule-start-trida h3 {
+  margin: calc(0.5 * var(--tv)) 0 calc(0.15 * var(--tv));
+  display: flex; align-items: center; gap: calc(0.5 * var(--tv));
+  font-size: calc(1.2 * var(--tv)); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--tlumeny);
+  border-top: 1px solid var(--linka); padding-top: calc(0.5 * var(--tv));
+}
+.tabule .tabule-start-trida h3 span { margin-left: auto; letter-spacing: 0; text-transform: none; }
+.tabule .tabule-start-trida ol { margin: 0; padding: 0; list-style: none; }
+.tabule .tabule-start-trida li {
+  display: flex; align-items: baseline; gap: calc(0.6 * var(--tv));
+  padding: calc(0.05 * var(--tv)) 0;
+  font-size: calc(1.3 * var(--tv)); line-height: 1.2;
+}
+.tabule .tabule-start-trida li .lod { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Místo v poháru, ne v regatě: proto „P". Loď, která v poháru ještě
+   nefiguruje, číslo nemá — a žádné se jí nedosazuje. */
+.tabule .tabule-start-trida li b {
+  margin-left: auto; color: var(--tlumeny); font-variant-numeric: tabular-nums;
+}
+.tabule .tabule-start-dalsi { margin: calc(0.2 * var(--tv)) 0 0; font-size: calc(1 * var(--tv)); color: var(--tlumeny); }
+
 .tabule .tabule-pauza {
   position: relative; z-index: 2;
   flex: 1 1 auto; min-height: 0;

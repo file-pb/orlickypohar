@@ -932,6 +932,14 @@ karet bez odletu; `vw` → `--tv`; Inter.
 
 **Mimo dávky, protože to čeká na Filipa:** podoba `start` a karta o poháru.
 
+**Podoba `start` stojí** (12. 12. 2026, Filip: *„a pak main"*). Deska
+`Main` je v kódu jako `podoba-startu.tsx`, pravidlo v `startNaRade`,
+zkouška v `web/testy/start.test.ts`. Tři vědomé odchylky — vlajky se
+nekreslí, čtyři lodě ve třídě ve dvou sloupcích místo šesti pod sebou
+a chybí počet přihlášených do ročníku — i s důvody jsou
+v `PLATNO-VS-KOD.md`. Karta o poháru dál čeká na pořadí série před
+dnešní zastávkou v API (otevřená otázka 2 níž).
+
 ---
 
 ## Na čem to stojí — otázky, které konzilium nerozhodlo

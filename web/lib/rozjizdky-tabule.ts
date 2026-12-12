@@ -73,6 +73,78 @@ export function procedura(
   return null;
 }
 
+/** Fáze startovní procedury, jak ji tabule pojmenuje. */
+export type FazeStartu = "vyzva" | "pripravny" | "minuta";
+
+/** Jeden signál na ose startu. */
+export type SignalStartu = { nazev: string; kdy: number; bylo: boolean };
+
+/** Start, který je na řadě — podklad pro podobu `start`. */
+export type StartNaRade = {
+  cislo: number;
+  /** Vteřin do startu. */
+  zbyva: number;
+  /** Čas startu, v ms. */
+  start: number;
+  faze: FazeStartu;
+  signaly: SignalStartu[];
+};
+
+/**
+ * <b>Start, který je na řadě</b> — číslo rozjížďky, odpočet a osa
+ * signálů (deska `Main` z konzilia *Režie tabule*, S4; staví se
+ * 12. 12. 2026).
+ *
+ * Proč vedle {@link procedura}, která počítá totéž: ta vrací jen
+ * vteřiny, protože ji chce panýlek v rohu. Podoba `start` potřebuje
+ * vědět i <b>čí</b> start to je a <b>kde v proceduře</b> se zrovna je,
+ * a dosadit si to z pole rozjížděk podruhé v komponentě by znamenalo
+ * mít pravidlo na dvou místech.
+ *
+ * <b>Osa signálů se dopočítává z času startu</b>, nečte se odnikud:
+ * výzva na začátku procedury, přípravný o minutu později, start na
+ * konci. ZPJ 26 to tak popisuje a `delkaS` je parametr regaty.
+ *
+ * <b>Vlajky tabule nekreslí.</b> Který hadr vyletí a kdy, si řídí
+ * rozhodčí — může jet P, I, Z, U i černou — a tabule o tom nemá
+ * jediný údaj. Pojmenovat fázi podle času jde, tvrdit vlajku ne.
+ */
+export function startNaRade(
+  snimek: Pick<Snimek, "rozjizdky">,
+  ted: number,
+  /** Délka procedury té regaty ve vteřinách; bez ní platí pět minut. */
+  delkaS: number = PROCEDURA_S,
+): StartNaRade | null {
+  let nejblizsi: { cislo: number; zbyva: number; start: number } | null = null;
+  for (const r of snimek.rozjizdky) {
+    if (r.stav !== "Planovana" || !r.startV) continue;
+    const od = odStartu(r.startV, ted);
+    if (od === null || od >= 0 || od < -delkaS) continue;
+    if (!nejblizsi || -od < nejblizsi.zbyva) {
+      nejblizsi = { cislo: r.cislo, zbyva: -od, start: Date.parse(r.startV) };
+    }
+  }
+  if (!nejblizsi) return null;
+
+  const { zbyva, start } = nejblizsi;
+  // Hranice fází: poslední minuta je poslední minuta, přípravný běží
+  // od minuty po výzvě. U kratší procedury než dvě minuty by se obě
+  // hranice překryly — pak zbyde výzva a minuta, což je pravda o tom,
+  // co divák vidí, ne výpadek.
+  const faze: FazeStartu = zbyva > delkaS - 60 ? "vyzva" : zbyva > 60 ? "pripravny" : "minuta";
+  const signaly: SignalStartu[] = [
+    { nazev: "Výzva", kdy: start - delkaS * 1000, bylo: true },
+    { nazev: "Přípravný", kdy: start - (delkaS - 60) * 1000, bylo: faze !== "vyzva" },
+    { nazev: "Start", kdy: start, bylo: false },
+  ];
+  return { cislo: nejblizsi.cislo, zbyva, start, faze, signaly };
+}
+
+/** Jak se fáze jmenuje na obrazovce. */
+export function nazevFaze(faze: FazeStartu): string {
+  return faze === "vyzva" ? "Výzva" : faze === "pripravny" ? "Přípravný signál" : "Poslední minuta";
+}
+
 /**
  * Kdy začne startovní procedura, v místním čase.
  *
@@ -80,7 +152,7 @@ export function procedura(
  * Orlíku a má říkat tamní čas i tehdy, když ji někdo otevře z jiné
  * zóny — a test pak dává stejný výsledek kdekoli.
  */
-function vHodin(kdy: number): string {
+export function vHodin(kdy: number): string {
   return new Intl.DateTimeFormat("cs-CZ", {
     hour: "2-digit",
     minute: "2-digit",

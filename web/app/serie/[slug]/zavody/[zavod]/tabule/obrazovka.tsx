@@ -13,10 +13,15 @@ import { Karusel, type Panel } from "./karusel";
 import { PoradiTrid } from "./poradi-tridy";
 import { PanylkyRozjizdek } from "./rozjizdky";
 import { Pauza } from "./pauza";
+// Soubor se nejmenuje `start.tsx` schválně: kontrola `za-jizdy.test.ts`
+// hlídá, že web nikde nesestaví adresu úkonu startu na API (velitelský
+// čas řídí jen appka), a relativní import by se jí do vzoru trefil.
+import { Start } from "./podoba-startu";
 import { ZmenyPoharu } from "./zmeny-poharu";
 import { MapaTrackeru } from "@/app/mapa-trackeru";
 import type { VerejnePolohy } from "@/lib/polohy";
 import { posunHodin } from "@/lib/hodiny-serveru";
+import { startNaRade } from "@/lib/rozjizdky-tabule";
 import { TRIDY, trida, useStopy } from "@/lib/stopy";
 import { JMENA, pole } from "@/app/nacrt/mapa/plavba";
 import type { ZaznamRozjizdky } from "@/lib/zaznam";
@@ -381,8 +386,18 @@ export function Obrazovka({
    */
   const [prehrano, setPrehrano] = useState(0);
 
-  const rezimZeStavu: Rezim =
-    zive.length > 0
+  /**
+   * <b>Startovní procedura přebíjí i mapu</b> (deska `Main`, S4).
+   * V těch pěti minutách jsou lodě na vodě a hlásí polohu, takže by
+   * podoba `mapa` vyhrála a odpočet by zůstal panýlkem v rohu — jenže
+   * dokud se nestartovalo, není na mapě co sledovat: pole se motá kolem
+   * startovní čáry a jediná otázka v sále zní „za jak dlouho".
+   */
+  const vProcedure = startNaRade(snimek, ted) !== null;
+
+  const rezimZeStavu: Rezim = vProcedure
+    ? "start"
+    : zive.length > 0
       ? "mapa"
       : bezici !== null
         ? jsouOdjete
@@ -411,6 +426,15 @@ export function Obrazovka({
       podobaOd.current = Date.now();
       setRezimDrzeny(rezimZeStavu);
     };
+    // <b>Start hysterezi nepodléhá</b>, ani do ní, ani z ní. Procedura
+    // trvá pět minut a rozhoduje o ní hodina, ne hlásící se lodě — nemá
+    // tedy čím blikat a zdržení o minutu a půl by ukrojilo třetinu
+    // odpočtu. Stejně tak po výstřelu: držet „do startu 0:00" minutu
+    // a půl nad rozjetým polem by byla lež.
+    if (rezimZeStavu === "start" || rezimDrzeny === "start") {
+      prepni();
+      return;
+    }
     const zbyva = PODOBA_DRZI_S * 1000 - (Date.now() - podobaOd.current);
     if (zbyva <= 0) {
       prepni();
@@ -795,7 +819,9 @@ export function Obrazovka({
           lodí, které se opravdu přihlásily, řekne divákovi v hospodě víc
           než simulace cizí regaty, a hlavně je pravdivý. Ukázkové plavby
           zůstaly tam, kam patří: v náčrtu `/nacrt/tabule`. */}
-      {rezim === "listina" ? (
+      {rezim === "start" ? (
+        <Start snimek={snimekDemo} ted={ted} poradi={poradi} />
+      ) : rezim === "listina" ? (
         <Teaser snimek={snimekDemo} ted={ted} mez={mezObsahu} />
       ) : ticho ? (
         <Pauza snimek={snimekDemo} ted={ted} poradi={poradi} />
@@ -894,6 +920,7 @@ export function Obrazovka({
         <ul>
           {(
             [
+              ["start", "Startovní procedura"],
               ["listina", "Startovní listina"],
               ["mapa", "Mapa se závodem"],
               ["pauza", "Mezi rozjížďkami"],
@@ -1182,7 +1209,7 @@ const PODOBA_DRZI_S = 90;
  * Chybí tu `start`, a schválně: bez startovních signálů ve `Snimek` by
  * to byla podoba o čekání, ne o startu.
  */
-type Rezim = "listina" | "mapa" | "pauza" | "konec";
+type Rezim = "start" | "listina" | "mapa" | "pauza" | "konec";
 
 /** Co jde vybrat v demu: podoby a navíc tichá tvář pauzy. */
 type VolbaDema = Rezim | "pauza-ticho" | "konec-zmeny";
@@ -1223,6 +1250,28 @@ function sDemoDaty(snimek: Snimek, rezim?: Rezim, tridy?: string[]): Snimek {
    * největší věc na obrazovce. Regata, která má dojeto, žádný nemá —
    * demo si ho tedy dopíše, stejně jako si dopisuje zprávy.
    */
+  /**
+   * <b>Start potřebuje běžící proceduru</b>, jinak by demo ukázalo
+   * obrazovku bez odpočtu. Čas se dopisuje doprostřed procedury, ať je
+   * na osi vidět, že výzva už byla a start ještě ne.
+   */
+  if (rezim === "start") {
+    const dalsi = Math.max(0, ...snimek.rozjizdky.map((r) => r.cislo)) + 1;
+    snimek = {
+      ...snimek,
+      rozjizdky: [
+        ...snimek.rozjizdky.filter((r) => r.stav !== "Planovana"),
+        {
+          cislo: dalsi,
+          stav: "Planovana",
+          stavVysledku: null,
+          startV: new Date(Date.now() + 228 * 1000).toISOString(),
+          doSerie: true,
+          poradi: [],
+        },
+      ],
+    };
+  }
   if (
     rezim === "pauza" &&
     !snimek.rozjizdky.some((r) => r.stav === "Planovana" && r.startV)

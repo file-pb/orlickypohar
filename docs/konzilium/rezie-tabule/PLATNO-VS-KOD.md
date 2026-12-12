@@ -114,6 +114,40 @@ a **proužek sponzorů**. Není to rozpor — deska kreslí obsah, ne celé
 šasi — ale pás série a sponzoři zaberou spodních zhruba 20 % obrazovky.
 Při stavbě kterékoliv desky to narazí jako první.
 
+## Co se z toho postavilo hned (12. 12. 2026)
+
+Filip rozhodl pořadí — *„nejdřív tmavá mapa"*, pak `Main` — a obojí je
+v kódu:
+
+1. **Tmavý podklad mapy.** Dlaždice se na tabuli filtrují
+   (`invert` + `hue-rotate`, `globals.css` u `.nacrt-na-tv`), takže voda
+   zůstane modrá a les zelený, jen ztmavlé. Druhý zdroj dlaždic se
+   nepřidával: tmavé podklady chtějí účet nebo uvedení dalšího
+   poskytovatele. **Platí jen na tabuli** — tracker ve správě
+   i projednání kreslí tatáž komponenta a tam je podklad dál světlý.
+2. **Podoba `start`** podle desky `Main`: fáze procedury, odpočet přes
+   půl obrazovky, osa tří signálů s časy a pole po třídách v pořadí
+   poháru. Pravidlo stojí v `startNaRade` (`lib/rozjizdky-tabule.ts`)
+   a hlídá ho `web/testy/start.test.ts`.
+
+**Tři vědomé odchylky od desky**, všechny směrem k ubrání:
+
+- **Vlajky se nekreslí.** Deska má u fáze vlajku; tabule nemá odkud
+  vědět, který hadr vyletí — může jet P, I, Z, U i černá, a řídí to
+  rozhodčí. Fázi lze pojmenovat podle času, vlajku tvrdit ne. Stejný
+  důvod už stál u `PROCEDURA_S`.
+- **Čtyři lodě ve třídě místo šesti, a třídy ve dvou sloupcích.** Deska
+  počítá s panelem přes celou výšku, jenže tabuli ukrajuje pás pořadí
+  série a proužek sponzorů: na pole zbylo 518 px proti 795, které tři
+  třídy pod sebou potřebují. Ve dvou sloupcích se vejdou celé.
+- **Chybí „v ročníku je přihlášeno 37".** Počet přihlášek do ročníku
+  snímek nenese a dopočítat ho z průběžného pořadí by znamenalo tvrdit
+  číslo, které z něj neplyne.
+
+**Procedura přebíjí i mapu** a nepodléhá hysterezi podob: pět minut je
+daných hodinami, ne hlásícími se loděmi, takže nemá čím blikat — a
+držet „do startu 0:00" minutu a půl nad rozjetým polem by byla lež.
+
 ## Shrnutí
 
 Rozdíly jsou dvojího druhu a nemíchat je:
