@@ -594,6 +594,17 @@ export function Obrazovka({
     return () => clearTimeout(kdy);
   }, [lzeStridat, ukazujeDesku]);
 
+  /** Jak dlouho se jede běžící rozjížďka (deska `Rank`). */
+  const jedeSe = useMemo(() => {
+    const r = snimek.rozjizdky.find((x) => x.stav === "Probiha");
+    if (!r?.startV) return null;
+    const od = Date.parse(r.startV);
+    if (!Number.isFinite(od)) return null;
+    const vteriny = Math.floor((ted - od) / 1000);
+    if (vteriny < 0) return null;
+    return `${Math.floor(vteriny / 60)}:${String(vteriny % 60).padStart(2, "0")}`;
+  }, [snimek.rozjizdky, ted]);
+
   const [ukazujeZaznam, setUkazujeZaznam] = useState(false);
   const lzePrehrat =
     (rezim === "pauza" || rezim === "konec") &&
@@ -1063,6 +1074,11 @@ export function Obrazovka({
         aria-hidden="true"
         title="stáří dat"
       >
+        {/* Deska `Rank` má v rohu dva údaje vedle sebe: jak dlouho se
+            jede a jak čerstvá jsou data. Doba od startu je to, podle
+            čeho divák pozná, kdy čekat dojezdy — stáří signálu říká
+            jen tolik, že tabule nezamrzla. */}
+        {jedeSe !== null && <span className="tabule-jede-se">jede se {jedeSe}</span>}
         {stari < 60 ? `${stari} s` : `${Math.round(stari / 60)} min`}
       </p>
       <div className="pas-dole" ref={pasDole}>

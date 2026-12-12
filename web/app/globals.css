@@ -6387,6 +6387,13 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   .tabule .nacrt-lepik { animation: none; }
 }
 
+/* „Jede se MM:SS" vedle stáří dat (deska `Rank`). Tabulární číslice,
+   aby kolečko neposkakovalo s každou vteřinou. */
+.tabule .tabule-jede-se {
+  margin-right: calc(0.5 * var(--znacka));
+  color: var(--tlumeny); font-variant-numeric: tabular-nums;
+}
+
 /* Stáří dat v rohu mapy: malé, tlumené, ať neruší. Zčervená, teprve
    když data zestárnou — pak je to zpráva, ne ozdoba. */
 .tabule .tabule-stari-kolecko {
