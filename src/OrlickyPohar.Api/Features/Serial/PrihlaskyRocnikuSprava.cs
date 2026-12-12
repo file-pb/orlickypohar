@@ -165,6 +165,10 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                     });
             }
 
+            if (Upozorneni.Zpravy.PrihlaskaRocniku(puvodni, vstup.Stav, "", "", null) is not null)
+                await ZaradZpravuKapitanoviAsync(prihlaska, puvodni, vstup.Stav, vstup.Duvod, ct);
+
+            // Změna i zpráva jedním uložením — outbox (Upozorneni/Odeslani.cs).
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
 
@@ -176,6 +180,48 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
         }
 
         return ((await NactiAsync(serieId, prihlaska.Id, kdo, ct)).Single(), null);
+    }
+
+    /// <summary>
+    /// <b>Zpráva o rozhodnutí</b> pushem i mailem. Push jde na účty —
+    /// majitel a kapitáni lodi z vazeb a ten, kdo přihlášku podal —
+    /// a hledá zařízení podle účtu (<c>Zarizeni.UzivatelId</c>), nikdy
+    /// podle veřejného odběru: důvod odmítnutí patří jen lodi. Mail jde
+    /// na adresu účtu, který přihlášku podal; jiný kontakt přihláška do
+    /// ročníku nevede. Tentýž tvar jako zpráva o přihlášce na regatu
+    /// (<c>PrihlaskySprava.ZaradZpravuKapitanoviAsync</c>).
+    /// </summary>
+    private async Task ZaradZpravuKapitanoviAsync(
+        Prihlaska prihlaska, StavPrihlasky ze, StavPrihlasky na, string? duvod, CancellationToken ct)
+    {
+        var lod = await db.Lode.Where(l => l.Id == prihlaska.LodId)
+            .Select(l => new { l.Nazev, MajitelUcet = l.Majitel == null ? null : l.Majitel.UserId })
+            .FirstAsync(ct);
+        var rocnik = await db.Serie.Where(s => s.Id == prihlaska.SerieId).Select(s => s.Rok).FirstAsync(ct);
+
+        var ucty = await db.VazbyKLodim
+            .Where(v => v.LodId == prihlaska.LodId && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
+            .Select(v => v.UzivatelId)
+            .ToListAsync(ct);
+        var podatel = await db.Set<ZmenaPrihlasky>()
+            .Where(z => z.PrihlaskaId == prihlaska.Id && z.Na == StavPrihlasky.Ceka && z.UzivatelId != null)
+            .OrderByDescending(z => z.Id).Select(z => z.UzivatelId).FirstOrDefaultAsync(ct);
+        if (lod.MajitelUcet is { } m) ucty.Add(m);
+        if (podatel is { } p) ucty.Add(p);
+
+        var upozorneni = new Upozorneni.UpozorneniSprava(db, cas);
+        const string cesta = "/lode";
+        var titulek = $"Orlický pohár {rocnik}";
+        foreach (var ucet in ucty.Distinct())
+            upozorneni.Zarad(Upozorneni.Odbery.Ucet(ucet), titulek,
+                Upozorneni.Zpravy.PrihlaskaRocniku(ze, na, lod.Nazev, rocnik.ToString(), duvod)!, cesta);
+
+        var email = podatel is { } kdo
+            ? await db.Uzivatele.Where(u => u.Id == kdo).Select(u => u.Email).FirstOrDefaultAsync(ct)
+            : null;
+        if (ZpravaKapitanovi.Adresa(email) is { } adresa)
+            upozorneni.ZaradEmail(adresa, Upozorneni.Zpravy.PredmetMailu(titulek, lod.Nazev),
+                Upozorneni.Zpravy.PrihlaskaRocniku(ze, na, lod.Nazev, rocnik.ToString(), duvod)!, cesta);
     }
 
     /// <summary>

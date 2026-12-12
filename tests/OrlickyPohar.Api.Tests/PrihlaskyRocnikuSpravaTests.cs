@@ -10,6 +10,7 @@ using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Import;
 using OrlickyPohar.Api.Features.Lode;
 using OrlickyPohar.Api.Features.Serial;
+using OrlickyPohar.Api.Features.Upozorneni;
 using OrlickyPohar.Api.Features.Zavody;
 using Kdo = OrlickyPohar.Api.Features.Serial.PrihlaskyRocniku.Kdo;
 
@@ -210,6 +211,56 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
             .SingleAsync();
         Assert.Equal(StavPrihlasky.Schvalena, stav.Stav);
         Assert.Equal([StavPrihlasky.Ceka, StavPrihlasky.Schvalena], stav.Zmeny);
+    }
+
+    /// <summary>
+    /// <b>Rozhodnutí o přihlášce do ročníku jde kapitánovi pushem
+    /// i mailem</b> (FRONTA C2). Push na účet, který přihlášku podal
+    /// (zařízení se k účtu najdou přes <c>Zarizeni.UzivatelId</c>), mail na
+    /// adresu toho účtu; s vrácením jde důvod. Aktivace a deaktivace
+    /// schválené lodi se neposílají.
+    /// </summary>
+    [Fact]
+    public async Task Rozhodnuti_o_prihlasce_do_rocniku_jde_kapitanovi_pushem_i_mailem()
+    {
+        var slug = "rocnik-zprava";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+
+        var adresa = $"zprava-{Guid.NewGuid():N}@priklad.cz";
+        var kapitan = fixture.KlientJako($"zprava-{Guid.NewGuid():N}", "Eva Malá", adresa);
+        (await kapitan.GetAsync("/ja")).EnsureSuccessStatusCode();
+        var registrace = await kapitan.PostAsJsonAsync($"/ja/serie/{slug}/prihlaska",
+            new RegistraceLodiVstup("Eva", "Malá", null, $"Kachna {slug}", "Race"), Json);
+        Assert.True(registrace.IsSuccessStatusCode, await registrace.Content.ReadAsStringAsync());
+        var prihlaskaId = (await registrace.Content.ReadFromJsonAsync<RegistraceLodiDto>(Json))!.Prihlaska;
+        var evaId = await k.Db.Set<ZmenaPrihlasky>()
+            .Where(z => z.PrihlaskaId == prihlaskaId).Select(z => z.UzivatelId).SingleAsync();
+
+        Task<List<Odeslani>> Zpravy() => k.Db.Odeslani.AsNoTracking()
+            .Where(o => o.Odber == Odbery.Ucet(evaId!.Value) || o.Odber == adresa)
+            .OrderBy(o => o.Id).ToListAsync();
+
+        Assert.Null((await k.Sprava.PrepniAsync(k.SerieId, prihlaskaId,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.KDoplneni, "chybí číslo plachty"), Kdo.Rozhodci, k.Ucet,
+            default)).Chyba);
+        var vraceni = await Zpravy();
+        Assert.Equal(2, vraceni.Count);
+        Assert.Contains(vraceni, o => o.Druh == DruhOdeslani.Push && o.Text.Contains("doplnit: chybí číslo plachty"));
+        Assert.Contains(vraceni, o => o.Druh == DruhOdeslani.Email && o.Cesta == "/lode");
+
+        Assert.Null((await k.Sprava.PrepniAsync(k.SerieId, prihlaskaId,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.Schvalena, null), Kdo.Rozhodci, k.Ucet, default)).Chyba);
+        var po = await Zpravy();
+        Assert.Equal(4, po.Count);
+        Assert.Contains(po, o => o.Druh == DruhOdeslani.Push && o.Text.Contains("je přijatá do poháru"));
+
+        // Deaktivace schválené lodi kapitánovi nic neposílá.
+        Assert.Null((await k.Sprava.PrepniAsync(k.SerieId, prihlaskaId,
+            new ZmenaPrihlaskyVstup(StavPrihlasky.Deaktivovana, "nejezdí"), Kdo.Rozhodci, k.Ucet,
+            default)).Chyba);
+        Assert.Equal(4, (await Zpravy()).Count);
     }
 
     [Fact]

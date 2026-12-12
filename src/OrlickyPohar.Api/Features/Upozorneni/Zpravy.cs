@@ -31,6 +31,8 @@ namespace OrlickyPohar.Api.Features.Upozorneni;
 ///                            kapitáni přihlášených mail
 /// zrušená regata             sledující ročník      push
 ///                            kapitáni přihlášených mail
+/// rozhodnutí o přihlášce     účty lodi a podatel   push
+///   do ročníku               podatel (účet)        mail
 /// </code>
 /// </remarks>
 public static class Zpravy
@@ -88,6 +90,27 @@ public static class Zpravy
     }
 
     public static string Zrusena(DruhZastavky druh, string nazev) => $"{Co(druh)} {nazev} se nekoná.";
+
+    /// <summary>
+    /// <b>Rozhodnutí o přihlášce do ročníku</b> (FRONTA C2, Filip 11. 12.
+    /// 2026: „schválení přihlášky jde pushem i mailem"). Jen z čekající
+    /// nebo vrácené přihlášky: schválení, vrácení k doplnění a odmítnutí.
+    /// Jinak <c>null</c> — deaktivace a aktivace se kapitánovi neposílají,
+    /// jsou to úkony správce nad lodí, která v poháru už je.
+    /// </summary>
+    public static string? PrihlaskaRocniku(
+        Serial.StavPrihlasky ze, Serial.StavPrihlasky na, string lod, string rocnik, string? duvod)
+    {
+        if (ze is not (Serial.StavPrihlasky.Ceka or Serial.StavPrihlasky.KDoplneni) || ze == na) return null;
+        var proc = string.IsNullOrWhiteSpace(duvod) ? "." : $": {duvod.Trim().TrimEnd('.')}.";
+        return na switch
+        {
+            Serial.StavPrihlasky.Schvalena => $"{lod} je přijatá do poháru {rocnik}.",
+            Serial.StavPrihlasky.KDoplneni => $"Přihlášku lodi {lod} do poháru {rocnik} je potřeba doplnit{proc}",
+            Serial.StavPrihlasky.Odmitnuta => $"Přihláška lodi {lod} do poháru {rocnik} nebyla přijata{proc}",
+            _ => null,
+        };
+    }
 
     /// <summary>Předmět mailu kapitánovi: název regaty a co se stalo.</summary>
     public static string PredmetMailu(string nazev, string co) => $"{nazev}: {co}";

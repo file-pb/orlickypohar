@@ -227,8 +227,14 @@ v cestě lednové výzvě.
   rozjížďku* na kartě rozjížďky; do důvodu se zapíše „Náprava (ZPJ
   61.4(c))". Zrušení na vodě v appce se nemění (pravidlo 7). Na
   obrazovce závodníka stojí protest až za pokyny komise (Filip 12. 12.).
-- **Push o schválení přihlášky** — a s ním vazba telefonu na účet, která
-  dnes schválně není (`ucet.tsx:149`). Vlastní krok, ne přílepek.
+- ~~**Push o schválení přihlášky**~~ — **12. 12. hotovo.** Rozhodnutí
+  o přihlášce do ročníku (přijatá, vrácená k doplnění s důvodem,
+  nepřijatá) jde pushem na účty lodi a toho, kdo ji podal, a mailem na
+  adresu jeho účtu; klepnutí vede na *Moje lodě*. Text je v katalogu
+  `Zpravy.PrihlaskaRocniku`. Aktivace a deaktivace schválené lodi se
+  neposílají. Vazba telefonu na účet, kvůli které to tu stálo, existuje
+  od 9. 12. (`Zarizeni.UzivatelId`, appka posílá při registraci klíč
+  účtu) — stavěla se se zprávou o přihlášce na regatu.
 - **Posádka na regatu, kroky 1–4** v pořadí z konzilia; krok 5 (konflikt
   osob, přesun, odhlášení) zůstává odložený. Mez sporu dvou telefonů se
   staví jako parametr regaty, výchozí 200 m.
