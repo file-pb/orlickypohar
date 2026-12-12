@@ -7799,6 +7799,21 @@ body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smerni
 }
 .poznamka-uznani label { display: grid; gap: 0.25rem; flex: 1 1 100%; font-size: var(--pismo-drobne); }
 .poznamka-uznani .poznamka { flex: 1 1 100%; margin: 0; }
+/* <b>Pole a tlačítka brány v barvách webu</b> (12. 12. 2026). Holé pole
+   kreslil prohlížeč: v tmavém vzhledu šedé #3b3b3b s nápovědou #757575, tedy
+   2,43 : 1 — příklad „Protest Rybák proti Kotvě…" se nedal přečíst. Teď jako
+   `.formular` a `button.obrys`: nápověda `--tlumeny` na `--pozadi` 6,6 : 1. */
+.uznani :is(textarea, input:not([type="hidden"], [type="radio"], [type="checkbox"])) {
+  border: 1px solid var(--hranice-pole); border-radius: var(--r-pole);
+  background: var(--pozadi); color: var(--text); padding: 0.4rem 0.55rem;
+}
+.uznani :is(textarea, input)::placeholder { color: var(--tlumeny); opacity: 1; }
+.poznamka-uznani button {
+  font: inherit; font-size: var(--pismo-drobne); font-weight: 600; cursor: pointer;
+  min-height: 2.75rem; padding: 0.4rem 0.9rem; border-radius: var(--r);
+  border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
+}
+.poznamka-uznani button:hover { border-color: var(--voda); color: var(--voda); }
 /* Jediné plné tlačítko stránky (bod 15 revize webu). */
 .uznani .uznat {
   display: flex; align-items: center; justify-content: center;
