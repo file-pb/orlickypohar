@@ -5630,6 +5630,19 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   width: calc(0.55 * var(--tv, 0.6rem)); height: calc(0.55 * var(--tv, 0.6rem));
   border-radius: 2px; flex: none; align-self: center;
 }
+/* <b>Podlaha písma platí i pro panel na vodě.</b> Řádky `.nacrt-*`
+   slouží taky správě, kde se čte z ruky a drobnosti jsou v pořádku;
+   na tabuli se čte ze čtyř metrů, takže tam nic neklesne pod jedno
+   `--tv` (testy/pismo-tabule.test.ts hlídá jen selektory, které
+   `.tabule` začínají — tyhle ne). */
+.tabule .nacrt-legenda,
+.tabule .nacrt-zp-trida,
+.tabule .nacrt-zp-cislo,
+.tabule .nacrt-pocet,
+.tabule .nacrt-vedouci-nadpis,
+.tabule .nacrt-vedouci-vodou { font-size: calc(1 * var(--tv)); }
+.tabule .nacrt-vedouci-stit { font-size: calc(1.1 * var(--tv)); }
+
 /* Karta „Kdo vede na regatě" nad seznamem na vodě. */
 .nacrt-vedouci {
   border: 1px solid var(--linka); border-radius: var(--r-pole);
@@ -6525,7 +6538,7 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   display: flex; align-items: baseline; gap: calc(0.5 * var(--tv));
   flex-wrap: nowrap;
   padding: calc(0.2 * var(--tv)) 0;
-  font-size: calc(1.4 * var(--tv)); line-height: 1.25;
+  font-size: calc(1.3 * var(--tv)); line-height: 1.2;
 }
 .tabule .tabule-teaser-trida li > b,
 .tabule .tabule-teaser-trida li > .detail {
@@ -6998,14 +7011,19 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    hospoda dívá na televizi — má na ni odpovědět jedinou otázkou, kterou
    v ní divák má, a to na jeden pohled přes místnost. */
 .tabule .tabule-pauza-cas {
-  margin: calc(1 * var(--tv)) 0 0; text-align: center;
+  margin: calc(0.4 * var(--tv)) 0 0; text-align: center;
 }
 .tabule .tabule-pauza-druh {
   display: block; font-size: calc(1.4 * var(--tv)); text-transform: uppercase;
   letter-spacing: 0.16em; color: var(--tlumeny);
 }
+/* <b>Hodiny ustoupí poháru.</b> Sedm --tv je 134 px a na kartách tříd
+   pak zbyly tři pixely na seznam (změřeno 12. 12. 2026): pruh
+   upozornění ukrojí 255 px a scéna má 820. Pět a půl je 105 px — přes
+   deset centimetrů na padesátipalcové tabuli, tedy pořád to největší
+   na obrazovce, jak to deska `Pauza` chce. */
 .tabule .tabule-pauza-cas strong {
-  display: block; font-size: calc(7 * var(--tv)); line-height: 1.05;
+  display: block; font-size: calc(5.5 * var(--tv)); line-height: 1.02;
   font-variant-numeric: tabular-nums; color: var(--text);
 }
 
@@ -7020,7 +7038,35 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   display: grid; gap: calc(1.4 * var(--tv));
   grid-template-columns: repeat(auto-fit, minmax(calc(18 * var(--tv)), 1fr));
 }
-.tabule .tabule-pauza-trida { min-height: 0; display: grid; grid-template-rows: auto 1fr; gap: calc(0.4 * var(--tv)); }
+/* <b>Karta, ne sloupec</b> (deska `Pauza`): tři třídy vedle sebe
+   v rámečcích, pod každou věta o tom, jak je to nahoře těsné. Sloupce
+   bez rámečku splývaly v jednu tabulku a divák nepoznal, kde třída
+   končí. */
+.tabule .tabule-pauza-trida {
+  min-height: 0; display: grid; grid-template-rows: auto 1fr auto;
+  gap: calc(0.4 * var(--tv));
+  border: 1px solid var(--linka); border-radius: calc(0.8 * var(--tv));
+  padding: calc(0.6 * var(--tv)) calc(0.9 * var(--tv));
+}
+.tabule .tabule-pauza-trida h3 { border-bottom: 1px solid var(--linka); padding-bottom: calc(0.5 * var(--tv)); }
+.tabule .tabule-pauza-pocet { margin-left: auto; font-size: calc(1 * var(--tv)); letter-spacing: 0.04em; text-transform: none; }
+/* Vedoucí řádek je velký a nese štít; druhý a třetí jsou kontext. */
+.tabule .tabule-pauza-trida li.vede { font-size: calc(1.7 * var(--tv)); font-weight: 700; padding-bottom: calc(0.3 * var(--tv)); }
+.tabule .tabule-pauza-trida li + li { border-top: 1px solid var(--linka); padding-top: calc(0.4 * var(--tv)); }
+.tabule .tabule-pauza-stit {
+  display: inline-block; width: calc(1.5 * var(--tv)); text-align: center;
+  background: var(--pozor); color: var(--pozadi); font-weight: 800;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  padding-bottom: calc(0.3 * var(--tv)); line-height: 1.1;
+}
+.tabule .tabule-pauza-veta {
+  margin: 0; padding-top: calc(0.4 * var(--tv));
+  font-size: calc(1 * var(--tv)); line-height: 1.25; color: var(--tlumeny);
+}
+.tabule .tabule-pauza-pohar h2 span {
+  margin-left: calc(0.8 * var(--tv)); text-transform: none; letter-spacing: 0;
+  font-size: calc(1 * var(--tv));
+}
 .tabule .tabule-pauza-trida h3 {
   margin: 0; display: flex; align-items: center; gap: calc(0.5 * var(--tv));
   font-size: calc(1.3 * var(--tv)); text-transform: uppercase; letter-spacing: 0.08em;

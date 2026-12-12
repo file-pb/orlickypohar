@@ -1,12 +1,18 @@
+"use client";
+
 import { Znak } from "@/app/logo";
 import { NazevZavodu } from "@/app/tabule-nazev";
 import { ZnakTridy } from "@/app/tridy";
 import type { PoradiKategorie } from "@/lib/api";
 import { casomira } from "@/lib/rozjizdky-tabule";
+import { LODE, pocet } from "@/lib/tabule-slova";
+import { vetaTridy, vetaZastavek } from "@/lib/o-co-se-jede";
 import type { Snimek } from "@/lib/tabule";
 import Link from "next/link";
+import { useRef } from "react";
 
 import { Infopanel } from "./infopanel";
+import { useKolikRadku } from "./kolik-radku";
 
 /**
  * <b>Podoba „pauza"</b> (konzilium Režie tabule, S9).
@@ -60,6 +66,18 @@ export function Pauza({
 }) {
   const hodiny = casomira(snimek, ted);
   const kategorie = (poradi ?? []).filter((k) => k.lode.length > 0);
+  /*
+    Kolik lodí se do karty vejde, se MĚŘÍ. Výška scény není daná:
+    ukrajuje z ní pruh upozornění (tři zprávy stojí 255 px), spodní pás
+    i pás pořadí série, takže tři řádky z desky se někdy vejdou a jindy
+    ne. Pod jednu loď se neklesá — to už by karta neřekla nic.
+  */
+  const karty = useRef<HTMLDivElement>(null);
+  const radku = useKolikRadku(karty, ".tabule-pauza-trida ol", {
+    min: 1,
+    max: POHAR_LODI,
+    vychozi: POHAR_LODI,
+  });
 
   return (
     <section className="tabule-pauza">
@@ -86,36 +104,50 @@ export function Pauza({
 
       {kategorie.length > 0 && (
         <div className="tabule-pauza-pohar">
-          <h2>Pohár po dosavadních zastávkách</h2>
-          <div className="tabule-pauza-tridy">
-            {kategorie.map((k) => (
-              <div key={k.kategorie} className="tabule-pauza-trida">
-                <h3>
-                  <ZnakTridy nazev={k.kategorie} />
-                  {k.kategorie}
-                </h3>
-                <ol>
-                  {k.lode.slice(0, POHAR_LODI).map((l) => {
-                    // Posun proti stavu před poslední zastávkou. Nula se
-                    // nekreslí: šipka u každého řádku by neřekla nic.
-                    const posun =
-                      typeof l.poradiPred === "number" ? l.poradiPred - l.poradiPoSkrtu : 0;
-                    return (
-                      <li key={l.lod}>
-                        <b>{l.poradiPoSkrtu}.</b>
-                        <span className="lod">{l.lod}</span>
-                        {posun !== 0 && (
-                          <span className={posun > 0 ? "posun nahoru" : "posun dolu"}>
-                            {posun > 0 ? `▲ ${posun}` : `▼ ${-posun}`}
-                          </span>
-                        )}
-                        <span className="body">{l.bodyPoSkrtu} b</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
+          <h2>
+            O co se jede
+            <span>{vetaZastavek()}</span>
+          </h2>
+          <div className="tabule-pauza-tridy" ref={karty}>
+            {kategorie
+              .filter((k) => k.kategorie !== "Celkem")
+              .map((k) => (
+                <div key={k.kategorie} className="tabule-pauza-trida">
+                  <h3>
+                    <ZnakTridy nazev={k.kategorie} />
+                    {k.kategorie}
+                    <span className="tabule-pauza-pocet">
+                      {pocet(k.lode.length, LODE)} ve třídě
+                    </span>
+                  </h3>
+                  <ol>
+                    {k.lode.slice(0, radku).map((l, i) => {
+                      // Posun proti stavu před poslední zastávkou. Nula se
+                      // nekreslí: šipka u každého řádku by neřekla nic.
+                      const posun =
+                        typeof l.poradiPred === "number" ? l.poradiPred - l.poradiPoSkrtu : 0;
+                      return (
+                        <li key={l.lod} className={i === 0 ? "vede" : undefined}>
+                          {/* Vedoucí má štít jako na desce, zbytek číslo:
+                              v poháru se hraje o první místo a ostatní
+                              řádky jsou kontext. */}
+                          <b>{i === 0 ? <span className="tabule-pauza-stit">1</span> : `${l.poradiPoSkrtu}.`}</b>
+                          <span className="lod">{l.lod}</span>
+                          {posun !== 0 && (
+                            <span className={posun > 0 ? "posun nahoru" : "posun dolu"}>
+                              {posun > 0 ? `▲ ${posun}` : `▼ ${-posun}`}
+                            </span>
+                          )}
+                          <span className="body">{l.bodyPoSkrtu}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {/* Věta pod třídou je to, co si divák odnese: čísla
+                      v tabulce si sám neporovná (deska `Pauza`). */}
+                  <p className="tabule-pauza-veta">{vetaTridy(k)}</p>
+                </div>
+              ))}
           </div>
         </div>
       )}
@@ -124,8 +156,9 @@ export function Pauza({
 }
 
 /**
- * Kolik lodí z poháru se v pauze ukáže. Pět, ne deset: vedle velkého
- * času je sloupec užší a pauza nemá být tabulkou — na celé pořadí je
- * na webu vlastní stránka, kterou tabule nenahradí.
+ * Kolik lodí z poháru se v pauze ukáže. <b>Tři</b>, jak je na desce
+ * `Pauza`: pod nimi stojí věta o tom, jak je to nahoře těsné, a ta
+ * řekne víc než čtvrtý a pátý řádek. Na celé pořadí je na webu vlastní
+ * stránka, kterou tabule nenahradí.
  */
-const POHAR_LODI = 5;
+const POHAR_LODI = 3;

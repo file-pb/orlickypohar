@@ -84,3 +84,36 @@ export function vetaPoharu(poradi: PoradiKategorie[] | null): string | null {
       : `${prvni.slice(0, -1).join(", ")} a ${prvni[prvni.length - 1]!}`;
   return `V poháru ${vedou} ${jmena}`;
 }
+
+/**
+ * Věta pod třídou v pauze — <b>jak je to nahoře těsné</b> (deska
+ * `Pauza`). Čísla v tabulce si divák sám neporovná; tohle je to, co si
+ * odnese.
+ */
+export function vetaTridy(k: PoradiKategorie): string {
+  const lode = [...k.lode].sort((a, b) => a.poradiPoSkrtu - b.poradiPoSkrtu);
+  const prvni = lode[0];
+  if (!prvni) return "";
+  if (lode.length === 1) return `${prvni.lod} je ve třídě sama.`;
+  const druhy = lode[1]!;
+  const rozdil = Math.round((druhy.bodyPoSkrtu - prvni.bodyPoSkrtu) * 10) / 10;
+  const treti = lode[2];
+  const stejne =
+    treti && Math.abs(treti.bodyPoSkrtu - druhy.bodyPoSkrtu) < 0.05
+      ? ` ${treti.lod} je třetí se stejným součtem jako ${druhy.lod}.`
+      : "";
+  if (rozdil <= 0) return `${prvni.lod} a ${druhy.lod} mají stejně bodů.${stejne}`;
+  return `Mezi prvními dvěma ${rozdil === 1 ? "je jeden bod" : `jsou ${bodu(rozdil)}`}.${stejne}`;
+}
+
+/**
+ * Podtitulek u „O co se jede" v pauze. Deska `Pauza` tu má <b>„po dvou
+ * odjetých zastávkách"</b>, jenže počet odjetých zastávek tabule
+ * nedostává: snímek ho nenese a z pořadí, které dostává
+ * (`PoradiKategorieDto`), neplyne — je v `PoradiSerieDto.zastavky`,
+ * které tabuli nikdo neposílá. Číslo se proto netvrdí, dokud ho API
+ * nepošle.
+ */
+export function vetaZastavek(): string {
+  return "průběžné pořadí poháru";
+}
