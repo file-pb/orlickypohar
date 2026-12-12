@@ -378,6 +378,78 @@ function zkratkaTridy(kategorie: string): string {
   return kategorie.slice(0, 4).toUpperCase();
 }
 
+/**
+ * Seznam dojezdů v panelu u záznamu (deska `Po-dojeti`): pořadí, loď,
+ * třída a čas od startu. Kolik řádků se vypíše, rozhoduje výška panelu
+ * — pod seznamem stojí věta, kolik lodí zbývá a že body čekají na
+ * potvrzení rozhodčím, protože než rozhodčí pořadí uzná, žádné body
+ * neexistují.
+ */
+function SeznamDojezdu({
+  dojezdy,
+}: {
+  dojezdy: { misto: number | null; lod: string; kategorie: string; cas: number | null }[];
+}) {
+  const obal = useRef<HTMLDivElement>(null);
+  const [kolik, setKolik] = useState(6);
+  useEffect(() => {
+    const prvek = obal.current;
+    if (!prvek) return;
+    const prepocet = () => {
+      const seznam = prvek.querySelector("ol");
+      const radek = seznam?.querySelector("li");
+      if (!seznam || !radek) return;
+      // Řádky nejsou stejné: první je větší. Měří se ten druhý, a není-li,
+      // ten první — jinak by se počet odvodil z nejvyššího řádku a seznam
+      // by zůstal kratší, než se vejde.
+      const radky = [...seznam.querySelectorAll("li")];
+      const vzorek = radky[1] ?? radky[0]!;
+      const vyskaRadku = vzorek.getBoundingClientRect().height;
+      if (vyskaRadku <= 0) return;
+      const misto = seznam.getBoundingClientRect().height;
+      setKolik(Math.max(3, Math.min(dojezdy.length, Math.floor(misto / vyskaRadku))));
+    };
+    // Dvakrát: hned a po vykreslení. První běh padne do chvíle, kdy panel
+    // ještě nemá výšku, a seznam by zůstal na třech řádcích.
+    prepocet();
+    const snimek = requestAnimationFrame(prepocet);
+    const sledovac = new ResizeObserver(prepocet);
+    sledovac.observe(prvek);
+    const ol = prvek.querySelector("ol");
+    if (ol) sledovac.observe(ol);
+    return () => {
+      cancelAnimationFrame(snimek);
+      sledovac.disconnect();
+    };
+  }, [dojezdy.length]);
+  const zbyva = dojezdy.length - Math.min(kolik, dojezdy.length);
+  return (
+    <div className="nacrt-dojezdy-blok" ref={obal} aria-hidden="true">
+      <ol>
+        {dojezdy.slice(0, kolik).map((d, i) => (
+          <li key={d.lod} className={i === 0 ? "nacrt-dojezd-prvni" : undefined}>
+            <span className="nacrt-dojezd-misto">{d.misto ?? "—"}</span>
+            <span className="nacrt-dojezd-nazev">{d.lod}</span>
+            <span className="nacrt-zp-trida">{zkratkaTridy(d.kategorie)}</span>
+            <span className="nacrt-dojezd-cas">{d.cas === null ? "—" : casOdStartu(d.cas)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="nacrt-dojezdy-veta">
+        {zbyva > 0 ? `A dalších ${zbyva} lodí. ` : ""}
+        Body a škrty se spočítají, až rozhodčí pořadí potvrdí.
+      </p>
+    </div>
+  );
+}
+
+/** Čas od startu v minutách a vteřinách — tak, jak ho čte rozhodčí. */
+function casOdStartu(sekundy: number): string {
+  const m = Math.floor(sekundy / 60);
+  const s = Math.round(sekundy % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export function MapaTrackeru({
   znacky,
   lode,
@@ -393,6 +465,7 @@ export function MapaTrackeru({
   poradiZP,
   nazevZavodu,
   hlavickaPoradi,
+  dojezdyZapisu,
   onPoradi,
   onUdalost,
   kroky,
@@ -471,6 +544,14 @@ export function MapaTrackeru({
   /** Jméno regaty do legendy sloupce `Z` — „Z Izolepa". */
   nazevZavodu?: string;
   hlavickaPoradi?: React.ReactNode;
+  /**
+   * <b>Dojezdy dojeté rozjížďky</b> (deska `Po-dojeti`). Při záznamu
+   * nejde o to, kdo je zrovna na mapě napřed — rozjížďka je dojetá
+   * a divák chce vidět, jak dopadla: pořadí, třídu a čas od startu.
+   * Je-li tahle vrstva vyplněná, panel ukáže ji místo pořadí podle
+   * vody; ta dvě pořadí nejsou totéž a míchat je by lhalo.
+   */
+  dojezdyZapisu?: { misto: number | null; lod: string; kategorie: string; cas: number | null }[];
   /**
    * Měřicí trasa po vodě, ze serveru. <b>Nikdy se nekreslí</b> (Filip,
    * 24. 10. 2026: *„měřicí trasu bych vůbec neumožnil zobrazit, ta je jen
@@ -2076,8 +2157,12 @@ export function MapaTrackeru({
         )}
       </div>
 
-      <aside className={`nacrt-poradi${poradiZP ? " nacrt-se-zp" : ""}`}>
+      <aside className={`nacrt-poradi${poradiZP ? " nacrt-se-zp" : ""}${dojezdyZapisu ? " nacrt-dojezdy" : ""}`}>
         {hlavickaPoradi}
+        {dojezdyZapisu ? (
+          <SeznamDojezdu dojezdy={dojezdyZapisu} />
+        ) : (
+        <>
         {poradiZP && vedouciTrid.length > 0 && (
           /*
             <b>Kdo vede na regatě</b> — karta z desky `Zavod-mapa`.
@@ -2373,6 +2458,8 @@ export function MapaTrackeru({
           Pořadí mezi loděmi, které hlásí polohu — ne pořadí závodu. O výsledku
           rozhoduje cíl.
         </p>
+        )}
+        </>
         )}
       </aside>
     </div>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { PoradiKategorie } from "@/lib/api";
 import type { Snimek } from "@/lib/tabule";
-import { ZAPIS } from "@/lib/tabule-slova";
+import { LODE, pocet, ZAPIS } from "@/lib/tabule-slova";
 import { Znak } from "@/app/logo";
 import { NazevZavodu } from "@/app/tabule-nazev";
 import { Teaser } from "./teaser";
@@ -557,6 +557,21 @@ export function Obrazovka({
    * v celém dni a záznam je jediné, co v ní jde poctivě ukázat: rozjížďka
    * je `Dokoncena`, výsledek teprve `Navrzeno`.
    */
+  /**
+   * Dojezdy poslední dojeté rozjížďky pro panel u záznamu (deska
+   * `Po-dojeti`). Bez zapsaného pořadí se nevyrábí nic: prázdný seznam
+   * by vypadal jako „nikdo nedojel".
+   */
+  const dojezdyPosledni = useMemo(() => {
+    if (posledniDojeta === null) return null;
+    const r = snimek.rozjizdky.find((x) => x.cislo === posledniDojeta);
+    const zapsane = (r?.poradi ?? []).filter((p) => p.misto !== null);
+    if (zapsane.length === 0) return null;
+    return [...zapsane]
+      .sort((a, b) => (a.misto ?? 999) - (b.misto ?? 999))
+      .map((p) => ({ misto: p.misto, lod: p.lod, kategorie: p.kategorie, cas: p.cas }));
+  }, [posledniDojeta, snimek.rozjizdky]);
+
   const [ukazujeZaznam, setUkazujeZaznam] = useState(false);
   const lzePrehrat =
     (rezim === "pauza" || rezim === "konec") &&
@@ -881,19 +896,44 @@ export function Obrazovka({
              jí běží jiný čas — dvě komponenty by se musely opravovat
              obě. */
           <div className="tabule-mapa tabule-prehravka" aria-hidden="true">
+            {/* Karta „V cíli" z desky `Po-dojeti`. Stojí na mapě, protože
+                to je ta věta dne: dojelo pole, pořadí se zapisuje a body
+                ještě nejsou. Bez ní je záznam jen hezká animace. */}
+            {dojezdyPosledni && (
+              <p className="tabule-prehravka-cil">
+                <span>V cíli</span>
+                <strong>Dojelo {pocet(dojezdyPosledni.length, LODE)}</strong>
+                <em>pořadí se zapisuje, zatím není potvrzené</em>
+              </p>
+            )}
             <MapaTrackeru
               znacky={demo && ukazka ? ukazka.znacky : (trat ?? [])}
               lode={prehravka}
-              trasa={demo && ukazka && ukazka.znacky !== trat ? undefined : snimek.trasa}
-              spojnice={demo && ukazka && ukazka.znacky !== trat ? undefined : snimek.spojnice}
+              /* <b>Záznam kreslí jen trať a plavby</b>: měřicí trasa po
+                 vodě vede přes celou nádrž, takže by výřez odzoomoval
+                 a rozjížďka by z něj zbyla jako chomáč čar uprostřed
+                 (změřeno 12. 12. 2026). Deska `Po-dojeti` ji nemá. */
               tabule
               ukazka={!!demo}
               prehravkaMs={PREHRAVKA_MS}
               odsazeni={odsazeni}
+              /* Deska `Po-dojeti`: v panelu stojí dojezdy téhle
+                 rozjížďky, ne pořadí podle vody. Rozjížďka je dojetá —
+                 kdo je na mapě zrovna napřed, je údaj z minulosti. */
+              dojezdyZapisu={dojezdyPosledni ?? undefined}
               hlavickaPoradi={
-                <p className="tabule-prehravka-popis">
+                <p
+                  className={`tabule-prehravka-popis${
+                    dojezdyPosledni ? " tabule-prehravka-zapis" : ""
+                  }`}
+                >
                   {posledniDojeta !== null ? `${posledniDojeta}. rozjížďka` : "Rozjížďka"}
-                  <span>záznam, zrychleně</span>
+                  {/* Štítek „záznam" zůstává i u zapsaných dojezdů:
+                      bez něj vypadá přehrávka jako živý přenos a divák
+                      by čekal, že vidí, kdo zrovna vede. Vedle něj teprve
+                      stojí, v jakém stavu je zápis (deska `Po-dojeti`). */}
+                  <span>{dojezdyPosledni ? "záznam" : "záznam, zrychleně"}</span>
+                  {dojezdyPosledni && <em>zapisuje se · čerstvé z vody</em>}
                 </p>
               }
             />

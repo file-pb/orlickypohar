@@ -5630,6 +5630,62 @@ body:has(.tracker-strana) main.obal { max-width: none; }
   width: calc(0.55 * var(--tv, 0.6rem)); height: calc(0.55 * var(--tv, 0.6rem));
   border-radius: 2px; flex: none; align-self: center;
 }
+/* Karta „V cíli" na mapě záznamu (deska `Po-dojeti`) a klidnější
+   hlavička panelu: u zapsaných dojezdů je to stav, ne výstraha —
+   jantarová pilulka „záznam, zrychleně" by křičela o něčem, co se
+   zrovna děje. */
+.tabule .tabule-prehravka-cil {
+  position: absolute; left: calc(1.6 * var(--tv)); bottom: calc(1.6 * var(--tv)); z-index: 3;
+  margin: 0; display: flex; flex-direction: column; gap: calc(0.2 * var(--tv));
+  border: 2px solid var(--zive); border-radius: calc(0.8 * var(--tv));
+  background: var(--pozadi); box-shadow: 0 calc(0.6 * var(--tv)) calc(2.4 * var(--tv)) rgba(0,0,0,0.6);
+  padding: calc(0.8 * var(--tv)) calc(1.1 * var(--tv));
+}
+.tabule .tabule-prehravka-cil span {
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--zive); font-weight: 600;
+}
+.tabule .tabule-prehravka-cil strong { font-size: calc(2.4 * var(--tv)); font-weight: 800; line-height: 1.08; }
+.tabule .tabule-prehravka-cil em { font-style: normal; font-size: calc(1.1 * var(--tv)); color: var(--tlumeny); }
+.tabule .tabule-prehravka-popis em {
+  font-style: normal; color: var(--tlumeny);
+  font-size: calc(1 * var(--tv));
+}
+/* Panel s dojezdy je sloupec: seznam má dostat volnou výšku, jinak si
+   ji odvodí z vlastního obsahu a zůstane na třech řádcích. */
+.tabule .nacrt-poradi.nacrt-dojezdy { display: flex; flex-direction: column; }
+
+/* <b>Dojezdy v panelu u záznamu</b> (deska `Po-dojeti`): pořadí, loď,
+   třída a čas od startu. První řádek je větší — vítěze rozjížďky má
+   divák poznat dřív, než doluští zbytek. */
+.tabule .nacrt-dojezdy-blok { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tabule .nacrt-dojezdy-blok ol {
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
+  list-style: none; margin: 0; padding: 0;
+}
+.tabule .nacrt-dojezdy-blok li {
+  display: grid; grid-template-columns: calc(1.8 * var(--tv)) minmax(0, 1fr) auto auto;
+  align-items: center; gap: calc(0.6 * var(--tv));
+  padding: calc(0.45 * var(--tv)) 0; border-top: 1px solid var(--linka);
+  line-height: 1.15;
+}
+.tabule .nacrt-dojezd-misto {
+  text-align: center; font-size: calc(1.3 * var(--tv)); font-weight: 600;
+  color: var(--tlumeny); font-variant-numeric: tabular-nums;
+}
+.tabule .nacrt-dojezd-prvni .nacrt-dojezd-misto { color: var(--pozor); font-weight: 800; font-size: calc(1.5 * var(--tv)); }
+.tabule .nacrt-dojezd-nazev {
+  font-size: calc(1.45 * var(--tv)); font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tabule .nacrt-dojezd-prvni .nacrt-dojezd-nazev { font-size: calc(1.7 * var(--tv)); font-weight: 700; }
+.tabule .nacrt-dojezd-cas { font-size: calc(1.1 * var(--tv)); color: var(--tlumeny); font-variant-numeric: tabular-nums; }
+.tabule .nacrt-dojezdy-veta {
+  flex: none; margin: 0; padding-top: calc(0.6 * var(--tv));
+  border-top: 1px solid var(--linka);
+  font-size: calc(1 * var(--tv)); line-height: 1.35; color: var(--tlumeny);
+}
+
 /* <b>Podlaha písma platí i pro panel na vodě.</b> Řádky `.nacrt-*`
    slouží taky správě, kde se čte z ruky a drobnosti jsou v pořádku;
    na tabuli se čte ze čtyř metrů, takže tam nic neklesne pod jedno
@@ -7168,8 +7224,12 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
    --------------------------------------------------------------------- */
 .tabule .tabule-prehravka { inset: 0 0 var(--dolni-blok, calc(12.6 * var(--tv))) 0; }
 .tabule .tabule-prehravka-popis {
-  margin: 0; display: flex; align-items: baseline; gap: calc(0.6 * var(--tv));
+  margin: 0; display: flex; align-items: baseline; flex-wrap: wrap;
+  gap: calc(0.2 * var(--tv)) calc(0.6 * var(--tv));
   font-size: calc(1.4 * var(--tv));
+  /* Číslo rozjížďky se nezalamuje: „4." a „rozjížďka" pod sebou
+     vypadaly jako dva údaje (změřeno 12. 12. 2026). */
+  white-space: nowrap;
 }
 /* „Záznam, zrychleně" musí být vidět pořád: bez toho vypadá přehrávka
    jako živý přenos a divák by čekal, že vidí, kdo zrovna vede. */
