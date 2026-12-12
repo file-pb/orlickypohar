@@ -274,7 +274,7 @@ export type Appka = {
 };
 
 /**
- * Smí se u lodi nabídnout „Do appky"? Jen loď bez kapitána, která na regatu
+ * Smí se u lodi nabídnout „Kapitán do appky"? Jen loď bez kapitána, která na regatu
  * jede (zapsaná nebo na místě) — API to hlídá znovu (`KapitanUStoluSprava`).
  */
 const doAppky = (l: LodNaZastavce) =>
@@ -283,7 +283,7 @@ const doAppky = (l: LodNaZastavce) =>
 /**
  * <b>QR na regatu jako hlavní úkon řádku</b> (konzilium půjčovní lodi,
  * body 3 a 4). U lodi se značkou vždycky; u lodi bez značky, jejíž majitel
- * není nikdo z přihlášky, místo „Do appky" — to by z cizího člověka udělalo
+ * není nikdo z přihlášky, místo „Kapitán do appky" — to by z cizího člověka udělalo
  * trvalého kapitána. Jedno klepnutí vydá QR, bez formuláře, a panel s QR
  * stojí pod řádkem, ne v rozbalovači (1-ergonomie: jinak se 4 klepnutí
  * vrátí na 8). Ostatní lodě mají řádek jako dřív.
@@ -649,10 +649,10 @@ export function Radek({
                         href={adresaAppky(s, l)}
                         className="rz-btn sek rp-appka"
                         title="Kapitán je u stolu: založit mu účet, udělat ho kapitánem a ukázat QR do appky"
-                        aria-label={`Do appky — kapitán lodi ${l.lod}`}
+                        aria-label={`Kapitán do appky — loď ${l.lod}`}
                     >
                         <I n="ty" />
-                        Do appky
+                        Kapitán do appky
                     </Link>
                 ) : (
                     popisek && (

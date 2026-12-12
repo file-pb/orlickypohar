@@ -8725,7 +8725,7 @@ details.den-otevrit form { margin: 6px 0 0 14px; padding: 10px 12px; background:
 details.den-otevrit button { min-height: 44px; }
 /* Kapitán do appky u stolu (karta přihlášek, maketa panel Charlotte III). */
 .rp-f.rp-kap-ne { color: var(--voda); }
-.rp-hl .rp-appka { white-space: nowrap; gap: 4px; }
+.rp-hl .rp-appka { gap: 4px; line-height: 1.15; text-align: left; }
 .rp-stul { border: 2px solid color-mix(in srgb, var(--voda) 40%, var(--linka)); border-radius: var(--r); padding: 10px 12px; background: var(--papir); }
 .rp-stul h5 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: var(--pismo); }
 .rp-stul h5 svg { color: var(--voda); }
