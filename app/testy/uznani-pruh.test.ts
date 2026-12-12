@@ -37,6 +37,11 @@ zkus('bez uznání je pořadí předběžné, stejnými slovy jako web', () => {
   assert.equal(p.poznamka, null);
 });
 
+zkus('regata bez protestů o nich nemluví, stejnými slovy jako web (12. 12. 2026)', () => {
+  assert.equal(pruhUznani(null, null, false).radek, 'Do uznání se ještě mohou změnit.');
+  assert.equal(pruhUznani(null, null, true).radek, 'Po protestech se ještě mohou změnit.');
+});
+
 zkus('věta rozhodčího se ukáže u předběžných i v opravě', () => {
   assert.equal(pruhUznani(null, VETA).poznamka, VETA);
   assert.equal(pruhUznani(vOprave, VETA).titulek, 'Uznané výsledky se opravují');

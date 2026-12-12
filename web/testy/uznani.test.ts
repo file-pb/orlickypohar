@@ -32,6 +32,13 @@ zkus('bez uznání jsou výsledky předběžné', () => {
   assert.equal(p.oprava, null);
 });
 
+zkus('regata bez protestů o nich v pruhu nemluví (12. 12. 2026)', () => {
+  assert.equal(pruhUznani(null, 'verejne', null, false).radek, 'Do uznání se ještě mohou změnit.');
+  assert.equal(pruhUznani(null, 'sprava', null, false).radek, 'Do uznání se ještě mohou změnit.');
+  // Uznané a opravované pruhy o protestech nemluví ani se zapnutými.
+  assert.equal(pruhUznani(uznana, 'verejne', null, false).radek, pruhUznani(uznana).radek);
+});
+
 zkus('věta rozhodčího je v pruhu předběžných i v opravě, u uznaných ne (Z4)', () => {
   const veta = 'Uznání čekám do neděle, kontroluji papírový zápis.';
   assert.equal(pruhUznani(null, 'verejne', veta).poznamka, veta);

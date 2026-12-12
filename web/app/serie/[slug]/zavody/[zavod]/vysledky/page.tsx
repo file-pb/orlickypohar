@@ -80,8 +80,13 @@ export default async function Vysledky({ params, searchParams }: Parametry) {
       ) : (
         <>
           {/* Stav výsledků nad taby tříd: předběžné, nebo uznané (ZAVER,
-              bod 7). Pod tabulkou by se na telefonu nepřečetl. */}
-          <PruhUznani uznani={detail.uznani} poznamka={detail.poznamkaUznani} />
+              bod 7). Pod tabulkou by se na telefonu nepřečetl. Regata bez
+              protestů o nich nemluví (12. 12. 2026). */}
+          <PruhUznani
+            uznani={detail.uznani}
+            poznamka={detail.poznamkaUznani}
+            protesty={detail.protestyZapnute !== false}
+          />
           <TabyTrid kategorie={kategorie} aktivni={aktivni} adresa={naTridu} />
           <NadpisTridy kategorie={kategorie} aktivni={aktivni} />
           <Tabulka kategorie={aktivni} radky={videt} rozjizdky={detail.rozjizdky} />

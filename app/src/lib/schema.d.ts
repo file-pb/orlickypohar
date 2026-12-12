@@ -13299,6 +13299,8 @@ export interface components {
             konecDne?: null | components["schemas"]["KonecDneVerejnyDto"];
             uznani?: null | components["schemas"]["UznaniVerejneDto"];
             poznamkaUznani?: null | string;
+            /** @default true */
+            protestyZapnute: boolean;
         };
         ZavodnikDto: {
             serie: string;

@@ -8546,6 +8546,9 @@ class H(BaseHTTPRequestHandler):
                     "druh": z["druh"],
                     "uznani": uznani_verejne(z),
                     "poznamkaUznani": None if uznana(z) else z.get("poznamkaUznani"),
+                    # Vede regata protesty? Pruh předběžných o nich bez
+                    # nich nemluví (12. 12. 2026), jako `ZavodDetailDto`.
+                    "protestyZapnute": protesty_zapnute(z),
                     "medailonek": poradatel_zastavky(z),
                     "rozjizdky": [{
                         "cislo": r["cislo"], "startV": r["startV"],

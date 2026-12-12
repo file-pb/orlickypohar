@@ -781,7 +781,11 @@ export default function Zastavka() {
           {/* Předběžné, nebo uznané (Z2): pořadí je venku hned po dojezdu
               a kapitán musí poznat, že se ještě může změnit. */}
           {!uVody && !data.vysledkySkryte && data.poradi.length > 0 ? (
-            <PruhUznani uznani={data.uznani} poznamka={data.poznamkaUznani} />
+            <PruhUznani
+              uznani={data.uznani}
+              poznamka={data.poznamkaUznani}
+              protesty={data.protestyZapnute !== false}
+            />
           ) : null}
 
           {uVody ? null : data.vysledkySkryte ? (

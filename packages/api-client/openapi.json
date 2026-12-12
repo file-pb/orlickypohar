@@ -21928,6 +21928,10 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "protestyZapnute": {
+                        "type": "boolean",
+                        "default": true
                     }
                 }
             },

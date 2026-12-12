@@ -90,7 +90,12 @@ export function pruhUznani(
   u: UznaniVerejne | null | undefined,
   kde: "verejne" | "sprava" = "verejne",
   poznamkaRozhodciho?: string | null,
-  /** Regata s vypnutými protesty (12. 12. 2026) o protestech nemluví. Zatím jen ve správě. */
+  /**
+   * Regata s vypnutými protesty (12. 12. 2026) o protestech nemluví — ve
+   * správě i na veřejné stránce regaty (`protestyZapnute` z detailu).
+   * Tabule zatím ne: její změna čeká na schválení (AGENTS.md, pravidlo 8;
+   * `docs/konzilium/rezie-tabule/NAVRH-protesty-vypnute.md`).
+   */
   protesty = true,
 ): Pruh {
   const oprava = radekOpravy(u);

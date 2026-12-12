@@ -162,7 +162,12 @@ public record ZavodDetailDto(
     // <b>Věta rozhodčího k předběžným výsledkům</b> (revize průchodů, Z4):
     // „Uznání čekám do neděle, kontroluji papírový zápis." Jen dokud
     // regata uznaná není; patří do pruhu „předběžné". Aditivně, na konci.
-    string? PoznamkaUznani = null);
+    string? PoznamkaUznani = null,
+    // <b>Vede regata protesty?</b> (Filip, 12. 12. 2026). S vypnutými
+    // (`Zavod.ProtestyVypnute`) pruh předběžných výsledků o protestech
+    // nemluví — „Do uznání se ještě mohou změnit." místo „Po protestech…".
+    // Aditivně, na konci; výchozí true, starší klient o poli neví.
+    bool ProtestyZapnute = true);
 
 /// <summary>
 /// Stav uznání regaty pro veřejnou stránku a tabuli. Jeden zdroj pro
@@ -344,6 +349,7 @@ public static class ZavodEndpoints
                 z.DelkaProceduryMin,
                 z.KonecDneV, z.KonecDneDuvod, z.KonecDneRegataKonci,
                 z.VysledkyUznanoV, z.SnimekUznani, z.SnimekUznaniV, z.PoznamkaUznani,
+                z.ProtestyVypnute,
                 Uznal = db.Uzivatele.Where(u => u.Id == z.UznalId).Select(u => u.Zobrazovane).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct);
@@ -385,7 +391,8 @@ public static class ZavodEndpoints
                 VerzePravidel: zavod.VerzePravidel,
                 OknoDo: await OknoDoAsync(db, zavod.Id, ct),
                 DelkaProceduryMin: zavod.DelkaProceduryMin,
-                KonecDne: konecDne));
+                KonecDne: konecDne,
+                ProtestyZapnute: !zavod.ProtestyVypnute));
         }
 
         // Jeden dotaz na všechny výsledky závodu, ne dotaz na rozjížďku.
@@ -596,7 +603,8 @@ public static class ZavodEndpoints
             KonecDne: konecDne,
             Uznani: await UznaniAsync(db, zavod.Id, zavod.VysledkyUznanoV, zavod.Uznal,
                 zavod.SnimekUznaniV, zavod.SnimekUznani, ct),
-            PoznamkaUznani: zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null));
+            PoznamkaUznani: zavod.VysledkyUznanoV is null ? zavod.PoznamkaUznani : null,
+            ProtestyZapnute: !zavod.ProtestyVypnute));
     }
 
     /// <summary>

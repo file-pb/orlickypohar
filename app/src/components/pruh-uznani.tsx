@@ -11,12 +11,15 @@ import { pruhUznani, type UznaniVerejne } from '@/lib/uznani-pruh';
 export function PruhUznani({
   uznani,
   poznamka,
+  protesty = true,
 }: {
   uznani: UznaniVerejne | null | undefined;
   poznamka?: string | null;
+  /** Vede regata protesty? Bez nich pruh o protestech nemluví (12. 12. 2026). */
+  protesty?: boolean;
 }) {
   const t = useTheme();
-  const p = pruhUznani(uznani, poznamka);
+  const p = pruhUznani(uznani, poznamka, protesty);
   const uznane = p.druh === 'uznane';
   return (
     <View

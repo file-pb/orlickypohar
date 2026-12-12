@@ -23,6 +23,8 @@ export type Pruh = {
 export function pruhUznani(
   u: UznaniVerejne | null | undefined,
   poznamkaRozhodciho?: string | null,
+  /** Regata s vypnutými protesty (12. 12. 2026) o protestech nemluví — jako web. */
+  protesty = true,
 ): Pruh {
   if (u?.uznano)
     return {
@@ -46,7 +48,7 @@ export function pruhUznani(
   return {
     druh: 'predbezne',
     titulek: 'Předběžné výsledky',
-    radek: 'Po protestech se ještě mohou změnit.',
+    radek: protesty ? 'Po protestech se ještě mohou změnit.' : 'Do uznání se ještě mohou změnit.',
     poznamka,
   };
 }

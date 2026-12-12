@@ -82,6 +82,9 @@ public class ProtestyVypinacTests(PostgresFixture fixture)
             .Where(z => z.Serie!.Slug == slug && z.Slug == "zahajeni")
             .Select(z => z.ProtestyVypnute).SingleAsync());
 
+    private async Task<ZavodDetailDto> VerejneAsync(string slug) =>
+        (await fixture.CreateClient().GetFromJsonAsync<ZavodDetailDto>($"/serie/{slug}/zavody/zahajeni", Json))!;
+
     [Theory]
     [InlineData("poradatel", Role.Organizator)]
     [InlineData("rozhodci", Role.Rozhodci)]
@@ -102,9 +105,14 @@ public class ProtestyVypinacTests(PostgresFixture fixture)
         Assert.True(radek.SmiProtesty);
         Assert.True(await VypnuteAsync(slug));
 
+        // Veřejná stránka regaty to ví taky: pruh předběžných výsledků
+        // pak o protestech nemluví (12. 12. 2026).
+        Assert.False((await VerejneAsync(slug)).ProtestyZapnute);
+
         var zapni = await klient.PutAsJsonAsync(Cesta(slug), new ProtestyRegatyVstup(true), Json);
         Assert.Equal(HttpStatusCode.OK, zapni.StatusCode);
         Assert.False(await VypnuteAsync(slug));
+        Assert.True((await VerejneAsync(slug)).ProtestyZapnute);
     }
 
     [Fact]
