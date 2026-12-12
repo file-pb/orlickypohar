@@ -6838,10 +6838,17 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 /* Shrnutí poháru po regatě sdílí rozvržení s pauzou — je to tatáž
    obrazovka v jiné chvíli dne. */
 .tabule .tabule-zmeny-nadpis {
-  margin: calc(1 * var(--tv)) 0 calc(0.5 * var(--tv));
-  font-size: calc(2 * var(--tv)); letter-spacing: 0.02em; color: var(--text);
-  border-top: 1px solid var(--linka); padding-top: calc(0.7 * var(--tv));
+  flex: none;
+  margin: calc(0.6 * var(--tv)) 0 calc(0.3 * var(--tv));
+  font-size: calc(1.7 * var(--tv)); letter-spacing: 0.02em; color: var(--text);
+  border-top: 1px solid var(--linka); padding-top: calc(0.5 * var(--tv));
 }
+/* Karty posunů jsou útlejší než v pauze: nad nimi stojí ještě tři
+   vítězové regaty a nadpis, takže na ně zbyde míň místa. */
+.tabule .tabule-zmeny .tabule-pauza-trida { padding: calc(0.4 * var(--tv)) calc(0.7 * var(--tv)); }
+.tabule .tabule-zmeny .tabule-pauza-trida h3 { font-size: calc(1.2 * var(--tv)); }
+.tabule .tabule-pauza-tridy { overflow: hidden; }
+.tabule .tabule-zmeny-pravidlo { flex: none; }
 .tabule .tabule-zmeny .tabule-pauza-trida li b.posun { min-width: calc(1.4 * var(--tv)); }
 .tabule .tabule-zmeny-posun { color: var(--tlumeny); font-size: calc(1.1 * var(--tv)); }
 .tabule .tabule-zmeny-posun strong { color: var(--text); }
@@ -7086,6 +7093,43 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
 .tabule .tabule-pauza-trida li .posun { font-size: calc(1 * var(--tv)); }
 .tabule .tabule-pauza-trida li .posun.nahoru { color: var(--stav-vypsany); }
 .tabule .tabule-pauza-trida li .posun.dolu { color: var(--stav-zruseny); }
+
+/* <b>Vítězové regaty</b> (deska `Konec`): zelený stav, velký nadpis
+   a tři štíty vedle sebe. Tři stejné pečeti řeknou „tři závody
+   v jednom" dřív, než kdo dočte nadpis. */
+.tabule .tabule-konec-nadpis { margin: 0; display: flex; flex-direction: column; gap: calc(0.1 * var(--tv)); }
+/* Shrnutí po regatě má v jedné obrazovce čtyři bloky, takže mezery
+   mezi nimi jsou poloviční proti pauze — rozdíl jde lodím. */
+.tabule .tabule-zmeny { gap: calc(0.5 * var(--tv)); }
+.tabule .tabule-konec-stav {
+  font-size: calc(1.1 * var(--tv)); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--stav-vypsany); font-weight: 600;
+}
+.tabule .tabule-konec-nadpis strong { font-size: calc(2.2 * var(--tv)); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.tabule .tabule-konec-vitezove {
+  flex: none;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(0.8 * var(--tv)); margin: calc(0.4 * var(--tv)) 0 0;
+}
+.tabule .tabule-konec-nadpis { flex: none; }
+.tabule .tabule-konec-vitez {
+  display: flex; align-items: center; gap: calc(0.9 * var(--tv));
+  border: 1px solid var(--linka); border-radius: calc(0.8 * var(--tv));
+  padding: calc(0.6 * var(--tv)) calc(0.9 * var(--tv));
+}
+.tabule .tabule-konec-stit {
+  flex: none; width: calc(2.6 * var(--tv)); display: flex; flex-direction: column;
+  align-items: center; gap: calc(0.1 * var(--tv));
+  background: var(--pozor); color: var(--pozadi);
+  font-size: calc(1.4 * var(--tv)); font-weight: 800; line-height: 1;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  padding: calc(0.3 * var(--tv)) 0 calc(0.7 * var(--tv));
+}
+.tabule .tabule-konec-stit svg { width: calc(1.2 * var(--tv)); height: calc(1.2 * var(--tv)); }
+.tabule .tabule-konec-kdo { min-width: 0; display: flex; flex-direction: column; }
+.tabule .tabule-konec-kdo b { font-size: calc(1.5 * var(--tv)); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabule .tabule-konec-kdo span { font-size: calc(1 * var(--tv)); color: var(--tlumeny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabule .tabule-zmeny-nadpis span { margin-left: calc(0.8 * var(--tv)); font-size: calc(1 * var(--tv)); color: var(--tlumeny); text-transform: none; letter-spacing: 0; }
 
 /* Vršek: vývěska vlevo, vpravo blok se značkou a nadpisem — táž sestava
    jako na startovní listině, aby se podoby dne daly číst beze změny. */

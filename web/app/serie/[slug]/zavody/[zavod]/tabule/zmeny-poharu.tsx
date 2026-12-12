@@ -1,7 +1,14 @@
+"use client";
+
 import { ZnakTridy } from "@/app/tridy";
 import type { PoradiKategorie } from "@/lib/api";
 import type { Snimek } from "@/lib/tabule";
 
+import { LODE, pocet } from "@/lib/tabule-slova";
+
+import { useRef } from "react";
+
+import { useKolikRadku } from "./kolik-radku";
 import { VrchPodoby } from "./pauza";
 
 /**
@@ -47,13 +54,29 @@ export function ZmenyPoharu({
         .slice(0, ZMEN_NA_TRIDU),
     }));
 
+  /* Kolik posunů se do karty vejde, se měří — pod nadpisem a vítězi
+     zbyde pokaždé jinak podle toho, kolik je na vývěsce zpráv. */
+  const karty = useRef<HTMLDivElement>(null);
+  const radku = useKolikRadku(karty, ".tabule-pauza-trida ol", {
+    min: 1,
+    max: ZMEN_NA_TRIDU,
+    vychozi: ZMEN_NA_TRIDU,
+  });
+
   return (
     <section className="tabule-pauza tabule-zmeny">
       <VrchPodoby snimek={snimek} ted={ted} />
 
-      <h2 className="tabule-zmeny-nadpis">Co se dnes změnilo v poháru</h2>
+      <VitezoveRegaty snimek={snimek} />
 
-      <div className="tabule-pauza-tridy">
+      <h2 className="tabule-zmeny-nadpis">
+        Co se dnes změnilo v poháru
+        {/* Pravidlo stojí v hlavičce, ne pod kartami: tam ukrajovalo
+            řádek lodí, a právě ty jsou tu ta zpráva. */}
+        <span>do poháru jde pořadí v kategorii, ne body závodu — dvě nejhorší zastávky se škrtají</span>
+      </h2>
+
+      <div className="tabule-pauza-tridy" ref={karty}>
         {kategorie.map((k) => (
           <div key={k.kategorie} className="tabule-pauza-trida">
             <h3>
@@ -64,7 +87,7 @@ export function ZmenyPoharu({
               <p className="tabule-zmeny-nic">dnešek pořadím nehnul</p>
             ) : (
               <ol>
-                {k.posuny.map((p) => (
+                {k.posuny.slice(0, radku).map((p) => (
                   <li key={p.lod}>
                     <b className={p.kam < p.odkud ? "posun nahoru" : "posun dolu"}>
                       {p.kam < p.odkud ? "▲" : "▼"}
@@ -82,14 +105,67 @@ export function ZmenyPoharu({
         ))}
       </div>
 
-      {/* Proč se dnešek do poháru nepřepočítává jedna ku jedné. Jedna
-          věta, aby si divák nespočítal pořadí sám a špatně. */}
-      <p className="tabule-zmeny-pravidlo">
-        Do poháru jde pořadí v kategorii, ne body závodu — a dvě nejhorší
-        zastávky se na konci škrtají.
-      </p>
     </section>
   );
+}
+
+/**
+ * <b>Vítězové regaty</b> — vršek desky `Konec` z konzilia. Tři stejné
+ * štíty vedle sebe řeknou „tři závody v jednom" dřív, než kdo dočte
+ * nadpis; pod nimi teprve stojí, co to udělalo s pohárem.
+ *
+ * Čte se z dnešní tabule (`snimek.tabule`), ne z poháru: vítěz regaty
+ * a vedoucí poháru jsou dvě různé věci a splést je by byla ta horší
+ * chyba.
+ */
+function VitezoveRegaty({ snimek }: { snimek: Snimek }) {
+  const vitezove = (snimek.tabule ?? [])
+    .filter((p) => p.kategorie !== "Celkem" && p.lode.length > 0)
+    .map((p) => {
+      const lode = [...p.lode].sort((a, b) => a.misto - b.misto);
+      return {
+        kategorie: p.kategorie,
+        vitez: lode[0]!.lod,
+        druhy: lode[1]?.lod ?? null,
+        kolik: p.lode.length + (p.dalsich ?? 0),
+      };
+    });
+  if (vitezove.length === 0) return null;
+  return (
+    <>
+      <p className="tabule-konec-nadpis">
+        <span className="tabule-konec-stav">Dojeto · potvrzeno rozhodčím</span>
+        <strong>
+          {snimek.nazev} má {cislovka(vitezove.length)}
+        </strong>
+      </p>
+      <div className="tabule-konec-vitezove">
+        {vitezove.map((v) => (
+          <div key={v.kategorie} className="tabule-konec-vitez">
+            <span className="tabule-konec-stit">
+              <ZnakTridy nazev={v.kategorie} />1
+            </span>
+            <span className="tabule-konec-kdo">
+              <b>{v.vitez}</b>
+              <span>
+                {v.druhy ? `před ${v.druhy} · ` : ""}
+                {pocet(v.kolik, LODE)} ve třídě
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** „tři vítěze" se nedá složit z číslice a slova — pády jsou různé. */
+function cislovka(n: number): string {
+  if (n === 1) return "jednoho vítěze";
+  if (n === 2) return "dva vítěze";
+  if (n === 3) return "tři vítěze";
+  if (n === 4) return "čtyři vítěze";
+  return `${n} vítězů`;
 }
 
 /** Kolik posunů se v jedné třídě ukáže. Víc už je žebříček, ne zpráva. */
