@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Přehrávka rozjížďky pod výsledky — návrh</title>
+<style>
+/* Návrh ke schválení (13. 12. 2026). „Teď" i „návrh" jsou snímky z běžícího
+   webu proti mocku (fake-api, DEN_REGATY, Izolepa, živý přenos ven zapnutý),
+   nic překreslené. Kód návrhu je ve větvi navrh/prehravka-vysledky. */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--ok:light-dark(#1c7d4d,#58c98c);--pozor:light-dark(#a05d00,#e8a33d);--zvyr:light-dark(#f3f0ea,#232830)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem;text-wrap:balance}
+h2{font-size:22px;margin:2.6rem 0 .3rem}
+p.uvod{max-width:74ch;color:var(--tlumeny);margin:.3rem 0 0}
+a{color:var(--voda)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,390px)) minmax(0,1fr);gap:24px;align-items:start;margin-top:1rem}
+@media(max-width:1100px){.par{grid-template-columns:repeat(2,minmax(0,390px))}.par>.zmeny{grid-column:1/-1}}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.popis{font-size:13px;color:var(--tlumeny);margin:0 0 8px;font-weight:600}
+.snimek{width:100%;max-width:390px;border:1px solid var(--linka);border-radius:14px;display:block}
+.snimek.siroky{max-width:100%}
+figcaption{font-size:13px;color:var(--tlumeny);margin-top:6px}
+figure{margin:0}
+ol.kroky{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ol.kroky li{background:var(--papir);border:1px solid var(--linka);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:28px 1fr;gap:4px 10px}
+.c{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--voda);color:var(--papir);font-size:12px;font-weight:800}
+.c.o{background:var(--pozor)}
+ol.kroky b{display:block;grid-column:2}
+.c{grid-column:1;grid-row:1}
+ol.kroky span:not(.c){grid-column:2;color:var(--tlumeny);font-size:14px}
+.dop{grid-column:2;font-size:14px;color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Přehrávka rozjížďky pod výsledky</h1>
+<p class="uvod">Návrh ke schválení. Vzešel z porovnání s TracTracem
+(<a href="../konkurence/tractrac.md">docs/konkurence/tractrac.md</a>, bod 5): přehrávka
+dojeté rozjížďky dnes existuje jen na tabuli a v projednání protestu, kde ji návštěvník
+webu nenajde. Návrh nic nekreslí nově, skládá to, co už běží: veřejný výdej záznamu,
+převod trati na značky a mapu s posuvníkem z projednání. Tabule se nemění (AGENTS, pravidlo 8).
+Oba snímky jsou z běžícího webu proti mocku, regata Izolepa.</p>
+
+<h2>Telefon, 390 px</h2>
+<div class="par">
+  <figure>
+    <p class="popis">TEĎ: pod tabulkou poznámka, pak hned vodočet</p>
+    <img class="snimek" src="prehravka-ted-390.jpg" alt="Konec stránky výsledků Izolepy: tabulka, poznámka o bodech, vodočet">
+  </figure>
+  <figure>
+    <p class="popis">NÁVRH: mezi poznámku a vodočet přibude sekce „Jak se jelo“</p>
+    <img class="snimek" src="prehravka-navrh-390.jpg" alt="Sekce Jak se jelo: volba rozjížďky, mapa se stopami, posuvník času, pořadí podle polohy">
+    <figcaption>Posuvník je posunutý zhruba do půlky rozjížďky.</figcaption>
+  </figure>
+  <div class="zmeny">
+    <p class="popis">CO SE MĚNÍ — každý bod se dá zastavit zvlášť</p>
+    <ol class="kroky">
+      <li><span class="c">1</span><b>Nová sekce „Jak se jelo“ až pod tabulkou</b>
+        <span>Kdo přišel pro výsledek, má ho dál nahoře. Mapa je pro toho, kdo chce vědět, proč to dopadlo takhle. Pro rozhodčího se nemění nic.</span></li>
+      <li><span class="c">2</span><b>Volba rozjížďky pilulkami, výchozí je poslední dojetá</b>
+        <span>Je to stejný tvar jako taby tříd o kus výš. Regata s jedinou rozjížďkou pilulky nemá.</span></li>
+      <li><span class="c">3</span><b>Mapa je tatáž jako v projednání protestu</b>
+        <span>Má posuvník času, −10 s a +10 s a pořadí podle polohy. Kdyby byla zvlášť pro web, musely by se opravovat dvě mapy.</span></li>
+      <li><span class="c">4</span><b>Ukáže se jen to, co rozhodčí pustil ven</b>
+        <span>Platí stejný přepínač „živý přenos ven“ jako pro tabuli. Když nejde ven žádná rozjížďka, sekce na stránce vůbec není, takže historie bez trackingu o přehrávce nemluví.</span></li>
+      <li><span class="c">5</span><b>Záznam se stahuje až v prohlížeči</b>
+        <span>Je o dva řády větší než stránka výsledků. Kdo jde jen pro tabulku, nemusí ho stahovat a stránka se nezpomalí.</span></li>
+    </ol>
+  </div>
+</div>
+
+<h2>Na šířku, 1440 px</h2>
+<figure>
+  <img class="snimek siroky" src="prehravka-navrh-1440.jpg" alt="Sekce Jak se jelo na šířku: mapa vlevo, pořadí podle polohy vpravo">
+  <figcaption>Pořadí stojí vpravo od mapy, jako ve správě. Dlouhá jména se zkracují.</figcaption>
+</figure>
+
+<h2>Otevřené: tohle ukázaly snímky, převzaté ze správy</h2>
+<p class="uvod">V návrhu tyhle věci <b>nejsou</b> opravené. Na každou je potřeba
+tvoje slovo, protože opravy mění mapu, kterou sdílí i projednání protestu.</p>
+<ol class="kroky" style="margin-top:1rem;max-width:860px">
+  <li><span class="c o">A</span><b>U každé lodi „V CÍLI · před 5 s“</b>
+    <span>Stáří signálu je údaj živého přenosu. Divák v záznamu nepozná, k čemu ho má, a stav „V cíli“ svítí i u lodí, které jsou na mapě ještě na vodě.</span>
+    <span class="dop">Doporučuji: v záznamu stáří signálu nekreslit (volitelná vlastnost mapy, tabule ani projednání se nezmění).</span></li>
+  <li><span class="c o">B</span><b>Ovládání komise: „stopy: jen zaškrtnuté“ a „trať z návrháře“</b>
+    <span>Je to nástroj pro projednání protestu. Divákovi se ale hodí zaškrtnout svou loď a sledovat ji.</span>
+    <span class="dop">Doporučuji: zaškrtávání lodí nechat, „trať z návrháře“ schovat.</span></li>
+  <li><span class="c o">C</span><b>Chybí tlačítko Přehrát</b>
+    <span>Posuvník se táhne jen rukou. Tabule přehrává sama a zrychleně a mapa to umí.</span>
+    <span class="dop">Doporučuji: přidat „▶ Přehrát zrychleně“ vedle −10 s.</span></li>
+  <li><span class="c o">D</span><b>Vybraná rozjížďka není v adrese</b>
+    <span>Odkaz na 3. rozjížďku se kamarádovi poslat nedá.</span>
+    <span class="dop">Doporučuji: <code>?rozjizdka=3</code>, stejně jako <code>?trida=</code>.</span></li>
+  <li><span class="c o">E</span><b>Na telefonu je pořadí pod mapou dlouhé</b>
+    <span>16 řádků protáhne stránku asi o dvě obrazovky, než se dojde k vodočtu.</span>
+    <span class="dop">Doporučuji: na telefonu ukázat prvních pět a zbytek nechat rozbalit.</span></li>
+  <li><span class="c o">F</span><b>Záznam se bere z cesty tabule</b>
+    <span><code>/tabule/zaznam/N</code> je veřejná a sedí za stejnou mikrocache. Pro návrh to stačí.</span>
+    <span class="dop">Doporučuji nechat, vlastní cesta by byla kopie.</span></li>
+</ol>
+</div>
+</body>
+</html>
