@@ -8,6 +8,8 @@ import { HlavaZastavky, adresaSekce } from "../hlava";
 import { nactiZastavku } from "../data";
 import { naRadky, Tabulka } from "../sekce-vysledky";
 import { PruhUznani } from "@/app/pruh-uznani";
+import { znackyZTrati } from "@/lib/znacky";
+import { PrehravkaRozjizdky } from "./prehravka";
 
 export const dynamic = "force-dynamic";
 
@@ -110,6 +112,18 @@ export default async function Vysledky({ params, searchParams }: Parametry) {
             {" · "}
             <Link href="/pravidla">Jak se počítají body</Link>
           </p>
+
+          {/* Přehrávka až pod tabulkou: kdo přišel pro výsledek, má ho
+              nahoře; mapa je pro toho, kdo chce vědět proč. NÁVRH. */}
+          <PrehravkaRozjizdky
+            serie={slug}
+            zavod={slugZavodu}
+            dojete={detail.rozjizdky
+              .filter((r) => r.stav === "Dokoncena")
+              .map((r) => r.cislo)
+              .sort((a, b) => a - b)}
+            znacky={znackyZTrati(trat)}
+          />
         </>
       )}
     </Boky>

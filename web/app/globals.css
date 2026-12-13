@@ -9463,3 +9463,15 @@ details.lnv-lod > summary::after { grid-column: 4; }
   border-color: color-mix(in srgb, var(--voda) 55%, transparent);
   background: color-mix(in srgb, var(--voda) 9%, transparent);
 }
+
+/* Přehrávka dojeté rozjížďky pod výsledky — NÁVRH (docs/makety/prehravka-vysledky.html). */
+.prehravka-vysledky { margin-top: 2rem; }
+.prehravka-vysledky h3 { margin-bottom: .2rem; }
+.prehravka-rozjizdky { display: flex; flex-wrap: wrap; gap: 8px; margin: .6rem 0 .8rem; }
+.prehravka-rozjizdky button {
+  min-height: 44px; padding: 0 14px; border-radius: 999px; font: inherit;
+  border: 1px solid var(--linka); background: var(--papir); color: inherit; cursor: pointer;
+}
+.prehravka-rozjizdky button[aria-pressed="true"] {
+  border-color: var(--voda); background: color-mix(in srgb, var(--voda) 14%, var(--papir)); font-weight: 700;
+}
