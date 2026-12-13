@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porovnání dvou lodí v záznamu — návrh</title>
+<style>
+/* VOICE: rozhodčí nad protestem a závodník po rozjížďce; otázka „o kolik a kde".
+   IDEA: dvě zaškrtnuté lodě = dvojice; odpověď číslem pod posuvníkem, ne očima z mapy.
+   PICTURE: dnešní mapa beze změny, pod posuvníkem jeden pruh dvojice.
+   COLOUR and TYPE: tokeny správy jako docs/makety/lode-na-vode.html; barvy lodí z mapy.
+   LAYOUT: telefon 390 pt; dnešek a návrh vedle sebe, pod 900 px pod sebou.
+   Teď = snímky z běžícího kódu (web proti mocku, Izolepa, 1. rozjížďka, 375 × 812, 13. 12. 2026).
+   Podklad: docs/konkurence/kwindoo.md, oddíl 5, nápad 1. */
+:root{color-scheme:light dark;
+--pozadi:light-dark(#fbfaf8,#14171a);--papir:light-dark(#fff,#1b1f23);--text:light-dark(#1a1d21,#edeae5);
+--tlumeny:light-dark(#5d666f,#9aa3ac);--linka:light-dark(#e2e0dc,#2c3238);--voda:light-dark(#1f6f8b,#6bb3cc);
+--ok:light-dark(#1c7d4d,#58c98c);--vystraha:light-dark(#a8433a,#e2726a);--polohy:light-dark(#8a6080,#8f6c86);
+--zvyr:light-dark(#f3f0ea,#232830);--lodA:#c0603a;--lodB:#d6264f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pozadi);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 .4rem}
+h2{font-size:22px;margin:2.6rem 0 .3rem}
+p.uvod{max-width:72ch;color:var(--tlumeny);margin:.2rem 0 0}
+a{color:var(--voda)}
+code{font-size:.9em}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:28px;justify-content:start;margin-top:1rem}
+@media(max-width:900px){.par{grid-template-columns:minmax(0,390px)}}
+.telefon{background:var(--pozadi);border:1px solid var(--linka);border-radius:22px;padding:12px;width:100%;max-width:390px}
+.telefon>.popis{font-size:13px;color:var(--tlumeny);margin:0 0 8px;font-weight:600}
+.snimek{display:block;width:100%;border-radius:12px;border:1px solid var(--linka)}
+.pozn{font-size:12.5px;color:var(--tlumeny);margin:6px 2px 12px}
+.vada{font-size:13.5px;margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.vada li{display:grid;grid-template-columns:22px 1fr;gap:6px}
+.vada i{font-style:normal;font-weight:700;color:var(--vystraha)}
+.navrh i{color:var(--ok)}
+/* ---------- výřez dnešní mapy (snímek, ne překreslení) ---------- */
+.mapa{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--linka);aspect-ratio:375/392}
+.mapa img{position:absolute;left:-1.5%;top:-17.5%;width:103%}
+.siroka{overflow-x:auto;max-width:100%}
+.ovl{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:15px}
+.ovl input{flex:1;accent-color:var(--voda)}
+/* ---------- pruh dvojice (nové) ---------- */
+.dvojice{margin:10px 0 0;border:1px solid var(--linka);border-left:4px solid var(--voda);border-radius:10px;background:var(--papir);padding:10px 12px}
+.dvojice .kdo{display:flex;gap:6px;align-items:center;font-weight:700;font-size:15px;flex-wrap:wrap}
+.tecka{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dvojice .ted{font-size:20px;font-weight:700;margin:4px 0 0;line-height:1.25}
+.dvojice .ted small{display:block;font-size:13px;font-weight:400;color:var(--tlumeny)}
+.dvojice table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+.dvojice th,.dvojice td{text-align:left;padding:5px 4px;border-top:1px solid var(--linka)}
+.dvojice th{font-size:12px;color:var(--tlumeny);font-weight:600}
+.dvojice td.r{font-weight:700}
+.dvojice tr.ztrata td{background:var(--zvyr)}
+.dvojice summary{cursor:pointer;font-size:14px;color:var(--voda);margin-top:6px;min-height:44px;display:flex;align-items:center}
+.tl{display:flex;gap:8px;margin-top:10px}
+.tl button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--linka);background:var(--zvyr);color:var(--text)}
+/* ---------- karta lodi ---------- */
+.karta{border:1px solid var(--linka);border-radius:10px;background:var(--papir);padding:10px 12px;font-size:14px}
+.karta b{font-size:16px}
+.karta dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}
+.karta dt{color:var(--tlumeny)}.karta dd{margin:0}
+.karta .porovnat{width:100%;margin-top:6px;min-height:44px;font:inherit;font-weight:700;border-radius:8px;border:1px solid var(--voda);background:transparent;color:var(--voda)}
+.nove{outline:2px dashed var(--ok);outline-offset:3px}
+/* ---------- kroky ---------- */
+table.kroky{border-collapse:collapse;width:100%;max-width:1100px;margin-top:1rem;font-size:14.5px}
+table.kroky th,table.kroky td{text-align:left;vertical-align:top;padding:9px 10px;border-top:1px solid var(--linka)}
+table.kroky th{font-size:13px;color:var(--tlumeny)}
+table.kroky td:first-child{font-weight:700;white-space:nowrap}
+ol.otazky{max-width:80ch}
+ol.otazky li{margin:.4rem 0}
+</style>
+</head>
+<body>
+<section class="band">
+<h1>Porovnání dvou lodí v záznamu</h1>
+<p class="uvod">Návrh k posouzení, nic z toho zatím nestojí. Vychází z posudku
+<a href="../konkurence/kwindoo.md">Kwindoo</a> (oddíl 5, nápad 1). <b>Polovina už existuje:</b>
+v záznamu rozjížďky se dají zaškrtnout lodě a mapa pak kreslí jen jejich stopy. Chybí
+odpověď číslem — <i>o kolik</i> a <i>kde se to stalo</i> — a k záznamu se dnes nedostane
+závodník. Levý sloupec jsou snímky běžícího webu proti mocku (Izolepa, 1. rozjížďka, telefon
+375 × 812, zaškrtnuté SENDY a Andante), pravý je návrh. Čísla v návrhu jsou ilustrační.</p>
+
+<h2>Rozhodčí nad záznamem — dnešek a návrh</h2>
+<p class="uvod">Lodě na vodě → Záznam (<code>web/app/sprava/[serie]/tracker/[zavod]</code>).
+Stejnou mapu používá projednání protestu (<code>…/[cislo]/projednani/mapa.tsx</code>), takže
+návrh dostane i ono. Tabule zůstává beze změny (AGENTS.md, pravidlo 8).</p>
+
+<div class="par">
+  <div class="telefon">
+    <p class="popis">TEĎ · mapa se dvěma zaškrtnutými loděmi</p>
+    <img class="snimek" src="porovnani-ted-mapa.jpg" alt="Snímek: záznam rozjížďky, mapa se stopami dvou lodí, pod ní posuvník času, tlačítka −10 s a +10 s, Zpět na živě, výběr stop">
+    <p class="popis" style="margin-top:14px">TEĎ · kde se lodě zaškrtávají (o 1 060 px níž)</p>
+    <img class="snimek" src="porovnani-ted-seznam.jpg" alt="Snímek: seznam Pomyslné pořadí se zaškrtávátky, zaškrtnuté SENDY a Andante, u každé lodi před 0 s">
+    <ul class="vada">
+      <li><i>1</i><span><b>Rozdíl jen očima.</b> Dvě čáry na mapě; kdo vede a o kolik metrů, se nikde nepíše.</span></li>
+      <li><i>2</i><span><b>Kde se ztrácelo, se nedá přečíst.</b> Průjezdy značek se nepočítají, posuvníkem se to hledá po deseti vteřinách.</span></li>
+      <li><i>3</i><span><b>Zaškrtává se daleko od mapy.</b> Mapa začíná na y = 519, první zaškrtávátko na y = 1 447 — obrazovka a čtvrt dolů a zase zpátky.</span></li>
+      <li><i>4</i><span><b>V záznamu svítí „před 0 s".</b> Stáří polohy patří živému přenosu; v záznamu nic neříká. (Jen pozorování, návrh to nemění.)</span></li>
+    </ul>
+  </div>
+
+  <div class="telefon">
+    <p class="popis">NÁVRH · pod posuvníkem pruh dvojice</p>
+    <div class="mapa"><img src="porovnani-ted-mapa.jpg" alt="Výřez téže mapy beze změny"></div>
+    <div class="ovl">čas 22:30 <input type="range" value="55" aria-label="čas záznamu"></div>
+    <div class="tl"><button type="button">−10 s</button><button type="button">+10 s</button></div>
+
+    <div class="dvojice nove" aria-label="Porovnání dvou lodí">
+      <div class="kdo"><span class="tecka" style="background:var(--lodA)"></span>SENDY
+        <span style="color:var(--tlumeny);font-weight:400">×</span>
+        <span class="tecka" style="background:var(--lodB)"></span>Andante</div>
+      <p class="ted">SENDY vede o 140 m<small>po trati v 22:30 · asi 20 délek lodi</small></p>
+      <details open>
+        <summary>Průjezdy značek</summary>
+        <table>
+          <thead><tr><th>značka</th><th>SENDY</th><th>Andante</th><th>rozdíl</th></tr></thead>
+          <tbody>
+            <tr><td>start</td><td>0:04</td><td>0:11</td><td class="r">+0:07</td></tr>
+            <tr><td>2. brána</td><td>9:40</td><td>9:58</td><td class="r">+0:18</td></tr>
+            <tr class="ztrata"><td>3. bóje 1</td><td>17:05</td><td>17:57</td><td class="r">+0:52</td></tr>
+            <tr><td>cíl</td><td>31:20</td><td>—</td><td class="r">nedojela</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <p class="pozn" style="margin:6px 0 0">Klepnutím na řádek skočí posuvník na průjezd té lodi, která tam byla dřív.</p>
+    </div>
+    <ul class="vada navrh">
+      <li><i>K1</i><span>Pruh se objeví, <b>jen když jsou zaškrtnuté právě dvě lodě</b>. Při jedné nebo třech zůstane obrazovka jako dnes.</span></li>
+      <li><i>K2</i><span>Tabulka průjezdů je sbalitelná; řádek s největší ztrátou je podbarvený.</span></li>
+    </ul>
+  </div>
+</div>
+
+<h2>Výběr dvojice z mapy</h2>
+<p class="uvod">Řeší vadu 3. Klepnutí na lodičku dnes otevře kartu (poloha, rychlost, kurz).
+Návrh přidá do karty jedno tlačítko; zaškrtávátka v seznamu zůstávají a dělají totéž.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">TEĎ · karta lodi po klepnutí (z kódu <code>mapa-trackeru.tsx</code>)</p>
+    <div class="karta"><b>SENDY</b> <span style="color:var(--tlumeny)">Pod7m</span>
+      <dl><dt>poloha</dt><dd>před 0 s</dd><dt>rychlost</dt><dd>4,2 kt</dd><dt>kurz</dt><dd>212°</dd></dl></div>
+    <p class="pozn">Obsah karty je přepis z kódu, ne snímek; čísla ilustrační.</p>
+  </div>
+  <div class="telefon">
+    <p class="popis">NÁVRH · K3 tlačítko „Porovnat"</p>
+    <div class="karta"><b>SENDY</b> <span style="color:var(--tlumeny)">Pod7m</span>
+      <dl><dt>rychlost</dt><dd>4,2 kt</dd><dt>kurz</dt><dd>212°</dd></dl>
+      <button type="button" class="porovnat nove">Porovnat s… (vyber druhou loď na mapě)</button></div>
+    <p class="pozn">Po klepnutí se loď zaškrtne a další klepnutí na lodičku zaškrtne druhou. V záznamu se
+    nezobrazuje řádek „poloha před 0 s" (jen ubírá; v živém režimu zůstává).</p>
+  </div>
+</div>
+
+<h2>Závodník — záznam veřejně</h2>
+<p class="uvod">Dnes se záznam veřejně ukazuje jen jako zrychlené review na tabuli. API ho vydává
+(<code>GET /serie/…/rozjizdky/{n}/zaznam</code>) jen tehdy, když rozhodčí pustil živý přenos ven
+a rozjížďka je dojetá — tohle pravidlo se nemění.</p>
+<div class="par">
+  <div class="telefon">
+    <p class="popis">TEĎ</p>
+    <p style="margin:0;font-size:14.5px">Veřejná stránka s výsledky rozjížďky nemá odkaz na záznam. Kdo chce vidět, jak se jelo,
+    musí stát u tabule ve chvíli review.</p>
+  </div>
+  <div class="telefon">
+    <p class="popis">NÁVRH · K4 veřejný záznam</p>
+    <p style="margin:0;font-size:14.5px">U dojeté rozjížďky ve výsledcích odkaz <b>„Záznam rozjížďky"</b>, který vede na novou stránku
+    <code>/serie/[slug]/zavody/[zavod]/zaznam/[cislo]</code>. Je na ní tatáž mapa jako ve správě (posuvník, zaškrtávání, pruh dvojice),
+    ale bez „Zpět na živě" a bez správcovských údajů. Když API záznam nevydá, odkaz se nezobrazí.</p>
+  </div>
+</div>
+
+<h2>Kroky — každý se dá zastavit zvlášť</h2>
+<div class="siroka"><table class="kroky">
+  <thead><tr><th>Krok</th><th>Co se mění</th><th>Proč</th><th>Co to znamená pro rozhodčího / závodníka</th><th>Odhad</th></tr></thead>
+  <tbody>
+    <tr><td>K1 pruh dvojice</td><td>Pod posuvníkem věta „X vede o N m" k zvolenému času, jen při dvou zaškrtnutých a mimo tabuli.</td>
+      <td>Odstup se dnes odhaduje od oka z mapy. Postup po trati v metrech už mapa počítá (<code>postupVMetrech</code>) pro pomyslné pořadí.</td>
+      <td>U protestu čte odstup v okamžiku sporu, v metrech i v délkách lodi, a nemusí měřit od oka.</td><td>½ dne</td></tr>
+    <tr><td>K2 průjezdy značek</td><td>Sbalitelná tabulka: čas průjezdu každé značky u obou lodí a rozdíl. Klepnutí na řádek posune čas.</td>
+      <td>Otázka „kde jsem to ztratil" je hlavní důvod, proč se záznam po rozjížďce otvírá.</td>
+      <td>Závodník vidí, na kterém úseku ztratil. Rozhodčí skočí k průjezdu sporné bóje jedním klepnutím místo posouvání po 10 s.
+      Průjezd je odhad z polohy po trati, ne zápis z cíle, a tak bude i podepsaný.</td><td>1 den</td></tr>
+    <tr><td>K3 porovnat z mapy</td><td>Do karty lodi tlačítko „Porovnat s…"; v záznamu karta neukazuje „před 0 s".</td>
+      <td>Zaškrtávátka leží obrazovku a čtvrt pod mapou.</td>
+      <td>Dvojici vybere tam, kam se dívá. Seznam se zaškrtávátky zůstává beze změny.</td><td>½ dne</td></tr>
+    <tr><td>K4 veřejný záznam</td><td>Nová veřejná stránka záznamu a odkaz na ni z výsledků rozjížďky.</td>
+      <td>Hodnota z posudku Kwindoo patří závodníkovi a ten do správy nevidí.</td>
+      <td>Rozhodčí se nic nového nedělá, rozhoduje dál přepínač „živý přenos ven". Závodník si projde rozjížďku sám.</td><td>1 den</td></tr>
+  </tbody>
+</table></div>
+<p class="pozn">Celkem asi 3 dny. Bez změny API: všechno se počítá na klientu ze záznamu, který už chodí.
+K1 a K2 se dají postavit bez K3 a K4; K4 bez K1–K3 by byl jen dnešní záznam veřejně.</p>
+
+<h2>Co potřebuje tvoje rozhodnutí</h2>
+<ol class="otazky">
+  <li><b>Které kroky stavět?</b> Doporučuji K1 + K2 jako první dávku, K4 hned za ní. K3 až podle toho, jestli bude zaškrtávání dole v provozu vadit.</li>
+  <li><b>Smí být K4 veřejně?</b> Záznam ukazuje trasy jmenovitých lodí. Pravidlo pouštění ven je dnes stejné jako u živých poloh, ale dosud se trasy veřejně ukazovaly jen na tabuli.</li>
+  <li><b>Délky lodi v K1:</b> přepočet metrů na délky potřebuje délku trupu. Bez ní by byly jen metry. Stačí metry?</li>
+</ol>
+</section>
+</body>
+</html>

@@ -36,7 +36,7 @@ chtěl hlavně „mapu pro diváky" a zbytek mu stačil na papíře.
 | Offline | „uloží a dohraje" `M`; nápověda zná body „čekající na nahrání" | fronta v SQLite pro start, body i stavbu trati (`app/src/lib/outbox.ts`) |
 | Čeština | ne — appky v App Store jen anglicky; návod EN/IT/DE/FR ([tips](https://www.kwindoo.com/tips-and-downloads)) | výchozí jazyk všeho, kódy pravidel česky vysvětlené |
 | Cena | tracking zdarma; Club Pass 576 €/rok (48 €/měs.); Flex Local 200 €/akce (první zdarma), Flex Regional 450 €; loď nad plán 5 €/den; 30 dní zkušebně (ceník, FAQ) | provoz na sdíleném stroji v rozpočtu ~5 €/měs.; vlastní práce |
-| Otevřenost dat | data API `M`, veřejná dokumentace nenalezena; export GPX/CSV nenalezen; Kwindoo má na data trvalou sublicencovatelnou licenci i po smazání účtu ([podmínky](https://www.kwindoo.com/content/terms-and-conditions)) | veřejné čtení přes OpenAPI, CORS pro GET; data i kód naše; GPX tratě jen ve správě (`…/boje/[zavod]/trat.gpx`) |
+| Otevřenost dat | data API `M`, veřejná dokumentace nenalezena; export GPX/CSV nenalezen; Kwindoo má na data trvalou sublicencovatelnou licenci i po smazání účtu ([podmínky](https://www.kwindoo.com/content/terms-and-conditions)) | veřejné čtení přes OpenAPI, CORS pro GET; data i kód naše; GPX tratě ve správě (`…/boje/[zavod]/trat.gpx`), vlastní trasu vyveze appka do GPX ke sdílení (`app/src/lib/tracker/gpx.ts`) |
 
 Opravy oproti DIGEST.md: limit 40 lodí v ceníku není; horní hranice
 2 500 € za regatu nalezena nebyla, veřejný ceník končí na 450 €.
@@ -88,8 +88,8 @@ Opravy oproti DIGEST.md: limit 40 lodí v ceníku není; horní hranice
    Kde: `web/app/mapa-trackeru.tsx` (komponenta záznamu) a veřejná stránka
    regaty; data už vydává `GET …/rozjizdky/{n}/zaznam`. Práce: 2–3 dny,
    bez změny API. Pozor na pravidlo 8 — na tabuli nesahat.
-2. **Export trasy a výsledků.** Kapitán si stáhne GPX své trasy, kdokoliv
-   CSV výsledků rozjížďky a pořadí seriálu. Kde: nový route handler vedle
+2. **Export výsledků.** Kdokoliv si stáhne CSV výsledků rozjížďky a pořadí
+   seriálu (GPX vlastní trasy už appka sdílí, `app/src/lib/tracker/gpx.ts`). Kde: nový route handler vedle
    `web/app/sprava/[serie]/boje/[zavod]/trat.gpx/route.ts`, veřejně pod
    `web/app/serie/[slug]/…`; převod patří do webu (AGENTS.md). Práce:
    ~1 den. Odpověď na „uzamčení dat" a most k Sailwave či SailTies.
@@ -98,7 +98,7 @@ Opravy oproti DIGEST.md: limit 40 lodí v ceníku není; horní hranice
    `Features/Upozorneni` a `Features/Zpravy`, v appce zobrazení zprávy,
    ve správě sloupec u zprávy. Práce: 2–3 dny včetně migrace.
 
-**Doporučuji č. 1.** Je to jediná věc, kvůli které by si závodník poháru
+**Doporučuji č. 1** (návrh: `docs/makety/porovnani-lodi.html`). Je to jediná věc, kvůli které by si závodník poháru
 Kwindoo pustil vedle naší appky; data už máme, takže je to čistě
 zobrazovací práce bez rizika pro řízení regaty. Export (č. 2) je levnější,
 ale nikdo o něj zatím nežádal.
