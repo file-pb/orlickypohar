@@ -1125,6 +1125,48 @@
                 }
             }
         },
+        "/serie/{serie}/zavody/{zavod}/pokyny": {
+            "get": {
+                "tags": [
+                    "UkonyZaJizdyEndpoints"
+                ],
+                "summary": "Pokyny komise lod\u00edm, kter\u00e9 plat\u00ed te\u010f",
+                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed \u2014 \u010dte to tabule. Jen dne\u0161n\u00ed: pokyn na cel\u00fd den do p\u016flnoci, pokyn na rozj\u00ed\u017e\u010fku do startu dal\u0161\u00ed. Nejnov\u011bj\u0161\u00ed prvn\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PokynKomiseDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/serie/{serie}/zavody/{zavod}/zpravy": {
             "get": {
                 "tags": [
@@ -2338,6 +2380,16 @@
                     "S\u00e9rie"
                 ],
                 "summary": "Vr\u00e1t\u00ed publikovan\u00e9 ro\u010dn\u00edky",
+                "parameters": [
+                    {
+                        "name": "trenink",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -15191,6 +15243,43 @@
                     }
                 }
             },
+            "PokynKomiseDto": {
+                "required": [
+                    "id",
+                    "rozjizdka",
+                    "text",
+                    "vlajka",
+                    "naCelyDen",
+                    "vyhlasenoV"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rozjizdka": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "vlajka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "naCelyDen": {
+                        "type": "boolean"
+                    },
+                    "vyhlasenoV": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "PolohaLodi": {
                 "required": [
                     "lodId",
@@ -18479,6 +18568,10 @@
                         "type": "integer",
                         "format": "int32",
                         "default": 1
+                    },
+                    "trenink": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -23132,6 +23225,9 @@
         },
         {
             "name": "P\u0159ihl\u00e1\u0161ky"
+        },
+        {
+            "name": "UkonyZaJizdyEndpoints"
         },
         {
             "name": "ZpravyEndpoints"

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Spolecne;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
@@ -25,6 +26,21 @@ public record UkonDto(
     DateTimeOffset VyhlasenoV,
     /// <summary>Na jak dlouho platí pokyn; u ostatních druhů rozjížďka.</summary>
     RozsahPokynu Rozsah = RozsahPokynu.Rozjizdka);
+
+/// <summary>
+/// Pokyn komise tak, jak ho čte tabule a správa: co platí teď, bez
+/// přihlášení. Jméno je jiné než <see cref="PokynDto"/> posádky, protože
+/// schémata OpenAPI žijí v jednom jmenném prostoru.
+/// </summary>
+public record PokynKomiseDto(
+    int Id,
+    /// <summary>Rozjížďka, ve které ho komise vyhlásila.</summary>
+    int Rozjizdka,
+    string Text,
+    /// <summary><c>Y</c>, nese-li se vlajkou Y (vesty); jinak prázdné.</summary>
+    string? Vlajka,
+    bool NaCelyDen,
+    DateTimeOffset VyhlasenoV);
 
 /// <summary>Co se vyhlašuje. Co z polí platí, rozhoduje <see cref="Druh"/>.</summary>
 public record UkonVstup(
@@ -55,6 +71,48 @@ public record UkonVstup(
 /// </summary>
 public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
 {
+    /// <summary>
+    /// Pokyny komise, které platí teď — pro tabuli a správu (R41, druhá
+    /// část: web a tabule).
+    /// <para>
+    /// <b>Platí jen dnešní</b> (pražský den). Pokyn na celý den platí do
+    /// půlnoci. Pokyn na rozjížďku platí, dokud nevystartovala rozjížďka
+    /// s vyšším číslem — pak je jeho rozjížďka minulostí a na tabuli by
+    /// mátl. Pokyn se neodvolává (je to doklad), takže jiná mez než čas
+    /// a pořadí rozjížděk není.
+    /// </para>
+    /// </summary>
+    public async Task<List<PokynKomiseDto>> PlatnePokynyAsync(int zavodId, CancellationToken ct)
+    {
+        var ted = cas.GetUtcNow();
+        var dnes = Praha.Den(ted);
+        var od = Praha.Pulnoc(dnes);
+        var radky = await db.UkonyZaJizdy
+            .Where(u => u.Druh == DruhUkonu.Pokyn && u.Rozjizdka!.ZavodId == zavodId
+                        && u.VyhlasenoV >= od)
+            .OrderByDescending(u => u.VyhlasenoV).ThenByDescending(u => u.Id)
+            .Select(u => new
+            {
+                u.Id, u.Rozjizdka!.Cislo, u.Poznamka, u.VlajkaY, u.Rozsah, u.VyhlasenoV,
+            })
+            .ToListAsync(ct);
+        if (radky.Count == 0) return [];
+
+        // Nejvyšší rozjížďka dne, která už vystartovala: pokyn na starší
+        // rozjížďku po jejím startu neplatí.
+        var odstartovana = await db.Rozjizdky
+            .Where(r => r.ZavodId == zavodId && r.StartV >= od && r.StartV <= ted)
+            .MaxAsync(r => (int?)r.Cislo, ct) ?? 0;
+
+        return radky
+            .Where(u => Praha.Den(u.VyhlasenoV) == dnes)
+            .Where(u => u.Rozsah == RozsahPokynu.Den || u.Cislo >= odstartovana)
+            .Select(u => new PokynKomiseDto(
+                u.Id, u.Cislo, ZavodnikSprava.VetaPokynu(DruhUkonu.Pokyn, u.Poznamka),
+                u.VlajkaY ? "Y" : null, u.Rozsah == RozsahPokynu.Den, u.VyhlasenoV))
+            .ToList();
+    }
+
     /// <summary>Co platí pro rozjížďku, v pořadí vyhlášení.</summary>
     public async Task<List<UkonDto>> SeznamAsync(int zavodId, int cislo, CancellationToken ct) =>
         await db.UkonyZaJizdy

@@ -203,6 +203,48 @@ export type ZpravaRegaty = {
 export const nactiZpravy = (serie: string, zavod: string) =>
   nacti<ZpravaRegaty[]>(`/serie/${serie}/zavody/${zavod}/zpravy`);
 
+/**
+ * Pokyny komise lodím, které platí teď (R41) — vyhlašuje je rozhodčí
+ * v appce. Veřejné jako vývěska. <b>Bez minutové cache</b>: pokyn je
+ * rozhodnutí na vodě a tabule ho má ukázat s nejbližším snímkem.
+ */
+export type PokynKomise = S["PokynKomiseDto"];
+
+export const nactiPokyny = (serie: string, zavod: string) =>
+  nacti<PokynKomise[]>(`/serie/${serie}/zavody/${zavod}/pokyny`, true);
+
+/**
+ * Pokyny komise jako řádky vývěsky. Na tabuli nemají vlastní panel
+ * (pravidlo 8: nic se nepřerovná) — jdou do „Vydáno k regatě" hned za
+ * výstrahy, protože je vyhlásila komise, ne pořadatel. Druh „Program"
+ * znamená, že se střídají s ostatními a nepřebijí bouřku.
+ * <b>Záporné id</b> drží klíče mimo id zpráv; −1 a −2 bere ukázka.
+ */
+export function zpravySPokyny(
+  zpravy: ZpravaRegaty[] | null,
+  pokyny: PokynKomise[] | null,
+): ZpravaRegaty[] | null {
+  if (!pokyny?.length) return zpravy;
+  const radky: ZpravaRegaty[] = pokyny.map((p) => ({
+    id: -100_000 - p.id,
+    text: vetaPokynuKomise(p),
+    druh: "Program",
+    vydanoV: p.vyhlasenoV,
+    platiDo: null,
+    stazenoV: null,
+  }));
+  const z = zpravy ?? [];
+  const vystrahy = z.filter((x) => x.druh === "Vystraha");
+  return [...vystrahy, ...radky, ...z.filter((x) => x.druh !== "Vystraha")];
+}
+
+/** „Pokyn komise na celý den: Zákaz spinakrů." — stejná věta pro tabuli i správu. */
+export function vetaPokynuKomise(p: PokynKomise): string {
+  const rozsah = p.naCelyDen ? "na celý den" : `pro ${p.rozjizdka}. rozjížďku`;
+  const vlajka = p.vlajka && !/vlajka\s+y/i.test(p.text) ? ` (vlajka ${p.vlajka})` : "";
+  return `Pokyn komise ${rozsah}${vlajka}: ${p.text}`;
+}
+
 export const nactiPoradi = (slug: string) => nacti<PoradiSerie>(`/serie/${slug}/poradi`);
 
 /**

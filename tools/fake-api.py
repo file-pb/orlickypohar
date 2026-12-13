@@ -8578,6 +8578,20 @@ class H(BaseHTTPRequestHandler):
             if not any(z["slug"] == m.group(1) for z in D["zavody"]):
                 return self.send_error(404)
             return self.odpoved(zpravy_regaty(m.group(1)))
+        elif (m := re.match(rf'^/serie/{D["slug"]}/zavody/([a-z0-9-]+)/pokyny$', cesta)):
+            # Pokyny komise, které platí teď (R41) — tabule je ukazuje mezi
+            # zprávami. Mock drží jeden na den a jeden s vlajkou Y na
+            # rozjížďku, ať je vidět obojí.
+            if not any(z["slug"] == m.group(1) for z in D["zavody"]):
+                return self.send_error(404)
+            import time
+            ted = time.time()
+            return self.odpoved([
+                {"id": 2, "rozjizdka": 2, "text": "Vlajka Y: záchranné vesty na sebe.",
+                 "vlajka": "Y", "naCelyDen": False, "vyhlasenoV": cas_iso(ted - 4 * 60)},
+                {"id": 1, "rozjizdka": 1, "text": "Zákaz spinakrů po celý den.",
+                 "vlajka": None, "naCelyDen": True, "vyhlasenoV": cas_iso(ted - 90 * 60)},
+            ])
         elif (m := re.match(rf'^/serie/{D["slug"]}/zavody/([a-z0-9-]+)/vypsani$', cesta)):
             # Vypsání závodu podle Dodatku J1 (nálezy R1 a R8 oponentury
             # rozhodčího, 28. 10. 2026). Veřejné a bez přihlášení: ZPJ 25.1

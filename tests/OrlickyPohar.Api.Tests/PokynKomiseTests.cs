@@ -107,5 +107,19 @@ public class PokynKomiseTests(PostgresFixture fixture)
         Assert.True(dnes.Pokyny[0].NaCelyDen);
         Assert.Null(dnes.Pokyny[0].Vlajka);
         Assert.Equal("Y", dnes.Pokyny[1].Vlajka);
+
+        // Tabule a správa: co platí teď, nejnovější první. Pokyn na první
+        // rozjížďku po startu druhé neplatí, včerejší taky ne.
+        var platne = await new UkonyZaJizdySprava(db, new Hodiny(Ted)).PlatnePokynyAsync(zavod.Id, default);
+        Assert.Equal(
+            ["Vlajka Y: záchranné vesty na sebe.", "Zákaz spinakrů"],
+            platne.Select(p => p.Text).ToArray());
+        Assert.Equal(("Y", false, 2), (platne[0].Vlajka, platne[0].NaCelyDen, platne[0].Rozjizdka));
+        Assert.Equal((null, true, 1), (platne[1].Vlajka, platne[1].NaCelyDen, platne[1].Rozjizdka));
+
+        // Před startem druhé platil i pokyn na první rozjížďku.
+        var predStartem = await new UkonyZaJizdySprava(db, new Hodiny(Ted.AddMinutes(-30)))
+            .PlatnePokynyAsync(zavod.Id, default);
+        Assert.Contains(predStartem, p => p.Text == "Jen první rozjížďka");
     }
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ApiNedostupne, nactiPoradi, nactiVerejnouTrat, nactiZavod, nactiZpravy } from "@/lib/api";
+import { ApiNedostupne, nactiPoradi, nactiVerejnouTrat, nactiZavod, nactiPokyny, nactiZpravy, zpravySPokyny } from "@/lib/api";
 import { snimekZavodu } from "@/lib/tabule";
 import { spojniceProTabuli, trasaMereni } from "@/lib/trasa-mereni";
 import { Vypadek } from "@/app/vypadek";
@@ -40,7 +40,7 @@ export default async function Tabule({ params }: Parametry) {
     // v celkové sérii"*). Dokud tahle regata nemá odjeto, je to jediné
     // pořadí, které existuje — a v hospodě je to zrovna to, o čem se
     // před startem mluví.
-    const [detail, trat, serie, zpravy] = await Promise.all([
+    const [detail, trat, serie, zpravyVyvesky, pokyny] = await Promise.all([
       // <b>Bez minutové cache, stejně jako obnovovací cesta</b>
       // (`tabule/data/route.ts`). Dokud se tu četlo s `revalidate: 60`,
       // mohl být první snímek až minutu starý — a protože se alerty
@@ -52,8 +52,10 @@ export default async function Tabule({ params }: Parametry) {
       nactiVerejnouTrat(slug, zavod).catch(() => null),
       nactiPoradi(slug).catch(() => null),
       nactiZpravy(slug, zavod).catch(() => null),
+      nactiPokyny(slug, zavod).catch(() => null),
     ]);
     if (!detail) notFound();
+    const zpravy = zpravySPokyny(zpravyVyvesky, pokyny);
 
     return (
       <>

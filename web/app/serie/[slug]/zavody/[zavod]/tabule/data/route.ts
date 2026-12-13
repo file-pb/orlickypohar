@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { nactiPoradi, nactiVerejnouTrat, nactiZavod, nactiZpravy } from "@/lib/api";
+import { nactiPoradi, nactiVerejnouTrat, nactiZavod, nactiPokyny, nactiZpravy, zpravySPokyny } from "@/lib/api";
 import { snimekZavodu } from "@/lib/tabule";
 import { spojniceProTabuli, trasaMereni } from "@/lib/trasa-mereni";
 
@@ -32,7 +32,7 @@ export async function GET(
     // „v cíli" vyskočil klidně o minutu později, a při smůle až po konci
     // rozjížďky (Filip, 20. 10. 2026). Mikrocache nginxu před webem tutéž
     // odpověď deset vteřin rozdá celé hospodě, takže API to nezatíží.
-    const [detail, trat, poradi, zpravy] = await Promise.all([
+    const [detail, trat, poradi, zpravyVyvesky, pokyny] = await Promise.all([
       nactiZavod(slug, zavod, true),
       nactiVerejnouTrat(slug, zavod).catch(() => null),
       // <b>Pořadí poháru jede s každým snímkem</b> (konzilium Režie
@@ -45,9 +45,11 @@ export async function GET(
       // Vývěska padá stranou stejně jako trať: tabule bez zpráv pořád
       // ukazuje pořadí, kdežto „nedaří se načíst" by byla prázdná telka.
       nactiZpravy(slug, zavod).catch(() => null),
+      // Pokyny komise (R41) padají stranou stejně jako vývěska.
+      nactiPokyny(slug, zavod).catch(() => null),
     ]);
     if (!detail) return NextResponse.json({ error: "Regata není." }, { status: 404 });
-    const snimek = snimekZavodu(detail, trat, zpravy);
+    const snimek = snimekZavodu(detail, trat, zpravySPokyny(zpravyVyvesky, pokyny));
     // Měřicí trasa se počítá tady, na serveru, a pro jednu trať jen
     // jednou — viz `lib/trasa-mereni.ts`.
     return NextResponse.json({

@@ -8,7 +8,7 @@ import { prava, smi } from "@/lib/co-smim";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
 import { datumClanku } from "@/app/datum";
-import type { ZpravaRegaty } from "@/lib/api";
+import { nactiPokyny, vetaPokynuKomise, type PokynKomise, type ZpravaRegaty } from "@/lib/api";
 import {
   nactiNastaveni,
   nactiOkna,
@@ -105,11 +105,13 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
 
   // Teprve za kontrolou. Čtyři volání, která by u neoprávněného stejně
   // skončila odmítnutím, nemá smysl posílat.
-  const [data, okna, nastaveni, vyveska] = await Promise.all([
+  const [data, okna, nastaveni, vyveska, pokyny] = await Promise.all([
     dataTrackeru(serie, zavod, true),
     nactiOkna(serie, zavod),
     nactiNastaveni(serie, zavod),
     nactiZpravySpravy(serie, zavod),
+    // Veřejné čtení: nepublikovaná regata vrátí 404, tedy žádné pokyny.
+    nactiPokyny(serie, zavod).catch(() => null),
   ]);
   if (data.stav === "neni") notFound();
   const smiUzavrit = smi(udelena, { role: "Organizator", serie, zavod });
@@ -142,7 +144,7 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
 
       <div className="lnv-nastroje">
         <CoJeVidet serie={serie} zavod={zavod} nastaveni={nastaveni.data} />
-        <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} />
+        <Vyveska serie={serie} zavod={zavod} zpravy={vyveska.data} pokyny={pokyny ?? []} />
         <ZavodniDen okna={okna.data ?? []} />
       </div>
 
@@ -363,10 +365,13 @@ function Vyveska({
   serie,
   zavod,
   zpravy,
+  pokyny,
 }: {
   serie: string;
   zavod: string;
   zpravy?: ZpravaRegaty[];
+  /** Pokyny komise, které teď visí na tabuli (R41). Jen ke čtení. */
+  pokyny: PokynKomise[];
 }) {
   if (!zpravy)
     return (
@@ -460,6 +465,23 @@ function Vyveska({
             </li>
           ))}
         </ul>
+      )}
+
+      {pokyny.length > 0 && (
+        <>
+          {/* Pokyn vyhlašuje rozhodčí v appce a tabule ho ukazuje mezi
+              zprávami. Tady jen proto, aby pořadatel věděl, co na tabuli
+              visí a odkud — stáhnout ho nejde, je to doklad. */}
+          <h3>Pokyny komise na tabuli</h3>
+          <ul className="seznam">
+            {pokyny.map((p) => (
+              <li key={p.id} className="zprava-program">
+                <span className="stitek zprava-program">pokyn komise</span> {vetaPokynuKomise(p)}
+                <span className="detail"> vyhlášeno {datumClanku(p.vyhlasenoV)} v appce rozhodčího</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {pryc.length > 0 && (

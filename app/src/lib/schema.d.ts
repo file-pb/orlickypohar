@@ -1366,6 +1366,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/serie/{serie}/zavody/{zavod}/pokyny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pokyny komise lodím, které platí teď
+         * @description Bez přihlášení — čte to tabule. Jen dnešní: pokyn na celý den do půlnoci, pokyn na rozjížďku do startu další. Nejnovější první.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PokynKomiseDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/serie/{serie}/zavody/{zavod}/zpravy": {
         parameters: {
             query?: never;
@@ -2906,7 +2948,9 @@ export interface paths {
         /** Vrátí publikované ročníky */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    trenink?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -11664,6 +11708,17 @@ export interface components {
             vlajka?: null | string;
             naCelyDen?: boolean;
         };
+        PokynKomiseDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            rozjizdka: number;
+            text: string;
+            vlajka: null | string;
+            naCelyDen: boolean;
+            /** Format: date-time */
+            vyhlasenoV: string;
+        };
         PolohaLodi: {
             /** Format: int32 */
             lodId: number;
@@ -12500,6 +12555,8 @@ export interface components {
              * @default 1
              */
             verzePravidel: number;
+            /** @default false */
+            trenink: boolean;
         };
         SledovaniDto: {
             sleduje: boolean;

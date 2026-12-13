@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Sprava;
@@ -45,6 +46,29 @@ public static class UkonyZaJizdyEndpoints
             .WithDescription(
                 "Jen dokud se rozjížďka jede. Co viselo na stěžni, se zpětně "
                 + "nemaže — po dojetí je to doklad.");
+
+        app.MapGet("/serie/{serie}/zavody/{zavod}/pokyny", PokynyAsync)
+            .Produces<List<PokynKomiseDto>>()
+            .WithSummary("Pokyny komise lodím, které platí teď")
+            .WithDescription(
+                "Bez přihlášení — čte to tabule. Jen dnešní: pokyn na celý den do "
+                + "půlnoci, pokyn na rozjížďku do startu další. Nejnovější první.");
+    }
+
+    private static async Task<IResult> PokynyAsync(
+        string serie, string zavod, Data.AppDbContext db, UkonyZaJizdySprava sprava,
+        CancellationToken ct)
+    {
+        // Nepublikovaná regata veřejně neexistuje — stejně jako u zpráv.
+        var zavodId = await db.Zavody
+            .Where(z => z.Slug == zavod && z.Publikovano
+                        && z.Serie!.Slug == serie && z.Serie.Publikovano)
+            .Select(z => (int?)z.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return zavodId is null
+            ? Results.NotFound()
+            : Results.Ok(await sprava.PlatnePokynyAsync(zavodId.Value, ct));
     }
 
     private static async Task<IResult> SeznamAsync(

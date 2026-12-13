@@ -177,9 +177,14 @@ v cestě lednové výzvě.
   obrazovce *Trať za jízdy* (blok *Pokyn lodím*), posádka ho vidí na
   *Moje regata* i v dalších rozjížďkách téhož dne. **Zbývá:** (1) vyhlásit
   pokyn **před startem** — dlaždice *Trať* je jen v panelu za jízdy, a ten
-  je odladěný (pravidlo 7), takže to chce srovnání a souhlas; (2) pokyn na
-  webu a tabuli — web dnes úkony ukazuje jen u prvků trati; (3) push, ten
-  patří do zpráv do telefonů níž. Obrazovku rozhodčího ukázka nemá, v
+  je odladěný (pravidlo 7), takže to chce srovnání a souhlas; ~~(2) pokyn
+  na webu a tabuli~~ — **14. 12. hotovo:** veřejné
+  `GET /serie/{s}/zavody/{z}/pokyny` vydá, co platí teď (jen dnešní; na
+  den do půlnoci, na rozjížďku do startu další). Tabule je ukazuje
+  v panelu *Vydáno k regatě* hned za výstrahami, bez vlastního panelu
+  (pravidlo 8), a jako novou zprávu i alertem; správa je má ke čtení
+  v bloku *Zprávy na tabuli* na Lodích na vodě. Veřejná stránka regaty
+  vývěsku nemá, tak ani pokyny. ~~(3) push~~ — jde od 12. 12. Obrazovku rozhodčího ukázka nemá, v
   simulátoru ověřená jen strana posádky.
 - **Zprávy do telefonů, všechny z tabulky konzilia** — odklad s časem
   i bez, „dnes už se nejede", zrušená rozjížďka, uznání výsledků, nová
@@ -319,7 +324,9 @@ v cestě lednové výzvě.
 
 ## F) Údržba a drobnosti
 
-- **Přeložený termín i mailem — rozhodnuto 11. 12., staví se** (zbytek
+- ~~**Přeložený termín i mailem**~~ — **postavené 12. 12.** se zprávami
+  do telefonů (skupina C2: přesun jde i mailem kapitánům, s důvodem).
+  Původní zápis: (zbytek
   K5). *„Je to fajn, že jim to napíše mail, že byla regata přeložená na
   jindy."* Dnes zpráva o přeložení odchází odběrem ročníku jen do
   telefonů; mail jde kapitánům lodí, kterých se to týká, takže dojde
