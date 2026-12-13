@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Srovnání: návrh OCS z trasování na startu</title>
+<style>
+  :root { --text:#1b1d21; --tlumeny:#5b6472; --linka:#e2e0db; --papir:#fbfaf8; --cervena:#b3261e; --zelena:#1f6b45; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", sans-serif; color:var(--text); background:var(--papir); }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .pod { color:var(--tlumeny); margin:0 0 24px; }
+  .krok { border-top:1px solid var(--linka); padding:24px 0; }
+  .krok h2 { font-size:19px; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; }
+  .cislo { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--text); color:#fff; font-size:14px; flex:none; }
+  .veta { margin:0 0 4px; }
+  .pro { margin:0 0 16px; color:var(--tlumeny); }
+  .pro b { color:var(--text); }
+  .vedle { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  figure { margin:0; }
+  figcaption { font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--tlumeny); margin-bottom:6px; }
+  figure.navrh figcaption { color:var(--zelena); }
+  img { width:100%; max-width:420px; display:block; border:1px solid var(--linka); border-radius:18px; }
+  .pozor { margin-top:12px; padding:8px 12px; border-left:4px solid var(--cervena); background:#fff; font-size:14px; }
+  .bez { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:15px; }
+  .bez dt { font-weight:700; }
+  .bez dd { margin:0; color:var(--tlumeny); }
+  ul.nemeni { margin:0; padding-left:20px; color:var(--tlumeny); }
+  @media (max-width:640px) { .vedle { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Návrh OCS z trasování: start v appce</h1>
+  <p class="pod">Teď i návrh jsou snímky běžící appky (Release, iPhone 17, ukázka, 13. 12. 2026). Návrh je dočasná úprava kódu s vymyšlenými údaji z GPS, už vrácená. GPS navrhuje, zapisuje vždycky rozhodčí.</p>
+
+  <section class="krok">
+    <h2><span class="cislo">1</span>Dlaždice OCS řekne, kolik lodí GPS vidí za čárou</h2>
+    <p class="veta">Mění se jen druhý řádek dlaždice, rozvržení zůstává.</p>
+    <p class="pro"><b>Pro rozhodčího:</b> po startu hned ví, že je co kontrolovat, i když předčasný start sám neviděl.</p>
+    <div class="vedle">
+      <figure><figcaption>Teď</figcaption><img src="ocs-gps/ted-1-panel.jpg" alt="Panel po startu, dlaždice OCS: předčasný start · vybereš loď"></figure>
+      <figure class="navrh"><figcaption>Návrh</figcaption><img src="ocs-gps/navrh-1-panel.jpg" alt="Panel po startu, dlaždice OCS: GPS: 2 lodě za čárou · vybereš loď"></figure>
+    </div>
+  </section>
+
+  <section class="krok">
+    <h2><span class="cislo">2</span>Ve výběru lodi stojí lodě od GPS první, se štítkem vzdálenosti</h2>
+    <p class="veta">Lodě, které GPS vidí za čárou, se předřadí, stejně jako „blíží se“ v cíli. Ostatní zůstávají v dnešním pořadí.</p>
+    <p class="pro"><b>Pro rozhodčího:</b> loď, kterou viděl, najde v prvním řádku. Když viděl jinou, klepne na ni jako dnes. Sama se nevybere žádná.</p>
+    <div class="vedle">
+      <figure><figcaption>Teď</figcaption><img src="ocs-gps/ted-2-vyber.jpg" alt="Výběr lodi: lodě podle třídy a abecedy"></figure>
+      <figure class="navrh"><figcaption>Návrh</figcaption><img src="ocs-gps/navrh-2-vyber.jpg" alt="Výběr lodi: DEPRESSO a LIBERTÉ první se štítkem GPS a vzdáleností"></figure>
+    </div>
+    <p class="pozor">Snímek ukázal, že štítek „GPS · 6 m za čárou“ se do dlaždice nevejde a usekne se. Do stavby by šel kratší, „+6 m“ nebo „6 m za čárou“.</p>
+  </section>
+
+  <section class="krok">
+    <h2><span class="cislo">3</span>Čip OCS se zeptá, když GPS vidí loď zpátky za čárou</h2>
+    <p class="veta">Mění se jen druhý řádek čipu. Klepnutí dělá totéž co dnes (vrátila se), podržení taky (vzít zpět).</p>
+    <p class="pro"><b>Pro rozhodčího:</b> loď se vrací za konec čáry daleko od startovní lodi, často za jeho zády. GPS mu připomene, že se možná vrátila.</p>
+    <div class="vedle">
+      <figure><figcaption>Teď</figcaption><img src="ocs-gps/ted-3-pruh.jpg" alt="Pruh Zapsáno: DEPRESSO, OCS · předčasný start"></figure>
+      <figure class="navrh"><figcaption>Návrh</figcaption><img src="ocs-gps/navrh-3-pruh.jpg" alt="Pruh Zapsáno: DEPRESSO, OCS · GPS: vrátila se?"></figure>
+    </div>
+  </section>
+
+  <section class="krok">
+    <h2><span class="cislo">4</span>Kolem startu posílá telefon posádky polohu hned, ne po minutě</h2>
+    <p class="veta">Na obrazovce se nic nezmění. Bez tohohle kroku ale přijde návrh z kroků 1–3 až minutu po startu.</p>
+    <dl class="bez">
+      <dt>Dnes</dt><dd>bod každých 5 s, odeslání dávkou jednou za minutu (<code>tracker/uloha.ts</code>, <code>nahravani.ts</code> ZIVE_MS)</dd>
+      <dt>Návrh</dt><dd>od 1 min před startem do 2 min po něm odesílat každých 5 s, pak zase po minutě</dd>
+      <dt>Cena</dt><dd>tři minuty častějšího rádia na regatu, baterka to sotva pozná</dd>
+    </dl>
+  </section>
+
+  <section class="krok">
+    <h2><span class="cislo">5</span>Kdy GPS mlčí</h2>
+    <p class="veta">Na obrazovce nic. Rozhoduje to, kdy se v krocích 1–3 návrh vůbec objeví.</p>
+    <ul class="nemeni">
+      <li>Loď musí být za čárou dál, než je nejistota bodu (přesnost se ukládá, <code>TrasaBod.PresnostM</code>) a délka lodi, protože telefon nemusí být na přídi.</li>
+      <li>Bod starší než 10 s se nepočítá.</li>
+      <li>Loď bez trackeru se nenavrhuje. Mlčení GPS tedy neznamená, že je loď v pořádku.</li>
+    </ul>
+  </section>
+
+  <section class="krok">
+    <h2>Co se nemění</h2>
+    <ul class="nemeni">
+      <li>Rozvržení panelu, pořadí dlaždic a ztlumení OCS do startovního znamení.</li>
+      <li>OCS zapíše jen klepnutí rozhodčího, stejnou cestou jako dnes (<code>PredcasneStarty.cs</code>).</li>
+      <li>Klepnutí a podržení v pruhu, záznam úkonů s odčiněním a vzetím zpět.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
