@@ -9,6 +9,22 @@ Starší scénáře zkoušek ovládání po rolích jsou v
 [SCENARE-OVLADANI.md](SCENARE-OVLADANI.md). Tenhle soubor je nepřepisuje,
 staví nad nimi seznam toho, co musí projít.
 
+## Co do toho vstupuje
+
+Dvě konzilia ze zadání z 9. 12. 2026 platí a ještě neproběhla. Jejich
+závěry budou rozhodnutí pro Filipa a use casy na ně navážou:
+
+- **navigace webu a appky po rolích** → `docs/konzilium/navigace/` (hlavní
+  menu, menu účtu, drobečky, okno regaty, nabídka appky);
+- **průchody správy pro rozhodčího** → `docs/konzilium/pruchody-spravy/`
+  (kam Miloš přistane po přihlášení, minulé ročníky, klepnutí k prezenci,
+  výsledkům, startu a trati).
+
+Taby správy ročníku už vyřešilo konzilium `docs/konzilium/navigace-rocniku/`
+(10. 12., postaveno). Use casy kapitána jsou v
+`docs/konzilium/vstup-kapitana/USE-CASES-KAPITAN.md`, průchody rozhodčího
+v `docs/konzilium/rozhodci-2/REVIZE-PRUCHODU.md`.
+
 ## Priority
 
 | # | Kde | Co | Stav po schůzce |
