@@ -235,9 +235,22 @@ v cestě lednové výzvě.
   neposílají. Vazba telefonu na účet, kvůli které to tu stálo, existuje
   od 9. 12. (`Zarizeni.UzivatelId`, appka posílá při registraci klíč
   účtu) — stavěla se se zprávou o přihlášce na regatu.
-- **Posádka na regatu, kroky 1–4** v pořadí z konzilia; krok 5 (konflikt
-  osob, přesun, odhlášení) zůstává odložený. Mez sporu dvou telefonů se
-  staví jako parametr regaty, výchozí 200 m.
+- ~~**Posádka na regatu, kroky 1–4**~~ — **13. 12. hotovo.** Kroky 1, 3
+  a 4 stály od 10.–11. 12.; teď přibyl krok 2 se 2b. Telefony jedné lodi
+  se neslévají: ukázanou polohu vybírá `Polohy/VyberPolohy.cs` (kormidelník
+  před kapitánem před posádkou, ze tří a víc shodná většina, vybočující
+  kapitán se sám nepřepne). Rozcházet se znamená být dál než mez ve všech
+  porovnáních (až tři, po 30 s), odmlčený telefon nehlasuje, odepnutý
+  vůbec. Mez je v nastavení trackeru (`MezSporuM`, výchozí 200 m,
+  nezamyká se, změna jde do záznamu změn). Pořadatel vidí nad listinou
+  *Lodě na vodě* blok „dva telefony, dvě místa" s odepnutím z řádku; oba
+  telefony dostanou s dávkou `spor` a karta závodníka ukáže neobviňující
+  větu. Role telefonu počítá jedno místo
+  (`ZavodnikSprava.RoleTelefonuAsync`) pro kartu i mapu.
+  **Zbývá:** krok 5 (konflikt osob, přesun, odhlášení) dál odložený;
+  „telefon na břehu je ten vadný" nestojí (břeh nemá v kódu tvar, viz
+  závěr); kostičky baterie u telefonu ve sporu nedostaly
+  `--stav-zruseny` (2-design); mez ověřit z prvních ostrých dat.
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 

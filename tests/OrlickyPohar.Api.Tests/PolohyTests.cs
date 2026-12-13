@@ -156,6 +156,109 @@ public class PolohyTests(PostgresFixture fixture)
         Assert.Null(mlci.Sirka);
     }
 
+    /// <summary>
+    /// Dva telefony jedné lodi na dvou místech: mapa ukáže kapitána, nic se
+    /// nesloučí, pořadatel dostane spor a oba telefony se o něm dozví
+    /// (konzilium <c>posadka-na-regatu</c>, body 6 a 7 a krok 2b).
+    /// </summary>
+    [Fact]
+    public async Task Dva_telefony_na_dvou_mistech_ukazou_kapitana_a_spor()
+    {
+        var (db, polohy, okna, cas) = Sluzby();
+        var regata = await RegataAsync(db, 1);
+        var (lodId, posadka) = regata.Lode[0];
+
+        var kapitan = new Uzivatel { Id = Guid.CreateVersion7(), Zobrazovane = "Kapitán" };
+        db.Uzivatele.Add(kapitan);
+        db.VazbyKLodim.Add(new VazbaKLodi
+        {
+            LodId = lodId, UzivatelId = kapitan.Id, Role = RoleKLodi.Kapitan, VzniklaV = Rozprava,
+        });
+        var klicKapitana = new KlicLodi
+        {
+            LodId = lodId,
+            Otisk = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            VydalUcetId = regata.Kdo,
+            VydanV = Rozprava,
+            DrzitelUcetId = kapitan.Id,
+            Jmeno = "Kapitán",
+        };
+        db.Klice.Add(klicKapitana);
+        await db.SaveChangesAsync();
+        await okna.OtevriAsync(regata.ZavodId, regata.Kdo, null, default);
+
+        // Zhruba 2,2 km od sebe, ve stejné vteřině.
+        cas.Ted = Rozprava.AddMinutes(10);
+        await BodAsync(db, cas, okna, posadka, cas.Ted, sirka: 49.5163);
+        await BodAsync(db, cas, okna, klicKapitana, cas.Ted, sirka: 49.5363);
+
+        PolohySprava.Zapomen(regata.ZavodId);
+        var snimek = await polohy.SnimekAsync(regata.ZavodId, default);
+
+        Assert.Equal(49.5363, snimek.Lode.Single().Sirka);
+        var spor = Assert.Single(snimek.Spory);
+        Assert.Equal(VerdiktPolohy.Kapitan, spor.Verdikt);
+        Assert.Equal(2, spor.Telefony.Count);
+        var ukazany = Assert.Single(spor.Telefony, t => t.Ukazany);
+        Assert.Equal(klicKapitana.Id, ukazany.KlicId);
+        Assert.Equal(RolePosadky.Kapitan, ukazany.Role);
+        var vyrazeny = Assert.Single(spor.Telefony, t => t.Vyrazeny);
+        Assert.Equal(posadka.Id, vyrazeny.KlicId);
+        Assert.InRange(vyrazeny.VzdalenostM ?? 0, 2100, 2300);
+
+        // Trasy se nesloučily: každý telefon má svou.
+        Assert.Equal(2, await db.Trasy.CountAsync(t => t.LodId == lodId));
+
+        // O sporu se dozví i telefon, který z mapy vypadl — body se přitom přijaly.
+        var trasy = new TrasySprava(db, cas, okna);
+        var davka = await trasy.PridejAsync(
+            posadka, $"t-{posadka.Id}",
+            [new BodVstup(2, 49.5164, 14.1651, 6, 2.5, 180, null, cas.Ted, cas.Ted, false)],
+            default);
+        Assert.NotNull(davka);
+        Assert.Equal(1, davka.Prijato);
+        Assert.True(davka.Spor);
+        Assert.InRange(davka.SporVzdalenostM ?? 0, 2100, 2300);
+
+        // Odepnutý telefon nehlasuje: pořadatel tím spor ukončí hned.
+        posadka.Sleduje = false;
+        await db.SaveChangesAsync();
+        PolohySprava.Zapomen(regata.ZavodId);
+        Assert.Empty((await polohy.SnimekAsync(regata.ZavodId, default)).Spory);
+    }
+
+    /// <summary>Mez sporu je parametr regaty a pořadatel ji smí posunout.</summary>
+    [Fact]
+    public async Task Mez_sporu_se_nastavuje_u_regaty()
+    {
+        var (db, _, _, cas) = Sluzby();
+        var regata = await RegataAsync(db, 1);
+        var nastaveni = new NastaveniSprava(db, cas);
+
+        Assert.Equal(200, (await nastaveni.NactiAsync(regata.ZavodId, default)).MezSporuM);
+
+        var (ulozeno, _) = await nastaveni.UlozAsync(
+            regata.ZavodId,
+            new NastaveniVstup(CoVidiPosadky.JenSebe, false, false, null, 400),
+            regata.Kdo, default);
+        Assert.Equal(400, ulozeno!.MezSporuM);
+
+        var (nic, chyba) = await nastaveni.UlozAsync(
+            regata.ZavodId,
+            new NastaveniVstup(CoVidiPosadky.JenSebe, false, false, null, 10),
+            regata.Kdo, default);
+        Assert.Null(nic);
+        Assert.Equal(NastaveniSprava.MezMimoRozsah, chyba);
+
+        // Změna bez meze ji nechá být a do záznamu změn jde obojí.
+        await nastaveni.UlozAsync(
+            regata.ZavodId, new NastaveniVstup(CoVidiPosadky.JenSebe, true, false, null), regata.Kdo, default);
+        Assert.Equal(400, (await nastaveni.NactiAsync(regata.ZavodId, default)).MezSporuM);
+        var zmeny = await nastaveni.ZmenyAsync(regata.ZavodId, default);
+        Assert.Equal(200, zmeny[0].ZMezSporuM);
+        Assert.Equal(400, zmeny[0].NaMezSporuM);
+    }
+
     [Fact]
     public async Task Stari_polohy_rozhoduje_o_stavu()
     {

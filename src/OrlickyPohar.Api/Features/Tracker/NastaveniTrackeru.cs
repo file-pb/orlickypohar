@@ -58,6 +58,18 @@ public class NastaveniTrackeru
     public bool JizdyPoRegateVerejne { get; set; }
 
     /// <summary>
+    /// Mez sporu dvou telefonů jedné lodi, v metrech.
+    /// <para>
+    /// <b>Parametr regaty, ne konstanta</b> (Filip, 11. 12. 2026): na široké
+    /// vodě u hráze platí jiná vzdálenost než v úžině a doladit se to musí
+    /// bez nové verze appky. Výchozích 200 m je moderátorské rozhodnutí
+    /// konzilia <c>posadka-na-regatu</c> (bod 7). <b>Nezamyká se</b>:
+    /// nemění, co kdo vidí, jen kdy se dva telefony berou jako rozcházející.
+    /// </para>
+    /// </summary>
+    public int MezSporuM { get; set; } = Polohy.VyberPolohy.VychoziMezM;
+
+    /// <summary>
     /// Kdy nastavení zaklaplo. U vícedenní regaty to udělá <b>ta první</b>
     /// rozprava — jinak by se mezi dny dalo překlopit vidění ostatních
     /// podle toho, jak to komu vyšlo první den.
@@ -95,6 +107,10 @@ public class ZmenaNastaveniTrackeru
     public bool NaVen { get; set; }
     public bool ZJizdy { get; set; }
     public bool NaJizdy { get; set; }
+
+    /// <summary>Mez sporu před změnou a po ní. U změn ze starší doby chybí.</summary>
+    public int? ZMezSporuM { get; set; }
+    public int? NaMezSporuM { get; set; }
 
     /// <summary>Proč. Po zamčení povinné — bez důvodu se zásah neuloží.</summary>
     public string? Duvod { get; set; }

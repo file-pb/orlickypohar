@@ -9233,13 +9233,14 @@ details.pz-zbytek > .rp-detail { margin: 0 -12px 0 -56px; }
     max-width: none;
     display: grid;
     grid-template-columns: 30rem minmax(0, 1fr);
-    grid-template-areas: "hlava mapa" "listina mapa";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "hlava mapa" "spory mapa" "listina mapa";
+    grid-template-rows: auto auto 1fr;
     column-gap: 24px;
     align-items: start;
   }
   .lnv > .lnv-hlava { grid-area: hlava; min-width: 0; }
   .lnv > .lnv-listina { grid-area: listina; min-width: 0; }
+  .lnv > .lnv-spory { grid-area: spory; min-width: 0; }
   /* Pod lepicí hlavičkou webu (67 px), jako ostatní lepicí bloky správy. */
   .lnv > .lnv-mapa { grid-area: mapa; min-width: 0; position: sticky; top: 5.5rem; }
 }
@@ -9306,6 +9307,15 @@ details.lnv-uzavrit > summary { min-height: 48px; display: flex; align-items: ce
 .lnv-zivesbal { font-size: var(--pismo-popisek); color: var(--tlumeny); border: 1px dashed var(--linka); border-radius: var(--r); padding: 6px 10px; }
 /* Listina a sbalené nástroje: summary ≥ 44 px přes celou šířku (1-ergonomie). */
 .lnv-listina { margin-top: 1.25rem; }
+/* Dva telefony, dvě místa (krok 2b): nad listinou, barvou výstrahy, ale
+   nesený slovy — piktogram by na telefonu nestačil (2-design). */
+.lnv-spory { margin-top: 1.25rem; max-width: 44rem; }
+.lnv-spory h2 { font-size: var(--pismo); margin: 0 0 6px; color: var(--stav-zruseny); }
+.lnv-spor { border: 1px solid color-mix(in srgb, var(--stav-zruseny) 45%, transparent); border-radius: var(--r); padding: 8px 12px; margin: 4px 0; background: var(--papir); }
+.lnv-spor > p { margin: 0 0 6px; line-height: 1.35; }
+.lnv-spor li { display: grid; gap: 4px; margin: 0 0 8px; }
+.lnv-spor li small { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.lnv-spor .lnv-telefon button { width: 100%; min-height: 44px; }
 .lnv-listina h2 { font-size: var(--pismo); margin: 0 0 6px; }
 details.lnv-lod, details.lnv-sb { background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); margin: 4px 0; max-width: 44rem; }
 details.lnv-lod > summary, details.lnv-sb > summary {

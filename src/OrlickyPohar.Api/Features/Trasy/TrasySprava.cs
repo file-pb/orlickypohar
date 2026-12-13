@@ -61,7 +61,22 @@ public record TrasaDto(
 /// nula nebo záporné číslo znamená, že už skončilo. <c>null</c>, když trasa
 /// okno nemá. Viz <see cref="TrasySprava.KonciZaMs"/>.
 /// </param>
-public record DavkaDto(int Prijato, int Preskoceno, long? PosledniBod, long? OknoKonciZaMs = null);
+/// <param name="Spor">
+/// Za tutéž loď teď posílá polohu i jiný telefon, který je jinde (závěr
+/// konzilia <c>posadka-na-regatu</c>, bod 6). <b>Body se přijaly</b>; je to
+/// jen zpráva pro člověka s telefonem, ne odmítnutí. O sporu se dozví oba
+/// telefony a pořadatel ho vidí v přehledu pole.
+/// </param>
+/// <param name="SporVzdalenostM">
+/// Jak daleko je ten druhý telefon, v metrech, když se to dá říct.
+/// </param>
+public record DavkaDto(
+    int Prijato,
+    int Preskoceno,
+    long? PosledniBod,
+    long? OknoKonciZaMs = null,
+    bool Spor = false,
+    int? SporVzdalenostM = null);
 
 /// <summary>
 /// Nahrávání tras z telefonu.
@@ -221,7 +236,32 @@ public class TrasySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
             .Where(b => b.TrasaId == trasa.Id)
             .MaxAsync(b => (long?)b.LokalniId, ct);
 
-        return new DavkaDto(nove.Count, body.Count - nove.Count, posledni, await KonciZaMsAsync(trasa, ct));
+        var (spor, vzdalenost) = await SporAsync(trasa, ct);
+        return new DavkaDto(
+            nove.Count, body.Count - nove.Count, posledni, await KonciZaMsAsync(trasa, ct),
+            spor, vzdalenost);
+    }
+
+    /// <summary>
+    /// Je telefon téhle trasy ve sporu s jiným telefonem své lodi? Čte se
+    /// ze snímku pole, který drží cache — dávky chodí po minutě z každého
+    /// telefonu a výběr polohy se kvůli nim nepočítá znovu.
+    /// </summary>
+    private async Task<(bool Spor, int? VzdalenostM)> SporAsync(Trasa trasa, CancellationToken ct)
+    {
+        if (trasa.ZavodId is not { } zavodId) return (false, null);
+
+        var snimek = await new Polohy.PolohySprava(db, cas, okna).SnimekAsync(zavodId, ct);
+        if (snimek.Spory.FirstOrDefault(s => s.LodId == trasa.LodId) is not { } spor) return (false, null);
+        if (spor.Telefony.FirstOrDefault(t => t.KlicId == trasa.KlicId) is not { } ja) return (false, null);
+
+        // Ukázaný telefon se ptá „jak daleko je ten druhý“, ostatní „jak
+        // daleko jsem od ukázaného“. Bez ukázaného (nerozhodnuto) se to
+        // říct nedá a věta obejde číslo.
+        var vzdalenost = ja.Ukazany
+            ? spor.Telefony.Where(t => !t.Ukazany).Max(t => t.VzdalenostM)
+            : ja.VzdalenostM;
+        return (true, vzdalenost);
     }
 
     /// <summary>

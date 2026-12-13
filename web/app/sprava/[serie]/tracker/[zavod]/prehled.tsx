@@ -286,6 +286,13 @@ export function PrehledPole({
         )}
       </div>
 
+      <SporyTelefonu
+        serie={serie}
+        zavod={zavod}
+        spory={snimek.spory ?? []}
+        rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
+      />
+
       <Listina
         serie={serie}
         zavod={zavod}
@@ -340,6 +347,100 @@ function TahDne({ prehled, oknoBezi, vetaUzavreni }: { prehled: Prehled; oknoBez
       <input type="hidden" name="serie" value={serie} />
       <input type="hidden" name="zavod" value={zavod} />
     </DruheKlepnuti>
+  );
+}
+
+type SporPoloh = NonNullable<SnimekPole["spory"]>[number];
+
+const ROLE_TELEFONU: Record<string, string> = { Kormidelnik: "kormidelník", Kapitan: "kapitán" };
+
+function metry(m: number) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}
+
+/** Co se s polohou lodi děje, jednou větou podle verdiktu (krok 2b). */
+function vetaSporu(s: SporPoloh) {
+  switch (s.verdikt) {
+    case "Kapitan":
+      return "Mapa ukazuje telefon kapitána, ostatní jsou z mapy vyřazené.";
+    case "Vetsina":
+      return "Mapa ukazuje místo, na kterém se shodnou ostatní telefony.";
+    case "KapitanVybocuje":
+      return "Kapitánův telefon ukazuje jinde než ostatní. Mapa ho ukazuje dál; vést polohu může někdo z posádky, když jeho telefon odepneš.";
+    default:
+      return "Telefony se neshodnou a žádný není kapitánův. Loď je na mapě skrytá, dokud jeden neodepneš.";
+  }
+}
+
+/**
+ * „Dva telefony, dvě místa“ (konzilium posádka na regatu, body 6 a 8
+ * a krok 2b). Za loď posílá polohu víc telefonů a jsou od sebe dál než mez
+ * regaty. <b>Trasy se ukládají všechny</b>; tady se jen rozhoduje, kterou
+ * ukáže mapa, a špatný telefon se odepne <b>přímo z řádku</b>.
+ */
+function SporyTelefonu({
+  serie,
+  zavod,
+  spory,
+  rozjizdkaBezi,
+}: {
+  serie: string;
+  zavod: string;
+  spory: SporPoloh[];
+  rozjizdkaBezi: number | null;
+}) {
+  if (spory.length === 0) return null;
+  return (
+    <div className="lnv-spory" id="spory">
+      <h2>{spory.length === 1 ? "Loď hlásí dvě místa" : `${spory.length} lodě hlásí víc míst`}</h2>
+      {spory.map((s) => (
+        <div key={s.lodId} className="lnv-spor">
+          <p>
+            <b>{s.lod}</b>: {s.telefony.length === 2 ? "dva telefony, dvě místa" : `${s.telefony.length} telefony na různých místech`}.{" "}
+            {vetaSporu(s)}
+          </p>
+          <ul className="seznam tenky">
+            {s.telefony.map((t) => {
+              const jmeno = t.jmeno ?? `telefon ${t.klicId}`;
+              const popis = [
+                t.role ? ROLE_TELEFONU[t.role] : "posádka",
+                t.ukazany ? "na mapě" : t.vzdalenostM != null ? `${metry(t.vzdalenostM)} od místa na mapě` : null,
+                t.vyrazeny ? "z mapy vyřazený" : null,
+              ].filter(Boolean).join(" · ");
+              return (
+                <li key={t.klicId}>
+                  <span>
+                    <b>{jmeno}</b> <small>{popis}</small>
+                  </span>
+                  {rozjizdkaBezi !== null ? (
+                    <DruheKlepnuti
+                      shrnuti={`Odepnout ${jmeno}…`}
+                      veta={`Platí i pro další regaty, dokud ho nikdo nepřipne. Trasa, kterou poslal, zůstane.`}
+                      tlacitko={`Odepnout ${jmeno} lodi ${s.lod}`}
+                      akce={sledovaniAkce}
+                      trida="lnv-telefon-dk"
+                    >
+                      <input type="hidden" name="serie" value={serie} />
+                      <input type="hidden" name="zavod" value={zavod} />
+                      <input type="hidden" name="klic" value={t.klicId} />
+                      <input type="hidden" name="sleduje" value="ne" />
+                    </DruheKlepnuti>
+                  ) : (
+                    <form action={sledovaniAkce} className="lnv-telefon">
+                      <input type="hidden" name="serie" value={serie} />
+                      <input type="hidden" name="zavod" value={zavod} />
+                      <input type="hidden" name="klic" value={t.klicId} />
+                      <input type="hidden" name="sleduje" value="ne" />
+                      <button type="submit">Odepnout {jmeno}</button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 

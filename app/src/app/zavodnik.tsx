@@ -26,7 +26,7 @@ import {
   type Klic,
 } from '@/lib/klic';
 import { hlasim, obnovHlaseni, vypniHlaseni, type Hlasim } from '@/lib/tracker/hlasim-se';
-import { jeTrvala, vetaPotize } from '@/lib/tracker/duvod';
+import { jeTrvala, vetaPotize, vetaSporu } from '@/lib/tracker/duvod';
 import { stavNahravani } from '@/lib/tracker/nahravani';
 import { predJakDlouho } from '@/lib/tracker/stav';
 import {
@@ -608,7 +608,12 @@ function StavTelefonu({
 
   // Proč se trasa neodesílá, když to server řekl a nemá smysl zkoušet
   // dál (krok 2a posádky na regatu). Body přitom zůstávají v telefonu.
-  const potiz = stav.zaznam ? stavNahravani(stav.zaznam.id)?.potiz ?? null : null;
+  const nahravani = stav.zaznam ? stavNahravani(stav.zaznam.id) : null;
+  const potiz = nahravani?.potiz ?? null;
+  // Dva telefony jedné lodi na dvou místech (bod 6): body se přijaly,
+  // jen o tom má vědět i člověk s telefonem.
+  const vetaSporuLodi =
+    stav.zaznam && nahravani?.spor ? vetaSporu(stav.zaznam.lod, nahravani.spor.vzdalenostM) : null;
   const vetaOdmitnuti =
     stav.zaznam && jeTrvala(potiz) ? vetaPotize(potiz, stav.zaznam.lod) : null;
   // Vysílání může vypnout i kapitán ze své obrazovky; telefon to pozná
@@ -696,6 +701,8 @@ function StavTelefonu({
 
       {nahrava && vetaOdmitnuti ? (
         <Text style={{ color: t.text, fontSize: 13, marginTop: 6 }}>{vetaOdmitnuti}</Text>
+      ) : nahrava && vetaSporuLodi ? (
+        <Text style={{ color: t.text, fontSize: 13, marginTop: 6 }}>{vetaSporuLodi}</Text>
       ) : nahrava ? (
         <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 6 }}>
           Po dojezdu ho ukonči v Trase. Do té doby na nic klepat nemusíš.

@@ -237,12 +237,43 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
     {
         var ted = cas.GetUtcNow();
 
-        var kormidelnik = ucast.KormidelnikId is null
+        var role = await RoleTelefonuAsync(db, muj.LodId, ucast.KormidelnikId, ct);
+
+        var klice = await db.Klice
+            .Where(k => k.LodId == muj.LodId && k.OdebranV == null && k.Sleduje)
+            .OrderBy(k => k.VydanV)
+            .Select(k => new { k.Id, k.Jmeno, k.BaterieProcent, k.PosledniPouzitiV })
+            .ToListAsync(ct);
+
+        return klice.Select(k => new ClenPosadkyDto(
+                k.Jmeno,
+                k.Id == muj.Id,
+                k.BaterieProcent,
+                k.PosledniPouzitiV,
+                k.PosledniPouzitiV != null
+                && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve,
+                role.GetValueOrDefault(k.Id)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Role každého připnutého telefonu lodi na dnešní regatě.
+    /// <para>
+    /// Jedno místo pro dva čtenáře: kartu závodníka (kdo je na palubě kdo)
+    /// a výběr ukázané polohy (<c>Polohy.VyberPolohy</c>, pravidlo 2b
+    /// „pravdu má kapitán“). Kdyby si každý počítal roli sám, tvrdila by
+    /// karta „kapitán“ o telefonu, který mapa bere jako posádku.
+    /// </para>
+    /// </summary>
+    public static async Task<Dictionary<int, RolePosadky?>> RoleTelefonuAsync(
+        AppDbContext db, int lodId, int? kormidelnikOsobaId, CancellationToken ct)
+    {
+        var kormidelnik = kormidelnikOsobaId is null
             ? null
-            : await db.Osoby.Where(o => o.Id == ucast.KormidelnikId)
+            : await db.Osoby.Where(o => o.Id == kormidelnikOsobaId)
                 .Select(o => o.UserId).FirstOrDefaultAsync(ct);
         var kapitani = await db.VazbyKLodim
-            .Where(v => v.LodId == muj.LodId
+            .Where(v => v.LodId == lodId
                         && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
             .Select(v => v.UzivatelId)
             .ToListAsync(ct);
@@ -250,14 +281,13 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
         // (konzilium půjčovní lodi, bod 2): pravidlo 2b „pravdu má kapitán“
         // ho proto bere jako kapitánův, i bez účtu. U ostatních lodí jen
         // u dočasného kapitána od stolu (níž); jinak role stojí na účtu.
-        var pujcovni = await db.Lode.AnyAsync(l => l.Id == muj.LodId && l.Pujcovni, ct);
+        var pujcovni = await db.Lode.AnyAsync(l => l.Id == lodId && l.Pujcovni, ct);
 
         var klice = await db.Klice
-            .Where(k => k.LodId == muj.LodId && k.OdebranV == null && k.Sleduje)
-            .OrderBy(k => k.VydanV)
+            .Where(k => k.LodId == lodId && k.OdebranV == null && k.Sleduje)
             .Select(k => new
             {
-                k.Id, k.Jmeno, k.BaterieProcent, k.PosledniPouzitiV, k.DrzitelUcetId,
+                k.Id, k.DrzitelUcetId,
                 Kormidelnika = k.Kormidelnik && k.VydalKlicId == null,
                 k.VydalUcetId, k.ZavodId,
             })
@@ -273,18 +303,12 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                 if (await Klice.KlicKormidelnika.VydalPoradatelAsync(db, k.VydalUcetId, k.ZavodId!.Value, ct))
                     docasni.Add(k.Id);
 
-        return klice.Select(k => new ClenPosadkyDto(
-                k.Jmeno,
-                k.Id == muj.Id,
-                k.BaterieProcent,
-                k.PosledniPouzitiV,
-                k.PosledniPouzitiV != null
-                && ted - k.PosledniPouzitiV.Value <= Klice.Hlaseni.JesteCerstve,
-                k.DrzitelUcetId is { } ucet && ucet == kormidelnik ? RolePosadky.Kormidelnik
-                    : k.Kormidelnika && (pujcovni || docasni.Contains(k.Id)) ? RolePosadky.Kapitan
-                    : k.DrzitelUcetId is { } u && kapitani.Contains(u) ? RolePosadky.Kapitan
-                    : null))
-            .ToList();
+        return klice.ToDictionary(
+            k => k.Id,
+            k => k.DrzitelUcetId is { } ucet && ucet == kormidelnik ? RolePosadky.Kormidelnik
+                : k.Kormidelnika && (pujcovni || docasni.Contains(k.Id)) ? (RolePosadky?)RolePosadky.Kapitan
+                : k.DrzitelUcetId is { } u && kapitani.Contains(u) ? RolePosadky.Kapitan
+                : null);
     }
 
     /// <summary>

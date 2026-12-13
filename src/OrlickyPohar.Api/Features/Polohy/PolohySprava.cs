@@ -53,7 +53,34 @@ public record SnimekPoloh(
     DateTimeOffset Ted,
     bool OknoBezi,
     DateTimeOffset? OknoOd,
-    IReadOnlyList<PolohaLodi> Lode);
+    IReadOnlyList<PolohaLodi> Lode,
+    IReadOnlyList<SporPoloh> Spory);
+
+/// <summary>Jeden telefon lodi, jejíž telefony se rozcházejí.</summary>
+/// <param name="VzdalenostM">Jak daleko je od ukázané polohy; u ukázaného nula.</param>
+public record TelefonVeSporu(
+    int KlicId,
+    string? Jmeno,
+    RolePosadky? Role,
+    double Sirka,
+    double Delka,
+    DateTimeOffset CasGps,
+    bool Ukazany,
+    bool Vyrazeny,
+    int? VzdalenostM);
+
+/// <summary>
+/// „Dva telefony, dvě místa“ — loď, jejíž telefony hlásí různá místa.
+/// <para>
+/// <b>Jen pro pořadatele a rozhodčího.</b> Jména klíčů a role ven nepatří;
+/// veřejnost vidí jen polohu, kterou pravidlo vybralo, nebo nic.
+/// </para>
+/// </summary>
+public record SporPoloh(
+    int LodId,
+    string Lod,
+    VerdiktPolohy Verdikt,
+    IReadOnlyList<TelefonVeSporu> Telefony);
 
 /// <summary>
 /// Co z poloh vidí veřejnost.
@@ -453,7 +480,7 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
             .Select(z => z.DelkaProceduryMin).FirstAsync(ct);
         var od = (jede.StartV ?? ted) - Procedura(delka);
 
-        var lode = await LodeAsync(zavodId, od, ted, ct);
+        var (lode, _) = await LodeAsync(zavodId, od, ted, ct);
         // Loď bez polohy se ven neposílá: divák nepotřebuje seznam
         // nehlásících se lodí, to je otázka pro závodní výbor.
         return new VerejnyPohled(true, ted, [.. lode.Where(l => l.Sirka is not null)]);
@@ -471,19 +498,26 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
 
         if (okno is null)
         {
-            var bezPoloh = await LodeAsync(zavodId, null, ted, ct);
-            return new SnimekPoloh(ted, false, null, bezPoloh);
+            var (bezPoloh, _) = await LodeAsync(zavodId, null, ted, ct);
+            return new SnimekPoloh(ted, false, null, bezPoloh, []);
         }
 
-        var lode = await LodeAsync(zavodId, okno.OtevrenoV, ted, ct);
-        return new SnimekPoloh(ted, okno.Bezi(ted), okno.OtevrenoV, lode);
+        var (lode, spory) = await LodeAsync(zavodId, okno.OtevrenoV, ted, ct);
+        return new SnimekPoloh(ted, okno.Bezi(ted), okno.OtevrenoV, lode, spory);
     }
 
     /// <summary>
     /// Celé pole s poslední polohou od zadaného okamžiku. <c>null</c> místo
     /// něj znamená „žádné polohy" — lodě se vrátí, ale všechny nedostupné.
+    /// <para>
+    /// <b>Telefony jedné lodi se neslévají.</b> Dřív se ukázal ten, který
+    /// hlásil naposledy, takže loď se dvěma telefony na dvou místech skákala
+    /// po mapě. Teď rozhoduje <see cref="VyberPolohy"/> (pravidlo 2b,
+    /// Filip 9. 12. 2026) a rozcházející se lodě se vrátí zvlášť jako
+    /// spory pro pořadatele. Trasy samotné zůstávají všechny.
+    /// </para>
     /// </summary>
-    private async Task<List<PolohaLodi>> LodeAsync(
+    private async Task<(List<PolohaLodi> Lode, List<SporPoloh> Spory)> LodeAsync(
         int zavodId, DateTimeOffset? od, DateTimeOffset ted, CancellationToken ct)
     {
         var ucasti = await db.Ucasti
@@ -494,6 +528,7 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
                 u.Prihlaska.Lod!.Nazev,
                 u.Prihlaska.Lod.CisloPlachty,
                 Kategorie = u.Prihlaska.Kategorie!.Nazev,
+                u.KormidelnikId,
             })
             .ToListAsync(ct);
 
@@ -503,17 +538,20 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
 
         if (od is null)
         {
-            return [.. ucasti.Select(u => Bez(u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie))];
+            return ([.. ucasti.Select(u => Bez(u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie))], []);
         }
 
-        // Poslední bod každé trasy té regaty. Trasa na loď, ne naopak:
-        // jedna loď může mít víc telefonů a vybere se ten, co hlásil
-        // naposledy.
+        // Poslední bod každé trasy té regaty. Odepnutý nebo odebraný klíč
+        // nehlasuje: odepnutí je přesně ten úkon, kterým pořadatel špatný
+        // telefon z mapy vyřadí, a musí platit hned.
         var posledni = await db.Trasy
-            .Where(t => t.ZavodId == zavodId)
+            .Where(t => t.ZavodId == zavodId && t.Klic!.Sleduje && t.Klic.OdebranV == null)
             .Select(t => new
             {
+                t.Id,
                 t.LodId,
+                t.KlicId,
+                t.Klic!.Jmeno,
                 Bod = t.Body
                     .Where(b => b.CasGps >= od)
                     .OrderByDescending(b => b.CasGps)
@@ -522,24 +560,106 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
             .Where(x => x.Bod != null)
             .ToListAsync(ct);
 
-        var podleLodi = posledni
+        // Lodě s jediným telefonem rozhodovat netřeba; historii bodů stačí
+        // načíst jen těm, které hlásí z víc klíčů.
+        var viceTelefonu = posledni
             .GroupBy(x => x.LodId)
-            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.Bod!.CasGps)!.Bod!);
+            .Where(g => g.Select(x => x.KlicId).Distinct().Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet();
 
-        return
-        [
-            .. ucasti.Select(u =>
+        var historie = new Dictionary<int, List<BodHlasu>>();
+        if (viceTelefonu.Count > 0)
+        {
+            var trasy = posledni.Where(x => viceTelefonu.Contains(x.LodId)).Select(x => x.Id).ToList();
+            var odHistorie = posledni.Where(x => viceTelefonu.Contains(x.LodId))
+                .Min(x => x.Bod!.CasGps) - VyberPolohy.Okno;
+            if (odHistorie < od) odHistorie = od.Value;
+            var body = await db.TrasaBody
+                .Where(b => trasy.Contains(b.TrasaId) && b.CasGps >= odHistorie)
+                .Select(b => new { b.TrasaId, b.CasGps, b.Sirka, b.Delka })
+                .ToListAsync(ct);
+            foreach (var g in body.GroupBy(b => b.TrasaId))
+                historie[g.Key] = [.. g.Select(b => new BodHlasu(b.CasGps, b.Sirka, b.Delka))];
+        }
+
+        var mez = await db.NastaveniTrackeru
+            .Where(n => n.ZavodId == zavodId)
+            .Select(n => (int?)n.MezSporuM)
+            .FirstOrDefaultAsync(ct) ?? VyberPolohy.VychoziMezM;
+
+        var vybrane = new Dictionary<int, Trasy.TrasaBod?>();
+        var spory = new List<SporPoloh>();
+
+        foreach (var u in ucasti)
+        {
+            var telefony = posledni.Where(x => x.LodId == u.LodId).ToList();
+            if (telefony.Count == 0) continue;
+
+            if (!viceTelefonu.Contains(u.LodId))
             {
-                if (!podleLodi.TryGetValue(u.LodId, out var bod))
-                    return Bez(u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie);
+                vybrane[u.LodId] = telefony.MaxBy(x => x.Bod!.CasGps)!.Bod;
+                continue;
+            }
 
-                var stari = ted - bod.CasGps;
-                return new PolohaLodi(
-                    u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie,
-                    bod.Sirka, bod.Delka, bod.Kurz, bod.RychlostMS, bod.CasGps,
-                    (long)stari.TotalMilliseconds, Stav(stari));
-            }),
-        ];
+            var role = await Zavody.ZavodnikSprava.RoleTelefonuAsync(db, u.LodId, u.KormidelnikId, ct);
+            var hlasy = telefony
+                .GroupBy(x => x.KlicId)
+                .Select(g => new HlasTelefonu(
+                    g.Key,
+                    role.GetValueOrDefault(g.Key) switch
+                    {
+                        RolePosadky.Kormidelnik => 2,
+                        RolePosadky.Kapitan => 1,
+                        _ => 0,
+                    },
+                    [.. g.SelectMany(x => historie.GetValueOrDefault(x.Id)
+                                         ?? [new BodHlasu(x.Bod!.CasGps, x.Bod.Sirka, x.Bod.Delka)])
+                        .OrderByDescending(b => b.CasGps)]))
+                .ToList();
+
+            var vyber = VyberPolohy.Vyber(hlasy, mez);
+            var posledniKlice = telefony
+                .GroupBy(x => x.KlicId)
+                .ToDictionary(g => g.Key, g => g.MaxBy(x => x.Bod!.CasGps)!);
+
+            vybrane[u.LodId] = vyber.UkazanyKlicId is { } ukazany ? posledniKlice[ukazany].Bod : null;
+            if (!vyber.Spor) continue;
+
+            var bodUkazany = vyber.UkazanyKlicId is { } uk
+                ? new BodHlasu(posledniKlice[uk].Bod!.CasGps, posledniKlice[uk].Bod!.Sirka, posledniKlice[uk].Bod!.Delka)
+                : null;
+            spory.Add(new SporPoloh(
+                u.LodId, u.Nazev, vyber.Verdikt,
+                [
+                    .. posledniKlice.Values
+                        .OrderByDescending(x => x.KlicId == vyber.UkazanyKlicId)
+                        .ThenBy(x => x.KlicId)
+                        .Select(x => new TelefonVeSporu(
+                            x.KlicId, x.Jmeno, role.GetValueOrDefault(x.KlicId),
+                            x.Bod!.Sirka, x.Bod.Delka, x.Bod.CasGps,
+                            x.KlicId == vyber.UkazanyKlicId,
+                            vyber.Vyrazene.Contains(x.KlicId),
+                            bodUkazany is null
+                                ? null
+                                : (int)Math.Round(VyberPolohy.VzdalenostM(
+                                    bodUkazany, new BodHlasu(x.Bod.CasGps, x.Bod.Sirka, x.Bod.Delka))))),
+                ]));
+        }
+
+        var lode = ucasti.Select(u =>
+        {
+            if (vybrane.GetValueOrDefault(u.LodId) is not { } bod)
+                return Bez(u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie);
+
+            var stari = ted - bod.CasGps;
+            return new PolohaLodi(
+                u.LodId, u.Nazev, u.CisloPlachty, u.Kategorie,
+                bod.Sirka, bod.Delka, bod.Kurz, bod.RychlostMS, bod.CasGps,
+                (long)stari.TotalMilliseconds, Stav(stari));
+        }).ToList();
+
+        return (lode, spory);
     }
 
     /// <summary>

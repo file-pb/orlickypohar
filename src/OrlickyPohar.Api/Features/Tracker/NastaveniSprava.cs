@@ -8,7 +8,8 @@ public record NastaveniVstup(
     CoVidiPosadky CoVidiPosadky,
     bool ZivyPrenosVen,
     bool JizdyPoRegateVerejne,
-    string? Duvod);
+    string? Duvod,
+    int? MezSporuM = null);
 
 /// <summary>Nastavení i s tím, co se s ním ještě smí dělat.</summary>
 public record NastaveniDto(
@@ -16,7 +17,8 @@ public record NastaveniDto(
     bool ZivyPrenosVen,
     bool JizdyPoRegateVerejne,
     DateTimeOffset? ZamcenoV,
-    bool Zamceno);
+    bool Zamceno,
+    int MezSporuM = Polohy.VyberPolohy.VychoziMezM);
 
 /// <summary>Jedna zapsaná změna, pro doklad po regatě.</summary>
 public record ZmenaDto(
@@ -29,7 +31,9 @@ public record ZmenaDto(
     bool ZJizdy,
     bool NaJizdy,
     string? Duvod,
-    bool PoZamku);
+    bool PoZamku,
+    int? ZMezSporuM = null,
+    int? NaMezSporuM = null);
 
 /// <summary>
 /// Nastavení zobrazení trackingu na regatě.
@@ -44,6 +48,10 @@ public class NastaveniSprava(AppDbContext db, TimeProvider cas)
 {
     public const string ZamceneRozsireni =
         "Po rozpravě se nastavení smí už jen zpřísnit, ne rozšířit.";
+
+    public static readonly string MezMimoRozsah =
+        $"Mez sporu dvou telefonů je mezi {Polohy.VyberPolohy.NejmensiMezM} "
+        + $"a {Polohy.VyberPolohy.NejvetsiMezM} m.";
 
     public const string ChybiDuvod =
         "Zásah do zamčeného nastavení se zapisuje s důvodem — bez něj se po regatě "
@@ -67,7 +75,7 @@ public class NastaveniSprava(AppDbContext db, TimeProvider cas)
             .OrderBy(z => z.Kdy)
             .Select(z => new ZmenaDto(
                 z.Kdy, z.UzivatelId, z.ZPosadky, z.NaPosadky, z.ZVen, z.NaVen,
-                z.ZJizdy, z.NaJizdy, z.Duvod, z.PoZamku))
+                z.ZJizdy, z.NaJizdy, z.Duvod, z.PoZamku, z.ZMezSporuM, z.NaMezSporuM))
             .ToListAsync(ct);
 
     /// <summary>
@@ -78,7 +86,12 @@ public class NastaveniSprava(AppDbContext db, TimeProvider cas)
         int zavodId, NastaveniVstup vstup, Guid kdo, CancellationToken ct)
     {
         var ted = cas.GetUtcNow();
+        if (vstup.MezSporuM is { } mez
+            && (mez < Polohy.VyberPolohy.NejmensiMezM || mez > Polohy.VyberPolohy.NejvetsiMezM))
+            return (null, MezMimoRozsah);
+
         var n = await NajdiAsync(zavodId, ct) ?? Zaloz(zavodId);
+        var novaMez = vstup.MezSporuM ?? n.MezSporuM;
 
         if (n.Zamceno)
         {
@@ -106,13 +119,17 @@ public class NastaveniSprava(AppDbContext db, TimeProvider cas)
             NaJizdy = vstup.JizdyPoRegateVerejne,
             Duvod = string.IsNullOrWhiteSpace(vstup.Duvod) ? null : vstup.Duvod.Trim(),
             PoZamku = n.Zamceno,
+            ZMezSporuM = n.MezSporuM,
+            NaMezSporuM = novaMez,
         });
 
         n.CoVidiPosadky = vstup.CoVidiPosadky;
         n.ZivyPrenosVen = vstup.ZivyPrenosVen;
         n.JizdyPoRegateVerejne = vstup.JizdyPoRegateVerejne;
+        n.MezSporuM = novaMez;
 
         await db.SaveChangesAsync(ct);
+        Polohy.PolohySprava.Zapomen(zavodId);
         return (Dto(n), null);
     }
 
@@ -146,5 +163,6 @@ public class NastaveniSprava(AppDbContext db, TimeProvider cas)
     }
 
     private static NastaveniDto Dto(NastaveniTrackeru n) =>
-        new(n.CoVidiPosadky, n.ZivyPrenosVen, n.JizdyPoRegateVerejne, n.ZamcenoV, n.Zamceno);
+        new(n.CoVidiPosadky, n.ZivyPrenosVen, n.JizdyPoRegateVerejne, n.ZamcenoV, n.Zamceno,
+            n.MezSporuM);
 }

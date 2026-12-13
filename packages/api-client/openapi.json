@@ -11750,6 +11750,17 @@
                             "integer"
                         ],
                         "format": "int64"
+                    },
+                    "spor": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "sporVzdalenostM": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -14071,6 +14082,11 @@
                     },
                     "zamceno": {
                         "type": "boolean"
+                    },
+                    "mezSporuM": {
+                        "type": "integer",
+                        "format": "int32",
+                        "default": 200
                     }
                 }
             },
@@ -14097,6 +14113,13 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "mezSporuM": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -18657,7 +18680,8 @@
                     "ted",
                     "oknoBezi",
                     "oknoOd",
-                    "lode"
+                    "lode",
+                    "spory"
                 ],
                 "type": "object",
                 "properties": {
@@ -18679,6 +18703,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PolohaLodi"
+                        }
+                    },
+                    "spory": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SporPoloh"
                         }
                     }
                 }
@@ -18745,6 +18775,33 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "SporPoloh": {
+                "required": [
+                    "lodId",
+                    "lod",
+                    "verdikt",
+                    "telefony"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "verdikt": {
+                        "$ref": "#/components/schemas/VerdiktPolohy"
+                    },
+                    "telefony": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TelefonVeSporu"
+                        }
                     }
                 }
             },
@@ -19017,6 +19074,67 @@
                     "SZ",
                     null
                 ]
+            },
+            "TelefonVeSporu": {
+                "required": [
+                    "klicId",
+                    "jmeno",
+                    "role",
+                    "sirka",
+                    "delka",
+                    "casGps",
+                    "ukazany",
+                    "vyrazeny",
+                    "vzdalenostM"
+                ],
+                "type": "object",
+                "properties": {
+                    "klicId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "role": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RolePosadky"
+                            }
+                        ]
+                    },
+                    "sirka": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "delka": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "casGps": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ukazany": {
+                        "type": "boolean"
+                    },
+                    "vyrazeny": {
+                        "type": "boolean"
+                    },
+                    "vzdalenostM": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    }
+                }
             },
             "TeplotaHladinyDto": {
                 "required": [
@@ -20240,6 +20358,15 @@
                         }
                     }
                 }
+            },
+            "VerdiktPolohy": {
+                "enum": [
+                    "Shoda",
+                    "Kapitan",
+                    "Vetsina",
+                    "KapitanVybocuje",
+                    "Nerozhodnuto"
+                ]
             },
             "VerejnaBojeDto": {
                 "required": [
@@ -22662,6 +22789,20 @@
                     },
                     "poZamku": {
                         "type": "boolean"
+                    },
+                    "zMezSporuM": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "naMezSporuM": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

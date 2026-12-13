@@ -87,6 +87,24 @@ export function vetaPotize(p: Potiz | null | undefined, lod: string): string | n
   }
 }
 
+/**
+ * Věta, když za tutéž loď posílá polohu i jiný telefon, který je jinde
+ * (konzilium *posádka na regatu*, bod 6). Body se přijaly — není to
+ * odmítnutí, jen zpráva. <b>Nikoho neobviňuje</b> (7-psycholog) a dostanou
+ * ji oba telefony; co má udělat ten, kdo sedí na jiné lodi, řekne sama.
+ */
+export function vetaSporu(lod: string, vzdalenostM: number | null | undefined): string {
+  const l = lod.trim() || 'tvoje';
+  const kde =
+    vzdalenostM == null
+      ? 'jinde'
+      : vzdalenostM < 1000
+        ? `asi ${Math.round(vzdalenostM / 50) * 50} m odsud`
+        : `asi ${Math.round(vzdalenostM / 1000)} km odsud`;
+  return `Za loď ${l} teď posílá polohu i jiný telefon, ${kde}. Pořadatel to vidí. `
+    + 'Jedeš-li dnes na jiné lodi, řekni si jejímu kapitánovi o klíč na regatu.';
+}
+
 /** Kalendářní den v místním čase telefonu, `2027-06-26`. */
 export function denTelefonu(ted: number): string {
   const d = new Date(ted);

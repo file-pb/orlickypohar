@@ -1858,6 +1858,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<bool>("JizdyPoRegateVerejne")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("MezSporuM")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("ZamcenoV")
                         .HasColumnType("timestamp with time zone");
 
@@ -1893,6 +1896,9 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<bool>("NaJizdy")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("NaMezSporuM")
+                        .HasColumnType("integer");
+
                     b.Property<int>("NaPosadky")
                         .HasColumnType("integer");
 
@@ -1910,6 +1916,9 @@ namespace OrlickyPohar.Api.Migrations
 
                     b.Property<bool>("ZJizdy")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("ZMezSporuM")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ZPosadky")
                         .HasColumnType("integer");

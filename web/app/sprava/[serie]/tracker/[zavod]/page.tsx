@@ -320,6 +320,22 @@ function CoJeVidet({
           Tenhle se nezamyká: rozhoduje se o něm až po závodě a na jeho průběh nemá vliv.
         </p>
 
+        <label>
+          Mez sporu dvou telefonů, v metrech
+          <input
+            type="number"
+            name="mezSporuM"
+            inputMode="numeric"
+            min={50}
+            max={2000}
+            step={10}
+            defaultValue={nastaveni.mezSporuM ?? 200}
+          />
+        </label>
+        <p className="poznamka">
+          Jsou-li dva telefony jedné lodi dál od sebe, mapa ukáže kapitánův a pořadatel to uvidí nad listinou lodí. Nezamyká se.
+        </p>
+
         {nastaveni.zamceno && (
           <label>
             Proč to měníš

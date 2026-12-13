@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 
 import {
-  denTelefonu, jeTrvala, otiskKlice, potizZOdmitnuti, stojiFronta, vetaPotize,
+  denTelefonu, jeTrvala, otiskKlice, potizZOdmitnuti, stojiFronta, vetaPotize, vetaSporu,
   VYPNUTE_ZKUS_ZNOVU_MS, type Potiz,
 } from '../src/lib/tracker/duvod.ts';
 import { stavOdesilani } from '../src/lib/tracker/stav.ts';
@@ -101,6 +101,13 @@ zkus('otisk klíče nevrací tajemství a rozliší nový klíč', () => {
   assert.equal(otiskKlice(null), '');
   assert.match(otiskKlice('tajemstvi'), /^[0-9a-f]{8}$/);
   assert.notEqual(otiskKlice('tajemstvi'), otiskKlice('tajemstvj'));
+});
+
+zkus('spor dvou telefonů má vlastní větu a neobviňuje', () => {
+  assert.match(vetaSporu('LUNA', 2224), /^Za loď LUNA teď posílá polohu i jiný telefon, asi 2 km odsud\./);
+  assert.match(vetaSporu('LUNA', 330), /asi 350 m odsud/);
+  assert.match(vetaSporu('LUNA', null), /jiný telefon, jinde\./);
+  assert.doesNotMatch(vetaSporu('LUNA', 2224), /chyb|špatn|podvod/i);
 });
 
 console.log(`\n${prosly} kontrol prošlo`);

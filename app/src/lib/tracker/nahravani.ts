@@ -63,7 +63,16 @@ export type StavNahravani = {
   posledniPokus: number | null;
   /** Proč poslední pokus nevyšel. `null` znamená, že vyšel. */
   potiz: Potiz | null;
+  /**
+   * Za tutéž loď posílá polohu i jiný telefon jinde (bod 6 posádky na
+   * regatu). `null` = žádný spor; jinak vzdálenost, je-li známá. Drží se
+   * jen v paměti: server to řekne s každou dávkou znovu.
+   */
+  spor: { vzdalenostM: number | null } | null;
 };
+
+/** Spor dvou telefonů podle poslední přijaté dávky, po záznamech. */
+const spory = new Map<string, { vzdalenostM: number | null }>();
 
 export function stavNahravani(zaznamId: string): StavNahravani | null {
   const z = zaznam(zaznamId);
@@ -74,6 +83,7 @@ export function stavNahravani(zaznamId: string): StavNahravani | null {
     hotovo: z.nahravani_hotovo === 1,
     posledniPokus: z.posledni_pokus > 0 ? z.posledni_pokus : null,
     potiz: z.potiz,
+    spor: spory.get(zaznamId) ?? null,
   };
 }
 
@@ -84,6 +94,8 @@ export function stavNahravani(zaznamId: string): StavNahravani | null {
 type TrasaOdpoved = { lokalniId: string; posledniBod: number | null; oknoKonciZaMs?: number | null };
 type DavkaOdpoved = {
   prijato: number; preskoceno: number; posledniBod: number | null; oknoKonciZaMs?: number | null;
+  /** Starší server spor neposílá. */
+  spor?: boolean; sporVzdalenostM?: number | null;
 };
 
 /** Založí trasu na serveru. Opakované volání druhou trasu nezaloží. */
@@ -163,6 +175,8 @@ export async function nahrajAsync(
     const v = await posliKlicemPodrobne<DavkaOdpoved>(`/trasy/${z.id}/body`, davka.map(toVstup), z.zacatek);
     if (v.stav !== 'ok') return odmitnuto(zaznamId, v, odeslano, ted);
     const odpoved = v.data;
+    if (odpoved.spor) spory.set(zaznamId, { vzdalenostM: odpoved.sporVzdalenostM ?? null });
+    else spory.delete(zaznamId);
 
     // Potvrzuje se podle odpovědi serveru, ne podle toho, co jsme poslali.
     if (odpoved.posledniBod != null) potvrzeno(zaznamId, odpoved.posledniBod);

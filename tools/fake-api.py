@@ -1867,13 +1867,13 @@ def nastaveni_regaty(slug):
     nenastavil."""
     return NASTAVENI.setdefault(slug, {
         "coVidiPosadky": "JenSebe", "zivyPrenosVen": False,
-        "jizdyPoRegateVerejne": False, "zamcenoV": None})
+        "jizdyPoRegateVerejne": False, "zamcenoV": None, "mezSporuM": 200})
 
 
 def nastaveni_dto(n):
     return {**{k: n[k] for k in
                ("coVidiPosadky", "zivyPrenosVen", "jizdyPoRegateVerejne", "zamcenoV")},
-            "zamceno": n["zamcenoV"] is not None}
+            "zamceno": n["zamcenoV"] is not None, "mezSporuM": n.get("mezSporuM", 200)}
 
 
 def klice_regaty(slug):
@@ -2027,7 +2027,25 @@ def polohy_zastavky(slug, z):
     # o tom, jestli závodní den běží. Polohy zůstávají simulované — telefony
     # mock nemá —, ale `oknoBezi` je skutečný stav.
     bezi = okno_bezici(slug) is not None
-    return {"ted": cas_iso(ted), "oknoBezi": bezi, "oknoOd": cas_iso(od), "lode": vysledek}
+
+    # Jedna loď se dvěma telefony na dvou místech (krok 2b posádky na
+    # regatu): mapa ukazuje kapitána, telefon posádky je 2,2 km jinde.
+    spory = []
+    prvni = next((l for l in vysledek if l["sirka"] is not None), None)
+    if prvni:
+        spory.append({
+            "lodId": prvni["lodId"], "lod": prvni["lod"], "verdikt": "Kapitan",
+            "telefony": [
+                {"klicId": 9001, "jmeno": "Kapitán", "role": "Kapitan",
+                 "sirka": prvni["sirka"], "delka": prvni["delka"], "casGps": prvni["casGps"],
+                 "ukazany": True, "vyrazeny": False, "vzdalenostM": 0},
+                {"klicId": 9002, "jmeno": "Telefon Petra", "role": None,
+                 "sirka": round(prvni["sirka"] + 0.02, 6), "delka": prvni["delka"],
+                 "casGps": prvni["casGps"], "ukazany": False, "vyrazeny": True,
+                 "vzdalenostM": 2224},
+            ]})
+    return {"ted": cas_iso(ted), "oknoBezi": bezi, "oknoOd": cas_iso(od), "lode": vysledek,
+            "spory": spory}
 
 
 def verejne_polohy(slug, z):
@@ -4716,6 +4734,9 @@ class H(BaseHTTPRequestHandler):
             "zivyPrenosVen": bool(v.get("zivyPrenosVen")),
             "jizdyPoRegateVerejne": bool(v.get("jizdyPoRegateVerejne")),
         }
+        mez = v.get("mezSporuM")
+        if mez is not None and not (50 <= int(mez) <= 2000):
+            return self.chyba(409, "Mez sporu dvou telefonů je mezi 50 a 2000 m.")
 
         if n["zamcenoV"] is not None:
             if not smi_ted("Rozhodci"):
@@ -4737,6 +4758,8 @@ class H(BaseHTTPRequestHandler):
             "duvod": (v.get("duvod") or None), "poZamku": n["zamcenoV"] is not None,
         })
         n.update(nove)
+        if mez is not None:
+            n["mezSporuM"] = int(mez)
         return self.odpoved(nastaveni_dto(n))
 
     def zmeny_nastaveni(self, slug):

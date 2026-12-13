@@ -10795,6 +10795,10 @@ export interface components {
             posledniBod: null | number;
             /** Format: int64 */
             oknoKonciZaMs?: null | number;
+            /** @default false */
+            spor: boolean;
+            /** Format: int32 */
+            sporVzdalenostM?: null | number;
         };
         DenNakladu: {
             den: string;
@@ -11380,12 +11384,19 @@ export interface components {
             /** Format: date-time */
             zamcenoV: null | string;
             zamceno: boolean;
+            /**
+             * Format: int32
+             * @default 200
+             */
+            mezSporuM: number;
         };
         NastaveniVstup: {
             coVidiPosadky: components["schemas"]["CoVidiPosadky"];
             zivyPrenosVen: boolean;
             jizdyPoRegateVerejne: boolean;
             duvod: null | string;
+            /** Format: int32 */
+            mezSporuM?: null | number;
         };
         NavrhDto: {
             /** Format: uuid */
@@ -12555,6 +12566,7 @@ export interface components {
             /** Format: date-time */
             oknoOd: null | string;
             lode: components["schemas"]["PolohaLodi"][];
+            spory: components["schemas"]["SporPoloh"][];
         };
         SnimekZPapiruVstup: {
             radky: components["schemas"]["ZapisRadekVstup"][];
@@ -12571,6 +12583,13 @@ export interface components {
             kategorii: number;
             rozjizdky: components["schemas"]["RozjizdkaVSouhrnuDto"][];
             konecDneDal: null | string;
+        };
+        SporPoloh: {
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            verdikt: components["schemas"]["VerdiktPolohy"];
+            telefony: components["schemas"]["TelefonVeSporu"][];
         };
         /** @enum {unknown} */
         SpusteniAppky: "vestavena" | "stazena" | "nouzova" | null;
@@ -12641,6 +12660,22 @@ export interface components {
         StranaPrvku: "PoLeve" | "PoPrave" | null;
         /** @enum {unknown} */
         SvetovaStrana: "S" | "SV" | "V" | "JV" | "J" | "JZ" | "Z" | "SZ" | null;
+        TelefonVeSporu: {
+            /** Format: int32 */
+            klicId: number;
+            jmeno: null | string;
+            role: null | components["schemas"]["RolePosadky"];
+            /** Format: double */
+            sirka: number;
+            /** Format: double */
+            delka: number;
+            /** Format: date-time */
+            casGps: string;
+            ukazany: boolean;
+            vyrazeny: boolean;
+            /** Format: int32 */
+            vzdalenostM: null | number;
+        };
         TeplotaHladinyDto: {
             snimky: components["schemas"]["SnimekHladinyDto"][];
             zdroj: string;
@@ -12962,6 +12997,8 @@ export interface components {
             jsemTo: boolean;
             historie: components["schemas"]["PrevzetiDto"][];
         };
+        /** @enum {unknown} */
+        VerdiktPolohy: "Shoda" | "Kapitan" | "Vetsina" | "KapitanVybocuje" | "Nerozhodnuto";
         VerejnaBojeDto: {
             nazev: string;
             /** Format: int32 */
@@ -13602,6 +13639,10 @@ export interface components {
             naJizdy: boolean;
             duvod: null | string;
             poZamku: boolean;
+            /** Format: int32 */
+            zMezSporuM?: null | number;
+            /** Format: int32 */
+            naMezSporuM?: null | number;
         };
         ZmenaKategorieVstup: {
             /** Format: int32 */

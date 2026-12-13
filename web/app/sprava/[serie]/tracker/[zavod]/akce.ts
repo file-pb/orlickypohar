@@ -133,12 +133,15 @@ export async function nastaveniAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const zavod = String(formular.get("zavod") ?? "");
   const duvod = String(formular.get("duvod") ?? "").trim() || null;
+  const mez = Number(formular.get("mezSporuM") ?? "");
 
   const { stav, chyba } = await ulozNastaveni(serie, zavod, {
     coVidiPosadky: String(formular.get("coVidiPosadky") ?? "JenSebe") as CoVidiPosadky,
     zivyPrenosVen: formular.get("zivyPrenosVen") === "ano",
     jizdyPoRegateVerejne: formular.get("jizdyPoRegateVerejne") === "ano",
     duvod,
+    // Prázdné nebo nesmyslné pole mez nechá, jak je.
+    mezSporuM: Number.isFinite(mez) && mez > 0 ? Math.round(mez) : null,
   });
 
   redirect(

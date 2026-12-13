@@ -143,6 +143,7 @@ export const ulozNastaveni = (
     zivyPrenosVen: boolean;
     jizdyPoRegateVerejne: boolean;
     duvod: string | null;
+    mezSporuM?: number | null;
   },
 ) =>
   zavolej<Nastaveni>(`${cesta(serie, zavod)}/tracker/nastaveni`, {
