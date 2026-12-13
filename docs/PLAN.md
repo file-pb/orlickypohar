@@ -33,6 +33,7 @@ nepřerovnávaly, přibývalo uvnitř nich.
 | `SOUPIS-A-PLAN-START.md` | ovládání startu: pyramida autority, pořadí kroků, celá fronta 41 nálezů |
 | `APPKA-PORADI-PRACI.md` | v jakém pořadí se appka staví, co u startu a cíle **ne**stojí, nativní dávka |
 | `OPONENTURA-ROZHODCI.md` | nálezy R1–R40 a K1–K7 ze sezení s rozhodčím |
+| `konkurence/K-PROJEDNANI.md` | zásobník nápadů od konkurence (14. 12. 2026), nic nerozhodnuto — sem se jde pro inspiraci |
 
 Oddíl *Co přišlo 28.–30. 10. 2026* na konci tohohle souboru je z oddílů plánu
 nejčerstvější; *Fronta k 20. 10. 2026* nad ním platí pro všechno ostatní.

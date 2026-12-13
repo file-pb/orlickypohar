@@ -5,6 +5,9 @@ přečtených 12. 12. 2026; co na stránce nestálo, je označené *neověřeno*
 Hrozba v závorce je Filipův vstupní odhad, ne výsledek porovnání — ten
 je v souboru každého projektu vedle.
 
+**Nápady k převzetí ze všech porovnání jsou sloučené v
+[K-PROJEDNANI.md](K-PROJEDNANI.md)** — tam začni, když se hledá inspirace.
+
 | Projekt | Co to je | Cena | Porovnání |
 |---|---|---|---|
 | Kwindoo (vysoká) | tracking z telefonů, replay, správa závodu, bodování ORC/IRC/PHRF | sledování zdarma; klub 48 €/měs. (40 lodí), regata 200–2 500 € | [kwindoo.md](kwindoo.md) |
