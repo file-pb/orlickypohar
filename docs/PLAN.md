@@ -24,7 +24,7 @@ regatu s agendou, rozcestník jako řádky) a přibyly ghost řádky dojezdu
 z trasování. Tahle hlavička zůstává jinak ke 20. 10.: fáze se od té doby
 nepřerovnávaly, přibývalo uvnitř nich.
 
-**Čtyři dokumenty, které jsou čerstvější než tenhle plán** a berou si každý svůj
+**Dokumenty, které jsou čerstvější než tenhle plán** a berou si každý svůj
 řez; tenhle oddíl je nepřepisuje:
 
 | Dokument | Co vede |
@@ -33,6 +33,7 @@ nepřerovnávaly, přibývalo uvnitř nich.
 | `SOUPIS-A-PLAN-START.md` | ovládání startu: pyramida autority, pořadí kroků, celá fronta 41 nálezů |
 | `APPKA-PORADI-PRACI.md` | v jakém pořadí se appka staví, co u startu a cíle **ne**stojí, nativní dávka |
 | `OPONENTURA-ROZHODCI.md` | nálezy R1–R40 a K1–K7 ze sezení s rozhodčím |
+| `PRUCHODY.md` | **priority po schůzce s Milošem 14. 12. 2026** a use casy pro průchody a testy — teď se dotahují základy |
 | `konkurence/K-PROJEDNANI.md` | zásobník nápadů od konkurence (14. 12. 2026), nic nerozhodnuto — sem se jde pro inspiraci |
 
 Oddíl *Co přišlo 28.–30. 10. 2026* na konci tohohle souboru je z oddílů plánu
