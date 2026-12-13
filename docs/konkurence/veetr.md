@@ -158,7 +158,7 @@ nekontaktoval.
 - **Komu série patří: vyřešeno 12. 12. 2026.** Miloš přešel ke spolupráci
   s Filipem. Zbývá vztah s autorem Veetru: jezdí na Orlíku a ztratil
   rozhodčího. Tím je nápad C citlivější, ale i cennější, protože nabízí
-  cestu, jak se nerozejít ve zlém. **Filip Honzu Linharta osloví sám**
+  cestu, jak se nerozejít ve zlém. **Honzu Linharta osloví Miloš** (domluveno s Filipem 14. 12. 2026, dřív to měl udělat Filip sám)
   (12. 12. 2026: *„nemám potřebu mu bourat sny"*). Spolupráce, ne souboj.
 - **Dvě pravdy o pořadí.** Viz bod C. Když Veetr zveřejní své body, budou
   se lišit od sešitu i od poháru.
