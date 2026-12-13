@@ -1,0 +1,337 @@
+# Use casy — jeden seznam (osnova, 14. 12. 2026)
+
+**Z čeho to je.** Ze dvou zdrojů:
+
+- ze všech závěrů konzilií od 12. 11. do 12. 12. 2026 (tabulka níž);
+- ze schůzky Filipa s Milošem 14. 12. 2026, zapsané v [PRUCHODY.md](PRUCHODY.md).
+
+Body ze schůzky jsou **hypotézy z nočního přepisu**. Platí, až je Filip potvrdí.
+
+**Co to není.** Není to plán ani rozhodnutí. Z osnovy vznikne nová fronta,
+až ji Filip upřesní. Kroky průchodu se doplní potom. Dokud nová fronta
+nevznikne, platí [FRONTA.md](FRONTA.md).
+
+**Stav se ověřoval proti kódu 14. 12.** na `origin/main` `777ceb87`, a to
+cíleným grepem a podle commitů. Kde doklad chybí, je u stavu otazník: stav
+z textu závěru, v kódu neověřený.
+
+## Jak se to čte
+
+Jeden řádek na use case:
+
+**ID · kdo · cíl · odkud · stav · závisí na**
+
+**Stav**
+
+| Stav | Co znamená |
+|---|---|
+| `postaveno` | je v kódu |
+| `k průchodu` | postaveno, ale nikdo to celé neprošel s Milošem ani na vodě |
+| `rozhodnuto` | rozhodnuto, nepostaveno |
+| `otevřené` | nikdo to nerozhodl, nebo si rozhodnutí odporují |
+| `vada` | je postavené, ale nefunguje nebo lže |
+| `chybí` | nikde to není ani rozhodnuté |
+
+**Odkud**
+
+- **S** je schůzka 14. 12. Za lomítkem je číslo z PRUCHODY.md, třeba S/P4.
+- Zkratka konzilia s číslem bodu jeho závěru, třeba *kapitán B6*.
+- Starší zdroje jménem dokumentu, třeba STAV-RESENI nebo FRONTA C2.
+
+**Laděné obrazovky**
+
+- **[P7]**: stavitel, start a cíl. Platí pravidlo 7 v AGENTS.md: změna
+  rozvržení nebo chování se nejdřív ukáže jako srovnání.
+- **[P8]**: tabule, pravidlo 8.
+
+**Čeká na konzilium.** Use casy, které závisí na dvou konziliích z 9. 12.,
+nesou značku ⏳. Ta konzilia ještě neproběhla a jejich adresáře neexistují:
+
+- **⏳N**: *navigace webu a appky po rolích* (`docs/konzilium/navigace/`);
+- **⏳PS**: *průchody správy pro rozhodčího* (`docs/konzilium/pruchody-spravy/`).
+
+Až jejich závěry dojdou, doplní se sem.
+
+## Konzilia, ze kterých to je
+
+Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
+9. 12., ale **od 12. 11.**
+
+| Konzilium | Kdy | O čem | Zkratka |
+|---|---|---|---|
+| `ZAVER.md` (kořen) | 12.–18. 11. | navigace správy, Co teď, veřejný ročník, pořadí | kořen |
+| `stavitel-trati` | 17.–18. 11. | stavitel v appce | stav1 |
+| `stavitel-trati-2` | 21. 11. | stavitel, jedna obrazovka | stav2 |
+| `rezie-tabule` | 24. 11.–12. 12. | tabule | tabule |
+| `revize-webu` | 27. 11.–11. 12. | audit webu | web |
+| `uznani-vysledku` | 4. 12. | uznání jedním úkonem | uznání |
+| `rozhodci` | 5. 12. | role rozhodčího, 1. běh | roz1 |
+| `rozhodci-2` (+ `REVIZE-PRUCHODU`, `navrh/SCENARE*`) | 5.–11. 12. | 54 průchodů rozhodčího | roz2 |
+| `vstup-kapitana` (+ `USE-CASES-KAPITAN`) | 5.–11. 12. | kapitán a jeho loď | kap |
+| `vstup-navstevnika` | 7.–11. 12. | první vstup, účty | návš |
+| `posadka-na-regatu` | 9.–11. 12. | posádka a klíče na regatu | pos |
+| `posadky-ergonomie` | 9.–10. 12. | QR, telefony, slovník posádky | erg |
+| `pruvodce-dnem` | 9. 12. | Den regaty | den |
+| `lode-zive` | 9.–10. 12. | Lodě na vodě | živě |
+| `rozcestnik-appky` | 9.–11. 12. | sledování × řízení, tři tečky | rozc |
+| `navigace-rocniku` | 10. 12. | pět tabů správy ročníku | nav |
+| `pujcovni-lod` | 11. 12. | půjčovní loď, kormidelník | půjč |
+| *navigace* | ⏳ | menu, účet, drobečky, okno regaty | ⏳N |
+| *pruchody-spravy* | ⏳ | kam Miloš přistane a kam klepne | ⏳PS |
+
+`docs/konzilium/role/` není konzilium. Je to rámec řady konzilií po rolích
+(zadání, retrospektivy a zpětné revize).
+
+---
+
+## 1. Přihláška a evidence lodí
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `chybí`, **rozpor O1** | O1 |
+| PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | `k průchodu` | — |
+| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno` | O1 (zůstane jako samostatná cesta?) |
+| PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
+| PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
+| PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
+| PL7 | rozhodčí | Ve frontě přihlášek najde loď podle plachty nebo kapitána a hromadně schválí obnovy | roz1 2, 3 | `rozhodnuto` | ⏳PS |
+| PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | **rozpor O2** | O1 |
+| PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
+| PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
+| PL11 | kapitán | Další sezónu obnoví loď do poháru | kap UC6 | `postaveno?` | — |
+| PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
+| PL13 | rozhodčí | Náhradní loď: body jdou lodi, která doopravdy jela | půjč B10b | `otevřené` | — |
+
+## 2. Posádky
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| PO1 | kapitán | Sestaví stálou posádku: pozve člena QR kódem nebo krátkým kódem | S/W4, erg B1–B7, kap B12 | `k průchodu` | — |
+| PO2 | člen posádky | Připojí telefon k lodi: jedna čtečka QR, *Posílat polohu za loď X*, dialog, když přepisuje klíč | erg B1–B3, rozc B2 | `postaveno` | — |
+| PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | `postaveno` v appce a na serveru. **Web má volné textové pole** → `rozhodnuto` | PL10 |
+| PO4 | host | Jede regatu na cizí lodi: klíč na regatu, potom *Skončit na lodi B* | pos B2, erg B7, B10 | `postaveno`, na telefonu neověřeno | — |
+| PO5 | kapitán | Na přihlášce zvolí *jedu jako kapitán / v posádce lodi X* | pos F 9. 12. | `rozhodnuto` | PL10 |
+| PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, odložené, **otázka O10** | — |
+| PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`; pořadí telefonů je **otázka O8** | — |
+| PO8 | kapitán | Svěří loď dočasnému kapitánovi (schovaná výjimka) | pos F 9. 12., půjč | `postaveno` | — |
+
+## 3. Vypsání regaty
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| VR1 | pořadatel, rozhodčí | Založí regatu a potvrdí termín | S/W6, nav 3 | `k průchodu` | ⏳PS |
+| VR2 | pořadatel | Vyplní vypsání: sedm kolonek, místo, dráhu, hodinu posledního startu | STAV-RESENI, FRONTA A | `postaveno`. Data u Jarního větru jsou prázdná | — |
+| VR3 | rozhodčí | Vyvěsí plachetní směrnice: PDF, verze, push na novou verzi | STAV-RESENI, FRONTA C2 | `postaveno` | — |
+| VR4 | pořadatel | Přesune nebo zruší regatu s důvodem. Jde to pushem i mailem | roz2 F 5. 12., nav F1, F2 | `postaveno`. Vada „konec dne" (`Kalendar.cs:309`) je `otevřené` | — |
+| VR5 | správce | Zveřejní nebo skryje ročník. Ročník 2027 jde ven i s nejistými termíny | nav 3, návš F | `postaveno`; doména čeká na Miloše | — |
+
+## 4. Účty a role
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| UR1 | správce | Udělí roli, odebere ji a vrátí. Úkon se zapíše | S/W7, web 7, roz2 P1e | `k průchodu` | ⏳N |
+| UR2 | rozhodčí | *Zastoupit mě na této regatě* a řádek *Zapisuje / uznává* | roz1 7 | `rozhodnuto` | — |
+| UR3 | rozhodčí, pořadatel | Zaškrtne a odškrtne pomocníka u regaty. Pomocník má práva jen k té regatě | roz2 P1c, F 11. 12. (R38) | `postaveno`; omezení na regatu `?` | — |
+| UR4 | správce | Kdo pořadatele odebere, odškrtne ho i jako pomocníka | roz2 P1d | `rozhodnuto?` | — |
+| UR5 | návštěvník | Založí účet: fanoušek, kapitán, posádka kódem od kapitána | návš 1–4, 6 | `postaveno` | ⏳N |
+| UR6 | správce | Uklidí účty bez lodi | návš 8 | `rozhodnuto`, chce servisní účet u poskytovatele | — |
+| UR7 | všichni | Přihlašovací stránky Zitadelu jsou česky | návš F1 | `otevřené` | — |
+| UR8 | správce, rozhodčí | Vidí *Kdo co udělal* | FRONTA C2, web mimo revizi | `postaveno` | — |
+
+## 5. Den regaty a prezence
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| DR1 | rozhodčí, pořadatel | Projde celý Den regaty od prezence po uznání a vždy vidí, na koho se čeká | S/W9, S/P5, den 1, 2 | `k průchodu`. Závěr říká 5 zastávek, postavených je 14 kroků, **odchylka nezapsaná** | O6, ⏳PS |
+| DR2 | pořadatel | Prezence: startovné, kapitán, telefony, souhlas, příjezd, QR na regatu. Každý krok jde vrátit | S/W5, web 4, půjč B3 | `k průchodu` (osa opravena 13. 12.) | ⏳PS |
+| DR3 | rozhodčí | Otevře závodní den. Brána chytí čtyři omyly, vrátit jde do 15 minut | den 5 | `postaveno` | — |
+| DR4 | rozhodčí | Appka upozorní před prvním znamením, že den není otevřený | roz1 6 × den 8 | **otázka O7** | — |
+| DR5 | rozhodčí | Vícedenní regata: *N. den z M*, *Hotovo* každý den, lhůta po dnech | den 3 | `vada`: web počítá lhůtu dne, server maximum za regatu | O5 |
+| DR6 | rozhodčí | Plné tlačítko *Odjeto* v posledním kroku dne | nav H4 | `rozhodnuto` | — |
+| DR7 | pořadatel | Lodě na vodě: verdikt, kdo se nehlásí, odepnutí, *Ukončit záznam poloh* | živě 1–16, den 6, 11 | `postaveno`; příznak podvržené polohy je `rozhodnuto` | — |
+| DR8 | rozhodčí | *Jedeme do přístavu*, pak uzavření regaty. Když se na to zapomene, uzavře ji automat po dvou dnech | roz2 Z3, uznání 2, STAV-RESENI | `postaveno` | — |
+| DR9 | rozhodčí, pořadatel | Co teď podle toho, co server pustí, ne podle role | roz1 1, kořen 6 | `rozhodnuto` (karty filtruje role) | ⏳PS |
+| DR10 | rozhodčí | Vyhlásí pokyn komise (Y) už **před startem** | FRONTA C2 (R41) | `otevřené` [P7] | srovnání |
+
+## 6. Trať — web i appka
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| TR1 | rozhodčí | Naplánuje trať na webu. Appka ji ukáže stejnou a přijme | S/W8, S/P5 | `k průchodu` | — |
+| TR2 | stavitel (rozhodčí, pořadatel) | Postaví trať v appce od nuly, opraví ji a přijme | S/P2, S/A1, stav1, stav2 | **`vada`**, upřesní Filip [P7] | O3 |
+| TR3 | stavitel | Nic se nesmaže omylem: prvek, *Sebrat z vody*, přestavba přijaté trati | S/P2 × stav1 (nesouhlas psychologa), stav2 9, 10 | **`vada` / `otevřené`** [P7] | O3 |
+| TR4 | stavitel | Fronta úkonů se odešle i po návratu appky do popředí | ZKOUSKA-STAVITELE, vada C | `vada` [P7] | — |
+| TR5 | rozhodčí | Upraví trať za jízdy: změna úseku (C), chybějící značka (M) | STAV-RESENI | `postaveno` | — |
+| TR6 | stavitel | Vyfotí značku a prohlédne galerii | stav2 7, 11 | `rozhodnuto`. Důvod odkladu je zastaralý, `expo-image-picker` už v appce je | — |
+| TR7 | rozhodčí | Kdo přijme trať po vyzývacím znamení, dostane odmítnutí s větou | roz2 7 | `rozhodnuto` [P7] | — |
+| TR8 | stavitel | Vidí stav polohy slovem s hysterezí a tvar tečky stavu | stav1 4, 5 | `rozhodnuto?` [P7] | — |
+| TR9 | rozhodčí | Ví, kdo zakládá trať druhé rozjížďky, a jestli azimut jde rádiem | stav2 otázky 2, 3 | `otevřené` | — |
+
+## 7. Start
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| ST1 | rozhodčí | Odstartuje rozjížďku: zápis času, odpočet, hlas, spuštění jednou | S/P1, S/A2, STAV-RESENI, rozc 8a | `k průchodu`. **Výhrady ze schůzky**, upřesní Filip [P7] | O12 |
+| ST2 | rozhodčí | Odloží start, všeobecně odvolá, svěsí opakovač | STAV-RESENI, roz2 3 | `postaveno`. Text panelu *Ano, zrušit — N nad A* `?` [P7] | — |
+| ST3 | rozhodčí | Převezme velení přes frontu. Troubí jen startovní člun | roz2 1 | `rozhodnuto`. Pilulka *velíš ty* je, převzetí frontou ne [P7] | — |
+| ST4 | rozhodčí | Zapíše OCS a tresty 360°/720° s časem klepnutí, i bez signálu | roz2 P1a, STAV-RESENI | `postaveno` [P7] | — |
+| ST5 | rozhodčí | Úkony jdou jednou frontou: `cekajici-start.ts` zmizí a chyba 401 se nehlásí jako „bez signálu" | roz2 P2 | `rozhodnuto` [P7] | — |
+| ST6 | rozhodčí | Zkrátí dráhu (vlajka S), lodím přijde push | FRONTA C2 | `chybí`, úkon neexistuje | — |
+| ST7 | rozhodčí | Přípravná vlajka P (R39) | roz2, FRONTA B | `otevřené`, čeká na Miloše | Miloš |
+| ST8 | rozhodčí, pořadatel | Sleduje regatu, nebo jí velí. Řídit jde jen dlaždicí a jen v okně regaty | rozc A1–A8 | `postaveno` [P7] | — |
+
+## 8. Cíl
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. **Výhrady ze schůzky**, upřesní Filip [P7] | O12 |
+| CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`) [P7] | O4 |
+| CI3 | dva zapisovatelé | Porovnají své zápisy vedle sebe | STAV-RESENI, web | `postaveno` | — |
+| CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto`. Web počítá `i + 1`, `window.confirm` v `cil/cil.tsx:481` [P7] | — |
+| CI5 | pomocník | Cíl bez panelu velitele | roz2 10 | `rozhodnuto?` | — |
+
+## 9. Výsledky a uznání
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| VY1 | rozhodčí | Uzná výsledky regaty jedním úkonem v bráně Dne regaty | S/W10, uznání 1, den 7 | `k průchodu` | ⏳PS |
+| VY2 | rozhodčí | Vezme uznání zpět, opraví výsledky a znovu je uzná. Lodě dostanou push | uznání 4, roz2 Z5 | `postaveno` | — |
+| VY3 | posádka, rozhodčí | Protest: podání z telefonu, rozhodnutí, zproštění viny, náprava | uznání 3, FRONTA C2 (R13) | `postaveno` | — |
+| VY4 | rozhodčí | Rozhodnutí protestu nese jména komise | roz1 11 | `rozhodnuto` | — |
+| VY5 | rozhodčí | Upozornění „soudíš vlastní rozhodnutí" | roz2 5 | `rozhodnuto` | — |
+| VY6 | rozhodčí | Zrušenou rozjížďku vrátí jen ze dvou důvodů | roz2 6 | `rozhodnuto` | — |
+| VY7 | všichni | Body, škrty a pořadí seriálu sedí se sešitem rozhodčího | S/W11 | `postaveno` v testech, s Milošem neprošlo | — |
+| VY8 | rozhodčí | Protestní lhůta: od dojezdu rozjížďky, od konce dne, nebo od AP? | roz1 ZR3 × uznání F1 × den 3, otázka 6 | **otázka O5** | — |
+| VY9 | návštěvník | Tabulka pořadí: popisek, *Vydáno*, hvězdička u shody | kořen 12 | `rozhodnuto` (zčásti) | — |
+
+## 10. Appka závodníka
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| ZA1 | závodník | Vidí, co se na regatě děje: stav startu, pokyny komise, trať, kdo dojel, výsledky | S/P3, S/Z1, STAV-RESENI R34, FRONTA C2 | `k průchodu`. Co chybí, upřesní Filip | O11 |
+| ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web | O1 |
+| ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | `chybí` zčásti. Appka má skupiny *Stálá posádka / Na regatu / Telefony*, ale jen telefony a QR | O11 |
+| ZA4 | závodník | Trasování vydrží celou rozjížďku | S/Z4, FRONTA D | `postaveno`, na vodě neověřené | — |
+| ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `chybí` | — |
+
+## 11. Navigace
+
+| ID | Kdo | Cíl | Odkud | Stav | Závisí na |
+|---|---|---|---|---|---|
+| NA1 | rozhodčí | Po přihlášení přistane tam, kde má práci. Najde minulé ročníky a jedním klepnutím se dostane k prezenci, výsledkům, startu a trati | S (průchody), konzilium ⏳PS | `otevřené` | ⏳PS |
+| NA2 | všechny role | Hlavní menu, menu účtu, drobečky, okno regaty, nabídka appky | konzilium ⏳N | `otevřené` | ⏳N |
+| NA3 | rozhodčí, pořadatel, správce | Správa ročníku v pěti tabech: Co teď, Regaty, Lodě, Novinky, Oprávnění | nav 1–7 | `postaveno` | — |
+| NA4 | pořadatel jedné zastávky | Po přihlášení skončí rovnou ve své regatě | kořen F1 × nav | **otázka O9** | ⏳N |
+| NA5 | všichni | Drobeček končí patrem. Test hlídá, že role nedostane tab, který API odmítne | kořen 11, nav (3-ux) | `rozhodnuto` | ⏳N |
+| NA6 | závodník, rozhodčí | Rozcestník appky a nabídka ve třech tečkách podle stavu telefonu | rozc B1–B4 | `postaveno` | — |
+| NA7 | návštěvník | Na úvodu webu je věta o stavu ročníku a tlačítko podle fáze | web 9 × návš 3 | `rozhodnuto` (zčásti; tlačítko kapitána stojí) | ⏳N |
+
+---
+
+## Mimo jádro — teď se nestaví
+
+Ze schůzky platí: **dotahují se základy**. Tyhle řádky proto do nové fronty
+nevstupují. Zůstávají ve svých dokumentech.
+
+- **Tabule [P8].** Dávky 1–4 a desky z 12. 12. jsou postavené. Rozhodnuté
+  a nepostavené zůstává:
+  - F2–F5, F7, F8, F9.4 a F10;
+  - vlajky v semaforu (S, P a N pořád lžou, S4);
+  - tři otázky z [OTAZKY.md](OTAZKY.md), které chtějí obrázek.
+
+  FRONTA vede tabuli jako „postavenou celou". To platí jen pro dávky 1–4.
+- **Nápady od konkurence**: [konkurence/K-PROJEDNANI.md](konkurence/K-PROJEDNANI.md),
+  13 nápadů, nic rozhodnutého.
+- **Odložené a zamítnuté**, mimo revizi webu:
+  - verze fotek papíru;
+  - mazání přihlášky v jedné transakci;
+  - push „výsledky staženy k opravě";
+  - rozprava v modelu;
+  - náhradní termín s automatem;
+  - vypsání jako plný dokument J1.
+- **Ověření, které není use case, ale bez kterého se nehne nic**:
+  - zkouška stavitele, 26 bodů, s balíčkem z Play;
+  - tracking z telefonu;
+  - sezení se skutečným pořadatelem;
+  - tabule na skutečné televizi.
+
+## Otázky pro Filipa — rozpory
+
+Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
+
+**O1 · Jedna přihláška (S/P4) proti konziliím.**
+
+- Kapitán B6 a UC1 drží dva pojmy: loď se přihlásí jednou za rok do poháru,
+  pak na každou regatu, a novou loď do poháru schvaluje rozhodčí.
+- Web dnes říká: *„Jedeš jen tuhle regatu a do poháru nechceš? Domluv se
+  s pořadatelem."*
+- Otevřené je tedy dvojí. Čeká přihláška nové lodi na schválení rozhodčím?
+  A zmizí cesta „jen tahle regata"?
+
+**O2 · Loď zapsaná u stolu.** Roz1 bod 5 chtěl hosta mimo pohár, do poháru
+až rozhodčí před uznáním. Kód zápisem u stolu loď do poháru rovnou schválí
+(Filip 2. 12.). Pravidlo S/P4 kód spíš potvrzuje. Platí tedy kód?
+
+**O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
+
+- prvek;
+- *Sebrat z vody*;
+- *Zahodit*;
+- přestavba přijaté trati z appky. Filip 21. 11. řekl „má to jít
+  odevšad", psycholog konzilia nesouhlasil.
+
+V ukázkovém režimu jde všechno.
+
+**O4 · DNF při ukončení rozjížďky.**
+
+- Konzilium chce, aby se DNF nezapisovalo samo a aby uznání blokovaly lodě
+  bez kódu.
+- Appka DNF zapíše a dialog tvrdí opak.
+- Je to cíl [P7]. Oprava věty je drobnost, oprava chování chce srovnání.
+
+**O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
+server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
+
+**O6 · Osa Dne regaty.** Závěr Průvodce dnem má 5 zastávek, postavený je
+jízdní řád o 14 krocích na 4 místech (maketa v2). Zapsat 14 kroků do
+závěru jako platnou podobu?
+
+**O7 · Otevření dne z appky.** Platí ještě upozornění před prvním
+znamením (roz1)? Průvodce dnem říká, že start okno nepotřebuje.
+
+**O8 · Který telefon má pravdu.** Závěr říká kapitán, kód bere
+kormidelníka před kapitánem.
+
+**O9 · Pořadatel jedné zastávky.** Přesměrovat ho rovnou do regaty
+(kořen F1), nebo stačí filtrovaný tab Regaty?
+
+**O10 · Krok 5 posádek** (přesun osoby, odhlášení). Filip 9. 12. napsal
+„staví se", 11. 12. „zůstává odložený".
+
+**O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
+na regatu? Nebo i něco v pohledu „co se děje"?
+
+**O12 · Výhrady ke startu a cíli ze schůzky.** Co znamená *vyčistit*? A je
+*chytání lodí v cíli* klepací cíl, nebo něco jiného, třeba návrh
+z trasování?
+
+## Návrh pořadí — kostra nové fronty (není rozhodnutí)
+
+1. **Vady, které berou důvěru.** Na laděných obrazovkách se opravuje rovnou
+   jen chyba. Změna chování jde přes srovnání.
+   - TR2, TR3, TR4 (stavitel), až Filip odpoví na O3;
+   - CI2 (dialog lže);
+   - k tomu zkouška stavitele s balíčkem z Play.
+
+   Proč první: na schůzce to selhalo před Milošem.
+2. **Rozhodnout O1 a postavit PL1.** Jedna přihláška odemyká PL8, ZA2
+   a ergonomii přihlášky. Lednová výzva přivede nové lodi právě touhle
+   cestou.
+3. **Start a cíl.** ST1, CI1, ST3, ST5 a CI4 jako jedno srovnání *teď ×
+   návrh* ke schválení, až Filip odpoví na O12.
+4. **Přihláška a posádka.** Na webu PL10, PO3 a PO5, v appce ZA2 a ZA3.
+5. **Průchod s Milošem**, až dojdou konzilia ⏳N a ⏳PS. Projdou se řádky
+   `k průchodu`: DR1, DR2, VR1, TR1, VY1, PL6 a UR1. Teprve tady vzniknou
+   kroky a z nich testy.
+6. **Drobnosti, které jsou rozhodnuté**, v jedné dávce: PL7, UR2, UR4, VY4,
+   VY5, VY6, DR6, TR7 a NA5.
