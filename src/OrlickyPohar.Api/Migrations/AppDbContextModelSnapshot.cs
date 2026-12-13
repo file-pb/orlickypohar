@@ -1630,6 +1630,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<bool>("Trenink")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("VerzePravidel")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

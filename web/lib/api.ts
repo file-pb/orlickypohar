@@ -120,7 +120,14 @@ async function nacti<T>(cesta: string, cerstve = false): Promise<T | null> {
   return (await odpoved.json()) as T;
 }
 
-export const nactiSerie = () => nacti<SerieShrnuti[]>("/serie");
+/**
+ * Publikované ročníky. `sTreninkem` přidá i trénovací ročník, který se
+ * jinak nevypisuje — potřebuje ho správa, aby se k němu dalo dojít
+ * (Filip, 12. 12. 2026). Veřejné stránky ho nechtějí: v kalendáři ani
+ * v rozcestníku tabule nemá co dělat.
+ */
+export const nactiSerie = (sTreninkem = false) =>
+  nacti<SerieShrnuti[]>(sTreninkem ? "/serie?trenink=true" : "/serie");
 
 /** Trať pro diváka. `null` znamená „zatím není zveřejněná", ne chybu. */
 export type VerejnaTrat = components["schemas"]["VerejnaTratDto"];

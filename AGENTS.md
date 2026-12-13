@@ -107,6 +107,10 @@ src/OrlickyPohar.Api/
   Features/Appka/             vydané balíčky a publikace JS (zapisuje CI),
                               hlavička X-Appka-Verze a přehled flotily: kdo
                               jede na čem (správa → Flotila)
+  Features/Trenink/           trénovací ročník `trenink`: výchozí stav v kódu,
+                              nulování každou noc ve tři (NocniNulovani),
+                              oprávnění přežijí; ročník se nevypisuje
+                              v /serie, správa si ho vyžádá ?trenink=true
   Features/Vodocet/           sběr stavu Orlíku z Povodí Vltavy po 10 min,
                               přítok a odtok za 24 h
   Features/Pocasi/            push „déšť do hodiny" v den regaty: radar
@@ -123,6 +127,9 @@ src/OrlickyPohar.Api/
 
 web/                          veřejné stránky (Next.js, renderuje server)
   app/                        stránky podle cest
+  app/ukazka/                 ukázka tabule jednou adresou: vybere regatu
+                              jako /tabule a pustí ji s ?ukazka=1, tabule
+                              pak sama prochází podoby dne po 20 s
   app/sprava/[serie]/         administrace ročníku, serverová, bez javascriptu
   app/sprava/naklady/         co web stojí — jen pro správce celého webu;
                               graf.tsx kreslí vývoj provozu po dnech, bez js

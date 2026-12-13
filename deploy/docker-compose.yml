@@ -129,6 +129,11 @@ services:
       # Přílohy protestů (fotky, videa, záznamy) se smažou z úložiště
       # 30 dní po uznání regaty (12. 12. 2026).
       Protesty__Uklid: "true"
+      # Trénovací ročník (`/serie/trenink`) se každou noc ve tři vrací do
+      # výchozího stavu, aby se na něm dalo trénovat ovládání a ostrý
+      # ročník zůstal čistý (Filip, 12. 12. 2026). Nuluje se jedině ročník
+      # s příznakem `Trenink`; bez něj úloha skončí chybou.
+      Trenink__Nulovani: "true"
       # Odesílání upozornění z outboxu přes Expo. Zapnuté schválně hned,
       # i když zatím žádný telefon registrovaný není: úkol pro odběr, který
       # nikdo nemá, se odbaví jako hotový, takže fronta nenaroste do zásoby

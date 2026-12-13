@@ -113,10 +113,21 @@ public static class SerieEndpoints
                 p.Lod!.Pujcovni))
             .ToListAsync(ct);
 
-    private static async Task<Ok<List<SerieShrnutiDto>>> SeznamAsync(AppDbContext db, CancellationToken ct)
+    /// <param name="trenink">
+    /// Vrátit i trénovací ročník. Správa ho potřebuje vypsat — kdo má roli
+    /// na celý web, dostane seznam ročníků odtud a jinak by se k tréninku
+    /// nedoklikal. Veřejné stránky ho neposílají, takže kalendář ani
+    /// rozcestník tabule se nemění.
+    /// </param>
+    private static async Task<Ok<List<SerieShrnutiDto>>> SeznamAsync(
+        AppDbContext db, CancellationToken ct, bool trenink = false)
     {
+        // <b>Trénovací ročník se nevypisuje</b> (Filip, 12. 12. 2026): je
+        // publikovaný, aby šel otevřít přímou adresou i s tabulí, ale
+        // v kalendáři ani v rozcestníku tabule nemá co dělat — data v něm
+        // jsou nanečisto a každou noc zmizí.
         var rocniky = await db.Serie
-            .Where(s => s.Publikovano)
+            .Where(s => s.Publikovano && (trenink || !s.Trenink))
             .OrderByDescending(s => s.Rok)
             .Select(s => new SerieShrnutiDto(
                 s.Slug, s.Nazev, s.Rok,

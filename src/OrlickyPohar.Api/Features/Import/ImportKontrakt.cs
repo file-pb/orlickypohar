@@ -129,7 +129,11 @@ public record SerieVstup(
     bool VysledkyZavoduVerejne = true,
     // Verze bodovacích pravidel. Starší soubory ji neznají a jednička je
     // ta, podle které se vyhlašoval ročník 2026 i 2027.
-    int VerzePravidel = 1);
+    int VerzePravidel = 1,
+    // Trénovací ročník, který se každou noc nuluje (`Features/Trenink`).
+    // Výchozí ne: soubor nahraný člověkem nikdy trénink nezakládá, tenhle
+    // příznak si nese jen výchozí stav z kódu.
+    bool Trenink = false);
 
 /// <summary>
 /// Kolik řádků import založil, kolik jich našel a kolik smazal. Druhý běh

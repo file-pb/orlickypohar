@@ -44,7 +44,9 @@ export default async function Sprava() {
 
   // Seznam ročníků je potřeba jen kvůli roli na celý web — ta platí ve všech
   // a z vlastních oprávnění se jejich jména nedozvíme.
-  const vsechny = await nactiSerie().catch(() => []);
+  // Trénovací ročník je v seznamu jen tady: kdo má roli na celý web, dostane
+  // ročníky odsud, a bez něj by se k tréninku nedoklikal nikdo.
+  const vsechny = await nactiSerie(true).catch(() => []);
   const mam = rocniky(
     udelena,
     (vsechny ?? []).map((s) => s.slug),

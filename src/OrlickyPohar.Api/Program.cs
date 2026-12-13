@@ -25,6 +25,7 @@ using OrlickyPohar.Api.Features.Serial;
 using OrlickyPohar.Api.Features.Sprava;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Trasy;
+using OrlickyPohar.Api.Features.Trenink;
 using OrlickyPohar.Api.Features.Vodocet;
 using OrlickyPohar.Api.Features.Zavody;
 
@@ -166,6 +167,12 @@ try
     // Přílohy protestů zmizí 30 dní po uznání regaty (12. 12. 2026).
     if (builder.Configuration.GetValue<bool>("Protesty:Uklid"))
         builder.Services.AddHostedService<UklidPrilohProtestu>();
+    // Trénovací ročník se každou noc ve tři vrací do výchozího stavu
+    // (Filip, 12. 12. 2026), aby se na něm dalo trénovat ovládání a ostrý
+    // ročník zůstal čistý. Smí sáhnout jedině na ročník s příznakem
+    // `Trenink` — viz `Features/Trenink`.
+    if (builder.Configuration.GetValue<bool>("Trenink:Nulovani"))
+        builder.Services.AddHostedService<OrlickyPohar.Api.Features.Trenink.NocniNulovani>();
     // Upozornění: zápis do outboxu, evidence zařízení a odesílání přes Expo.
     // Zápis do fronty běží vždycky — je to jen řádek v téže transakci jako
     // změna. Odesílá se jen tam, kde je to zapnuté: testy ani vývoj nemají
@@ -347,6 +354,22 @@ try
             db,
             scope.ServiceProvider.GetRequiredService<OponenturaSprava>(),
             scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
+
+        // Trénovací ročník musí existovat hned po nasazení, ne až po první
+        // noci — jinak by se na něm první den trénovat nedalo a vypadalo by
+        // to, že se nic nenasadilo. Zakládá se jen když chybí: existující
+        // ročník rozehraný dnešním tréninkem by se tím vynuloval uprostřed.
+        if (builder.Configuration.GetValue<bool>("Trenink:Nulovani")
+            && !await db.Serie.AnyAsync(x => x.Slug == TreninkovaRegata.Slug))
+        {
+            var dnes = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(
+                TimeProvider.System.GetUtcNow(),
+                TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague")).DateTime);
+            var zalozen = await NulovaniTreninku.NulujAsync(db, dnes, default);
+            scope.ServiceProvider.GetRequiredService<ILogger<Program>>()
+                .LogInformation("Trénovací ročník založen na {Dnes}: {Prihlasek} přihlášek",
+                    dnes, zalozen.Prihlasek);
+        }
     }
 
     await app.RunAsync();

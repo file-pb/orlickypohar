@@ -162,6 +162,7 @@ internal static class ImportHandler
         serie.PocetSkrtu = v.PocetSkrtu;
         serie.VerzePravidel = v.VerzePravidel;
         serie.VysledkyZavoduVerejne = v.VysledkyZavoduVerejne;
+        serie.Trenink = v.Trenink;
         await db.SaveChangesAsync(ct);
         return serie;
     }

@@ -59,6 +59,23 @@ public class Serie
     /// </summary>
     public int VerzePravidel { get; set; } = 1;
 
+    /// <summary>
+    /// Trénovací ročník: každou noc se maže a zakládá znovu z výchozího
+    /// stavu (<c>Features/Trenink</c>).
+    /// <para>
+    /// <b>Je to pojistka, ne jen příznak pro výpis.</b> Nulování smí sáhnout
+    /// jedině na ročník, který ho má — bez něj odmítne běžet, takže překlep
+    /// ve slugu nemůže smazat sezónu. Proto nestačí poznat trénink podle
+    /// adresy.
+    /// </para>
+    /// <para>
+    /// Druhá věc, kterou dělá: ročník s ním není v <c>/serie</c>, takže
+    /// nevyjede v kalendáři ani v rozcestníku tabule. Kdo zná adresu, otevře
+    /// ho normálně — trénuje se ve správě, a tam se stejně chodí odkazem.
+    /// </para>
+    /// </summary>
+    public bool Trenink { get; set; }
+
     public List<Kategorie> Kategorie { get; set; } = [];
 }
 
