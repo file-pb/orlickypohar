@@ -98,7 +98,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL4 | kapitán | Vidí stav přihlášky na regatu (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2; S 14. 12. | **Zrevidováno 14. 12.** Dnes je to stav přihlášky do poháru v *Moje lodě* (`web/app/moje-lode/page.tsx:80`). Nově: **stav se ukáže pod regatou na jejím řádku v kalendáři** (web i appka) místo tlačítka *Přihlásit*, takže nepotřebuje vlastní panel. Vrácenou přihlášku kapitán opraví odtamtud v tomtéž formuláři jako v PL1, předvyplněném tím, co poslal. Push a mail o rozhodnutí vedou na ten řádek. *Moje lodě* se ukážou jen kapitánovi se dvěma a víc loďmi (NA8) | PL1, PL14, ZA7 |
 
 | PL5 | kupec lodi | Kdo uprostřed sezóny koupí loď, přihlásí ji na další regatu a ve formuláři jen změní kontakty kapitána. Loď jede dál a v poháru má pořád své body. **Body jdou vždycky za lodí**, ať na ní jede kdokoliv, stejně jako u lodi z půjčovny | kap UC2a, UC2b, B4, B5; S 14. 12. | Dnes `postaveno` přes přihlášku do poháru: mezikrok při shodě jména a *Předat a schválit* (`sprava/[serie]/prihlasky`), stará posádka a klíče se zruší. **Zrevidováno 14. 12.**: vstup se přesune do formuláře přihlášky na regatu (PL1). Zvláštní úkon předání se nestaví. Když se u lodi mění kapitán, formulář se zeptá proč (koupil / půjčil si). Rozhodčí u přihlášky uvidí upozornění „změna kapitána: koupě“ a schválením přihlášky potvrdí i předání. Co se starou posádkou a telefony, se rozhodne s návrhem formulářů (dnes se zruší) | PL1 |
-| PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
+| PL6 | rozhodčí, správce | Schválí přihlášky na regatu a opraví údaje lodi. **Zadání zrevidované 14. 12.** pod tabulkou | S/W3, kap B9, B11; S 14. 12. | `rozhodnuto`. Dnes se schvaluje přihláška do poháru v tabu Lodě (`/sprava/<ročník>/prihlasky`) | PL1, NA9 |
 | PL7 | rozhodčí | Ve frontě přihlášek najde loď podle plachty nebo kapitána a hromadně schválí obnovy | roz1 2, 3 | `rozhodnuto` | ⏳PS |
 | PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): platí kód, loď je v poháru | — |
 | PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
@@ -184,6 +184,43 @@ implementuje.
 - U vlastní lodi v poháru jen zkontroluje předvyplněné a potvrdí.
 - Rozhodčí přihlášku schválí jedním úkonem. Loď se pak objeví na listině
   regaty, a byla-li mimo pohár, i v poháru.
+
+### PL6 · zadání (zrevidováno s Filipem 14. 12.)
+
+**Kdo:** rozhodčí ročníku, případně správce.
+**Cíl:** ještě před regatou projít, kdo se online přihlásil, a přihlášky
+předem poschvalovat. V klubovně pak u prezence jen odklepne, že kapitán
+dorazil (DR2).
+
+**Kde:** v okně regaty pod **Přihláškami** (Den regaty, krok 2). Žádný
+druhý panel. Překlikávat mezi Přihláškami a Loděmi by bylo zdvojení agendy.
+
+**Jak:**
+
+- **Seznam lodí, které se na regatu hlásí**, s osou stavu na řádku
+  (dnešní karta přihlášek: přihláška → zapsaná → na místě).
+- **Detail lodi se rozklepne přímo tam a ukáže celý profil lodi**, ne jen
+  změny. Rozhodčí chce vidět všechno.
+- **Co se od minula změnilo, nese piktogram** u daného údaje: kapitán,
+  člen posádky, plachta. U nové lodi je jako nové označené všechno.
+- **Upozornění u přihlášky:** *změna kapitána: koupě* (PL5), *loď
+  z půjčovny*.
+- **Úkony v detailu:** *Schválit*, nebo *Doptat se*, tedy vrátit
+  k doplnění s důvodem (PL4). Údaje lodi a znak jde opravit tamtéž.
+- Schválením se nová loď dostane do poháru i na listinu regaty.
+
+**Detail lodi mimo regatu:** z pořadí poháru, rozklepnutím lodi, kdo na
+to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
+
+**Před stavbou:** návrh formulářů ke schválení.
+
+**Hotovo, když:**
+
+- Rozhodčí před regatou projde všechny online přihlášky v jednom seznamu
+  a u každé vidí celý profil lodi s vyznačenými změnami.
+- Každou schválí, nebo vrátí jedním úkonem, a nemusí přitom odejít
+  z Přihlášek.
+- Změna údajů se propíše do listiny, výsledků i pořadí poháru.
 
 ## 2. Posádky
 
@@ -321,6 +358,7 @@ implementuje.
 | NA5 | všichni | Drobeček končí patrem. Test hlídá, že role nedostane tab, který API odmítne | kořen 11, nav (3-ux) | `rozhodnuto` | ⏳N |
 | NA6 | závodník, rozhodčí | Rozcestník appky a nabídka ve třech tečkách podle stavu telefonu | rozc B1–B4 | `postaveno` | — |
 | NA8 | kapitán | *Moje lodě* jsou jen pro kapitána se dvěma a víc loďmi. S jednou lodí je to zbytečný mezikrok: posádka ho zajímá, až když se hlásí na regatu (PL1), a stav přihlášky vidí pod regatou (PL4) | S 14. 12. | `rozhodnuto`. Dnes jsou *Moje lodě* v menu pro každého kapitána | ⏳N |
+| NA9 | rozhodčí, správce | **Tab Lodě ve správě ročníku zmizí.** Přihlášky se vyřizují v okně regaty (PL6). Detail lodi mimo regatu se otevře rozklepnutím lodi v pořadí poháru, kdo na to má práva. Úkony, které dnes bydlí v tabu Lodě (kapitáni, přejmenování, plachta, *Co se nedá vrátit*), se přestěhují do toho detailu | S 14. 12. × nav 1, 4 (tab Lodě postaven 10. 12.) | `rozhodnuto`, mění závěr `navigace-rocniku` | ⏳N, PL6 |
 | NA7 | návštěvník | Na úvodu webu je věta o stavu ročníku a tlačítko podle fáze | web 9 × návš 3 | `rozhodnuto` (zčásti; tlačítko kapitána stojí) | ⏳N |
 
 ---
