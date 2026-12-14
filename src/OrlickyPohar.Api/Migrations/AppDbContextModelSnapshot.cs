@@ -2073,6 +2073,10 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Data")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int>("Druh")
                         .HasColumnType("integer");
 

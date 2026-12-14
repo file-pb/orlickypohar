@@ -197,7 +197,8 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
         var lod = await db.Lode.Where(l => l.Id == prihlaska.LodId)
             .Select(l => new { l.Nazev, MajitelUcet = l.Majitel == null ? null : l.Majitel.UserId })
             .FirstAsync(ct);
-        var rocnik = await db.Serie.Where(s => s.Id == prihlaska.SerieId).Select(s => s.Rok).FirstAsync(ct);
+        var (rocnik, slug) = await db.Serie.Where(s => s.Id == prihlaska.SerieId)
+            .Select(s => new ValueTuple<int, string>(s.Rok, s.Slug)).FirstAsync(ct);
 
         var ucty = await db.VazbyKLodim
             .Where(v => v.LodId == prihlaska.LodId && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
@@ -214,7 +215,12 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
         var titulek = $"Orlický pohár {rocnik}";
         foreach (var ucet in ucty.Distinct())
             upozorneni.Zarad(Upozorneni.Odbery.Ucet(ucet), titulek,
-                Upozorneni.Zpravy.PrihlaskaRocniku(ze, na, lod.Nazev, rocnik.ToString(), duvod)!, cesta);
+                Upozorneni.Zpravy.PrihlaskaRocniku(ze, na, lod.Nazev, rocnik.ToString(), duvod)!, cesta,
+                // API-3: ročník a loď pro appku, regata tu žádná není.
+                data: new Dictionary<string, string>
+                {
+                    ["serie"] = slug, ["lod"] = prihlaska.LodId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                });
 
         var email = podatel is { } kdo
             ? await db.Uzivatele.Where(u => u.Id == kdo).Select(u => u.Email).FirstOrDefaultAsync(ct)

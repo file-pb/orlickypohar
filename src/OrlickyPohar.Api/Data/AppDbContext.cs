@@ -699,6 +699,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         odeslani.Property(x => x.Titulek).HasMaxLength(120).IsRequired();
         odeslani.Property(x => x.Text).HasMaxLength(400).IsRequired();
         odeslani.Property(x => x.Cesta).HasMaxLength(300);
+        odeslani.Property(x => x.Data).HasMaxLength(500);
         odeslani.Property(x => x.Chyba).HasMaxLength(500);
         // Fronta se čte jedním dotazem „co čeká" — index přesně na něj.
         // Bez něj by se s rostoucí tabulkou odeslaných zpráv procházelo

@@ -251,6 +251,9 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
         Assert.Equal(2, vraceni.Count);
         Assert.Contains(vraceni, o => o.Druh == DruhOdeslani.Push && o.Text.Contains("doplnit: chybí číslo plachty"));
         Assert.Contains(vraceni, o => o.Druh == DruhOdeslani.Email && o.Cesta == "/lode");
+        // API-3: push nese ročník a loď pro appku.
+        Assert.Contains(vraceni, o => o.Druh == DruhOdeslani.Push
+            && ExpoPush.Data(o.Cesta, o.Data) is { } d && d["serie"] == slug && d.ContainsKey("lod"));
 
         Assert.Null((await k.Sprava.PrepniAsync(k.SerieId, prihlaskaId,
             new ZmenaPrihlaskyVstup(StavPrihlasky.Schvalena, null), Kdo.Rozhodci, k.Ucet, default)).Chyba);

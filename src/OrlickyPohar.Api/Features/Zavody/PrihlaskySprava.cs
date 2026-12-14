@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Bodovani;
@@ -462,6 +463,13 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
     /// <see cref="PrepniAsync"/> spolu se změnou stavu, takže buď obojí,
     /// nebo nic. Viz <see cref="ZpravaKapitanovi"/>.
     /// </summary>
+    /// <summary>
+    /// Řádek regaty v kalendáři ročníku (API-3, PL4): tam vede mail
+    /// o rozhodnutí, protože tam kapitán vidí stav a smí přihlášku opravit.
+    /// Kotva <c>regata-{slug}</c> je u řádku na stránce ročníku.
+    /// </summary>
+    public static string RadekKalendare(string serie, string zavod) => $"/serie/{serie}#regata-{zavod}";
+
     private async Task ZaradZpravuKapitanoviAsync(
         Zavod zavod, Ucast ucast, StavUcasti ze, StavUcasti na, string? duvod, CancellationToken ct)
     {
@@ -487,8 +495,14 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         var upozorneni = new Upozorneni.UpozorneniSprava(db, cas);
         var text = ZpravaKapitanovi.Text(ze, na, lod.Nazev, duvod)!;
         var cesta = $"/serie/{serie}/zavody/{zavod.Slug}";
+        // API-3 (14. 12. 2026): appka podle ročníku, regaty a lodi otevře
+        // řádek regaty v kalendáři (PL4), stará jede dál po cestě.
+        var data = new Dictionary<string, string>
+        {
+            ["serie"] = serie, ["zavod"] = zavod.Slug, ["lod"] = lodId.ToString(CultureInfo.InvariantCulture),
+        };
         foreach (var ucet in ucty.Distinct())
-            upozorneni.Zarad(Upozorneni.Odbery.Ucet(ucet), zavod.Nazev, text, cesta);
+            upozorneni.Zarad(Upozorneni.Odbery.Ucet(ucet), zavod.Nazev, text, cesta, data: data);
 
         // E-mail: kontakt z přihlášky, jinak poslední známý kontakt
         // kormidelníka — tentýž, který vidí pořadatel na kartě (LodeAsync).
@@ -496,7 +510,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             .Where(k => k.OsobaId == ucast.KormidelnikId)
             .OrderByDescending(k => k.ZadanoV).Select(k => k.Email).FirstOrDefaultAsync(ct);
         if (ZpravaKapitanovi.Adresa(email) is { } adresa)
-            upozorneni.ZaradEmail(adresa, $"{zavod.Nazev}: {lod.Nazev}", text, cesta);
+            upozorneni.ZaradEmail(adresa, $"{zavod.Nazev}: {lod.Nazev}", text, RadekKalendare(serie, zavod.Slug));
     }
 
     /// <summary>

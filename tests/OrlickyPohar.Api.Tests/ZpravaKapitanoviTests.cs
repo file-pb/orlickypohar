@@ -167,6 +167,19 @@ public class ZpravaKapitanoviTests(PostgresFixture fixture)
         Assert.Equal(DruhOdeslani.Email, mail.Druh);
         Assert.Equal(text, mail.Text);
         Assert.Contains(r.Lod, mail.Titulek);
+
+        // API-3: push nese ročník, regatu a loď vedle cesty; mail vede na
+        // řádek regaty v kalendáři ročníku.
+        var casti = r.Cesta.Split('/');
+        var (serie, zavod) = (casti[2], casti[4]);
+        var lodId = (await db2.Prihlasky.FindAsync(r.PrihlaskaId))!.LodId;
+        var data = ExpoPush.Data(push.Cesta, push.Data)!;
+        Assert.Equal(r.Cesta, data["cesta"]);
+        Assert.Equal(serie, data["serie"]);
+        Assert.Equal(zavod, data["zavod"]);
+        Assert.Equal(lodId.ToString(), data["lod"]);
+        Assert.Equal($"/serie/{serie}#regata-{zavod}", mail.Cesta);
+        Assert.Null(mail.Data);
     }
 
     [Fact]

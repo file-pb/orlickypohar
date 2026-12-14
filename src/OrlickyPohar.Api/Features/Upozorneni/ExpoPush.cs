@@ -57,6 +57,29 @@ public class ExpoPush(HttpClient klient, ILogger<ExpoPush> log)
 
     private sealed record Detaily([property: JsonPropertyName("error")] string? Error);
 
+    /// <summary>
+    /// Data zprávy: <c>cesta</c> jako dřív a k ní pole z <see cref="Odeslani.Data"/>
+    /// (API-3). <c>cesta</c> přepsat nejde, stará appka podle ní naviguje;
+    /// rozbitý JSON se zahodí, aby jedna vadná zpráva neucpala frontu.
+    /// </summary>
+    public static Dictionary<string, string>? Data(string? cesta, string? data)
+    {
+        var vysledek = new Dictionary<string, string>();
+        if (data is not null)
+        {
+            try
+            {
+                foreach (var (klic, hodnota) in
+                         System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(data) ?? [])
+                    vysledek[klic] = hodnota;
+            }
+            catch (System.Text.Json.JsonException) { }
+        }
+        if (cesta is not null) vysledek["cesta"] = cesta;
+        else vysledek.Remove("cesta");
+        return vysledek.Count == 0 ? null : vysledek;
+    }
+
     private sealed record Odpoved([property: JsonPropertyName("data")] List<Polozka>? Data);
 
     /// <summary>
@@ -69,15 +92,15 @@ public class ExpoPush(HttpClient klient, ILogger<ExpoPush> log)
     /// konečná odpověď o tom tokenu.
     /// </exception>
     public async Task<IReadOnlyList<VysledekTokenu>> PosliAsync(
-        IReadOnlyList<string> tokeny, string titulek, string text, string? cesta, CancellationToken ct)
+        IReadOnlyList<string> tokeny, string titulek, string text, string? cesta, CancellationToken ct,
+        string? data = null)
     {
         if (tokeny.Count == 0) return [];
 
         var vysledky = new List<VysledekTokenu>(tokeny.Count);
         foreach (var davka in tokeny.Chunk(NejvicVDavce))
         {
-            var data = cesta is null ? null : new Dictionary<string, string> { ["cesta"] = cesta };
-            var zpravy = davka.Select(t => new Zprava(t, titulek, text, data)).ToList();
+            var zpravy = davka.Select(t => new Zprava(t, titulek, text, Data(cesta, data))).ToList();
 
             var odpoved = await klient.PostAsJsonAsync("/--/api/v2/push/send", zpravy, ct);
             odpoved.EnsureSuccessStatusCode();

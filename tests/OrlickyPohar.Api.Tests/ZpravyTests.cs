@@ -16,6 +16,22 @@ namespace OrlickyPohar.Api.Tests;
 /// </summary>
 public class ZpravyPravidlaTests
 {
+    /// <summary>
+    /// Data pushe (API-3): cesta zůstává, přidaná pole jdou vedle ní,
+    /// a <c>cesta</c> z dat starou cestu nepřebije.
+    /// </summary>
+    [Fact]
+    public void Data_pushe_nesou_cestu_i_pridana_pole()
+    {
+        Assert.Null(ExpoPush.Data(null, null));
+        Assert.Equal(new Dictionary<string, string> { ["cesta"] = "/x" }, ExpoPush.Data("/x", null));
+        var data = ExpoPush.Data("/x", """{"serie":"2027","lod":"5","cesta":"/jinam"}""")!;
+        Assert.Equal("/x", data["cesta"]);
+        Assert.Equal("2027", data["serie"]);
+        Assert.Equal("5", data["lod"]);
+        Assert.Equal(new Dictionary<string, string> { ["cesta"] = "/x" }, ExpoPush.Data("/x", "rozbité"));
+    }
+
     private static readonly DateTimeOffset Jedenact30 = new(2027, 5, 15, 9, 30, 0, TimeSpan.Zero);
 
     [Fact]
