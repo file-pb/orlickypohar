@@ -208,26 +208,6 @@ export async function odeberFotkuAkce(formular: FormData) {
 }
 
 /**
- * Sebrání bóje z vody.
- *
- * <b>Kam se vrací, skládá akce sama</b> ze série a zastávky, ne z pole
- * formuláře — adresa z formuláře by šla podvrhnout. Id bóje z formuláře
- * jde, protože API ho stejně hledá jen u téhle regaty.
- */
-export async function seberAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const kam = (zprava: Record<string, string>) =>
-    `/sprava/${encodeURIComponent(serie)}/boje/${encodeURIComponent(zavod)}?${new URLSearchParams(zprava)}`;
-
-  const boje = Number(formular.get("boje") ?? 0);
-  if (!Number.isInteger(boje) || boje <= 0) redirect(kam({ chyba: "Která bóje se má sebrat?" }));
-
-  const chyba = await seber(serie, zavod, boje);
-  redirect(kam(chyba ? { chyba } : { stav: "sebrano" }));
-}
-
-/**
  * Posun stavu trati. Obyčejný formulář, žádný javascript: tyhle kroky
  * nepotřebují polohu, a rozhodčí je může dělat z čehokoliv, co má po ruce.
  *

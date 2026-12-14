@@ -2,7 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { NAZVY_ZDROJU, type Boje } from "@/lib/boje";
 import { okamzik } from "@/app/datum";
 import { ZnakVRadku } from "@/app/znak-boje";
-import { nahrajFotkuAkce, odeberFotkuAkce, seberAkce } from "./akce";
+import { nahrajFotkuAkce, odeberFotkuAkce } from "./akce";
 
 /** Pět desetinných míst je na metr — víc by jen dělalo řádek delší. */
 const souradnice = (b: Boje) => `${b.sirka.toFixed(5)}, ${b.delka.toFixed(5)}`;
@@ -28,7 +28,6 @@ export function ZnackaNaTrati({
   zavod,
   zamceno,
   trat,
-  bezSebrani = false,
 }: {
   boje: Boje;
   serie: string;
@@ -40,13 +39,6 @@ export function ZnackaNaTrati({
    * a přesun by se propsal do klonu jiné rozjížďky.
    */
   trat?: number;
-  /**
-   * Nekreslit „Sebrat z vody“. <b>Pro značky uvnitř prvku</b> (Filip,
-   * 12. 10. 2026): prvek se sbírá jedním úkonem nad celkem, ne po
-   * bójích — dvě tlačítka vedle sebe nutila myslet ve značkách místo
-   * v tom, co se zrovna vytahuje z vody.
-   */
-  bezSebrani?: boolean;
 }) {
   return (
     <>
@@ -114,18 +106,6 @@ export function ZnackaNaTrati({
         <button type="submit">Nahrát fotku</button>
       </form>
 
-      {/* Sebrání nepotřebuje polohu, takže ani javascript. U zamčené trati
-          mizí ze stejného důvodu jako pípnutí: API by ho odmítlo a člověk by
-          se to dozvěděl až z chyby. Fotka zůstává — je to doklad k poloze,
-          ne změna trati. */}
-      {!zamceno && !bezSebrani && (
-        <form action={seberAkce} className="formular">
-          <input type="hidden" name="serie" value={serie} />
-          <input type="hidden" name="zavod" value={zavod} />
-          <input type="hidden" name="boje" value={boje.id} />
-          <button type="submit">Sebrat z vody</button>
-        </form>
-      )}
     </>
   );
 }

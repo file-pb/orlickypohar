@@ -35,6 +35,7 @@ export const SMAZANI = 'prvek-smazani';
 export const PORADI = 'prvek-poradi';
 export const ZNOVU = 'prvek-znovu';
 export const VYMENA = 'prvek-vymena';
+export const ODSTRANENI = 'prvek-odstraneni';
 
 type Kam = { serie: string; zavod: string };
 
@@ -72,6 +73,36 @@ export function zaradPresun(
 
 export function zaradSmazani(kam: Kam, prvek: number, popis: string): void {
   zarad(SMAZANI, `${SMAZANI}:${prvek}`, `Smazat ${popis}`, { ...kam, prvek });
+}
+
+/**
+ * <b>Odstranit z trati</b> (TR3c-2, 14. 12. 2026): smaže prvek a sebere
+ * bóje, které nezůstaly v jiném prvku — totéž, co dělá web.
+ *
+ * <para>
+ * <b>Jeden úkon, ne dva.</b> Fronta se zastavuje po druzích, takže
+ * smazání a sebrání jako dva druhy by se mohly rozejít: odmítnuté
+ * smazání a přitom sebraná bóje, na kterou prvek dál ukazuje. Tady jde
+ * sebrání až po smazání, a opakování po napůl doběhlém pokusu je
+ * bezpečné — smazaný prvek vrátí 404 a sebrání je razítko.
+ * </para>
+ */
+export function zaradOdstraneni(kam: Kam, prvek: number, popis: string, boje: number[]): void {
+  zarad(ODSTRANENI, `${ODSTRANENI}:${prvek}`, `Odstranit ${popis}`, { ...kam, prvek, boje });
+}
+
+export async function odstranPrvek(
+  u: Kam & { prvek: number; boje: number[] },
+  smaz: typeof smazPrvek = smazPrvek,
+  seber: typeof seberBoji = seberBoji,
+): Promise<void> {
+  try {
+    await smaz(u.serie, u.zavod, u.prvek);
+  } catch (e) {
+    // Prvek už je pryč: předchozí pokus ho smazal a ztratila se odpověď.
+    if ((e as { stav?: number }).stav !== 404) throw e;
+  }
+  for (const b of u.boje) await seber(u.serie, u.zavod, b);
 }
 
 export function zaradPoradi(kam: Kam, prvek: number, vstup: PrvekVstup): void {
@@ -127,6 +158,8 @@ export const ODESILATELE: Odesilatele = {
     const u = t as unknown as Kam & { prvek: number };
     return smazPrvek(u.serie, u.zavod, u.prvek);
   },
+  [ODSTRANENI]: (t: never) =>
+    odstranPrvek(t as unknown as Kam & { prvek: number; boje: number[] }),
   [ZNOVU]: (t: never) => {
     const u = t as unknown as Kam & { vstup: PrvekVstup };
     return zalozPrvek(u.serie, u.zavod, u.vstup);

@@ -426,7 +426,7 @@ function DetailPrvku({
         <form action={odeberPrvekAkce}>
           {skryte}
           <button type="submit" className="nebezpecne">
-            {prujezdu > 1 ? "Odebrat tenhle průjezd" : "Odebrat z trati i z vody"}
+            {prujezdu > 1 ? "Odebrat tenhle průjezd" : "Odstranit z trati"}
           </button>
         </form>
       </div>
@@ -603,20 +603,17 @@ function Znacky({
           );
           return (
             <li key={b.id}>
-              {/* Bez sebrání: to je o kus níž nad celým prvkem. */}
               <ZnackaNaTrati
                 boje={b}
                 serie={serie}
                 zavod={zavod}
                 zamceno={zamceno}
                 trat={tratId}
-                bezSebrani
               />
               {jinde.length > 0 && (
                 <p className="poznamka">
                   Je i v prvku{" "}
-                  {jinde.map((p) => `${p.poradi}. ${nazevTypu(p.typ)}`).join(", ")} — sebrání
-                  platí pro všechny.
+                  {jinde.map((p) => `${p.poradi}. ${nazevTypu(p.typ)}`).join(", ")}.
                 </p>
               )}
             </li>
