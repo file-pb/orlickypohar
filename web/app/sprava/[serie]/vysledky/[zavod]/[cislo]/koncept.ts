@@ -13,6 +13,8 @@
  * musí fungovat i bez něj — je to pojistka navíc, ne podmínka.
  */
 
+import { cislaMist } from "../../../../../../lib/cil-shoda.ts";
+
 export type DojezdKonceptu = {
   id: number;
   v: string | null;
@@ -63,10 +65,18 @@ export function zahod(klic: string) {
   }
 }
 
-/** Pořadí a kódy z konceptu jako plochý seznam — tak, jak se porovnává. */
+/**
+ * Pořadí a kódy z konceptu jako plochý seznam — tak, jak se porovnává.
+ *
+ * <b>Čísla míst se shodou</b>, stejně jako je cíl posílá serveru
+ * (`cislaMist`, K7). Do 14. 12. 2026 tu stálo `i + 1`: dvě lodě třetí
+ * shodně vycházely z konceptu jako třetí a čtvrtá, takže hláška nad cílem
+ * slibovala „přejde na 4. místo" u lodi, která se nikam nehnula (CI4).
+ */
 export function radkyKonceptu(koncept: Koncept): { id: number; poradi: number | null; kod: string | null }[] {
+  const cisla = cislaMist(koncept.dojeti);
   return [
-    ...koncept.dojeti.map((d, i) => ({ id: d.id, poradi: i + 1, kod: null })),
+    ...koncept.dojeti.map((d, i) => ({ id: d.id, poradi: cisla[i], kod: null })),
     ...Object.entries(koncept.kody ?? {}).map(([id, kod]) => ({
       id: Number(id),
       poradi: null,

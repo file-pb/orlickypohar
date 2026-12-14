@@ -19,6 +19,7 @@ import {
   zeZapisu,
   type MistoVCili,
 } from '../lib/cil-shoda.ts';
+import { radkyKonceptu, rozdily } from '../app/sprava/[serie]/vysledky/[zavod]/[cislo]/koncept.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -162,6 +163,27 @@ zkus('ze zápisu: loď bez času jde ve shodě za ty s časem', () => {
   const bezCasu = { prihlaskaId: 8, poradiVCili: 3, dojezdV: null };
   const sCasem = { prihlaskaId: 2, poradiVCili: 3, dojezdV: '2026-05-01T10:05:00Z' };
   assert.deepEqual(zeZapisu([bezCasu, sCasem]).map((x) => x.id), [2, 8]);
+});
+
+zkus('koncept z telefonu: shodná loď se nehlásí jako posunutá', () => {
+  // CI4, 14. 12. 2026: koncept číslovál `i + 1`, takže dvě lodě třetí
+  // shodně vycházely jako třetí a čtvrtá a hláška nad cílem slibovala
+  // „přejde na 4. místo".
+  const koncept = {
+    otisk: 'x',
+    kdy: 0,
+    dojeti: [
+      { id: 1, v: null },
+      { id: 2, v: null },
+      { id: 3, v: null },
+      { id: 4, v: null, shodneSPredchozim: true },
+      { id: 5, v: null },
+    ],
+    kody: {},
+  };
+  assert.deepEqual(radkyKonceptu(koncept).map((r) => r.poradi), [1, 2, 3, 3, 5]);
+  const ulozene = [1, 2, 3, 3, 5].map((poradi, i) => ({ id: i + 1, poradi, kod: null }));
+  assert.deepEqual(rozdily(koncept, ulozene), []);
 });
 
 console.log(`\n  ${prosly} v pořádku`);
