@@ -261,7 +261,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| UR1 | správce | Udělí roli, odebere ji a vrátí. Úkon se zapíše | S/W7, web 7, roz2 P1e | `k průchodu` | ⏳N |
+| UR1 | správce | Udělí roli, odebere ji a vrátí. Úkon se zapíše | S/W7, web 7, roz2 P1e | **potvrzeno 14. 12.** · `postaveno`, k průchodu. Role na e-mail (pozvání bez účtu, roz2 10) **se nestaví**: člověk si nejdřív založí účet, pak dostane roli. Kapitán lodi není role, vzniká přihláškou (PL1, PL5, PO8) | ⏳N |
 | UR2 | rozhodčí | *Zastoupit mě na této regatě* a řádek *Zapisuje / uznává* | roz1 7 | `rozhodnuto` | — |
 | UR3 | rozhodčí, pořadatel | Zaškrtne a odškrtne pomocníka u regaty. Pomocník má práva jen k té regatě | roz2 P1c, F 11. 12. (R38) | **potvrzeno 14. 12.** · `postaveno`; omezení na regatu `?` | — |
 | UR4 | správce | Kdo pořadatele odebere, odškrtne ho i jako pomocníka | roz2 P1d | `rozhodnuto?` | — |
