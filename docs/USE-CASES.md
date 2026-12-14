@@ -182,8 +182,9 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | TR1 | rozhodčí | Naplánuje trať na webu. Appka ji ukáže stejnou a přijme | S/W8, S/P5 | `k průchodu` | — |
 | TR2 | stavitel (rozhodčí, pořadatel) | Postaví trať v appce od nuly, opraví ji a přijme | S/P2, S/A1, stav1, stav2 | **`vada`**, upřesní Filip [P7] | O3 |
 | TR3 | stavitel | Nic se nesmaže omylem: prvek, *Sebrat z vody*, přestavba přijaté trati | S/P2 × stav1 (nesouhlas psychologa), stav2 9, 10 | **`vada` / `otevřené`** [P7]. Rozepsané na TR3a–TR3c | O3, O13 |
-| TR3a | stavitel | **Odstraní prvek z trati** úplně | S (komentář 14. 12.) | `vada`: *Smazat prvek z trati* existuje, ale u přijaté trati detail nenabízí nic a neřekne proč (`lib/detail-prvku.ts:45`). Na schůzce se mazání objevilo až po „nelogickém kroku", zřejmě po přestavbě. U značky s opakováním se mazání nenabízí vůbec [P7] | srovnání |
-| TR3b | stavitel | **Přemístí prvek**: nemění tvar, barvu ani funkci, jen ho znovu napípá, nebo vybere místo z mapy | S (komentář 14. 12.) | `vada` (ergonomie): *Přesunout sem* existuje jako pípnutí, ale Filip ho s Milošem nenašel. Přesun výběrem z mapy `chybí` [P7] | srovnání |
+| TR3a | stavitel | **Odstraní prvek z trati** úplně | S (komentář 14. 12.) | `vada`: *Smazat prvek z trati* existuje, ale u přijaté trati detail nenabízí nic a neřekne proč (`lib/detail-prvku.ts:45`). Na schůzce se mazání objevilo až po „nelogickém kroku", zřejmě po přestavbě. U značky s opakováním se mazání nenabízí vůbec. **Rozhodnuto 14. 12.**: detail přijaté trati ukáže větu a tlačítko *Odemknout* s druhým klepnutím [P7] | srovnání |
+| TR3b | stavitel | **Přemístí prvek**: nemění tvar, barvu ani funkci, jen ho znovu napípá, nebo vybere místo z mapy | S (komentář 14. 12.) | `vada` (ergonomie): *Přesunout sem* existuje jako pípnutí, ale Filip ho s Milošem nenašel. Přesun výběrem z mapy `chybí`. **Rozhodnuto 14. 12.**: jedno tlačítko *Přemístit*, uvnitř volba napípat, nebo vybrat z mapy [P7] | srovnání |
+| TR3d | stavitel | **Start a cíl jako prvky trati** (čára se dvěma konci). Buď je celé zruší a postaví jinde, nebo jim přemístí konce, a to napípáním, nebo z mapy | S/P1 (*vyčistit*, komentář 14. 12.) | `otevřené`: platí pro ně TR3a a TR3b. Jak se přemísťuje jeden konec čáry, je třeba ověřit v kódu [P7] | TR3a, TR3b |
 | TR3c | stavitel | **Sebrat z vody**: razítko, že bóje už ve vodě není (úklid po regatě). Ze zápisu nemizí (`BojeSprava.cs:383`) | S (komentář 14. 12.) | `vada` (srozumitelnost): Filip ani Miloš nepochopili, k čemu je. Filip ho četl jako přemístění sfouknuté bójky [P7] | O13 |
 | TR4 | stavitel | Fronta úkonů se odešle i po návratu appky do popředí | ZKOUSKA-STAVITELE, vada C | `vada` [P7] | — |
 | TR5 | rozhodčí | Upraví trať za jízdy: změna úseku (C), chybějící značka (M) | STAV-RESENI | `postaveno` | — |
@@ -196,7 +197,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| ST1 | rozhodčí | Odstartuje rozjížďku: zápis času, odpočet, hlas, spuštění jednou | S/P1, S/A2, STAV-RESENI, rozc 8a | `k průchodu`. **Výhrady ze schůzky**, upřesní Filip [P7] | O12 |
+| ST1 | rozhodčí | Odstartuje rozjížďku: zápis času, odpočet, hlas, spuštění jednou | S/P1, S/A2, STAV-RESENI, rozc 8a | `k průchodu`. *Vyčistit* ze schůzky se netýkalo procedury, ale startu jako prvku trati (TR3d). Jiné výhrady k proceduře `?` [P7] | O14 |
 | ST2 | rozhodčí | Odloží start, všeobecně odvolá, svěsí opakovač | STAV-RESENI, roz2 3 | `postaveno`. Text panelu *Ano, zrušit — N nad A* `?` [P7] | — |
 | ST3 | rozhodčí | Převezme velení přes frontu. Troubí jen startovní člun | roz2 1 | `rozhodnuto`. Pilulka *velíš ty* je, převzetí frontou ne [P7] | — |
 | ST4 | rozhodčí | Zapíše OCS a tresty 360°/720° s časem klepnutí, i bez signálu | roz2 P1a, STAV-RESENI | `postaveno` [P7] | — |
@@ -209,7 +210,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. **Výhrady ze schůzky**, upřesní Filip [P7] | O12 |
+| CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. *Vyčistit* se týkalo cíle jako prvku trati (TR3d). Jiné výhrady ke klepacímu cíli `?` [P7] | O14 |
 | CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`). **Rozhodnuto 14. 12. (O4)**: DNF se zapíše dál, ale předtím modal ukáže zbylé lodě a rozhodčí to schválí nebo kód změní [P7] | srovnání |
 | CI3 | dva zapisovatelé | Porovnají své zápisy vedle sebe | STAV-RESENI, web | `postaveno` | — |
 | CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto`. Web počítá `i + 1`, `window.confirm` v `cil/cil.tsx:481` [P7] | — |
@@ -287,6 +288,36 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 **K PL1 (komentář 14. 12.), zbývá:**
 
 
+**O13 · Sebrat z vody (TR3c).** Co s ním? Filip nahraje odpověď.
+Zamčená trať a přemístění jsou rozhodnuté. Je to [P7], takže se to
+staví až po srovnání.
+
+**O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
+server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
+
+**O6 · Osa Dne regaty.** Závěr Průvodce dnem má 5 zastávek, postavený je
+jízdní řád o 14 krocích na 4 místech (maketa v2). Zapsat 14 kroků do
+závěru jako platnou podobu?
+
+**O7 · Otevření dne z appky.** Platí ještě upozornění před prvním
+znamením (roz1)? Průvodce dnem říká, že start okno nepotřebuje.
+
+**O8 · Který telefon má pravdu.** Závěr říká kapitán, kód bere
+kormidelníka před kapitánem.
+
+**O9 · Pořadatel jedné zastávky.** Přesměrovat ho rovnou do regaty
+(kořen F1), nebo stačí filtrovaný tab Regaty?
+
+**O10 · Krok 5 posádek** (přesun osoby, odhlášení). Filip 9. 12. napsal
+„staví se", 11. 12. „zůstává odložený".
+
+**O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
+na regatu? Nebo i něco v pohledu „co se děje"?
+
+**O14 · Start a cíl jako obrazovky.** *Vyčistit* se týkalo tratě. Měli jste
+s Milošem i výhrady k odpočtu, odkladu nebo klepání lodí v cíli? Nebo ST1
+a CI1 zůstávají jen `k průchodu`?
+
 **O13 · Stavitel, tři úkony s prvkem (TR3a–c).** Co dělat se zamčenou
 tratí, se *Sebrat z vody* a s přesunem z mapy. Je to [P7], takže se to
 staví až po srovnání.
@@ -345,11 +376,18 @@ z trasování?
   nebo ho **přemístit**, tedy znovu napípat nebo vybrat z mapy beze změny
   tvaru, barvy a funkce. Rozepsáno jako TR3a–TR3c, zbytek je otázka O13.
 
+- **TR3a, TR3b (14. 12.).** Přijatá trať ukáže v detailu větu a tlačítko
+  *Odemknout*. Přemísťuje se jedním tlačítkem *Přemístit*, uvnitř je
+  volba napípat, nebo vybrat z mapy.
+- **O12 · Vyčistit start a cíl.** Šlo o start a cíl jako prvky trati, ne
+  o proceduru. Buď se úplně zruší a postaví jinde, nebo se jim přemístí
+  prvky (TR3d).
+
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
 1. **Vady, které berou důvěru.** Na laděných obrazovkách se opravuje rovnou
    jen chyba. Změna chování jde přes srovnání.
-   - TR2, TR3, TR4 (stavitel), až Filip odpoví na O3;
+   - TR2, TR3a–d a TR4 (stavitel) jako jedno srovnání, O13 dořeší;
    - CI2 (dialog lže);
    - k tomu zkouška stavitele s balíčkem z Play.
 
@@ -357,8 +395,8 @@ z trasování?
 2. **PL1 po Filipově komentáři.** Jedna přihláška odemyká PL8, ZA2
    a ergonomii přihlášky. Lednová výzva přivede nové lodi právě touhle
    cestou.
-3. **Start a cíl.** ST1, CI1, ST3, ST5 a CI4 jako jedno srovnání *teď ×
-   návrh* ke schválení, až Filip odpoví na O12.
+3. **Start a cíl.** ST3, ST5 a CI4 jako jedno srovnání *teď × návrh* ke
+   schválení. ST1 a CI1 podle odpovědi na O14.
 4. **Přihláška a posádka.** Na webu PL10, PO3 a PO5, v appce ZA2 a ZA3.
 5. **Průchod s Milošem**, až dojdou konzilia ⏳N a ⏳PS. Projdou se řádky
    `k průchodu`: DR1, DR2, VR1, TR1, VY1, PL6 a UR1. Teprve tady vzniknou
