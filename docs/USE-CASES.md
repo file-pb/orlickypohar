@@ -185,7 +185,8 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | TR3a | stavitel | **Odstraní prvek z trati** úplně | S (komentář 14. 12.) | `vada`: *Smazat prvek z trati* existuje, ale u přijaté trati detail nenabízí nic a neřekne proč (`lib/detail-prvku.ts:45`). Na schůzce se mazání objevilo až po „nelogickém kroku", zřejmě po přestavbě. U značky s opakováním se mazání nenabízí vůbec. **Rozhodnuto 14. 12.**: detail přijaté trati ukáže větu a tlačítko *Odemknout* s druhým klepnutím [P7] | srovnání |
 | TR3b | stavitel | **Přemístí prvek**: nemění tvar, barvu ani funkci, jen ho znovu napípá, nebo vybere místo z mapy | S (komentář 14. 12.) | `vada` (ergonomie): *Přesunout sem* existuje jako pípnutí, ale Filip ho s Milošem nenašel. Přesun výběrem z mapy `chybí`. **Rozhodnuto 14. 12.**: jedno tlačítko *Přemístit*, uvnitř volba napípat, nebo vybrat z mapy [P7] | srovnání |
 | TR3d | stavitel | **Start a cíl jako prvky trati** (čára se dvěma konci). Buď je celé zruší a postaví jinde, nebo jim přemístí konce, a to napípáním, nebo z mapy | S/P1 (*vyčistit*, komentář 14. 12.) | `otevřené`: platí pro ně TR3a a TR3b. Jak se přemísťuje jeden konec čáry, je třeba ověřit v kódu [P7] | TR3a, TR3b |
-| TR3c | stavitel | **Sebrat z vody**: razítko, že bóje už ve vodě není (úklid po regatě). Ze zápisu nemizí (`BojeSprava.cs:383`) | S (komentář 14. 12.) | `vada` (srozumitelnost): Filip ani Miloš nepochopili, k čemu je. Filip ho četl jako přemístění sfouknuté bójky [P7] | O13 |
+| TR3c | stavitel | **Sebrat z vody**: razítko, že bóje už ve vodě není (úklid po regatě). Ze zápisu nemizí (`BojeSprava.cs:383`) | S (komentář 14. 12.) | `vada` (srozumitelnost): Filip ani Miloš nepochopili, k čemu je, a četli ho jako přemístění. **Rozhodnuto 14. 12.: vypustit.** Fyzické vylovení bóje se neeviduje. Pro regatu je to totéž co zrušení prvku (TR3a). Před stavbou je třeba ověřit, co na sebrání v kódu visí (`TratSprava.cs:13`, `:241`, `BojeSprava.cs:84`) [P7] | srovnání |
+| TR3e | stavitel | Trať se staví **na každou regatu znovu**. Prvek se mezi regatami jako použitelný neeviduje. Pevnou bóji plavební dráhy, molo, plavidlo nebo objekt na břehu napípá z motoráku, nebo vybere z mapy. Vlastní bóji spustí na místě a napípá | S (komentář 14. 12.) | `otevřené`: ověřit v kódu, že se bóje mezi regatami nepřenáší | — |
 | TR4 | stavitel | Fronta úkonů se odešle i po návratu appky do popředí | ZKOUSKA-STAVITELE, vada C | `vada` [P7] | — |
 | TR5 | rozhodčí | Upraví trať za jízdy: změna úseku (C), chybějící značka (M) | STAV-RESENI | `postaveno` | — |
 | TR6 | stavitel | Vyfotí značku a prohlédne galerii | stav2 7, 11 | `rozhodnuto`. Důvod odkladu je zastaralý, `expo-image-picker` už v appce je | — |
@@ -285,10 +286,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O13 · Sebrat z vody (TR3c).** Co s ním? Filip nahraje odpověď.
-Zamčená trať a přemístění jsou rozhodnuté. Je to [P7], takže se to
-staví až po srovnání.
-
 **O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
 server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
 
@@ -349,11 +346,16 @@ a CI1 zůstávají jen `k průchodu`?
   o proceduru. Buď se úplně zruší a postaví jinde, nebo se jim přemístí
   prvky (TR3d).
 
+- **O13 · Sebrat z vody.** Vypouští se. Úkony s prvkem jsou tři:
+  **vytvořit** (nový prvek jinde), **přemístit** (napípat znovu, nebo
+  z mapy) a **zrušit** (i když se bóje fyzicky vyloví). Trať se staví na
+  každou regatu znovu (TR3e).
+
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
 1. **Vady, které berou důvěru.** Na laděných obrazovkách se opravuje rovnou
    jen chyba. Změna chování jde přes srovnání.
-   - TR2, TR3a–d a TR4 (stavitel) jako jedno srovnání, O13 dořeší;
+   - TR2, TR3a–e a TR4 (stavitel) jako jedno srovnání;
    - CI2 (dialog lže);
    - k tomu zkouška stavitele s balíčkem z Play.
 
