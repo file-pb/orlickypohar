@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Barvy } from '@/constants/theme';
@@ -26,6 +27,7 @@ import { MapkaTrati } from '@/components/mapka-trati';
 import {
   posliUkony,
   zaradOdstraneni,
+  zaradFotku,
   zaradPresun,
   zaradVymenu,
   zaradZnaceni,
@@ -41,6 +43,9 @@ import {
   type MoznostVymeny,
 } from '@/lib/stavba/vymena';
 import { NahledPrvku } from '@/components/nahled-prvku';
+import { ulozFotku } from '@/lib/stavba/fotka';
+import { procNejdeFotka } from '@/lib/prilohy-pravidla';
+import { velikostSouboru } from '@/lib/prilohy-protestu';
 import { akceDetailu, bojeKSebrani } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
 import { popisekBoku } from '@/lib/radka-trati';
@@ -90,12 +95,16 @@ const KLID_PO_MAPE_MS = 500;
  * </para>
  *
  * <para>
- * <b>Co tu schválně není.</b> Fotky by znamenaly nativní závislost
- * (`expo-image-picker`), a ta mění otisk appky: vydané telefony by
- * přestaly dostávat aktualizace po síti, dokud si je někdo nepřeinstaluje.
- * Barvu a tvar zase nejde změnit na místě — API má jen pípnutí, a to by
- * kvůli kosmetice vyrobilo nový záznam měření. Obojí tedy chybí, ne
- * zešedivělé: zešedivělé tlačítko slibuje úkon, který neexistuje.
+ * <b>Fotku přidá i appka</b> (TR6, 14. 12. 2026): *Vybrat z galerie*
+ * nad *Vyfotit*, jde frontou úkonů jako přesun. Dřív tu stálo, že by
+ * `expo-image-picker` posunul otisk; to přestalo platit 26. 11. 2026,
+ * kdy přišel do appky s přílohami protestu.
+ * </para>
+ *
+ * <para>
+ * <b>Co tu schválně není.</b> Barvu a tvar nejde změnit na místě — API má
+ * jen pípnutí, a to by kvůli kosmetice vyrobilo nový záznam měření. Chybí
+ * tedy, ne zešedivělé: zešedivělé tlačítko slibuje úkon, který neexistuje.
  * </para>
  */
 export function DetailZnacky({
@@ -158,6 +167,9 @@ export function DetailZnacky({
   // prostě chybí.
   const naMape = useMemo(() => naMapuZeSpravy(prvky), [prvky]);
   const [fotky, setFotky] = useState<{ nahled: string; velky: string; popis?: string | null }[]>([]);
+  // Fotky pořízené tady, dokud je server nevydá: náhled z disku telefonu,
+  // ať je fotka v pásu hned, i bez signálu.
+  const [nove, setNove] = useState<{ nahled: string; velky: string; popis?: string | null }[]>([]);
   useEffect(() => {
     if (znacka.boje.fotek === 0) {
       setFotky([]);
@@ -166,7 +178,10 @@ export function DetailZnacky({
     let plati = true;
     nactiBojeSpravy(serie, zavod)
       .then((boje) => {
-        if (plati) setFotky(boje?.find((b) => b.id === znacka.boje.id)?.fotky ?? []);
+        if (!plati) return;
+        setFotky(boje?.find((b) => b.id === znacka.boje.id)?.fotky ?? []);
+        // Server už fotky vydává, náhledy z disku by je zdvojily.
+        setNove([]);
       })
       .catch(() => undefined);
     return () => {
@@ -302,6 +317,41 @@ export function DetailZnacky({
     } finally {
       setPracuje(false);
     }
+  };
+
+  /**
+   * Fotka k bóji (TR6). Volby jako u příloh protestu; soubor se zkopíruje
+   * k appce a odejde frontou, takže bez signálu počká. Detail se nezavírá.
+   */
+  const pridejFotku = async (zFotaku: boolean) => {
+    setChyba(null);
+    if (zFotaku) {
+      const p = await ImagePicker.requestCameraPermissionsAsync();
+      if (!p.granted) return setChyba('Bez povolení foťáku to nejde. Povol ho v Nastavení.');
+    }
+    const volby: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ['images'],
+      quality: 0.8,
+      // JPEG místo HEIC: server přepočítává do WebP a HEIC nečte.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    };
+    const v = zFotaku ? await ImagePicker.launchCameraAsync(volby) : await ImagePicker.launchImageLibraryAsync(volby);
+    const a = v.canceled ? null : v.assets[0];
+    if (!a) return;
+    const proc = procNejdeFotka(a.fileSize ?? velikostSouboru(a.uri));
+    if (proc) return setChyba(proc);
+    let soubor: string;
+    try {
+      soubor = ulozFotku(a.uri);
+    } catch {
+      return setChyba('Fotku se nepovedlo uložit do telefonu. Zkus to znovu.');
+    }
+    setNove((n) => [...n, { nahled: soubor, velky: soubor }]);
+    const jak = await udelej(
+      () => zaradFotku({ serie, zavod }, znacka.boje.id, znacka.boje.nazev, soubor, a.mimeType ?? 'image/jpeg'),
+      false,
+    );
+    if (jak === 'ceka') setChyba('Bez signálu — fotka se pošle, až bude.');
   };
 
   /**
@@ -472,9 +522,9 @@ export function DetailZnacky({
             <MapkaTrati prvky={naMape} soustredit={znacka.boje.id} nejniz={210} />
           </View>
 
-          {fotky.length > 0 ? (
+          {fotky.length + nove.length > 0 ? (
             <ScrollView horizontal style={s.fotky} contentContainerStyle={{ gap: 8 }}>
-              {fotky.map((f) => (
+              {[...fotky, ...nove].map((f) => (
                 <Image
                   key={f.nahled}
                   source={{ uri: f.nahled }}
@@ -493,10 +543,35 @@ export function DetailZnacky({
           <Text style={[s.radek, { color: t.tlumeny }]}>
             {znacka.boje.zdroj === 'Mapa' ? 'odečteno z mapy' : 'změřeno telefonem'}
             {' · '}
-            {znacka.boje.fotek === 0
+            {znacka.boje.fotek + nove.length === 0
               ? 'bez fotky'
-              : `${znacka.boje.fotek} ${znacka.boje.fotek === 1 ? 'fotka' : 'fotky'}`}
+              : `${znacka.boje.fotek + nove.length} ${znacka.boje.fotek + nove.length === 1 ? 'fotka' : 'fotky'}`}
           </Text>
+
+          {/* TR6: fotka přímo ze stavby. Galerie nahoře: na vodě se fotí
+              do telefonu a nahrává se až potom (konzilium stavitel-trati-2).
+              Pevnou značku z minula podle fotky pozná i ten, kdo ji nestavěl. */}
+          {!jePomocnik ? (
+            <View style={s.fotoAkce}>
+              {([
+                ['Vybrat z galerie', false],
+                ['Vyfotit', true],
+              ] as const).map(([text, zFotaku]) => (
+                <Pressable
+                  key={text}
+                  disabled={pracuje}
+                  onPress={() => void pridejFotku(zFotaku)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${text} — fotka bóje ${znacka.boje.nazev}`}
+                  style={({ pressed }) => [
+                    s.obrysovy,
+                    { borderColor: t.linka, opacity: pracuje ? 0.5 : pressed ? 0.6 : 1 },
+                  ]}>
+                  <Text style={[s.obrysovyText, { color: t.text }]}>{text}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           {/* Azimut číslicemi, protože se čte do vysílačky. Bez fixu se
               nekreslí nic — nepravdivé číslo je horší než žádné. */}
@@ -1175,6 +1250,7 @@ const styly = (t: Barvy) =>
     fotky: { marginTop: 10 },
     fotka: { width: 160, height: 120, borderRadius: 8, borderWidth: 1 },
     radek: { fontSize: 13, marginTop: 6 },
+    fotoAkce: { marginTop: 8 },
     fakt: { fontSize: 16, fontWeight: '600', marginTop: 12 },
     chyba: { fontSize: 13, marginTop: 14 },
     obrysovy: {

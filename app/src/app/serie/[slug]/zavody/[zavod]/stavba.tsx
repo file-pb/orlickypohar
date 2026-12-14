@@ -115,10 +115,10 @@ import { useZamekRestartu } from '@/lib/restart';
  * </para>
  *
  * <para>
- * <b>Co obrazovka vědomě neumí:</b> fotku u značky (byla by to nativní
- * závislost, tedy posunutý otisk a ruční přeinstalace APK u všech)
- * a přenastavení či sebrání značky (cesta pro zvláštní případ, ta zůstává
- * na webu).
+ * <b>Co obrazovka vědomě neumí:</b> přenastavení značky (cesta pro
+ * zvláštní případ, ta zůstává na webu). Fotku u značky přidá detail
+ * značky (TR6, 14. 12. 2026); `expo-image-picker` je v appce od 26. 11.
+ * a otisk se tím nehýbe.
  * </para>
  *
  * <para>

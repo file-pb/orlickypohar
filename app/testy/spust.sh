@@ -229,6 +229,11 @@ echo
 echo "== Kdy stavba sama posílá frontu =="
 "${NODE[@]}" ./hlidani-stavby.test.ts
 
+# TR6: fotka značky jde frontou úkonů; bez signálu čeká i se souborem.
+echo
+echo "== Fotka značky ze stavby =="
+TEST_DB=":memory:" "${NODE[@]}" ./fotka-znacky.test.ts
+
 echo
 echo "== Úkony stavitele proti odpovědi 204 =="
 TEST_DB=":memory:" "${NODE[@]}" ./prazdna-odpoved.test.ts
