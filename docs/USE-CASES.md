@@ -239,10 +239,12 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
 | ZA1 | závodník | Vidí, co se na regatě děje: stav startu, pokyny komise, trať, kdo dojel, výsledky | S/P3, S/Z1, STAV-RESENI R34, FRONTA C2 | `k průchodu`. Co chybí, upřesní Filip | O11 |
-| ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web | PL1 |
+| ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web. **Rozhodnuto 14. 12. (O11)**: přihláška je na řádku regaty v kalendáři na úvodní stránce appky (ZA7), se stejnou logikou jako PL1 | PL1, ZA7 |
 | ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | `chybí` zčásti. Appka má skupiny *Stálá posádka / Na regatu / Telefony*, ale jen telefony a QR | O11 |
 | ZA4 | závodník | Trasování vydrží celou rozjížďku | S/Z4, FRONTA D | `postaveno`, na vodě neověřené | — |
 | ZA6 | posádka | Na *Moje regata* vidí výstrahu **„přes čáru, hrozí OCS"**, jakmile ji rozhodčí klepne, a vidí, kdy ji odvolá. Po startu tam vidí OCS | S (komentář 14. 12., O16) | `rozhodnuto`. Riziko: v poslední minutě nemusí výstraha dojít včas, a proto rozhodčí volá i hlasem. Push podle tabulky zpráv (`Zpravy.cs`) | ST9 |
+| ZA7 | všechny role | **Úvodní stránka appky je kalendář regat aktuálního ročníku**, pro všechny role i bez role. U regaty je *Přidat do kalendáře v mobilu* a *Přihlásit* (ZA2) | S (komentář 14. 12., O11) | `rozhodnuto`. Mění rozcestník appky (konzilium `rozcestnik-appky`). Kalendář v mobilu: soubor `.ics` přes sdílení, nebo `expo-calendar`, který by posunul nativní otisk | ⏳N |
+| ZA8 | kormidelník půjčené lodi | Přihlásí se z appky na další regatu na půjčené lodi. Jezdí třeba tři regaty, každou na klíč jen pro tu regatu, a na šestou chce zase | S (komentář 14. 12., O11) | `otevřené`, Filip: „musíme ještě probádat" | PL1, PL9 |
 | ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `chybí` | — |
 
 ## 11. Navigace
@@ -290,8 +292,9 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
-na regatu? Nebo i něco v pohledu „co se děje"?
+**O17 · Půjčená loď opakovaně v appce (ZA8).** Jak se z appky přihlásí na
+další regatu ten, kdo jezdí na půjčené lodi a klíč dostává vždy jen na
+jednu regatu? Filip to chce ještě probádat.
 
 ## Rozhodnuto 14. 12.
 
@@ -359,6 +362,12 @@ na regatu? Nebo i něco v pohledu „co se děje"?
 
 - **O9.** Pořadatel jedné regaty po přihlášení skončí rovnou v ní.
 
+- **O11.** Pro závodníka je v appce nejdůležitější přihláška a posádka.
+  Úvodní stránka appky bude kalendář regat ročníku pro všechny role,
+  s přidáním do kalendáře v mobilu a s přihláškou na řádku (ZA7, ZA2).
+  Otevřené zůstává, jak se přihlásí ten, kdo jezdí opakovaně na půjčené
+  lodi (ZA8).
+
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
 1. **Vady, které berou důvěru.** Na laděných obrazovkách se opravuje rovnou
@@ -373,7 +382,8 @@ na regatu? Nebo i něco v pohledu „co se děje"?
    cestou.
 3. **Start a cíl.** ST3, ST5 a CI4 jako jedno srovnání *teď × návrh* ke
    schválení. ST1 a CI1 podle odpovědi na O14.
-4. **Přihláška a posádka.** Na webu PL10, PO3 a PO5, v appce ZA2 a ZA3.
+4. **Přihláška a posádka.** Na webu PL14, PL15, PL10, PO3 a PO5. V appce
+   ZA7, ZA2 a ZA3, ZA8 po O17.
 5. **Průchod s Milošem**, až dojdou konzilia ⏳N a ⏳PS. Projdou se řádky
    `k průchodu`: DR1, DR2, VR1, TR1, VY1, PL6 a UR1. Teprve tady vzniknou
    kroky a z nich testy.
