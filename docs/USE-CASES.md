@@ -129,11 +129,12 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 |---|---|---|---|---|---|
 | PO1 | kapitán | Sestaví stálou posádku: pozve člena QR kódem nebo krátkým kódem | S/W4, erg B1–B7, kap B12 | `k průchodu` | — |
 | PO2 | člen posádky | Připojí telefon k lodi: jedna čtečka QR, *Posílat polohu za loď X*, dialog, když přepisuje klíč | erg B1–B3, rozc B2 | `postaveno` | — |
-| PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | `postaveno` v appce a na serveru. **Web má volné textové pole** → `rozhodnuto` | PL10 |
+| PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | `postaveno` v appce a na serveru. **Web má volné textové pole** → `rozhodnuto`. Vyplňuje se už při přihlášce (P7) | PL1, PL10 |
 | PO4 | host | Jede regatu na cizí lodi: klíč na regatu, potom *Skončit na lodi B* | pos B2, erg B7, B10 | `postaveno`, na telefonu neověřeno | — |
 | PO5 | kapitán | Na přihlášce zvolí *jedu jako kapitán / v posádce lodi X* | pos F 9. 12. | `rozhodnuto` | PL10 |
 | PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, odložené, **otázka O10** | — |
 | PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`; pořadí telefonů je **otázka O8** | — |
+| PO9 | kapitán, posádka | QR kódy pro telefony dostanou hned po přihlášce, ještě před schválením. Přístup se zapne, až rozhodčí přihlášku schválí | S (komentář 14. 12., P7) × kap B12 (telefony až po schválení, `407e1758`) | `otevřené`, Filip: „možná tak" | P8 |
 | PO8 | kapitán | Svěří loď dočasnému kapitánovi (schovaná výjimka) | pos F 9. 12., půjč | `postaveno` | — |
 
 ## 3. Vypsání regaty
@@ -282,9 +283,11 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
 **K PL1 (komentář 14. 12.), zbývá:**
 
-- **P7 · Kormidelník a posádka na regatu.** Vyplní se už v jednom kroku
-  přihlášky, nebo kdykoliv do prezence? (Odpověď na P3 se k tomu
-  nevyjádřila.)
+- **P8 · QR před schválením (PO9).** Kapitán B12 dnes pouští posádku
+  zapsat i během čekání, ale telefony připojí až po schválení. Podle
+  tvého návrhu by se QR vystavily hned a přístup by zapnulo až schválení.
+  Co by takový telefon do schválení ukazoval? Stačí věta „čeká se na
+  rozhodčího, pak se to zapne samo"?
 
 **O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
 
@@ -340,6 +343,8 @@ z trasování?
   znak se píše k lodi a rozhodčí ho opraví.
 - **P6.** Loď půjčenou od soukromého majitele přihlásí ten, kdo si ji
   půjčuje. Je to dnešní dočasný kapitán (PO8).
+- **P7.** Kormidelník a posádka na regatu se vyplní už při přihlášce, kde
+  to jde. Háček: před schválením nejdou QR kódy. Filipův návrh je PO9.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
