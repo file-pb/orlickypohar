@@ -62,9 +62,10 @@ zkus('čekající a schválenou jde upravit, vrácenou opravit (PL4-2)', () => {
   assert.equal(radekKalendare('Odjety', false, [joy('Schvaleno')]).stavy[0].upravit, false);
   assert.equal(radekKalendare('Vypsany', false, [joy('Ceka', { procNejde: 'Rozprava už proběhla' })]).stavy[0].upravit, false);
 });
-zkus('Telefony na loď jen u schválené vlastní lodi před regatou (NA8-4)', () => {
+zkus('Telefony na loď u schválené lodi před regatou, i půjčené (NA8-4)', () => {
   const r = radekKalendare('Vypsany', false, [joy('Ceka'), joy('Schvaleno'), joy('Schvaleno', { pujcena: true })]);
-  assert.deepEqual(r.stavy.map((s) => s.telefony), [false, true, false]);
+  assert.deepEqual(r.stavy.map((s) => s.telefony), [false, true, true]);
+  assert.deepEqual(r.stavy.map((s) => s.pujcena), [false, false, true]);
   assert.equal(radekKalendare('Odjety', false, [joy('Schvaleno')]).stavy[0].telefony, false);
 });
 zkus('u odjeté regaty schválená loď „jela“', () => {

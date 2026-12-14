@@ -1269,7 +1269,7 @@ export interface paths {
         put?: never;
         /**
          * QR pro nového člena posádky přímo z přihlášky
-         * @description Stálý klíč k lodi (pozvánka, 48 h), jako v Mých lodích. Kód je čitelný jen tady. Loď, kterou rozhodčí do poháru ještě nepřijal, a půjčovní loď vrací 409 s větou.
+         * @description Stálý klíč k lodi (pozvánka, 48 h), jako v Mých lodích. Kód je čitelný jen tady. Loď, kterou rozhodčí do poháru ještě nepřijal, a půjčovní loď vrací 409 s větou. Se `serie` a `zavod` u lodi půjčené na tu regatu (z půjčovny nebo od majitele) vydá ten, kdo ji přihlásil, QR jen na ni — po schválení přihlášky.
          */
         post: {
             parameters: {
@@ -12388,6 +12388,8 @@ export interface components {
         };
         PozvankaLodiVstup: {
             jmeno?: null | string;
+            serie?: null | string;
+            zavod?: null | string;
         };
         PraceDto: {
             /** Format: double */
@@ -13176,7 +13178,6 @@ export interface components {
         StartVstup: {
             /** Format: date-time */
             startV?: null | string;
-            vystraha?: boolean;
         };
         /** @enum {unknown} */
         StavClanku: "Draft" | "Publikovano" | "Skryty" | "Smazano";
@@ -13194,11 +13195,12 @@ export interface components {
             veta: string;
             /** Format: date-time */
             kdy: null | string;
+            vystraha?: boolean;
         };
         /** @enum {unknown} */
-        StavMojePrihlasky: "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato" | null;
-        /** @enum {unknown} */
         StavNavrhuStartu: "Ceka" | "Shoda" | "Prevzato" | "Nevzato";
+        /** @enum {unknown} */
+        StavMojePrihlasky: "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato" | null;
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
         /** @enum {unknown} */

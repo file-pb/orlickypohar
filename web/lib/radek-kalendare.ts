@@ -34,10 +34,12 @@ export type StavRadku = {
   /**
    * „Telefony na loď“ u schválené přihlášky (NA8-4, Filip 14. 12. 2026):
    * QR pro telefon jedním klepnutím, kapitán ho nehledá v Mých lodích.
-   * Telefony se k lodi připojí až po schválení (PO9) a k lodi z půjčovny
-   * je dává jiná cesta, proto tam odkaz není.
+   * Telefony se k lodi připojí až po schválení (PO9). Půjčená loď ho má
+   * taky (Filip 15. 12. 2026: „Ano, i půjčená“), jen QR platí na tu regatu.
    */
   telefony: boolean;
+  /** Loď není moje, přihlásil jsem ji jen na regatu: QR jen na ni. */
+  pujcena: boolean;
 };
 
 export type RadekKalendare = {
@@ -76,7 +78,8 @@ export function radekKalendare(
 }
 
 function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
-  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false, telefony: false };
+  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false, telefony: false,
+    pujcena: !!m.pujcena };
   const jdeUpravit = stavRegaty === "Vypsany" && !m.procNejde;
   switch (m.stav) {
     case "Ceka":
@@ -96,7 +99,7 @@ function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
         veta: stavRegaty === "Odjety" ? "jela" : "schváleno, je na listině",
         ton: "ok",
         upravit: jdeUpravit,
-        telefony: !m.pujcena && stavRegaty !== "Odjety" && stavRegaty !== "Zruseny",
+        telefony: stavRegaty !== "Odjety" && stavRegaty !== "Zruseny",
       };
     default:
       return null;

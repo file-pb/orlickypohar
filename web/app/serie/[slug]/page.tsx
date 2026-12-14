@@ -14,6 +14,7 @@ import { mojePrihlasky, type MojePrihlaskaApi } from "@/lib/moje-prihlasky";
 import { radekKalendare } from "@/lib/radek-kalendare";
 import { TELEFONY_NA_LOD } from "@/lib/slovnik-kapitana";
 import { pozviKlicemAkce } from "@/app/moje-lode/akce";
+import { telefonyNaRegatuAkce } from "@/app/serie/[slug]/zavody/[zavod]/prihlaska/akce";
 import { volbaKalendare, zastavkyKalendare, type SAkci, type VolbaKalendare } from "@/lib/kalendar-volba";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -181,9 +182,12 @@ function Kalendar({
                       </Link>
                     )}
                     {s.telefony && (
-                      // Jedno klepnutí vystaví QR a otevře ho v Mých lodích (NA8-4).
-                      <form action={pozviKlicemAkce} className="radkove">
+                      // Jedno klepnutí vystaví QR (NA8-4): u vlastní lodi stálý
+                      // v Mých lodích, u půjčené jen na tuhle regatu ve formuláři.
+                      <form action={s.pujcena ? telefonyNaRegatuAkce : pozviKlicemAkce} className="radkove">
                         <input type="hidden" name="lod" value={s.lodId} />
+                        <input type="hidden" name="serie" value={slug} />
+                        <input type="hidden" name="zavod" value={z.slug} />
                         <button type="submit" className="druhotne">
                           {TELEFONY_NA_LOD}
                         </button>

@@ -5238,6 +5238,15 @@ class H(BaseHTTPRequestHandler):
         # QR pro nového člena přímo z přihlášky (API-4, PL1-10).
         kdo = self.prihlaseny()
         moje = moje_lode_dto(kdo["id"])
+        vstup = self.telo_zadosti() or {}
+        # Půjčená loď na regatu (NA8-4): QR jen na tu regatu, po schválení.
+        podana = PODANE_JEDNOTNE.get((vstup.get("zavod"), kdo["id"], lod_id))
+        if podana and podana["druh"] in ("ZPujcovny", "PujcenaOdMajitele"):
+            if podana["stav"] not in ("Prihlasena", "Potvrzena"):
+                return self.chyba(409, "Telefony se k lodi připojí, až ji rozhodčí do poháru schválí.")
+            return self.odpoved({"kod": "mock-pozvanka-regata", "kratkyKod": "R4T8",
+                                 "adresa": "/klic#kod=mock-pozvanka-regata",
+                                 "platiDo": _iso(_ted() + _Td(hours=48))}, kod=201)
         if lod_id not in {l["lodId"] for l in moje}:
             return self.send_error(403)
         if lod_id != moje[0]["lodId"]:

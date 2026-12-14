@@ -26,7 +26,7 @@ import {
   type Druh,
   type Pole,
 } from "@/lib/prihlaska-formular";
-import { STITEK_PUJCOVNI, TELEFON_NA_LOD } from "@/lib/slovnik-kapitana";
+import { STITEK_PUJCOVNI, TELEFON_NA_LOD, TELEFONY_NA_LOD } from "@/lib/slovnik-kapitana";
 
 export const dynamic = "force-dynamic";
 
@@ -320,6 +320,36 @@ async function Formular({
   const kapitanNavrh = s("kapitan") ?? podana?.kapitan ?? (podana ? null : lod?.kapitanZMinula) ?? "";
   const kapitanVychozi = kapitani.some((c) => c.klic === kapitanNavrh) ? kapitanNavrh : "";
 
+  const qrBlok = (
+    <>
+      {chybaQr && (
+        <p className="hlaska chyba" role="alert">
+          {chybaQr}
+        </p>
+      )}
+      {qrSvg && qr && (
+        <div className="qr-clena">
+          <h3>{TELEFON_NA_LOD}</h3>
+          <p>Ať si to načte foťákem v telefonu, který poveze. Kdo appku nemá, dostane návod, kde ji vzít.</p>
+          <div className="qr s-pruhem">
+            {/* SVG z knihovny, kreslí se na serveru a nikam se neposílá. */}
+            <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <p className="qr-pruh">
+              loď {lod!.lod}
+              <br />
+              kód {qr.pozvanka.kratkyKod}
+              <br />
+              {posadka ? "pro 1 telefon · platí 48 hodin" : "pro 1 telefon · jen na tuhle regatu"}
+            </p>
+          </div>
+          {posadka && (
+            <p className="poznamka">Po načtení ho tu uvidíš po obnovení stránky a zapneš mu jede.</p>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <form action={odeslatPrihlaskuAkce} className="formular">
       <input type="hidden" name="serie" value={slug} />
@@ -488,36 +518,24 @@ async function Formular({
               Telefony se k lodi připojí, až ji rozhodčí do poháru schválí. Do té doby stačí počet osob na palubě.
             </p>
           )}
-          {chybaQr && (
-            <p className="hlaska chyba" role="alert">
-              {chybaQr}
-            </p>
-          )}
-          {qrSvg && qr && (
-            <div className="qr-clena">
-              <h3>{TELEFON_NA_LOD}</h3>
-              <p>Ať si to načte foťákem v telefonu, který poveze. Kdo appku nemá, dostane návod, kde ji vzít.</p>
-              <div className="qr s-pruhem">
-                {/* SVG z knihovny, kreslí se na serveru a nikam se neposílá. */}
-                <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
-                <p className="qr-pruh">
-                  loď {lod!.lod}
-                  <br />
-                  kód {qr.pozvanka.kratkyKod}
-                  <br />
-                  pro 1 telefon · platí 48 hodin
-                </p>
-              </div>
-              <p className="poznamka">Po načtení ho tu uvidíš po obnovení stránky a zapneš mu jede.</p>
-            </div>
-          )}
+          {qrBlok}
         </div>
       ) : (
-        <p className="poznamka">
-          {nova
-            ? "Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě."
-            : "Posádku na lodi, kterou nevedeš, zapisuje její kapitán. Stačí počet osob na palubě."}
-        </p>
+        <>
+          <p className="poznamka">
+            {nova
+              ? "Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě."
+              : "Posádku na lodi, kterou nevedeš, zapisuje její kapitán. Stačí počet osob na palubě."}
+          </p>
+          {/* NA8-4 (Filip 15. 12. 2026: „Ano, i půjčená“): telefony posádky
+              půjčené lodi dostanou QR jen na tuhle regatu, po schválení. */}
+          {lod && podana?.stav && Prihlasena(podana.stav) && (
+            <button type="submit" formAction={pozvatClenaAkce} formNoValidate className="druhotne qr-tlacitko">
+              {TELEFONY_NA_LOD}: ukaž QR
+            </button>
+          )}
+          {qrBlok}
+        </>
       )}
 
       <label>

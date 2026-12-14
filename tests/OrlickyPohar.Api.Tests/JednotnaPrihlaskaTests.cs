@@ -351,4 +351,57 @@ public class JednotnaPrihlaskaTests(PostgresFixture fixture)
         // Loňská kategorie letos není: výběr zůstane prázdný.
         Assert.Null(lode.Single(l => l.LodId == boure).Kategorie);
     }
+
+    [Fact]
+    public async Task Pujcena_lod_dostane_qr_jen_na_regatu_po_schvaleni()
+    {
+        // NA8-4 (Filip 15. 12. 2026: „Ano, i půjčená“): kdo si loď z půjčovny
+        // přihlásil, vydá telefonům QR na tu regatu, až rozhodčí přihlášku schválí.
+        var p = await PoleAsync();
+        int pujcovni;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var serie = await db.Serie.SingleAsync(x => x.Slug == p.Slug);
+            var majitel = new Osoba { Jmeno = "Půjčovna", Prijmeni = p.Slug };
+            db.Osoby.Add(majitel);
+            await db.SaveChangesAsync();
+            var lod = new Lod { Nazev = $"Půjčovní {p.Slug}", MajitelId = majitel.Id, Pujcovni = true };
+            db.Lode.Add(lod);
+            await db.SaveChangesAsync();
+            db.Prihlasky.Add(new Prihlaska
+            {
+                SerieId = serie.Id, LodId = lod.Id, Stav = StavPrihlasky.Schvalena,
+                KategorieId = await db.Kategorie.Where(k => k.SerieId == serie.Id).Select(k => k.Id).FirstAsync(),
+            });
+            await db.SaveChangesAsync();
+            pujcovni = lod.Id;
+        }
+        var (klient, _) = await UcetAsync("Kormidelník Z Půjčovny");
+        var podana = await klient.PostAsJsonAsync(Adresa(p),
+            new PrihlaskaKapitanaVstup(pujcovni, Souhlas: true, Druh: DruhLodiNaRegatu.ZPujcovny), Json);
+        Assert.Equal(HttpStatusCode.Created, podana.StatusCode);
+
+        var naRegatu = new PozvankaLodiVstup("Eva", p.Slug, "zkusebni");
+        var ceka = await klient.PostAsJsonAsync($"/ja/lode/{pujcovni}/pozvanka", naRegatu, Json);
+        Assert.Equal(HttpStatusCode.Conflict, ceka.StatusCode);
+        Assert.Equal(PosadkaLodi.AzPoSchvaleni, await ChybaAsync(ceka));
+
+        Assert.Null((await SchvalAsync(p, pujcovni, rozhodci: true)).Chyba);
+        var ok = await klient.PostAsJsonAsync($"/ja/lode/{pujcovni}/pozvanka", naRegatu, Json);
+        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            // QR jen na regatu: stálý klíč půjčovní loď nemá.
+            Assert.Equal(p.ZavodId, await db.Pozvanky.Where(x => x.LodId == pujcovni).Select(x => x.ZavodId).SingleAsync());
+        }
+
+        // Bez regaty zůstává pravidlo půjčovní lodi, cizí účet nedostane nic.
+        var bezRegaty = await klient.PostAsJsonAsync($"/ja/lode/{pujcovni}/pozvanka", new PozvankaLodiVstup(), Json);
+        Assert.Equal(KliceSprava.PujcovniBezStalehoKlice, await ChybaAsync(bezRegaty));
+        var (cizi, _) = await UcetAsync("Cizí Člověk");
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await cizi.PostAsJsonAsync($"/ja/lode/{pujcovni}/pozvanka", naRegatu, Json)).StatusCode);
+    }
 }

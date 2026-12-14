@@ -64,7 +64,22 @@ export async function pozvatClenaAkce(formular: FormData) {
   const zavod = String(p.zavod ?? "");
   const lodId = Number(p.lodId ?? 0);
   await ulozRozepsanou({ serie, zavod, pole: p, shoda: null });
-  const { pozvanka, chyba } = await pozvatDoPosadky(lodId);
+  const { pozvanka, chyba } = await pozvatDoPosadky(lodId, { serie, zavod });
   if (pozvanka) await ulozQr({ serie, zavod, lodId, pozvanka });
   redirect(`${kam(serie, zavod, { ...adresaFormulare(p), ...(chyba ? { chybaQr: chyba } : { qr: "1" }) })}#posadka`);
+}
+
+/**
+ * <b>Telefony na loď z kalendáře</b> (NA8-4) u lodi půjčené na regatu: kdo ji
+ * přihlásil, k ní vazbu nemá, takže QR nevystaví v Mých lodích. Vystaví ho
+ * tady, jen na tu regatu, a ukáže ve formuláři přihlášky.
+ */
+export async function telefonyNaRegatuAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const lodId = Number(formular.get("lod") ?? 0);
+  const { pozvanka, chyba } = await pozvatDoPosadky(lodId, { serie, zavod });
+  if (pozvanka) await ulozQr({ serie, zavod, lodId, pozvanka });
+  // Bez `druh`: formulář si ho vezme z podané přihlášky lodi.
+  redirect(`${kam(serie, zavod, { lod: String(lodId), ...(chyba ? { chybaQr: chyba } : { qr: "1" }) })}#posadka`);
 }

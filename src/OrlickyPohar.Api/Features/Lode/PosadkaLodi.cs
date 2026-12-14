@@ -39,7 +39,10 @@ public record PosadkaLodiDto(int LodId, string Lod, bool ParovatJde, IReadOnlyLi
 /// <param name="Adresa">Cesta na webu, která se zabalí do QR: <c>/klic#kod=…</c>.</param>
 public record PozvankaLodiDto(string Kod, string KratkyKod, string Adresa, DateTimeOffset PlatiDo);
 
-public record PozvankaLodiVstup(string? Jmeno = null);
+// Jmeno: čí telefon to je (nepovinné). Serie a Zavod (slugy regaty): u lodi,
+// kterou si přihlašující na tu regatu půjčil (z půjčovny nebo od majitele),
+// vydá QR jen na ni (NA8-4, Filip 15. 12. 2026).
+public record PozvankaLodiVstup(string? Jmeno = null, string? Serie = null, string? Zavod = null);
 
 /// <summary>Proč pozvánka nevznikla (409).</summary>
 public record PozvankaLodiChybaDto(string Error);
@@ -56,6 +59,9 @@ public record PozvankaLodiChybaDto(string Error);
 /// </summary>
 public class PosadkaLodi(AppDbContext db, TimeProvider cas)
 {
+    /// <summary>QR na regatu, která už skončila nebo se zrušila.</summary>
+    public const string RegataSkoncila = "Regata už skončila, QR na ni nejde vystavit.";
+
     public const string AzPoSchvaleni =
         "Telefony se k lodi připojí, až ji rozhodčí do poháru schválí. Do té doby stačí počet osob na palubě.";
 
@@ -80,7 +86,9 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
             .WithSummary("QR pro nového člena posádky přímo z přihlášky")
             .WithDescription(
                 "Stálý klíč k lodi (pozvánka, 48 h), jako v Mých lodích. Kód je čitelný jen tady. " +
-                "Loď, kterou rozhodčí do poháru ještě nepřijal, a půjčovní loď vrací 409 s větou.");
+                "Loď, kterou rozhodčí do poháru ještě nepřijal, a půjčovní loď vrací 409 s větou. " +
+                "Se `serie` a `zavod` u lodi půjčené na tu regatu (z půjčovny nebo od majitele) vydá " +
+                "ten, kdo ji přihlásil, QR jen na ni — po schválení přihlášky.");
     }
 
     private static async Task<IResult> SeznamAsync(
@@ -101,9 +109,45 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
 
     private static async Task<IResult> PozviAsync(
         int lod, PozvankaLodiVstup? vstup, ClaimsPrincipal kdo, Rozsahy rozsahy, KliceSprava klice,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
+        var jmeno = string.IsNullOrWhiteSpace(vstup?.Jmeno) ? null : vstup.Jmeno.Trim();
+        if (jmeno?.Length > 80) jmeno = jmeno[..80];
+
+        // <b>Půjčená loď na regatu</b> (NA8-4, Filip 15. 12. 2026: „Ano, i půjčená“).
+        // Kdo si loď na regatu půjčil, k ní vazbu nemá a stálý klíč dát nesmí;
+        // telefony posádky dostanou QR jen na tuhle regatu, až rozhodčí přihlášku schválí.
+        if (!string.IsNullOrEmpty(vstup?.Zavod))
+        {
+            var zavodId = await db.Zavody.Where(z => z.Slug == vstup.Zavod && z.Serie!.Slug == vstup.Serie)
+                .Select(z => (int?)z.Id).FirstOrDefaultAsync(ct);
+            if (zavodId is null) return Results.NotFound();
+            var pujcena = await db.Ucasti
+                .Where(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == lod
+                            && (u.Druh == DruhLodiNaRegatu.ZPujcovny || u.Druh == DruhLodiNaRegatu.PujcenaOdMajitele))
+                .Select(u => new
+                {
+                    u.Stav,
+                    Podatel = u.Zmeny.Where(z => z.Na == StavUcasti.Pozadavek)
+                        .OrderByDescending(z => z.Id).Select(z => z.UzivatelId).FirstOrDefault(),
+                })
+                .FirstOrDefaultAsync(ct);
+            if (pujcena is not null && pujcena.Podatel == uzivatel)
+            {
+                if (pujcena.Stav is not (StavUcasti.Prihlasena or StavUcasti.Potvrzena))
+                    return Results.Conflict(new PozvankaLodiChybaDto(AzPoSchvaleni));
+                var regata = (await klice.RegatyProKlicAsync(lod, ct)).FirstOrDefault(r => r.ZavodId == zavodId);
+                if (regata is null)
+                    return Results.Conflict(new PozvankaLodiChybaDto(RegataSkoncila));
+                var naRegatu = await klice.PozviAsync(lod, uzivatel, jmeno, ct, regata);
+                return Results.Created(
+                    $"/ja/lode/{lod}/posadka",
+                    new PozvankaLodiDto(naRegatu.Kod, naRegatu.KratkyKod,
+                        $"/klic#kod={Uri.EscapeDataString(naRegatu.Kod)}", naRegatu.PlatiDo));
+            }
+        }
+
         if (await klice.PujcovniAsync(lod, ct))
             return Results.Conflict(new PozvankaLodiChybaDto(KliceSprava.PujcovniBezStalehoKlice));
         if (!await klice.SmiVydavatAsync(lod, uzivatel, ct))
@@ -111,8 +155,6 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
                 ? Results.Conflict(new PozvankaLodiChybaDto(AzPoSchvaleni))
                 : Results.Forbid();
 
-        var jmeno = string.IsNullOrWhiteSpace(vstup?.Jmeno) ? null : vstup.Jmeno.Trim();
-        if (jmeno?.Length > 80) jmeno = jmeno[..80];
         var p = await klice.PozviAsync(lod, uzivatel, jmeno, ct);
         return Results.Created(
             $"/ja/lode/{lod}/posadka",

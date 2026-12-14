@@ -119,14 +119,21 @@ export async function posadkaLodi(lod: number, serie: string, zavod: string): Pr
 }
 
 /** QR pro nového člena posádky přímo z přihlášky (PL1-4, PL1-10: jen přes QR). */
-export async function pozvatDoPosadky(lod: number): Promise<{ pozvanka?: PozvankaLodi; chyba?: string }> {
+/**
+ * QR pro telefon (API-4). S `naRegatu` u lodi půjčené na tu regatu (z půjčovny
+ * nebo od majitele) vydá QR jen na ni (NA8-4); jinak stálý klíč jako v Mých lodích.
+ */
+export async function pozvatDoPosadky(
+  lod: number,
+  naRegatu?: { serie: string; zavod: string },
+): Promise<{ pozvanka?: PozvankaLodi; chyba?: string }> {
   const t = await tokenZeSezeni();
   if (!t) return { chyba: "Přihlášení vypršelo. Přihlas se a zkus to znovu." };
   try {
     const odpoved = await fetch(`${API}/ja/lode/${lod}/pozvanka`, {
       method: "POST",
       headers: { authorization: `Bearer ${t}`, accept: "application/json", "content-type": "application/json" },
-      body: "{}",
+      body: JSON.stringify(naRegatu ?? {}),
       cache: "no-store",
     });
     if (odpoved.ok) return { pozvanka: (await odpoved.json()) as PozvankaLodi };

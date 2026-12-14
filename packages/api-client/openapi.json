@@ -1068,7 +1068,7 @@
                     "Lod\u011b"
                 ],
                 "summary": "QR pro nov\u00e9ho \u010dlena pos\u00e1dky p\u0159\u00edmo z p\u0159ihl\u00e1\u0161ky",
-                "description": "St\u00e1l\u00fd kl\u00ed\u010d k lodi (pozv\u00e1nka, 48 h), jako v M\u00fdch lod\u00edch. K\u00f3d je \u010diteln\u00fd jen tady. Lo\u010f, kterou rozhod\u010d\u00ed do poh\u00e1ru je\u0161t\u011b nep\u0159ijal, a p\u016fj\u010dovn\u00ed lo\u010f vrac\u00ed 409 s v\u011btou.",
+                "description": "St\u00e1l\u00fd kl\u00ed\u010d k lodi (pozv\u00e1nka, 48 h), jako v M\u00fdch lod\u00edch. K\u00f3d je \u010diteln\u00fd jen tady. Lo\u010f, kterou rozhod\u010d\u00ed do poh\u00e1ru je\u0161t\u011b nep\u0159ijal, a p\u016fj\u010dovn\u00ed lo\u010f vrac\u00ed 409 s v\u011btou. Se `serie` a `zavod` u lodi p\u016fj\u010den\u00e9 na tu regatu (z p\u016fj\u010dovny nebo od majitele) vyd\u00e1 ten, kdo ji p\u0159ihl\u00e1sil, QR jen na ni \u2014 po schv\u00e1len\u00ed p\u0159ihl\u00e1\u0161ky.",
                 "parameters": [
                     {
                         "name": "lod",
@@ -16955,6 +16955,18 @@
                 "type": "object",
                 "properties": {
                     "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "serie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zavod": {
                         "type": [
                             "null",
                             "string"
