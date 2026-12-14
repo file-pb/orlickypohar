@@ -212,7 +212,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. *Vyčistit* se týkalo cíle jako prvku trati (TR3d). Jiné výhrady ke klepacímu cíli `?` [P7] | O14 |
+| CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. *Vyčistit* se týkalo cíle jako prvku trati (TR3d). Další výhrady dodá Filip po fyzickém průchodu [P7] | Filip |
 | CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`). **Rozhodnuto 14. 12. (O4)**: DNF se zapíše dál, ale předtím modal ukáže zbylé lodě a rozhodčí to schválí nebo kód změní [P7] | srovnání |
 | CI3 | dva zapisovatelé | Porovnají své zápisy vedle sebe | STAV-RESENI, web | `postaveno` | — |
 | CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto`. Web počítá `i + 1`, `window.confirm` v `cil/cil.tsx:481` [P7] | — |
