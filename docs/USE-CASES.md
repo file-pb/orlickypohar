@@ -132,8 +132,8 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | `postaveno` v appce a na serveru. **Web má volné textové pole** → `rozhodnuto`. Vyplňuje se už při přihlášce (P7) | PL1, PL10 |
 | PO4 | host | Jede regatu na cizí lodi: klíč na regatu, potom *Skončit na lodi B* | pos B2, erg B7, B10 | `postaveno`, na telefonu neověřeno | — |
 | PO5 | kapitán | Na přihlášce zvolí *jedu jako kapitán / v posádce lodi X* | pos F 9. 12. | `rozhodnuto` | PL10 |
-| PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, odložené, **otázka O10** | — |
-| PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`; pořadí telefonů je **otázka O8** | — |
+| PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, **odložené** (O10): nejsou to základy. Konflikt osob zatím řeší rozhodčí ručně | — |
+| PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`. Pravdu má kormidelník, jak je v kódu (O8). Opravit závěr `posadka-na-regatu` | — |
 | PO9 | kapitán, posádka | Posádku jde zapsat už během čekání na schválení. Telefony se připojí až po schválení rozhodčím | S (komentář 14. 12., P7) = kap B12 (`407e1758`) | `k průchodu`, Filip potvrdil, že to tak má zůstat | — |
 | PO8 | kapitán | Svěří loď dočasnému kapitánovi (schovaná výjimka) | pos F 9. 12., půjč | `postaveno` | — |
 
@@ -168,7 +168,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | DR2 | pořadatel | Prezence: startovné, kapitán, telefony, souhlas, příjezd, QR na regatu. Každý krok jde vrátit | S/W5, web 4, půjč B3 | `k průchodu` (osa opravena 13. 12.) | ⏳PS |
 | DR3 | rozhodčí | Otevře závodní den. Brána chytí čtyři omyly, vrátit jde do 15 minut | den 5 | `postaveno` | — |
 | DR4 | rozhodčí | Appka upozorní před prvním znamením, že den není otevřený | roz1 6 × den 8 | **otázka O7** | — |
-| DR5 | rozhodčí | Vícedenní regata: *N. den z M*, *Hotovo* každý den, lhůta po dnech | den 3 | `vada`: web počítá lhůtu dne, server maximum za regatu | O5 |
+| DR5 | rozhodčí | Vícedenní regata: *N. den z M*, *Hotovo* každý den, lhůta po dnech | den 3 | `vada`: web počítá lhůtu dne, server maximum za regatu. Podle O5 se web sjednotí se serverem: lhůta je po rozjížďkách | — |
 | DR6 | rozhodčí | Plné tlačítko *Odjeto* v posledním kroku dne | nav H4 | `rozhodnuto` | — |
 | DR7 | pořadatel | Lodě na vodě: verdikt, kdo se nehlásí, odepnutí, *Ukončit záznam poloh* | živě 1–16, den 6, 11 | `postaveno`; příznak podvržené polohy je `rozhodnuto` | — |
 | DR8 | rozhodčí | *Jedeme do přístavu*, pak uzavření regaty. Když se na to zapomene, uzavře ji automat po dvou dnech | roz2 Z3, uznání 2, STAV-RESENI | `postaveno` | — |
@@ -229,7 +229,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | VY5 | rozhodčí | Upozornění „soudíš vlastní rozhodnutí" | roz2 5 | `rozhodnuto` | — |
 | VY6 | rozhodčí | Zrušenou rozjížďku vrátí jen ze dvou důvodů | roz2 6 | `rozhodnuto` | — |
 | VY7 | všichni | Body, škrty a pořadí seriálu sedí se sešitem rozhodčího | S/W11 | `postaveno` v testech, s Milošem neprošlo | — |
-| VY8 | rozhodčí | Protestní lhůta: od dojezdu rozjížďky, od konce dne, nebo od AP? | roz1 ZR3 × uznání F1 × den 3, otázka 6 | **otázka O5** | — |
+| VY8 | rozhodčí | Protestní lhůta: od dojezdu rozjížďky, od konce dne, nebo od AP? | roz1 ZR3 × uznání F1 × den 3, otázka 6 | `rozhodnuto` 14. 12. (O5): **2 h od dojezdu poslední lodi rozjížďky** (ZPJ 60.3(b)), jak to počítá server | — |
 | VY9 | návštěvník | Tabulka pořadí: popisek, *Vydáno*, hvězdička u shody | kořen 12 | `rozhodnuto` (zčásti) | — |
 
 ## 10. Appka závodníka
@@ -362,6 +362,10 @@ na regatu? Nebo i něco v pohledu „co se děje"?
   Na schůzce Miloš chtěl loď přes čáru oznámit a s vypnutou dlaždicí
   k tomu neměl technickou možnost.
 - **O16.** Výstraha „přes čáru" jde i do appky posádky (ZA6).
+
+- **O5.** Protestní lhůta běží 2 h od dojezdu poslední lodi rozjížďky.
+- **O8.** Pravdu má telefon kormidelníka.
+- **O10.** Krok 5 posádek zůstává odložený.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
