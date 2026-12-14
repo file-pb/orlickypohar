@@ -954,22 +954,26 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                                 <Volba veta="Zaznamenáš, co ti potvrdil. Plné znění je v nápovědě pole.">
                                     {/* DR2-2: zaškrtávací pole říká přesněji, co se
                                         zaznamenává; bez javascriptu se odešle tlačítkem. */}
-                                    <form action={souhlasAkce} className="pz-souhlas-f">
+                                    {/* Tvar `<form action={souhlasAkce}>` čte
+                                        tools/kontrola-souhlasu.py; třída je proto na obalu. */}
+                                    <form action={souhlasAkce}>
                                         {skryte}
-                                        <label title={s.souhlasZneni}>
-                                            <input
-                                                type="checkbox"
-                                                name="souhlas"
-                                                value="ano"
-                                                required
-                                                aria-description={s.souhlasZneni}
-                                            />
-                                            {l.pujcovni ? "Kormidelník" : "Kapitán"} souhlasí s pravidly
-                                        </label>
-                                        <button type="submit" className="rz-btn" aria-label={`Zaznamenat souhlas — ${l.lod}`}>
-                                            <I n="souhlas" />
-                                            Zaznamenat
-                                        </button>
+                                        <span className="pz-souhlas-f">
+                                            <label title={s.souhlasZneni}>
+                                                <input
+                                                    type="checkbox"
+                                                    name="souhlas"
+                                                    value="ano"
+                                                    required
+                                                    aria-description={s.souhlasZneni}
+                                                />
+                                                {l.pujcovni ? "Kormidelník" : "Kapitán"} souhlasí s pravidly
+                                            </label>
+                                            <button type="submit" className="rz-btn" aria-label={`Zaznamenat souhlas — ${l.lod}`}>
+                                                <I n="souhlas" />
+                                                Zaznamenat
+                                            </button>
+                                        </span>
                                     </form>
                                 </Volba>
                             </span>
