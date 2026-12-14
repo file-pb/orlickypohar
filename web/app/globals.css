@@ -7803,7 +7803,7 @@ button.obrys:hover { border-color: var(--voda); color: var(--voda); }
 }
 .prepinac-tymu button:disabled { cursor: not-allowed; opacity: 0.55; }
 .prepinac-tymu .sw {
-  flex: none; position: relative; width: 2.9rem; height: 1.75rem; border-radius: 99px;
+  flex: none; position: relative; width: 2.9rem; height: 1.75rem; border-radius: var(--r-stitek);
   background: var(--hranice-pole);
 }
 .prepinac-tymu .sw::after {
