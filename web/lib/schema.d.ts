@@ -1166,6 +1166,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ja/serie/{serie}/prihlasky": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moje lodě na regatách ročníku a jak stojí jejich přihlášky
+         * @description Řádek za každou loď přihlášeného (majitel, kapitán) a každou zveřejněnou regatu poháru, a za loď z půjčovny, kterou přihlásil sám. Stav jedním slovem (`Ceka`, `Vraceno`, `Schvaleno`, `Neprijato`, prázdný = nepřihlášená), důvod vrácení nebo nepřijetí, kdy odešla a kdy se rozhodlo, jestli ji jde upravit a proč ne.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MojePrihlaskaDto"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ja/serie/{serie}/obnova": {
         parameters: {
             query?: never;
@@ -11302,6 +11350,22 @@ export interface components {
             cisloPlachty: null | string;
             role: components["schemas"]["RoleKLodi"];
         };
+        MojePrihlaskaDto: {
+            zavod: string;
+            /** Format: int32 */
+            lodId: number;
+            lod: string;
+            stav: null | components["schemas"]["StavMojePrihlasky"];
+            duvod: null | string;
+            /** Format: date-time */
+            odeslanoV: null | string;
+            /** Format: date-time */
+            rozhodnutoV: null | string;
+            smiUpravit: boolean;
+            procNejde: null | string;
+            /** @default false */
+            pujcena: boolean;
+        };
         MujNarokDto: {
             /** Format: int32 */
             id: number;
@@ -12700,6 +12764,8 @@ export interface components {
             kdy: null | string;
             vystraha?: boolean;
         };
+        /** @enum {unknown} */
+        StavMojePrihlasky: "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato" | null;
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
         /** @enum {unknown} */

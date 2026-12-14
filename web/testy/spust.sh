@@ -16,6 +16,10 @@ echo "== Slovník zastaralých slov =="
 node --experimental-strip-types ./slovnik.test.ts
 
 echo
+echo "== Řádek regaty v kalendáři ročníku =="
+node --experimental-strip-types ./radek-kalendare.test.ts
+
+echo
 echo "== Výzva kapitánům na úvodu =="
 node --experimental-strip-types ./vyzva.test.ts
 

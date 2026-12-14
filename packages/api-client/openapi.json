@@ -948,6 +948,43 @@
                 }
             }
         },
+        "/ja/serie/{serie}/prihlasky": {
+            "get": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Moje lod\u011b na regat\u00e1ch ro\u010dn\u00edku a jak stoj\u00ed jejich p\u0159ihl\u00e1\u0161ky",
+                "description": "\u0158\u00e1dek za ka\u017edou lo\u010f p\u0159ihl\u00e1\u0161en\u00e9ho (majitel, kapit\u00e1n) a ka\u017edou zve\u0159ejn\u011bnou regatu poh\u00e1ru, a za lo\u010f z p\u016fj\u010dovny, kterou p\u0159ihl\u00e1sil s\u00e1m. Stav jedn\u00edm slovem (`Ceka`, `Vraceno`, `Schvaleno`, `Neprijato`, pr\u00e1zdn\u00fd = nep\u0159ihl\u00e1\u0161en\u00e1), d\u016fvod vr\u00e1cen\u00ed nebo nep\u0159ijet\u00ed, kdy ode\u0161la a kdy se rozhodlo, jestli ji jde upravit a pro\u010d ne.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MojePrihlaskaDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
+            }
+        },
         "/ja/serie/{serie}/obnova": {
             "get": {
                 "tags": [
@@ -13618,6 +13655,75 @@
                     }
                 }
             },
+            "MojePrihlaskaDto": {
+                "required": [
+                    "zavod",
+                    "lodId",
+                    "lod",
+                    "stav",
+                    "duvod",
+                    "odeslanoV",
+                    "rozhodnutoV",
+                    "smiUpravit",
+                    "procNejde"
+                ],
+                "type": "object",
+                "properties": {
+                    "zavod": {
+                        "type": "string"
+                    },
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "stav": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StavMojePrihlasky"
+                            }
+                        ]
+                    },
+                    "duvod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "odeslanoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "rozhodnutoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "smiUpravit": {
+                        "type": "boolean"
+                    },
+                    "procNejde": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "pujcena": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                }
+            },
             "MujNarokDto": {
                 "required": [
                     "id",
@@ -19096,6 +19202,15 @@
                         "format": "date-time"
                     }
                 }
+            },
+            "StavMojePrihlasky": {
+                "enum": [
+                    "Ceka",
+                    "Vraceno",
+                    "Schvaleno",
+                    "Neprijato",
+                    null
+                ]
             },
             "StavPolohy": {
                 "enum": [
