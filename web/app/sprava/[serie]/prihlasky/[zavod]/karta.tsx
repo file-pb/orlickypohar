@@ -537,6 +537,7 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                         {s.hlaska.text}
                     </p>
                 )}
+                {(l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil && <Profil l={l} />}
                 {vHre ? <Osa l={l} s={s} v={v} /> : <Detail l={l} s={s} />}
                 {vHre && <QrNaRegatu l={l} s={s} />}
                 {vHre && (
@@ -562,6 +563,24 @@ function Znacky({ l }: { l: LodNaZastavce }) {
                 title="Z účtu schváleného kapitána — loď je prověřená, stačí zapsat"
                 tr="ok"
             />
+        ),
+        // PL6-3, PL6-4: co rozhodčí musí vědět dřív, než schválí.
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.novaLod && (
+            <Nove key="nova" text="nová loď" title="Loď pohár ještě nejela: nové je všechno" />
+        ),
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.pujcovni && (
+            <Nove key="pujcovna" text="z půjčovny" pozor title="Loď z půjčovny: kormidelník je ten, kdo ji přihlásil" />
+        ),
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.prihlasujeJiny && (
+            <Nove
+                key="jiny"
+                text="přihlašuje jiný než majitel"
+                pozor
+                title="Přihlášku poslal účet, který u lodi není majitel ani kapitán"
+            />
+        ),
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.nove.includes("kapitan") && (
+            <Nove key="kapitan" text="nový kapitán" pozor title="Na minulé regatě lodi kormidloval někdo jiný" />
         ),
         l.plachtaPujcovni && (
             <Fakt
@@ -589,6 +608,64 @@ function Znacky({ l }: { l: LodNaZastavce }) {
         l.maVysledky && <Fakt key="vysledky" n="vysledky" text="má výsledky" title="Má výsledky" />,
     ].filter(Boolean);
     return znacky.length > 0 ? <span className="rp-fk pz-znacky">{znacky}</span> : null;
+}
+
+/** Štítek „nové“ (PL6-3): slovo, ne barva, ať je čitelné i černobíle. */
+function Nove({ text, title, pozor }: { text: string; title: string; pozor?: boolean }) {
+    return (
+        <span className={`pz-nove${pozor ? " pozor" : ""}`} title={title}>
+            {text}
+        </span>
+    );
+}
+
+/**
+ * <b>Profil lodi ve čtyřech dlaždicích</b> (PL6-2, Filip 14. 12. 2026):
+ * loď se znakem, kapitán, kdo jede, a jak loď jela v poháru. Rozhodčí vidí
+ * všechno, ne jen změny, a nemusí odcházet jinam. Co je proti minulé regatě
+ * nové, nese štítek u údaje.
+ */
+function Profil({ l }: { l: LodNaZastavce }) {
+    const p = l.profil!;
+    const nove = (co: string) => !p.novaLod && p.nove.includes(co) && <span className="pz-nove">nový</span>;
+    const clenove = l.clenove ?? [];
+    return (
+        <div className="pz-profil" aria-label={`Profil lodi ${l.lod}`}>
+            <div>
+                <b>Loď</b>
+                {l.lod} · {l.cisloPlachty ?? "bez čísla"}
+                <br />
+                {[l.typLodi, l.kategorie].filter(Boolean).join(" · ")}
+                <br />
+                Znak: {p.poznavaciZnak ?? <em>chybí</em>}{" "}
+                {!p.novaLod && p.nove.includes("znak") && <span className="pz-nove">nový</span>}
+            </div>
+            <div>
+                <b>Kapitán</b>
+                {l.kapitan ?? l.majitel} {nove("kapitan")}
+                <br />
+                {[l.telefon, l.zUctuKapitana ? "s účtem" : null].filter(Boolean).join(" · ") || <em>bez kontaktu</em>}
+            </div>
+            <div>
+                <b>Jede{l.pocetOsob ? ` · ${l.pocetOsob} ${l.pocetOsob === 1 ? "osoba" : l.pocetOsob < 5 ? "osoby" : "osob"}` : ""}</b>
+                {clenove.length > 0
+                    ? clenove.map((c) => (
+                          <span key={c.id} className="pz-clen">
+                              {c.jmeno}
+                          </span>
+                      ))
+                    : (l.posadka ?? <em>posádku nenapsal</em>)}
+            </div>
+            <div>
+                <b>V poháru</b>
+                {p.novaLod
+                    ? "první regata v poháru"
+                    : `letos ${p.regatVRocniku} ${p.regatVRocniku === 1 ? "regata" : p.regatVRocniku > 1 && p.regatVRocniku < 5 ? "regaty" : "regat"}`}
+                <br />
+                <small>body zůstávají lodi</small>
+            </div>
+        </div>
+    );
 }
 
 /** Kroky, ke kterým se dá vrátit (`?znovu=`). Souhlas je záznam toho, co
@@ -664,9 +741,9 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                                     <form action={stavLodiAkce}>
                                         {skryte}
                                         <input type="hidden" name="stav" value="Prihlasena" />
-                                        <button type="submit" className="rz-btn" aria-label={`Zapsat — ${l.lod}`}>
+                                        <button type="submit" className="rz-btn">
                                             <I n="hotovo" />
-                                            {l.stav === "KDoplneni" ? "Zapsat i tak" : "Zapsat"}
+                                            {l.stav === "KDoplneni" ? `Schválit ${l.lod} i tak` : `Schválit ${l.lod}`}
                                         </button>
                                     </form>
                                 </Volba>
@@ -676,11 +753,40 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                                     <form action={stavLodiAkce}>
                                         {skryte}
                                         <input type="hidden" name="stav" value="Potvrzena" />
-                                        <button type="submit" className="rz-btn sek" aria-label={`Zapsat, přijela — ${l.lod}`}>
+                                        <button type="submit" className="rz-btn sek" aria-label={`Schválit, přijela — ${l.lod}`}>
                                             <I n="kotva" />
-                                            Zapsat, přijela
+                                            Schválit, přijela
                                         </button>
                                     </form>
+                                </Volba>
+                            )}
+                            {/* PL6-5: vrácení je u přihlášky z webu stejně časté
+                                jako schválení, tak stojí hned vedle, ne v „dalších
+                                přechodech". Důvod je povinný: kapitán ho dostane
+                                pushem i mailem a uvidí ho v kalendáři. */}
+                            {l.stav === "Pozadavek" && smi("KDoplneni") && (
+                                <Volba veta="Kapitán dostane otázku a přihlášku opraví.">
+                                    <details className="rp-sduvodem">
+                                        <summary className="rz-btn sek">
+                                            <I n="zpet" />
+                                            Doptat se
+                                        </summary>
+                                        <form action={stavLodiAkce} className="rp-duvod-f">
+                                            {skryte}
+                                            <input type="hidden" name="stav" value="KDoplneni" />
+                                            <textarea
+                                                name="duvod"
+                                                required
+                                                rows={2}
+                                                maxLength={500}
+                                                placeholder="Co má kapitán doplnit?"
+                                                aria-label={`Co má kapitán lodi ${l.lod} doplnit`}
+                                            />
+                                            <button type="submit" className="rz-btn">
+                                                Vrátit {l.lod} kapitánovi
+                                            </button>
+                                        </form>
+                                    </details>
                                 </Volba>
                             )}
                         </span>
@@ -1357,7 +1463,7 @@ export function Fronta({
                                     title={`Přihlášky z účtů schválených kapitánů: ${proverene.map((l) => l.lod).join(", ")}`}
                                 >
                                     <I n="hotovo" />
-                                    Zapsat {proverene.length}{" "}
+                                    Schválit {proverene.length}{" "}
                                     {sklonuj(proverene.length, "prověřenou", "prověřené", "prověřených")}
                                 </button>
                             </form>
@@ -1368,13 +1474,13 @@ export function Fronta({
             )}
             {vr.length > 0 && (
                 <>
-                    <Nadpis d="vr" text="Čeká se na kapitána" pocet={vr.length} drobne="vrácené k doplnění" />
+                    <Nadpis d="vr" text="Čeká na kapitána" pocet={vr.length} drobne="vrácené k doplnění" />
                     <Seznam lode={vr} s={s} />
                 </>
             )}
             {ceka.length > 0 && (
                 <>
-                    <Nadpis d="ceka" text="Nepřijely" pocet={ceka.length} drobne="zapsané, čeká se na loď" />
+                    <Nadpis d="ceka" text="Schválené" pocet={ceka.length} drobne="nepřijely, čeká se na loď" />
                     <Seznam lode={ceka} s={s} />
                 </>
             )}

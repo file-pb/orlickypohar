@@ -9620,3 +9620,22 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
   .lnvt-kt { grid-column: 2; }
   .lnvt-tr > :last-child { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+/* Profil lodi v řádku přihlášky (PL6-2, 14. 12. 2026): čtyři dlaždice,
+   ať rozhodčí schválí bez odchodu jinam. Štítek „nové“ je slovo, ne barva. */
+.pz-profil {
+  display: grid; gap: 0.5rem; margin: 0.6rem 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.pz-profil > div {
+  background: var(--pozadi); border: 1px solid var(--linka); border-radius: var(--r);
+  padding: 0.5rem 0.7rem; font-size: var(--pismo-drobne);
+}
+.pz-profil b { display: block; color: var(--tlumeny); font-weight: 600; }
+.pz-profil .pz-clen { display: block; }
+.pz-nove {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; border-radius: 0.35rem;
+  padding: 0 0.35rem; border: 1px solid currentColor; color: var(--text); white-space: nowrap;
+}
+.pz-nove.pozor { color: var(--stav-zruseny); }
+.pz-znacky .pz-nove { margin-right: 0.25rem; }

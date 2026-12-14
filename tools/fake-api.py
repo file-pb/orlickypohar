@@ -482,7 +482,9 @@ if _otevrene:
             "lod": _lod, "kormidelnik": LODE[_lod]["majitel"], "posadka": None, "stav": "Pozadavek",
             "kapitan": None, "email": f"kapitan{_i + 1}@example.test", "telefon": "+420 777 000 00" + str(_i),
             "podanoV": "2026-12-05T18:20:00+00:00", "souhlasV": "2026-12-05T18:20:00+00:00",
-            "zUctu": True, "onlineKapitan": True})
+            "zUctu": True, "onlineKapitan": True,
+            # Profil lodi (PL6): druhou poslal účet, který u lodi není.
+            "znak": "bílý trup, modrý pruh" if _i == 0 else None, "prihlasujeJiny": _i == 1})
 
 # Posádka na regatu jménem a jeden konflikt rolí (krok 4, 10. 12. 2026):
 # u první přihlášené lodi regaty dne dva hosté, z nichž jeden je na téže
@@ -3519,6 +3521,28 @@ def ma_vysledky(z, lod):
     return any(v["lod"] == lod for r in z["rozjizdky"] for v in r["vysledky"])
 
 
+def profil_lodi(z, lod, u):
+    """Profil lodi pro schválení (`ProfilLodiDto`, PL6, 14. 12. 2026).
+
+    Předchozí regaty lodi z mocku; nové je, co se liší od té poslední.
+    """
+    if not u:
+        return None
+    drive = [(r, x) for r in D["zavody"] if r["datum"] < z["datum"]
+             for x in r["ucasti"] if x["lod"] == lod
+             and x["stav"] in ("Prihlasena", "Potvrzena", "Vyloucena", "Nedostavila")]
+    drive.sort(key=lambda d: d[0]["datum"], reverse=True)
+    posledni = drive[0][1] if drive else None
+    nove = []
+    if posledni and u.get("kapitan") and posledni.get("kapitan") and u["kapitan"] != posledni["kapitan"]:
+        nove.append("kapitan")
+    if posledni and u.get("znak") and posledni.get("znak") and u["znak"] != posledni["znak"]:
+        nove.append("znak")
+    return {"poznavaciZnak": u.get("znak") or LODE[lod].get("znak"),
+            "novaLod": not drive, "regatVRocniku": len(drive),
+            "prihlasujeJiny": bool(u.get("prihlasujeJiny")), "nove": nove}
+
+
 def lod_na_zastavce(z, lod, smi=True):
     u = next((u for u in z["ucasti"] if u["lod"] == lod), None)
     vysledky = ma_vysledky(z, lod)
@@ -3571,6 +3595,7 @@ def lod_na_zastavce(z, lod, smi=True):
             "zUctuKapitana": bool((u or {}).get("zUctu")),
             "vypadaJakoPujcovni": vypada_jako_pujcovni(lod, u),
             "plachtaPujcovni": plachta_pujcovni(lod),
+            "profil": profil_lodi(z, lod, u),
             "smiSmazat": bool(u) and smi and not vysledky
                          and u["stav"] in ("Pozadavek", "KDoplneni", "Odmitnuta"),
             "mozneStavy": [] if not u or not smi or not kdo else
