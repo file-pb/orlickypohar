@@ -5916,6 +5916,8 @@ export interface paths {
          * @description Jen rozhodčí ročníku a **jen u rozjížďky, která se jede** — tatáž mez jako u zkrácení dráhy. Před startem se staví rovnou jiná trať, po dojetí se zpětně nedoplňuje, kudy se jelo.
          *
          *     **Trať to nemění.** Úkon se vede stranou, u rozjížďky: přijatá trať zůstává tím, co rozhodčí vyvěsil. Změna úseku (ZPJ 33, vlajka `C`) musí říct kurz, délku, nebo obojí — jinak nenese žádnou informaci. U chybějící značky (34, vlajka `M`) je poloha náhradního objektu nepovinná: že značka chybí, potřebují posádky vědět hned, a doplnit se dá později.
+         *
+         *     **Pokyn komise** (`Pokyn`) se značky netýká, a proto jde vyhlásit i u rozjížďky, která se teprve pojede, ale jen v den regaty (DR10). Dojetá ani zrušená rozjížďka ho nepřijme.
          */
         post: {
             parameters: {
@@ -5961,7 +5963,7 @@ export interface paths {
         post?: never;
         /**
          * Rozhodčí úkon odvolá
-         * @description Jen dokud se rozjížďka jede. Co viselo na stěžni, se zpětně nemaže — po dojetí je to doklad.
+         * @description Jen dokud se rozjížďka jede; pokyn komise i dokud se teprve pojede. Co viselo na stěžni, se zpětně nemaže — po dojetí je to doklad.
          */
         delete: {
             parameters: {

@@ -168,7 +168,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             rozjizdka?.StartV,
             Klice.Hlaseni.NahravatOd(rozjizdka?.StartV),
             rozjizdka is null ? null : await StavLodiAsync(rozjizdka.Id, ucast.Id, ct),
-            rozjizdka is null ? [] : await PokynyAsync(zavod.Id, rozjizdka, ct),
+            await PokynyAsync(zavod.Id, rozjizdka, ct),
             zavod.KonecDneV is null
                 ? null
                 : KonecDne.Verejne(
@@ -385,16 +385,24 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
     /// dnešním a vyhlášený téhož pražského dne.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// Pokyny pro posádku: všechno vyhlášené k rozjížďce, která se týká,
+    /// a pokyny na celý den. <b>Bez takové rozjížďky</b> (mezi rozjížďkami,
+    /// když další ještě není ohlášená) zůstávají pokyny na den (DR10):
+    /// vesty vyhlášené ráno platí do půlnoci.
+    /// </summary>
     private async Task<IReadOnlyList<PokynDto>> PokynyAsync(
-        int zavodId, Rozjizdka rozjizdka, CancellationToken ct)
+        int zavodId, Rozjizdka? rozjizdka, CancellationToken ct)
     {
         var dnes = Praha.Den(cas.GetUtcNow());
         var od = Praha.Pulnoc(dnes);
+        var id = rozjizdka?.Id ?? 0;
+        var cislo = rozjizdka?.Cislo ?? int.MaxValue;
         var radky = await db.UkonyZaJizdy
-            .Where(u => u.RozjizdkaId == rozjizdka.Id
+            .Where(u => u.RozjizdkaId == id
                         || (u.Druh == DruhUkonu.Pokyn && u.Rozsah == RozsahPokynu.Den
                             && u.Rozjizdka!.ZavodId == zavodId
-                            && u.Rozjizdka.Cislo <= rozjizdka.Cislo
+                            && u.Rozjizdka.Cislo <= cislo
                             && u.VyhlasenoV >= od))
             .OrderBy(u => u.VyhlasenoV).ThenBy(u => u.Id)
             .Select(u => new { u.Druh, u.Poznamka, u.VlajkaY, u.VyhlasenoV, u.Rozsah })

@@ -215,6 +215,51 @@ public class UkonyZaJizdyTests(PostgresFixture fixture)
         Assert.Contains("vesty", seznam[1].Poznamka);
     }
 
+    private sealed class Hodiny(DateTimeOffset ted) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => ted;
+    }
+
+    /// <summary>
+    /// <b>Pokyn před startem</b> (DR10): u rozjížďky, která se teprve
+    /// pojede, jde vyhlásit i odvolat — ale jen v den regaty. Změna úseku
+    /// a chybějící značka zůstávají jen za jízdy, dojetá a zrušená
+    /// rozjížďka pokyn nepřijme.
+    /// </summary>
+    [Fact]
+    public async Task Pokyn_pred_startem_jde_jen_v_den_regaty()
+    {
+        var (db, _) = Sluzby();
+        var (zavod, rozjizdka, prvek, kdo) = await PoleAsync(db, StavRozjizdky.Planovana);
+        // 9:00 v Praze v den regaty (15. 5. 2027, letní čas).
+        var den = new DateTimeOffset(2027, 5, 15, 7, 0, 0, TimeSpan.Zero);
+        var vDen = new UkonyZaJizdySprava(db, new Hodiny(den));
+        var predem = new UkonyZaJizdySprava(db, new Hodiny(den.AddDays(-1)));
+        var vesty = new UkonVstup(DruhUkonu.Pokyn, null, VlajkaY: true, Rozsah: RozsahPokynu.Den);
+
+        Assert.NotNull(await predem.VyhlasAsync(zavod.Id, 1, vesty, kdo, default));
+        Assert.NotNull(await vDen.VyhlasAsync(
+            zavod.Id, 1, new UkonVstup(DruhUkonu.ChybejiciZnacka, prvek.Id), kdo, default));
+        Assert.Null(await vDen.VyhlasAsync(zavod.Id, 1, vesty, kdo, default));
+        Assert.Null(await vDen.VyhlasAsync(zavod.Id, 1,
+            new UkonVstup(DruhUkonu.Pokyn, null, Poznamka: "Zákaz spinakrů"), kdo, default));
+
+        var seznam = await vDen.SeznamAsync(zavod.Id, 1, default);
+        Assert.Equal(2, seznam.Count);
+        Assert.Equal(RozsahPokynu.Rozjizdka, seznam[1].Rozsah);
+
+        // Omyl před startem jde vzít zpět.
+        Assert.Null(await vDen.OdvolejAsync(zavod.Id, 1, seznam[1].Id, default));
+
+        rozjizdka.Stav = StavRozjizdky.Dokoncena;
+        await db.SaveChangesAsync();
+        Assert.NotNull(await vDen.VyhlasAsync(zavod.Id, 1, vesty, kdo, default));
+        rozjizdka.Stav = StavRozjizdky.Zrusena;
+        await db.SaveChangesAsync();
+        Assert.NotNull(await vDen.VyhlasAsync(zavod.Id, 1, vesty, kdo, default));
+        Assert.Single(await vDen.SeznamAsync(zavod.Id, 1, default));
+    }
+
     [Fact]
     public async Task Pokyn_bez_textu_i_vlajky_se_odmitne()
     {

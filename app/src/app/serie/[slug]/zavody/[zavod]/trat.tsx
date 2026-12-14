@@ -47,6 +47,11 @@ import { stavStartu } from '@/lib/start';
  *
  * Do 7. 11. 2026 tohle šlo jedině z webu — tedy od počítače, zatímco
  * značka chybí tady a teď.
+ *
+ * <b>Pokyn lodím už před startem</b> (DR10, Filip 14. 12. 2026): pokyn se
+ * značky netýká a vesty pod Y se hlásí na břehu. Obrazovka proto pracuje
+ * s rozjížďkou, která je na řadě, i když ještě nejede; změna úseku
+ * a chybějící značka jsou do startu ztlumené, stejnou mez drží server.
  */
 
 /** Jak se o úkonu mluví. Táž slova jako na webu. */
@@ -102,7 +107,8 @@ export default function TratZaJizdy() {
   const naVode = stavStartu(rozjizdky, Date.now(), data?.delkaProceduryMin
     ? data.delkaProceduryMin * 60
     : undefined);
-  const cislo = naVode && naVode.druh === 'jede' ? naVode.cislo : null;
+  const cislo = naVode ? naVode.cislo : null;
+  const jede = naVode?.druh === 'jede';
 
   const [prvky, setPrvky] = useState<PrvekTrati[] | null>(null);
   const [ukony, setUkony] = useState<UkonZaJizdy[] | null>(null);
@@ -182,11 +188,9 @@ export default function TratZaJizdy() {
       </Nadpis>
 
       {cislo === null ? (
-        // Před startem se staví rovnou jiná trať, po dojetí se už nemění,
-        // kudy se jelo — táž mez, jakou drží server.
-        <Prazdno text="Žádná rozjížďka zrovna nejede. Úkony za jízdy platí jen pro rozjížďku na vodě." />
-      ) : prvky === null ? (
-        <Prazdno text="Rozjížďka nemá přijatou trať, nebo se zrovna přestavuje." />
+        // Pokyn potřebuje rozjížďku, ke které se vyhlásí — bez ní není kam
+        // ho pověsit. Panel sem bez rozjížďky na řadě ani nevede.
+        <Prazdno text="Žádná rozjížďka není na řadě. Pokyn lodím jde vyhlásit, až bude další ohlášená." />
       ) : (
         <>
           {chyba ? (
@@ -217,19 +221,23 @@ export default function TratZaJizdy() {
                         .join(' · ') || 'beze změny směru i délky'}
                     </Text>
                   </View>
-                  <Pressable
-                    onPress={() => void odvolej(u.id)}
-                    disabled={odvolava === u.id}
-                    style={({ pressed }) => [
-                      s.odvolat,
-                      { borderColor: t.linka, opacity: pressed || odvolava === u.id ? 0.5 : 1 },
-                    ]}>
-                    {odvolava === u.id ? (
-                      <ActivityIndicator color={t.tlumeny} />
-                    ) : (
-                      <Text style={{ color: t.tlumeny, fontWeight: '600' }}>Odvolat</Text>
-                    )}
-                  </Pressable>
+                  {/* Za jízdy jde odvolat cokoliv, před startem jen pokyn
+                      — změna úseku a značka před startem nevznikají. */}
+                  {jede || u.druh === 'Pokyn' ? (
+                    <Pressable
+                      onPress={() => void odvolej(u.id)}
+                      disabled={odvolava === u.id}
+                      style={({ pressed }) => [
+                        s.odvolat,
+                        { borderColor: t.linka, opacity: pressed || odvolava === u.id ? 0.5 : 1 },
+                      ]}>
+                      {odvolava === u.id ? (
+                        <ActivityIndicator color={t.tlumeny} />
+                      ) : (
+                        <Text style={{ color: t.tlumeny, fontWeight: '600' }}>Odvolat</Text>
+                      )}
+                    </Pressable>
+                  ) : null}
                 </View>
               ))}
             </>
@@ -238,7 +246,9 @@ export default function TratZaJizdy() {
           {/* <b>Pokyn lodím</b> (R41, Filip 11. 12. 2026): přikazuje
               i zakazuje — vesty pod vlajkou Y, zákaz spinakrů ve větru.
               Netýká se značky, proto stojí nad prvky trati, ne u nich.
-              Posádka ho uvidí na obrazovce Moje regata. */}
+              Posádka ho uvidí na obrazovce Moje regata. Od DR10 je tu
+              vždycky, i před startem a bez přijaté trati: pokyn na stavu
+              trati nezávisí. */}
           <Pressable
             onPress={() => setZadani({ druh: 'Pokyn' })}
             style={({ pressed }) => [
@@ -251,52 +261,71 @@ export default function TratZaJizdy() {
             </Text>
           </Pressable>
 
-          <Sekce>Rozjížďka {cislo} · prvky trati</Sekce>
-          {prvky.length === 0 ? <Prazdno text="Trať nemá žádný prvek." /> : null}
-          {prvky.map((p) => (
-            <View key={p.id} style={[s.prvek, { borderColor: t.linka, backgroundColor: t.papir }]}>
-              <Text style={{ color: t.text, fontWeight: '700' }}>
-                {p.poradi}. {popisPrvku(p)}
-              </Text>
-              {p.poznamka ? (
-                <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>{p.poznamka}</Text>
+          {prvky === null ? (
+            <Prazdno text="Rozjížďka nemá přijatou trať, nebo se zrovna přestavuje." />
+          ) : (
+            <>
+              <Sekce>Rozjížďka {cislo} · prvky trati</Sekce>
+              {!jede ? (
+                <Text style={{ color: t.tlumeny, marginBottom: 8 }}>
+                  Změna úseku a chybějící značka až za jízdy.
+                </Text>
               ) : null}
+              {prvky.length === 0 ? <Prazdno text="Trať nemá žádný prvek." /> : null}
+              {prvky.map((p) => (
+                <View key={p.id} style={[s.prvek, { borderColor: t.linka, backgroundColor: t.papir }]}>
+                  <Text style={{ color: t.text, fontWeight: '700' }}>
+                    {p.poradi}. {popisPrvku(p)}
+                  </Text>
+                  {p.poznamka ? (
+                    <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>{p.poznamka}</Text>
+                  ) : null}
 
-              {/* Dvě dlaždice, ne jedna s přepínačem: každý úkon se
-                  vyhlašuje jiným znamením a chce jiné údaje, a na vodě se
-                  klepe jednou. */}
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                <Pressable
-                  onPress={() =>
-                    setZadani({ druh: 'ZmenaUseku', prvek: p.id, popis: popisPrvku(p) })
-                  }
-                  style={({ pressed }) => [
-                    s.dlazdice,
-                    { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                  ]}>
-                  <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Změna úseku</Text>
-                  <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>vlajka C · ZPJ 33</Text>
-                </Pressable>
+                  {/* Dvě dlaždice, ne jedna s přepínačem: každý úkon se
+                      vyhlašuje jiným znamením a chce jiné údaje, a na vodě se
+                      klepe jednou. */}
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                    <Pressable
+                      disabled={!jede}
+                      onPress={() =>
+                        setZadani({ druh: 'ZmenaUseku', prvek: p.id, popis: popisPrvku(p) })
+                      }
+                      style={({ pressed }) => [
+                        s.dlazdice,
+                        { borderColor: t.linka, opacity: !jede ? 0.4 : pressed ? 0.6 : 1 },
+                      ]}>
+                      <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Změna úseku</Text>
+                      <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>vlajka C · ZPJ 33</Text>
+                    </Pressable>
 
-                <Pressable
-                  onPress={() =>
-                    setZadani({ druh: 'ChybejiciZnacka', prvek: p.id, popis: popisPrvku(p) })
-                  }
-                  style={({ pressed }) => [
-                    s.dlazdice,
-                    { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                  ]}>
-                  <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Značka chybí</Text>
-                  <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>vlajka M · ZPJ 34</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
+                    <Pressable
+                      disabled={!jede}
+                      onPress={() =>
+                        setZadani({ druh: 'ChybejiciZnacka', prvek: p.id, popis: popisPrvku(p) })
+                      }
+                      style={({ pressed }) => [
+                        s.dlazdice,
+                        { borderColor: t.linka, opacity: !jede ? 0.4 : pressed ? 0.6 : 1 },
+                      ]}>
+                      <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Značka chybí</Text>
+                      <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>vlajka M · ZPJ 34</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
         </>
       )}
 
       {zadani?.druh === 'Pokyn' ? (
-        <OknoPokynu t={t} posila={posila} onZrus={() => setZadani(null)} onVyhlas={vyhlas} />
+        <OknoPokynu
+          t={t}
+          posila={posila}
+          cislo={cislo}
+          onZrus={() => setZadani(null)}
+          onVyhlas={vyhlas}
+        />
       ) : zadani ? (
         <Okno
           zadani={zadani}
@@ -510,11 +539,14 @@ function Volby<T extends string | boolean>({
 function OknoPokynu({
   t,
   posila,
+  cislo,
   onZrus,
   onVyhlas,
 }: {
   t: Barvy;
   posila: boolean;
+  /** Ke které rozjížďce se pokyn vyhlásí — před startem je to ta další. */
+  cislo: number | null;
   onZrus: () => void;
   onVyhlas: (vstup: VstupUkonu) => Promise<void>;
 }) {
@@ -562,7 +594,7 @@ function OknoPokynu({
             hodnota={rozsah}
             nastav={setRozsah}
             moznosti={[
-              ['Rozjizdka', 'tahle rozjížďka'],
+              ['Rozjizdka', cislo !== null ? `rozjížďka ${cislo}` : 'tahle rozjížďka'],
               ['Den', 'celý den'],
             ]}
           />

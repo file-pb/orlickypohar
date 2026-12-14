@@ -39,13 +39,17 @@ public static class UkonyZaJizdyEndpoints
                 + "vlajka `C`) musí říct kurz, délku, nebo obojí — jinak nenese "
                 + "žádnou informaci. U chybějící značky (34, vlajka `M`) je poloha "
                 + "náhradního objektu nepovinná: že značka chybí, potřebují posádky "
-                + "vědět hned, a doplnit se dá později.");
+                + "vědět hned, a doplnit se dá později.\n\n"
+                + "**Pokyn komise** (`Pokyn`) se značky netýká, a proto jde vyhlásit "
+                + "i u rozjížďky, která se teprve pojede, ale jen v den regaty (DR10). "
+                + "Dojetá ani zrušená rozjížďka ho nepřijme.");
 
         g.MapDelete("/{ukon:int}", OdvolejAsync)
             .WithSummary("Rozhodčí úkon odvolá")
             .WithDescription(
-                "Jen dokud se rozjížďka jede. Co viselo na stěžni, se zpětně "
-                + "nemaže — po dojetí je to doklad.");
+                "Jen dokud se rozjížďka jede; pokyn komise i dokud se teprve "
+                + "pojede. Co viselo na stěžni, se zpětně nemaže — po dojetí je to "
+                + "doklad.");
 
         app.MapGet("/serie/{serie}/zavody/{zavod}/pokyny", PokynyAsync)
             .Produces<List<PokynKomiseDto>>()
