@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { nactiJa } from "@/lib/ja";
 import { polozkyZastavky, prava } from "@/lib/co-smim";
 import { DlazdiceSekci } from "@/app/prepinac-sekci";
+import { oknoRegaty } from "@/lib/okno-regaty";
 
 /** Úsek z adresy úkonu: `/sprava/{ročník}/{úsek}/{regata}`. */
 export const usekZAdresy = (kam: string) => kam.split("/")[3] ?? "";
@@ -44,7 +45,11 @@ export async function PruhUkonuRegaty({
   const { ja } = await nactiJa();
   if (!ja) return null;
 
-  const ukony = polozkyZastavky(prava(ja), serie, zavod);
+  const vsechny = polozkyZastavky(prava(ja), serie, zavod);
+  // Lodě na vodě jen od prezence do uznání (LV-17); kalendář se čte jednou
+  // na požadavek a sdílí ho i stránka trackeru.
+  const lnvMimo = vsechny.some((u) => usekZAdresy(u.kam) === "tracker") && !(await oknoRegaty(serie, zavod)).vidi;
+  const ukony = lnvMimo ? vsechny.filter((u) => usekZAdresy(u.kam) !== "tracker" || aktivni === "tracker") : vsechny;
   if (ukony.length === 0) return null;
 
   return (

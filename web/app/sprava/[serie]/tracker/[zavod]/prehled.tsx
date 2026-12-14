@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import type { Znacka } from "@/app/nacrt/mapa/plavba";
 import type { SnimekPole } from "@/lib/snimek-pole";
@@ -8,17 +8,32 @@ import type { ZaznamRozjizdky } from "@/lib/zaznam";
 import { azimut, nejblizsiStrana, vzdalenostM } from "@/lib/stavba-prvku";
 import { NAZVY_SMERU } from "@/lib/trat";
 import {
+  odznakyLodi,
   predJakDlouho,
   stavPole,
+  tonBaterie,
+  tonStari,
   tvar,
   vetaUzavreni,
-  type KlicVstup,
-  type LodPole,
-  type Tvar,
+  ziveKlice,
   kdeVuciTrati,
+  type KlicPole,
+  type LodPole,
+  type Odznak,
+  type Ton,
+  type ZdrojVstup,
 } from "@/lib/lode-na-vode";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { sledovaniAkce, uzavriAkce } from "./akce";
+
+/** Co z přihlášky regaty potřebují odkazy z detailu lodi (LV-15). */
+export type LodPrihlasky = {
+  /** Karta Přihlášek regaty se adresuje id přihlášky, ne id lodi. */
+  prihlaskaId: number;
+  kapitan: string | null;
+  telefon: string | null;
+  posadka: string[];
+};
 
 /** Co o obrazovce ví server: kdo se dívá a kam vést. */
 export type Prehled = {
@@ -26,18 +41,14 @@ export type Prehled = {
   zavod: string;
   /** Uzavřít den jen pořadatel regaty (Z3, i na serveru). */
   smiUzavrit: boolean;
+  /** Přihlášky regaty podle id lodi; `null` = nepodařilo se načíst. */
+  lode?: Record<number, LodPrihlasky> | null;
+  /** Která trať je na mapě, slovy (`lib/trat-panelu.ts`). */
+  popisTrati?: string | null;
 };
 
-/** Lodička ve flotile, v pásu i v řádku — tvar nese úroveň (bod 3). */
-function Lodicka({ t, title }: { t: Tvar; title?: string }) {
-  return (
-    <svg className={`rz-i lnv-l lnv-l-${t}`} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
-      {title && <title>{title}</title>}
-      <use href="#rz-lod" />
-      {t === "v" && <path d="M3 3 21 21" className="lnv-skrt" />}
-    </svg>
-  );
-}
+/** Mapa, kterou skládá `zive.tsx`: dostane vybranou loď a hlásí výběr z mapy. */
+export type MapaPanelu = (v: { vybrana: number | null; onVyber: (id: number | null) => void }) => ReactNode;
 
 /** „H:MM:SS" v čase Orlíku. */
 function cas(ms: number, sVterinami = true) {
@@ -56,38 +67,50 @@ const kdeNaTrati = (znacky: Znacka[]) =>
     smer: (a, b) => NAZVY_SMERU[nejblizsiStrana(azimut(a, b))],
   });
 
-/**
- * Kostičky baterie: výplň zdola podle procent, stejná řeč jako na kartě přihlášek.
- * U lodi „bez telefonu" se nekreslí: dva protichůdné údaje v jednom řádku
- * by se nevěřily oba.
- */
-function Baterie({ b, spor = false }: { b: (number | null)[] | undefined; spor?: boolean }) {
-  if (!b || b.length === 0) return null;
-  // <b>Telefon ve sporu nesmí vypadat jako fungující</b> (2-design,
-  // posádka na regatu): s plnou baterií by svítil zeleně, přitom mapa
-  // ukazuje jen jedno z jeho dvou míst. Barva sporu, a slovy v popisu —
-  // samotná barva nestačí.
-  const popis =
-    b.map((x) => (x === null ? "baterie nehlášená" : `baterie ${x} %`)).join(" · ") +
-    (spor ? " · dva telefony, dvě místa" : "");
+function Ik({ n }: { n: string }) {
   return (
-    <span className={`lnv-bat${spor ? " spor" : ""}`} title={popis} aria-label={popis}>
-      {b.map((x, i) => (
-        <i
-          key={i}
-          className={`rp-bat${x === null ? " bez" : x < 15 ? " doslo" : x < 40 ? " dochazi" : ""}`}
-          style={x === null ? undefined : ({ "--baterie": `${x}%` } as CSSProperties)}
-        />
-      ))}
-    </span>
+    <svg className="rz-i" aria-hidden="true" focusable="false">
+      <use href={`#rz-${n}`} />
+    </svg>
   );
 }
 
+const inicialy = (jmeno: string) =>
+  jmeno
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((x) => x[0]!.toUpperCase())
+    .join("");
+
+/** Úkon z bubliny, okna nebo z „Co teď": odkaz, nebo věc na téhle obrazovce. */
+type Akce = { text: string; ikona: string; href?: string; udelej?: () => void };
+
 /**
- * Lodě na vodě — přehled pole nad mapou (konzilium Lodě živě, bod 1).
- * Pořadí je celé rozhodnutí: verdikt, pás počtů, flotila, fronta, tlačítko
- * tahu, záložky, mapa, listina. Kdo vidí horních ~300 px, ví, jestli má
- * něco dělat.
+ * Kam vede který úkon (tabulka „Kam co vede" v návrhu). <b>Karta Přihlášek
+ * regaty se adresuje id přihlášky</b>; když přihlášky nejsou načtené, vede
+ * se do tabu Lodě ročníku, který bere id lodi — ne do karty s cizím číslem.
+ */
+function cesty(serie: string, zavod: string, lodId: number, p: LodPrihlasky | undefined) {
+  const s = encodeURIComponent(serie);
+  const z = encodeURIComponent(zavod);
+  const lod = p
+    ? `/sprava/${s}/prihlasky/${z}?lod=${p.prihlaskaId}#lod-${p.prihlaskaId}`
+    : `/sprava/${s}/prihlasky?lod=${lodId}#lod-${lodId}`;
+  return {
+    lod,
+    sparovat: p ? `/sprava/${s}/prihlasky/${z}?lod=${p.prihlaskaId}&znovu=telefony#lod-${p.prihlaskaId}` : lod,
+    tel: p?.telefon ? `tel:${p.telefon.replace(/[^\d+]/g, "")}` : null,
+    vysledky: `/sprava/${s}/vysledky/${z}`,
+  };
+}
+
+/**
+ * Lodě na vodě rozvržené jako tabule (DR16, Filip 14. 12. 2026): mapa
+ * pořád, vedle seznam lodí ve dvou skupinách — chtějí zásah, v pořádku —
+ * se stavy piktogramem, dole stojí detail vybrané lodi. Na telefonu je
+ * mapa přilepená nahoře a detail vyjede zdola. Verdikt, pás počtů
+ * a fronta zmizely: nesl je seznam dvakrát.
  */
 export function PrehledPole({
   prehled,
@@ -110,9 +133,38 @@ export function PrehledPole({
   cislo: number | null;
   setCislo: (c: number | null) => void;
   zaznam: ZaznamRozjizdky | null;
-  mapa: ReactNode;
+  mapa: MapaPanelu;
 }) {
   const { serie, zavod } = prehled;
+  const [vybrana, setVybrana] = useState<number | null>(null);
+  const [okno, setOkno] = useState<{ lodId: number; o: Odznak } | null>(null);
+  const [tip, setTip] = useState<{ lodId: number; o: Odznak; x: number; y: number } | null>(null);
+  const tipCas = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // Loď z adresy (#lod-12): odkazy z Dne regaty, z karty přihlášek
+  // a návrat po odepnutí telefonu otevřou rovnou její detail.
+  useEffect(() => {
+    const zAdresy = () => {
+      const m = /^#lod-(\d+)$/.exec(window.location.hash);
+      if (m) setVybrana(Number(m[1]));
+    };
+    zAdresy();
+    window.addEventListener("hashchange", zAdresy);
+    return () => window.removeEventListener("hashchange", zAdresy);
+  }, []);
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (okno && !d.open) d.showModal();
+    if (!okno && d.open) d.close();
+  }, [okno]);
+
+  const klice = useMemo(
+    () => (snimek?.klice ? new Map<number, KlicPole[]>(snimek.klice.map((k) => [k.lodId, k.klice])) : null),
+    [snimek],
+  );
 
   if (!snimek)
     return (
@@ -121,17 +173,14 @@ export function PrehledPole({
       </p>
     );
 
-  const klice = snimek.klice
-    ? new Map<number, KlicVstup[]>(snimek.klice.map((k) => [k.lodId, k.klice]))
-    : null;
   const dojezdy =
     snimek.dojezdy === undefined
       ? undefined
       : snimek.dojezdy === null
         ? null
         : { cislo: snimek.dojezdy.cislo, lode: new Map(snimek.dojezdy.lode.map((l) => [l.lod, l])) };
-
-  const vSporu = new Set((snimek.spory ?? []).map((sp) => sp.lodId));
+  const spory = new Map((snimek.spory ?? []).map((sp) => [sp.lodId, sp]));
+  const zdroje: ZdrojVstup[] = snimek.zdroje ?? [];
   const pole = stavPole({
     ted,
     oknoBezi: snimek.oknoBezi,
@@ -141,178 +190,498 @@ export function PrehledPole({
     stare,
     kde: kdeNaTrati(znacky),
   });
+  const radky = pole.lode.map((l) => {
+    const k = klice?.get(l.lodId) ?? null;
+    const z = zdroje.filter((x) => (k ?? []).some((kk) => kk.id === x.klicId));
+    return { l, klice: k, zdroje: z, ...odznakyLodi(l, { klice: k, spor: spory.has(l.lodId), zdroje: z, oknoBezi: snimek.oknoBezi }) };
+  });
+  const zasah = radky.filter((r) => r.zasah);
+  const vporadku = radky.filter((r) => !r.zasah);
 
   const casSnimku = Date.parse(snimek.ted);
   const vZaznamu = cislo !== null;
   const zaznamOd = zaznam?.od ? cas(Date.parse(zaznam.od), false) : null;
   const zaznamDo = zaznam?.do ? cas(Date.parse(zaznam.do), false) : null;
+  const bezi = kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null;
+  const posledniZaznam = kZaznamu.length ? (bezi ?? kZaznamu[kZaznamu.length - 1].cislo) : null;
 
-  // Řádek pod frontou: z kdy je stav a co ze složek chybí (bod 9).
   const slozky: string[] = [];
   if (snimek.klice === null) slozky.push("telefony se teď nedaří načíst");
   if (snimek.dojezdy === null) slozky.push("dojezdy se teď nedaří načíst");
-  else if (snimek.dojezdy)
+  else if (snimek.dojezdy && snimek.dojezdy.zapsano > 0)
     slozky.push(
-      snimek.dojezdy.zapsano === 0
-        ? `dojezdy ${snimek.dojezdy.cislo}. rozjížďky zatím nezapsané`
-        : `dojezdy ${snimek.dojezdy.cislo}. rozjížďky: ${snimek.dojezdy.zapsano} ${tvar(snimek.dojezdy.zapsano, "zapsaný", "zapsané", "zapsaných")}`,
+      `${snimek.dojezdy.cislo}. rozjížďka: ${snimek.dojezdy.zapsano} ${tvar(snimek.dojezdy.zapsano, "dojezd", "dojezdy", "dojezdů")}`,
     );
 
-  const souhrnZive = (
-    <>
-      {stare ? (
-        /* Pruh nahradí verdikt, nestojí nad ním (bod 8): zelené „v pořádku"
-           pod varováním by byly dvě věty, kterým se nevěří ani jedné. */
+  const vyber = (id: number | null) => {
+    setVybrana(id);
+    // Kotva v adrese, ať jde detail poslat odkazem a přežije obnovení.
+    history.replaceState(null, "", id === null ? location.pathname + location.search : `#lod-${id}`);
+  };
+
+  const akceOdznaku = (lodId: number, o: Odznak): Akce[] => {
+    const c = cesty(serie, zavod, lodId, prehled.lode?.[lodId]);
+    const detail: Akce = { text: "Detail lodi", ikona: "lupa", udelej: () => vyber(lodId) };
+    const tel: Akce[] = c.tel ? [{ text: "Zavolat kapitánovi", ikona: "telefon", href: c.tel }] : [];
+    const stopa: Akce[] =
+      posledniZaznam !== null
+        ? [{ text: "Stopa v Záznamu", ikona: "trat", udelej: () => { vyber(lodId); setCislo(posledniZaznam); } }]
+        : [];
+    switch (o.druh) {
+      case "nehlasi":
+      case "mlci":
+      case "baterie":
+        return [...tel, detail];
+      case "podvrh":
+        return [...tel, ...stopa, detail];
+      case "spor":
+      case "odepnuty":
+        return [{ text: "Telefony v detailu", ikona: "telefon", udelej: () => vyber(lodId) }, { text: "Loď v Přihláškách", ikona: "lod", href: c.lod }];
+      case "bez-telefonu":
+        return [{ text: "Spárovat u stolu", ikona: "qr", href: c.sparovat }, { text: "Loď v Přihláškách", ikona: "lod", href: c.lod }];
+      case "cil":
+      case "mimo":
+        return [{ text: "Rozjížďky a zápis", ikona: "vysledky", href: c.vysledky }, detail];
+      default:
+        return [detail];
+    }
+  };
+
+  const ukazTip = (lodId: number, o: Odznak, el: HTMLElement) => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    if (tipCas.current) clearTimeout(tipCas.current);
+    const r = el.getBoundingClientRect();
+    setTip({ lodId, o, x: r.right, y: r.top });
+  };
+  const schovejTip = () => {
+    if (tipCas.current) clearTimeout(tipCas.current);
+    tipCas.current = setTimeout(() => setTip(null), 250);
+  };
+
+  const radek = (r: (typeof radky)[number]) => {
+    const { l } = r;
+    const sel = vybrana === l.lodId;
+    const stari = l.stari === null ? null : predJakDlouho(l.stari);
+    return (
+      <div key={l.lodId} id={`lod-${l.lodId}`} className={`lnvt-r${sel ? " vybrana" : ""}`}>
+        <button type="button" className="lnvt-r-lod" aria-pressed={sel} onClick={() => vyber(sel ? null : l.lodId)}>
+          <b>{l.lod}</b>
+          <small>{[l.cisloPlachty, l.kde ?? stari].filter(Boolean).join(" · ")}</small>
+        </button>
+        <span className="lnvt-pks">
+          {r.odznaky.map((o) => (
+            <button
+              key={o.druh}
+              type="button"
+              className={`lnvt-pk t-${o.ton}`}
+              aria-label={`${l.lod}: ${o.slovo}`}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setTip(null);
+                setOkno({ lodId: l.lodId, o });
+              }}
+              onMouseEnter={(e) => ukazTip(l.lodId, o, e.currentTarget)}
+              onMouseLeave={schovejTip}
+            >
+              <Ik n={o.ikona} />
+              {o.cislo && <span>{o.cislo}</span>}
+            </button>
+          ))}
+        </span>
+      </div>
+    );
+  };
+
+  const vybranyRadek = radky.find((r) => r.l.lodId === vybrana) ?? null;
+  const oknoLod = okno ? radky.find((r) => r.l.lodId === okno.lodId)?.l : undefined;
+
+  return (
+    <section className={`lnvt${vybranyRadek ? " s-detailem" : ""}`}>
+      {stare && (
         <p className="lnv-stare" role="alert">
           Stav z {cas(casSnimku, false)} · {predJakDlouho(ted - casSnimku)} — spojení se nedaří.
           <small>Co vidíš, je stará poloha — nevíme, jestli se někdo přestal hlásit.</small>
         </p>
-      ) : (
-        <p className={`lnv-verdikt${pole.vystraha ? " vystraha" : ""}`} role="status">
-          {pole.verdikt}
-        </p>
       )}
 
-      {pole.pocty.length > 0 && (
-        <p className="lnv-pas">
-          {pole.pocty.map((p) => (
-            <span key={p.skupina}>
-              <Lodicka t={p.tvar} />
-              {p.skupina} <b>{p.pocet}</b>
-            </span>
-          ))}
-        </p>
+      <div className="lnvt-plocha">
+        <div className="lnvt-mapa">
+          <div className="lnvt-nad-mapou">
+            {kZaznamu.length > 0 && (
+              <div className="lnv-zalozky" role="tablist">
+                <button type="button" role="tab" aria-selected={!vZaznamu} onClick={() => setCislo(null)}>
+                  Živě
+                </button>
+                <button type="button" role="tab" aria-selected={vZaznamu} onClick={() => setCislo(cislo ?? posledniZaznam)}>
+                  Záznam
+                </button>
+              </div>
+            )}
+            {vZaznamu ? (
+              <>
+                <b className="lnvt-trat">
+                  Záznam {cislo}. rozjížďky{zaznamOd ? ` · ${zaznamOd}–${zaznamDo ?? "běží"}` : ""}
+                </b>
+                {kZaznamu.length > 1 && (
+                  <span className="lnv-vyber">
+                    {kZaznamu.map((r) => (
+                      <button key={r.cislo} type="button" aria-pressed={r.cislo === cislo} onClick={() => setCislo(r.cislo)}>
+                        {r.cislo}.{r.stav === "Probiha" ? " (běží)" : ""}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </>
+            ) : (
+              prehled.popisTrati && <span className="lnvt-trat">{prehled.popisTrati}</span>
+            )}
+          </div>
+          {mapa({ vybrana, onVyber: (id) => id !== null && vyber(id) })}
+          {vZaznamu && (
+            <p className="lnv-zivesbal">
+              Živě teď: chtějí zásah {zasah.length} · v pořádku {vporadku.length} · stav z {cas(casSnimku, false)}
+            </p>
+          )}
+        </div>
+
+        <div className="lnvt-seznam" id="listina">
+          <div className="lnvt-hlava">
+            <b>
+              Lodě · {radky.length}
+            </b>
+            <TahDne prehled={prehled} oknoBezi={snimek.oknoBezi} vetaUzavreni={vetaUzavreni(pole)} />
+          </div>
+          {!stare && (
+            <p className="lnv-cas">
+              Stav z {cas(casSnimku)}
+              {slozky.length > 0 && ` · ${slozky.join(" · ")}`}
+            </p>
+          )}
+          {radky.length === 0 && <p className="poznamka">Na regatě zatím není žádná loď.</p>}
+          {zasah.length > 0 && (
+            <>
+              <h3 className="lnvt-sk zasah">Chtějí zásah · {zasah.length}</h3>
+              {zasah.map(radek)}
+            </>
+          )}
+          {vporadku.length > 0 && (
+            <>
+              <h3 className="lnvt-sk">V pořádku · {vporadku.length}</h3>
+              {vporadku.map(radek)}
+            </>
+          )}
+        </div>
+      </div>
+
+      {vybranyRadek && (
+        <DetailLodi
+          key={vybranyRadek.l.lodId}
+          prehled={prehled}
+          r={vybranyRadek}
+          spor={spory.get(vybranyRadek.l.lodId)}
+          rozjizdkaBezi={bezi}
+          baterieZTabule={snimek.baterie?.[vybranyRadek.l.lod]}
+          stopa={posledniZaznam !== null ? () => setCislo(posledniZaznam) : null}
+          onOkno={(o) => setOkno({ lodId: vybranyRadek.l.lodId, o })}
+          onZavri={() => vyber(null)}
+        />
       )}
 
-      {pole.lode.length > 0 && (
-        <p className="lnv-flotila" aria-label={`Flotila: ${pole.lode.length} lodí podle stavu`}>
-          {pole.lode.map((l) => (
-            <Lodicka key={l.lodId} t={l.tvar} title={`${l.lod} · ${l.slovo}`} />
-          ))}
-        </p>
+      {tip && (
+        <div
+          className="lnvt-tip"
+          role="tooltip"
+          style={{ left: tip.x, top: tip.y } as CSSProperties}
+          onMouseEnter={() => tipCas.current && clearTimeout(tipCas.current)}
+          onMouseLeave={schovejTip}
+        >
+          <span>
+            {tip.o.slovo}
+            <small>klepni pro víc</small>
+          </span>
+          {(() => {
+            const a = akceOdznaku(tip.lodId, tip.o)[0];
+            return a.href ? (
+              <a href={a.href}>{a.text} ›</a>
+            ) : (
+              <button type="button" onClick={() => { setTip(null); a.udelej?.(); }}>
+                {a.text} ›
+              </button>
+            );
+          })()}
+        </div>
       )}
-    </>
-  );
 
-  return (
-    <section className="lnv">
-      {/* Na monitoru stojí mapa vpravo vedle hlavy i listiny (Filip 10. 12.:
-          Lodě na vodě se čte hlavně z počítače); na telefonu zůstává pořadí
-          hlava → mapa → listina. */}
-      <div className="lnv-hlava">
-        {/* Záložky Živě · Záznam (bod 14): záznam je režim celé horní části. */}
-        {kZaznamu.length > 0 && (
-          <div className="lnv-zalozky" role="tablist">
-            <button type="button" role="tab" aria-selected={!vZaznamu} onClick={() => setCislo(null)}>
-              Živě
+      <dialog ref={dialog} className="lnvt-okno" onClose={() => setOkno(null)} onClick={(e) => e.target === e.currentTarget && setOkno(null)}>
+        {okno && (
+          <div className={`lnvt-okno-in t-${okno.o.ton}`}>
+            <button type="button" className="lnvt-zavri" aria-label="Zavřít" onClick={() => setOkno(null)}>
+              ×
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={vZaznamu}
-              onClick={() => setCislo(cislo ?? kZaznamu[kZaznamu.length - 1].cislo)}
-            >
-              Záznam
-            </button>
+            <h3>
+              <span className={`lnvt-pk t-${okno.o.ton}`} aria-hidden="true">
+                <Ik n={okno.o.ikona} />
+                {okno.o.cislo && <span>{okno.o.cislo}</span>}
+              </span>
+              {oknoLod?.lod} · {okno.o.slovo}
+            </h3>
+            <p>{okno.o.veta}</p>
+            <div className="lnvt-okno-akce">
+              {akceOdznaku(okno.lodId, okno.o).map((a, i) =>
+                a.href ? (
+                  <a key={a.text} href={a.href} className={i === 0 ? "hlavni" : undefined} onClick={() => setOkno(null)}>
+                    <Ik n={a.ikona} /> {a.text} <span aria-hidden="true">›</span>
+                  </a>
+                ) : (
+                  <button
+                    key={a.text}
+                    type="button"
+                    className={i === 0 ? "hlavni" : undefined}
+                    onClick={() => {
+                      setOkno(null);
+                      a.udelej?.();
+                    }}
+                  >
+                    <Ik n={a.ikona} /> {a.text} <span aria-hidden="true">›</span>
+                  </button>
+                ),
+              )}
+            </div>
           </div>
         )}
-
-        {vZaznamu ? (
-          <>
-            <p className="lnv-zaznam-hlava">
-              <b>
-                Záznam {cislo}. rozjížďky{zaznamOd ? ` · ${zaznamOd}–${zaznamDo ?? "běží"}` : ""}
-              </b>
-              <button type="button" onClick={() => setCislo(null)}>
-                Zpět na živě
-              </button>
-            </p>
-            {kZaznamu.length > 1 && (
-              <p className="lnv-vyber">
-                {kZaznamu.map((r) => (
-                  <button key={r.cislo} type="button" aria-pressed={r.cislo === cislo} onClick={() => setCislo(r.cislo)}>
-                    {r.cislo}.{r.stav === "Probiha" ? " (běží)" : ""}
-                  </button>
-                ))}
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            {souhrnZive}
-
-            {pole.fronta.length > 0 && (
-              <ul className="lnv-fronta">
-                {pole.fronta.slice(0, 3).map((l) => (
-                  <li key={l.lodId}>
-                    <a href={`#lod-${l.lodId}`} className={l.uroven === "vystraha" ? "vystraha" : undefined}>
-                      <Lodicka t={l.tvar} />
-                      <span>
-                        <b>
-                          {l.lod} · {l.slovo}
-                        </b>
-                        {l.kde && <small>{l.kde}</small>}
-                      </span>
-                      <Baterie
-                        b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]}
-                        spor={vSporu.has(l.lodId)}
-                      />
-                      {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
-                    </a>
-                  </li>
-                ))}
-                {pole.fronta.length > 3 && (
-                  <li>
-                    <a href="#listina" className="lnv-dalsi">
-                      a další {pole.fronta.length - 3} ›
-                    </a>
-                  </li>
-                )}
-              </ul>
-            )}
-
-            {!stare && (
-              <p className="lnv-cas">
-                Stav z {cas(casSnimku)} · {predJakDlouho(ted - casSnimku)}
-                {slozky.length > 0 && ` · ${slozky.join(" · ")}`}
-              </p>
-            )}
-
-            <TahDne prehled={prehled} oknoBezi={snimek.oknoBezi} vetaUzavreni={vetaUzavreni(pole)} />
-          </>
-        )}
-      </div>
-
-      <div className="lnv-mapa">
-        {/* V záznamu je druhé „Zpět na živě" u posuvníku v mapě (bod 14). */}
-        {mapa}
-        {/* Poplach z vody nesmí zmizet, ale nesmí se plést do minulosti. */}
-        {vZaznamu && (
-          <p className="lnv-zivesbal">
-            Živě teď: {pole.pocty.map((p) => `${p.skupina} ${p.pocet}`).join(" · ")}
-            {pole.vystraha && ` (${pole.fronta.filter((l) => l.uroven === "vystraha").map((l) => l.lod).join(", ")})`} · stav z{" "}
-            {cas(casSnimku, false)}
-          </p>
-        )}
-      </div>
-
-      <SporyTelefonu
-        serie={serie}
-        zavod={zavod}
-        spory={snimek.spory ?? []}
-        rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
-      />
-
-      <Listina
-        serie={serie}
-        zavod={zavod}
-        lode={pole.lode}
-        klice={klice}
-        baterie={snimek.baterie ?? null}
-        vSporu={vSporu}
-        rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
-      />
+      </dialog>
     </section>
+  );
+}
+
+const PORADI_TONU: Ton[] = ["c", "o", "z", "s"];
+
+/**
+ * Detail vybrané lodi — stojí dole, nerotuje (LV-7). Tři řádky: hlavička
+ * se semaforem a úkony „Co teď", měřidla, telefony. Obraz, ne věty:
+ * barva podle hodnoty se přečte přes stůl i z člunu.
+ */
+function DetailLodi({
+  prehled,
+  r,
+  spor,
+  rozjizdkaBezi,
+  baterieZTabule,
+  stopa,
+  onOkno,
+  onZavri,
+}: {
+  prehled: Prehled;
+  r: { l: LodPole; klice: KlicPole[] | null; zdroje: ZdrojVstup[]; odznaky: Odznak[]; zasah: boolean };
+  spor: SporPoloh | undefined;
+  rozjizdkaBezi: number | null;
+  baterieZTabule: (number | null)[] | undefined;
+  stopa: (() => void) | null;
+  onOkno: (o: Odznak) => void;
+  onZavri: () => void;
+}) {
+  const { serie, zavod } = prehled;
+  const { l, odznaky } = r;
+  const p = prehled.lode?.[l.lodId];
+  const c = cesty(serie, zavod, l.lodId, p);
+  const nejhorsi = [...odznaky].sort((a, b) => PORADI_TONU.indexOf(a.ton) - PORADI_TONU.indexOf(b.ton))[0];
+  const semafor: "c" | "o" | "z" = nejhorsi?.ton === "c" ? "c" : nejhorsi?.ton === "o" || r.zasah ? "o" : "z";
+  const telefony = r.klice === null ? null : ziveKlice(r.klice);
+  const sleduji = (telefony ?? []).filter((k) => k.sleduje);
+
+  const bodu = r.zdroje.reduce((s, z) => s + z.bodu, 0);
+  const jinych = r.zdroje.reduce((s, z) => s + z.podvrzenych, 0);
+  const podil = bodu > 0 ? Math.round((jinych / bodu) * 100) : null;
+  const bat = sleduji.map((k) => k.baterieProcent).filter((b): b is number => typeof b === "number");
+  const zTabule = (baterieZTabule ?? []).filter((b): b is number => typeof b === "number");
+  const nejslabsi = bat.length ? Math.min(...bat) : zTabule.length ? Math.min(...zTabule) : null;
+  const naMape = spor ? spor.telefony.filter((t) => t.ukazany).length : sleduji.length > 0 && l.stari !== null ? 1 : 0;
+  const posadka = [p?.kapitan, ...(p?.posadka ?? [])].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+
+  const tonPodil: Ton = podil === null ? "s" : jinych > 0 && r.zdroje.some((z) => z.posledniPodvrzeny) ? "o" : jinych > 0 ? "s" : "z";
+  const tBat = tonBaterie(nejslabsi);
+
+  return (
+    <aside className="lnvt-detail" aria-label={`Detail lodi ${l.lod}`}>
+      <div className="lnvt-d-hlava">
+        <span className={`lnvt-sem s-${semafor}`} role="img" aria-label={semafor === "c" ? "semafor: červená" : semafor === "o" ? "semafor: oranžová, chce zásah" : "semafor: zelená"}>
+          <i />
+          <i />
+          <i />
+        </span>
+        <a className="lnvt-d-nazev" href={c.lod} title="Loď v Přihláškách regaty">
+          {l.lod} ›
+        </a>
+        <small>{[l.cisloPlachty, l.kategorie].filter(Boolean).join(" · ")}</small>
+        {posadka.length > 0 && (
+          <span className="lnvt-posadka">
+            {posadka.slice(0, 5).map((j, i) => (
+              <a key={j} href={c.lod} title={i === 0 && p?.kapitan ? `${j} · kapitán` : j} className={i === 0 && p?.kapitan ? "kap" : undefined}>
+                {inicialy(j)}
+              </a>
+            ))}
+          </span>
+        )}
+        {nejhorsi && nejhorsi.ton !== "z" && (
+          <button type="button" className={`lnvt-d-veta t-${nejhorsi.ton}`} onClick={() => onOkno(nejhorsi)}>
+            <Ik n={nejhorsi.ikona} /> {nejhorsi.slovo}
+            {l.kde ? ` · ${l.kde}` : ""}
+          </button>
+        )}
+        <span className="lnvt-mezera" />
+        <span className="lnvt-cotedd">
+          {c.tel && (
+            <a className="lnvt-ib hlavni" href={c.tel}>
+              <Ik n="telefon" /> {p?.kapitan ? `Zavolat ${p.kapitan.split(" ")[0]}` : "Zavolat"}
+            </a>
+          )}
+          {r.odznaky.some((o) => o.druh === "bez-telefonu") && (
+            <a className={`lnvt-ib${c.tel ? "" : " hlavni"}`} href={c.sparovat}>
+              <Ik n="qr" /> Spárovat
+            </a>
+          )}
+          {stopa && (
+            <button type="button" className="lnvt-ib" onClick={stopa} title="Stopa v Záznamu">
+              <Ik n="trat" /> Stopa
+            </button>
+          )}
+          <a className="lnvt-ib" href={c.lod} title="Loď v Přihláškách">
+            <Ik n="lod" /> Přihlášky
+          </a>
+          <button type="button" className="lnvt-ib zavri" onClick={onZavri} aria-label="Zavřít detail">
+            ×
+          </button>
+        </span>
+      </div>
+
+      <div className="lnvt-mt">
+        <div className={`lnvt-m t-${tonStari(l.stari)}`}>
+          <Ik n="hodiny" />
+          <b>{l.stari === null ? "—" : predJakDlouho(l.stari).replace("před ", "")}</b>
+          <small>poloha</small>
+        </div>
+        {stopa && podil !== null ? (
+          <button type="button" className={`lnvt-m t-${tonPodil}`} onClick={stopa} title={`${jinych} z ${bodu} bodů z jiné aplikace — Stopa v Záznamu`}>
+            <Ik n="podvrh" />
+            <b>{podil} %</b>
+            <small>z jiné aplikace</small>
+          </button>
+        ) : (
+          <div className={`lnvt-m t-${tonPodil}`} title={podil === null ? "Od otevření dne žádný bod" : `${jinych} z ${bodu} bodů z jiné aplikace`}>
+            <Ik n="podvrh" />
+            <b>{podil === null ? "—" : `${podil} %`}</b>
+            <small>z jiné aplikace</small>
+          </div>
+        )}
+        <div className={`lnvt-m t-${tBat}`}>
+          <Ik n="baterie" />
+          <b>{nejslabsi === null ? "—" : `${nejslabsi} %`}</b>
+          <small>nejslabší baterie</small>
+        </div>
+        <a className={`lnvt-m t-${sleduji.length ? "z" : "c"}`} href="#lnvt-telefony">
+          <Ik n="telefon" />
+          <b>{telefony === null ? "?" : sleduji.length}</b>
+          <small>{telefony === null ? "nedaří se načíst" : `${naMape} na mapě`}</small>
+        </a>
+      </div>
+
+      {spor && <p className="lnvt-spor">{vetaSporu(spor)}</p>}
+
+      <div id="lnvt-telefony">
+        {telefony === null ? (
+          <p className="poznamka">Telefony se teď nedaří načíst.</p>
+        ) : telefony.length === 0 ? (
+          <p className="poznamka">
+            Bez telefonu. <a href={c.sparovat}>Spárovat u stolu ›</a>
+          </p>
+        ) : (
+          telefony.map((k) => {
+            const z = r.zdroje.find((x) => x.klicId === k.id);
+            const ve = spor?.telefony.find((t) => t.klicId === k.id);
+            const jmeno = k.jmeno ?? `telefon ${k.id}`;
+            const ios = k.platforma === "ios";
+            const zdroj: { ton: Ton; text: string } = ios
+              ? { ton: "s", text: "iPhone zdroj neřekne" }
+              : !z
+                ? { ton: "s", text: "zatím nic" }
+                : z.posledniPodvrzeny
+                  ? { ton: "o", text: "jiná aplikace" }
+                  : { ton: "z", text: "GPS" };
+            const bb = k.baterieProcent ?? null;
+            return (
+              <div key={k.id} className={`lnvt-tr${k.sleduje ? "" : " odepnuty"}`}>
+                <span className={`lnvt-av${k.kormidelnik ? " kap" : ""}`} aria-hidden="true">
+                  {inicialy(jmeno)}
+                </span>
+                <span className="lnvt-tr-jm">
+                  <b>{jmeno}</b>
+                  <small>
+                    {[
+                      ve?.role ? ROLE_TELEFONU[ve.role] : k.kormidelnik ? "kormidelník" : "posádka",
+                      ios ? "iPhone" : k.platforma === "android" ? "Android" : null,
+                      ve ? (ve.ukazany ? "na mapě" : ve.vzdalenostM != null ? `${metry(ve.vzdalenostM)} od místa na mapě` : null) : null,
+                      ve?.vyrazeny ? "z mapy vyřazený" : null,
+                      k.sleduje ? null : "odepnutý",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                </span>
+                <span className="lnvt-kt">
+                  <span title="zdroj polohy">
+                    <i className={`t-${zdroj.ton}`} />
+                    {zdroj.text}
+                  </span>
+                  <span title="baterie">
+                    <i className={`t-${tonBaterie(bb)}`} />
+                    <span className={`lnvt-bat t-${tonBaterie(bb)}`}>
+                      <b style={{ width: `${bb ?? 0}%` }} />
+                    </span>
+                    {bb === null ? "?" : `${bb} %`}
+                  </span>
+                </span>
+                {k.sleduje && rozjizdkaBezi !== null ? (
+                  <DruheKlepnuti
+                    shrnuti={
+                      <span className="lnvt-ib cr" aria-label={`Odepnout ${jmeno}…`}>
+                        <Ik n="odpojit" />
+                      </span>
+                    }
+                    veta={`Platí i pro další regaty, dokud ho nikdo nepřipne. Z ${rozjizdkaBezi}. rozjížďky pak nebude stopa.`}
+                    tlacitko={`Odepnout ${jmeno} lodi ${l.lod}`}
+                    akce={sledovaniAkce}
+                    trida="lnv-telefon-dk"
+                  >
+                    <input type="hidden" name="serie" value={serie} />
+                    <input type="hidden" name="zavod" value={zavod} />
+                    <input type="hidden" name="klic" value={k.id} />
+                    <input type="hidden" name="lod" value={l.lodId} />
+                    <input type="hidden" name="sleduje" value="ne" />
+                  </DruheKlepnuti>
+                ) : (
+                  <form action={sledovaniAkce}>
+                    <input type="hidden" name="serie" value={serie} />
+                    <input type="hidden" name="zavod" value={zavod} />
+                    <input type="hidden" name="klic" value={k.id} />
+                    <input type="hidden" name="lod" value={l.lodId} />
+                    <input type="hidden" name="sleduje" value={k.sleduje ? "ne" : "ano"} />
+                    <button
+                      type="submit"
+                      className={`lnvt-ib${k.sleduje ? " cr" : ""}`}
+                      aria-label={`${k.sleduje ? "Odepnout" : "Připnout"} ${jmeno}`}
+                      title={k.sleduje ? "Odepnout — platí i pro další regaty" : "Připnout zpátky"}
+                    >
+                      <Ik n={k.sleduje ? "odpojit" : "pridat"} />
+                      {!k.sleduje && " Připnout"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </aside>
   );
 }
 
@@ -383,170 +752,3 @@ function vetaSporu(s: SporPoloh) {
   }
 }
 
-/**
- * „Dva telefony, dvě místa“ (konzilium posádka na regatu, body 6 a 8
- * a krok 2b). Za loď posílá polohu víc telefonů a jsou od sebe dál než mez
- * regaty. <b>Trasy se ukládají všechny</b>; tady se jen rozhoduje, kterou
- * ukáže mapa, a špatný telefon se odepne <b>přímo z řádku</b>.
- */
-function SporyTelefonu({
-  serie,
-  zavod,
-  spory,
-  rozjizdkaBezi,
-}: {
-  serie: string;
-  zavod: string;
-  spory: SporPoloh[];
-  rozjizdkaBezi: number | null;
-}) {
-  if (spory.length === 0) return null;
-  return (
-    <div className="lnv-spory" id="spory">
-      <h2>{spory.length === 1 ? "Loď hlásí dvě místa" : `${spory.length} lodě hlásí víc míst`}</h2>
-      {spory.map((s) => (
-        <div key={s.lodId} className="lnv-spor">
-          <p>
-            <b>{s.lod}</b>: {s.telefony.length === 2 ? "dva telefony, dvě místa" : `${s.telefony.length} telefony na různých místech`}.{" "}
-            {vetaSporu(s)}
-          </p>
-          <ul className="seznam tenky">
-            {s.telefony.map((t) => {
-              const jmeno = t.jmeno ?? `telefon ${t.klicId}`;
-              const popis = [
-                t.role ? ROLE_TELEFONU[t.role] : "posádka",
-                t.ukazany ? "na mapě" : t.vzdalenostM != null ? `${metry(t.vzdalenostM)} od místa na mapě` : null,
-                t.vyrazeny ? "z mapy vyřazený" : null,
-              ].filter(Boolean).join(" · ");
-              return (
-                <li key={t.klicId}>
-                  <span>
-                    <b>{jmeno}</b> <small>{popis}</small>
-                  </span>
-                  {rozjizdkaBezi !== null ? (
-                    <DruheKlepnuti
-                      shrnuti={`Odepnout ${jmeno}…`}
-                      veta={`Platí i pro další regaty, dokud ho nikdo nepřipne. Trasa, kterou poslal, zůstane.`}
-                      tlacitko={`Odepnout ${jmeno} lodi ${s.lod}`}
-                      akce={sledovaniAkce}
-                      trida="lnv-telefon-dk"
-                    >
-                      <input type="hidden" name="serie" value={serie} />
-                      <input type="hidden" name="zavod" value={zavod} />
-                      <input type="hidden" name="klic" value={t.klicId} />
-                      <input type="hidden" name="sleduje" value="ne" />
-                    </DruheKlepnuti>
-                  ) : (
-                    <form action={sledovaniAkce} className="lnv-telefon">
-                      <input type="hidden" name="serie" value={serie} />
-                      <input type="hidden" name="zavod" value={zavod} />
-                      <input type="hidden" name="klic" value={t.klicId} />
-                      <input type="hidden" name="sleduje" value="ne" />
-                      <button type="submit">Odepnout {jmeno}</button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Listina všech lodí (bod 4 a 13): rozbalený řádek nese telefony
- * a odepnutí. <b>Odebrání klíče tu není</b> — rozsah práva (regata) je užší
- * než rozsah následku (klíč lodi napořád); zůstává kapitánovi v Mých lodích.
- */
-function Listina({
-  serie,
-  zavod,
-  lode,
-  klice,
-  baterie,
-  vSporu,
-  rozjizdkaBezi,
-}: {
-  serie: string;
-  zavod: string;
-  lode: LodPole[];
-  klice: Map<number, KlicVstup[]> | null;
-  baterie: Record<string, (number | null)[]> | null;
-  /** Lodě, jejichž telefony hlásí dvě místa. */
-  vSporu: Set<number>;
-  /** Číslo běžící rozjížďky: odepnutí pak chce druhé klepnutí (bod 13). */
-  rozjizdkaBezi: number | null;
-}) {
-  if (lode.length === 0) return null;
-  return (
-    <div className="lnv-listina" id="listina">
-      <h2>
-        {lode.length === 1 ? "Loď" : `Všech ${lode.length} lodí`} podle stavu
-      </h2>
-      {lode.map((l) => {
-        const telefony = klice?.get(l.lodId)?.filter((k) => !k.odebran) ?? null;
-        return (
-          <details key={l.lodId} id={`lod-${l.lodId}`} className={`lnv-lod lnv-${l.uroven}`}>
-            <summary>
-              <Lodicka t={l.tvar} />
-              <span>
-                <b>{l.lod}</b>
-                <small>
-                  {[l.cisloPlachty, l.slovo, l.kde].filter(Boolean).join(" · ")}
-                </small>
-              </span>
-              <Baterie b={l.skupina === "bez telefonu" ? undefined : baterie?.[l.lod]} spor={vSporu.has(l.lodId)} />
-            </summary>
-            <div className="lnv-uvnitr">
-              {telefony === null ? (
-                <p className="poznamka">Telefony se teď nedaří načíst.</p>
-              ) : telefony.length === 0 ? (
-                <p className="poznamka">
-                  Bez telefonu. Spáruje kapitán nebo posádka v <Link href="/moje-lode">Mých lodích</Link>.
-                </p>
-              ) : (
-                telefony.map((k) =>
-                  k.sleduje && rozjizdkaBezi !== null ? (
-                    <DruheKlepnuti
-                      key={k.id}
-                      shrnuti={`Odepnout telefon ${k.jmeno ?? k.id}…`}
-                      veta={`Platí i pro další regaty, dokud ho nikdo nepřipne. Z ${rozjizdkaBezi}. rozjížďky pak nebude stopa.`}
-                      tlacitko={`Odepnout telefon ${k.jmeno ?? k.id} lodi ${l.lod}`}
-                      akce={sledovaniAkce}
-                      trida="lnv-telefon-dk"
-                    >
-                      <input type="hidden" name="serie" value={serie} />
-                      <input type="hidden" name="zavod" value={zavod} />
-                      <input type="hidden" name="klic" value={k.id} />
-                      <input type="hidden" name="sleduje" value="ne" />
-                    </DruheKlepnuti>
-                  ) : (
-                  <form key={k.id} action={sledovaniAkce} className="lnv-telefon">
-                    <input type="hidden" name="serie" value={serie} />
-                    <input type="hidden" name="zavod" value={zavod} />
-                    <input type="hidden" name="klic" value={k.id} />
-                    <input type="hidden" name="sleduje" value={k.sleduje ? "ne" : "ano"} />
-                    <button type="submit">
-                      {k.sleduje ? "Odepnout" : "Připnout"} telefon {k.jmeno ?? k.id}
-                    </button>
-                    <span className="poznamka">
-                      {k.sleduje
-                        ? "Platí i pro další regaty, dokud ho nikdo nepřipne."
-                        : "Telefon je odepnutý — nezaznamenává ani na dalších regatách."}
-                    </span>
-                  </form>
-                  ),
-                )
-              )}
-              <p className="poznamka">
-                Párování a odebrání dělá kapitán v <Link href="/moje-lode">Mých lodích</Link>.
-              </p>
-            </div>
-          </details>
-        );
-      })}
-    </div>
-  );
-}

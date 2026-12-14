@@ -512,6 +512,8 @@ export type CilKroku = {
   maBranu: boolean;
   /** Dojela aspoň jedna rozjížďka. */
   dojeto: boolean;
+  /** Lodě na vodě žijí od prezence do uznání (LV-17); `false` = neodkazovat. */
+  lnvVidet?: boolean;
 };
 
 /**
@@ -541,10 +543,11 @@ export function kamKroku(krok: Krok, den: Den, c: CilKroku): string | null {
     case "smernice":
       return cesta("smernice");
     case "telefony":
-      // Listina na Lodích na vodě nese u každé lodi spárované telefony.
-      return cesta("tracker", "#listina");
+      // Seznam na Lodích na vodě nese u každé lodi spárované telefony;
+      // mimo okno panelu (LV-17) zbývají Přihlášky.
+      return c.lnvVidet === false ? cesta("prihlasky") : cesta("tracker", "#listina");
     case "videni":
-      return cesta("tracker", "#kdo-uvidi");
+      return c.lnvVidet === false ? null : cesta("tracker", "#kdo-uvidi");
     case "trat":
       return cesta("boje");
     case "rozjizdky":
@@ -556,7 +559,7 @@ export function kamKroku(krok: Krok, den: Den, c: CilKroku): string | null {
       // tam vede i lhůta (DR15); když vidět není, řeší se ve Výsledcích.
       return branaVidet(den, c) ? "#uznani" : cesta("vysledky");
     case "pristav":
-      return cesta("tracker");
+      return c.lnvVidet === false ? null : cesta("tracker");
     case "rozprava":
       // Karta rozpravy je tady v Dni, kdykoliv rozprava čeká (DR11).
       return krok.stav === "ceka" ? "#rozprava" : null;

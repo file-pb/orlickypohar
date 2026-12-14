@@ -151,7 +151,7 @@ export interface paths {
         get?: never;
         /**
          * Zapíše zařízení k odběru upozornění
-         * @description Bez přihlášení. Appka volá, když se změní token nebo odběry, a jednou po každé nové verzi appky (kvůli hlavičce X-Appka-Verze); druhý zápis téhož tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`. S klíčem účtu (X-Klic-Uctu) nebo tokenem se zařízení přiřadí účtu a dostává i zprávy jen pro něj (přihlášky jeho lodí); registrace bez nich přiřazení zruší.
+         * @description Bez přihlášení. Appka volá, když se změní token nebo odběry, a jednou po každé nové verzi appky (kvůli hlavičce X-Appka-Verze); druhý zápis téhož tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`. S klíčem účtu (X-Klic-Uctu) nebo tokenem se zařízení přiřadí účtu a dostává i zprávy jen pro něj (přihlášky jeho lodí); registrace bez nich přiřazení zruší. S klíčem lodi (X-Klic-Lodi, druhý slot X-Klic-Lodi-Regata) dostává zprávy regat, na které ta loď jede, i bez účtu; registrace bez klíče tu vazbu zruší.
          */
         put: {
             parameters: {
@@ -11022,6 +11022,11 @@ export interface components {
             regata?: null | string;
             /** Format: date-time */
             platiDo?: null | string;
+            /** Format: int32 */
+            baterieProcent?: null | number;
+            platforma?: null | string;
+            /** @default false */
+            kormidelnik: boolean;
         };
         KliceLodiDto: {
             /** Format: int32 */
@@ -11173,6 +11178,7 @@ export interface components {
             procNe: null | string;
             /** Format: int32 */
             pocetOsobZMinula?: null | number;
+            poznavaciZnak?: null | string;
         };
         LodKObnoveDto: {
             /** Format: int32 */
@@ -11482,6 +11488,7 @@ export interface components {
             cisloPlachty?: null | string;
             typ?: null | string;
             pujcovna?: null | string;
+            poznavaciZnak?: null | string;
         };
         NovaRozjizdkaVstup: {
             /** @default true */
@@ -12069,6 +12076,7 @@ export interface components {
             kormidelnik?: null | string;
             /** Format: int32 */
             pocetOsob?: null | number;
+            poznavaciZnak?: null | string;
         };
         PrihlaskaRocnikuDto: {
             /** Format: int32 */
@@ -12626,6 +12634,7 @@ export interface components {
             oknoOd: null | string;
             lode: components["schemas"]["PolohaLodi"][];
             spory: components["schemas"]["SporPoloh"][];
+            zdroje?: null | components["schemas"]["ZdrojTelefonu"][];
         };
         SnimekZPapiruVstup: {
             radky: components["schemas"]["ZapisRadekVstup"][];
@@ -13672,6 +13681,17 @@ export interface components {
          * @enum {unknown}
          */
         ZdrojPolohy: "Telefon" | "Mapa" | "Qr";
+        ZdrojTelefonu: {
+            /** Format: int32 */
+            lodId: number;
+            /** Format: int32 */
+            klicId: number;
+            /** Format: int32 */
+            bodu: number;
+            /** Format: int32 */
+            podvrzenych: number;
+            posledniPodvrzeny: boolean;
+        };
         /** @enum {unknown} */
         ZdrojTrasy: "Gps" | "Simulace";
         ZkraceniLhutyVstup: {

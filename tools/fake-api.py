@@ -1895,11 +1895,21 @@ def klice_regaty(slug):
             "lodId": lod_id,
             "lod": LODE.get(nazev, {}).get("nazev", nazev),
             "cisloPlachty": LODE.get(nazev, {}).get("cisloPlachty"),
-            "klice": [klic_dto(k) for k in sorted(
+            "klice": [klic_dto_poradatel(k) for k in sorted(
                 (k for k in KLICE.values() if k["lodId"] == lod_id),
                 key=lambda k: k["id"])],
         })
     return vysledek
+
+
+def klic_dto_poradatel(k):
+    """Klíč v pořadatelově výpisu regaty: navíc baterie, platforma
+    a kormidelník (`KliceSprava.ProRegatuAsync`, Lodě na vodě DR15/DR7).
+    Platforma se v mocku střídá podle id, aby šlo vidět obojí."""
+    return {**klic_dto(k),
+            "baterieProcent": k.get("baterieProcent"),
+            "platforma": k.get("platforma") or ("ios" if k["id"] % 3 == 0 else "android"),
+            "kormidelnik": bool(k.get("kormidelnik"))}
 
 
 def klic_regaty(slug, klic_id):
@@ -2047,8 +2057,25 @@ def polohy_zastavky(slug, z):
                  "casGps": prvni["casGps"], "ukazany": False, "vyrazeny": True,
                  "vzdalenostM": 2224},
             ]})
+    # Zdroj polohy po telefonech (DR7, `ZdrojTelefonu`): všechny GPS, jen
+    # jedna loď s androidem hlásí polohu z jiné aplikace — ať je na
+    # obrazovce vidět piktogram i podíl v detailu.
+    zdroje = []
+    podvrh = None
+    for l in vysledek:
+        if l["sirka"] is None:
+            continue
+        for k in KLICE.values():
+            if k["lodId"] != l["lodId"] or k.get("odebran") or not k.get("sleduje", True):
+                continue
+            jina = (podvrh in (None, l["lodId"]) and not any(sp["lodId"] == l["lodId"] for sp in spory)
+                    and klic_dto_poradatel(k)["platforma"] == "android")
+            if jina:
+                podvrh = l["lodId"]
+            zdroje.append({"lodId": l["lodId"], "klicId": k["id"], "bodu": 380,
+                           "podvrzenych": 214 if jina else 0, "posledniPodvrzeny": jina})
     return {"ted": cas_iso(ted), "oknoBezi": bezi, "oknoOd": cas_iso(od), "lode": vysledek,
-            "spory": spory}
+            "spory": spory, "zdroje": zdroje}
 
 
 def verejne_polohy(slug, z):
@@ -3286,6 +3313,43 @@ for _z in D["zavody"]:
                           "roleUrcilId": None, "roleUrcenaV": None})
 _nasad_smernice()
 _nasad_boje()
+
+
+def _nasad_trat_dne():
+    """Tratě Zkušební regaty v den regaty (Lodě na vodě, DR16): mapa
+    ukazuje jednu trať podle pořadí rozjížděk (`web/lib/trat-panelu.ts`).
+    Bóje i tvar se půjčí od zastávky zkoušky ovládání; lodě pak jezdí po
+    nich. Ráno (`RANO_REGATY`) je jen předběžná, za jízdy dvě odjeté
+    a aktuální pro běžící třetí rozjížďku."""
+    z = next((x for x in D["zavody"] if x["slug"] == "zkusebni-regata"), None)
+    zdroj = ZAVOD_DVOU_ZAPISOVATELU or (D["zavody"][0]["slug"] if D["zavody"] else None)
+    if not z or not zdroj or not BOJE.get(zdroj):
+        return
+    BOJE["zkusebni-regata"] = list(BOJE[zdroj])
+    vzory = [t for t in TRATE.get(zdroj, []) if PRVKY.get(t["id"])]
+    cisla = [r["cislo"] for r in z["rozjizdky"]] or [None]
+    for cislo, vzor in zip(cisla, vzory * 3):
+        t = trat_zaloz("zkusebni-regata", "Prijato" if cislo else "Rozestaveno")
+        t["rozjizdkaId"] = cislo
+        PRVKY[t["id"]] = [dict(p) for p in PRVKY[vzor["id"]]]
+
+
+    # Telefony lodí, jak je vidí pořadatel: počet podle `telefonu_lodi`,
+    # baterie a platforma rozházené, aby šly vidět všechny tóny (DR15).
+    baterie = (82, 64, 12, 47, 23, None, 91, 38)
+    for i, u in enumerate(sorted({u["lod"] for u in z["ucasti"]})):
+        lod_id = PRIHLASKA_ID.get(u)
+        for j in range(telefonu_lodi(nazev_lodi(u))):
+            n = len(KLICE) + 1
+            KLICE[f"klic-den-{n}"] = {
+                "id": n, "lodId": lod_id, "jmeno": "Kapitán" if j == 0 else "Telefon posádky",
+                "sleduje": True, "odebran": False, "vydanV": "2026-12-01T08:00:00+00:00",
+                "posledniPouzitiV": None, "baterieProcent": baterie[(i + j) % len(baterie)],
+                "kormidelnik": j == 0}
+
+
+if os.environ.get("DEN_REGATY") or os.environ.get("RANO_REGATY"):
+    _nasad_trat_dne()
 _nasad_kody()
 OTEVRENY = ("Navrzeno", "KRevizi")
 

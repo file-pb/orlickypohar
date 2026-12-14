@@ -9475,3 +9475,148 @@ details.lnv-lod > summary::after { grid-column: 4; }
   border-color: color-mix(in srgb, var(--voda) 55%, transparent);
   background: color-mix(in srgb, var(--voda) 9%, transparent);
 }
+
+/* ==========================================================================
+   Lodě na vodě rozvržené jako tabule (DR16, Filip 14. 12. 2026). Mapa
+   pořád, vedle seznam lodí ve dvou skupinách se stavy piktogramem, dole
+   detail vybrané lodi. Na telefonu mapa přilepená nahoře na třetinu výšky
+   a detail jako karta zdola. Barvy podle hodnoty: červená bezpečnost,
+   oranžová zásah, zelená v pořádku, šedá stav. Dotykové cíle 44 px.
+   ========================================================================== */
+.lnvt { --lnvt-c: var(--stav-zruseny); --lnvt-o: var(--pozor); --lnvt-z: var(--stav-vypsany); --lnvt-s: var(--tlumeny);
+  --lnvt-y: color-mix(in srgb, var(--pozor) 55%, var(--stav-vypsany)); }
+.lnvt .t-c { --b: var(--lnvt-c); } .lnvt .t-o { --b: var(--lnvt-o); } .lnvt .t-z { --b: var(--lnvt-z); }
+.lnvt .t-s { --b: var(--lnvt-s); } .lnvt .t-y { --b: var(--lnvt-y); }
+.lnvt-plocha { display: grid; gap: 12px; }
+.lnvt-mapa { min-width: 0; }
+.lnvt-nad-mapou { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
+.lnvt-nad-mapou .lnv-zalozky { margin: 0; min-width: 12rem; }
+.lnvt-trat { font-size: var(--pismo-drobne); font-weight: 700; color: var(--tlumeny); }
+.lnvt-nad-mapou .lnv-vyber { margin: 0; }
+.lnvt-seznam { min-width: 0; background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r); padding: 8px; }
+.lnvt-hlava { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 6px; border-bottom: 1px solid var(--linka); margin-bottom: 4px; }
+.lnvt-hlava > b { font-size: var(--pismo-nadpis); }
+.lnvt-hlava .lnv-tah { margin: 0; width: auto; padding: 0 14px; }
+.lnvt-hlava .lnv-pozn { flex-basis: 100%; text-align: right; margin: 0; }
+.lnvt-hlava details.druhe-klepnuti { margin: 0; }
+.lnvt-seznam .lnv-cas { margin: 0 0 2px; }
+.lnvt-sk { font-size: var(--pismo-popisek); letter-spacing: .06em; text-transform: uppercase; color: var(--tlumeny); margin: 10px 4px 4px; }
+.lnvt-sk.zasah { color: var(--lnvt-c); }
+.lnvt-r { display: flex; align-items: center; gap: 6px; border-radius: var(--r); border: 2px solid transparent; }
+.lnvt-r.vybrana { border-color: var(--voda); background: var(--zvyrazneni); }
+.lnvt-r-lod { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; padding: 4px 6px;
+  font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
+.lnvt-r-lod b { font-weight: 750; }
+.lnvt-r-lod small { font-size: var(--pismo-popisek); color: var(--tlumeny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lnvt-pks { display: flex; gap: 4px; flex: none; padding-right: 2px; }
+.lnvt-pk { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 44px; height: 44px; padding: 0 6px;
+  border-radius: var(--r); border: 1.5px solid var(--b); color: var(--b); background: none; font: inherit; font-weight: 750;
+  font-size: var(--pismo-drobne); cursor: pointer; }
+.lnvt-pk.t-z, .lnvt-pk.t-s { border-color: transparent; }
+.lnvt-pk:hover, .lnvt-pk:focus-visible { background: color-mix(in srgb, var(--b) 14%, transparent); }
+.lnvt-pk .rz-i { width: 20px; height: 20px; }
+.lnvt-tip { position: fixed; z-index: 30; transform: translate(-100%, calc(-100% - 6px)); display: flex; align-items: center; gap: 8px;
+  background: var(--text); color: var(--papir); border-radius: var(--r); padding: 6px 6px 6px 10px; font-size: var(--pismo-drobne);
+  font-weight: 650; box-shadow: 0 6px 20px rgb(0 0 0 / .25); max-width: 22rem; }
+.lnvt-tip small { display: block; font-weight: 400; opacity: .75; font-size: var(--pismo-popisek); }
+.lnvt-tip a, .lnvt-tip button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: var(--r-pole);
+  background: var(--voda); color: var(--papir); border: 0; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+dialog.lnvt-okno { border: 0; border-radius: var(--r); padding: 0; width: min(92vw, 24rem); background: var(--papir); color: var(--text);
+  box-shadow: 0 10px 40px rgb(0 0 0 / .35); }
+dialog.lnvt-okno::backdrop { background: rgb(0 0 0 / .45); }
+.lnvt-okno-in { position: relative; padding: 14px 16px 16px; border-top: 5px solid var(--b); }
+.lnvt-okno-in h3 { display: flex; align-items: center; gap: 8px; margin: 0 40px 6px 0; font-size: var(--pismo-nadpis); }
+.lnvt-okno-in h3 .lnvt-pk { cursor: default; }
+.lnvt-okno-in p { margin: 0 0 12px; }
+.lnvt-zavri { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: var(--pismo-titul);
+  line-height: 1; color: var(--tlumeny); cursor: pointer; }
+.lnvt-okno-akce { display: flex; flex-direction: column; gap: 6px; }
+.lnvt-okno-akce a, .lnvt-okno-akce button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
+  border-radius: var(--r); border: 1.5px solid var(--voda); color: var(--voda); background: none; font: inherit; font-weight: 700;
+  text-align: left; cursor: pointer; }
+.lnvt-okno-akce > * > span:last-child { margin-left: auto; }
+.lnvt-okno-akce .hlavni { background: var(--voda); color: var(--papir); }
+.lnvt-okno-akce .rz-i { width: 18px; height: 18px; }
+@media (width < 640px) {
+  dialog.lnvt-okno { margin: auto 0 0; width: 100%; max-width: none; border-radius: var(--r); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+
+/* Detail: tři řádky, hlavička · měřidla · telefony. */
+.lnvt-detail { margin-top: 12px; background: var(--papir); border: 1px solid var(--linka); border-top: 4px solid var(--voda);
+  border-radius: var(--r); padding: 8px 10px; }
+.lnvt-d-hlava { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.lnvt-d-nazev { font-size: var(--pismo-nadpis); font-weight: 800; color: var(--text); text-decoration: none; border-bottom: 2px dotted var(--voda); }
+.lnvt-d-hlava > small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.lnvt-mezera { flex: 1 1 0; }
+.lnvt-sem { display: inline-flex; gap: 3px; padding: 4px 6px; border-radius: var(--r-stitek); background: var(--text); }
+.lnvt-sem i { width: 10px; height: 10px; border-radius: var(--r-stitek); background: color-mix(in srgb, var(--papir) 25%, transparent); }
+.lnvt-sem.s-c i:nth-child(1) { background: var(--lnvt-c); }
+.lnvt-sem.s-o i:nth-child(2) { background: var(--lnvt-o); }
+.lnvt-sem.s-z i:nth-child(3) { background: var(--lnvt-z); }
+.lnvt-posadka { display: inline-flex; }
+.lnvt-posadka a { width: 28px; height: 28px; margin-left: -4px; border-radius: var(--r-stitek); display: grid; place-items: center; font-size: var(--pismo-popisek);
+  font-weight: 800; background: var(--zvyrazneni); color: var(--text); border: 2px solid var(--papir); text-decoration: none; }
+.lnvt-posadka a.kap { box-shadow: 0 0 0 2px var(--lnvt-o); }
+.lnvt-d-veta { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; background: none; border: 0; padding: 0 4px;
+  color: var(--b); font: inherit; font-weight: 700; font-size: var(--pismo-drobne); cursor: pointer; }
+.lnvt-d-veta .rz-i { width: 16px; height: 16px; }
+.lnvt-cotedd { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.lnvt-ib { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; height: 44px; padding: 0 10px;
+  border-radius: var(--r); border: 1.5px solid var(--voda); color: var(--voda); background: none; font: inherit; font-weight: 700;
+  font-size: var(--pismo-drobne); text-decoration: none; cursor: pointer; }
+.lnvt-ib.hlavni { background: var(--voda); color: var(--papir); }
+.lnvt-ib.cr { border-color: var(--lnvt-c); color: var(--lnvt-c); }
+.lnvt-ib.zavri { border-color: var(--linka); color: var(--tlumeny); font-size: var(--pismo-nadpis); }
+.lnvt-ib .rz-i { width: 18px; height: 18px; }
+.lnvt-mt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.lnvt-m { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 8px; min-height: 44px; padding: 4px 8px;
+  border-radius: var(--r-pole); border: 0; border-left: 4px solid var(--b); background: var(--zvyrazneni); color: inherit;
+  font: inherit; text-align: left; text-decoration: none; }
+button.lnvt-m, a.lnvt-m { cursor: pointer; }
+.lnvt-m .rz-i { grid-row: span 2; width: 18px; height: 18px; color: var(--tlumeny); }
+.lnvt-m b { font-size: var(--pismo-nadpis); color: var(--b); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lnvt-m small { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.lnvt-spor { margin: 6px 0 0; font-size: var(--pismo-drobne); }
+.lnvt-tr { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 2fr) auto; align-items: center; gap: 8px;
+  margin-top: 6px; padding: 2px 2px 2px 8px; border-radius: var(--r-pole); background: var(--zvyrazneni); }
+.lnvt-tr.odepnuty { opacity: .7; }
+.lnvt-av { width: 28px; height: 28px; border-radius: var(--r-stitek); display: grid; place-items: center; font-size: var(--pismo-popisek); font-weight: 800;
+  background: var(--papir); color: var(--voda); }
+.lnvt-av.kap { box-shadow: 0 0 0 2px var(--lnvt-o); }
+.lnvt-tr-jm { display: flex; flex-direction: column; min-width: 0; }
+.lnvt-tr-jm small { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.lnvt-kt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--pismo-drobne); }
+.lnvt-kt > span { display: inline-flex; align-items: center; gap: 5px; }
+.lnvt-kt i { width: 10px; height: 10px; border-radius: var(--r-stitek); background: var(--b); display: inline-block; }
+.lnvt-bat { display: inline-block; width: 34px; height: 10px; border: 1.5px solid var(--b); border-radius: var(--r-pole); overflow: hidden; }
+.lnvt-bat b { display: block; height: 100%; background: var(--b); }
+.lnvt-tr form, .lnvt-tr details { margin: 0; }
+.lnvt-tr details.druhe-klepnuti > summary { list-style: none; padding: 0; border: 0; background: none; min-height: 0; }
+.lnvt-tr details.druhe-klepnuti > summary::-webkit-details-marker { display: none; }
+.lnvt-tr details.druhe-klepnuti[open] { grid-column: 1 / -1; }
+
+/* Široká obrazovka: mapa vlevo, seznam vpravo, detail přes celou šířku. */
+@media (width >= 900px) {
+  .lnvt-plocha { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); align-items: start; }
+  .lnvt-mapa { position: sticky; top: 5.5rem; }
+  .lnvt-seznam { max-height: calc(100vh - 7rem); overflow: auto; position: sticky; top: 5.5rem; }
+}
+/* Telefon: mapa přilepená nahoře na třetinu výšky, detail vyjede zdola. */
+@media (width < 900px) {
+  .lnvt-mapa { position: sticky; top: 4.5rem; z-index: 3; background: var(--pozadi); padding-bottom: 4px; }
+  /* Pomyslné pořadí nahrazuje seznam lodí a volby stop jsou pro stůl,
+     ne pro telefon u vody — přilepená zůstane jen mapa. */
+  .lnvt-mapa .nacrt-poradi, .lnvt-mapa .nacrt-ovladani { display: none; }
+  .lnvt-mapa .nacrt-platno-obal { max-height: 33vh; overflow: hidden; }
+  .lnvt.s-detailem .lnvt-seznam { padding-bottom: 45vh; }
+  .lnvt-detail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; max-height: 45vh; overflow: auto;
+    border-radius: var(--r); border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: 0 -8px 24px rgb(0 0 0 / .2); }
+  .lnvt-mt { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lnvt-m { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 4px 2px; }
+  .lnvt-m .rz-i { grid-row: auto; }
+  .lnvt-m small { display: none; }
+  .lnvt-tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .lnvt-kt { grid-column: 2; }
+  .lnvt-tr > :last-child { grid-column: 3; grid-row: 1 / span 2; }
+}

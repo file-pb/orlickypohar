@@ -155,6 +155,9 @@ export async function sledovaniAkce(formular: FormData) {
       serie,
       zavod,
       stav === "ok" ? { stav: sleduje ? "pripnuto" : "odepnuto" } : { chyba: procNejde(stav, chyba) },
+      undefined,
+      // Detail lodi zůstane otevřený (DR16): kotva vybírá loď v seznamu.
+      /^\d+$/.test(String(formular.get("lod") ?? "")) ? `#lod-${formular.get("lod")}` : "",
     ),
   );
 }

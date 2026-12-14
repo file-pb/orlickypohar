@@ -14,6 +14,7 @@ import type { DlazdiceTrati } from "./vyber-trati";
 import { nactiJa } from "@/lib/ja";
 import { prava, smi } from "@/lib/co-smim";
 import { dataTrackeru, PanelTrackeru } from "../../tracker/[zavod]/panel";
+import { oknoRegaty } from "@/lib/okno-regaty";
 import { pridejRozjizdkuAkce } from "../akce";
 import { nactiUznani } from "@/lib/uznani";
 import { IKONA_KDO, KartaRozjizdky, Osa, obrazRozjizdky } from "./karta";
@@ -98,7 +99,8 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
   const smiPolohy =
     smi(prava(ja), { role: "Organizator", serie, zavod }) ||
     smi(prava(ja), { role: "Rozhodci", serie });
-  const tracker = smiPolohy ? await dataTrackeru(serie, zavod) : null;
+  // Jen od prezence do uznání (LV-17): po uznání by mapa svítila starými stavy.
+  const tracker = smiPolohy && (await oknoRegaty(serie, zavod)).vidi ? await dataTrackeru(serie, zavod) : null;
   // „Trať N" jako v editoru bójí.
   const cislaTrat = cislaTrati((trate ?? []).map((t) => t.id));
   // `null` je výpadek čtení, ne „žádné tratě" (viz `nactiTrate`). Pro

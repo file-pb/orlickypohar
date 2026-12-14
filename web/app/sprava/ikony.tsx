@@ -30,6 +30,12 @@ const CESTY = {
   qr: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4" /></>,
   souhlas: <><path d="M6 3h9l4 4v14H6z" /><path d="m9 14 2 2 4-4" /></>,
   signal: <><circle cx="12" cy="12" r="2" /><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></>,
+  // Lodě na vodě (DR16): stavy lodi piktogramem na řádku.
+  "signal-ne": <><circle cx="12" cy="12" r="2" /><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /><path d="M3 3l18 18" /></>,
+  "dve-mista": <><path d="M7 21s-4-4.4-4-7.3a4 4 0 0 1 8 0C11 16.6 7 21 7 21z" /><path d="M17 14s-4-4.4-4-7.3a4 4 0 0 1 8 0C21 9.6 17 14 17 14z" /><path d="M9.5 18.5 14.5 14" strokeDasharray="1.5 2" /></>,
+  podvrh: <><path d="M12 22s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" /><path d="M12 6.5v4.5M12 14v.01" /></>,
+  "telefon-ne": <><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /><path d="M3 3l18 18" /></>,
+  baterie: <><rect x="2" y="7" width="18" height="10" rx="2" /><path d="M22 10.5v3" /><rect x="4.5" y="9.5" width="3" height="5" fill="currentColor" stroke="none" /></>,
   obalka: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   pridat: <path d="M12 5v14M5 12h14" />,
 } as const;

@@ -14,6 +14,7 @@ import { nactiSmernice, visi } from "@/lib/smernice";
 import { nactiKliceRegaty, nactiNastaveni, nactiOkna, NAZVY_VIDENI } from "@/lib/tracker";
 import { nactiTrate } from "@/lib/trat";
 import { nactiUznani } from "@/lib/uznani";
+import { oknoLodiNaVode } from "@/lib/okno-lnv";
 import { nactiVypsani, nactiZavod } from "@/lib/api";
 import { denRegaty, hodiny, protestuKRozhodnuti } from "@/lib/den-regaty";
 import { DenRegaty } from "./den";
@@ -341,6 +342,7 @@ async function nactiDen(
         .filter((x) => (x.misto === "pred" || x.misto === "rano") && x.stav === "pozor" && x.id !== "rozprava")
         .map((x) => x.nazev.toLowerCase()),
       vratitDo: vratitDo(okna.data, rj, ted),
+      lnvVidet: oknoLodiNaVode(radek, ted).vidi,
       brana:
         uznani.data && rj && rj.length > 0 ? (
           <BlokUznani

@@ -115,7 +115,8 @@ export function Schema({
     /** Polohy podle id lodi. `null` = tracker se nepodařilo přečíst. */
     polohy: Map<number, PolohaLodi> | null;
     telefony: Map<string, Telefony>;
-    tracker: string;
+    /** `null` mimo okno Lodí na vodě (od prezence do uznání, LV-17). */
+    tracker: string | null;
     zavodNazev?: string;
 }) {
     const sStavem = lode.filter(
@@ -229,7 +230,7 @@ export function Schema({
                                 />
                             </span>
                         </span>
-                        <Link href={tracker}>Lodě na vodě ›</Link>
+                        {tracker && <Link href={tracker}>Lodě na vodě ›</Link>}
                     </div>
                 )}
             </div>

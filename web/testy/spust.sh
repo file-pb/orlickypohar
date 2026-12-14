@@ -37,6 +37,10 @@ node --experimental-strip-types ./den-regaty.test.ts
 node --experimental-strip-types ./lode-na-vode.test.ts
 
 echo
+echo "== Lodě na vodě jako tabule: okno, trať, piktogramy =="
+node --experimental-strip-types ./lnv-tabule.test.ts
+
+echo
 echo "== Karta rozjížďky v okně regaty =="
 node --experimental-strip-types ./karta.test.ts
 

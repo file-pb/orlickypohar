@@ -40,7 +40,10 @@ public record KlicDto(
     bool Odebran,
     int? ZavodId = null,
     string? Regata = null,
-    DateTimeOffset? PlatiDo = null);
+    DateTimeOffset? PlatiDo = null,
+    int? BaterieProcent = null,
+    string? Platforma = null,
+    bool Kormidelnik = false);
 
 /// <summary>Klíče jedné lodi, jak je vidí pořadatel regaty.</summary>
 public record KliceLodiDto(int LodId, string Lod, string? CisloPlachty, List<KlicDto> Klice);
@@ -694,9 +697,13 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
             .Select(k => new
             {
                 k.LodId,
+                // Baterie a platforma jen v pořadatelově pohledu: Lodě na vodě
+                // ukazují stav každého telefonu (DR15) a na iPhonu se jiná
+                // aplikace nepozná (DR7).
                 Dto = new KlicDto(
                     k.Id, k.Jmeno, k.VydanV, k.PosledniPouzitiV, k.Sleduje, k.OdebranV != null,
-                    k.ZavodId, k.Zavod != null ? k.Zavod.Nazev : null, k.PlatiDo),
+                    k.ZavodId, k.Zavod != null ? k.Zavod.Nazev : null, k.PlatiDo,
+                    k.BaterieProcent, k.VerzePlatforma, k.Kormidelnik),
             })
             .ToListAsync(ct);
 

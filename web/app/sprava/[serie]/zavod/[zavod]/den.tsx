@@ -38,13 +38,15 @@ export type Kontext = {
   vratitDo: string | null;
   /** Brána uznání (kroku 13), složená stránkou; `null`, když se nedá číst. */
   brana?: ReactNode;
+  /** Lodě na vodě žijí od prezence do uznání (LV-17); mimo to okno se na ně neodkazuje. */
+  lnvVidet?: boolean;
 };
 
 export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
   const cesta = (co: string, navic = "") =>
     `/sprava/${encodeURIComponent(k.serie)}/${co}/${encodeURIComponent(k.zavod)}${navic}`;
   const mista: Misto[] = ["pred", "rano", "voda", "navrat"];
-  const cil: CilKroku = { serie: k.serie, zavod: k.zavod, maBranu: !!k.brana, dojeto: dojeto(k) };
+  const cil: CilKroku = { serie: k.serie, zavod: k.zavod, maBranu: !!k.brana, dojeto: dojeto(k), lnvVidet: k.lnvVidet };
 
   return (
     <section className="den-regaty" aria-label="Den regaty krok za krokem">
@@ -340,7 +342,7 @@ function KartaVody({ k, cesta }: { k: Kontext; cesta: (co: string, navic?: strin
           ))}
         </ul>
       )}
-      <Odkaz href={cesta("tracker")}>Lodě na vodě</Odkaz>
+      {k.lnvVidet !== false && <Odkaz href={cesta("tracker")}>Lodě na vodě</Odkaz>}
       <Odkaz href={cesta("vysledky")}>Rozjížďky a zápis z břehu</Odkaz>
       <p className="den-mala">Tady tlačítko není, tah má appka na vodě.</p>
     </div>

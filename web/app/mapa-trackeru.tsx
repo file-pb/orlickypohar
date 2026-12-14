@@ -470,7 +470,17 @@ export function MapaTrackeru({
   onUdalost,
   kroky,
   uPosuvniku,
+  vybranaZvenku,
+  onVyber,
 }: {
+  /**
+   * Loď vybraná mimo mapu — Lodě na vodě ji vybírají v seznamu vedle
+   * (DR16). Volitelné: bez toho si mapa vybírá sama jako dosud, takže
+   * tabule ani projednání se nemění (AGENTS, pravidlo 8).
+   */
+  vybranaZvenku?: number | null;
+  /** Mapa dá vědět, kterou loď vybral uživatel klepnutím do mapy. */
+  onVyber?: (id: number | null) => void;
   /**
    * Tlačítka −10 s a +10 s u posuvníku záznamu (konzilium Lodě živě,
    * 1-ergonomie). Volitelné a bez nich se nic nekreslí, takže tabule
@@ -712,10 +722,16 @@ export function MapaTrackeru({
    */
   const [vybranyPrvek, setVybranyPrvek] = useState<number | null>(null);
 
-  function vyber(id: number | null) {
+  function vyber(id: number | null, zvenku = false) {
     setVybrana(id);
     if (id !== null) setHistorie((h) => [id, ...h.filter((x) => x !== id)].slice(0, 3));
+    if (!zvenku) onVyber?.(id);
   }
+  useEffect(() => {
+    if (vybranaZvenku !== undefined) vyber(vybranaZvenku, true);
+    // `vyber` se mění s každým vykreslením; tady jde jen o změnu výběru zvenku.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vybranaZvenku]);
   const [tratVidet, setTratVidet] = useState(true);
   const tahne = useRef<{ x: number; y: number } | null>(null);
 
@@ -2069,7 +2085,7 @@ export function MapaTrackeru({
             <div className="nacrt-karta-hlava">
               <strong>{vybranaLod.lod.nazev}</strong>
               <span className="nacrt-kategorie">{vybranaLod.lod.kategorie}</span>
-              <button type="button" onClick={() => setVybrana(null)} aria-label="zavřít">
+              <button type="button" onClick={() => vyber(null)} aria-label="zavřít">
                 ×
               </button>
             </div>
