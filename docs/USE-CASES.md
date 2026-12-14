@@ -252,7 +252,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | NA1 | rozhodčí | Po přihlášení přistane tam, kde má práci. Najde minulé ročníky a jedním klepnutím se dostane k prezenci, výsledkům, startu a trati | S (průchody), konzilium ⏳PS | `otevřené` | ⏳PS |
 | NA2 | všechny role | Hlavní menu, menu účtu, drobečky, okno regaty, nabídka appky | konzilium ⏳N | `otevřené` | ⏳N |
 | NA3 | rozhodčí, pořadatel, správce | Správa ročníku v pěti tabech: Co teď, Regaty, Lodě, Novinky, Oprávnění | nav 1–7 | `postaveno` | — |
-| NA4 | pořadatel jedné zastávky | Po přihlášení skončí rovnou ve své regatě | kořen F1 × nav | **otázka O9** | ⏳N |
+| NA4 | pořadatel jedné zastávky | Po přihlášení skončí rovnou ve své regatě | kořen F1 × nav | `rozhodnuto` 14. 12. (O9): **rovnou do regaty**. Dnes `sprava/page.tsx:67` přesměruje jen do ročníku | ⏳N |
 | NA5 | všichni | Drobeček končí patrem. Test hlídá, že role nedostane tab, který API odmítne | kořen 11, nav (3-ux) | `rozhodnuto` | ⏳N |
 | NA6 | závodník, rozhodčí | Rozcestník appky a nabídka ve třech tečkách podle stavu telefonu | rozc B1–B4 | `postaveno` | — |
 | NA7 | návštěvník | Na úvodu webu je věta o stavu ročníku a tlačítko podle fáze | web 9 × návš 3 | `rozhodnuto` (zčásti; tlačítko kapitána stojí) | ⏳N |
@@ -289,9 +289,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 ## Otázky pro Filipa — rozpory
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
-
-**O9 · Pořadatel jedné zastávky.** Přesměrovat ho rovnou do regaty
-(kořen F1), nebo stačí filtrovaný tab Regaty?
 
 **O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
 na regatu? Nebo i něco v pohledu „co se děje"?
@@ -359,6 +356,8 @@ na regatu? Nebo i něco v pohledu „co se děje"?
 
 - **O7.** Upozornění v appce před prvním znamením se nestaví. Start řídí
   appka a den se otevírá ráno na webu.
+
+- **O9.** Pořadatel jedné regaty po přihlášení skončí rovnou v ní.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
