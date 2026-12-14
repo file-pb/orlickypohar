@@ -100,7 +100,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL5 | kupec lodi | Kdo uprostřed sezóny koupí loď, přihlásí ji na další regatu a ve formuláři jen změní kontakty kapitána. Loď jede dál a v poháru má pořád své body. **Body jdou vždycky za lodí**, ať na ní jede kdokoliv, stejně jako u lodi z půjčovny | kap UC2a, UC2b, B4, B5; S 14. 12. | Dnes `postaveno` přes přihlášku do poháru: mezikrok při shodě jména a *Předat a schválit* (`sprava/[serie]/prihlasky`), stará posádka a klíče se zruší. **Zrevidováno 14. 12.**: vstup se přesune do formuláře přihlášky na regatu (PL1). Zvláštní úkon předání se nestaví. Když se u lodi mění kapitán, formulář se zeptá proč (koupil / půjčil si). Rozhodčí u přihlášky uvidí upozornění „změna kapitána: koupě“ a schválením přihlášky potvrdí i předání. Co se starou posádkou a telefony, se rozhodne s návrhem formulářů (dnes se zruší) | PL1 |
 | PL6 | rozhodčí, správce | Schválí přihlášky na regatu a opraví údaje lodi. **Zadání zrevidované 14. 12.** pod tabulkou | S/W3, kap B9, B11; S 14. 12. | `rozhodnuto`. Dnes se schvaluje přihláška do poháru v tabu Lodě (`/sprava/<ročník>/prihlasky`) | PL1, NA9 |
 | PL7 | rozhodčí | Seznam přihlášek na regatu je seřazený podle stavu, „čeká na tebe“ nahoře | roz1 2, 3; S 14. 12. | `rozhodnuto` 14. 12. **Hledání ani hromadné schválení se zatím nestaví**: startuje kolem 30 lodí a ty se dají odklepat jedna po druhé | PL6 |
-| PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): loď je v poháru. **Jestli pořadatel zápisem u stolu loď rovnou schválí, je přepínač u regaty** (Filip 14. 12.). Zapíná a vypíná ho rozhodčí podle toho, jaký tým regatu pořádá: někde zvládne pořadatelský tým přihlášky, start i cíl sám, jinde musí štábní kulturu držet rozhodčí. Vypnuto: loď zapsaná u stolu čeká na rozhodčího (P3). Regata už má dva přepínače stejného tvaru: `PoradatelZapisujeVysledky` a `PoradatelUznava` (`Zavod.cs:470`, `:636`). Formulář je stejný jako v PL1, vyplňuje ho pořadatel. Před stavbou návrh | PL1, O19 |
+| PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): loď je v poháru. **Jestli pořadatel zápisem u stolu loď rovnou schválí, je přepínač u regaty** (Filip 14. 12.). Zapíná a vypíná ho rozhodčí podle toho, jaký tým regatu pořádá: někde zvládne pořadatelský tým přihlášky, start i cíl sám, jinde musí štábní kulturu držet rozhodčí. Vypnuto: loď zapsaná u stolu čeká na rozhodčího (P3). Regata už má dva přepínače stejného tvaru: `PoradatelZapisujeVysledky` a `PoradatelUznava` (`Zavod.cs:470`, `:636`). Formulář je stejný jako v PL1, vyplňuje ho pořadatel. Před stavbou návrh | PL1, UR9 |
 | PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
 | PL11 | kapitán | Loď z minulého ročníku: přihláška na první regatu nového ročníku se předvyplní z údajů, které loď v poháru měla, pokud to jde (Filip 14. 12.). Samostatná obnova do poháru není (PL3) | kap UC6, S 14. 12. | `rozhodnuto` | PL1 |
@@ -260,6 +260,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 | UR5 | návštěvník | Založí účet: fanoušek, kapitán, posádka kódem od kapitána | návš 1–4, 6 | `postaveno` | ⏳N |
 | UR6 | správce | Uklidí účty bez lodi | návš 8 | `rozhodnuto`, chce servisní účet u poskytovatele | — |
 | UR7 | všichni | Přihlašovací stránky Zitadelu jsou česky | návš F1 | `otevřené` | — |
+| UR9 | rozhodčí | **Jeden přepínač u regaty: *Pořadatelský tým to zvládne sám*.** Zapnutý dovolí pořadateli zapsat loď u stolu a tím ji schválit (PL8), zapisovat dojezdy a uznat výsledky. Nahradí dnešní dva přepínače `PoradatelZapisujeVysledky` a `PoradatelUznava` | S 14. 12. (O19); STAV-RESENI R38; uznání F3 | `rozhodnuto`. Sloučení dvou sloupců znamená změnu schématu ve třech krocích (AGENTS.md, *Změny schématu*) | — |
 | UR8 | správce, rozhodčí | Vidí *Kdo co udělal* | FRONTA C2, web mimo revizi | `postaveno` | — |
 
 ## 5. Den regaty a prezence
@@ -398,11 +399,6 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 další regatu ten, kdo jezdí na půjčené lodi a klíč dostává vždy jen na
 jednu regatu? Filip to chce ještě probádat.
 
-**O19 · Přepínače důvěry v pořadatele.** U regaty budou tři přepínače
-stejného druhu: zápis lodí u stolu (PL8), zápis dojezdů a uznání
-výsledků. Nechat tři zvlášť, nebo je sloučit do jednoho *Pořadatelský
-tým to zvládne sám*?
-
 ## Rozhodnuto 14. 12.
 
 - **O1 · Jedna přihláška.** Jedna přihláška do regaty i do poháru, kterou
@@ -479,6 +475,9 @@ tým to zvládne sám*?
   webu tam a zpátky. Automatické převzetí kódu po instalaci se probere,
   až bude licence Applu. Na iPhonu ho Apple neumožňuje ani s licencí,
   jde jen obejít přes schránku.
+
+- **O19.** Tři přepínače důvěry v pořadatele se sloučí do jednoho:
+  *Pořadatelský tým to zvládne sám* (UR9).
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
