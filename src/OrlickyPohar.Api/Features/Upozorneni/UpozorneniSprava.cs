@@ -206,6 +206,9 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
         if (Features.Upozorneni.Odbery.ZeZavodu(odber) is { } regata)
             return TokenyRegatyAsync(odber, regata.Serie, regata.Zavod, ct);
 
+        if (Features.Upozorneni.Odbery.ZLodi(odber) is { } lod)
+            return TokenyRegatyAsync(odber, lod.Serie, lod.Zavod, ct, lod.Prihlaska);
+
         return db.Zarizeni
             // `LIKE` nad sloupcem s čárkami: hledá se odběr jako celá
             // položka, ne podřetězec — jinak by „serie:2026" chytilo
@@ -228,6 +231,19 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             .Select(x => new { x.Nazev, x.Slug, Serie = x.Serie!.Slug }).FirstAsync(ct);
         Zarad(Features.Upozorneni.Odbery.Zavod(z.Serie, z.Slug), z.Nazev, text,
             $"/serie/{z.Serie}/zavody/{z.Slug}{podcesta}", spesne);
+    }
+
+    /// <summary>
+    /// <b>Push jedné lodi na regatě</b> (ZA6-2): přes čáru a OCS se ostatních
+    /// netýká. Titulek je název regaty. <b>Neukládá.</b>
+    /// </summary>
+    public async Task ZaradLodiAsync(
+        int zavodId, int prihlaskaId, string text, CancellationToken ct, bool spesne = false)
+    {
+        var z = await db.Zavody.Where(x => x.Id == zavodId)
+            .Select(x => new { x.Nazev, x.Slug, Serie = x.Serie!.Slug }).FirstAsync(ct);
+        Zarad(Features.Upozorneni.Odbery.Lod(z.Serie, z.Slug, prihlaskaId), z.Nazev, text,
+            $"/zavodnik", spesne);
     }
 
     /// <summary>
@@ -262,10 +278,11 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// </para>
     /// </summary>
     private async Task<List<string>> TokenyRegatyAsync(
-        string odber, string serie, string zavod, CancellationToken ct)
+        string odber, string serie, string zavod, CancellationToken ct, int? prihlaska = null)
     {
         var ucasti = db.Ucasti.Where(u => u.Zavod!.Slug == zavod && u.Zavod.Serie!.Slug == serie
-                                          && u.Stav != Features.Zavody.StavUcasti.Zrusena);
+                                          && u.Stav != Features.Zavody.StavUcasti.Zrusena
+                                          && (prihlaska == null || u.PrihlaskaId == prihlaska));
         var ucty = db.VazbyKLodim
             .Where(v => ucasti.Any(u => u.Prihlaska!.LodId == v.LodId))
             .Select(v => (Guid?)v.UzivatelId)

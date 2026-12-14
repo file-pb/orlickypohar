@@ -846,6 +846,21 @@ export const zapisPredcasnyStart = (
 ) => predcasnyStart(serie, zavod, cislo, prihlaskaId, 'Ocs', kdyV, klic);
 
 /**
+ * <b>Přes čáru před startem — hrozí OCS</b> (ST9, Filip 14. 12. 2026).
+ * Klepne se během procedury; kód OCS z toho nevzniká. Loď se vrátí
+ * (`odcinilPredcasnyStart`), nebo velitel po startu potvrdí OCS. Posádka
+ * dostane push, jen ona. Frontou s časem klepnutí.
+ */
+export const zapisPresCaru = (
+  serie: string,
+  zavod: string,
+  cislo: number,
+  prihlaskaId: number,
+  kdyV: string,
+  klic?: string,
+) => predcasnyStart(serie, zavod, cislo, prihlaskaId, 'PresCaru', kdyV, klic);
+
+/**
  * <b>Loď předčasný start odčinila</b> — vrátila se za čáru (R40). Je to
  * <b>náprava, ne omyl</b>, a proto vlastní záznam, ne vzetí OCS zpět:
  * komise večer musí poznat jedno od druhého. Jde frontou s časem klepnutí

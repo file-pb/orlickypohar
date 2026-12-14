@@ -89,6 +89,8 @@ export function Odpocet({
   naTrat,
   naOhlaseni,
   naPredcasnyStart,
+  naPresCaru,
+  naPotvrzeniOcs,
   naTrest,
   tresty,
   ocs,
@@ -189,6 +191,16 @@ export function Odpocet({
    * u ostatních úkonů ji vidí jen ten, kdo velí.
    */
   naPredcasnyStart?: (cislo: number) => void;
+  /**
+   * <b>Přes čáru během procedury</b> (ST9, Filip 14. 12. 2026): táž
+   * dlaždice jako OCS, do startu pod tímhle jménem a klepnutelná.
+   */
+  naPresCaru?: (cislo: number) => void;
+  /**
+   * <b>Velitel potvrdí OCS</b> lodi, která byla při startu přes čáru —
+   * ze „přes čáru" se startem nic samo nestane.
+   */
+  naPotvrzeniOcs?: (prihlaskaId: number, lod: string) => void;
   /**
    * Otáčkový trest (ZPJ 44.2). Chybí-li, dlaždice se neukážou.
    */
@@ -544,6 +556,7 @@ export function Odpocet({
           t={t}
           naUkon={naUkon}
           naPredcasnyStart={naPredcasnyStart}
+          naPresCaru={naPresCaru}
           naZruseni={naZruseni}
           naCasStartu={naCasStartu}
         />
@@ -592,6 +605,8 @@ export function Odpocet({
         naOdcineniOcs={naOdcineniOcs}
         naVzitZpetOcs={naVzitZpetOcs}
         naVzitZpetTrest={naVzitZpetTrest}
+        naPotvrzeniOcs={naPotvrzeniOcs}
+        poStartu={stav.druh === 'odstartovano' || stav.druh === 'jede'}
       />
 
       <Preskok doStartuS={doStartu} delkaS={delkaS} />
@@ -1011,6 +1026,7 @@ function UkonyNaStartu({
   t,
   naUkon,
   naPredcasnyStart,
+  naPresCaru,
   naZruseni,
   naCasStartu,
 }: {
@@ -1019,6 +1035,7 @@ function UkonyNaStartu({
   /** `novyStart` jen u odkladu: nový čas startu (ms), jde s odkladem v jednom těle. */
   naUkon?: (cislo: number, ukon: UkonPanelu, novyStart?: number) => void | Promise<void>;
   naPredcasnyStart?: (cislo: number) => void;
+  naPresCaru?: (cislo: number) => void;
   naZruseni?: (cislo: number) => void;
   /** Zapsat nový čas startu — používá ho odklad hned po odložení. */
   naCasStartu?: (cislo: number, kdy: number) => void | Promise<void>;
@@ -1100,13 +1117,27 @@ function UkonyNaStartu({
       <Text style={[s.skupina, { color: t.tlumeny }]}>NA STARTU</Text>
       <View style={s.mrizka}>
         {ukonDlazdice('Odlozit')}
-        <Dlazdice
-          t={t}
-          nadpis="OCS"
-          popis="předčasný start · vybereš loď"
-          vypnuto={!naPredcasnyStart || !poStartu}
-          onPress={() => naPredcasnyStart?.(stav.cislo)}
-        />
+        {/* <b>Během procedury je to Přes čáru</b> (ST9-1, Filip 14. 12.
+            2026): rozhodčí vidí loď přes čáru dřív, než OCS vznikne. Táž
+            dlaždice na témže místě, jen jiné jméno a klepnutelná; po
+            startovním znamení je to zase OCS. */}
+        {poStartu ? (
+          <Dlazdice
+            t={t}
+            nadpis="OCS"
+            popis="předčasný start · vybereš loď"
+            vypnuto={!naPredcasnyStart}
+            onPress={() => naPredcasnyStart?.(stav.cislo)}
+          />
+        ) : (
+          <Dlazdice
+            t={t}
+            nadpis="Přes čáru"
+            popis="před startem · vybereš loď"
+            vypnuto={!naPresCaru || stav.druh !== 'procedura'}
+            onPress={() => naPresCaru?.(stav.cislo)}
+          />
+        )}
         {ukonDlazdice('Odvolat')}
         <Dlazdice
           t={t}
@@ -1642,6 +1673,8 @@ function TrestyNaTrati({
   naOdcineniOcs,
   naVzitZpetOcs,
   naVzitZpetTrest,
+  naPotvrzeniOcs,
+  poStartu = false,
 }: {
   t: Barvy;
   tresty?: TrestVPruhu[];
@@ -1653,6 +1686,8 @@ function TrestyNaTrati({
   naOdcineniOcs?: (prihlaskaId: number) => void | Promise<void>;
   naVzitZpetOcs?: (ukon: Odkaz) => void | Promise<void>;
   naVzitZpetTrest?: (trest: Odkaz) => void | Promise<void>;
+  naPotvrzeniOcs?: (prihlaskaId: number, lod: string) => void;
+  poStartu?: boolean;
 }) {
   const [vraceni, setVraceni] = useState<{ trest: Odkaz; do: number } | null>(null);
   const zbyva = (tresty ?? []).filter((x) => x.vykonanoV === null);
@@ -1714,7 +1749,18 @@ function TrestyNaTrati({
   const zpetOcs = (x: OcsVPruhu) => {
     if (zamceno(x) || x.ukon === null || !naVzitZpetOcs) return;
     const ukon = x.ukon;
-    if (x.stav === 'odcinila') {
+    if (x.stav === 'presCaru') {
+      potvrdZpet(
+        `Vzít zpět přes čáru — ${x.lod}?`,
+        `Zapsané omylem: lodi OCS nehrozí. V záznamu zůstane přes čáru z ${hhmmss(x.kdyV)} ` +
+          'i jeho vzetí zpět. Loď, která se vrátila za čáru, neber zpět — klepni na ni.',
+        'Zpět, nechat',
+        'Ano, vzít zpět',
+        () => void naVzitZpetOcs(ukon),
+      );
+      return;
+    }
+    if (x.stav === 'odcinila' || x.stav === 'vratilaSe') {
       potvrdZpet(
         `Vzít zpět odčinění — ${x.lod}?`,
         `Lodi znovu platí OCS. V záznamu zůstane odčinění z ${hhmmss(x.kdyV)} i jeho vzetí zpět.`,
@@ -1738,6 +1784,24 @@ function TrestyNaTrati({
   // zpět — jiné obvyklé klepnutí u ní není.
   const klepOcs = (x: OcsVPruhu) => {
     if (zamceno(x)) return;
+    // <b>Přes čáru</b> (ST9): do startu klepnutí = vrátila se. Po startu
+    // rozhoduje velitel — OCS, nebo vrátila se; samo se nestane nic.
+    if (x.stav === 'presCaru') {
+      if (!poStartu || !naPotvrzeniOcs) {
+        if (naOdcineniOcs) void naOdcineniOcs(x.prihlaskaId);
+        return;
+      }
+      Alert.alert(
+        `${x.lod} byla přes čáru — OCS?`,
+        `Přes čáru zapsáno ${hhmmss(x.kdyV)}. Startem se OCS samo nezapsalo; rozhoduješ ty.`,
+        [
+          { text: 'Zpět', style: 'cancel' },
+          { text: 'Vrátila se', onPress: () => void naOdcineniOcs?.(x.prihlaskaId) },
+          { text: 'OCS', style: 'destructive', onPress: () => naPotvrzeniOcs(x.prihlaskaId, x.lod) },
+        ],
+      );
+      return;
+    }
     if (x.stav === 'ocs' && naOdcineniOcs) void naOdcineniOcs(x.prihlaskaId);
     else zpetOcs(x);
   };
@@ -1753,7 +1817,11 @@ function TrestyNaTrati({
             R16: vlajky se nevyvěšují a trest se sděluje megafonem),
             a zápis, který není vidět, se zapíše podruhé. */}
         <Text style={[s.skupina, { color: naVyplni }]}>
-          {predcasne.length === 0 ? 'TRESTY NA TRATI' : 'ZAPSÁNO'}
+          {predcasne.length === 0
+            ? 'TRESTY NA TRATI'
+            : vPruhu.length === 0 && predcasne.every((x) => x.stav === 'presCaru')
+              ? 'HROZÍ OCS'
+              : 'ZAPSÁNO'}
         </Text>
         {/* Fronta, která mlčí, vypadá jako hotová věc (P2). Podržení
             nikdo neobjeví sám, proto stojí v nápovědě. */}
@@ -1786,7 +1854,9 @@ function TrestyNaTrati({
             accessibilityLabel={
               x.stav === 'ocs'
                 ? `${x.lod}, předčasný start — klepnutím vrátila se, podržením vzít zpět`
-                : `${x.lod}, odčinila předčasný start — vzít zpět`
+                : x.stav === 'presCaru'
+                  ? `${x.lod}, přes čáru, hrozí OCS — ${poStartu ? 'klepnutím rozhodnout OCS' : 'klepnutím vrátila se'}, podržením vzít zpět`
+                  : `${x.lod}, odčinila předčasný start — vzít zpět`
             }
             accessibilityActions={[{ name: 'longpress', label: 'Vzít zpět' }]}
             onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && zpetOcs(x)}
@@ -1794,13 +1864,24 @@ function TrestyNaTrati({
               s.naTratiCip,
               {
                 backgroundColor: sPruhlednosti(naVyplni, 0.12),
-                borderColor: sPruhlednosti(x.stav === 'ocs' ? t.stavZruseny : naVyplni, x.stav === 'ocs' ? 0.9 : 0.26),
+                borderColor: sPruhlednosti(
+                  x.stav === 'ocs' || x.stav === 'presCaru' ? t.stavZruseny : naVyplni,
+                  x.stav === 'ocs' || x.stav === 'presCaru' ? 0.9 : 0.26,
+                ),
                 opacity: pressed || x.ceka ? 0.6 : 1,
               },
             ]}>
             <Text style={[s.naTratiLod, { color: naVyplni }]}>{x.lod}</Text>
             <Text style={[s.naTratiCas, { color: sPruhlednosti(naVyplni, 0.78) }]}>
-              {x.stav === 'ocs' ? 'OCS · předčasný start' : `odčinila · ${hhmm(x.kdyV)}`}
+              {x.stav === 'ocs'
+                ? 'OCS · předčasný start'
+                : x.stav === 'presCaru'
+                  ? poStartu
+                    ? 'přes čáru · OCS?'
+                    : `přes čáru · ${hhmm(x.kdyV)}`
+                  : x.stav === 'vratilaSe'
+                    ? `vrátila se · ${hhmm(x.kdyV)}`
+                    : `odčinila · ${hhmm(x.kdyV)}`}
             </Text>
           </Pressable>
           </Reanimated.View>

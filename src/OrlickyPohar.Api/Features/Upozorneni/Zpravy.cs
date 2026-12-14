@@ -61,6 +61,17 @@ public static class Zpravy
             : $"Dnes už nestartujeme{proc}. Jedeme do přístavu.";
     }
 
+    // <b>Přes čáru a OCS</b> (ZA6-2, Filip 14. 12. 2026): jdou jen té lodi.
+    public static string PresCaru(string lod) =>
+        $"{lod} je přes startovní čáru, hrozí OCS. Vraťte se za čáru.";
+
+    public static string VratilaSe(string lod) => $"{lod} se vrátila za čáru. OCS nehrozí.";
+
+    public static string Ocs(string lod) =>
+        $"{lod}: OCS — předčasný start. Vraťte se za startovní čáru a odstartujte znovu, jinak OCS zůstane.";
+
+    public static string OdcinilaOcs(string lod) => $"{lod}: předčasný start odčiněn.";
+
     public static string ZrusenaRozjizdka(int cislo, string duvod) =>
         $"{cislo}. rozjížďka zrušena: {Veta(duvod)}";
 

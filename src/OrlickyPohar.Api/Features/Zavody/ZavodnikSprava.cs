@@ -21,7 +21,14 @@ public record PokynDto(string Druh, string Veta, DateTimeOffset VyhlasenoV)
 }
 
 /// <summary>Jak loď eviduje rozhodčí — jedna věta a čas.</summary>
-public record StavLodiDto(string Veta, DateTimeOffset? Kdy);
+public record StavLodiDto(string Veta, DateTimeOffset? Kdy)
+{
+    /// <summary>
+    /// <b>Výstraha, ne stav</b> — přes čáru, hrozí OCS (ZA1-2, 14. 12. 2026).
+    /// Appka ji obarví červeně; starší balíček ukáže větu bez barvy.
+    /// </summary>
+    public bool Vystraha { get; init; }
+}
 
 /// <summary>
 /// Jeden telefon na lodi.
@@ -333,6 +340,33 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
 
         if (v?.Kod is { } kod)
             return new StavLodiDto(VetaKodu(kod), v.DojezdV);
+
+        // <b>Přes čáru</b> (ZA1-2, Filip 14. 12. 2026): hned za kódem, před
+        // trestem. Svítí, dokud se loď nevrátí a rozhodčí to neodklepne,
+        // jako jakýkoli jiný trest — startem samo nezmizí; OCS z toho
+        // udělá až velitel. „Vrátili jste se" zůstane do startu.
+        var prihlaska = db.Ucasti.Where(x => x.Id == ucastId).Select(x => x.PrihlaskaId);
+        var predcasny = await db.UkonyPredcasnehoStartu
+            .Where(u => u.RozjizdkaId == rozjizdkaId && prihlaska.Contains(u.PrihlaskaId)
+                        && u.VzatoZpetV == null)
+            .OrderByDescending(u => u.KdyV).ThenByDescending(u => u.Id)
+            .Select(u => new { u.Druh, u.KdyV, u.Rozjizdka!.StartV, u.Rozjizdka.Stav, u.Rozjizdka.Zavod!.DelkaProceduryMin })
+            .Take(2)
+            .ToListAsync(ct);
+        if (predcasny.FirstOrDefault() is { } posledni)
+        {
+            if (posledni.Druh == DruhPredcasnehoStartu.PresCaru
+                && PredcasneStarty.PresCaruPlati(posledni.KdyV, posledni.StartV, posledni.DelkaProceduryMin))
+                return new StavLodiDto("Jste přes čáru — hrozí OCS. Vraťte se za startovní čáru.", posledni.KdyV)
+                {
+                    Vystraha = true,
+                };
+            if (posledni.Druh == DruhPredcasnehoStartu.Odcineni
+                && posledni.Stav == StavRozjizdky.Planovana
+                && predcasny.ElementAtOrDefault(1) is { Druh: DruhPredcasnehoStartu.PresCaru } pred
+                && PredcasneStarty.PresCaruPlati(pred.KdyV, pred.StartV, pred.DelkaProceduryMin))
+                return new StavLodiDto("Vrátili jste se za čáru. OCS nehrozí.", posledni.KdyV);
+        }
 
         var trest = await db.TrestyZaJizdy
             // Vzatý zpět trest se posádce nepočítá (Z5): byl to omyl.

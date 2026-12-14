@@ -168,6 +168,27 @@ public static class Odbery
     public const string PredponaUctu = "ucet:";
 
     /// <summary>
+    /// <b>Zprávy jedné lodi na regatě</b> (ZA6-2): telefony téže skupiny jako
+    /// kanál regaty, jen pro jednu přihlášku. Stejně jako účet se nedá
+    /// odebírat — <see cref="ProcNejdeZapsat"/> ho z registrace nepustí.
+    /// </summary>
+    public static string Lod(string serie, string zavod, int prihlaskaId) =>
+        $"{PredponaLodi}{serie}/{zavod}/{prihlaskaId}";
+
+    public const string PredponaLodi = "lod:";
+
+    /// <summary>Rozloží odběr lodi; jiný tvar vrátí <c>null</c>.</summary>
+    public static (string Serie, string Zavod, int Prihlaska)? ZLodi(string odber)
+    {
+        if (!odber.StartsWith(PredponaLodi, StringComparison.Ordinal)) return null;
+        var casti = odber[PredponaLodi.Length..].Split('/');
+        return casti.Length == 3 && casti[0].Length > 0 && casti[1].Length > 0
+               && int.TryParse(casti[2], out var prihlaska)
+            ? (casti[0], casti[1], prihlaska)
+            : null;
+    }
+
+    /// <summary>
     /// Odběry do sloupce. <b>Řadí a odstraňuje duplicity</b>, aby se tentýž
     /// seznam vždycky uložil stejně a šel porovnat textem.
     /// </summary>

@@ -72,6 +72,34 @@ testy.push(['omyl a odčinění zůstanou v záznamu jako dvě různé věci', a
   vypniUkazku();
 }]);
 
+// <b>Přes čáru</b> (ST9): v pruhu jako výstraha, vrácení nad ní je
+// „vrátila se", a zápis z procedury, která se odložila, neplatí.
+testy.push(['přes čáru: výstraha, vrátila se a stará procedura neplatí', async () => {
+  const u = (id: number, prihlaskaId: number, druh: 'Ocs' | 'Odcineni' | 'PresCaru', kdyV: string) => ({
+    id, prihlaskaId, lod: `L${prihlaskaId}`, druh, kdyV, vzatoZpetV: null, klic: null,
+  });
+  const od = Date.parse('2027-05-15T11:58:00Z');
+  const pruh = predcasneDoPruhu(
+    [
+      u(1, 10, 'PresCaru', '2027-05-15T11:59:00Z'),
+      u(2, 20, 'PresCaru', '2027-05-15T11:59:10Z'),
+      u(3, 20, 'Odcineni', '2027-05-15T11:59:40Z'),
+      // Z procedury, která se odložila: neplatí.
+      u(4, 30, 'PresCaru', '2027-05-15T11:40:00Z'),
+    ],
+    [],
+    od,
+  );
+  assert.deepEqual(pruh.map((p) => [p.prihlaskaId, p.stav]), [[10, 'presCaru'], [20, 'vratilaSe']]);
+
+  // Přes čáru, které čeká ve frontě, se ukáže hned.
+  const ceka = predcasneDoPruhu([], [{
+    id: 1, co: 'presCaru', klic: 'k1', prihlaska: 40, lod: 'L40',
+    serie: 's', zavod: 'z', cislo: 1, kdy: '2027-05-15T11:59:30Z',
+  }], od);
+  assert.deepEqual(ceka.map((p) => [p.prihlaskaId, p.stav, p.ceka]), [[40, 'presCaru', true]]);
+}]);
+
 testy.push(['vzatý zpět trest zmizí z pruhu, v seznamu zůstane s časem', async () => {
   const k = await ukazka();
   await ulozTrest(k.serie, k.zavod, k.cislo, k.lode[0], 'Otacka720');

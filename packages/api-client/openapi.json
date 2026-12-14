@@ -6208,7 +6208,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Rozhod\u010d\u00ed zap\u00ed\u0161e lodi OCS, nebo \u017ee p\u0159ed\u010dasn\u00fd start od\u010dinila",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Podle \u010dasu klepnut\u00ed (`kdyV`), i po ukon\u010den\u00ed rozj\u00ed\u017e\u010fky, do uzn\u00e1n\u00ed regaty. K\u00f3d OCS ve v\u00fdsledku se odvod\u00ed z posledn\u00edho platn\u00e9ho \u00fakonu a zap\u00ed\u0161e tou\u017e cestou jako c\u00edlov\u00e1 obrazovka. Soub\u011bh s jin\u00fdm z\u00e1pisem vrac\u00ed 409 \u2014 zkusit znovu.",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Podle \u010dasu klepnut\u00ed (`kdyV`), i po ukon\u010den\u00ed rozj\u00ed\u017e\u010fky, do uzn\u00e1n\u00ed regaty. K\u00f3d OCS ve v\u00fdsledku se odvod\u00ed z posledn\u00edho platn\u00e9ho \u00fakonu a zap\u00ed\u0161e tou\u017e cestou jako c\u00edlov\u00e1 obrazovka. Soub\u011bh s jin\u00fdm z\u00e1pisem vrac\u00ed 409 \u2014 zkusit znovu.\n\n**P\u0159es \u010d\u00e1ru** (`PresCaru`, ST9) jen p\u0159ed startem: k\u00f3d OCS z n\u011bj nevznik\u00e1, od\u010din\u00ed ho `Odcineni` (vr\u00e1tila se), OCS po startu potvrd\u00ed velitel. Push o tom jde jen t\u00e9 lodi.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -11864,7 +11864,8 @@
             "DruhPredcasnehoStartu": {
                 "enum": [
                     "Ocs",
-                    "Odcineni"
+                    "Odcineni",
+                    "PresCaru"
                 ]
             },
             "DruhPrilohy": {
@@ -18983,6 +18984,9 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "vystraha": {
+                        "type": "boolean"
                     }
                 }
             },
