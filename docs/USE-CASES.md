@@ -288,9 +288,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
-server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
-
 **O6 · Osa Dne regaty.** Závěr Průvodce dnem má 5 zastávek, postavený je
 jízdní řád o 14 krocích na 4 místech (maketa v2). Zapsat 14 kroků do
 závěru jako platnou podobu?
@@ -298,14 +295,8 @@ závěru jako platnou podobu?
 **O7 · Otevření dne z appky.** Platí ještě upozornění před prvním
 znamením (roz1)? Průvodce dnem říká, že start okno nepotřebuje.
 
-**O8 · Který telefon má pravdu.** Závěr říká kapitán, kód bere
-kormidelníka před kapitánem.
-
 **O9 · Pořadatel jedné zastávky.** Přesměrovat ho rovnou do regaty
 (kořen F1), nebo stačí filtrovaný tab Regaty?
-
-**O10 · Krok 5 posádek** (přesun osoby, odhlášení). Filip 9. 12. napsal
-„staví se", 11. 12. „zůstává odložený".
 
 **O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
 na regatu? Nebo i něco v pohledu „co se děje"?
