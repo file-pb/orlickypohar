@@ -10,6 +10,7 @@ import {
   type ZnaceniBoje,
 } from '../api';
 import { vyprazdni, zarad, type Odesilatele } from '../outbox';
+import { nahrajFotkuBoje } from './fotka';
 
 /**
  * Úkony stavitele, které se nesmějí ztratit bez signálu.
@@ -36,6 +37,7 @@ export const PORADI = 'prvek-poradi';
 export const ZNOVU = 'prvek-znovu';
 export const VYMENA = 'prvek-vymena';
 export const ODSTRANENI = 'prvek-odstraneni';
+export const FOTKA = 'boje-fotka';
 
 type Kam = { serie: string; zavod: string };
 
@@ -136,6 +138,21 @@ export function zaradVymenu(
 }
 
 /**
+ * Fotka k bóji (TR6). Soubor už leží u appky (`ulozFotku`), ve frontě je
+ * jen jeho adresa. Dvě fotky téže bóje jsou dvě, klíč proto nese okamžik.
+ */
+export function zaradFotku(
+  kam: Kam,
+  boje: number,
+  nazev: string,
+  soubor: string,
+  typ: string,
+  kdy = Date.now(),
+): void {
+  zarad(FOTKA, `${FOTKA}:${boje}:${kdy}`, `Fotka ${nazev}`, { ...kam, boje, soubor, typ });
+}
+
+/**
  * Kdo umí který druh odeslat.
  *
  * <b>Těla jsou prostá data</b>, protože přežívají konec appky: v tabulce
@@ -167,6 +184,10 @@ export const ODESILATELE: Odesilatele = {
   [VYMENA]: (t: never) => {
     const u = t as unknown as Kam & { prvek: number; vstup: PrvekVstup };
     return upravPrvek(u.serie, u.zavod, u.prvek, u.vstup);
+  },
+  [FOTKA]: (t: never) => {
+    const u = t as unknown as Kam & { boje: number; soubor: string; typ: string };
+    return nahrajFotkuBoje(u.serie, u.zavod, u.boje, u.soubor, u.typ);
   },
   [PORADI]: (t: never) => {
     const u = t as unknown as Kam & { prvek: number; vstup: PrvekVstup };
