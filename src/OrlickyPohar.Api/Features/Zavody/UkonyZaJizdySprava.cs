@@ -68,6 +68,11 @@ public record UkonVstup(
 /// která se jede. Před startem se staví rovnou jiná trať, po dojetí se už
 /// nemění, kudy se jelo.
 /// </para>
+/// <para>
+/// <b>Pokyn komise je výjimka</b> (DR10, Filip 14. 12. 2026): netýká se
+/// značky, a vesty pod Y se hlásí na břehu, ne až na vodě. Jde proto
+/// vyhlásit i u rozjížďky, která se teprve pojede — ale jen v den regaty.
+/// </para>
 /// </summary>
 public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
 {
@@ -140,13 +145,15 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
         var rozjizdka = await db.Rozjizdky
             .FirstOrDefaultAsync(r => r.ZavodId == zavodId && r.Cislo == cislo, ct);
         if (rozjizdka is null) return "Taková rozjížďka u téhle regaty není.";
+
+        if (vstup.Druh == DruhUkonu.Pokyn)
+            return await ProcNejdePokynAsync(zavodId, rozjizdka, ct)
+                ?? await VyhlasPokynAsync(rozjizdka, vstup, kdo, ct);
+
         if (rozjizdka.Stav != StavRozjizdky.Probiha)
             return rozjizdka.Stav == StavRozjizdky.Dokoncena
                 ? "Rozjížďka je dojetá. Co se za jízdy vyhlásilo, se zpětně nedoplňuje."
                 : "Rozjížďka se nejede. Dokud se nevyjelo, stav rovnou jinou trať.";
-
-        if (vstup.Druh == DruhUkonu.Pokyn)
-            return await VyhlasPokynAsync(rozjizdka, vstup, kdo, ct);
 
         // Prvek musí být z trati téhle rozjížďky — jinak by úkon ukazoval na
         // značku, kterou pole nepluje.
@@ -210,6 +217,31 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
             : (text, null);
     }
 
+    /// <summary>
+    /// Kdy jde pokyn komise vyhlásit (DR10): u rozjížďky, která se jede,
+    /// vždycky; u té, která se teprve pojede, v den regaty — ráno před
+    /// první rozjížďkou, během procedury i mezi rozjížďkami. Pokyn
+    /// <b>na rozjížďku</b> platí pro tu, ke které se vyhlásí, tedy pro
+    /// tu, která se startuje jako další.
+    /// <para>
+    /// Dojetá a zrušená rozjížďka pokyn nepřijme: na dojetou se zpětně nic
+    /// nedoplňuje a pokyn na další patří k další.
+    /// </para>
+    /// </summary>
+    private async Task<string?> ProcNejdePokynAsync(int zavodId, Rozjizdka rozjizdka, CancellationToken ct)
+    {
+        if (rozjizdka.Stav == StavRozjizdky.Probiha) return null;
+        if (rozjizdka.Stav != StavRozjizdky.Planovana)
+            return rozjizdka.Stav == StavRozjizdky.Dokoncena
+                ? "Rozjížďka je dojetá. Pokyn vyhlas k té, která se pojede jako další."
+                : "Rozjížďka je zrušená. Pokyn vyhlas k té, která se pojede jako další.";
+
+        var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId, ct);
+        return KonecDne.JeDenRegaty(zavod.Datum, zavod.DatumKonce, cas.GetUtcNow(), oknoBezi: false)
+            ? null
+            : "Pokyn před startem jde vyhlásit jen v den regaty.";
+    }
+
     private async Task<string?> VyhlasPokynAsync(
         Rozjizdka rozjizdka, UkonVstup vstup, Guid kdo, CancellationToken ct)
     {
@@ -238,7 +270,10 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
         return null;
     }
 
-    /// <summary>Odvolá vyhlášený úkon. Jde to, jen dokud se rozjížďka jede.</summary>
+    /// <summary>
+    /// Odvolá vyhlášený úkon. Jde to, jen dokud se rozjížďka jede — pokyn
+    /// vyhlášený před startem (DR10) i dokud se teprve pojede.
+    /// </summary>
     public async Task<string?> OdvolejAsync(int zavodId, int cislo, int ukonId, CancellationToken ct)
     {
         var ukon = await db.UkonyZaJizdy
@@ -247,7 +282,9 @@ public class UkonyZaJizdySprava(AppDbContext db, TimeProvider cas)
                                       && u.Rozjizdka!.ZavodId == zavodId
                                       && u.Rozjizdka.Cislo == cislo, ct);
         if (ukon is null) return "Takový úkon u téhle rozjížďky není.";
-        if (ukon.Rozjizdka!.Stav != StavRozjizdky.Probiha)
+        var jdeOdvolat = ukon.Rozjizdka!.Stav == StavRozjizdky.Probiha
+            || (ukon.Druh == DruhUkonu.Pokyn && ukon.Rozjizdka.Stav == StavRozjizdky.Planovana);
+        if (!jdeOdvolat)
             return "Rozjížďka se nejede. Co viselo na stěžni, se zpětně nemaže.";
 
         db.UkonyZaJizdy.Remove(ukon);

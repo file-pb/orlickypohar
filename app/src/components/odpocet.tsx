@@ -514,16 +514,22 @@ export function Odpocet({
       ) : null}
 
       {/* Třetí karta pod jménem regaty, vedle startu a cíle: značka chybí
-          tady a teď, a dosud se to dalo vyhlásit jedině z webu. Jen za
-          jízdy — tutéž mez drží server. */}
-      {naTrat && stav.druh === 'jede' ? (
+          tady a teď, a dosud se to dalo vyhlásit jedině z webu.
+          <b>Od DR10 už před startem</b> (Filip, 14. 12. 2026): pokyn lodím
+          jde vyhlásit, kdykoliv je rozjížďka na řadě, takže karta stojí
+          na svém místě od začátku a po startu neposkočí — Cíl se nad ni
+          jen přidá. Změnu úseku a značku obrazovka trati do startu
+          ztlumí, tutéž mez drží server. */}
+      {naTrat ? (
         <Pressable
           onPress={naTrat}
           style={({ pressed }) => [
             s.cil,
             { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
           ]}>
-          <Text style={[s.cilText, { color: t.text }]}>Trať — změna úseku, značka chybí</Text>
+          <Text style={[s.cilText, { color: t.text }]}>
+            Trať — pokyn lodím, změna úseku, značka chybí
+          </Text>
         </Pressable>
       ) : null}
 

@@ -121,5 +121,14 @@ public class PokynKomiseTests(PostgresFixture fixture)
         var predStartem = await new UkonyZaJizdySprava(db, new Hodiny(Ted.AddMinutes(-30)))
             .PlatnePokynyAsync(zavod.Id, default);
         Assert.Contains(predStartem, p => p.Text == "Jen první rozjížďka");
+
+        // DR10: mezi rozjížďkami, když další ještě není ohlášená, posádka
+        // dál vidí pokyny na celý den — dřív bez rozjížďky nedostala nic.
+        druha.Stav = StavRozjizdky.Dokoncena;
+        await db.SaveChangesAsync();
+        var mezi = await new ZavodnikSprava(db, new Hodiny(Ted)).DnesAsync(klic, default);
+        Assert.NotNull(mezi);
+        Assert.Null(mezi.Rozjizdka);
+        Assert.Equal(["Zákaz spinakrů"], mezi.Pokyny.Select(p => p.Veta).ToArray());
     }
 }
