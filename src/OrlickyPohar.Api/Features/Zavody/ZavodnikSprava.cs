@@ -399,7 +399,7 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
             .OrderBy(u => u.VyhlasenoV).ThenBy(u => u.Id)
             .Select(u => new { u.Druh, u.Poznamka, u.VlajkaY, u.VyhlasenoV, u.Rozsah })
             .ToListAsync(ct);
-        return radky
+        var pokyny = radky
             .Where(u => Praha.Den(u.VyhlasenoV) == dnes || u.Rozsah == RozsahPokynu.Rozjizdka)
             .Select(u => new PokynDto(u.Druh.ToString(), VetaPokynu(u.Druh, u.Poznamka), u.VyhlasenoV)
             {
@@ -412,7 +412,37 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
                 NaCelyDen = u.Rozsah == RozsahPokynu.Den,
             })
             .ToList();
+
+        // <b>Zkrácení dráhy jako další pokyn</b> (ZA1-4, Filip 14. 12. 2026).
+        // Na kartě posádky stojí tam, kde C a M — posádka je zvyklá hledat
+        // tam, co komise vyhlásila. Větu i vlajku skládá server, takže ho
+        // uvidí i telefon se starším balíčkem. Zrušené zkrácení zmizí samo:
+        // trať pak zkrácená není.
+        var zkraceni = await db.Trate
+            .Where(x => x.RozjizdkaId == rozjizdka.Id && x.ZkracenoUPrvkuId != null)
+            .OrderByDescending(x => x.ZkracenoV)
+            .Select(x => new
+            {
+                x.ZkracenoV,
+                Nazev = x.ZkracenoUPrvku!.NazevA ?? x.ZkracenoUPrvku.BojeA!.Nazev,
+            })
+            .FirstOrDefaultAsync(ct);
+        if (zkraceni?.ZkracenoV is { } kdy)
+        {
+            pokyny.Add(new PokynDto("Zkraceno", VetaZkraceni(zkraceni.Nazev), kdy) { Vlajka = "S" });
+            pokyny.Sort((a, b) => a.VyhlasenoV.CompareTo(b.VyhlasenoV));
+        }
+
+        return pokyny;
     }
+
+    /// <summary>
+    /// Věta zkrácení dráhy (ZPJ 32.2), jak ji čte posádka. Jméno značky
+    /// stojí za dvojtečkou v prvním pádě — „cíl u Návětrná 1" by se
+    /// skloňovat muselo, a jména značek si píše rozhodčí sám.
+    /// </summary>
+    public static string VetaZkraceni(string? znacka) =>
+        string.IsNullOrWhiteSpace(znacka) ? "Dráha zkrácena" : $"Dráha zkrácena · cíl: {znacka}";
 
     /// <summary>Věta pokynu pro posádku. U pokynu komise je to jeho text.</summary>
     public static string VetaPokynu(DruhUkonu druh, string? poznamka) => druh switch
