@@ -181,7 +181,10 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 |---|---|---|---|---|---|
 | TR1 | rozhodčí | Naplánuje trať na webu. Appka ji ukáže stejnou a přijme | S/W8, S/P5 | `k průchodu` | — |
 | TR2 | stavitel (rozhodčí, pořadatel) | Postaví trať v appce od nuly, opraví ji a přijme | S/P2, S/A1, stav1, stav2 | **`vada`**, upřesní Filip [P7] | O3 |
-| TR3 | stavitel | Nic se nesmaže omylem: prvek, *Sebrat z vody*, přestavba přijaté trati | S/P2 × stav1 (nesouhlas psychologa), stav2 9, 10 | **`vada` / `otevřené`** [P7] | O3 |
+| TR3 | stavitel | Nic se nesmaže omylem: prvek, *Sebrat z vody*, přestavba přijaté trati | S/P2 × stav1 (nesouhlas psychologa), stav2 9, 10 | **`vada` / `otevřené`** [P7]. Rozepsané na TR3a–TR3c | O3, O13 |
+| TR3a | stavitel | **Odstraní prvek z trati** úplně | S (komentář 14. 12.) | `vada`: *Smazat prvek z trati* existuje, ale u přijaté trati detail nenabízí nic a neřekne proč (`lib/detail-prvku.ts:45`). Na schůzce se mazání objevilo až po „nelogickém kroku", zřejmě po přestavbě. U značky s opakováním se mazání nenabízí vůbec [P7] | srovnání |
+| TR3b | stavitel | **Přemístí prvek**: nemění tvar, barvu ani funkci, jen ho znovu napípá, nebo vybere místo z mapy | S (komentář 14. 12.) | `vada` (ergonomie): *Přesunout sem* existuje jako pípnutí, ale Filip ho s Milošem nenašel. Přesun výběrem z mapy `chybí` [P7] | srovnání |
+| TR3c | stavitel | **Sebrat z vody**: razítko, že bóje už ve vodě není (úklid po regatě). Ze zápisu nemizí (`BojeSprava.cs:383`) | S (komentář 14. 12.) | `vada` (srozumitelnost): Filip ani Miloš nepochopili, k čemu je. Filip ho četl jako přemístění sfouknuté bójky [P7] | O13 |
 | TR4 | stavitel | Fronta úkonů se odešle i po návratu appky do popředí | ZKOUSKA-STAVITELE, vada C | `vada` [P7] | — |
 | TR5 | rozhodčí | Upraví trať za jízdy: změna úseku (C), chybějící značka (M) | STAV-RESENI | `postaveno` | — |
 | TR6 | stavitel | Vyfotí značku a prohlédne galerii | stav2 7, 11 | `rozhodnuto`. Důvod odkladu je zastaralý, `expo-image-picker` už v appce je | — |
@@ -284,15 +287,9 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 **K PL1 (komentář 14. 12.), zbývá:**
 
 
-**O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
-
-- prvek;
-- *Sebrat z vody*;
-- *Zahodit*;
-- přestavba přijaté trati z appky. Filip 21. 11. řekl „má to jít
-  odevšad", psycholog konzilia nesouhlasil.
-
-V ukázkovém režimu jde všechno.
+**O13 · Stavitel, tři úkony s prvkem (TR3a–c).** Co dělat se zamčenou
+tratí, se *Sebrat z vody* a s přesunem z mapy. Je to [P7], takže se to
+staví až po srovnání.
 
 **O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
 server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
@@ -341,6 +338,12 @@ z trasování?
 - **P7.** Kormidelník a posádka na regatu se vyplní už při přihlášce, kde
   to jde. Posádku jde zapsat i během čekání, telefony se připojí až po
   schválení. Tak to funguje dnes a tak to má zůstat (PO9).
+
+- **O3 · Stavitel (komentář 14. 12.).** Prvek nešel smazat, objevilo se to
+  až po nelogickém kroku, nejspíš po přestavbě zamčené trati. *Sebrat
+  z vody* je nesrozumitelné. Use casy jsou dva: prvek **úplně odstranit**,
+  nebo ho **přemístit**, tedy znovu napípat nebo vybrat z mapy beze změny
+  tvaru, barvy a funkce. Rozepsáno jako TR3a–TR3c, zbytek je otázka O13.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
