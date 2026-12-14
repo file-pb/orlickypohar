@@ -285,7 +285,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 | DR7 | pořadatel | Lodě na vodě: verdikt, kdo se nehlásí, odepnutí, *Ukončit záznam poloh* | živě 1–16, den 6, 11 | **potvrzeno 14. 12.** · `postaveno`; příznak podvržené polohy je `rozhodnuto` | — |
 | DR8 | rozhodčí | *Jedeme do přístavu*, pak uzavření regaty. Když se na to zapomene, uzavře ji automat po dvou dnech | roz2 Z3, uznání 2, STAV-RESENI | **potvrzeno 14. 12.** · `postaveno` | — |
 | DR9 | rozhodčí, pořadatel | Co teď podle toho, co server pustí, ne podle role | roz1 1, kořen 6 | `rozhodnuto` (karty filtruje role) | ⏳PS |
-| DR10 | rozhodčí | Vyhlásí pokyn komise (Y) už **před startem** | FRONTA C2 (R41) | `otevřené` [P7] | srovnání |
+| DR10 | rozhodčí | Vyhlásí pokyn komise (Y) už **před startem** | FRONTA C2 (R41) | `rozhodnuto` 14. 12. [P7]. Dnes jde pokyn (postaven 12. 12.) vyhlásit jen u rozjížďky, která se jede (`UkonyZaJizdySprava.cs:142`). **Pokyn se z té meze vyjme**: ve dni regaty jde vyhlásit kdykoliv, i ráno a během procedury; *na den* platí od vyhlášení, *na rozjížďku* pro tu, která se startuje. Změna úseku a chybějící značka zůstávají jen za jízdy. Hotovo, když vlajku Y vyhlášenou ráno vidí posádka v appce před procedurou | srovnání |
 
 ## 6. Trať — web i appka
 
