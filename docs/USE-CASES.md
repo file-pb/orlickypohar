@@ -234,7 +234,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| PO1 | kapitán | Sestaví stálou posádku: pozve člena QR kódem nebo krátkým kódem | S/W4, erg B1–B7, kap B12 | `k průchodu` | — |
+| PO1 | kapitán | Sestaví posádku lodi: pozve člena QR kódem nebo krátkým kódem a při přihlášce na regatu přepne, kdo jede | S/W4, erg B1–B7, kap B12; S 14. 12. | **Zrevidováno 14. 12.: posádka se spravuje jen ve formuláři přihlášky na regatu** (PL1). Tam ji kapitán vidí s přepínači *jede / nejede*, přidá člena přes QR a může ho odebrat. Stálá posádka a lidé z minulých regat jsou jeden seznam u lodi. Dnes je posádka v appce i na webu v *Moje lodě* (tři skupiny *Stálá posádka · Na regatu · Telefony*), a ty budou jen pro kapitána s víc loďmi (NA8). Odebrat člověka smí jen kapitán a majitel. Před stavbou návrh | PL1, NA8 |
 | PO2 | člen posádky | Připojí telefon k lodi: jedna čtečka QR, *Posílat polohu za loď X*, dialog, když přepisuje klíč | erg B1–B3, rozc B2 | **potvrzeno 14. 12.** · `postaveno` | — |
 | PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | `postaveno` v appce a na serveru. **Web má volné textové pole** → `rozhodnuto`. Vyplňuje se už při přihlášce (P7) | PL1, PL10 |
 | PO4 | host | Jede regatu na cizí lodi: klíč na regatu, potom *Skončit na lodi B* | pos B2, erg B7, B10 | **potvrzeno 14. 12.** · `postaveno`, na telefonu neověřeno | — |
