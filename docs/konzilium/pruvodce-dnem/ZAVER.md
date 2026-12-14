@@ -275,6 +275,30 @@ Bez těchhle změn by Den regaty sliboval víc, než API drží:
 - **9-rizika:** brána otevření a vrácení do 15 min na serveru, ne ve webu.
   Druhé klepnutí *Otevřít den* jmenuje listinu jako první zámek.
 
+## Dodatek 14. 12. 2026: jízdní řád se 14 kroky
+
+Na schůzce Filipa s Milošem (`docs/PRUCHODY.md`, rozhodnutí O6) platí
+**jízdní řád se 14 kroky na čtyřech místech** (varianta B). Pět zastávek
+osy výš zůstává jako hrubé členění. Kroky jsou podrobnější a dnes je
+počítá `web/lib/den-regaty.ts`:
+
+| Místo | Kroky |
+|---|---|
+| Před regatou | 1 Vypsání · 2 Přihlášky · 3 Plachetní směrnice |
+| Ráno v přístavu | 4 Prezence lodí · 5 Telefony na lodích · 6 Kdo uvidí polohy · 7 Rozprava · otevřít den |
+| Na vodě | 8 Trať · 9 Rozjížďky · 10 Jedeme do přístavu |
+| Po návratu | 11 Výsledky rozjížděk · 12 Protestní lhůta · 13 Uznání výsledků · 14 Vyhlášení |
+
+S rozhodnutími z 14. 12. (`docs/USE-CASES.md`, DR1):
+
+- **Krok 2:** přihlášky se schvalují předem, v okně regaty (PL6, PL7).
+- **Kroky 8 a 9:** trať a rozjížďky se dají připravit už při vypsání, v kroku 1
+  (VR6). Na vodě se pak jen mění.
+- **Krok 12:** protestní lhůta běží 2 h od dojezdu poslední lodi rozjížďky
+  (O5). Tím je zodpovězená otázka 6 níž.
+- **Krok 13:** pořadatel uznává jen tehdy, když má regata zapnutý přepínač
+  *Pořadatelský tým smí i uznat výsledky* (UR9).
+
 ## Otázky pro Filipa
 
 1. **Start z počítače (Z1):** držet „start jen z appky, i ze břehu"?

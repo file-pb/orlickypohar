@@ -257,6 +257,12 @@ posádky na regatu jako seznamu osob nejde pravidlo uplatnit.
 
 ### Rozhodl Filip 9. 12. 2026 večer: který telefon má pravdu (krok 2b)
 
+> **Změněno 14. 12. 2026 (O8, `docs/PRUCHODY.md`; use case PO7):** pravdu
+> nemá kapitán, ale **telefon kormidelníka**, tak jak je to postavené
+> v kódu. Na „kapitán“ v pravidlech níž se tedy dívej jako na
+> „kormidelník“. Pořadatel dál vidí „dva telefony, dvě místa“ a vadný
+> telefon odepne jedním klepnutím.
+
 Otázka zněla, co ukáže veřejná mapa a tabule, když dva telefony jedné lodi
 hlásí různá místa. Filip nechce „nedostupná“, chce **logickou úvahu, která
 vadný telefon vyřadí**:
