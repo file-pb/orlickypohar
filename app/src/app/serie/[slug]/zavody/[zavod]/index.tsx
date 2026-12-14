@@ -1017,8 +1017,14 @@ export default function Zastavka() {
             }}>
             Zrušit rozjížďku — proč?
           </Text>
+          {/* <b>VY6-4</b> (Filip, 14. 12. 2026): rozhodčí má vědět předem, že
+              zrušení je skoro konečné. Slova jsou táž jako dva důvody vrácení
+              v návrhu cíle (VY6); přejmenuje-li je cíl, mění se tahle věta
+              s nimi. */}
           <Text style={{ color: t.tlumeny, paddingHorizontal: 16, paddingBottom: 8 }}>
-            Rozjížďka přestane platit a nejede se. Důvod uvidí i posádky.
+            Rozjížďka přestane platit a nejede se. Důvod uvidí i posádky. Vrátit
+            ji půjde, jen když byl omyl v zápisu, nebo když o nápravě rozhodne
+            komise.
           </Text>
           {/* <b>ZPJ 61.4(d)</b> (nález R13): před zrušením se mají přijmout
               důkazy z vhodných zdrojů. Záznam trasy je na vytlačení od bojky
