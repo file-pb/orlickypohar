@@ -136,8 +136,14 @@ pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284)
   a u každého přepínač *jede / nejede*. Další jde přidat. Volné textové
   pole `posadka` zmizí.
 - **Počet osob na palubě** zůstává předvyplněný.
-- **Pole kormidelník zmizí** (u majitelské lodi mate). Kormidelníkem je
-  ten, kdo přihlašuje.
+- **Pole kormidelník zmizí.** Komu kapitán dá kormidlo do ruky, je jeho
+  věc a do systému se nepíše. Kormidelník má smysl jen u lodi, kterou
+  majitel půjčí a sám na ní nejede. Tam je to ten, kdo loď přihlašuje,
+  tedy dočasný kapitán. Pravidlo O8 (pravdu má telefon kormidelníka) se
+  tím čte jako „pravdu má telefon dočasného kapitána".
+- **Nový člen, který k lodi ještě připojený není** (kamarád na jednu
+  regatu): jak ho přidat, se rozhodne s návrhem formulářů. Varianty jsou
+  jménem s telefonem až přes QR, nebo jen přes QR.
 - **Kdo přihlašuje:** kapitán té lodi, který je přihlášený. Neřeší se,
   kdo přesně to je.
 
