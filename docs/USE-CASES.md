@@ -407,6 +407,18 @@ nevstupují. Zůstávají ve svých dokumentech.
   - sezení se skutečným pořadatelem;
   - tabule na skutečné televizi.
 
+## Kde revize skončila (14. 12. večer)
+
+- **Zrevidováno:** přihlášky (PL), posádky (PO), vypsání (VR), účty
+  a role (UR), den regaty (DR), trať (TR), start (ST), cíl (CI),
+  výsledky (VY).
+- **Rozepsané, čeká na potvrzení ráno:** ZA1 (potvrdit s doplňky ZA6,
+  DR10, ST6), ZA3 (sloučit do ZA2), ZA5 (postavit push na telefon bez
+  účtu), ZA8 (uzavřít jako vyřešené přes PL1, PL9, PO8).
+- **Zbývá projít:** navigace (NA), konzilia ⏳N a ⏳PS ještě neproběhla.
+- **Implementace:** všechno rozhodnuté je předané session *Implementace
+  zrevidovaných use casů*. Co mění obrazovku, přijde nejdřív jako návrh.
+
 ## Otázky pro Filipa — rozpory
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
