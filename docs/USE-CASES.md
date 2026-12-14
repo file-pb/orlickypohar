@@ -95,7 +95,8 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto`, **zadání zrevidované 14. 12.** pod tabulkou | PL14, PL15 |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | **sloučeno do PL1** 14. 12. (řádek *Vlastní, v poháru*) | PL1 |
 | PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | **Zrušeno 14. 12.** Do poháru se bez regaty nehlásí, bylo to matoucí. Tlačítko *Přihlásit loď do poháru {rok}* nad kalendářem a samostatná cesta `/prihlaska` zmizí, do poháru se vstupuje přihláškou na první regatu (PL1). Mezikrok při shodě jména lodi se přenese do PL1 | PL1 |
-| PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
+| PL4 | kapitán | Vidí stav přihlášky na regatu (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2; S 14. 12. | **Zrevidováno 14. 12.** Dnes je to stav přihlášky do poháru v *Moje lodě* (`web/app/moje-lode/page.tsx:80`). Nově: **stav se ukáže pod regatou na jejím řádku v kalendáři** (web i appka) místo tlačítka *Přihlásit*, takže nepotřebuje vlastní panel. Vrácenou přihlášku kapitán opraví odtamtud v tomtéž formuláři jako v PL1, předvyplněném tím, co poslal. Push a mail o rozhodnutí vedou na ten řádek. *Moje lodě* se ukážou jen kapitánovi se dvěma a víc loďmi (NA8) | PL1, PL14, ZA7 |
+
 | PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
 | PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
 | PL7 | rozhodčí | Ve frontě přihlášek najde loď podle plachty nebo kapitána a hromadně schválí obnovy | roz1 2, 3 | `rozhodnuto` | ⏳PS |
@@ -315,6 +316,7 @@ implementuje.
 | NA4 | pořadatel jedné zastávky | Po přihlášení skončí rovnou ve své regatě | kořen F1 × nav | `rozhodnuto` 14. 12. (O9): **rovnou do regaty**. Dnes `sprava/page.tsx:67` přesměruje jen do ročníku | ⏳N |
 | NA5 | všichni | Drobeček končí patrem. Test hlídá, že role nedostane tab, který API odmítne | kořen 11, nav (3-ux) | `rozhodnuto` | ⏳N |
 | NA6 | závodník, rozhodčí | Rozcestník appky a nabídka ve třech tečkách podle stavu telefonu | rozc B1–B4 | `postaveno` | — |
+| NA8 | kapitán | *Moje lodě* jsou jen pro kapitána se dvěma a víc loďmi. S jednou lodí je to zbytečný mezikrok: posádka ho zajímá, až když se hlásí na regatu (PL1), a stav přihlášky vidí pod regatou (PL4) | S 14. 12. | `rozhodnuto`. Dnes jsou *Moje lodě* v menu pro každého kapitána | ⏳N |
 | NA7 | návštěvník | Na úvodu webu je věta o stavu ročníku a tlačítko podle fáze | web 9 × návš 3 | `rozhodnuto` (zčásti; tlačítko kapitána stojí) | ⏳N |
 
 ---
