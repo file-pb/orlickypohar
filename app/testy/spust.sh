@@ -129,8 +129,8 @@ echo "== Cíl: které lodě jsou nahoře =="
 "${NODE[@]}" ./cil-poradi.test.ts
 
 echo
-echo "== Nedoručený start =="
-"${NODE[@]}" ./cekajici-start.test.ts
+echo "== Fronta úkonů startu =="
+TEST_DB=":memory:" "${NODE[@]}" ./fronta-startu.test.ts
 
 echo
 echo "== Volba zvuku na startu =="

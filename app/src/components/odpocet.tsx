@@ -28,7 +28,7 @@ import {
   type KonecDne,
 } from '@/lib/konec-dne';
 import type { Odkaz, OcsVPruhu, TrestVPruhu } from '@/lib/na-vode-fronta';
-import { PO_ODVOLANI_S } from '@/lib/cekajici-start';
+import { PO_ODVOLANI_S } from '@/lib/fronta-startu';
 import { useDirigent } from '@/lib/dirigent';
 import { casRozpravy } from '@/lib/start';
 import { barvaNaVyplni, pismoNaVyplni, sPruhlednosti } from '@/lib/kontrast';
@@ -116,9 +116,10 @@ export function Odpocet({
   chyba?: string | null;
   /**
    * Drží appka úkon, který se ještě nepodařilo odeslat? Panel to musí
-   * říct: mlčící fronta vypadá jako hotová věc.
+   * říct: mlčící fronta vypadá jako hotová věc. `prihlaseni` znamená, že
+   * přihlášení vypršelo — to síť nespraví, a proto jiná věta (ST5).
    */
-  nedoslano?: boolean;
+  nedoslano?: 'sit' | 'prihlaseni' | null;
   /**
    * Kolik lodí regaty zrovna vysílá polohu a kolik jich je celkem.
    * `null`, dokud se to nenačetlo, nebo když se ptát nemá kdo.
@@ -162,7 +163,8 @@ export function Odpocet({
    * Co udělat, když rozhodčí start odloží nebo odvolá. Chybí-li, volby
    * se neukážou — obrazovku regaty čte i ten, kdo nevelí.
    */
-  naUkon?: (cislo: number, ukon: UkonPanelu) => void | Promise<void>;
+  /** `novyStart` jen u odkladu: nový čas startu (ms), jde s odkladem v jednom těle. */
+  naUkon?: (cislo: number, ukon: UkonPanelu, novyStart?: number) => void | Promise<void>;
   /**
    * Kam na cíl. Karta se ukáže, jen když rozjížďka doopravdy jede —
    * <b>start a cíl jsou dvě karty pod jménem regaty</b>, ne položky
@@ -490,7 +492,9 @@ export function Odpocet({
 
       {nedoslano ? (
         <Text style={[s.radekPodPanelem, { color: t.vystraha }]}>
-          Zatím neodesláno — odpočet běží z hodin telefonu a zkouším dál.
+          {nedoslano === 'prihlaseni'
+            ? 'Neodesláno — přihlášení vypršelo. Přihlas se znovu, úkon počká v telefonu.'
+            : 'Zatím neodesláno — odpočet běží z hodin telefonu a zkouším dál.'}
         </Text>
       ) : null}
 
@@ -1006,7 +1010,8 @@ function UkonyNaStartu({
 }: {
   stav: StavStartu;
   t: Barvy;
-  naUkon?: (cislo: number, ukon: UkonPanelu) => void | Promise<void>;
+  /** `novyStart` jen u odkladu: nový čas startu (ms), jde s odkladem v jednom těle. */
+  naUkon?: (cislo: number, ukon: UkonPanelu, novyStart?: number) => void | Promise<void>;
   naPredcasnyStart?: (cislo: number) => void;
   naZruseni?: (cislo: number) => void;
   /** Zapsat nový čas startu — používá ho odklad hned po odložení. */
@@ -1048,14 +1053,14 @@ function UkonyNaStartu({
     setPosila(true);
     setChyba(null);
     try {
-      await naUkon(stav.cislo, ukon);
-      // <b>Dvě volání, ne jedno.</b> Odložení a zápis času jsou na
-      // serveru dva úkony a odklad platí i bez času — kdyby se posílaly
-      // spolu, nešlo by odložit, dokud se neví, na kdy. Pořadí je dané:
-      // nejdřív odklad, pak čas, protože odklad ten starý čas maže.
-      if (ukon === 'Odlozit' && kdy !== null && naCasStartu) {
-        await naCasStartu(stav.cislo, kdy);
-      }
+      // <b>Odklad s časem je jedno tělo</b> (ST5, 14. 12. 2026). Dřív šly
+      // dvě volání — odklad frontou, čas přímo — a čas mohl dorazit první;
+      // odklad ho pak smazal. Odklad bez času platí dál (ZPJ 27.3).
+      await naUkon(
+        stav.cislo,
+        ukon,
+        ukon === 'Odlozit' && kdy !== null && naCasStartu ? kdy : undefined,
+      );
       setNapsano('');
       setPotvrzuje(null);
     } catch {
@@ -1235,7 +1240,8 @@ function Opakovac({
   stav: Extract<StavStartu, { druh: 'opakovac' }>;
   delkaS: number;
   t: Barvy;
-  naUkon?: (cislo: number, ukon: UkonPanelu) => void | Promise<void>;
+  /** `novyStart` jen u odkladu: nový čas startu (ms), jde s odkladem v jednom těle. */
+  naUkon?: (cislo: number, ukon: UkonPanelu, novyStart?: number) => void | Promise<void>;
 }) {
   const [posila, setPosila] = useState(false);
   // <b>Okno se otevře samo, protože o stavu rozhoduje stav, ne stisk.</b>

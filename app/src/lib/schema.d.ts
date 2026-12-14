@@ -4896,7 +4896,7 @@ export interface paths {
         put?: never;
         /**
          * Spustí startovní proceduru, odloží start, nebo ho odvolá
-         * @description Čas startu se nepředává — počítá se z pravidla a z délky procedury regaty. `zapsanoV` je okamžik stisku: appka odpočítává z vlastních hodin a úkon podrží, dokud nemá kam ho odeslat, takže bez něj by start padl až ve chvíli, kdy telefon chytil síť.
+         * @description Čas startu se nepředává — počítá se z pravidla a z délky procedury regaty. `zapsanoV` je okamžik stisku: appka odpočítává z vlastních hodin a úkon podrží, dokud nemá kam ho odeslat, takže bez něj by start padl až ve chvíli, kdy telefon chytil síť. `novyStartV` smí jen odklad: nový čas startu v témže požadavku.
          */
         post: {
             parameters: {
@@ -12166,6 +12166,8 @@ export interface components {
             druh: components["schemas"]["DruhProcedury"];
             /** Format: date-time */
             zapsanoV?: null | string;
+            /** Format: date-time */
+            novyStartV?: null | string;
         };
         ProtestLodVstup: {
             /** Format: int32 */

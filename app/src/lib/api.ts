@@ -242,10 +242,16 @@ export async function provedProceduru(
    * — a podržený úkon by tím posunul start o celý výpadek sítě.
    */
   zapsanoV?: string,
+  /**
+   * Jen u odkladu: nový čas startu (ISO). Jde v témže těle, ne druhým
+   * voláním — čas poslaný zvlášť mohl dorazit dřív a odklad ho pak smazal
+   * (ST5, 14. 12. 2026).
+   */
+  novyStartV?: string,
 ) {
   const v = await posliZaSebe<unknown>(
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/procedura`,
-    { druh, zapsanoV },
+    { druh, zapsanoV, novyStartV },
   );
   // `null` z `posliZaSebe` znamená „nikdo přihlášený" nebo „token už
   // neplatí" — a to se u startu nesmí spolknout. Změřeno 29. 10. 2026
@@ -1148,7 +1154,7 @@ async function posliBezOdpovedi(
  * čas a procedura přijdou až potom, druhým klepnutím.
  *
  * <b>Číslo určuje server</b>, ne appka, a proto tohle jediné z úkonů
- * startu nejde podržet ve frontě jako `cekajici-start.ts`: bez odpovědi
+ * startu nejde podržet ve frontě jako `fronta-startu.ts`: bez odpovědi
  * není co očíslovat. Když se to nepovede, rozhodčí to pozná hned —
  * tiché selhání by znamenalo, že čeká na odpočet, který nikdy nezačne.
  */

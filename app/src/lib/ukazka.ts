@@ -1005,7 +1005,10 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
           ? new Date(zapsanoV + delka).toISOString()
           : telo.druh === 'OpakovacDolu'
             ? new Date(zapsanoV + 60_000 + delka).toISOString()
-            : null;
+            : // Odklad s novým časem jedním tělem (ST5), jako server.
+              telo.druh === 'Odlozit' && typeof telo.novyStartV === 'string'
+              ? telo.novyStartV
+              : null;
 
       // Opakovač vyvěsí odvolání a svěsí ho kterýkoliv další úkon.
       r.opakovacOd = telo.druh === 'Odvolat' ? new Date(zapsanoV).toISOString() : null;
