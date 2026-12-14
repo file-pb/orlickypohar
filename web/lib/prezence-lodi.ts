@@ -91,11 +91,14 @@ export const zbyva = (l: VstupLodi): Krok[] => {
  * neodložil (`preskocene` z adresy); odložený nebo přeskočený doklad
  * před krokem na řadě je oranžový. U lodi mimo závod není na řadě nic.
  */
-export function osaLodi(l: VstupLodi, preskocene: readonly Krok[] = []) {
+export function osaLodi(l: VstupLodi, preskocene: readonly Krok[] = [], nesmi: readonly Krok[] = []) {
   const h = hotove(l);
   const vHre = l.stav === "Pozadavek" || l.stav === "KDoplneni" || l.stav === "Prihlasena" || l.stav === "Potvrzena";
   const naRade = vHre
-    ? KROKY.find((k) => k !== "odbavena" && !h[k] && !(PRESKOCITELNE.includes(k) && preskocene.includes(k)))
+    ? KROKY.find(
+        (k) =>
+          k !== "odbavena" && !h[k] && !nesmi.includes(k) && !(PRESKOCITELNE.includes(k) && preskocene.includes(k)),
+      )
     : undefined;
   const iNaRade = naRade ? KROKY.indexOf(naRade) : KROKY.length;
   const ob = odbavena(l);
@@ -104,6 +107,9 @@ export function osaLodi(l: VstupLodi, preskocene: readonly Krok[] = []) {
       return { krok, stav: h.odbavena ? "ok" : ob ? "chybi" : "zbyva" };
     if (h[krok]) return { krok, stav: "ok" };
     if (krok === naRade) return { krok, stav: "na-rade" };
+    // Krok, na který ten, kdo se dívá, nemá právo (DR14): nikdy na řadě,
+    // jen „zbývá" — udělá ho někdo jiný.
+    if (nesmi.includes(krok)) return { krok, stav: "zbyva" };
     return { krok, stav: PRESKOCITELNE.includes(krok) && i < iNaRade ? "chybi" : "zbyva" };
   });
 }

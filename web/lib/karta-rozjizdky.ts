@@ -43,6 +43,8 @@ export type VstupKarty = {
   smiTrat?: boolean;
   duvodRevize?: string | null;
   uznana?: boolean;
+  /** Den už skončil („Jedeme do přístavu“ nebo odjetá regata). */
+  poPristavu?: boolean;
 };
 
 export type ObrazKarty = {
@@ -122,8 +124,12 @@ export function obrazKarty(r: VstupKarty): ObrazKarty {
           r.smiZapisovat
             ? { kdo: "ty", nadpis: "Přepiš dojezdy z papíru", popis: "nemá zapsanou ani jednu loď", akce: "zapsat" }
             : { kdo: "klid", nadpis: "Čeká na zápis", popis: "nemá zapsanou ani jednu loď", akce: null });
+      // Po přístavu (třeba po rozhodnutí protestu) už ji zamkne jen uznání
+      // regaty; „Jedeme do přístavu“ by slibovalo úkon, který proběhl (DR13).
       return hotovo(3, "vysledky", "předběžné", "klid",
-        { kdo: "klid", nadpis: "Zamkne se samo", popis: "„Jedeme do přístavu“ na konci dne", akce: null });
+        r.poPristavu
+          ? { kdo: "klid", nadpis: "Čeká na uznání", popis: "zamkne ji uznání regaty dole", akce: null }
+          : { kdo: "klid", nadpis: "Zamkne se samo", popis: "„Jedeme do přístavu“ na konci dne", akce: null });
     case "Schvaleno":
       return hotovo(4, "zamek", "zamčené", "klid",
         { kdo: "klid", nadpis: "Čeká na uznání", popis: "zamkne ji uznání regaty dole", akce: null });

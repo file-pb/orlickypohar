@@ -329,7 +329,7 @@ function TahDne({ prehled, oknoBezi, vetaUzavreni }: { prehled: Prehled; oknoBez
         {/* <b>Otevřít den bydlí v Dni regaty</b> (konzilium Průvodce dnem,
             bod 11): tam jsou volby viditelnosti i věta se zámky v jednom
             kroku. Moderátorské rozhodnutí 10. 12.: jedno místo pro úkon. */}
-        <Link className="lnv-tah" href={`/sprava/${serie}/zavod/${zavod}`}>
+        <Link className="lnv-tah" href={`/sprava/${serie}/zavod/${zavod}#rozprava`}>
           Otevřít den
         </Link>
         <p className="lnv-pozn">obvykle při rozpravě · v Dni regaty</p>

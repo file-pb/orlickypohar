@@ -113,4 +113,11 @@ zkus('adresa odloží jen doklady', () => {
   assert.deepEqual(preskoceneZAdresy(undefined), []);
 });
 
+zkus('DR14: startovné, které ten, kdo se dívá, nesmí, není na řadě', () => {
+  const l = lod({ stav: 'Potvrzena', zaplaceno: false });
+  const o = osaLodi(l, [], ['startovne']);
+  assert.equal(o.find((k) => k.krok === 'startovne')!.stav, 'zbyva');
+  assert.notEqual(o.find((k) => k.stav === 'na-rade')?.krok, 'startovne');
+});
+
 console.log(`  ${prosly} prošlo`);

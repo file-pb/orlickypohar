@@ -107,7 +107,7 @@ export type VstupDne = {
    * lhůta se nepřidá a uznání na lhůtu nečeká. Další kroky se přečíslují.
    */
   protestyVypnute?: boolean;
-  uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean } | null;
+  uznani?: { uznano: boolean; uznanoV: string | null; jdeUznat: boolean; jdeUznatSeZkracenim?: boolean } | null;
   /**
    * <b>Vícedenní regata</b> (konzilium Průvodce dnem, bod 3): kolikátý den
    * z kolika, z kalendáře. V den, který není poslední, se neuznává a Hotovo
@@ -301,6 +301,9 @@ export function denRegaty(v: VstupDne): Den {
 
   // 8 Trať
   const trate = v.trate;
+  // Po vodě už se trať nestaví: chybějící přijatá trať je jen upozornění,
+  // ne krok, na který Den čeká (DR12).
+  const poVode = !!v.konecDne || v.stavZavodu === "Odjety";
   const prijata = trate?.find((x) => x.stav === "Prijato" || x.prijatoV);
   const hotova = trate?.find((x) => x.stav === "Hotovo");
   pridej({
@@ -311,7 +314,9 @@ export function denRegaty(v: VstupDne): Den {
       ? { stav: "nezname", veta: "nedaří se načíst" }
       : prijata
         ? { stav: "hotovo", veta: "přijatá", kdy: hodiny(prijata.prijatoV) }
-        : hotova
+        : poVode
+          ? { stav: "pozor", veta: "přijatá trať v datech chybí" }
+          : hotova
           ? { stav: poRozprave ? "ceka" : "pozdeji", veta: "stavitel hlásí hotovo · přijmout do vyzývacího znamení" }
           : { stav: poRozprave ? "appka" : "pozdeji", veta: trate.length ? "staví se v appce" : "zatím žádná, staví se v appce" }),
   });
@@ -374,10 +379,14 @@ export function denRegaty(v: VstupDne): Den {
         ? { stav: "pozdeji", veta: "zatím nic dojeté" }
         : nezamcene.length === 0
           ? { stav: vsechnyDojely ? "hotovo" : "pozdeji", veta: `${dokoncene.length} z ${dokoncene.length} zamčené` }
-          : {
-              stav: navratu || vsechnyDojely ? "ceka" : "pozdeji",
-              veta: `${dokoncene.length - nezamcene.length} z ${dokoncene.length} zamčené`,
-            }),
+          : navratu && (v.uznani?.uznano || v.uznani?.jdeUznat || v.uznani?.jdeUznatSeZkracenim)
+            ? // Server zbytek zamkne při uznání (UznaniSprava.UznejAsync):
+              // rozhodčí tu nemá co dělat ani čím zamknout (DR13).
+              { stav: "hotovo", veta: `${dokoncene.length - nezamcene.length} z ${dokoncene.length} zamčené · zbytek zamkne uznání` }
+            : {
+                stav: navratu || vsechnyDojely ? "ceka" : "pozdeji",
+                veta: `${dokoncene.length - nezamcene.length} z ${dokoncene.length} zamčené`,
+              }),
   });
 
   // 12 Protestní lhůta (u vícedenní regaty mimo poslední den lhůta dne)
@@ -414,7 +423,9 @@ export function denRegaty(v: VstupDne): Den {
       ? { stav: "nezname", veta: "nedaří se načíst" }
       : uznano
         ? { stav: "hotovo", veta: "uznáno", kdy: hodiny(v.uznani?.uznanoV) }
-        : v.uznani?.jdeUznat && nezamcene.length === 0
+        : // O tom, jestli jde uznat, rozhoduje server; nezamčené rozjížďky
+          // uznání samo zamkne, takže je tu nepodmiňovat (DR13).
+          v.uznani?.jdeUznat
           ? { stav: "ceka", veta: "z dat je všechno splněno" }
           : {
               stav: "pozdeji",

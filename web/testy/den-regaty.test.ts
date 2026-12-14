@@ -145,10 +145,12 @@ zkus('v den regaty přihláška z webu nezablokuje prezenci', () => {
   assert.equal(d.naRade, 'prezence');
 });
 
-zkus('uznání nečeká, dokud rozjížďka nezamčená, i kdyby server pouštěl', () => {
+// Obráceně proti dřívějšku (DR13, 14. 12. 2026): nezamčenou rozjížďku
+// zamkne uznání samo, takže když ho server pouští, Den na zámek nečeká.
+zkus('uznání nečeká na zámek, když ho server pouští — zamkne ho samo', () => {
   const d = denRegaty(navrat({ uznani: { uznano: false, uznanoV: null, jdeUznat: true } }));
-  assert.equal(krok(d, 'uznani').stav, 'pozdeji');
-  assert.equal(d.naRade, 'vysledky');
+  assert.equal(krok(d, 'uznani').stav, 'ceka');
+  assert.equal(d.naRade, 'uznani');
 });
 
 zkus('vícedenní: první den se neuznává, Hotovo rozsvítí lhůta dne', () => {
@@ -197,6 +199,45 @@ zkus('vypnuté protesty: krok lhůty není a uznání na ni nečeká', () => {
 
 zkus('předložka čísla: ze 2, z 5, ze 7', () => {
   assert.deepEqual([2, 3, 5, 7, 12].map(zeZ), ['ze', 'ze', 'z', 'ze', 'z']);
+});
+
+// DR12: po uznání odjeté regaty bez přijaté trati je Den hotový a brána
+// (s „Vzít uznání zpět") se nesbalí.
+const odjetaUznana = (extra: Partial<VstupDne> = {}) => rano({
+  stavZavodu: 'Odjety',
+  lode: [{ lod: 'PEZI', stav: 'Potvrzena', zaplaceno: true }],
+  telefony: { sTelefonem: 1, lodi: 1, bez: [] },
+  okna: [{ den: 1, otevrenoV: '2026-12-12T08:30:00Z', zavrenoV: '2026-12-12T14:00:00Z', bezi: false }],
+  trate: [],
+  rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'Schvaleno', startV: '2026-12-12T09:00:00Z' }],
+  lhuta: { do: '2026-12-12T12:00:00Z', uplynula: true },
+  uznani: { uznano: true, uznanoV: '2026-12-12T12:10:00Z', jdeUznat: false },
+  ...extra,
+} as Partial<VstupDne>);
+
+zkus('DR12: odjetá regata bez přijaté trati po uznání je hotová', () => {
+  const d = denRegaty(odjetaUznana());
+  assert.equal(krok(d, 'trat').stav, 'pozor');
+  assert.equal(d.hotovo, true, d.kroky.filter((k) => k.stav !== 'hotovo' && k.stav !== 'pozor').map((k) => k.id).join());
+  assert.doesNotMatch(d.ted, /čeká na vodu/);
+});
+
+zkus('DR13: nezamčená rozjížďka po přístavu nedrží uznání, když ho server pouští', () => {
+  const d = denRegaty(odjetaUznana({
+    rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'Navrzeno', startV: '2026-12-12T09:00:00Z' }],
+    uznani: { uznano: false, uznanoV: null, jdeUznat: true },
+  } as Partial<VstupDne>));
+  assert.equal(krok(d, 'vysledky').stav, 'hotovo');
+  assert.match(krok(d, 'vysledky').veta, /zamkne uznání/);
+  assert.equal(d.naRade, 'uznani');
+});
+
+zkus('DR13: bez souhlasu serveru čeká zápis na rozhodčího jako dřív', () => {
+  const d = denRegaty(odjetaUznana({
+    rozjizdky: [{ cislo: 1, stav: 'Dokoncena', stavVysledku: 'KRevizi', startV: '2026-12-12T09:00:00Z' }],
+    uznani: { uznano: false, uznanoV: null, jdeUznat: false },
+  } as Partial<VstupDne>));
+  assert.equal(d.naRade, 'vysledky');
 });
 
 console.log(`\n${prosly} prošlo`);

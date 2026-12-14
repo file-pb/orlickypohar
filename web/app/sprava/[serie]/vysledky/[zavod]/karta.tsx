@@ -62,9 +62,11 @@ export type KartaProps = {
    * co se stalo").
    */
   hlaska?: { text: string; chyba: boolean };
+  /** Den skončil: předběžný zápis zamkne až uznání (DR13). */
+  poPristavu?: boolean;
 };
 
-export function obrazRozjizdky(r: RozjizdkaRadek, maTrat: boolean, uznana: boolean): ObrazKarty {
+export function obrazRozjizdky(r: RozjizdkaRadek, maTrat: boolean, uznana: boolean, poPristavu = false): ObrazKarty {
   return obrazKarty({
     stav: r.stav,
     stavVysledku: r.stavVysledku,
@@ -73,6 +75,7 @@ export function obrazRozjizdky(r: RozjizdkaRadek, maTrat: boolean, uznana: boole
     smiZapisovat: r.smiZapisovat,
     duvodRevize: r.duvodRevize,
     uznana,
+    poPristavu,
   });
 }
 
@@ -87,7 +90,7 @@ export const IKONA_KDO: Record<Kdo, Ikona> = {
 
 export function KartaRozjizdky(p: KartaProps) {
   const { serie, zavod, rozjizdka: r } = p;
-  const obraz = obrazRozjizdky(r, !!p.trat, p.uznana);
+  const obraz = obrazRozjizdky(r, !!p.trat, p.uznana, p.poPristavu);
   const zapis = `/sprava/${serie}/vysledky/${zavod}/${r.cislo}`;
   const protesty = r.protesty ?? [];
   const tahNaTobe = obraz.tah.akce !== null;
