@@ -11,6 +11,8 @@ import { rocnikSkoncil } from "@/lib/registrace-lodi";
 import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
+import { mojePrihlasky, type MojePrihlaskaApi } from "@/lib/moje-prihlasky";
+import { radekKalendare } from "@/lib/radek-kalendare";
 import { volbaKalendare, zastavkyKalendare, type SAkci, type VolbaKalendare } from "@/lib/kalendar-volba";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -100,7 +102,7 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
       {zastavky.length === 0 ? (
         <p className="prazdno">Zatím není zveřejněná žádná regata.</p>
       ) : (
-        <Kalendar slug={serie.slug} zastavky={zastavky} volba={volba} />
+        <Kalendar slug={serie.slug} zastavky={zastavky} volba={volba} moje={await mojePrihlasky(serie.slug)} />
       )}
 
     </Boky>
@@ -108,43 +110,79 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
 }
 
 /**
- * Seznam regat a akcí. Karta vypadá stejně, liší se štítek stavu —
- * a ve „Vše" navíc štítek akce, protože tam se akce míchají mezi kola.
+ * <b>Kalendář jako řádky</b> (PL14, VR1, PL4; Filip 14. 12. 2026). Jeden
+ * sloupec i na široké obrazovce: vpravo na řádku je *Přihlásit*, nebo věta,
+ * proč ještě ne, a pod regatou stav přihlášky každé mé lodi. Název a termín
+ * dál vedou na stránku regaty.
+ *
+ * Kotva `regata-{slug}`: sem vede push i mail o rozhodnutí (API-3).
  */
 function Kalendar({
   slug,
   zastavky,
   volba,
+  moje,
 }: {
   slug: string;
   zastavky: SAkci<ZavodShrnuti>[];
   volba: VolbaKalendare;
+  moje: MojePrihlaskaApi[] | null;
 }) {
   return (
-    <ul className="seznam">
-      {zastavky.map((z) => (
-        // Kotva řádku: sem vede mail o rozhodnutí přihlášky (API-3).
-        <li key={z.slug} id={`regata-${z.slug}`}>
-          <Link
-            className={`karta ${z.stav === "Zruseny" ? "zrusena" : ""}`}
-            href={`/serie/${slug}/zavody/${z.slug}`}
-          >
-            <div className="nazev">
-              <span className={z.stav === "Zruseny" ? "skrtnute" : undefined}>{z.nazev}</span>
-              {z.akce && volba === "vse" && <span className="stitek stitek-akce">komunitní akce</span>}
-              <Stav stav={z.stav} akce={z.akce} />
-              {z.typ && <span className="stitek">{z.typ}</span>}
-            </div>
-            <div className="detail">
-              {datum(z.datum, z.datumKonce)}
-              {z.poradatel && ` · ${z.poradatel}`}
-              {z.puvodniDatum && (
-                <span className="presun"> · přesunuto z {datum(z.puvodniDatum)}</span>
+    <ul className="seznam kalendar-radky">
+      {zastavky.map((z) => {
+        const r = radekKalendare(z.stav, !!z.akce, moje ? moje.filter((m) => m.zavod === z.slug) : null);
+        return (
+          // Kotva řádku: sem vede mail o rozhodnutí přihlášky (API-3).
+          <li key={z.slug} id={`regata-${z.slug}`} className={`radek-kalendare ${z.stav === "Zruseny" ? "zrusena" : ""}`}>
+            <div className="radek-kalendare-hlava">
+              <Link className="radek-kalendare-odkaz" href={`/serie/${slug}/zavody/${z.slug}`}>
+                <div className="nazev">
+                  <span className={z.stav === "Zruseny" ? "skrtnute" : undefined}>{z.nazev}</span>
+                  {z.akce && volba === "vse" && <span className="stitek stitek-akce">komunitní akce</span>}
+                  <Stav stav={z.stav} akce={z.akce} />
+                  {z.typ && <span className="stitek">{z.typ}</span>}
+                </div>
+                <div className="detail">
+                  {datum(z.datum, z.datumKonce)}
+                  {z.poradatel && ` · ${z.poradatel}`}
+                  {z.puvodniDatum && <span className="presun"> · přesunuto z {datum(z.puvodniDatum)}</span>}
+                </div>
+              </Link>
+              {r.prihlasit && (
+                <Link className="tlacitko" href={`/serie/${slug}/zavody/${z.slug}/prihlaska`}>
+                  Přihlásit
+                </Link>
               )}
+              {r.proc && <p className="radek-kalendare-proc">{r.proc}</p>}
             </div>
-          </Link>
-        </li>
-      ))}
+            {r.stavy.length > 0 && (
+              <ul className="radek-kalendare-stavy">
+                {r.stavy.map((s) => (
+                  <li key={s.lodId}>
+                    <span className={`stav-prihlasky ${s.ton}`}>
+                      {s.lod} · {s.veta}
+                    </span>
+                    {s.odeslanoV && s.ton === "ceka" && (
+                      <span className="detail">odesláno {denMesic(s.odeslanoV)}</span>
+                    )}
+                    {s.opravit && (
+                      <Link className="tlacitko" href={`/serie/${slug}/zavody/${z.slug}/prihlaska`}>
+                        Opravit přihlášku
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+/** „12. 12.“ v pražském čase: rok je u regaty, tady by jen překážel. */
+function denMesic(iso: string) {
+  return new Date(iso).toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", timeZone: "Europe/Prague" });
 }

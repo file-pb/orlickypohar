@@ -606,7 +606,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         ];
     }
 
-    private const string PoRozpraveZavreno =
+    public const string PoRozpraveZavreno =
         "Rozprava už proběhla a přihlašování je zavřené. Ozvi se rozhodčímu přímo na place.";
 
     /// <summary>

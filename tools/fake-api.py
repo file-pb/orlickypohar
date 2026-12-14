@@ -5081,6 +5081,34 @@ class H(BaseHTTPRequestHandler):
              "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady."}
             for i, l in enumerate(moje)])
 
+    def moje_prihlasky(self):
+        # Moje lodě na regatách ročníku (`MojePrihlasky.cs`, API-1). Mock
+        # rozdá první lodi na vypsaných regatách postupně čtyři podoby
+        # řádku, ať jsou v kalendáři vidět všechny (PL4).
+        moje = [l for l in moje_lode_dto(self.prihlaseny()["id"]) if l["role"] in ("Majitel", "Kapitan")]
+        podoby = [("Ceka", None), ("Vraceno", "doplň poznávací znak"), ("Schvaleno", None), (None, None)]
+        radky, vypsanych = [], 0
+        for z in sorted(D["zavody"], key=lambda z: z["datum"]):
+            if z.get("druh", "Pohar") != "Pohar":
+                continue
+            stav_regaty = z.get("stav")
+            for i, l in enumerate(moje):
+                stav, duvod = None, None
+                if i == 0 and stav_regaty == "Vypsany":
+                    stav, duvod = podoby[vypsanych % len(podoby)]
+                elif i == 0 and stav_regaty == "Odjety":
+                    stav = "Schvaleno"
+                radky.append({
+                    "zavod": z["slug"], "lodId": l["lodId"], "lod": l["nazev"], "stav": stav, "duvod": duvod,
+                    "odeslanoV": "2026-12-12T18:40:00Z" if stav else None,
+                    "rozhodnutoV": "2026-12-13T09:00:00Z" if stav in ("Vraceno", "Schvaleno") else None,
+                    "smiUpravit": stav in ("Ceka", "Vraceno", "Schvaleno") and stav_regaty == "Vypsany",
+                    "procNejde": None, "pujcena": False,
+                })
+            if stav_regaty == "Vypsany":
+                vypsanych += 1
+        return self.odpoved(radky)
+
     def lode_z_pujcovny(self):
         # Lodě se značkou pro výběr (`PrihlaskySprava.LodeZPujcovnyAsync`):
         # přihlásí je kdokoli s účtem.
@@ -8223,6 +8251,10 @@ class H(BaseHTTPRequestHandler):
             # ať je v registraci vidět, jak se přihlašuje klepnutím.
             return self.odpoved([{"lodId": 900, "lod": "Loňská Vlnka", "cisloPlachty": "CZE 77",
                                   "kategorie": D["kategorie"][0]["nazev"], "naposledyRok": 2025}])
+        elif re.match(r'^/ja/serie/[^/]+/prihlasky$', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            return self.moje_prihlasky()
         elif re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
             if not self.headers.get("authorization"):
                 return self.send_error(401)

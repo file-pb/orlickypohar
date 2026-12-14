@@ -785,6 +785,40 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .verze-smernice .formular { margin-top: 0.5rem; }
 
 .karta.zrusena { background: transparent; }
+
+/* Kalendář ročníku jako řádky (PL14, VR1, PL4; 14. 12. 2026). Jeden sloupec
+   i na širokém monitoru: vpravo je tlačítko Přihlásit nebo věta proč ne,
+   a ve dvou sloupcích by se tlačítka střídala vlevo a vpravo. Řádek není
+   `.karta`, takže na něj dvousloupcové pravidlo `.seznam` nesahá. */
+.radek-kalendare {
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
+  padding: 0.85rem 1.15rem; scroll-margin-top: 5rem;
+}
+.radek-kalendare:target { border-color: var(--voda); box-shadow: 0 0 0 2px var(--voda); }
+.radek-kalendare.zrusena { background: transparent; }
+.radek-kalendare-hlava { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.radek-kalendare-odkaz { flex: 1 1 16rem; color: inherit; }
+.radek-kalendare-odkaz:hover { text-decoration: none; }
+.radek-kalendare-odkaz:hover .nazev > span:first-child { text-decoration: underline; }
+.radek-kalendare-odkaz .nazev { font-weight: 600; }
+.radek-kalendare-odkaz .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); margin-top: 0.15rem; }
+.radek-kalendare-hlava > .tlacitko { flex: none; }
+.radek-kalendare-proc {
+  margin: 0; flex: 0 1 15rem; text-align: right; color: var(--tlumeny); font-size: var(--pismo-drobne);
+}
+.radek-kalendare-stavy {
+  list-style: none; margin: 0.7rem 0 0; padding: 0.6rem 0 0; border-top: 1px dashed var(--linka);
+  display: grid; gap: 0.5rem;
+}
+.radek-kalendare-stavy > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; }
+.radek-kalendare-stavy .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.stav-prihlasky { font-weight: 600; font-size: var(--pismo-drobne); }
+.stav-prihlasky.ok { color: var(--stav-vypsany); }
+.stav-prihlasky.ceka { color: var(--text); }
+.stav-prihlasky.vraceno { color: var(--stav-zruseny); }
+@media (max-width: 40rem) {
+  .radek-kalendare-proc { text-align: left; flex-basis: 100%; }
+}
 .karta.zrusena .detail { color: var(--tlumeny); }
 
 /* ---------------------------------------------------------------------

@@ -294,6 +294,7 @@ try
         app.MapPrevzetiLodi();
         app.MapPrejmenovaniLodi();
         app.MapPrihlaskaKapitana();
+        app.MapMojePrihlasky();
         app.MapObnovaPrihlasky();
         app.MapMujPohar();
         app.MapOpravaPrihlasky();
