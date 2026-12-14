@@ -246,48 +246,9 @@ export function PoleRegaty({
                 </span>
               </label>
 
-              {/* <b>Spor dvou zadání, uzavřený přepínačem</b> (Filip,
-                  21. 11. 2026). Miloš: *„úpravu výsledků smí provést pouze
-                  rozhodčí"*; Filip 16. 10.: *„pořadatel, dokud je zápis
-                  otevřený"*. Výchozí je Milošova věta — u nové i u existující
-                  regaty, protože sloupec vznikl s `false`. Platí to na zápis
-                  dojezdů odevšad, z webu i z appky; úkony u vody (velení,
-                  procedura, start, konec) pořadateli zůstávají. */}
-              <label>
-                Dojezdy smí zapisovat
-                <select
-                  name="poradatelZapisujeVysledky"
-                  defaultValue={v("poradatelZapisujeVysledky", zastavka?.poradatelZapisujeVysledky ? "ano" : "ne")}
-                >
-                  <option value="ne">Jen rozhodčí a pomocníci u vody</option>
-                  <option value="ano">I pořadatel regaty</option>
-                </select>
-                <span className="poznamka">
-                  Týká se zápisu dojezdů z cíle, z webu i z appky. Velení,
-                  startovní proceduru a konec rozjížďky pořadatel smí tak jako
-                  tak; správce ročníku a pomocník zaškrtnutý rozhodčím taky.
-                </span>
-              </label>
-
-              {/* <b>Uznat smí i pořadatel, jen kde se to povolí</b> (Filip,
-                  4. 12. 2026: *„Miloš nad tím má rád přehled, takže ne
-                  defaultně"*). Výběr, ne zaškrtávátko — ze stejného důvodu jako
-                  procesní děj výš. */}
-              <label>
-                Výsledky smí uznat
-                <select
-                  name="poradatelUznava"
-                  defaultValue={v("poradatelUznava", zastavka?.poradatelUznava ? "ano" : "ne")}
-                >
-                  <option value="ne">Jen rozhodčí ročníku a správce</option>
-                  <option value="ano">Výsledky smí uznat i pořadatel</option>
-                </select>
-                <span className="poznamka">
-                  Uznáním jdou výsledky regaty do pořadí poháru a závodníkům
-                  přijde upozornění. Hodí se u regat, které startuje pořadatel
-                  bez rozhodčího.
-                </span>
-              </label>
+              {/* Kdo zapisuje dojezdy a kdo uznává, se od UR9 (14. 12. 2026)
+                  nastavuje v okně regaty, oddíl „Pořadatelský tým": rozhodčí
+                  to ví až před konkrétní regatou, ne při zakládání termínu. */}
             </>
           )}
         </div>

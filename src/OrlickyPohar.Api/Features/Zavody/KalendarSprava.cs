@@ -85,6 +85,14 @@ public record ZastavkaRadek(
 /// <summary>Zapnout, nebo vypnout protesty u regaty.</summary>
 public record ProtestyRegatyVstup(bool Zapnute);
 
+/// <summary>
+/// <b>Dva přepínače pořadatelského týmu</b> (UR9, Filip 14. 12. 2026).
+/// <c>ZvladneSam</c> je <see cref="Zavod.PoradatelZapisujeVysledky"/>:
+/// zápis lodi u stolu se schválením (PL8) i dojezdy z cíle. <c>SmiUznat</c>
+/// je <see cref="Zavod.PoradatelUznava"/> a bez prvního nejde (UR9-5).
+/// </summary>
+public record PoradatelskyTymVstup(bool ZvladneSam, bool SmiUznat);
+
 public record PrehledZastavekDto(
     string Serie,
     string SerieNazev,
@@ -341,6 +349,10 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
 
         if (Procedura.ProcNejdeDelka(vstup.DelkaProceduryMin) is { } delka) return (null, delka);
 
+        if (PoradatelskyTym.ProcNejde(
+                vstup.PoradatelZapisujeVysledky ?? false, vstup.PoradatelUznava ?? false) is { } tym)
+            return (null, tym);
+
         if (await db.Zavody.AnyAsync(z => z.SerieId == serieId && z.Slug == slug, ct))
             return (null, $"Regata s adresou „{slug}“ už v ročníku je. Změň název.");
 
@@ -443,6 +455,14 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         if (Procedura.ProcNejdeDelka(vstup.DelkaProceduryMin) is { } delka) return delka;
 
         if (Kalendar.ProcNejdeDuvodPresunu(vstup.DuvodPresunu) is { } duvod) return duvod;
+
+        // Jen když úprava přepínače posílá: regata, která má z doby před
+        // UR9 uznání bez zápisu, se jinak nedá ani přejmenovat.
+        if ((vstup.PoradatelZapisujeVysledky is not null || vstup.PoradatelUznava is not null)
+            && PoradatelskyTym.ProcNejde(
+                vstup.PoradatelZapisujeVysledky ?? zastavka.PoradatelZapisujeVysledky,
+                vstup.PoradatelUznava ?? zastavka.PoradatelUznava) is { } tym)
+            return tym;
 
         // <b>Uznaná regata nemění, co hýbe body</b> (ZAVER, bod 4): koeficient,
         // posun, škrty, vyhodnocení. Termín, název ani vypsání body nemění

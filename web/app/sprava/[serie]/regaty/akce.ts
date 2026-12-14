@@ -83,10 +83,8 @@ function vstupZFormulare(formular: FormData) {
     // Procesní děj je výběr se dvěma hodnotami, takže se posílá vždycky —
     // na rozdíl od počtů výš tu „neměnit" nepotřebujeme.
     procesniDej: text("procesniDej") === "ano",
-    // Totéž co procesní děj: výběr se dvěma hodnotami, posílá se vždycky.
-    poradatelZapisujeVysledky: text("poradatelZapisujeVysledky") === "ano",
-    // Uznání pořadatelem, výchozí vypnuto (Filip, 4. 12. 2026).
-    poradatelUznava: text("poradatelUznava") === "ano",
+    // Přepínače pořadatelského týmu formulář termínu od UR9 nenese
+    // (jsou v okně regaty), takže se neposílají a API je nechá, jak jsou.
     // Důvod přesunu jde jen do upozornění o přesunu (R46); bez přesunu ho
     // API nečte a neukládá.
     duvodPresunu: text("duvodPresunu"),
@@ -98,7 +96,7 @@ function vstupZFormulare(formular: FormData) {
 /** Pole, která formulář termínu nese a po chybě se mají vrátit. */
 const POLE = [
   "nazev", "datum", "datumKonce", "typ", "poradatel", "vyhodnoceni", "pocetSkrtu",
-  "koeficientDoSerie", "procesniDej", "poradatelZapisujeVysledky", "poradatelUznava", "duvodPresunu",
+  "koeficientDoSerie", "procesniDej", "duvodPresunu",
 ];
 
 /**
