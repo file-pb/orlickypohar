@@ -263,7 +263,8 @@ export default function StavbaTrati() {
   useEffect(() => setStredMapy(null), [body.length, typ]);
   const [smer, setSmer] = useState<(typeof SMERY)[number] | null>(null);
 
-  const odemkni = useCallback(async () => {
+  /** Vrací větu chyby, nebo null, když se odemklo (detail značky ji ukáže u sebe). */
+  const odemkni = useCallback(async (): Promise<string | null> => {
     setPosila(true);
     setHlaska(null);
     try {
@@ -271,8 +272,11 @@ export default function StavbaTrati() {
       setPrestavuje(false);
       obnov();
       setHlaska('Trať je odemčená. Veřejně se hlásí, že se přestavuje.');
+      return null;
     } catch (e) {
-      setHlaska(e instanceof Error ? e.message : 'Odemknout se nepovedlo.');
+      const proc = e instanceof Error ? e.message : 'Odemknout se nepovedlo.';
+      setHlaska(proc);
+      return proc;
     } finally {
       setPosila(false);
     }
@@ -942,6 +946,9 @@ export default function StavbaTrati() {
           posudek={posudek}
           zamcena={zamcena}
           jePomocnik={jePouzePomocnik(ja ?? null, slug, zavod)}
+          // Odemčení z detailu (TR3a) je totéž co na kartě přijetí, se
+          // stejným právem.
+          onOdemkni={zavodData?.smiPrestavet ? odemkni : undefined}
           onZavri={() => setVybrana(null)}
           konce={(() => {
             const znacky = new Map(znackyZTrati(prvky ?? []).map((z) => [z.boje.id, z]));

@@ -25,9 +25,8 @@ import { naMapuZeSpravy } from '@/lib/mapka-trati';
 import { MapkaTrati } from '@/components/mapka-trati';
 import {
   posliUkony,
+  zaradOdstraneni,
   zaradPresun,
-  zaradSebrani,
-  zaradSmazani,
   zaradVymenu,
   zaradZnaceni,
   zaradZnovu,
@@ -42,7 +41,7 @@ import {
   type MoznostVymeny,
 } from '@/lib/stavba/vymena';
 import { NahledPrvku } from '@/components/nahled-prvku';
-import { akceDetailu } from '@/lib/detail-prvku';
+import { akceDetailu, bojeKSebrani } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
 import { popisekBoku } from '@/lib/radka-trati';
 import type { ZnackaNaOse } from '@/lib/radka-trati';
@@ -74,9 +73,10 @@ const KLID_PO_MAPE_MS = 500;
  * </para>
  *
  * <para>
- * <b>Hlavní akcí je přesun, protože měří.</b> Drží dvě třetiny plochy
- * dole a slovo se nemění: řádka 1 `PÍPNI`, řádka 2 říká, čeho se to týká.
- * Návyk z hlavní obrazovky tím přechází beze změny. Potvrzení u něj
+ * <b>Hlavní akcí je přesun, protože měří.</b> Dole stojí jedno velké
+ * `PŘEMÍSTIT` se jménem značky a teprve klepnutí rozbalí *Pípnout tady*
+ * a *Vybrat z mapy* (TR3b, 14. 12. 2026): Pípni a Z mapy se jako přesun
+ * nečetly. Potvrzení u něj
  * není — přesun není nevratný, starý záznam zůstává platný pro dobu,
  * kdy platil.
  * </para>
@@ -112,7 +112,13 @@ export function DetailZnacky({
   konce = [],
   onPrepni,
   trat,
+  onOdemkni,
 }: {
+  /**
+   * Odemčení přijaté trati na přestavbu (TR3a). Chybí, když to ten, kdo
+   * se dívá, nesmí. Vrací větu chyby, nebo null.
+   */
+  onOdemkni?: () => Promise<string | null>;
   znacka: ZnackaNaOse;
   /**
    * Oba konce dvojice zleva doprava, když je bóje koncem startu, cíle
@@ -180,8 +186,17 @@ export function DetailZnacky({
     trate: TratNaStareBoji[];
     vybrane: Set<number>;
   } | null>(null);
-  // Mazání má dvě fáze: první klepnutí jen řekne, co se stane.
+  // Odstranění má dvě fáze: první klepnutí jen řekne, co se stane.
   const [mazeSe, setMazeSe] = useState(false);
+  // Odemčení přijaté trati taky (TR3a), stejně jako na kartě přijetí.
+  const [odemyka, setOdemyka] = useState(false);
+  /**
+   * <b>Přemístit rozbalí volbu</b> (TR3b, 14. 12. 2026). Pípni a Z mapy
+   * Filip s Milošem nečetli jako přesun; sloveso na tlačítku říká, co se
+   * stane. Rozbalení spustí klid jako přepnutí mapky: Pípnout tady leží
+   * pod prstem, který právě klepl na Přemístit.
+   */
+  const [premistuje, setPremistuje] = useState(false);
   // Výměna druhu: nabídka se rozbalí až na požádání a vybraná dlaždice
   // ještě jednou řekne, co se stane (u brány na jednu bóji vypadne konec).
   const [vymenuje, setVymenuje] = useState(false);
@@ -207,6 +222,11 @@ export function DetailZnacky({
     setZMapy(otevrit);
   };
   const vKlidu = () => Date.now() < klidDo.current;
+  const rozbalPremisteni = () => {
+    if (vKlidu()) return;
+    klidDo.current = Date.now() + KLID_PO_MAPE_MS;
+    setPremistuje(true);
+  };
   // Čtečka obrazovky: po otevření na nadpis mapky, po zavření zpátky na
   // tlačítko, které ji otevřelo. Při prvním vykreslení nic — detail má
   // začít nahoře.
@@ -227,6 +247,7 @@ export function DetailZnacky({
     zamceno: zamcena,
     opakuje: znacka.prujezdu > 1,
     jePomocnik,
+    smiOdemknout: onOdemkni !== undefined,
   });
 
   // Prvek, na který akce míří. U značky s opakováním je jich víc, a
@@ -488,18 +509,68 @@ export function DetailZnacky({
 
           {chyba ? <Text style={[s.chyba, { color: t.stavZruseny }]}>{chyba}</Text> : null}
 
-          {akce.includes('sebrat') ? (
-            <Pressable
-              disabled={pracuje}
-              onPress={() =>
-                udelej(() => zaradSebrani({ serie, zavod }, znacka.boje.id, znacka.boje.nazev))
-              }
-              style={({ pressed }) => [
-                s.obrysovy,
-                { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-              ]}>
-              <Text style={[s.obrysovyText, { color: t.text }]}>Sebrat z vody</Text>
-            </Pressable>
+          {/* <b>Přijatá trať řekne, proč tu nic není</b> (TR3a, 14. 12.
+              2026). Dřív detail nenabídl nic a stavitel nevěděl proč.
+              Odemčení je totéž jako na kartě přijetí, i se slovy. */}
+          {zamcena ? (
+            <View style={s.mazani}>
+              <Text style={[s.radek, { color: t.tlumeny }]}>
+                Trať je přijatá, proto se značka nemění.
+                {akce.includes('odemknout')
+                  ? ' Na změnu ji odemkni; dokud ji znovu nepřijmeš, posádky vidí tu přijatou.'
+                  : ''}
+              </Text>
+              {akce.includes('odemknout') && onOdemkni ? (
+                odemyka ? (
+                  <>
+                    <Text style={[s.radek, { color: t.tlumeny }]}>
+                      Veřejně se tím řekne, že se trať přestavuje. Podle odjeté se už jelo, takže
+                      se nepřepíše — vznikne nová a stará zůstane přijatá.
+                    </Text>
+                    <View style={s.poradi}>
+                      <Pressable
+                        disabled={pracuje}
+                        onPress={async () => {
+                          setPracuje(true);
+                          setChyba(null);
+                          const proc = await onOdemkni();
+                          setPracuje(false);
+                          if (proc) setChyba(proc);
+                          else setOdemyka(false);
+                        }}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          s.sipka,
+                          { borderColor: t.vystraha, opacity: pressed ? 0.6 : 1 },
+                        ]}>
+                        <Text style={[s.obrysovyText, { color: t.vystraha }]}>Ano, odemkni</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setOdemyka(false)}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          s.sipka,
+                          { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                        ]}>
+                        <Text style={[s.obrysovyText, { color: t.text }]}>Nechat zamčené</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : (
+                  <Pressable
+                    onPress={() => setOdemyka(true)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      s.obrysovy,
+                      { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                    ]}>
+                    <Text style={[s.obrysovyText, { color: t.tlumeny }]}>
+                      Odemknout na přestavbu…
+                    </Text>
+                  </Pressable>
+                )
+              ) : null}
+            </View>
           ) : null}
 
           {/* <b>Barva a tvar: jednou za ráno, z jedné krabice bójí</b>
@@ -814,7 +885,7 @@ export function DetailZnacky({
               bez toho si člověk myslí, že maže polohu, a sáhne místo toho
               po přesunu — tedy po tom jediném úkonu, který historii trati
               doopravdy přepíše. */}
-          {akce.includes('smazat') && prvek?.id ? (
+          {akce.includes('odstranit') && prvek?.id ? (
             mazeSe ? (
               <View style={s.mazani}>
                 <Text style={[s.radek, { color: t.tlumeny }]}>
@@ -825,15 +896,22 @@ export function DetailZnacky({
                   <Pressable
                     disabled={pracuje}
                     onPress={() =>
+                      // TR3c-2: totéž co web — prvek pryč a bóje, které
+                      // nezůstaly v jiném prvku, sebrané.
                       udelej(() =>
-                        zaradSmazani({ serie, zavod }, prvek.id!, znacka.boje.nazev),
+                        zaradOdstraneni(
+                          { serie, zavod },
+                          prvek.id!,
+                          znacka.boje.nazev,
+                          bojeKSebrani(prvky, prvek.id!),
+                        ),
                       )
                     }
                     style={({ pressed }) => [
                       s.sipka,
                       { borderColor: t.stavZruseny, opacity: pressed ? 0.6 : 1 },
                     ]}>
-                    <Text style={[s.obrysovyText, { color: t.stavZruseny }]}>Ano, smaž</Text>
+                    <Text style={[s.obrysovyText, { color: t.stavZruseny }]}>Ano, odstraň</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => setMazeSe(false)}
@@ -849,7 +927,7 @@ export function DetailZnacky({
               <Pressable
                 onPress={() => setMazeSe(true)}
                 style={({ pressed }) => [s.smazat, { opacity: pressed ? 0.6 : 1 }]}>
-                <Text style={[s.smazatText, { color: t.tlumeny }]}>Smazat prvek z trati</Text>
+                <Text style={[s.smazatText, { color: t.tlumeny }]}>Odstranit z trati</Text>
               </Pressable>
             )
           ) : null}
@@ -952,22 +1030,19 @@ export function DetailZnacky({
                   prst mířící na mapu by po návratu polohy trefil Pípni — a
                   přesunul značku na loď, bez potvrzení. Bez polohy je proto
                   Pípni zešedlé a Z mapy plné. */}
+              {premistuje ? (
               <View style={s.akcePruhu}>
                 <Pressable
                   disabled={pracuje || !posudek.ok}
                   onPress={presun}
                   accessibilityRole="button"
-                  accessibilityLabel={`Pípni sem místo ${znacka.boje.nazev}`}
+                  accessibilityLabel={`Přemístit ${znacka.boje.nazev}: pípnout tady`}
                   style={({ pressed }) => [
                     s.pipni,
                     { backgroundColor: posudek.ok ? t.voda : t.linka, opacity: pressed ? 0.7 : 1 },
                   ]}>
                   <Text style={[s.pipniText, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
-                    PÍPNI
-                  </Text>
-                  <Text
-                    style={[s.pipniPodtext, { color: pismoNaVyplni(t, posudek.ok ? t.voda : t.linka) }]}>
-                    sem místo {znacka.boje.nazev}
+                    Pípnout tady
                   </Text>
                 </Pressable>
                 <Pressable
@@ -977,7 +1052,7 @@ export function DetailZnacky({
                     if (!vKlidu()) prepniMapu(true);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Přesunout ${znacka.boje.nazev} z mapy`}
+                  accessibilityLabel={`Přemístit ${znacka.boje.nazev}: vybrat z mapy`}
                   style={({ pressed }) => [
                     s.zMapy,
                     {
@@ -991,11 +1066,30 @@ export function DetailZnacky({
                       color: posudek.ok ? t.voda : pismoNaVyplni(t, t.voda),
                       fontSize: 18,
                       fontWeight: '700',
+                      textAlign: 'center',
                     }}>
-                    Z mapy
+                    Vybrat z mapy
                   </Text>
                 </Pressable>
               </View>
+              ) : (
+                <View style={s.akcePruhu}>
+                <Pressable
+                  disabled={pracuje}
+                  onPress={rozbalPremisteni}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Přemístit ${znacka.boje.nazev}`}
+                  style={({ pressed }) => [
+                    s.pipni,
+                    { backgroundColor: t.voda, opacity: pressed ? 0.7 : 1 },
+                  ]}>
+                  <Text style={[s.pipniText, { color: pismoNaVyplni(t, t.voda) }]}>PŘEMÍSTIT</Text>
+                  <Text style={[s.pipniPodtext, { color: pismoNaVyplni(t, t.voda) }]}>
+                    {znacka.boje.nazev}
+                  </Text>
+                </Pressable>
+                </View>
+              )}
               <Text style={[s.pozn, { color: t.tlumeny }]}>
                 Přesun není oprava překlepu: starý záznam zůstává platný pro dobu, kdy platil.
               </Text>
