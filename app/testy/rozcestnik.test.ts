@@ -40,54 +40,47 @@ const DNES: Stav['dnes'] = { lod: 'Far Star III', cisloPlachty: 'CZE 142' };
 
 const klice = (s: Stav) => dlazdice(s).map((d) => d.klic);
 
-zkus('nepřihlášený má sledování, a nic jiného', () => {
-  assert.deepEqual(klice({ ja: null, dnes: null }), ['sledovani']);
+zkus('nepřihlášený nemá žádnou dlaždici, jen kalendář (ZA7-1)', () => {
+  assert.deepEqual(klice({ ja: null, dnes: null }), []);
+  assert.equal(kamRovnou(dlazdice({ ja: null, dnes: null })), null);
 });
 
-zkus('sledování je podlaha — je tam u každého', () => {
+zkus('dlaždice Sledování zmizela — kalendář je úvod sám (ZA7-9)', () => {
   const vsichni: Stav[] = [
     { ja: null, dnes: null },
     { ja: ja(), dnes: DNES },
     { ja: ja([{ role: 'Rozhodci', serie: '2027' }]), dnes: null },
-    { ja: ja([{ role: 'Organizator', serie: '2027', zavod: 'radava' }]), dnes: DNES },
   ];
-  for (const s of vsichni) assert.ok(klice(s).includes('sledovani'), JSON.stringify(klice(s)));
+  for (const s of vsichni) assert.ok(!(klice(s) as string[]).includes('sledovani'), JSON.stringify(klice(s)));
 });
 
 zkus('velení přebíjí loď', () => {
   // Rozhodčí s vlastní plachetnicí přišel k vodě velet. Kdyby byl nahoře
   // závod, hledal by start pod ním.
   const k = klice({ ja: ja([{ role: 'Rozhodci', serie: '2027' }]), dnes: DNES });
-  assert.deepEqual(k, ['velim', 'stavim', 'zavod', 'sledovani']);
+  assert.deepEqual(k, ['velim', 'stavim', 'zavod']);
 });
 
 zkus('závodníkovi se rozcestník nekreslí', () => {
   // Filip, 26. 11. 2026: „v okamžiku, kdy to bude jenom závodník, tak
   // vlastně ani nepotřebuje zobrazovat ten rozcestník."
   const d = dlazdice({ ja: ja(), dnes: DNES });
-  assert.deepEqual(d.map((x) => x.klic), ['zavod', 'sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), ['zavod']);
   assert.equal(kamRovnou(d), '/zavodnik');
-});
-
-zkus('nepřihlášený jde rovnou na sledování', () => {
-  // Rozhodnuto 26. 11. 2026. Kdo si appku stáhl kvůli výsledkům, nemá být
-  // nejdřív vyzván k přihlášení.
-  assert.equal(kamRovnou(dlazdice({ ja: null, dnes: null })), '/rocniky');
 });
 
 zkus('rozhodčí rozcestník dostane — jedna role, víc vstupů', () => {
   const d = dlazdice({ ja: ja([{ role: 'Rozhodci', serie: '2027' }]), dnes: null });
-  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim']);
   assert.equal(kamRovnou(d), null);
 });
 
-zkus('pomocník bez lodi jde rovnou na stavbu', () => {
-  // Zaškrtnutý pomocník přijel stavět a nic jiného dnes nemá; rozcestí by
-  // mu jen přidalo klepnutí.
+zkus('bez kalendáře se úvod nepřeskakuje ani pomocníkovi', () => {
+  // Bez kalendáře se neví, jestli je dnes den regaty (ZA7-10).
   const kdo = ja([], [{ serie: '2027', zavod: 'radava' }]);
   const d = dlazdice({ ja: kdo, dnes: null });
-  assert.deepEqual(d.map((x) => x.klic), ['stavim', 'sledovani']);
-  assert.equal(kamRovnou(d), '/serie/2027/zavody/radava/stavba');
+  assert.deepEqual(d.map((x) => x.klic), ['stavim']);
+  assert.equal(kamRovnou(d), null);
 });
 
 zkus('pomocník, který dnes i závodí, rozcestník dostane', () => {
@@ -116,7 +109,7 @@ zkus('velení bez zastávky vede na ročník, ne do cizí regaty', () => {
   assert.equal(d.find((x) => x.klic === 'velim')?.cil, '/serie/2027');
 });
 
-zkus('zvýrazněná je nejvýš jedna, a nikdy sledování', () => {
+zkus('zvýrazněná je nejvýš jedna, a nikdy ztlumená', () => {
   const pripady: Stav[] = [
     { ja: null, dnes: null },
     { ja: ja(), dnes: DNES },
@@ -127,13 +120,13 @@ zkus('zvýrazněná je nejvýš jedna, a nikdy sledování', () => {
     const d = dlazdice(s);
     const hlavni = d.filter((x) => x.hlavni);
     assert.ok(hlavni.length <= 1, `zvýrazněných ${hlavni.length}`);
-    assert.ok(!hlavni.some((x) => x.klic === 'sledovani'), 'zvýrazněná podlaha');
+    assert.ok(!hlavni.some((x) => x.ztlumena), 'zvýrazněná ztlumená');
   }
 });
 
 zkus('nad jedinou dlaždicí se nezvýrazňuje nic', () => {
   // Zvýraznění je rozlišení. Nad jednou položkou nerozlišuje nic.
-  assert.ok(!dlazdice({ ja: null, dnes: null }).some((d) => d.hlavni));
+  assert.ok(!dlazdice({ ja: ja(), dnes: DNES }).some((d) => d.hlavni));
 });
 
 zkus('jméno lodi a číslo plachty jdou na dlaždici závodu', () => {
@@ -155,7 +148,7 @@ zkus('správce ročníku velí a rozcestník dostane', () => {
   // přihlášeného nepozná.
   const kdo = ja([{ role: 'Spravce', serie: '2026-nanecisto' }], [], ['Spravce']);
   const d = dlazdice({ ja: kdo, dnes: null });
-  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim']);
   assert.equal(kamRovnou(d), null);
   assert.equal(d[0].cil, '/serie/2026-nanecisto');
 });
@@ -164,14 +157,14 @@ zkus('správce celého webu bez ročníku si vybere sám', () => {
   // Role na celý web chodí v `JaDto.Web`, ne jako oprávnění s prázdnou
   // sérií — kdo se dívá jen do `opravneni`, toho správce mine.
   const d = dlazdice({ ja: ja([], [], ['Spravce']), dnes: null });
-  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim']);
   assert.equal(d.find((x) => x.klic === 'velim')?.cil, '/rocniky');
 });
 
 zkus('editor webu nevelí a nestaví', () => {
   // Editor píše o závodech, nezasahuje do nich.
   const d = dlazdice({ ja: ja([{ role: 'Editor', serie: '2027' }], [], ['Editor']), dnes: null });
-  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), []);
 });
 
 // ---------- okno řízení a stavby (konzilium 9. 12. 2026, ZAVER.md A-3, A-4)
@@ -198,22 +191,36 @@ const KAL = [ZAHAJENI, RADAVA];
 const poradatel = ja([{ role: 'Organizator', serie: '2027', zavod: 'radava' }]);
 const rozhodci = ja([{ role: 'Rozhodci', serie: '2027' }]);
 
-zkus('pořadatel v lednu přistane na Sledování, ne ve staviteli', () => {
+zkus('pořadatel v lednu vidí své role ztlumené a zůstane na úvodu (ZA7-11)', () => {
   const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-01-15') });
-  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
-  assert.equal(kamRovnou(d), '/rocniky');
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim']);
+  assert.ok(d.every((x) => x.ztlumena && !x.hlavni));
+  assert.equal(d[0].kontext, 'nejbližší Radavská regata, 12. června');
+  assert.equal(d[0].cil, '/serie/2027/zavody/radava');
+  assert.equal(kamRovnou(d), null);
 });
 
-zkus('den před regatou se staví, ale neřídí', () => {
+zkus('den před regatou se staví, řízení je ztlumené, úvod se nepřeskočí', () => {
   const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-06-11') });
-  assert.deepEqual(d.map((x) => x.klic), ['stavim', 'sledovani']);
-  assert.equal(kamRovnou(d), '/serie/2027/zavody/radava/stavba');
+  assert.deepEqual(d.map((x) => x.klic), ['stavim', 'velim']);
+  assert.ok(!d[0].ztlumena && d[1].ztlumena);
+  assert.equal(d[0].cil, '/serie/2027/zavody/radava/stavba');
+  // Den předem není den regaty (ZA7-10).
+  assert.equal(kamRovnou(d), null);
+});
+
+zkus('stavba den předem s lodí, která dnes nejede: úvod, ne stavitel', () => {
+  // Plná dlaždice stavby den předem úvod nepřeskočí (ZA7-10); v lednu ji
+  // to dřív poslalo do stavitele jen díky oknu.
+  const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-06-11') });
+  assert.equal(d.filter((x) => !x.ztlumena).length, 1);
+  assert.equal(kamRovnou(d), null);
 });
 
 zkus('ve dnech regaty se řídí i staví — rozcestník', () => {
   for (const iso of ['2027-06-12', '2027-06-13']) {
     const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den(iso) });
-    assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani'], iso);
+    assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim'], iso);
     assert.equal(d[0].cil, '/serie/2027/zavody/radava?rizeni=1');
     assert.equal(d[0].kontext, 'Radavská regata');
     assert.equal(kamRovnou(d), null);
@@ -222,13 +229,13 @@ zkus('ve dnech regaty se řídí i staví — rozcestník', () => {
 
 zkus('den po regatě už nic', () => {
   const d = dlazdice({ ja: poradatel, dnes: null, kalendar: KAL, ted: den('2027-06-14') });
-  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), []);
 });
 
 zkus('pořadatel jiné zastávky v den cizí regaty neřídí', () => {
   const kdo = ja([{ role: 'Organizator', serie: '2027', zavod: 'zahajeni' }]);
   const d = dlazdice({ ja: kdo, dnes: null, kalendar: KAL, ted: den('2027-06-12') });
-  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), []);
 });
 
 zkus('rozhodčí ročníku řídí kteroukoli dnešní zastávku', () => {
@@ -241,7 +248,7 @@ zkus('rozhodčí ročníku řídí kteroukoli dnešní zastávku', () => {
 zkus('zrušená regata okno nedává', () => {
   const zrusena = { ...RADAVA, stav: 'Zruseny' };
   const d = dlazdice({ ja: poradatel, dnes: null, kalendar: [zrusena], ted: den('2027-06-12') });
-  assert.deepEqual(d.map((x) => x.klic), ['sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), []);
 });
 
 zkus('závodník v den regaty s kalendářem dál jde rovnou na svou loď', () => {
@@ -251,7 +258,7 @@ zkus('závodník v den regaty s kalendářem dál jde rovnou na svou loď', () =
 
 zkus('bez kalendáře se dlaždice velitele ukážou jako dřív', () => {
   const d = dlazdice({ ja: poradatel, dnes: null, kalendar: null, ted: den('2027-01-15') });
-  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim', 'sledovani']);
+  assert.deepEqual(d.map((x) => x.klic), ['velim', 'stavim']);
   assert.equal(d[0].cil, '/serie/2027/zavody/radava?rizeni=1');
 });
 

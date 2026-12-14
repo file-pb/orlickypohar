@@ -20,7 +20,7 @@ import { denVPraze, jeDenRegaty } from './konec-dne';
 import { kdeStavi, kdeVeli, smiStavet, veliNekde, veliTady } from './role';
 
 /** Čím se dlaždice pozná v testu i v `key`. */
-export type KlicDlazdice = 'velim' | 'stavim' | 'zavod' | 'sledovani';
+export type KlicDlazdice = 'velim' | 'stavim' | 'zavod';
 
 export type Dlazdice = {
   klic: KlicDlazdice;
@@ -30,6 +30,17 @@ export type Dlazdice = {
   cil: string;
   /** Ta, kvůli které člověk dnes appku zapnul. Nejvýš jedna. */
   hlavni: boolean;
+  /**
+   * <b>Mimo své okno</b> (ZA7-11): velitel a stavitel vidí svou dlaždici
+   * i v lednu, ztlumenou a s nejbližší regatou. Neotevírá se rovnou a nikdy
+   * není hlavní.
+   */
+  ztlumena?: boolean;
+  /**
+   * Plná dlaždice <b>dnešní regaty</b> — jen ta smí úvod přeskočit (ZA7-10).
+   * Stavba den předem plná je, ale úvod nepřeskočí: den regaty to není.
+   */
+  denRegaty?: boolean;
 };
 
 /**
@@ -65,6 +76,31 @@ export type RegataVKalendari = {
 /** Cesta do řízení. `rizeni=1` je vstup z dlaždice (ZAVER.md, bod A-2). */
 export function cestaDoRizeni(serie: string, zavod: string): string {
   return `/serie/${serie}/zavody/${zavod}?rizeni=1`;
+}
+
+const MESICE = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+
+/** `2027-05-15` jako „15. května". */
+function kdyRegata(datum: string): string {
+  const [, m, d] = datum.split('-').map(Number);
+  return `${d}. ${MESICE[m - 1]}`;
+}
+
+/**
+ * <b>Nejbližší regata, kde ten člověk velí nebo staví</b>, a ještě se
+ * pojede (ZA7-11). Podle ní se ztlumená dlaždice jmenuje a kam vede.
+ */
+function nejblizsiSRoli(
+  kalendar: RegataVKalendari[],
+  ted: number,
+  smi: (r: RegataVKalendari) => boolean,
+): RegataVKalendari | null {
+  const dnes = denVPraze(ted);
+  return (
+    kalendar
+      .filter((r) => r.stav !== 'Zruseny' && (r.datumKonce ?? r.datum) >= dnes && smi(r))
+      .sort((a, b) => a.datum.localeCompare(b.datum))[0] ?? null
+  );
 }
 
 /** Den před `datum` ve tvaru rok-měsíc-den. */
@@ -104,13 +140,13 @@ export function regatyVOkne(
 }
 
 /**
- * Dlaždice shora dolů. Prázdné to nikdy není — <b>sledování je podlaha</b>.
+ * Dlaždice pod kalendářem úvodu, shora dolů. <b>Prázdné to být smí</b>:
+ * fanoušek bez role a bez lodi má jen kalendář (ZA7-1, Filip 15. 12. 2026).
  *
- * <b>Sledování je tu vždycky</b> (Filip, 26. 11. 2026: *„vždycky aspoň to
- * sledování zůstane"*). Appka tedy nikdy nekončí u přihlašovací obrazovky:
- * i člověk bez účtu má kam jít. Pro tenhle soubor z toho plyne, že se
- * rozcestník počítá odspodu — sledování vždycky, role nad ním jen
- * přidávají — a že prázdný stav neexistuje a nemusí se kreslit.
+ * <b>Podlaha je kalendář nad dlaždicemi.</b> Do 15. 12. ji tvořila dlaždice
+ * *Sledování* (Filip, 26. 11. 2026: *„vždycky aspoň to sledování
+ * zůstane"*); teď je úvod sám kalendářem, takže appka nekončí
+ * u přihlašovací obrazovky ani bez dlaždic.
  *
  * <b>Velení přebíjí loď</b>, stejně jako v `postava()`: rozhodčí s vlastní
  * plachetnicí přišel k vodě velet, a kdyby byl nahoře závod, hledal by
@@ -126,8 +162,11 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
   const d: Omit<Dlazdice, 'hlavni'>[] = [];
 
   if (kalendar) {
-    // <b>Kalendář známe: dlaždice velitele jen v okně.</b> Mimo něj nemá
-    // velitel nad podlahou nic a appka mu otevře Sledování.
+    // <b>Kalendář známe: plná dlaždice velitele jen v okně.</b> Mimo něj
+    // je ztlumená s nejbližší regatou (ZA7-11, Filip 15. 12. 2026): „pod
+    // kalendářem dlaždice podle rolí" platí celý rok, a protože se úvod
+    // mimo den regaty nepřeskakuje (ZA7-10), nepošle to pořadatele v lednu
+    // rovnou do stavitele — kvůli tomu okno 9. 12. vzniklo.
     const { ridit, stavet } = regatyVOkne(ja, kalendar, ted);
     if (ridit.length > 0) {
       const r = ridit[0];
@@ -136,6 +175,7 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
         nazev: 'Velím regatě',
         kontext: ridit.map((x) => x.nazev).join(' · '),
         cil: cestaDoRizeni(r.serie, r.slug),
+        denRegaty: true,
       });
     }
     if (stavet.length > 0) {
@@ -145,8 +185,33 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
         nazev: 'Stavím trať',
         kontext: `${r.nazev} · pípni značky z lodi`,
         cil: `/serie/${r.serie}/zavody/${r.slug}/stavba`,
+        denRegaty: jeDenRegaty(r.datum, r.datumKonce, ted),
       });
     }
+    const ztlumene: Omit<Dlazdice, 'hlavni'>[] = [];
+    if (ridit.length === 0) {
+      const r = nejblizsiSRoli(kalendar, ted, (x) => veliTady(ja, x.serie, x.slug));
+      if (r)
+        ztlumene.push({
+          klic: 'velim',
+          nazev: 'Velím regatě',
+          kontext: `nejbližší ${r.nazev}, ${kdyRegata(r.datum)}`,
+          cil: `/serie/${r.serie}/zavody/${r.slug}`,
+          ztlumena: true,
+        });
+    }
+    if (stavet.length === 0) {
+      const r = nejblizsiSRoli(kalendar, ted, (x) => smiStavet(ja, x.serie, x.slug));
+      if (r)
+        ztlumene.push({
+          klic: 'stavim',
+          nazev: 'Stavím trať',
+          kontext: `nejbližší ${r.nazev}, den předem`,
+          cil: `/serie/${r.serie}/zavody/${r.slug}`,
+          ztlumena: true,
+        });
+    }
+    d.push(...ztlumene);
   } else {
     // <b>Kalendář neznáme</b> — dlaždice jako před oknem. Řízení se i tak
     // otevře jen tam, kde obrazovka regaty sama pozná den regaty.
@@ -203,20 +268,19 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
       nazev: 'Jedu závod',
       kontext: [dnes.lod, dnes.cisloPlachty].filter(Boolean).join(' · '),
       cil: '/zavodnik',
+      denRegaty: true,
     });
   }
 
-  d.push({
-    klic: 'sledovani',
-    nazev: 'Sledování',
-    kontext: 'kalendář, výsledky, pořadí seriálu',
-    cil: '/rocniky',
-  });
+  // <b>Sledování jako dlaždice zmizelo</b> (ZA7-9, Filip 15. 12. 2026):
+  // úvod sám je kalendář, takže podlaha je teď nad dlaždicemi, ne pod nimi.
 
   // <b>Zvýrazněná je vždycky jen jedna</b>, a jen když je z čeho vybírat:
-  // nad jedinou dlaždicí by zvýraznění nic neodlišovalo. Sledování se
-  // nezvýrazňuje nikdy — je to podlaha, ne důvod, proč někdo appku zapnul.
-  return d.map((x, i) => ({ ...x, hlavni: i === 0 && d.length > 1 && x.klic !== 'sledovani' }));
+  // nad jedinou dlaždicí by zvýraznění nic neodlišovalo. Ztlumená není
+  // hlavní nikdy — je to připomínka role, ne důvod, proč appku zapnul.
+  // Plné jdou před ztlumené, takže hlavní je vždycky ta první.
+  const serazene = [...d.filter((x) => !x.ztlumena), ...d.filter((x) => x.ztlumena)];
+  return serazene.map((x, i) => ({ ...x, hlavni: i === 0 && serazene.length > 1 && !x.ztlumena }));
 }
 
 /**
@@ -227,10 +291,9 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
  * to bude jenom závodník, tak vlastně ani nepotřebuje zobrazovat ten
  * rozcestník"*). Rozcestí se kreslí jen tomu, kdo má z čeho vybírat.
  *
- * <b>Sledování se do toho počítání nebere.</b> Je to podlaha, kterou má
- * každý, takže by s ním měl dvě položky i závodník, který má ve skutečnosti
- * jednu věc na práci. Rozhoduje počet dlaždic <b>nad</b> podlahou: žádná →
- * jde se na sledování, jedna → rovnou na ni, dvě a víc → rozcestník.
+ * <b>Počítají se jen plné dlaždice</b>: jedna → rovnou na ni, žádná nebo
+ * dvě a víc → úvod. Ztlumená (mimo okno) se nepočítá, takže mimo den
+ * regaty se úvod ukáže vždycky.
  *
  * <b>Volá se až tehdy, když se role doopravdy přečetly.</b> Kdyby se
  * zavolalo nad neznámým stavem, poslalo by to rozhodčího bez signálu na
@@ -239,8 +302,11 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
  * jsou data jistá, neví nic.
  */
 export function kamRovnou(d: Dlazdice[]): string | null {
-  const nadPodlahou = d.filter((x) => x.klic !== 'sledovani');
-  if (nadPodlahou.length === 0) return d[0]?.cil ?? '/rocniky';
-  if (nadPodlahou.length === 1) return nadPodlahou[0].cil;
+  // <b>Jen v den regaty</b> (ZA7-10, rozhodnuto podle doporučení ZA7-e):
+  // plné dlaždice jsou jen v okně a *Jedu závod* jen v den, kdy loď jede.
+  // Bez plné dlaždice se úvod ukáže vždycky — je to kalendář, kvůli kterému
+  // tam je. Ztlumené se do počítání neberou.
+  const plne = d.filter((x) => !x.ztlumena);
+  if (plne.length === 1 && plne[0].denRegaty) return plne[0].cil;
   return null;
 }

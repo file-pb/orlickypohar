@@ -9,7 +9,14 @@
 import assert from 'node:assert/strict';
 
 import type { SerieShrnuti, ZavodShrnuti } from '../src/lib/api.ts';
-import { kteraRegata, kterySledovat, vetaNaRade } from '../src/lib/sledovani.ts';
+import {
+  kteraRegata,
+  kterySledovat,
+  nejblizsiRegaty,
+  novejsiRocnik,
+  radekPrihlasky,
+  vetaNaRade,
+} from '../src/lib/sledovani.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -129,6 +136,53 @@ zkus('věta říká, co se děje, ne jak se regata jmenuje', () => {
   assert.equal(vetaNaRade('dnes'), 'Dnes se jede');
   assert.equal(vetaNaRade('blizi'), 'Nejbližší regata');
   assert.equal(vetaNaRade('odjeto'), 'Naposledy se jelo');
+});
+
+// ---------- úvod: aktuální ročník, nejbližší regaty, řádek (ZA7-8, ZA7-4, ZA2-1)
+
+zkus('14. prosince odjetý ročník předá úvod příštímu (ZA7-8)', () => {
+  const vsechny = [serie('2026', 2026), serie('2027', 2027), serie('2028', 2028)];
+  const z2026 = [zavod('jarni', '2026-05-10', 'Odjety'), zavod('podzim', '2026-09-20', 'Odjety')];
+  assert.equal(novejsiRocnik(vsechny, vsechny[0], z2026, new Date(2026, 11, 14))?.slug, '2027');
+});
+
+zkus('v sezóně zůstává letošní ročník', () => {
+  const vsechny = [serie('2026', 2026), serie('2027', 2027)];
+  const z2026 = [zavod('jarni', '2026-05-10', 'Odjety'), zavod('podzim', '2026-09-20')];
+  assert.equal(novejsiRocnik(vsechny, vsechny[0], z2026, new Date(2026, 6, 1)), null);
+});
+
+zkus('bez zveřejněného příštího ročníku zůstává letošní', () => {
+  const vsechny = [serie('2026', 2026)];
+  assert.equal(novejsiRocnik(vsechny, vsechny[0], [zavod('a', '2026-05-10', 'Odjety')], new Date(2026, 11, 14)), null);
+});
+
+zkus('úvod ukáže nejbližší tři, které se ještě pojedou, bez zrušených (ZA7-4)', () => {
+  const z = [
+    zavod('a', '2027-05-15'),
+    zavod('b', '2027-04-01', 'Odjety'),
+    zavod('c', '2027-06-26', 'Zruseny'),
+    zavod('d', '2027-07-09'),
+    zavod('e', '2027-06-01'),
+    zavod('f', '2027-08-01'),
+  ];
+  assert.deepEqual(nejblizsiRegaty(z, new Date(2027, 4, 1)).map((x) => x.slug), ['a', 'e', 'd']);
+});
+
+zkus('po sezóně je jediným řádkem poslední odjetá', () => {
+  const z = [zavod('a', '2026-05-10', 'Odjety'), zavod('b', '2026-09-20', 'Odjety')];
+  assert.deepEqual(nejblizsiRegaty(z, new Date(2026, 11, 14)).map((x) => x.slug), ['b']);
+});
+
+zkus('Přihlásit jen u vypsané budoucí, věta u plánované (ZA2-1, VR1-1)', () => {
+  const ted = new Date(2027, 4, 1);
+  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Vypsany'), ted), 'prihlasit');
+  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Planovany'), ted), 'az-vypise');
+  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Potvrzeny'), ted), 'az-vypise');
+  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Zruseny'), ted), null);
+  // Dnes se přihláška podává u stolu, ne z kalendáře.
+  assert.equal(radekPrihlasky(zavod('a', '2027-05-01', 'Vypsany'), ted), null);
+  assert.equal(radekPrihlasky(zavod('a', '2027-04-01', 'Odjety'), ted), null);
 });
 
 console.log(`  ${prosly} prošlo`);
