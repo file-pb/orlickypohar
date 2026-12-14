@@ -369,7 +369,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 |---|---|---|---|---|---|
 | NA1 | rozhodčí | Po přihlášení přistane tam, kde má práci. Najde minulé ročníky a jedním klepnutím se dostane k prezenci, výsledkům, startu a trati | S (průchody), konzilium ⏳PS | `otevřené` | ⏳PS |
 | NA2 | všechny role | Hlavní menu, menu účtu, drobečky, okno regaty, nabídka appky | konzilium ⏳N | `otevřené` | ⏳N |
-| NA3 | rozhodčí, pořadatel, správce | Správa ročníku v pěti tabech: Co teď, Regaty, Lodě, Novinky, Oprávnění | nav 1–7 | `postaveno` | — |
+| NA3 | rozhodčí, pořadatel, správce | Správa ročníku ve **třech tabech: Kalendář, Novinky, Oprávnění** | nav 1–7 | `rozhodnuto` 15. 12. Dnes pět tabů (*Co teď · Regaty · Lodě · Novinky · Oprávnění*). *Co teď* zmizí (NA10), *Lodě* zmizí (NA9), **tab *Regaty* se přejmenuje na *Kalendář*** (je to kalendář regat). Kalendář nese badge za úkoly ve všech regatách, řádek regaty za svou; úkoly ročníku mimo regaty (zveřejnit ročník, potvrdit termíny) nad seznamem. Oprávnění s badgem za čekající žádost. **Otevřené (Filip):** jestli vůbec lišta tabů, Oprávnění by mohla do submenu; zatím nechat tři taby a ustálit později | NA9, NA10, DR9, ⏳N |
 | NA4 | pořadatel jedné zastávky | Po přihlášení skončí rovnou ve své regatě | kořen F1 × nav | `rozhodnuto` 14. 12. (O9): **rovnou do regaty**. Dnes `sprava/page.tsx:67` přesměruje jen do ročníku | ⏳N |
 | NA5 | všichni | Drobeček končí patrem. Test hlídá, že role nedostane tab, který API odmítne | kořen 11, nav (3-ux) | `rozhodnuto` | ⏳N |
 | NA6 | závodník, rozhodčí | Rozcestník appky a nabídka ve třech tečkách podle stavu telefonu | rozc B1–B4 | **potvrzeno 14. 12.** · `postaveno` | — |
