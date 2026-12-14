@@ -79,7 +79,16 @@ import {
 } from '@/lib/stavba/fronta';
 import { odesliFrontu } from '@/lib/stavba/odesilani';
 import { hlidejFrontu } from '@/lib/stavba/hlidani';
-import { popisPresnosti, posud, type Fix, type Posudek } from '@/lib/stavba/poloha';
+import {
+  popisPresnosti,
+  posud,
+  slovoPolohy,
+  stavPolohy,
+  type Fix,
+  type Posudek,
+  type StavPolohy,
+} from '@/lib/stavba/poloha';
+import { TeckaPolohy } from '@/components/tecka-polohy';
 import { useZamekRestartu } from '@/lib/restart';
 
 /**
@@ -440,6 +449,11 @@ export default function StavbaTrati() {
     opravneni === 'ne'
       ? { ok: false, proc: 'Bez přístupu k poloze pípnout nejde. Bod vezmi z mapy.' }
       : posud(fix, Date.now());
+  // TR8: stav polohy slovem a tečkou, s hysterezí 25 → 20 m. Pamatuje
+  // si předchozí stav; o pípnutí dál rozhoduje jen `posudek`.
+  const predchoziPoloha = useRef<StavPolohy | null>(null);
+  const poloha = stavPolohy(posudek, fix?.presnostM, predchoziPoloha.current);
+  predchoziPoloha.current = poloha;
 
   // Kolikátý prvek se staví — jen do automatických jmen. Počítá se
   // i s tím, co čeká ve frontě: jinak by dvě značky postavené bez signálu
@@ -1003,27 +1017,32 @@ export default function StavbaTrati() {
             paddingBottom: Math.max(16, okraje.bottom + 8),
           },
         ]}>
-        <Text style={[s.pruhRadek, { color: t.tlumeny }]}>
-          {(prvky?.length ?? 0) + fronta.length} {pocetPrvku((prvky?.length ?? 0) + fronta.length)}
-          {' · '}
-          {opravneni === 'ne' ? 'bez přístupu k poloze' : popisPresnosti(fix)}
-          {cekaUkonu > 0 ? ` · ${cekaUkonu} ${cekaUkonu === 1 ? 'úkon čeká' : 'úkonů čeká'}` : ''}
-          {copipat ? ` · ${copipat}` : ''}
-        </Text>
+        {/* TR8: proužek nese stav polohy slovem s tečkou, ne pohyblivé
+            číslo. U „nejde" je slovem věta z `posud`, která říká, co
+            udělat; proto pod proužkem už druhý řádek s větou není. Nejvýš
+            dva řádky: pruh je pevný a každý řádek navíc bere místo seznamu. */}
+        <View style={s.prouzekPolohy}>
+          <TeckaPolohy stav={poloha} />
+          <Text numberOfLines={2} style={[s.pruhRadek, { color: t.tlumeny, flex: 1, marginBottom: 0 }]}>
+            {(prvky?.length ?? 0) + fronta.length} {pocetPrvku((prvky?.length ?? 0) + fronta.length)}
+            {' · '}
+            <Text style={{ color: poloha === 'dobra' ? t.tlumeny : t.vystraha }}>{slovoPolohy(poloha, posudek)}</Text>
+            {cekaUkonu > 0 ? ` · ${cekaUkonu} ${cekaUkonu === 1 ? 'úkon čeká' : 'úkonů čeká'}` : ''}
+            {copipat && poloha !== 'nejde' ? ` · ${copipat}` : ''}
+          </Text>
+        </View>
 
         {copipat ? (
           <>
-            {!posudek.ok ? (
-              <Text numberOfLines={2} style={[s.pruhRadek, { color: t.vystraha }]}>
-                {/* Nejvýš dva řádky: pruh je pevný a každý řádek navíc bere
-                    místo seznamu nad ním. Cestu dál ukazuje plné Z mapy. */}
-                {posudek.proc}
+            {/* Živé číslo jen nad Pípnout, na pozadí pruhu (kontrast
+                5,60:1), ne na modré ploše tlačítka (3,79:1). Řádek stojí
+                i bez čísla, ať se tlačítka nehýbou. */}
+            <View style={s.akcePruhu}>
+              <Text style={[s.cisloPolohy, { color: t.tlumeny }]}>
+                {posudek.ok ? popisPresnosti(fix) : ' '}
               </Text>
-            ) : posudek.varovani ? (
-              <Text numberOfLines={2} style={[s.pruhRadek, { color: t.vystraha }]}>
-                {posudek.varovani}
-              </Text>
-            ) : null}
+              <View style={{ flex: 1 }} />
+            </View>
             <View style={s.akcePruhu}>
               <Pressable
                 onPress={pipni}
@@ -1176,6 +1195,8 @@ const styly = (t: Barvy) =>
     // Pípnout a Z mapy vedle sebe: pípnutí zůstává hlavní a širší,
     // mapa je po ruce, ne schovaná pod čarou.
     akcePruhu: { flexDirection: 'row', gap: 12, marginTop: 4 },
+    prouzekPolohy: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+    cisloPolohy: { flex: 2, textAlign: 'center', fontSize: 15, fontWeight: '600', lineHeight: 20 },
     zMapy: {
       flex: 1,
       borderRadius: 14,

@@ -105,6 +105,46 @@ export function posud(fix: Fix | null, ted: number): Posudek {
   return { ok: true, varovani: null };
 }
 
+/**
+ * <b>Stav polohy slovem</b> (TR8, konzilium `stavitel-trati` body 4 a 5,
+ * rozhodnuto 14. 12. 2026). Proužek stavby nese místo pohyblivého čísla
+ * jeden ze tří stavů; na ±4 → ±7 → ±11 stavitel nic neudělá, jen čeká,
+ * a číslo, které se hýbe s každým fixem, si pozornost vybere samo.
+ *
+ * - `dobra` — pípnout jde a poloha je přesná,
+ * - `nepresna` — pípnout jde, ale značka bude nepřesná,
+ * - `nejde` — pípnout nejde; proč, řekne věta z `posud`.
+ *
+ * <b>Hystereze 25 → 20 m</b>: na `nepresna` se přepne nad 25 m, zpátky na
+ * `dobra` až pod 20 m. Bez ní by slovo kolem meze blikalo a četlo se jako
+ * nejistota nástroje. Platí jen pro slovo a tečku; jestli jde pípnout,
+ * rozhoduje dál `posud` beze změny.
+ */
+export type StavPolohy = 'dobra' | 'nepresna' | 'nejde';
+
+/** Pod tuhle přesnost se stav vrátí z `nepresna` na `dobra` (hystereze). */
+export const PRESNOST_ZPET_M = 20;
+
+export function stavPolohy(
+  posudek: Posudek,
+  presnostM: number | null | undefined,
+  predchozi: StavPolohy | null,
+): StavPolohy {
+  if (!posudek.ok) return 'nejde';
+  // Telefon, který přesnost nehlásí, nemá čím říct, že je poloha dobrá.
+  if (presnostM == null) return 'nepresna';
+  if (presnostM > PRESNOST_K_ZAMYSLENI_M) return 'nepresna';
+  if (predchozi === 'nepresna' && presnostM >= PRESNOST_ZPET_M) return 'nepresna';
+  return 'dobra';
+}
+
+/** Slovo do proužku. U `nejde` je to věta z `posud`, ta říká, co udělat. */
+export function slovoPolohy(stav: StavPolohy, posudek: Posudek): string {
+  if (stav === 'dobra') return 'Poloha je dobrá';
+  if (stav === 'nepresna') return 'Poloha je nepřesná, pípnout jde';
+  return posudek.ok ? 'Poloha je nepřesná, pípnout jde' : posudek.proc;
+}
+
 /** Přesnost na obrazovku. Bez čísla se 5 m a 65 m tváří stejně. */
 export function popisPresnosti(fix: Fix | null): string {
   if (!fix) return 'hledám polohu';

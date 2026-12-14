@@ -13,6 +13,8 @@ import {
   NEJSTARSI_FIX_MS,
   popisPresnosti,
   posud,
+  slovoPolohy,
+  stavPolohy,
   type Fix,
 } from '../src/lib/stavba/poloha.ts';
 
@@ -116,6 +118,33 @@ zkus('přesnost se vypisuje číslem, ne slovem', () => {
   assert.equal(popisPresnosti(naOrliku({ presnostM: 4.6 })), '±5 m');
   assert.equal(popisPresnosti(naOrliku({ presnostM: null })), 'přesnost neznámá');
   assert.equal(popisPresnosti(null), 'hledám polohu');
+});
+
+zkus('TR8: tři slovní stavy, o pípnutí dál rozhoduje posud', () => {
+  const ted = TED;
+  const dobra = naOrliku({ presnostM: 5, kdy: ted });
+  const p = posud(dobra, ted);
+  assert.equal(stavPolohy(p, 5, null), 'dobra');
+  assert.equal(slovoPolohy('dobra', p), 'Poloha je dobrá');
+  const pn = posud(naOrliku({ presnostM: 31, kdy: ted }), ted);
+  assert.equal(pn.ok, true);
+  assert.equal(stavPolohy(pn, 31, 'dobra'), 'nepresna');
+  assert.equal(slovoPolohy('nepresna', pn), 'Poloha je nepřesná, pípnout jde');
+  const stara = posud(naOrliku({ presnostM: 5, kdy: ted - 17_000 }), ted);
+  assert.equal(stavPolohy(stara, 5, 'dobra'), 'nejde');
+  assert.equal(slovoPolohy('nejde', stara), 'Poloha je 17 s stará. Počkej, až telefon zaměří znovu.');
+});
+
+zkus('TR8: hystereze 25 → 20 m, slovo kolem meze nebliká', () => {
+  const ok = { ok: true as const, varovani: null };
+  assert.equal(stavPolohy(ok, 25, 'dobra'), 'dobra');
+  assert.equal(stavPolohy(ok, 26, 'dobra'), 'nepresna');
+  // Zpátky až pod 20 m.
+  assert.equal(stavPolohy(ok, 24, 'nepresna'), 'nepresna');
+  assert.equal(stavPolohy(ok, 20, 'nepresna'), 'nepresna');
+  assert.equal(stavPolohy(ok, 19, 'nepresna'), 'dobra');
+  // Po stavu „nejde" se začíná podle meze 25 m.
+  assert.equal(stavPolohy(ok, 22, 'nejde'), 'dobra');
 });
 
 console.log(`  ${prosly} prošlo`);
