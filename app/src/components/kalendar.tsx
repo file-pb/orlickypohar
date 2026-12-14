@@ -1,10 +1,14 @@
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { Karta, Stav } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import type { ZavodShrnuti } from '@/lib/api';
 import { rozsah } from '@/lib/datum';
+import { kalendarDostupny, nactiPamet, pridejDoKalendare } from '@/lib/kalendar-mobilu';
+import { stavIkonky, type PametKalendare, type StavIkonky } from '@/lib/kalendar-udalost';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { radekPrihlasky, VETA_AZ_VYPISE } from '@/lib/sledovani';
 
@@ -45,11 +49,28 @@ export function Kalendar({
   const t = useTheme();
   const router = useRouter();
   const dnes = new Date();
+  // <b>Přidat do kalendáře</b> (ZA7-6): jen v telefonu, který nativní
+  // modul má — se starším balíčkem je ikonka schovaná.
+  const [pamet, setPamet] = useState<PametKalendare | null>(() =>
+    kalendarDostupny() ? nactiPamet() : null,
+  );
+  const dnesIso = `${dnes.getFullYear()}-${String(dnes.getMonth() + 1).padStart(2, '0')}-${String(dnes.getDate()).padStart(2, '0')}`;
+
+  async function pridej(z: ZavodShrnuti) {
+    try {
+      const v = await pridejDoKalendare(slug, z);
+      if (v.ok) setPamet(v.pamet);
+      else Alert.alert('Do kalendáře se to nezapsalo', v.proc);
+    } catch (e) {
+      Alert.alert('Do kalendáře se to nezapsalo', (e as Error).message);
+    }
+  }
 
   return (
     <>
       {zavody.map((z, i) => {
         const prihlaska = radekPrihlasky(z, dnes);
+        const ikonka = pamet ? stavIkonky(pamet, slug, z, dnesIso) : null;
         return (
           <Karta
             key={z.slug}
@@ -79,6 +100,17 @@ export function Kalendar({
                   </Text>
                 ) : null}
               </View>
+              {ikonka ? (
+                <IkonkaKalendare
+                  stav={ikonka}
+                  nazev={z.nazev}
+                  onPress={() =>
+                    ikonka === 'pridano'
+                      ? Alert.alert(z.nazev, 'Regata už je v kalendáři telefonu.')
+                      : void pridej(z)
+                  }
+                />
+              ) : null}
               {prihlaska === 'prihlasit' ? (
                 <Pressable
                   onPress={() =>
@@ -124,5 +156,59 @@ export function Kalendar({
         );
       })}
     </>
+  );
+}
+
+/**
+ * Ikonka kalendáře na řádku (ZA7-6): kalendář s plusem, po zápisu
+ * s fajfkou. Ikonka, ne druhé tlačítko s textem — *Přihlásit* je úkon,
+ * kvůli kterému kapitán přišel, a nemá s ničím soupeřit. Cíl 44 pt.
+ */
+function IkonkaKalendare({
+  stav,
+  nazev,
+  onPress,
+}: {
+  stav: Exclude<StavIkonky, null>;
+  nazev: string;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  const barva = stav === 'pridano' ? t.stavVypsany : stav === 'zmena' ? t.vystraha : t.voda;
+  const popis =
+    stav === 'pridano'
+      ? `${nazev} je v kalendáři telefonu`
+      : stav === 'zmena'
+        ? `Termín ${nazev} se změnil, přidat znovu do kalendáře`
+        : `Přidat ${nazev} do kalendáře telefonu`;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={popis}
+      style={({ pressed }) => [
+        {
+          width: 44,
+          height: 44,
+          borderRadius: 9,
+          borderWidth: 1.5,
+          borderColor: stav === 'pridat' ? t.linka : barva,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pressed && { opacity: 0.6 },
+      ]}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={barva} strokeWidth={2}>
+        <Rect x={3} y={5} width={18} height={16} rx={2} />
+        <Path d="M3 10h18M8 3v4M16 3v4" />
+        {stav === 'pridano' ? (
+          <Path d="M8.5 15.5l2.5 2.5 4.5-5" />
+        ) : stav === 'zmena' ? (
+          <Path d="M12 13v3M12 18.5v.5" />
+        ) : (
+          <Path d="M12 13v5M9.5 15.5h5" />
+        )}
+      </Svg>
+    </Pressable>
   );
 }

@@ -72,6 +72,11 @@ echo
 echo "== Nabídka upozornění =="
 "${NODE[@]}" ./nabidka-upozorneni.test.ts
 
+# Regata v kalendáři telefonu: ikonka a tvar celodenní události (ZA7).
+echo
+echo "== Kalendář v mobilu =="
+"${NODE[@]}" ./kalendar-mobilu.test.ts
+
 # Kód z QR i opsaný z ruky — napojení telefonu na účet.
 echo
 echo "== Klíč k účtu =="
