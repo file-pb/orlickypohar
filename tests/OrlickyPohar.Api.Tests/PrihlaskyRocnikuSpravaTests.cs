@@ -178,6 +178,8 @@ public class PrihlaskyRocnikuSpravaTests(PostgresFixture fixture)
 
         // Import zakládá odjetou zastávku; formulář chce vypsanou.
         zavod.Stav = StavZavodu.Vypsany;
+        // Pořadatel schvaluje zápisem jen se zapnutým přepínačem (PL8).
+        zavod.PoradatelZapisujeVysledky = true;
         await k.Db.SaveChangesAsync();
 
         // Nová loď z registrace kapitána čeká (RegistraceLodi.cs).

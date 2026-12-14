@@ -123,6 +123,59 @@ public class PrihlaskaKapitanaTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// <b>PL15, krok 1: poznávací znak patří lodi</b> a přihláška ho zapíše
+    /// do obou míst — k lodi i k účasti, ze které ho čte cíl. Přihláška bez
+    /// pole (dnešní appka) znak lodi nesmaže a účast si ho z lodi opíše.
+    /// </summary>
+    [Fact]
+    public async Task Znak_z_prihlasky_patri_lodi_i_regate()
+    {
+        var slug = await RocnikAsync();
+        var (klient, _) = await UcetAsync("Bóra", slug);
+        var bora = await LodAsync($"Bóra {slug}");
+
+        var odpoved = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(bora, Souhlas: true, PoznavaciZnak: "  červený trup  "), Json);
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal("červený trup", await db.Lode.Where(l => l.Id == bora).Select(l => l.PoznavaciZnak).SingleAsync());
+        Assert.Equal("červený trup", await db.Ucasti.Where(u => u.Prihlaska!.LodId == bora)
+            .Select(u => u.PoznavaciZnak).SingleAsync());
+
+        var lode = await klient.GetFromJsonAsync<List<LodKapitanaNaRegatuDto>>(
+            $"/ja/serie/{slug}/zavody/zahajeni/prihlaska", Json);
+        Assert.Equal("červený trup", Assert.Single(lode!).PoznavaciZnak);
+
+        // Moc dlouhý znak se nevejde na tlačítko v cíli.
+        var dlouhy = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(bora, Souhlas: true, PoznavaciZnak: new string('x', Zapis.ZnakNejvic + 1)), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, dlouhy.StatusCode);
+    }
+
+    [Fact]
+    public async Task Prihlaska_bez_znaku_si_ho_opise_z_lodi()
+    {
+        var slug = await RocnikAsync();
+        var (klient, _) = await UcetAsync("Bóra", slug);
+        var bora = await LodAsync($"Bóra {slug}");
+        await using (var scope = fixture.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Lode.Where(l => l.Id == bora)
+                .ExecuteUpdateAsync(s => s.SetProperty(l => l.PoznavaciZnak, "bílý trup"));
+
+        var odpoved = await klient.PostAsJsonAsync($"/ja/serie/{slug}/zavody/zahajeni/prihlaska",
+            new PrihlaskaKapitanaVstup(bora, Souhlas: true), Json);
+        Assert.Equal(HttpStatusCode.Created, odpoved.StatusCode);
+
+        await using var cteni = fixture.Services.CreateAsyncScope();
+        var db = cteni.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal("bílý trup", await db.Lode.Where(l => l.Id == bora).Select(l => l.PoznavaciZnak).SingleAsync());
+        Assert.Equal("bílý trup", await db.Ucasti.Where(u => u.Prihlaska!.LodId == bora)
+            .Select(u => u.PoznavaciZnak).SingleAsync());
+    }
+
+    /// <summary>
     /// <b>Kormidelník jako pole přihlášky</b> (konzilium vstup kapitána,
     /// ZAVER bod 10): kormidluje-li syn, zapíše se syn — jako osoba bez účtu,
     /// i když má jmenovec v poháru účet.

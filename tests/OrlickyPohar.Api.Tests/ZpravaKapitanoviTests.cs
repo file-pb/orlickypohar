@@ -194,9 +194,13 @@ public class ZpravaKapitanoviTests(PostgresFixture fixture)
         var r = await RegataAsync(db);
 
         var sprava = scope.ServiceProvider.GetRequiredService<PrihlaskySprava>();
-        Assert.Null((await sprava.PrepniAsync(r.ZavodId, r.PrihlaskaId, StavUcasti.Prihlasena, default)).Chyba);
+        // Čekající přihlášku zapisuje rozhodčí (PL8); pořadatel jen se
+        // zapnutým přepínačem regaty.
+        Assert.Null((await sprava.PrepniAsync(r.ZavodId, r.PrihlaskaId, StavUcasti.Prihlasena, default,
+            role: Prihlasky.Kdo.Rozhodci)).Chyba);
         // Prezence už kapitánovi nic nového neříká.
-        Assert.Null((await sprava.PrepniAsync(r.ZavodId, r.PrihlaskaId, StavUcasti.Potvrzena, default)).Chyba);
+        Assert.Null((await sprava.PrepniAsync(r.ZavodId, r.PrihlaskaId, StavUcasti.Potvrzena, default,
+            role: Prihlasky.Kdo.Rozhodci)).Chyba);
 
         await using var cteni = fixture.Services.CreateAsyncScope();
         var ukoly = await UkolyAsync(cteni.ServiceProvider.GetRequiredService<AppDbContext>(), r);
