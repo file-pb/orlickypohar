@@ -52,6 +52,7 @@ public class ZpravyPravidlaTests
         Zpravy.Pokyn(1, RozsahPokynu.Rozjizdka, "Úsek 3 se jede bez branky"),
         Zpravy.Pokyn(1, RozsahPokynu.Den, "Vlajka Y: záchranné vesty na sebe."),
         Zpravy.PrvniZnameni(Jedenact30, Jedenact30.AddMinutes(-30)),
+        Zpravy.Zkraceni(3, "Návětrná 1"), Zpravy.ZkraceniZruseno(3),
         Zpravy.Smernice(2, null), Zpravy.Smernice(3, "Posunutý start"),
         Zpravy.UznaniPrvni, Zpravy.UznaniZnovu,
         Zpravy.Presun(DruhZastavky.Pohar, "Jarní vítr", "22. 5. 2027", "Vysoká voda"),

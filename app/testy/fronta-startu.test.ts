@@ -21,6 +21,7 @@ import {
   vyprazdniFrontu,
   zahodRozjizdku,
   zaradUkon,
+  zkraceniSFrontou,
   type UkonStartuVeFronte,
 } from '../src/lib/fronta-startu.ts';
 import { cekajici, hotovo } from '../src/lib/outbox.ts';
@@ -285,6 +286,60 @@ zkus('zrušená rozjížďka zahodí, co u ní čeká', () => {
   zaradUkon(ukon('Spustit', STISK + 1000, { cislo: 3 }));
   zahodRozjizdku(SERIE, ZAVOD, 2);
   assert.deepEqual(cekajiciUkony(SERIE, ZAVOD, STISK + 2000).map((u) => u.cislo), [3]);
+});
+
+/* ---------- zkrácení dráhy (ST6) ---------- */
+
+zkus('zkrácení bez signálu přesune cíl hned a hlásí, že čeká', () => {
+  const fronta = [ukon('Zkratit', STISK, { trat: 7, prvek: 41 })];
+  assert.deepEqual(zkraceniSFrontou(null, 7, fronta), { prvek: 41, ceka: true });
+  // Cizí trať se nepočítá.
+  assert.deepEqual(zkraceniSFrontou(null, 8, fronta), { prvek: null, ceka: false });
+  // Zrušení za ním vyhrává — poslední klepnutí platí.
+  const zpet = [...fronta, ukon('ZrusitZkraceni', STISK + 1000, { trat: 7 })];
+  assert.deepEqual(zkraceniSFrontou(null, 7, zpet), { prvek: null, ceka: true });
+  // Bez fronty platí server.
+  assert.deepEqual(zkraceniSFrontou(41, 7, []), { prvek: 41, ceka: false });
+});
+
+zkus('zkrácení nesahá na odpočet', () => {
+  const r: RozjizdkaProOdpocet = {
+    cislo: 2, stav: 'Probiha', startV: '2027-05-15T11:00:00Z', opakovacOd: null,
+  } as RozjizdkaProOdpocet;
+  const [po] = sCekajicimi([r], [ukon('Zkratit', STISK, { trat: 7, prvek: 41 })], DELKA_S);
+  assert.equal(po.stav, 'Probiha');
+  assert.equal(po.startV, '2027-05-15T11:00:00Z');
+});
+
+zkus('zkrácení jde frontou s časem klepnutí, za úkony před ním', async () => {
+  vyprazdni();
+  zaradUkon(ukon('Zkratit', STISK, { trat: 7, prvek: 41 }));
+  zaradUkon(ukon('ZrusitZkraceni', STISK + 1000, { trat: 7 }));
+  const poslano: UkonStartuVeFronte[] = [];
+  const v = await vyprazdniFrontu(SERIE, ZAVOD, async (u) => void poslano.push(u), STISK + 2000);
+  assert.equal(v.odeslano, 2);
+  assert.deepEqual(poslano.map((u) => [u.druh, u.kdy, u.prvek]), [
+    ['Zkratit', STISK, 41],
+    ['ZrusitZkraceni', STISK + 1000, undefined],
+  ]);
+});
+
+zkus('dvě obrazovky naráz nepošlou tentýž úkon dvakrát', async () => {
+  vyprazdni();
+  zaradUkon(ukon('Zkratit', STISK, { trat: 7, prvek: 41 }));
+  const poslano: string[] = [];
+  let pust = () => {};
+  const brana = new Promise<void>((r) => (pust = r));
+  const pomaly = async (u: UkonStartuVeFronte) => {
+    await brana;
+    poslano.push(u.druh);
+  };
+  const prvni = vyprazdniFrontu(SERIE, ZAVOD, pomaly, STISK + 1000);
+  const druhy = await vyprazdniFrontu(SERIE, ZAVOD, pomaly, STISK + 1000);
+  pust();
+  await prvni;
+  assert.equal(druhy.odeslano, 0);
+  assert.deepEqual(poslano, ['Zkratit']);
 });
 
 for (const [nazev, f] of testy) {

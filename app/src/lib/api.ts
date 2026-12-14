@@ -774,6 +774,38 @@ export async function vyhlasUkon(
 }
 
 /**
+ * <b>Zkrátit dráhu</b> (ST6, vlajka S): od teď je cíl u zadaného prvku.
+ * Jde na trať, ne na rozjížďku — id trati vydává veřejná trať (`tratId`).
+ * `zkracenoV` je čas klepnutí; podržené zkrácení ho nese z fronty úkonů
+ * startu, takže server zapíše, kdy rozhodčí klepl, ne kdy chytil signál.
+ */
+export async function zkratDrahu(
+  serie: string,
+  zavod: string,
+  trat: number,
+  prvek: number,
+  zkracenoV: string,
+) {
+  const v = await posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/${trat}/zkraceni`,
+    { prvek, zkracenoV },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/** Zrušení zkrácení — jede se zase celá dráha (ST6-7). */
+export async function zrusZkraceni(serie: string, zavod: string, trat: number) {
+  const v = await posliZaSebe<unknown>(
+    `/sprava/serie/${serie}/zastavky/${zavod}/trat/${trat}/zkraceni`,
+    null,
+    'DELETE',
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
  * <b>Odvolání úkonu.</b> Vlajka se stáhla — a to se stává: rozhodčí
  * vyhlásí změnu a než pole dopluje, ukáže se, že značka stojí.
  */

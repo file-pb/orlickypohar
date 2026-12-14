@@ -2,6 +2,9 @@
  * <b>Úkony startu, které appka drží, dokud je nemá kam odeslat.</b>
  * Jedna fronta pro všechny: spuštění procedury, odklad (i s novým časem),
  * odvolání, svěšení opakovače, ohlášení startu a čas startu z rozpravy.
+ * Od ST6 (14. 12. 2026) i zkrácení dráhy a jeho zrušení: rozhodčí klepne
+ * na vodě, kde signál přichází a odchází, a posádky se to mají dozvědět
+ * v pořadí, v jakém klepal.
  *
  * <b>Proč to vzniklo.</b> Pyramida autority (`docs/SOUPIS-A-PLAN-START.md`)
  * má dvě pravidla, která se bez tohohle dodržet nedají:
@@ -33,7 +36,7 @@
  * Pravidla jsou zvlášť od odesílání: ověřují se na Node
  * (`app/testy/fronta-startu.test.ts`).
  */
-import { OdmitnutoServerem, ohlasStart, provedProceduru } from './api';
+import { OdmitnutoServerem, ohlasStart, provedProceduru, zkratDrahu, zrusZkraceni } from './api';
 import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
 import { NEJDELSI_JIZDA_S, type RozjizdkaProOdpocet, type UkonPanelu } from './start';
 
@@ -44,7 +47,10 @@ export type UkonProcedury = 'Spustit' | UkonPanelu;
  * Co se ve frontě drží. Procedura nese okamžik stisku, ohlášení a čas
  * z rozpravy nesou samotný čas startu (`startV`).
  */
-export type DruhUkonuStartu = UkonProcedury | 'Ohlaseni' | 'Cas';
+export type DruhUkonuStartu = UkonProcedury | 'Ohlaseni' | 'Cas' | UkonZkraceni;
+
+/** Zkrácení dráhy a jeho zrušení (ST6). Nesou trať, zkrácení i prvek. */
+export type UkonZkraceni = 'Zkratit' | 'ZrusitZkraceni';
 
 /** Úkon startu, který čeká na odeslání. */
 export type UkonStartuVeFronte = {
@@ -60,6 +66,10 @@ export type UkonStartuVeFronte = {
    * `Cas` plánovaný start z rozpravy. U ostatních chybí.
    */
   startV?: string | null;
+  /** Jen u zkrácení a jeho zrušení: id trati (`tratId` veřejné trati). */
+  trat?: number;
+  /** Jen u zkrácení: prvek, u kterého je od teď cíl. */
+  prvek?: number;
 };
 
 export const DRUH_UKONU_STARTU = 'ukon-startu';
@@ -109,7 +119,34 @@ export function jePlatny(u: UkonStartuVeFronte, ted: number): boolean {
 }
 
 const jeProcedura = (d: DruhUkonuStartu): d is UkonProcedury =>
-  d !== 'Ohlaseni' && d !== 'Cas';
+  d !== 'Ohlaseni' && d !== 'Cas' && d !== 'Zkratit' && d !== 'ZrusitZkraceni';
+
+/**
+ * Zkrácení dráhy, jak ho má vidět rozhodčí: <b>s čekajícími úkony</b>,
+ * takže se mu cíl přesune hned po klepnutí, i bez signálu (ST6-3).
+ * Poslední úkon k té trati vyhrává. `ceka` říká, že server (a tedy
+ * posádky) o posledním stavu ještě neví.
+ */
+export function zkraceniSFrontou(
+  /** Co o zkrácení ví server: `zkracenoUPrvkuId` veřejné trati. */
+  zeServeru: number | null,
+  trat: number,
+  fronta: readonly UkonStartuVeFronte[],
+): { prvek: number | null; ceka: boolean } {
+  let prvek = zeServeru;
+  let ceka = false;
+  for (const u of fronta) {
+    if (u.trat !== trat) continue;
+    if (u.druh === 'Zkratit' && u.prvek !== undefined) {
+      prvek = u.prvek;
+      ceka = true;
+    } else if (u.druh === 'ZrusitZkraceni') {
+      prvek = null;
+      ceka = true;
+    }
+  }
+  return { prvek, ceka };
+}
 
 /**
  * Rozjížďky s dosazenými čekajícími úkony, v pořadí klepnutí — odpočet
@@ -194,6 +231,8 @@ const POPIS: Record<DruhUkonuStartu, string> = {
   OpakovacDolu: 'Opakovač dolů',
   Ohlaseni: 'Start rozjížďky',
   Cas: 'Čas startu',
+  Zkratit: 'Zkrácení dráhy',
+  ZrusitZkraceni: 'Zrušení zkrácení',
 };
 
 /** Zařadí úkon na konec fronty. Nikdy nečeká na síť. */
@@ -246,6 +285,10 @@ export type VysledekFronty = {
 export type PosliUkon = (u: UkonStartuVeFronte) => Promise<unknown>;
 
 export const posliNaServer: PosliUkon = (u) => {
+  if (u.druh === 'Zkratit') {
+    return zkratDrahu(u.serie, u.zavod, u.trat!, u.prvek!, new Date(u.kdy).toISOString());
+  }
+  if (u.druh === 'ZrusitZkraceni') return zrusZkraceni(u.serie, u.zavod, u.trat!);
   if (u.druh === 'Ohlaseni' || u.druh === 'Cas') {
     return ohlasStart(u.serie, u.zavod, u.cislo, u.startV ?? undefined);
   }
@@ -275,6 +318,27 @@ export async function vyprazdniFrontu(
   zavod: string,
   posli: PosliUkon = posliNaServer,
   ted = Date.now(),
+): Promise<VysledekFronty> {
+  // <b>Jedno vyprázdnění naráz v celé appce.</b> Frontu odesílá panel
+  // regaty a od ST6 i obrazovka trati, a obě můžou být v zásobníku
+  // naživu zároveň. Dvě souběžná vyprázdnění by poslala tentýž úkon
+  // dvakrát a pořadí by se rozsypalo.
+  if (vyprazdnujeSe) return { odeslano: 0, stoji: null, odmitnuto: [] };
+  vyprazdnujeSe = true;
+  try {
+    return await vyprazdni(serie, zavod, posli, ted);
+  } finally {
+    vyprazdnujeSe = false;
+  }
+}
+
+let vyprazdnujeSe = false;
+
+async function vyprazdni(
+  serie: string,
+  zavod: string,
+  posli: PosliUkon,
+  ted: number,
 ): Promise<VysledekFronty> {
   const v: VysledekFronty = { odeslano: 0, stoji: null, odmitnuto: [] };
   const padle = new Set<number>();

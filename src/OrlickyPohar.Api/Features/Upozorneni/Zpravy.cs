@@ -24,6 +24,7 @@ namespace OrlickyPohar.Api.Features.Upozorneni;
 /// dnes už se nejede          lodě na regatě        push
 /// zrušená rozjížďka          lodě na regatě        push
 /// pokyn komise               lodě na regatě        push
+/// zkrácená dráha a zrušení   lodě na regatě        push
 /// posun 1. vyzývacího zn.    lodě na regatě        push
 /// nová verze směrnice        lodě na regatě        push
 /// uznání výsledků            sledující ročník      push
@@ -78,6 +79,16 @@ public static class Zpravy
     public static string Pokyn(int cislo, RozsahPokynu rozsah, string text) => rozsah == RozsahPokynu.Den
         ? $"Pokyn na celý den: {Veta(text)}"
         : $"Pokyn pro {cislo}. rozjížďku: {Veta(text)}";
+
+    /// <summary>
+    /// Zkrácená dráha (ST6-4). Jméno značky stojí v prvním pádě za
+    /// dvojtečkou — skloňovat cizí názvy bójí by se nepovedlo.
+    /// </summary>
+    public static string Zkraceni(int cislo, string znacka) =>
+        $"{cislo}. rozjížďka: dráha zkrácena, cíl: {znacka.Trim().TrimEnd('.')}.";
+
+    public static string ZkraceniZruseno(int cislo) =>
+        $"{cislo}. rozjížďka: zkrácení zrušeno, jede se celá dráha.";
 
     public static string PrvniZnameni(DateTimeOffset nove, DateTimeOffset puvodni) =>
         $"První vyzývací znamení v {Cas(nove)} místo {Cas(puvodni)}.";

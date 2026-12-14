@@ -10779,7 +10779,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed zkr\u00e1t\u00ed tra\u0165 \u2014 c\u00edl je od te\u010f u zadan\u00e9ho prvku",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku a jen u rozj\u00ed\u017e\u010fky, kter\u00e1 se jede. Jde to i na p\u0159ijat\u00e9 trati: ve vod\u011b se nic nem\u011bn\u00ed, jen se \u010d\u00e1st p\u0159estane plout. Po\u0159ad\u00ed se po\u010d\u00edt\u00e1 norm\u00e1ln\u011b.",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku a jen u rozj\u00ed\u017e\u010fky, kter\u00e1 se jede. Jde to i na p\u0159ijat\u00e9 trati: ve vod\u011b se nic nem\u011bn\u00ed, jen se \u010d\u00e1st p\u0159estane plout. Po\u0159ad\u00ed se po\u010d\u00edt\u00e1 norm\u00e1ln\u011b.\n\n`zkracenoV` je \u010das klepnut\u00ed z telefonu; p\u0159ijme se v okn\u011b kolem serverov\u00e9ho \u010dasu, jinak plat\u00ed server. Lod\u00edm na regat\u011b odejde push se jm\u00e9nem zna\u010dky; opakovan\u00e9 zkr\u00e1cen\u00ed u t\u00e9ho\u017e prvku nic nem\u011bn\u00ed a push neopakuje.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -10829,7 +10829,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed zkr\u00e1cen\u00ed zru\u0161\u00ed \u2014 jede se zase cel\u00e1 tra\u0165",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku a jen dokud se rozj\u00ed\u017e\u010fka jede.",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku a jen dokud se rozj\u00ed\u017e\u010fka jede. Lod\u00edm na regat\u011b odejde push, \u017ee zkr\u00e1cen\u00ed neplat\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -20819,6 +20819,13 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    "tratId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -23094,6 +23101,13 @@
                     "prvek": {
                         "type": "integer",
                         "format": "int32"
+                    },
+                    "zkracenoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },

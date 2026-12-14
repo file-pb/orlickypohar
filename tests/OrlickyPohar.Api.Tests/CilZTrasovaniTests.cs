@@ -314,4 +314,46 @@ public class CilZTratiTests
         Assert.Equal(4, cil!.Poradi);
         Assert.Equal(3, predchozi!.Poradi);
     }
+
+    /// <summary>
+    /// <b>Zkrácená dráha má cíl u zkráceného prvku</b> (ST6-6). Poslední
+    /// cíl už nikdo neprojede; hledat průjezd tam by návrh vyprázdnil.
+    /// </summary>
+    [Fact]
+    public void Zkracena_draha_ma_cil_u_zkracene_brany()
+    {
+        var brana = Prvek(TypPrvku.Brana, 3, CilLeva, CilPrava);
+        brana.Id = 30;
+        var (cil, predchozi, procNe) = CilZTrasovaniSprava.CilASmer(
+            [Prvek(TypPrvku.Start, 1, CilLeva, CilPrava),
+             Prvek(TypPrvku.OtocnaBoje, 2, Otocna),
+             brana,
+             Prvek(TypPrvku.OtocnaBoje, 4, Otocna),
+             Prvek(TypPrvku.Cil, 5, CilLeva, CilPrava)],
+            zkracenoUPrvkuId: 30);
+
+        Assert.Null(procNe);
+        Assert.Equal(3, cil!.Poradi);
+        Assert.Equal(2, predchozi!.Poradi);
+    }
+
+    /// <summary>
+    /// <b>Zkrácení u jedné značky čáru z trati nemá</b> — druhý konec je
+    /// člun s vlajkou S, jehož polohu trať nezná. Starý cíl se tiše
+    /// nepodstrčí.
+    /// </summary>
+    [Fact]
+    public void Zkraceni_u_jedne_znacky_starym_cilem_nenahradi()
+    {
+        var otocna = Prvek(TypPrvku.OtocnaBoje, 2, Otocna);
+        otocna.Id = 20;
+        var (cil, _, procNe) = CilZTrasovaniSprava.CilASmer(
+            [Prvek(TypPrvku.Start, 1, CilLeva, CilPrava),
+             otocna,
+             Prvek(TypPrvku.Cil, 3, CilLeva, CilPrava)],
+            zkracenoUPrvkuId: 20);
+
+        Assert.Null(cil);
+        Assert.Contains("zkrácená", procNe);
+    }
 }

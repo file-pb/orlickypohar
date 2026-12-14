@@ -96,9 +96,23 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// <b>Poslední prvek zkrátit nejde</b> — tam cíl už je, a „zkrácení"
     /// bez zkrácení by byl jen zápis, který mate.
     /// </para>
+    ///
+    /// <para>
+    /// <b>Čas je čas klepnutí, ne doručení</b> (ST6, Filip 14. 12. 2026).
+    /// Appka zkrácení bez signálu podrží ve frontě úkonů startu; server
+    /// čas z telefonu přijme v okně <see cref="Spolecne.CasKlienta"/>.
+    /// </para>
+    ///
+    /// <para>
+    /// <b>Posádky to dostanou pushem</b> (ST6-4): cíl se jim přesunul
+    /// a vlajku S nemusí každý zahlédnout. Druhé doručení téhož zkrácení
+    /// (fronta ho po ztrátě odpovědi pošle znovu) nic nemění a push
+    /// neopakuje.
+    /// </para>
     /// </summary>
     public async Task<string?> ZkratAsync(
-        int zavodId, int tratId, int prvekId, Guid kdo, CancellationToken ct)
+        int zavodId, int tratId, int prvekId, Guid kdo, CancellationToken ct,
+        DateTimeOffset? zkracenoV = null)
     {
         var trat = await db.Trate
             .FirstOrDefaultAsync(t => t.Id == tratId && t.ZavodId == zavodId, ct);
@@ -118,20 +132,32 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         var prvky = await db.PrvkyTrati
             .Where(x => x.TratId == trat.Id)
             .OrderBy(x => x.Poradi).ThenBy(x => x.Id)
-            .Select(x => x.Id)
+            .Select(x => new { x.Id, A = x.NazevA ?? x.BojeA!.Nazev, B = x.NazevB ?? x.BojeB!.Nazev })
             .ToListAsync(ct);
 
-        var kde = prvky.IndexOf(prvekId);
+        var kde = prvky.FindIndex(x => x.Id == prvekId);
         if (kde < 0) return "Takový prvek na téhle trati není.";
         if (kde == prvky.Count - 1)
             return "U posledního prvku už cíl je, zkrátit se tam nedá.";
 
+        if (trat.ZkracenoUPrvkuId == prvekId) return null;
+
         trat.ZkracenoUPrvkuId = prvekId;
-        trat.ZkracenoV = cas.GetUtcNow();
+        trat.ZkracenoV = Spolecne.CasKlienta.Kdy(zkracenoV, cas.GetUtcNow()).Kdy.ToUniversalTime();
         trat.ZkratilId = kdo;
+        await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(
+            zavodId, Upozorneni.Zpravy.Zkraceni(rozjizdka.Cislo, NazevZnacky(prvky[kde].A, prvky[kde].B)),
+            ct, spesne: true);
         await db.SaveChangesAsync(ct);
         return null;
     }
+
+    /// <summary>
+    /// Jak se značce říká v pushi a na tabuli: jméno, u brány obě. Bez
+    /// skloňování — jméno stojí v prvním pádě za dvojtečkou.
+    /// </summary>
+    public static string NazevZnacky(string a, string? b) =>
+        string.IsNullOrWhiteSpace(b) ? a : $"{a} – {b}";
 
     /// <summary>
     /// Zruší zkrácení — jede se zase celá trať. <b>Na vodě se překlepne
@@ -153,6 +179,10 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         trat.ZkracenoUPrvkuId = null;
         trat.ZkracenoV = null;
         trat.ZkratilId = null;
+        // Kdo dostal push o zkrácení, musí se dozvědět i to, že neplatí —
+        // jinak by jel do cíle, který už není.
+        await new Upozorneni.UpozorneniSprava(db, cas).ZaradRegateAsync(
+            zavodId, Upozorneni.Zpravy.ZkraceniZruseno(rozjizdka!.Cislo), ct, spesne: true);
         await db.SaveChangesAsync(ct);
         return null;
     }
@@ -545,6 +575,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
 
         return new VerejnaTratDto(false, prijato, cislo,
             ZkracenoUPrvkuId: trat.ZkracenoUPrvkuId, ZkracenoV: trat.ZkracenoV,
+            TratId: trat.Id,
             Rozjizdky: rozjizdky,
             Prvky: prvky, Boje: await db.Boje
             .Where(b => b.ZavodId == zavodId
