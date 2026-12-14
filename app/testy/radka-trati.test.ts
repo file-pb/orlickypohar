@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 
 import {
+  jeZMapy,
   bokKonceLinie,
   konceZleva,
   dvoukonec,
@@ -60,8 +61,10 @@ zkus('chybějící konec je dřív než plán', () => {
   assert.equal(stavRadky({ ...nic, chybiDruhyKonec: true, zPlanu: true }), 'chybí druhý konec');
 });
 
-zkus('z plánu řádka neříká (Filip, 4. 12. 2026)', () => {
-  assert.equal(stavRadky({ ...nic, zPlanu: true, bezFotky: true }), null);
+zkus('bod jen z mapy řádka řekne (TR1-3, 14. 12. 2026)', () => {
+  assert.equal(stavRadky({ ...nic, zPlanu: true, bezFotky: true }), 'z mapy');
+  assert.ok(jeZMapy([{ zdroj: 'Telefon' }, { zdroj: 'Mapa' }]));
+  assert.ok(!jeZMapy([{ zdroj: 'Telefon' }, { zdroj: 'Qr' }]));
 });
 
 zkus('chybějící fotku řádka neříká — místo ní je náhled, když fotka je', () => {

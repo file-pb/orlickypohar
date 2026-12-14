@@ -47,6 +47,7 @@ import { jePouzePomocnik } from '@/lib/role';
 import {
   predpisRadky,
   dvoukonec,
+  jeZMapy,
   radkyPrvku,
   stavRadky,
   znackyZTrati,
@@ -917,7 +918,14 @@ export default function StavbaTrati() {
                     <RadkaPrvku
                       key={r.klic}
                       radka={r}
-                      chybiDruhyKonec={!zamcena && r.clenove.some((p) => dvoukonec(p.typ) && !p.b)}
+                      stav={stavRadky({
+                        zamceno: zamcena,
+                        veFronte: false,
+                        chybiDruhyKonec: r.clenove.some((p) => dvoukonec(p.typ) && !p.b),
+                        // TR1-3: bod jen z mapy, u vody ho nikdo nenapípal.
+                        zPlanu: jeZMapy(r.konce),
+                        bezFotky: false,
+                      })}
                       fotka={fotka?.nahled}
                       naFotku={() => fotka && setVelkaFotka(fotka.velky)}
                       onPress={() => znacka && setVybrana(znacka)}

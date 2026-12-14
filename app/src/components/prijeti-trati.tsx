@@ -196,9 +196,12 @@ export function PrijetiTrati({
             {podminky.map((p, i) => (
               <View key={i} style={[s.podminka, i > 0 && { borderTopWidth: 1, borderTopColor: t.linka }]}>
                 <Text
-                  style={[s.znak, { color: p.ok ? t.stavVypsany : p.ceka ? t.vystraha : t.stavZruseny }]}
-                  accessibilityLabel={p.ok ? 'splněno' : 'chybí'}>
-                  {p.ok ? '✓' : p.ceka ? '◷' : '✗'}
+                  style={[
+                    s.znak,
+                    { color: p.ok ? t.stavVypsany : p.ceka || p.upozorneni ? t.vystraha : t.stavZruseny },
+                  ]}
+                  accessibilityLabel={p.ok ? 'splněno' : p.upozorneni ? 'upozornění' : 'chybí'}>
+                  {p.ok ? '✓' : p.ceka ? '◷' : p.upozorneni ? '!' : '✗'}
                 </Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.text }}>{p.veta}</Text>

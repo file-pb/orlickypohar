@@ -219,13 +219,14 @@ export function RadkaPrvku({
   fotka,
   naFotku,
   onPress,
-  chybiDruhyKonec,
+  stav,
 }: {
   radka: RadkaPrvkuData;
   fotka?: string | null;
   naFotku?: () => void;
   onPress: () => void;
-  chybiDruhyKonec?: boolean;
+  /** Jedno slovo, nebo nic (`stavRadky`): „chybí druhý konec", „z mapy". */
+  stav?: StavRadky;
 }) {
   const t = useTheme();
   const s = styly(t);
@@ -244,7 +245,7 @@ export function RadkaPrvku({
       onPress={onPress}
       accessible={!fotka}
       accessibilityRole="button"
-      accessibilityLabel={`${nadpis}, ${podtitul}`}
+      accessibilityLabel={`${nadpis}, ${podtitul}${stav ? `, ${stav}` : ''}`}
       style={({ pressed }) => [s.radek, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={s.zlabek}>
         <View style={[s.piktogram, { backgroundColor: t.papir, borderColor: t.linka }]}>
@@ -261,7 +262,7 @@ export function RadkaPrvku({
             {podtitul}
           </Text>
         </View>
-        {chybiDruhyKonec ? <Text style={[s.stav, { marginRight: 8 }]}>chybí druhý konec</Text> : null}
+        {stav ? <Text style={[s.stav, { marginRight: 8 }]}>{stav}</Text> : null}
         <View style={s.znacky}>
           {radka.konce.map((k) => (
             <View key={k.id} style={s.malaZnacka}>

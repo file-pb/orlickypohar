@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { kulateMetry, rozlozMapku, type PrvekNaMape } from '../src/lib/mapka-trati.ts';
+import { kulateMetry, naMapuZeSpravy, rozlozMapku, type PrvekNaMape } from '../src/lib/mapka-trati.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -82,6 +82,19 @@ zkus('přiblížení míří na bóji, ne do středu obdélníku kolem trati', (
   // Posun prstem má přednost.
   const posunuto = rozlozMapku(lko, 360, { pribliz: 1, stred: { sirka: 49.61, delka: 14.21 } })!;
   assert.deepEqual(posunuto.stred, { sirka: 49.61, delka: 14.21 });
+});
+
+zkus('bod jen z mapy si mapka nese, ať ho nakreslí kroužkem (TR1-3)', () => {
+  const m = naMapuZeSpravy([
+    {
+      id: 1,
+      typ: 'Brana',
+      poradi: 1,
+      a: { id: 10, nazev: 'L', sirka: 49.5, delka: 14.1, zdroj: 'Mapa' },
+      b: { id: 11, nazev: 'P', sirka: 49.5, delka: 14.11, zdroj: 'Telefon' },
+    },
+  ]);
+  assert.deepEqual(m[0].konce.map((k) => k.zMapy), [true, false]);
 });
 
 zkus('měřítko je kulaté číslo', () => {
