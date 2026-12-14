@@ -9343,6 +9343,8 @@ details.druhe-klepnuti.lnv-uzavrit > summary {
 details.lnv-telefon-dk > summary { min-height: 44px; display: flex; align-items: center; }
 /* Baterie v řádku lodi — kostičky z karty přihlášek (konzilium Lodě živě, bod 9). */
 .lnv-bat { display: inline-flex; gap: 3px; align-items: center; color: var(--stav-vypsany); flex: none; }
+/* Telefony lodi ve sporu: barva sporu i na plné baterii (2-design). */
+.lnv-bat.spor, .lnv-bat.spor .rp-bat { color: var(--stav-zruseny); }
 .lnv-fronta a { grid-template-columns: 24px minmax(0, 1fr) auto auto; }
 details.lnv-lod > summary { grid-template-columns: 22px minmax(0, 1fr) auto 12px; }
 details.lnv-lod > summary::after { grid-column: 4; }

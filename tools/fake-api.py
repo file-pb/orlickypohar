@@ -2031,7 +2031,10 @@ def polohy_zastavky(slug, z):
     # Jedna loď se dvěma telefony na dvou místech (krok 2b posádky na
     # regatu): mapa ukazuje kapitána, telefon posádky je 2,2 km jinde.
     spory = []
-    prvni = next((l for l in vysledek if l["sirka"] is not None), None)
+    # Spor dává smysl jen u lodi, která dva telefony má (`telefonu_lodi`);
+    # jinak by listina kreslila loď bez telefonu, která hlásí dvě místa.
+    prvni = next((l for l in vysledek if l["sirka"] is not None and telefonu_lodi(l["lod"]) == 2),
+                 next((l for l in vysledek if l["sirka"] is not None), None))
     if prvni:
         spory.append({
             "lodId": prvni["lodId"], "lod": prvni["lod"], "verdikt": "Kapitan",

@@ -61,11 +61,17 @@ const kdeNaTrati = (znacky: Znacka[]) =>
  * U lodi „bez telefonu" se nekreslí: dva protichůdné údaje v jednom řádku
  * by se nevěřily oba.
  */
-function Baterie({ b }: { b: (number | null)[] | undefined }) {
+function Baterie({ b, spor = false }: { b: (number | null)[] | undefined; spor?: boolean }) {
   if (!b || b.length === 0) return null;
-  const popis = b.map((x) => (x === null ? "baterie nehlášená" : `baterie ${x} %`)).join(" · ");
+  // <b>Telefon ve sporu nesmí vypadat jako fungující</b> (2-design,
+  // posádka na regatu): s plnou baterií by svítil zeleně, přitom mapa
+  // ukazuje jen jedno z jeho dvou míst. Barva sporu, a slovy v popisu —
+  // samotná barva nestačí.
+  const popis =
+    b.map((x) => (x === null ? "baterie nehlášená" : `baterie ${x} %`)).join(" · ") +
+    (spor ? " · dva telefony, dvě místa" : "");
   return (
-    <span className="lnv-bat" title={popis} aria-label={popis}>
+    <span className={`lnv-bat${spor ? " spor" : ""}`} title={popis} aria-label={popis}>
       {b.map((x, i) => (
         <i
           key={i}
@@ -125,6 +131,7 @@ export function PrehledPole({
         ? null
         : { cislo: snimek.dojezdy.cislo, lode: new Map(snimek.dojezdy.lode.map((l) => [l.lod, l])) };
 
+  const vSporu = new Set((snimek.spory ?? []).map((sp) => sp.lodId));
   const pole = stavPole({
     ted,
     oknoBezi: snimek.oknoBezi,
@@ -246,7 +253,10 @@ export function PrehledPole({
                         </b>
                         {l.kde && <small>{l.kde}</small>}
                       </span>
-                      <Baterie b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]} />
+                      <Baterie
+                        b={l.skupina === "bez telefonu" ? undefined : snimek.baterie?.[l.lod]}
+                        spor={vSporu.has(l.lodId)}
+                      />
                       {l.kategorie && <span className="lnv-trida">{l.kategorie}</span>}
                     </a>
                   </li>
@@ -299,6 +309,7 @@ export function PrehledPole({
         lode={pole.lode}
         klice={klice}
         baterie={snimek.baterie ?? null}
+        vSporu={vSporu}
         rozjizdkaBezi={kZaznamu.find((r) => r.stav === "Probiha")?.cislo ?? null}
       />
     </section>
@@ -455,6 +466,7 @@ function Listina({
   lode,
   klice,
   baterie,
+  vSporu,
   rozjizdkaBezi,
 }: {
   serie: string;
@@ -462,6 +474,8 @@ function Listina({
   lode: LodPole[];
   klice: Map<number, KlicVstup[]> | null;
   baterie: Record<string, (number | null)[]> | null;
+  /** Lodě, jejichž telefony hlásí dvě místa. */
+  vSporu: Set<number>;
   /** Číslo běžící rozjížďky: odepnutí pak chce druhé klepnutí (bod 13). */
   rozjizdkaBezi: number | null;
 }) {
@@ -483,7 +497,7 @@ function Listina({
                   {[l.cisloPlachty, l.slovo, l.kde].filter(Boolean).join(" · ")}
                 </small>
               </span>
-              <Baterie b={l.skupina === "bez telefonu" ? undefined : baterie?.[l.lod]} />
+              <Baterie b={l.skupina === "bez telefonu" ? undefined : baterie?.[l.lod]} spor={vSporu.has(l.lodId)} />
             </summary>
             <div className="lnv-uvnitr">
               {telefony === null ? (

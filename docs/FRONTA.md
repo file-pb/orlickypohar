@@ -254,8 +254,10 @@ v cestě lednové výzvě.
   (`ZavodnikSprava.RoleTelefonuAsync`) pro kartu i mapu.
   **Zbývá:** krok 5 (konflikt osob, přesun, odhlášení) dál odložený;
   „telefon na břehu je ten vadný" nestojí (břeh nemá v kódu tvar, viz
-  závěr); kostičky baterie u telefonu ve sporu nedostaly
-  `--stav-zruseny` (2-design); mez ověřit z prvních ostrých dat.
+  závěr); ~~kostičky baterie u telefonu ve sporu~~ mají od 14. 12.
+  `--stav-zruseny` a v popisu „dva telefony, dvě místa" (2-design;
+  odmítnutý telefon server nezná, ten zůstává); mez ověřit z prvních
+  ostrých dat.
 
 ## D) Postavené, ale neověřené — čeká na telefon a na vodu
 
