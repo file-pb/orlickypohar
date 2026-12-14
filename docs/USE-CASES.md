@@ -340,15 +340,15 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| VY1 | rozhodčí | Uzná výsledky regaty jedním úkonem v bráně Dne regaty | S/W10, uznání 1, den 7 | `k průchodu` | ⏳PS |
+| VY1 | rozhodčí | Uzná výsledky regaty jedním úkonem v bráně Dne regaty | S/W10, uznání 1, den 7 | **potvrzeno 14. 12.** · `postaveno` (krok 13). Uznává se jednou na konci regaty (DR5), pořadatel jen s druhým přepínačem (UR9); vady DR12, DR13 předané k opravě | ⏳PS |
 | VY2 | rozhodčí | Vezme uznání zpět, opraví výsledky a znovu je uzná. Lodě dostanou push | uznání 4, roz2 Z5 | **potvrzeno 14. 12.** · `postaveno` | — |
 | VY3 | posádka, rozhodčí | Protest: podání z telefonu, rozhodnutí, zproštění viny, náprava | uznání 3, FRONTA C2 (R13) | **potvrzeno 14. 12.** · `postaveno` | — |
-| VY4 | rozhodčí | Rozhodnutí protestu nese jména komise | roz1 11 | `rozhodnuto` | — |
-| VY5 | rozhodčí | Upozornění „soudíš vlastní rozhodnutí" | roz2 5 | `rozhodnuto` | — |
-| VY6 | rozhodčí | Zrušenou rozjížďku vrátí jen ze dvou důvodů | roz2 6 | `rozhodnuto` | — |
+| VY4 | rozhodčí | Rozhodnutí protestu nese jména komise | roz1 11 | `rozhodnuto`, **odložené** 14. 12.: na Orlíku rozhoduje prakticky rozhodčí sám a jeho jméno u rozhodnutí je | — |
+| VY5 | rozhodčí | Upozornění „soudíš vlastní rozhodnutí" | roz2 5 | `rozhodnuto`, **odložené** 14. 12.: s jedním rozhodčím by upozornění svítilo pokaždé | — |
+| VY6 | rozhodčí | Zrušenou rozjížďku vrátí jen ze dvou důvodů | roz2 6 | `rozhodnuto` 14. 12., **postavit**: vrácení zrušené rozjížďky jen s volbou důvodu *V zápisu je omyl — N nevisela* / *Rozhodla komise o nápravě* (ZPJ 64.2). Dnes volba chybí | — |
 | VY7 | všichni | Body, škrty a pořadí seriálu sedí se sešitem rozhodčího | S/W11 | **potvrzeno 14. 12.** · `postaveno` v testech, s Milošem neprošlo | — |
 | VY8 | rozhodčí | Protestní lhůta: od dojezdu rozjížďky, od konce dne, nebo od AP? | roz1 ZR3 × uznání F1 × den 3, otázka 6 | `rozhodnuto` 14. 12. (O5): **2 h od dojezdu poslední lodi rozjížďky** (ZPJ 60.3(b)), jak to počítá server | — |
-| VY9 | návštěvník | Tabulka pořadí: popisek, *Vydáno*, hvězdička u shody | kořen 12 | `rozhodnuto` (zčásti) | — |
+| VY9 | návštěvník | Tabulka pořadí: popisek, *Vydáno*, hvězdička u shody | kořen 12 | `rozhodnuto` 14. 12., **dodělat**: popisek, *Vydáno* a hvězdička u shody bodů na veřejné tabulce pořadí jsou postavené zčásti | — |
 
 ## 10. Appka závodníka
 
