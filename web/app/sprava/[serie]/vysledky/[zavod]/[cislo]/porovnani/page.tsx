@@ -2,9 +2,9 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
-import { nactiNavrhy, nactiZapis, type Navrh, type NavrhRadek } from "@/lib/vysledky";
+import { nactiNavrhy, nactiZapis, type Navrh, type NavrhRadek, type NavrhStartu } from "@/lib/vysledky";
 import { KonceptVPorovnani } from "../koncept-ukazka";
-import { pouzijNavrhAkce, prevezmiRadkyAkce } from "./akce";
+import { pouzijNavrhAkce, prevezmiRadkyAkce, prevezmiStartAkce } from "./akce";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -120,6 +120,11 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
           Zbytek výsledků zůstal, jak byl.
         </p>
       )}
+      {zpravy.stav === "start" && !zpravy.chyba && (
+        <p className="hlaska hotovo" role="status">
+          Převzato ze startu: {pocet(zpravy.kolik, "návrh", "návrhy", "návrhů")}.
+        </p>
+      )}
       {zpravy.zpapiru && !zpravy.chyba && !zpravy.stav && (
         <p className="hlaska" role="status">
           Z papíru se přečetlo {pocet(zpravy.zpapiru, "loď", "lodě", "lodí")}
@@ -203,6 +208,12 @@ export default async function PorovnaniZapisu({ params, searchParams }: Parametr
             Platí kus od každého? Sepiš pořadí ve <Link href={zapisAdresa}>formuláři zápisu</Link>.
           </p>
         </>
+      )}
+
+      {/* <b>Blok Start</b> (ST10-4): návrhy pomocníka ze startu, které velitel
+          na vodě nestihl. Stejné tlačítko jako u papíru. */}
+      {data.start && data.start.length > 0 && (
+        <Start navrhy={data.start} serie={serie} zavod={zavod} cislo={data.cislo} />
       )}
 
       <p className="poznamka">
@@ -471,3 +482,105 @@ function ZPapiru({
     </section>
   );
 }
+
+const NAZVY_STAVU: Record<NavrhStartu["stav"], string> = {
+  Ceka: "čeká",
+  Shoda: "shoda — velitel to viděl taky",
+  Prevzato: "vzato",
+  Nevzato: "velitel si nechal svůj",
+};
+
+/**
+ * <b>Návrhy pomocníka ze startu</b> (ST10-4). Pomocník <i>„nikdy nerozhoduje
+ * sám"</i>: jeho „přes čáru" a „dotek značky" nejsou OCS ani trest, dokud je
+ * někdo nevezme. Co velitel na vodě nestihl, rozhodčí dorovná tady.
+ *
+ * Převzetí zapíše přes čáru jako OCS (po startu), dotek jako trest 360°,
+ * s časem pomocníkova klepnutí. Vzaté a shodné se zaškrtnout nedají —
+ * není co brát.
+ */
+function Start({
+  navrhy,
+  serie,
+  zavod,
+  cislo,
+}: {
+  navrhy: NavrhStartu[];
+  serie: string;
+  zavod: string;
+  cislo: number;
+}) {
+  return (
+    <section id="start">
+      <h2>Start</h2>
+      <p className="poznamka">
+        Co pomocníci viděli na startu. Do výsledků se dostane, jen co zaškrtneš.
+      </p>
+      <form action={prevezmiStartAkce}>
+        <input type="hidden" name="serie" value={serie} />
+        <input type="hidden" name="zavod" value={zavod} />
+        <input type="hidden" name="cislo" value={cislo} />
+
+        <div className="tabulka-obal">
+          <table>
+            <thead>
+              <tr>
+                <th>Vzít</th>
+                <th className="lod">Loď</th>
+                <th>Co</th>
+                <th>Kdy</th>
+                <th>Kdo</th>
+                <th>Velitel</th>
+              </tr>
+            </thead>
+            <tbody>
+              {navrhy.map((n) => {
+                const otevreny = n.stav === "Ceka" || n.stav === "Nevzato";
+                return (
+                  <tr key={n.klic} className={otevreny ? "lisi" : undefined}>
+                    <td className="vzit">
+                      {otevreny && (
+                        <label>
+                          <input
+                            type="checkbox"
+                            name="navrh"
+                            value={n.klic}
+                            aria-label={`Vzít návrh — ${n.lod}`}
+                          />
+                        </label>
+                      )}
+                    </td>
+                    <td className="lod">{n.lod}</td>
+                    <td>
+                      {n.co === "PresCaru"
+                        ? "přes čáru"
+                        : n.prvek
+                          ? `dotek značky: ${n.prvek}`
+                          : "dotek značky"}
+                    </td>
+                    <td>{casSekund(n.kdyV)}</td>
+                    <td>{n.kdo}</td>
+                    <td className="kod">
+                      {NAZVY_STAVU[n.stav]}
+                      {n.velitelKdyV ? ` · ${casSekund(n.velitelKdyV)}` : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {navrhy.some((n) => n.stav === "Ceka" || n.stav === "Nevzato") && (
+          <div className="zapis-akce">
+            <button type="submit">Převzít zaškrtnuté</button>
+          </div>
+        )}
+      </form>
+    </section>
+  );
+}
+
+/** Čas klepnutí na startu, na sekundy — o OCS rozhodují vteřiny. */
+const casSekund = (iso: string) =>
+  new Date(iso).toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", timeStyle: "medium" });

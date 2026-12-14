@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { nactiNavrhy, nactiZapis, pouzijNavrh, ulozZapis } from "@/lib/vysledky";
+import { nactiNavrhy, nactiZapis, pouzijNavrh, prevezmiNavrhyStartu, ulozZapis } from "@/lib/vysledky";
 
 /**
  * Výběr verze zápisu, na které se zapisovatelé shodli. Serverová akce, ne
@@ -78,5 +78,29 @@ export async function prevezmiRadkyAkce(formular: FormData) {
     chyba
       ? chybne(chyba)
       : `${zaklad}?${new URLSearchParams({ stav: "prevzato", kolik: String(vybrane.size) })}`,
+  );
+}
+
+/**
+ * <b>Blok Start: převzít zaškrtnuté návrhy pomocníka</b> (ST10-4). Co velitel
+ * na vodě nestihl, dorovná u stolu — stejně jako u papíru po řádcích, ne
+ * celé najednou.
+ */
+export async function prevezmiStartAkce(formular: FormData) {
+  const serie = String(formular.get("serie") ?? "");
+  const zavod = String(formular.get("zavod") ?? "");
+  const cislo = Number(formular.get("cislo") ?? 0);
+
+  const zaklad =
+    `/sprava/${encodeURIComponent(serie)}/vysledky/${encodeURIComponent(zavod)}/${cislo}/porovnani`;
+  const klice = formular.getAll("navrh").map(String).filter(Boolean);
+  if (klice.length === 0) redirect(`${zaklad}?${new URLSearchParams({ chyba: "Nezaškrtl jsi ani jeden návrh." })}`);
+
+  const chyba = await prevezmiNavrhyStartu(serie, zavod, cislo, klice);
+
+  redirect(
+    chyba
+      ? `${zaklad}?${new URLSearchParams({ chyba })}`
+      : `${zaklad}?${new URLSearchParams({ stav: "start", kolik: String(klice.length) })}#start`,
   );
 }

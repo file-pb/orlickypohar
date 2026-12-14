@@ -294,6 +294,21 @@ let dalsiTrestId = 1;
 let predcasne: { cislo: number; ukon: S['UkonPredcasnehoStartuDto'] }[] = [];
 let dalsiOcsId = 1;
 
+/**
+ * Návrhy pomocníka ze startu (ST10). Ukázka drží jejich tvar ze serveru
+ * a stav (shoda, vzato) odvozuje z předčasných startů a trestů jako on.
+ */
+let navrhyStartu: { cislo: number; navrh: S['NavrhStartuDto']; nevzato: boolean }[] = [];
+
+/**
+ * <b>Ukázka jako pomocník</b> — jen pro zkoušky fronty: OCS, přes čáru,
+ * tresty a rozhodnutí o návrzích vrací 403, jako server pomocníkovi.
+ */
+let jakoPomocnik = false;
+export function ukazkaJakoPomocnik(zap: boolean): void {
+  jakoPomocnik = zap;
+}
+
 /** Postavené prvky podle klíče z fronty — druhé odeslání vrátí týž. */
 const postavene = new Map<string, Record<string, unknown>>();
 
@@ -303,6 +318,8 @@ function nachystejTresty(data: Record<string, unknown>): void {
   dalsiTrestId = 1;
   predcasne = [];
   dalsiOcsId = 1;
+  navrhyStartu = [];
+  jakoPomocnik = false;
 
   const ja = data['/ja'] as S['JaDto'] | undefined;
   const kde = (ja?.opravneni ?? []).find((o) => o.zavod);
@@ -671,6 +688,88 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     return Promise.resolve(
       odpoved(200, { procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [] }),
     );
+
+  // <b>Návrhy pomocníka ze startu</b> (ST10). Převzetí jde touž cestou jako
+  // velitelovo klepnutí, tady opakovaným voláním ukázky.
+  const mn = /^(.*\/rozjizdky\/(\d+))\/navrhy-startu(?:\/(prevzit|nechat))?$/.exec(c);
+  if (mn) {
+    const cislo = Number(mn[2]);
+    const seznam = (): S['NavrhStartuDto'][] =>
+      navrhyStartu
+        .filter((x) => x.cislo === cislo)
+        .map(({ navrh: n, nevzato }) => {
+          const kandidati =
+            n.co === 'PresCaru'
+              ? predcasne
+                  .filter((x) => x.cislo === cislo && !x.ukon.vzatoZpetV && x.ukon.prihlaskaId === n.prihlaskaId
+                    && (x.ukon.druh === 'PresCaru' || x.ukon.druh === 'Ocs'))
+                  .map((x) => ({ kdyV: x.ukon.kdyV, klic: x.ukon.klic ?? null }))
+              : tresty
+                  .filter((x) => x.cislo === cislo && !x.trest.vzatoZpetV && x.trest.ucastId === n.prihlaskaId
+                    && x.trest.druh === 'Otacka360')
+                  .map((x) => ({ kdyV: x.trest.ulozenoV, klic: x.trest.klic ?? null }));
+          const prevzaty = kandidati.find((k) => k.klic === n.klic);
+          const shoda = kandidati[0];
+          return {
+            ...n,
+            muj: jakoPomocnik,
+            stav: prevzaty ? 'Prevzato' : shoda ? 'Shoda' : nevzato ? 'Nevzato' : 'Ceka',
+            velitelKdyV: (prevzaty ?? shoda)?.kdyV ?? null,
+          };
+        });
+    if (metoda === 'GET') return Promise.resolve(odpoved(200, seznam()));
+    if (metoda === 'POST' && !mn[3]) {
+      const klic = telo.klic as string;
+      if (!navrhyStartu.some((x) => x.navrh.klic === klic)) {
+        const zz = regata(c);
+        const prihlaska = Number(telo.prihlaska ?? 0);
+        const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
+        navrhyStartu.push({
+          cislo,
+          nevzato: false,
+          navrh: {
+            klic, autorId: 'pomocnik', kdo: 'Honza', muj: false, prihlaskaId: prihlaska,
+            lod: l?.lod ?? 'Lo\u010f', co: (telo.co as S['CoNaStartu']) ?? 'PresCaru',
+            prvek: (telo.prvek as string | null) ?? null,
+            kdyV: (telo.kdyV as string) ?? new Date().toISOString(), stav: 'Ceka', velitelKdyV: null,
+          },
+        });
+      }
+      return Promise.resolve(odpoved(200, seznam().find((n) => n.klic === klic)));
+    }
+    if (metoda === 'POST') {
+      if (jakoPomocnik) return Promise.resolve(odpoved(403));
+      const klice = (telo.klice as string[]) ?? [];
+      return (async () => {
+        for (const x of navrhyStartu.filter((y) => klice.includes(y.navrh.klic))) {
+          if (mn[3] === 'nechat') {
+            x.nevzato = true;
+            continue;
+          }
+          const n = x.navrh;
+          const zz = regata(c);
+          const planovana = zz?.rozjizdky.find((r) => r.cislo === cislo)?.stav === 'Planovana';
+          const zakladna = mn[1].replace('/vysledky/', '/zastavky/');
+          await ukazkaOdpovez(
+            n.co === 'PresCaru' ? `${zakladna}/predcasne-starty` : `${zakladna}/tresty`,
+            {
+              method: 'POST',
+              body: JSON.stringify(
+                n.co === 'PresCaru'
+                  ? { prihlaska: n.prihlaskaId, druh: planovana ? 'PresCaru' : 'Ocs', kdyV: n.kdyV, klic: n.klic }
+                  : { prihlaska: n.prihlaskaId, druh: 'Otacka360', ulozenoV: n.kdyV, klic: n.klic },
+              ),
+            },
+          );
+        }
+        return odpoved(200, seznam());
+      })();
+    }
+  }
+
+  // Pomocníkovi server OCS ani trest nezapíše (ST10).
+  if (jakoPomocnik && metoda === 'POST' && /\/rozjizdky\/\d+\/(predcasne-starty|tresty)/.test(c))
+    return Promise.resolve(odpoved(403));
 
   // Tresty za jízdy mají vlastní cestu (`/zastavky/…`, ne `/vysledky/…`)
   // a vlastní úložiště, takže se obslouí dřív než sníměk.

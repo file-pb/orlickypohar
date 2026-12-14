@@ -893,6 +893,55 @@ export const zapisPresCaru = (
 ) => predcasnyStart(serie, zavod, cislo, prihlaskaId, 'PresCaru', kdyV, klic);
 
 /**
+ * <b>Návrh pomocníka ze startu</b> (ST10, Filip 14. 12. 2026). Pomocník
+ * <i>„nikdy nerozhoduje sám"</i>: jeho „přes čáru" a „dotek značky" nejsou
+ * OCS ani trest, ale řádek jeho snímku zápisu. Velitel ho vezme, nebo ne;
+ * `stav` to říká oběma.
+ */
+export type NavrhStartu = S['NavrhStartuDto'];
+export type CoNaStartu = S['CoNaStartu'];
+
+const cestaNavrhu = (serie: string, zavod: string, cislo: number) =>
+  `/sprava/serie/${serie}/zastavky/${zavod}/rozjizdky/${cislo}/navrhy-startu`;
+
+export const nactiNavrhyStartu = (serie: string, zavod: string, cislo: number) =>
+  nactiZaSebe<NavrhStartu[]>(cestaNavrhu(serie, zavod, cislo));
+
+/** Pomocník navrhne. Frontou s časem klepnutí a klíčem z telefonu. */
+export async function navrhniNaStartu(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  prihlaska: number,
+  co: CoNaStartu,
+  kdyV: string,
+  klic: string,
+  prvek?: string | null,
+) {
+  const v = await posliZaSebe<NavrhStartu>(cestaNavrhu(serie, zavod, cislo), {
+    prihlaska, co, kdyV, klic, prvek: prvek ?? null,
+  });
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
+ * Velitel návrhy vezme (`prevzit`), nebo ne (`nechat`). Převzetí zapíše
+ * server touž cestou jako velitelovo klepnutí: přes čáru, OCS, trest 360°.
+ */
+export async function rozhodniNavrhy(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  jak: 'prevzit' | 'nechat',
+  klice: string[],
+) {
+  const v = await posliZaSebe<NavrhStartu[]>(`${cestaNavrhu(serie, zavod, cislo)}/${jak}`, { klice });
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
+/**
  * <b>Loď předčasný start odčinila</b> — vrátila se za čáru (R40). Je to
  * <b>náprava, ne omyl</b>, a proto vlastní záznam, ne vzetí OCS zpět:
  * komise večer musí poznat jedno od druhého. Jde frontou s časem klepnutí

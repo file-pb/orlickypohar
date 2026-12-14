@@ -27,7 +27,7 @@ import {
   type DuvodKonceDne,
   type KonecDne,
 } from '@/lib/konec-dne';
-import type { Odkaz, OcsVPruhu, TrestVPruhu } from '@/lib/na-vode-fronta';
+import type { NavrhVPanelu, Odkaz, OcsVPruhu, TrestVPruhu } from '@/lib/na-vode-fronta';
 import { PO_ODVOLANI_S } from '@/lib/fronta-startu';
 import { useDirigent } from '@/lib/dirigent';
 import { casRozpravy } from '@/lib/start';
@@ -95,6 +95,10 @@ export function Odpocet({
   tresty,
   ocs,
   cekaNaVode,
+  pomocnik,
+  navrhy,
+  naBeruPomocnika,
+  naBeruSvuj,
   naOdcineniOcs,
   naVzitZpetOcs,
   naVzitZpetTrest,
@@ -201,6 +205,21 @@ export function Odpocet({
    * ze „přes čáru" se startem nic samo nestane.
    */
   naPotvrzeniOcs?: (prihlaskaId: number, lod: string) => void;
+  /**
+   * <b>Tenhle telefon drží pomocník</b> (ST10-1, Filip 14. 12. 2026): na
+   * startu dostane jen „Přes čáru" a „Dotek značky" a obojí jde veliteli
+   * jako návrh. Zbytek panelu velitele nevidí — <i>„pomocník nikdy
+   * nerozhoduje sám"</i>. Rozlišuje se příznakem pomocníka; až bude
+   * velení podle pořadí (ST3), napojí se sem `veliTentoTelefon`.
+   */
+  pomocnik?: { naNavrh: (cislo: number, co: 'PresCaru' | 'Dotek') => void };
+  /**
+   * Návrhy pomocníků v téhle rozjížďce (ST10-3, ST10-5). Velitel pod
+   * panelem vybírá, pomocník v nich vidí, co velitel vzal.
+   */
+  navrhy?: NavrhVPanelu[];
+  naBeruPomocnika?: (klic: string) => void;
+  naBeruSvuj?: (klic: string) => void;
   /**
    * Otáčkový trest (ZPJ 44.2). Chybí-li, dlaždice se neukážou.
    */
@@ -562,6 +581,19 @@ export function Odpocet({
         />
       ) : null}
 
+      {/* <b>Pomocník píše na svém telefonu, velitel vybírá</b> (ST10). Dvě
+          dlaždice a jeho zápisy; odklad, odvolání, zrušení ani spuštění
+          nemá. */}
+      {pomocnik && stav.druh !== 'bezCasu' ? (
+        <NaStartuPomocnik
+          t={t}
+          cislo={stav.cislo}
+          jdeZapsat={stav.druh === 'procedura' || stav.druh === 'odstartovano' || stav.druh === 'jede'}
+          naNavrh={pomocnik.naNavrh}
+          navrhy={(navrhy ?? []).filter((n) => n.muj)}
+        />
+      ) : null}
+
       {/* <b>Tresty jsou dostupné celou rozjížďku</b>, ne jako krok
           (Miloš, nahrávka 23: dlaždice se má *„průběžně posouvat"*).
           Dotek bóje i dotek s lodí se stane kdykoliv mezi startem
@@ -608,6 +640,18 @@ export function Odpocet({
         naPotvrzeniOcs={naPotvrzeniOcs}
         poStartu={stav.druh === 'odstartovano' || stav.druh === 'jede'}
       />
+
+      {/* <b>Návrhy pomocníka živě pod panelem</b> (ST10-3): pomocník stojí na
+          druhém konci dlouhé čáry a jeho návrh je k ničemu, když ho velitel
+          uvidí až večer. Shoda se vezme sama, rozdíl čeká na klepnutí. */}
+      {!pomocnik && naBeruPomocnika ? (
+        <NavrhyPomocnika
+          t={t}
+          navrhy={(navrhy ?? []).filter((n) => !n.muj)}
+          naBeruPomocnika={naBeruPomocnika}
+          naBeruSvuj={naBeruSvuj}
+        />
+      ) : null}
 
       <Preskok doStartuS={doStartu} delkaS={delkaS} />
     </>
@@ -1939,6 +1983,159 @@ function TrestyNaTrati({
   );
 }
 
+const coNavrhu = (n: NavrhVPanelu) =>
+  n.co === 'PresCaru' ? 'přes čáru' : n.prvek ? `dotek: ${n.prvek}` : 'dotek značky';
+
+/**
+ * <b>Panel pomocníka na startu</b> (ST10-1, ST10-5). Na tomtéž místě, kde
+ * má velitel své úkony, jen dvě dlaždice — a pod nimi, co z jeho zápisů
+ * velitel vzal. Bez toho by nevěděl, jestli má volat vysílačkou.
+ */
+function NaStartuPomocnik({
+  t,
+  cislo,
+  jdeZapsat,
+  naNavrh,
+  navrhy,
+}: {
+  t: Barvy;
+  cislo: number;
+  jdeZapsat: boolean;
+  naNavrh: (cislo: number, co: 'PresCaru' | 'Dotek') => void;
+  navrhy: NavrhVPanelu[];
+}) {
+  const vysledek = (n: NavrhVPanelu) =>
+    n.stav === 'Shoda' || n.stav === 'Prevzato'
+      ? 'velitel vzal'
+      : n.stav === 'Nevzato'
+        ? 'velitel nevzal'
+        : n.odesila
+          ? 'čeká na odeslání'
+          : 'čeká na velitele';
+  return (
+    <>
+      <Text style={[s.skupina, { color: t.tlumeny }]}>ZAPISUJU · VELITEL TO UVIDÍ JAKO NÁVRH</Text>
+      <View style={s.mrizka}>
+        <Dlazdice
+          t={t}
+          nadpis="Přes čáru"
+          popis="vybereš loď"
+          vypnuto={!jdeZapsat}
+          onPress={() => naNavrh(cislo, 'PresCaru')}
+        />
+        <Dlazdice
+          t={t}
+          nadpis="Dotek značky"
+          popis="360° · vybereš loď a značku"
+          vypnuto={!jdeZapsat}
+          onPress={() => naNavrh(cislo, 'Dotek')}
+        />
+      </View>
+      {navrhy.length > 0 ? (
+        <>
+          <Text style={[s.skupina, { color: t.tlumeny }]}>MOJE ZÁPISY</Text>
+          {navrhy.map((n) => (
+            <View key={n.klic} style={[s.navrhRadek, { borderColor: t.linka }]}>
+              <Text style={[s.navrhText, { color: t.text }]}>
+                {hhmmss(n.kdyV)} · <Text style={{ fontWeight: '700' }}>{n.lod}</Text> {coNavrhu(n)}
+              </Text>
+              <Text
+                style={[
+                  s.navrhStav,
+                  { color: n.stav === 'Nevzato' ? t.stavZruseny : t.tlumeny },
+                ]}>
+                {vysledek(n)}
+              </Text>
+            </View>
+          ))}
+        </>
+      ) : null}
+      <Text style={[s.dlazdicePopis, { color: t.tlumeny, marginTop: 8 }]}>
+        Odklad, odvolání, zrušení ani spuštění pomocník nemá.
+      </Text>
+    </>
+  );
+}
+
+/**
+ * <b>Návrhy pomocníka u velitele</b> (ST10-3). Shoda se vezme sama; u rozdílu
+ * velitel klepne „Beru pomocníka", nebo „Beru svůj". Velitelův zápis platí,
+ * dokud nevezme pomocníkův — poslední slovo má velitel.
+ */
+function NavrhyPomocnika({
+  t,
+  navrhy,
+  naBeruPomocnika,
+  naBeruSvuj,
+}: {
+  t: Barvy;
+  navrhy: NavrhVPanelu[];
+  naBeruPomocnika: (klic: string) => void;
+  naBeruSvuj?: (klic: string) => void;
+}) {
+  if (navrhy.length === 0) return null;
+  const autori = [...new Set(navrhy.map((n) => n.kdo))];
+  const ceka = navrhy.filter((n) => n.stav === 'Ceka').length;
+  return (
+    <>
+      <Text style={[s.skupina, { color: t.tlumeny }]}>
+        {(autori.length === 1 ? autori[0] : 'POMOCNÍCI').toUpperCase()} NAVRHUJE
+        {ceka > 0 ? ` · ${ceka}` : ''}
+      </Text>
+      {navrhy.map((n) => {
+        const tvuj =
+          n.velitelKdyV !== null
+            ? `Ty: ${n.co === 'PresCaru' ? 'přes čáru' : 'trest'} ${hhmmss(n.velitelKdyV)}`
+            : 'Ty: nic';
+        return (
+          <View key={n.klic} style={[s.navrhRadek, { borderColor: t.linka }]}>
+            <Text style={[s.navrhText, { color: t.text }]}>
+              <Text style={{ fontWeight: '700' }}>{n.lod}</Text> · {coNavrhu(n)} {hhmmss(n.kdyV)}
+            </Text>
+            <Text style={[s.navrhStav, { color: t.tlumeny }]}>
+              {tvuj}
+              {n.stav === 'Shoda'
+                ? ' · shoda · vzato'
+                : n.stav === 'Prevzato'
+                  ? ' · vzato'
+                  : n.stav === 'Nevzato'
+                    ? ' · nechal sis svůj'
+                    : ''}
+              {n.odesila ? ' · čeká na odeslání' : ''}
+            </Text>
+            {n.stav === 'Ceka' || n.stav === 'Nevzato' ? (
+              <View style={s.navrhVolby}>
+                <Pressable
+                  onPress={() => naBeruPomocnika(n.klic)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${n.lod}, ${coNavrhu(n)} — beru pomocníka`}
+                  style={({ pressed }) => [
+                    s.navrhVolba,
+                    { borderColor: t.text, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+                  ]}>
+                  <Text style={[s.navrhVolbaText, { color: t.text }]}>Beru pomocníka</Text>
+                </Pressable>
+                {n.stav === 'Ceka' && naBeruSvuj ? (
+                  <Pressable
+                    onPress={() => naBeruSvuj(n.klic)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${n.lod}, ${coNavrhu(n)} — beru svůj`}
+                    style={({ pressed }) => [
+                      s.navrhVolba,
+                      { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+                    ]}>
+                    <Text style={[s.navrhVolbaText, { color: t.text }]}>Beru svůj</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * Jak dlouho zůstane po klepnutí na trest čip s *Vrátit*. Deset vteřin
  * (Filip 6. 12. 2026: osm bylo málo, *„10 vteřin. To už stačí"*) — déle
@@ -2133,6 +2330,13 @@ const s = StyleSheet.create({
   naTratiCas: { fontSize: 12 },
 
   mrizka: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Návrhy pomocníka (ST10): řádek na návrh, pod ním volba velitele.
+  navrhRadek: { borderTopWidth: 1, paddingVertical: 8, gap: 2 },
+  navrhText: { fontSize: 15 },
+  navrhStav: { fontSize: 12 },
+  navrhVolby: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  navrhVolba: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  navrhVolbaText: { fontSize: 14, fontWeight: '700' },
   // Dvě na řádek; 80 pt je tolik, aby se na lodi netrefilo vedle.
   dlazdice: { flexGrow: 1, flexBasis: '46%', minHeight: 80, borderWidth: 1, borderRadius: 14, padding: 12, justifyContent: 'center' },
   dlazdiceNadpis: { fontSize: 16, fontWeight: '700' },

@@ -121,7 +121,13 @@ public record SnimekZPapiruVstup(
 
 /// <summary>Snímky rozjížďky, od nejnovějšího.</summary>
 public record NavrhyDto(
-    string Zavod, string ZavodNazev, int Cislo, IReadOnlyList<NavrhDto> Navrhy);
+    string Zavod, string ZavodNazev, int Cislo, IReadOnlyList<NavrhDto> Navrhy,
+    /// <summary>
+    /// Návrhy pomocníků ze startu (ST10-4): blok Start v porovnání. Snímek,
+    /// který nese jen start, mezi <c>Navrhy</c> není — prázdný zápis cíle
+    /// by se dal „použít" a smazal by výsledky.
+    /// </summary>
+    IReadOnlyList<NavrhStartuDto>? Start = null);
 
 /// <summary>
 /// Celá sada výsledků rozjížďky. Loď, která v ní není, výsledek nemá.
@@ -524,9 +530,13 @@ public class ZapisSprava(
             .OrderByDescending(n => n.ZapsanoV)
             .Select(n => new {
                 n.UzivatelId, Kdo = n.Uzivatel!.Zobrazovane, n.ZapsanoV, n.Radky,
-                n.ZPapiru, n.Neprecteno,
+                n.ZPapiru, n.Neprecteno, n.Start,
             })
             .ToListAsync(ct);
+
+        // Snímek pomocníka, který zapisoval jen na startu (ST10), cíl nemá.
+        navrhy = [.. navrhy.Where(n => n.Radky.Count > 0 || n.Start.Count == 0)];
+        var start = await NavrhyStartuSprava.SeznamAsync(db, rozjizdka, kdo, ct);
 
         return new NavrhyDto(zavod.Slug, zavod.Nazev, rozjizdka.Cislo,
         [
@@ -547,7 +557,7 @@ public class ZapisSprava(
                 ],
                 n.ZPapiru,
                 n.Neprecteno)),
-        ]);
+        ], start);
     }
 
     /// <summary>
@@ -564,6 +574,10 @@ public class ZapisSprava(
             .FirstOrDefaultAsync(n => n.RozjizdkaId == rozjizdka.Id && n.UzivatelId == autor, ct);
 
         if (navrh is null) return (true, null);
+
+        // Snímek jen se startem (ST10) zápis cíle nenese; „použít" by smazal
+        // výsledky. Porovnání ho nenabízí, tohle je pojistka.
+        if (navrh.Radky.Count == 0 && navrh.Start.Count > 0) return (true, null);
 
         var radky = navrh.Radky
             .Select(r => new ZapisRadekVstup(r.PrihlaskaId, r.PoradiVCili, r.Kod, r.DojezdV))

@@ -6366,6 +6366,239 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu": {
+            "get": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "N\u00e1vrhy ze startu od pomocn\u00edk\u016f, i s t\u00edm, co z nich velitel vzal",
+                "description": "Kdo sm\u00ed u vody (po\u0159adatel regaty, rozhod\u010d\u00ed ro\u010dn\u00edku, za\u0161krtnut\u00fd pomocn\u00edk). V po\u0159ad\u00ed klepnut\u00ed. `stav`: `Ceka` \u2014 velitel nic odpov\u00eddaj\u00edc\u00edho nem\u00e1; `Shoda` \u2014 vid\u011bl to s\u00e1m; `Prevzato` \u2014 vzal pomocn\u00edka; `Nevzato` \u2014 nechal si sv\u016fj.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NavrhStartuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Pomocn\u00edk navrhne p\u0159es \u010d\u00e1ru, nebo dotek zna\u010dky",
+                "description": "Kdo sm\u00ed u vody. **N\u00e1vrh, ne z\u00e1pis**: OCS ani trest nevznikne, dokud ho velitel nevezme. \u0158\u00e1dek sn\u00edmku z\u00e1pisu toho, kdo navrhuje. T\u00fd\u017e `klic` podruh\u00e9 n\u00e1vrh nezdvoj\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NavrhStartuVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NavrhStartuDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu/prevzit": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Velitel vezme n\u00e1vrhy pomocn\u00edka",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku, jako OCS a tresty. Zap\u00ed\u0161e \u00fakon tou\u017e cestou: p\u0159es \u010d\u00e1ru p\u0159ed startem jako p\u0159es \u010d\u00e1ru, po startu jako OCS; dotek jako trest 360\u00b0. S \u010dasem pomocn\u00edkova klepnut\u00ed a s kl\u00ed\u010dem n\u00e1vrhu, tak\u017ee opakov\u00e1n\u00ed nic nezdvoj\u00ed.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NavrhyStartuVyberVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NavrhStartuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu/nechat": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Velitel n\u00e1vrhy pomocn\u00edka nevezme (beru sv\u016fj)",
+                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Pomocn\u00edk pak u sv\u00e9ho z\u00e1pisu vid\u00ed, \u017ee nebyl vzat.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NavrhyStartuVyberVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NavrhStartuDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/lod/dnes": {
             "get": {
                 "tags": [
@@ -11803,6 +12036,12 @@
                     }
                 }
             },
+            "CoNaStartu": {
+                "enum": [
+                    "PresCaru",
+                    "Dotek"
+                ]
+            },
             "CoVidiPosadky": {
                 "enum": [
                     "Nic",
@@ -14399,6 +14638,102 @@
                     }
                 }
             },
+            "NavrhStartuDto": {
+                "required": [
+                    "klic",
+                    "autorId",
+                    "kdo",
+                    "muj",
+                    "prihlaskaId",
+                    "lod",
+                    "co",
+                    "prvek",
+                    "kdyV",
+                    "stav",
+                    "velitelKdyV"
+                ],
+                "type": "object",
+                "properties": {
+                    "klic": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "autorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "kdo": {
+                        "type": "string"
+                    },
+                    "muj": {
+                        "type": "boolean"
+                    },
+                    "prihlaskaId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "co": {
+                        "$ref": "#/components/schemas/CoNaStartu"
+                    },
+                    "prvek": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kdyV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "stav": {
+                        "$ref": "#/components/schemas/StavNavrhuStartu"
+                    },
+                    "velitelKdyV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "NavrhStartuVstup": {
+                "required": [
+                    "prihlaska",
+                    "co",
+                    "klic"
+                ],
+                "type": "object",
+                "properties": {
+                    "prihlaska": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "co": {
+                        "$ref": "#/components/schemas/CoNaStartu"
+                    },
+                    "klic": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "kdyV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "prvek": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "NavrhyDto": {
                 "required": [
                     "zavod",
@@ -14422,6 +14757,30 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/NavrhDto"
+                        }
+                    },
+                    "start": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/NavrhStartuDto"
+                        }
+                    }
+                }
+            },
+            "NavrhyStartuVyberVstup": {
+                "required": [
+                    "klice"
+                ],
+                "type": "object",
+                "properties": {
+                    "klice": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     }
                 }
@@ -19134,9 +19493,6 @@
                             "string"
                         ],
                         "format": "date-time"
-                    },
-                    "vystraha": {
-                        "type": "boolean"
                     }
                 }
             },
@@ -19200,8 +19556,19 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "vystraha": {
+                        "type": "boolean"
                     }
                 }
+            },
+            "StavNavrhuStartu": {
+                "enum": [
+                    "Ceka",
+                    "Shoda",
+                    "Prevzato",
+                    "Nevzato"
+                ]
             },
             "StavMojePrihlasky": {
                 "enum": [

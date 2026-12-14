@@ -491,6 +491,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // přesně ten doklad, kvůli kterému snímky vznikly.
         navrh.HasIndex(x => new { x.RozjizdkaId, x.UzivatelId, x.ZPapiru }).IsUnique();
         navrh.OwnsMany(x => x.Radky, r => r.ToJson());
+        // Návrhy pomocníka ze startu (ST10) — tentýž snímek, vlastní sloupec.
+        navrh.OwnsMany(x => x.Start, r => r.ToJson());
         // Co stroj z papíru nepřečetl. Pár řetězců, ke kterým se nikdo
         // nedotazuje — stejný důvod pro JSON jako u řádků.
         navrh.PrimitiveCollection(x => x.Neprecteno);

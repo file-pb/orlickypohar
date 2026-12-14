@@ -976,7 +976,7 @@ public static class VysledkyEndpoints
     /// zakládání rozjížděk má vlastní pravidlo (<see cref="Workflow.SmiOhlasitRozjizdku"/>).
     /// </para>
     /// </summary>
-    private static async Task<bool> SmiUVodyAsync(
+    internal static async Task<bool> SmiUVodyAsync(
         ClaimsPrincipal kdo, Rozsahy rozsahy, PomocniciSprava pomocnici,
         Rozsahy.Rozsah rozsah, CancellationToken ct)
     {

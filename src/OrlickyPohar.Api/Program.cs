@@ -143,6 +143,7 @@ try
     builder.Services.AddScoped<PodaniProtestuSprava>();
     builder.Services.AddScoped<TrestyZaJizdySprava>();
     builder.Services.AddScoped<PredcasneStartySprava>();
+    builder.Services.AddScoped<NavrhyStartuSprava>();
     builder.Services.AddScoped<ZavodnikSprava>();
     builder.Services.AddScoped<PrvkySprava>();
     if (builder.Configuration.GetValue<bool>("Prevzate:Sber"))
@@ -312,6 +313,7 @@ try
         app.MapUkonyZaJizdy();
         app.MapTrestyZaJizdy();
         app.MapPredcasneStarty();
+        app.MapNavrhyStartu();
         app.MapZavodnik();
         app.MapPodaniProtestu();
         app.MapPrihlasky();
