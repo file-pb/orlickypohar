@@ -6,7 +6,8 @@
  */
 import assert from 'node:assert/strict';
 
-import { zeZ, denRegaty, type VstupDne } from '../lib/den-regaty.ts';
+import { zeZ, denRegaty, kamKroku, protestuKRozhodnuti, type VstupDne } from '../lib/den-regaty.ts';
+import { kamTrackeru } from '../lib/kam-trackeru.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -238,6 +239,48 @@ zkus('DR13: bez souhlasu serveru čeká zápis na rozhodčího jako dřív', () 
     uznani: { uznano: false, uznanoV: null, jdeUznat: false },
   } as Partial<VstupDne>));
   assert.equal(d.naRade, 'vysledky');
+});
+
+// DR15 (průchod za běhu 14. 12. 2026): text a odkazy srovnané s pravdou.
+zkus('DR15: po rozpravě krok 2 neposílá k prezenci, rozhoduje rozhodčí', () => {
+  const lode = [...navrat().lode!, { lod: 'JOY', stav: 'Pozadavek' as const, zaplaceno: false }];
+  const d = denRegaty(navrat({ lode, jeDenRegaty: true }));
+  assert.equal(krok(d, 'prihlasky').stav, 'pozor');
+  assert.doesNotMatch(krok(d, 'prihlasky').veta, /prezenc/);
+  assert.match(krok(d, 'prihlasky').veta, /1 čeká na vyřízení · po rozpravě rozhodne rozhodčí/);
+  // Před rozpravou v den regaty zůstává prezence.
+  const rano_ = denRegaty(rano({ lode: [...rano().lode!, lode[1]], jeDenRegaty: true }));
+  assert.match(krok(rano_, 'prihlasky').veta, /vyřídíš při prezenci/);
+});
+
+zkus('DR15: krok 12 vede tam, kde se protest zapisuje — k bráně v Dni', () => {
+  const d = denRegaty(navrat());
+  const cil = { serie: '2026', zavod: 'izolepa', maBranu: true, dojeto: true };
+  assert.equal(kamKroku(krok(d, 'lhuta'), d, cil), '#uznani');
+  assert.equal(kamKroku(krok(d, 'uznani'), d, cil), '#uznani');
+  // Bez brány (nedá se číst) vede lhůta i uznání do Výsledků.
+  const bez = { ...cil, maBranu: false };
+  assert.equal(kamKroku(krok(d, 'lhuta'), d, bez), '/sprava/2026/vysledky/izolepa');
+  assert.equal(kamKroku(krok(d, 'vysledky'), d, cil), '/sprava/2026/vysledky/izolepa');
+});
+
+zkus('DR15: rozhodnutý protest už v kroku lhůty nevisí', () => {
+  const p = (stazenoV: string | null, rozhodnuto: boolean) => ({ stazenoV, rozhodnuto });
+  assert.equal(protestuKRozhodnuti([{ podani: [p(null, true)] }]), 0);
+  assert.equal(protestuKRozhodnuti([{ podani: [p(null, false), p('2026-12-12T12:00:00Z', false)] }, { podani: null }]), 1);
+  assert.equal(protestuKRozhodnuti(undefined), undefined);
+  const d = denRegaty(navrat({ protestu: protestuKRozhodnuti([{ podani: [p(null, true)] }]) }));
+  assert.doesNotMatch(krok(d, 'lhuta').veta, /protest/);
+});
+
+zkus('DR15: po uložení Kdo uvidí polohy se tracker vrátí ke svému oddílu', () => {
+  assert.equal(
+    kamTrackeru('2026', 'izolepa', { stav: 'nastaveno' }, new FormData(), '#kdo-uvidi'),
+    '/sprava/2026/tracker/izolepa?stav=nastaveno#kdo-uvidi',
+  );
+  const zDne = new FormData();
+  zDne.set('zpet', 'den');
+  assert.equal(kamTrackeru('2026', 'izolepa', { stav: 'otevreno' }, zDne, '#kdo-uvidi'), '/sprava/2026/zavod/izolepa?stav=otevreno');
 });
 
 console.log(`\n${prosly} prošlo`);
