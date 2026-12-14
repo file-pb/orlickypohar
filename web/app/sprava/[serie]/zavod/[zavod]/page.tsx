@@ -15,7 +15,7 @@ import { nactiKliceRegaty, nactiNastaveni, nactiOkna, NAZVY_VIDENI } from "@/lib
 import { nactiTrate } from "@/lib/trat";
 import { nactiUznani } from "@/lib/uznani";
 import { nactiVypsani, nactiZavod } from "@/lib/api";
-import { denRegaty, hodiny } from "@/lib/den-regaty";
+import { denRegaty, hodiny, protestuKRozhodnuti } from "@/lib/den-regaty";
 import { DenRegaty } from "./den";
 import { PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
@@ -290,8 +290,8 @@ async function nactiDen(
     rozjizdky: rj,
     konecDne: detail ? (detail.konecDne ?? null) : undefined,
     lhuta,
-    // Protesty podané z telefonů, bez stažených (11. 12. 2026).
-    protestu: rj?.reduce((n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV).length, 0),
+    // Protesty podané z telefonů, bez stažených a rozhodnutých (DR15).
+    protestu: protestuKRozhodnuti(rj),
     // Vypnuté protesty: krok lhůty se nepřidá (12. 12. 2026).
     protestyVypnute,
     vicedenni,

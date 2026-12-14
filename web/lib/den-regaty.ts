@@ -200,7 +200,11 @@ export function denRegaty(v: VstupDne): Den {
     ...(lode === undefined
       ? { stav: "nezname", veta: "nedaří se načíst" }
       : kVyrizeni > 0
-        ? v.jeDenRegaty || poRozprave
+        ? poRozprave
+          ? // Po rozpravě už prezence neběží a listinu mění jen rozhodčí
+            // (Prihlasky.PoRozprave); „vyřídíš při prezenci" by lhalo (DR15).
+            { stav: "pozor", veta: `${kVyrizeni} ${kVyrizeni === 1 ? "čeká" : "čekají"} na vyřízení · po rozpravě rozhodne rozhodčí` }
+          : v.jeDenRegaty
           ? { stav: "pozor", veta: `${kVyrizeni} ${kVyrizeni === 1 ? "čeká" : "čekají"} na vyřízení · vyřídíš při prezenci` }
           : { stav: "ceka", veta: `${kVyrizeni} ${kVyrizeni === 1 ? "čeká" : "čekají"} na vyřízení` }
         : naZavode.length === 0
@@ -486,5 +490,79 @@ function vetaNaRade(k: Krok, nezamcenych: number): string {
       return "Teď: uznat výsledky.";
     default:
       return `Teď: ${k.nazev.toLowerCase()}.`;
+  }
+}
+
+/**
+ * <b>Protesty, o kterých se ještě rozhoduje</b> (DR15, 14. 12. 2026):
+ * podané z telefonu, nestažené a bez rozhodnutí komise. Rozhodnutý protest
+ * už v kroku lhůty nevisí — dřív tam „1 podaný protest" zůstal napořád.
+ */
+export function protestuKRozhodnuti(
+  rozjizdky: readonly { podani?: readonly { stazenoV: string | null; rozhodnuto: boolean }[] | null }[] | undefined,
+): number | undefined {
+  return rozjizdky?.reduce((n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV && !p.rozhodnuto).length, 0);
+}
+
+/** Co Den potřebuje vědět, aby řekl, kam řádek kroku vede. */
+export type CilKroku = {
+  serie: string;
+  zavod: string;
+  /** Stránka složila bránu uznání (krok 13). */
+  maBranu: boolean;
+  /** Dojela aspoň jedna rozjížďka. */
+  dojeto: boolean;
+};
+
+/**
+ * <b>Je brána uznání v Dni vidět?</b> Od první dojeté rozjížďky, když je
+ * uznání na řadě nebo hotové. Zapisuje se v ní i protest (Filip, 10. 12. 2026).
+ */
+export function branaVidet(den: Den, c: CilKroku): boolean {
+  const uznani = den.kroky.find((k) => k.id === "uznani");
+  return c.maBranu && !!uznani && (uznani.id === den.naRade || uznani.stav === "hotovo" || c.dojeto);
+}
+
+/**
+ * <b>Kam vede řádek kroku</b> (Filip, 11. 12. 2026: „vidím, co mám udělat,
+ * a kliknutím na to se mohu přepnout"). Cíle jsou tytéž jako odkazy v kartě
+ * kroku na řadě — jedna pravda, ne druhá mapa. `null` = krok nemá panel
+ * mimo tohle okno: rozprava se otevírá tady, v kartě kroku.
+ */
+export function kamKroku(krok: Krok, den: Den, c: CilKroku): string | null {
+  const cesta = (co: string, navic = "") =>
+    `/sprava/${encodeURIComponent(c.serie)}/${co}/${encodeURIComponent(c.zavod)}${navic}`;
+  switch (krok.id) {
+    case "vypsani":
+      return cesta("vypsani");
+    case "prihlasky":
+    case "prezence":
+      return cesta("prihlasky");
+    case "smernice":
+      return cesta("smernice");
+    case "telefony":
+      // Listina na Lodích na vodě nese u každé lodi spárované telefony.
+      return cesta("tracker", "#listina");
+    case "videni":
+      return cesta("tracker", "#kdo-uvidi");
+    case "trat":
+      return cesta("boje");
+    case "rozjizdky":
+    case "vysledky":
+      return cesta("vysledky");
+    case "lhuta":
+    case "uznani":
+      // Brána bydlí tady v kroku 13 a zapisuje se v ní i protest, takže
+      // tam vede i lhůta (DR15); když vidět není, řeší se ve Výsledcích.
+      return branaVidet(den, c) ? "#uznani" : cesta("vysledky");
+    case "pristav":
+      return cesta("tracker");
+    case "rozprava":
+      // Karta rozpravy je tady v Dni, kdykoliv rozprava čeká (DR11).
+      return krok.stav === "ceka" ? "#rozprava" : null;
+    case "vyhlaseni":
+      return `/sprava/${encodeURIComponent(c.serie)}/zavod/${encodeURIComponent(c.zavod)}/tisk`;
+    default:
+      return null;
   }
 }

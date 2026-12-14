@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { I, SpriteIkon, type Ikona } from "@/app/sprava/ikony";
-import { NAZVY_MIST, type Den, type Krok, type Misto, type StavKroku } from "@/lib/den-regaty";
+import { NAZVY_MIST, branaVidet, kamKroku, type CilKroku, type Den, type Krok, type Misto, type StavKroku } from "@/lib/den-regaty";
 import { NAZVY_VIDENI, type CoVidiPosadky, type Nastaveni } from "@/lib/tracker";
 import type { RozjizdkaRadek } from "@/lib/vysledky";
 import type { LodNaZastavce } from "@/lib/prihlasky";
@@ -44,6 +44,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
   const cesta = (co: string, navic = "") =>
     `/sprava/${encodeURIComponent(k.serie)}/${co}/${encodeURIComponent(k.zavod)}${navic}`;
   const mista: Misto[] = ["pred", "rano", "voda", "navrat"];
+  const cil: CilKroku = { serie: k.serie, zavod: k.zavod, maBranu: !!k.brana, dojeto: dojeto(k) };
 
   return (
     <section className="den-regaty" aria-label="Den regaty krok za krokem">
@@ -85,7 +86,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
               {sbalit ? (
                 <p className="den-sbal">
                   {kroky.map((x, i) => {
-                    const kam = kamKrok(x, k, cesta, den.naRade);
+                    const kam = kamKroku(x, den, cil);
                     return (
                       <span key={x.id}>
                         {i > 0 && " · "}
@@ -104,7 +105,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                 <ol className="den-kroky">
                   {kroky.map((x) => (
                     <li key={x.id}>
-                      <RadekKroku krok={x} naRade={x.id === den.naRade} href={kamKrok(x, k, cesta, den.naRade)} />
+                      <RadekKroku krok={x} naRade={x.id === den.naRade} href={kamKroku(x, den, cil)} />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
                       {/* <b>Den jde otevřít i s lodí, která nedorazila</b> (DR11,
                           14. 12. 2026). Karta rozpravy dřív čekala, až bude
@@ -117,7 +118,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                       {/* Brána uznání bydlí v kroku 13 (Filip, 10. 12. 2026). Je
                           vidět od první dojeté rozjížďky: zapisuje se v ní
                           i protest, a po uznání v ní je „Vzít uznání zpět". */}
-                      {x.id === "uznani" && k.brana && (x.id === den.naRade || x.stav === "hotovo" || dojeto(k)) && (
+                      {x.id === "uznani" && branaVidet(den, cil) && (
                         <div className="den-brana">{k.brana}</div>
                       )}
                       {/* Na vodě nemá web tah, ale ukazuje, co se tam děje. */}
@@ -149,52 +150,6 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
       )}
     </section>
   );
-}
-
-/**
- * <b>Kam vede řádek kroku</b> (Filip, 11. 12. 2026: „vidím, co mám udělat,
- * a kliknutím na to se mohu přepnout"). Cíle jsou tytéž jako odkazy v kartě
- * kroku na řadě — jedna pravda, ne druhá mapa. `null` = krok nemá panel
- * mimo tohle okno: rozprava se otevírá tady, v kartě kroku.
- */
-function kamKrok(
-  krok: Krok,
-  k: Kontext,
-  cesta: (co: string, navic?: string) => string,
-  naRade: string | null,
-): string | null {
-  switch (krok.id) {
-    case "vypsani":
-      return cesta("vypsani");
-    case "prihlasky":
-    case "prezence":
-      return cesta("prihlasky");
-    case "smernice":
-      return cesta("smernice");
-    case "telefony":
-      // Listina na Lodích na vodě nese u každé lodi spárované telefony.
-      return cesta("tracker", "#listina");
-    case "videni":
-      return cesta("tracker", "#kdo-uvidi");
-    case "trat":
-      return cesta("boje");
-    case "rozjizdky":
-    case "vysledky":
-    case "lhuta":
-      return cesta("vysledky");
-    case "pristav":
-      return cesta("tracker");
-    case "rozprava":
-      // Karta rozpravy je tady v Dni, kdykoliv rozprava čeká (DR11).
-      return krok.stav === "ceka" ? "#rozprava" : null;
-    case "uznani":
-      // Brána bydlí tady v kroku 13; když vidět není, řeší se ve Výsledcích.
-      return k.brana && (krok.id === naRade || krok.stav === "hotovo" || dojeto(k)) ? "#uznani" : cesta("vysledky");
-    case "vyhlaseni":
-      return `/sprava/${encodeURIComponent(k.serie)}/zavod/${encodeURIComponent(k.zavod)}/tisk`;
-    default:
-      return null;
-  }
 }
 
 function dojeto(k: Kontext) {

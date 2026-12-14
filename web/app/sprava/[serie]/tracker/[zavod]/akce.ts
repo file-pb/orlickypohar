@@ -13,6 +13,7 @@ import {
   vratDen,
   type CoVidiPosadky,
 } from "@/lib/tracker";
+import { kamTrackeru } from "@/lib/kam-trackeru";
 
 /**
  * Zápisy z obrazovky trackeru. Serverové akce, ne javascript v prohlížeči:
@@ -23,24 +24,7 @@ import {
  * není nevinné.
  */
 
-const kam = (
-  serie: string,
-  zavod: string,
-  zprava: Record<string, string | undefined>,
-  formular?: FormData,
-) => {
-  const dotaz = new URLSearchParams();
-  for (const [klic, hodnota] of Object.entries(zprava)) if (hodnota) dotaz.set(klic, hodnota);
-  const konec = dotaz.size ? `?${dotaz}` : "";
-
-  // <b>Rozprava a nastavení se dělají i z Dne regaty</b> (krok 6 a 7) a po
-  // zápisu se má člověk vrátit tam, odkud klepl. Jen na stránku regaty ve
-  // správě — přesměrování jinam by z formuláře udělalo otevřené dveře.
-  const den = `/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(zavod)}`;
-  if (formular?.get("zpet") === "den") return `${den}${konec}`;
-
-  return `/sprava/${encodeURIComponent(serie)}/tracker/${encodeURIComponent(zavod)}${konec}`;
-};
+const kam = kamTrackeru;
 
 /**
  * Rozpravou se otevře okno závodního dne.
@@ -150,6 +134,9 @@ export async function nastaveniAkce(formular: FormData) {
       zavod,
       stav === "ok" ? { stav: "nastaveno" } : { chyba: procNejde(stav, chyba) },
       formular,
+      // Uložené nastavení se vrací ke svému oddílu; chyba zůstává nahoře,
+      // kde je hláška vidět (DR15).
+      stav === "ok" ? "#kdo-uvidi" : "",
     ),
   );
 }
