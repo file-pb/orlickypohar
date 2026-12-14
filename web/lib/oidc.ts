@@ -80,6 +80,15 @@ export const OBNOVA_MAX_AGE = 60 * 60 * 24 * 240;
 export const COOKIE_TOK = "op_tok";
 
 /**
+ * <b>id_token jen pro odhlášení</b> (`odhlasovaciAdresa`). Cookie má cestu
+ * `/odhlaseni`, takže ji prohlížeč neposílá s každým požadavkem, jen
+ * s tím jediným, který ji potřebuje. Prošlý token jako nápověda stačí:
+ * Zitadel z něj čte jen sezení, ne platnost.
+ */
+export const COOKIE_ID = "op_id";
+export const COOKIE_ID_CESTA = "/odhlaseni";
+
+/**
  * Cookie se ukládá po kusech, když se token nevejde do jedné.
  *
  * <b>Prohlížeč zahodí cookie nad 4096 bajtů — a mlčky.</b> Server hlavičku
@@ -241,6 +250,17 @@ export type Tokeny = {
   refresh_token?: string;
 };
 
+/** Uloží id_token pro odhlášení (COOKIE_ID); vydrží jako obnova. */
+export function ulozIdToken(cookies: Cookies, idToken: string) {
+  cookies.set(COOKIE_ID, idToken, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: COOKIE_ID_CESTA,
+    maxAge: OBNOVA_MAX_AGE,
+  });
+}
+
 /** Uloží obnovovací token do vlastní cookie (httpOnly, celá sezóna). */
 export function ulozObnovu(cookies: Cookies, refreshToken: string) {
   cookies.set(COOKIE_OBNOVA, refreshToken, {
@@ -313,17 +333,6 @@ export async function vymenKod(kod: string, verifier: string): Promise<Tokeny> {
 }
 
 /**
- * Adresa, kam poslat prohlížeč při odhlášení, když ji poskytovatel má.
- *
- * <b>`client_id` je povinné</b>, i když to podle jména vypadá jako údaj pro
- * přihlášení. Bez něj poskytovatel neví, čí je zaslaná návratová adresa —
- * a protože ji nesmí použít neověřenou, tiše ji zahodí a nechá uživatele
- * na své vlastní stránce. Ověřeno na Zitadelu: bez `client_id` dosadí
- * `/logout/done`, s ním nechá naši. Podle specifikace RP-Initiated Logout
- * stačí `id_token_hint` nebo `client_id`; my id_token neukládáme, protože
- * by to byla druhá cookie na každý požadavek kvůli jedinému odhlášení.
- */
-/**
  * Odvolá obnovovací token u poskytovatele, aby odhlášení platilo i pro
  * zbytek sezóny. Selhání odhlášení nezastaví — cookie se zahodí tak jako tak.
  */
@@ -346,6 +355,23 @@ export async function odvolejObnovu(refreshToken: string) {
   }
 }
 
+/**
+ * Adresa, kam poslat prohlížeč při odhlášení, když ji poskytovatel má.
+ *
+ * <b>`client_id` je povinné</b>, i když to podle jména vypadá jako údaj pro
+ * přihlášení. Bez něj poskytovatel neví, čí je zaslaná návratová adresa —
+ * a protože ji nesmí použít neověřenou, tiše ji zahodí a nechá uživatele
+ * na své vlastní stránce. Ověřeno na Zitadelu: bez `client_id` dosadí
+ * `/logout/done`, s ním nechá naši.
+ *
+ * <b>`id_token_hint` je potřeba taky</b> (UR10, 14. 12. 2026). Bez něj
+ * Zitadel s přihlášením v2 neví, které sezení ukončit, a pošle prohlížeč na
+ * `/ui/v2/login/logout` s výzvou „Click an account to end the session" —
+ * uživatel na ní zůstal a na náš web se nevrátil. S nápovědou sezení
+ * z jejího `sid` ukončí sám a vrátí na `post_logout_redirect_uri`
+ * (`TerminateSessionFromRequest` v `internal/api/oidc/auth_request.go`).
+ * Token se proto drží v cookie `COOKIE_ID` jen pro cestu `/odhlaseni`.
+ */
 export async function odhlasovaciAdresa(idToken?: string) {
   const d = await dokument();
   if (!d.end_session_endpoint) return VEREJNA_ADRESA;
