@@ -3,6 +3,7 @@ import {
   COOKIE_TOK,
   naWebu,
   prihlasovaniJde,
+  ulozIdToken,
   ulozObnovu,
   ulozToken,
   vymenKod,
@@ -80,6 +81,10 @@ export async function GET(request: Request) {
   // 12 hodin jako dřív, nic se nerozbije.
   if (tokeny.refresh_token) ulozObnovu(odpoved.cookies, tokeny.refresh_token);
   else console.warn("Přihlášení bez obnovovacího tokenu: v aplikaci chybí grant refresh_token.");
+
+  // Nápověda pro odhlášení: bez ní Zitadel nechá uživatele na své stránce
+  // s výběrem účtu (UR10).
+  if (tokeny.id_token) ulozIdToken(odpoved.cookies, tokeny.id_token);
 
   // Délka tokenu, ne token sám. Je to jediné číslo, kterým se pozná, jestli
   // se sezení blíží hranici, za kterou prohlížeč cookie zahazuje.

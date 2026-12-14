@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  COOKIE_ID,
+  COOKIE_ID_CESTA,
   COOKIE_OBNOVA,
   COOKIE_TOK,
   odhlasovaciAdresa,
@@ -26,14 +28,19 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   if (!prihlasovaniJde) return new NextResponse("Přihlašování není nastavené.", { status: 404 });
 
-  const odpoved = NextResponse.redirect(await odhlasovaciAdresa(), { status: 303 });
+  const jar = await cookies();
+  // Bez id_tokenu Zitadel neví, které sezení ukončit, a nechá uživatele na
+  // své stránce s výběrem účtu (UR10).
+  const idToken = jar.get(COOKIE_ID)?.value;
+  const odpoved = NextResponse.redirect(await odhlasovaciAdresa(idToken), { status: 303 });
+  odpoved.cookies.delete({ name: COOKIE_ID, path: COOKIE_ID_CESTA });
   // Zahazují se i kusy dlouhého tokenu — jinak by po odhlášení zbyla část
   // sezení a hlavička by ukazovala přihlášeného.
   zahodToken(odpoved.cookies);
   odpoved.cookies.delete({ name: COOKIE_TOK, path: "/" });
   // Obnova na celou sezónu: odvolat u poskytovatele a zahodit, jinak by
   // `proxy.ts` při příštím požadavku přihlášení tiše obnovil.
-  const obnova = (await cookies()).get(COOKIE_OBNOVA)?.value;
+  const obnova = jar.get(COOKIE_OBNOVA)?.value;
   if (obnova) await odvolejObnovu(obnova);
   odpoved.cookies.delete({ name: COOKIE_OBNOVA, path: "/" });
   return odpoved;

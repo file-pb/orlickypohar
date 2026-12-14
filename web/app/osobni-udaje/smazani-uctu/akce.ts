@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE_TOK, zahodToken } from "@/lib/oidc";
+import { COOKIE_ID, COOKIE_ID_CESTA, COOKIE_TOK, zahodToken } from "@/lib/oidc";
 import { POLOZKY, smazUcet } from "@/lib/ucet";
 
 /**
@@ -40,6 +40,7 @@ export async function smazUcetAkce(formular: FormData) {
   const ks = await cookies();
   zahodToken(ks);
   ks.delete({ name: COOKIE_TOK, path: "/" });
+  ks.delete({ name: COOKIE_ID, path: COOKIE_ID_CESTA });
 
   redirect(`/osobni-udaje/smazani-uctu/hotovo?${parametry}`);
 }

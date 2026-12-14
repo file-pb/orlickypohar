@@ -4,6 +4,7 @@ import {
   COOKIE_TOKEN,
   kusyTokenu,
   obnovToken,
+  ulozIdToken,
   ulozObnovu,
   ulozToken,
 } from "@/lib/oidc";
@@ -45,6 +46,8 @@ export async function proxy(pozadavek: NextRequest) {
   );
   // Zitadel obnovovací token při použití rotuje; starý už neplatí.
   ulozObnovu(odpoved.cookies, tokeny.refresh_token ?? obnova);
+  // Sezení zůstává stejné, ale ať nápověda pro odhlášení nezestárne.
+  if (tokeny.id_token) ulozIdToken(odpoved.cookies, tokeny.id_token);
   return odpoved;
 }
 
