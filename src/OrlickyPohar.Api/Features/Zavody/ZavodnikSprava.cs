@@ -3,6 +3,7 @@ using OrlickyPohar.Api.Data;
 using OrlickyPohar.Api.Features.Spolecne;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
+using OrlickyPohar.Api.Features.Serial;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
@@ -141,8 +142,89 @@ public record ZavodnikDto(
     /// </summary>
     DateTimeOffset? OrientacniStartV = null);
 
+/// <summary>
+/// Stav lodi na nejbližší regatě, jak ho smí vidět posádka bez účtu (API-5).
+/// Vrácená přihláška je <c>CekaNaRozhodciho</c>: opravuje ji kapitán a důvod
+/// je jeho věc.
+/// </summary>
+public enum StavLodiNaRegate
+{
+    Jede,
+    CekaNaRozhodciho,
+    Neprihlasena,
+}
+
+/// <summary>Nejbližší regata lodi pro telefon s klíčem lodi (API-5).</summary>
+public record NejblizsiRegataDto(
+    string Serie,
+    string Zavod,
+    string Nazev,
+    DateOnly Datum,
+    DateOnly? DatumKonce,
+    StavZavodu StavRegaty,
+    string Lod,
+    StavLodiNaRegate StavLodi);
+
 public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
 {
+    /// <summary>
+    /// <b>Nejbližší regata lodi</b> (API-5, 14. 12. 2026): první veřejná
+    /// regata poháru od dneška dál v ročnících, kde má loď přihlášku, a jestli
+    /// na ni loď jede. Pro posádku bez účtu, proto bez důvodů a bez jmen.
+    /// <para>
+    /// <b>Klíč na regatu</b> (<see cref="KlicLodi.PlatiDo"/>) vidí jen svou
+    /// regatu: příští přihláška půjčovní lodi patří jinému kapitánovi a jeho
+    /// posádce. Smazaná regata nechá klíč bez <c>ZavodId</c>, a pak není nic.
+    /// </para>
+    /// </summary>
+    public async Task<NejblizsiRegataDto?> NejblizsiAsync(KlicLodi klic, CancellationToken ct)
+    {
+        var dnes = Praha.Den(cas.GetUtcNow());
+        var lod = await db.Lode.Where(l => l.Id == klic.LodId).Select(l => l.Nazev).FirstOrDefaultAsync(ct);
+        if (lod is null) return null;
+
+        var regaty = db.Zavody.Where(z =>
+            z.Publikovano && z.Serie!.Publikovano
+            && z.Druh == DruhZastavky.Pohar
+            && z.Stav != StavZavodu.Zruseny
+            && (z.DatumKonce ?? z.Datum) >= dnes);
+
+        if (klic.PlatiDo is not null)
+        {
+            if (klic.ZavodId is not { } jen) return null;
+            regaty = regaty.Where(z => z.Id == jen);
+        }
+        else
+        {
+            var rocniky = db.Prihlasky
+                .Where(p => p.LodId == klic.LodId && p.Stav != StavPrihlasky.Deaktivovana)
+                .Select(p => p.SerieId);
+            regaty = regaty.Where(z => rocniky.Contains(z.SerieId));
+        }
+
+        var zavod = await regaty.Include(z => z.Serie)
+            .OrderBy(z => z.Datum).ThenBy(z => z.Poradi)
+            .FirstOrDefaultAsync(ct);
+        if (zavod is null) return null;
+
+        var ucast = await db.Ucasti
+            .Where(u => u.ZavodId == zavod.Id && u.Prihlaska!.LodId == klic.LodId)
+            .Select(u => (StavUcasti?)u.Stav)
+            .FirstOrDefaultAsync(ct);
+
+        return new NejblizsiRegataDto(
+            zavod.Serie!.Slug, zavod.Slug, zavod.Nazev, zavod.Datum, zavod.DatumKonce, zavod.Stav,
+            lod, ProPosadku(ucast));
+    }
+
+    /// <summary>Stav účasti, jak ho smí vidět posádka. Čistá funkce kvůli testu.</summary>
+    public static StavLodiNaRegate ProPosadku(StavUcasti? stav) => stav switch
+    {
+        StavUcasti.Prihlasena or StavUcasti.Potvrzena => StavLodiNaRegate.Jede,
+        StavUcasti.Pozadavek or StavUcasti.KDoplneni => StavLodiNaRegate.CekaNaRozhodciho,
+        _ => StavLodiNaRegate.Neprihlasena,
+    };
+
     /// <summary>
     /// <b>Která regata je dneska moje</b> — pro telefon spárovaný klíčem.
     ///
