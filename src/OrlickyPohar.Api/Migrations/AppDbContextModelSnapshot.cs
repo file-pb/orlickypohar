@@ -2628,6 +2628,9 @@ namespace OrlickyPohar.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("Druh")
+                        .HasColumnType("integer");
+
                     b.Property<string>("KontaktEmail")
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)");
@@ -2677,6 +2680,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("ZavodId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ZmenaKapitana")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

@@ -78,6 +78,8 @@ try
     builder.Services.AddScoped<VeleniSprava>();
     builder.Services.AddScoped<PomocniciSprava>();
     builder.Services.AddScoped<PrihlaskySprava>();
+    builder.Services.AddScoped<JednotnaPrihlaska>();
+    builder.Services.AddScoped<OrlickyPohar.Api.Features.Lode.PosadkaLodi>();
     builder.Services.AddScoped<PosadkaNaRegatu>();
     builder.Services.AddScoped<PoradateleSprava>();
     builder.Services.AddScoped<FotkySprava>();
@@ -295,6 +297,7 @@ try
         app.MapPrevzetiLodi();
         app.MapPrejmenovaniLodi();
         app.MapPrihlaskaKapitana();
+        OrlickyPohar.Api.Features.Lode.PosadkaLodi.MapPosadkaLodi(app);
         app.MapMojePrihlasky();
         app.MapObnovaPrihlasky();
         app.MapMujPohar();

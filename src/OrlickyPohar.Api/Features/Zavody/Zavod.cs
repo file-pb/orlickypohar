@@ -858,6 +858,39 @@ public class Ucast
 
     /// <summary>Posádka na regatu jménem — jen ti, kdo nejsou stálá posádka.</summary>
     public List<ClenPosadky> Clenove { get; set; } = [];
+
+    /// <summary>
+    /// <b>Druh lodi z jednotné přihlášky</b> (PL1-2, 15. 12. 2026): vlastní,
+    /// z půjčovny, nebo půjčená od majitele. <c>null</c> u přihlášek
+    /// odjinud (import, stůl, dnešní appka). Rozhodčí podle toho ví, na co
+    /// se dívat.
+    /// </summary>
+    public DruhLodiNaRegatu? Druh { get; set; }
+
+    /// <summary>
+    /// <b>Proč loď přihlašuje někdo jiný než její kapitán</b> (PL1-8, PL5,
+    /// PO8). Koupi rozhodčí potvrdí schválením přihlášky: loď se předá
+    /// a stará posádka i telefony se od ní odpojí (Filip, PL5-1).
+    /// </summary>
+    public DuvodZmenyKapitana? ZmenaKapitana { get; set; }
+}
+
+/// <summary>S jakou lodí kapitán na regatu jede (PL1-2).</summary>
+public enum DruhLodiNaRegatu
+{
+    Vlastni = 1,
+    ZPujcovny = 2,
+    PujcenaOdMajitele = 3,
+}
+
+/// <summary>Proč přihlašuje loď, kterou v poháru vede někdo jiný (PL1-8).</summary>
+public enum DuvodZmenyKapitana
+{
+    /// <summary>Loď koupil(a). Schválením se předá.</summary>
+    Koupe = 1,
+
+    /// <summary>Půjčil(a) si ji od majitele na tuhle regatu.</summary>
+    Pujceni = 2,
 }
 
 /// <summary>Odkud se člověk do posádky na regatu dostal.</summary>
