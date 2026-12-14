@@ -219,6 +219,11 @@ echo
 echo "== Fronta prvků trati =="
 TEST_DB=":memory:" "${NODE[@]}" ./fronta.test.ts
 
+# TR4: stavba posílá frontu i sama — v popředí a každých 10 s, dokud čeká.
+echo
+echo "== Kdy stavba sama posílá frontu =="
+"${NODE[@]}" ./hlidani-stavby.test.ts
+
 echo
 echo "== Úkony stavitele proti odpovědi 204 =="
 TEST_DB=":memory:" "${NODE[@]}" ./prazdna-odpoved.test.ts

@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Image,
   Modal,
   Pressable,
@@ -77,6 +78,7 @@ import {
   type PrvekKPostaveni,
 } from '@/lib/stavba/fronta';
 import { odesliFrontu } from '@/lib/stavba/odesilani';
+import { hlidejFrontu } from '@/lib/stavba/hlidani';
 import { popisPresnosti, posud, type Fix, type Posudek } from '@/lib/stavba/poloha';
 import { useZamekRestartu } from '@/lib/restart';
 
@@ -408,6 +410,14 @@ export default function StavbaTrati() {
     // Jen při otevření obrazovky; dál se posílá po každém postaveném prvku.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, zavod]);
+
+  // TR4: fronta se pošle i bez klepnutí — při návratu appky do popředí
+  // a každých 10 s, dokud něco čeká (`lib/stavba/hlidani.ts`). Volá se
+  // vždycky poslední `posliCoJde`, ať interval nedrží starý stav.
+  const posliRef = useRef(posliCoJde);
+  posliRef.current = posliCoJde;
+  const cekaNeco = fronta.some((f) => !f.odmitnuto) || cekaUkonu > 0;
+  useEffect(() => hlidejFrontu(() => void posliRef.current(), cekaNeco, AppState), [cekaNeco]);
 
   const zamcena = zavodData?.stav === 'Prijato';
   // Rozhodčí, který přišel trať přijmout, se dívá, ne staví: průvodce
