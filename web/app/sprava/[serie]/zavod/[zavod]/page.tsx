@@ -20,6 +20,7 @@ import { denRegaty, hodiny, protestuKRozhodnuti } from "@/lib/den-regaty";
 import { DenRegaty } from "./den";
 import { PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
+import { PoradatelskyTym, vetaTymu } from "./poradatelsky-tym";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -127,6 +128,10 @@ export default async function RegataVeSprave({
             <span className="presun"> · přesunuto z {datum(radek.puvodniDatum)}</span>
           )}
         </p>
+        {/* UR9-4: kdo dnes schvaluje a uznává, na první pohled. */}
+        {radek.stav !== "Zruseny" && (
+          <p className="veta-tymu">{vetaTymu(!!radek.poradatelZapisujeVysledky, !!radek.poradatelUznava)}</p>
+        )}
       </div>
 
       {zpravy.stav && !zpravy.chyba && (
@@ -146,6 +151,18 @@ export default async function RegataVeSprave({
             <Link href="/napoveda#role">Kdo co smí</Link>.
           </p>
         )
+      )}
+
+      {/* Přepínače pořadatelského týmu (UR9) jen rozhodčímu: pořadatel si
+          právo sám nepřidá, API ho odmítne. */}
+      {radek.stav !== "Zruseny" && smi(udelena, { role: "Rozhodci", serie, zavod }) && (
+        <PoradatelskyTym
+          serie={serie}
+          zavod={zavod}
+          poradatel={radek.poradatel}
+          zvladneSam={!!radek.poradatelZapisujeVysledky}
+          smiUznat={!!radek.poradatelUznava}
+        />
       )}
 
       {/* Zrušená regata nemá agendy, ale stav má — a tady je jediné místo,
@@ -183,6 +200,7 @@ const HLASKY: Record<string, (cislo?: string) => string> = {
   uznano: () => "Výsledky regaty jsou uznané. Počítají se do poháru a závodníkům odešlo upozornění.",
   poznamka: () => "Věta pro veřejnost je uložená. Ukáže se nad předběžnými výsledky.",
   poznamkaSmazana: () => "Věta pro veřejnost je smazaná.",
+  tym: () => "Uloženo. Co zvládne pořadatelský tým, platí hned.",
   vzatoZpet: () => "Uznání je vzaté zpět. V poháru do nového uznání platí naposled uznané výsledky.",
 };
 

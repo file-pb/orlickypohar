@@ -165,6 +165,19 @@ export async function prepniProtesty(
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}/protesty`), "PUT", { zapnute });
 }
 
+/**
+ * Dva přepínače pořadatelského týmu (UR9, 14. 12. 2026). Vypnutý první
+ * vypne i druhý; to dělá server, tady se jen posílá, co rozhodčí chce.
+ */
+export async function nastavPoradatelskyTym(
+  serie: string,
+  zavod: string,
+  zvladneSam: boolean,
+  smiUznat: boolean,
+): Promise<string | null> {
+  return zapis(kam(serie, `/${encodeURIComponent(zavod)}/poradatelsky-tym`), "PUT", { zvladneSam, smiUznat });
+}
+
 export async function prepniStav(
   serie: string,
   zavod: string,

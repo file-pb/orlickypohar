@@ -76,6 +76,17 @@ public static class KalendarEndpoints
                 + "schovají podání z telefonů, protestní lhůtu i zápis rozhodnutí; lhůta pak "
                 + "nedrží podpis ani uznání. Nic se nemaže — po zapnutí se vrátí.");
 
+        // <b>Pořadatelský tým</b> (UR9, 14. 12. 2026). Vlastní cesta jako
+        // protesty: dva přepínače v okně regaty, které zapíná rozhodčí.
+        g.MapPut("/{zavod}/poradatelsky-tym", PoradatelskyTymAsync)
+            .Produces<ZastavkaRadek>()
+            .WithSummary("Nastaví, co zvládne pořadatelský tým regaty")
+            .WithDescription(
+                "Rozhodčí ročníku nebo téhle regaty (správce taky). `zvladneSam` pustí "
+                + "pořadatele k zápisu lodi u stolu se schválením a k dojezdům z cíle, "
+                + "`smiUznat` k uznání výsledků. Druhý bez prvního nejde: vypnutý "
+                + "`zvladneSam` vypne i `smiUznat`.");
+
         g.MapPost("/{zavod}/stav", StavAsync)
             .Produces<ZastavkaRadek>()
             .WithSummary("Posune regatu v jejím životním cyklu")
@@ -188,6 +199,26 @@ public static class KalendarEndpoints
         if (!smi) return Results.Forbid();
 
         zastavka.ProtestyVypnute = !vstup.Zapnute;
+        await db.SaveChangesAsync(ct);
+
+        return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
+    }
+
+    private static async Task<IResult> PoradatelskyTymAsync(
+        string serie, string zavod, PoradatelskyTymVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, KalendarSprava sprava, AppDbContext db, CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, rozsahy, sprava, ct) is not { } zastavka)
+            return Results.NotFound();
+
+        // Zapíná rozhodčí (UR9): je to rozhodnutí o tom, komu regatu svěří.
+        // Pořadatel si sám právo nepřidá. Správce je rozhodčí přes `Prava.Pokryva`.
+        if (!await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, zastavka.SerieId, zastavka.Id), ct))
+            return Results.Forbid();
+
+        var (zvladneSam, smiUznat) = PoradatelskyTym.Uloz(vstup.ZvladneSam, vstup.SmiUznat);
+        zastavka.PoradatelZapisujeVysledky = zvladneSam;
+        zastavka.PoradatelUznava = smiUznat;
         await db.SaveChangesAsync(ct);
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));

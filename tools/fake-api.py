@@ -3776,6 +3776,8 @@ def zastavka_radek(z):
             # (nalezeno 27. 10. 2026).
             "procesniDej": bool(z.get("procesniDej")),
             "poradatelUznava": bool(z.get("poradatelUznava")),
+            # Pořadatelský tým zvládne sám (UR9, `Zavod.PoradatelZapisujeVysledky`).
+            "poradatelZapisujeVysledky": bool(z.get("poradatelZapisujeVysledky")),
             "vysledkyUznanoV": (z.get("uznani") or {}).get("uznanoV"),
             # Protesty u regaty (`ZastavkaRadek.ProtestyZapnute`, 12. 12. 2026).
             # Přepíná pořadatel té regaty, rozhodčí i správce.
@@ -4144,6 +4146,9 @@ def role_pro_cestu(metoda, cesta):
         # (`KalendarEndpoints.ProtestyAsync`, 12. 12. 2026). Hlídá to
         # `prepni_protesty`, protože `Rozhodci` pořadatele nepokrývá.
         if zbytek.endswith("/protesty"):
+            return (NAHLED, zavod)
+        # Pořadatelský tým (UR9): jen rozhodčí, hlídá `nastav_tym`.
+        if zbytek.endswith("/poradatelsky-tym"):
             return (NAHLED, zavod)
         # Zápis do kalendáře: založit regatu, posunout termín.
         return ("Rozhodci", None)
@@ -5327,6 +5332,8 @@ class H(BaseHTTPRequestHandler):
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/protesty$', cesta)):
             return self.prepni_protesty(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/poradatelsky-tym$', cesta)):
+            return self.nastav_tym(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)$', cesta)):
             return self.uprav_zastavku(m.group(1))
 
@@ -7757,6 +7764,19 @@ class H(BaseHTTPRequestHandler):
         if not (smi_ted("Rozhodci") or smi_ted("Organizator", slug)):
             return self.chyba(403, "Protesty přepíná pořadatel té regaty, rozhodčí nebo správce.")
         z["protestyVypnute"] = not bool(self.telo_zadosti().get("zapnute"))
+        return self.odpoved(zastavka_radek(z))
+
+    def nastav_tym(self, slug):
+        """Dva přepínače pořadatelského týmu (`KalendarEndpoints.PoradatelskyTymAsync`)."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not smi_ted("Rozhodci", slug):
+            return self.send_error(403)
+        telo = self.telo_zadosti()
+        sam = bool(telo.get("zvladneSam"))
+        z["poradatelZapisujeVysledky"] = sam
+        z["poradatelUznava"] = sam and bool(telo.get("smiUznat"))
         return self.odpoved(zastavka_radek(z))
 
     def prepni_stav_zastavky(self, slug):

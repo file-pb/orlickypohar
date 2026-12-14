@@ -7789,6 +7789,31 @@ button.obrys:hover { border-color: var(--voda); color: var(--voda); }
 .vypsat-zavod { margin-top: 2rem; }
 .vypsat-zavod form { display: grid; gap: 0.6rem; justify-items: start; }
 .vypsat-zavod .poznamka { margin: 0; max-width: 44rem; }
+/* Pořadatelský tým (UR9, 14. 12. 2026): dva přepínače v okně regaty
+   a věta pod názvem. Přepínač je tlačítko formuláře s role="switch",
+   správa jede bez javascriptu. */
+.veta-tymu { margin: 0.2rem 0 1rem; font-size: var(--pismo-drobne); color: var(--tlumeny); }
+.poradatelsky-tym { margin-top: 2rem; max-width: 44rem; }
+.poradatelsky-tym > .poznamka { margin: 0 0 0.6rem; }
+.prepinac-tymu { padding: 0.75rem 0; border-bottom: 1px solid var(--linka); }
+.prepinac-tymu:last-child { border-bottom: 0; }
+.prepinac-tymu button {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0;
+  font: inherit; color: var(--text); background: none; border: 0; cursor: pointer; text-align: left;
+}
+.prepinac-tymu button:disabled { cursor: not-allowed; opacity: 0.55; }
+.prepinac-tymu .sw {
+  flex: none; position: relative; width: 2.9rem; height: 1.75rem; border-radius: var(--r-stitek);
+  background: var(--hranice-pole);
+}
+.prepinac-tymu .sw::after {
+  content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.35rem; height: 1.35rem;
+  border-radius: 50%; background: #fff; transition: left 0.15s;
+}
+.prepinac-tymu button[aria-checked="true"] .sw { background: var(--voda); }
+.prepinac-tymu button[aria-checked="true"] .sw::after { left: 1.35rem; }
+.prepinac-tymu .poznamka { margin: 0.2rem 0 0 3.65rem; }
+@media (prefers-reduced-motion: reduce) { .prepinac-tymu .sw::after { transition: none; } }
 /* Odjeté a zrušené regaty, komunitní akce: zavřený oddíl s počtem. */
 details.oddil-regat { margin-top: 1.5rem; border-top: 1px solid var(--linka); }
 details.oddil-regat > summary { cursor: pointer; padding: 0.7rem 0; font-weight: 600; }
