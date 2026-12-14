@@ -354,14 +354,14 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| ZA1 | závodník | Vidí, co se na regatě děje: stav startu, pokyny komise, trať, kdo dojel, výsledky | S/P3, S/Z1, STAV-RESENI R34, FRONTA C2 | `k průchodu`. Co chybí, upřesní Filip | O11 |
+| ZA1 | závodník | Vidí, co se na regatě děje: stav startu, pokyny komise, trať, kdo dojel, výsledky | S/P3, S/Z1, STAV-RESENI R34, FRONTA C2 | **potvrzeno 14. 12.** · `postaveno`, doplní se výstraha „přes čáru, hrozí OCS“ (ZA6), pokyn komise před startem (DR10) a zkrácení dráhy (ST6). Další výhrady po fyzickém průchodu | O11 |
 | ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web. **Rozhodnuto 14. 12. (O11)**: přihláška je na řádku regaty v kalendáři na úvodní stránce appky (ZA7), se stejnou logikou jako PL1 | PL1, ZA7 |
-| ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | `chybí` zčásti. Appka má skupiny *Stálá posádka / Na regatu / Telefony*, ale jen telefony a QR | O11 |
+| ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | **Sloučeno do ZA2** 14. 12.: posádka se spravuje ve formuláři přihlášky z appky, stejně jako na webu (PO1) | O11 |
 | ZA4 | závodník | Trasování vydrží celou rozjížďku | S/Z4, FRONTA D | **potvrzeno 14. 12.** · `postaveno`, na vodě neověřené | — |
 | ZA6 | posádka | Na *Moje regata* vidí výstrahu **„přes čáru, hrozí OCS"**, jakmile ji rozhodčí klepne, a vidí, kdy ji odvolá. Po startu tam vidí OCS | S (komentář 14. 12., O16) | `rozhodnuto`. Riziko: v poslední minutě nemusí výstraha dojít včas, a proto rozhodčí volá i hlasem. Push podle tabulky zpráv (`Zpravy.cs`) | ST9 |
 | ZA7 | všechny role | **Když se nezávodí, je úvodní stránka appky kalendář regat aktuálního ročníku**, pro všechny role i bez role. Když se závodí, má závodník na úvodu dál svou kartu (*Moje regata*, ZA1). U regaty je *Přidat do kalendáře v mobilu* a *Přihlásit* (ZA2) | S (komentář 14. 12., O11) | `rozhodnuto`. Mění rozcestník appky (konzilium `rozcestnik-appky`). Kalendář v mobilu: **jedno klepnutí zapíše událost rovnou do kalendáře telefonu**, bez souborů (Filip 14. 12.). To znamená `expo-calendar`: posune nativní otisk, takže to vyjde s nejbližším novým balíčkem do obchodu | ⏳N |
-| ZA8 | kormidelník půjčené lodi | Přihlásí se z appky na další regatu na půjčené lodi. Jezdí třeba tři regaty, každou na klíč jen pro tu regatu, a na šestou chce zase | S (komentář 14. 12., O11) | `otevřené`, Filip: „musíme ještě probádat" | PL1, PL9 |
-| ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `chybí` | — |
+| ZA8 | kormidelník půjčené lodi | Přihlásí se z appky na další regatu na půjčené lodi. Jezdí třeba tři regaty, každou na klíč jen pro tu regatu, a na šestou chce zase | S (komentář 14. 12., O11) | **Uzavřeno 14. 12.** přes PL1, PL9 a PO8: půjčenou loď přihlásí z appky kdokoliv s účtem tímtéž formulářem; posádka a klíče po regatě zaniknou, na další regatu se přihlásí znovu s předvyplněním z minula | PL1, PL9 |
+| ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `rozhodnuto` 14. 12., **postavit**: push (výstraha OCS, pokyn komise, zkrácení dráhy) dojde i na telefon připojený jen klíčem lodi bez účtu | — |
 
 ## 11. Navigace
 
@@ -411,10 +411,8 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 - **Zrevidováno:** přihlášky (PL), posádky (PO), vypsání (VR), účty
   a role (UR), den regaty (DR), trať (TR), start (ST), cíl (CI),
-  výsledky (VY).
-- **Rozepsané, čeká na potvrzení ráno:** ZA1 (potvrdit s doplňky ZA6,
-  DR10, ST6), ZA3 (sloučit do ZA2), ZA5 (postavit push na telefon bez
-  účtu), ZA8 (uzavřít jako vyřešené přes PL1, PL9, PO8).
+  výsledky (VY), appka závodníka (ZA).
+- **Appka závodníka (ZA)** potvrzena 14. 12. večer.
 - **Zbývá projít:** navigace (NA), konzilia ⏳N a ⏳PS ještě neproběhla.
 - **Implementace:** všechno rozhodnuté je předané session *Implementace
   zrevidovaných use casů*. Co mění obrazovku, přijde nejdřív jako návrh.
