@@ -333,8 +333,8 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 | CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. *Vyčistit* se týkalo cíle jako prvku trati (TR3d). Další výhrady dodá Filip po fyzickém průchodu [P7] | Filip |
 | CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`). **Rozhodnuto 14. 12. (O4)**: DNF se zapíše dál, ale předtím modal ukáže zbylé lodě a rozhodčí to schválí nebo kód změní [P7] | srovnání |
 | CI3 | dva zapisovatelé | Porovnají své zápisy vedle sebe | STAV-RESENI, web | **potvrzeno 14. 12.** · `postaveno` | — |
-| CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto`. Web počítá `i + 1`, `window.confirm` v `cil/cil.tsx:481` [P7] | — |
-| CI5 | pomocník | Cíl bez panelu velitele | roz2 10 | `rozhodnuto?` | — |
+| CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto` 14. 12. [P7]: sjednotit s appkou jako vzorem — pořadí u shody počítat jako appka (dnes web `i + 1`) a `window.confirm` u *Pustit časomíru znovu* (`cil/cil.tsx:481`) nahradit druhým klepnutím s větou následku. Srovnání ke schválení | — |
+| CI5 | pomocník | Cíl bez panelu velitele | roz2 10 | `rozhodnuto` 14. 12. [P7]: pomocník v cíli vidí jen mřížku lodí a svůj zápis, bez panelu velitele (*Ukončit rozjížďku*, *Zastavit časomíru*). Panel dostane, jen když převezme velení podle hierarchie (ST3). Navrhuje, nerozhoduje (ST10) | ST3, ST10 |
 
 ## 9. Výsledky a uznání
 
