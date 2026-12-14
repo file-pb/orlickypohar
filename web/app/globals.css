@@ -9634,7 +9634,7 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 .pz-profil b { display: block; color: var(--tlumeny); font-weight: 600; }
 .pz-profil .pz-clen { display: block; }
 .pz-nove {
-  display: inline-block; font-size: 0.75rem; font-weight: 700; border-radius: 0.35rem;
+  display: inline-block; font-size: var(--pismo-popisek); font-weight: 700; border-radius: var(--r-pole);
   padding: 0 0.35rem; border: 1px solid currentColor; color: var(--text); white-space: nowrap;
 }
 .pz-nove.pozor { color: var(--stav-zruseny); }
