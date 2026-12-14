@@ -507,7 +507,7 @@ export default function Zastavka() {
   // z detailu závodu: `prihlaskaId`, kterým se výsledek adresuje, nese
   // jen zápis. Načítá se až při otevření — na obrazovce, která je
   // otevřená celou rozjížďku, by to byl dotaz navíc o ničem.
-  type ProCo = { cislo: number; ukon: 'Ocs' | 'Otacka360' | 'Otacka720' };
+  type ProCo = { cislo: number; ukon: 'Ocs' | 'PresCaru' | 'Otacka360' | 'Otacka720' };
   const [vyber, setVyber] = useState<ProCo | null>(null);
   const [vyberLode, setVyberLode] = useState<ZapisLod[] | null>(null);
 
@@ -575,6 +575,8 @@ export default function Zastavka() {
       vyber.cislo,
       vyber.ukon === 'Ocs'
         ? { co: 'ocs', klic, prihlaska: prihlaskaId, lod }
+        : vyber.ukon === 'PresCaru'
+        ? { co: 'presCaru', klic, prihlaska: prihlaskaId, lod }
         : { co: 'trest', klic, prihlaska: prihlaskaId, lod, druh: vyber.ukon },
     );
     setCekaVRegate(cekajiciNaVode(slug, zavod));
@@ -643,7 +645,14 @@ export default function Zastavka() {
     setChybaStartu(null);
   };
 
-  const ocsVPanelu = predcasneDoPruhu(predcasneVPanelu ?? [], cekaNaVode);
+  // Přes čáru platí jen v dnešní proceduře (ST9-5): po odkladu nebo
+  // odvolání je nový start nová procedura. Táž mez jako na serveru.
+  const startVPanelu = rozjizdky.find((r) => r.cislo === cisloVPanelu)?.startV;
+  const ocsVPanelu = predcasneDoPruhu(
+    predcasneVPanelu ?? [],
+    cekaNaVode,
+    startVPanelu ? Date.parse(startVPanelu) - delkaS * 1000 : Number.POSITIVE_INFINITY,
+  );
   const trestyVPanelu = trestyDoPruhu(tresty ?? undefined, cekaNaVode);
 
   // Odložení a odvolání jdou do téže fronty jako spuštění.
@@ -744,6 +753,19 @@ export default function Zastavka() {
             naOhlaseni={ohlasit}
             naCasStartu={zapisCasStartu}
             naPredcasnyStart={ridim ? (c) => otevriVyber(c, 'Ocs') : undefined}
+            naPresCaru={ridim ? (c) => otevriVyber(c, 'PresCaru') : undefined}
+            naPotvrzeniOcs={
+              ridim && cisloVPanelu !== null
+                ? (prihlaska, lod) => {
+                    // <b>OCS potvrzuje velitel</b> (Filip, 14. 12. 2026): ze
+                    // „přes čáru" se startem nic samo nestane.
+                    zaradNaVode(slug, zavod, cisloVPanelu, {
+                      co: 'ocs', klic: klicUkonu(), prihlaska, lod,
+                    });
+                    setCekaVRegate(cekajiciNaVode(slug, zavod));
+                  }
+                : undefined
+            }
             naTrest={ridim ? otevriVyber : undefined}
             tresty={trestyVPanelu}
             ocs={ocsVPanelu}
@@ -882,11 +904,18 @@ export default function Zastavka() {
               paddingTop: 16,
               paddingBottom: 4,
             }}>
-            {vyber?.ukon === 'Ocs' ? 'Předčasný start' : 'Otáčkový trest'} — která loď?
+            {vyber?.ukon === 'Ocs'
+              ? 'Předčasný start'
+              : vyber?.ukon === 'PresCaru'
+                ? 'Přes čáru'
+                : 'Otáčkový trest'}{' '}
+            — která loď?
           </Text>
           <Text style={{ color: t.tlumeny, paddingHorizontal: 16, paddingBottom: 8 }}>
             {vyber?.ukon === 'Ocs'
               ? 'Zapíše se OCS. Vrátí-li se, klepni na ni v pruhu pod panelem; omyl vezmeš zpět podržením.'
+              : vyber?.ukon === 'PresCaru'
+              ? 'Lodi hrozí OCS a posádka dostane zprávu. Vrátí-li se, klepni na ni v pruhu pod panelem; po startu tam OCS potvrdíš.'
               : `Zapíše se ${vyber?.ukon === 'Otacka360' ? 'jedna otáčka' : 'dvě otáčky'}. Pořadí to nemění.`}
           </Text>
 

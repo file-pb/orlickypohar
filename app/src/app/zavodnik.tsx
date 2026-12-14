@@ -355,16 +355,32 @@ export default function Zavodnik() {
               // Tmavší vrstva přes barvu stavu, ne vlastní barva: pruh
               // musí odsadit od hodin na všech čtyřech výplních, které
               // hlavička umí, a čtvrtý token by se s nimi rozešel.
-              backgroundColor: 'rgba(0, 0, 0, 0.16)',
+              //
+              // <b>Výjimka: přes čáru</b> (ZA1-2, Filip 14. 12. 2026). Výstraha
+              // „hrozí OCS" je jediná věta, kterou posádka nesmí přehlédnout,
+              // proto červeně. Barvu pozná podle `vystraha` ze serveru;
+              // starší server ji neposílá a pruh zůstane jako dřív.
+              backgroundColor: data.stavLodi.vystraha ? t.stavZruseny : 'rgba(0, 0, 0, 0.16)',
               flexDirection: 'row',
               alignItems: 'center',
             }}>
-            <Text style={{ color: naVyplni, fontSize: 17, fontWeight: '800', flex: 1 }}>
+            <Text
+              style={{
+                color: data.stavLodi.vystraha ? pismoNaVyplni(t, t.stavZruseny) : naVyplni,
+                fontSize: 17,
+                fontWeight: '800',
+                flex: 1,
+              }}>
               {data.stavLodi.veta}
             </Text>
             {data.stavLodi.kdy ? (
               <Text
-                style={{ color: naVyplni, fontSize: 13, opacity: 0.72, marginLeft: 8 }}>
+                style={{
+                  color: data.stavLodi.vystraha ? pismoNaVyplni(t, t.stavZruseny) : naVyplni,
+                  fontSize: 13,
+                  opacity: 0.72,
+                  marginLeft: 8,
+                }}>
                 {new Date(data.stavLodi.kdy).toLocaleTimeString('cs-CZ', {
                   hour: '2-digit',
                   minute: '2-digit',

@@ -9,6 +9,7 @@ import {
   vezmiTrestZpet,
   vezmiVykonaniZpet,
   zapisPredcasnyStart,
+  zapisPresCaru,
 } from './api';
 import { cekajici, hotovo, prirad, prirazeno, zahod, zapisPotiz, zarad } from './outbox';
 import { novyKlic } from './stavba/fronta';
@@ -45,6 +46,7 @@ export type Odkaz = number | string;
 export type UkonNaVode =
   | { co: 'trest'; klic: string; prihlaska: number; lod: string; druh: 'Otacka360' | 'Otacka720' }
   | { co: 'ocs'; klic: string; prihlaska: number; lod: string }
+  | { co: 'presCaru'; klic: string; prihlaska: number; lod: string }
   | { co: 'trestZpet'; trest: Odkaz }
   | { co: 'ocsZpet'; ukon: Odkaz }
   | { co: 'odcineni'; prihlaska: number }
@@ -64,6 +66,7 @@ export type CekajiciNaVode = Telo & { id: number };
 const POPIS: Record<UkonNaVode['co'], string> = {
   trest: 'Trest',
   ocs: 'Předčasný start (OCS)',
+  presCaru: 'Přes čáru před startem',
   trestZpet: 'Vzetí trestu zpět',
   ocsZpet: 'Vzetí zpět u předčasného startu',
   odcineni: 'Odčinění předčasného startu',
@@ -72,7 +75,7 @@ const POPIS: Record<UkonNaVode['co'], string> = {
 };
 
 const cil = (u: UkonNaVode): Odkaz =>
-  u.co === 'trest' || u.co === 'ocs'
+  u.co === 'trest' || u.co === 'ocs' || u.co === 'presCaru'
     ? u.klic
     : u.co === 'ocsZpet' ? u.ukon : u.co === 'odcineni' ? u.prihlaska : u.trest;
 
@@ -147,6 +150,10 @@ async function posli(t: Telo): Promise<unknown> {
       const v = await zapisPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
       return priradOdpoved(t.klic, v);
     }
+    case 'presCaru': {
+      const v = await zapisPresCaru(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
+      return priradOdpoved(t.klic, v);
+    }
     case 'trestZpet':
       return vezmiTrestZpet(t.serie, t.zavod, t.cislo, cislo(t.trest), t.kdy);
     case 'ocsZpet':
@@ -205,7 +212,11 @@ export type OcsVPruhu = {
   ukon: Odkaz | null;
   prihlaskaId: number;
   lod: string;
-  stav: 'ocs' | 'odcinila';
+  /**
+   * `presCaru` — přes čáru před startem, hrozí OCS (ST9); `vratilaSe` —
+   * odčinění, které platí nad přes čáru, ne nad OCS.
+   */
+  stav: 'ocs' | 'odcinila' | 'presCaru' | 'vratilaSe';
   kdyV: string;
   /** Poslední klepnutí u téhle lodi ještě neodešlo. */
   ceka: boolean;
@@ -220,6 +231,11 @@ export type OcsVPruhu = {
 export function predcasneDoPruhu(
   ukony: UkonPredcasnehoStartu[],
   ceka: CekajiciNaVode[],
+  /**
+   * Začátek dnešní procedury (ms) — přes čáru zapsané dřív patří k proceduře,
+   * která se odložila nebo odvolala, a neplatí (ST9-5, táž mez jako server).
+   */
+  odProcedury?: number,
 ): OcsVPruhu[] {
   type Radek = { ukon: Odkaz | null; prihlaskaId: number; lod: string; druh: string; kdyV: string; vzato: boolean; ceka: boolean };
   const vzate = new Set<Odkaz>(ceka.flatMap((c) => (c.co === 'ocsZpet' ? [c.ukon] : [])));
@@ -231,11 +247,12 @@ export function predcasneDoPruhu(
     ceka: !u.vzatoZpetV && jeVzaty(u.id, u.klic),
   }));
   for (const c of ceka) {
-    if (c.co === 'ocs') {
+    if (c.co === 'ocs' || c.co === 'presCaru') {
       // Odešel, jen odpověď zapadla: server ho už má, podruhé se neukáže.
       if (naServeru.has(c.klic)) continue;
       radky.push({
-        ukon: c.klic, prihlaskaId: c.prihlaska, lod: c.lod, druh: 'Ocs', kdyV: c.kdy,
+        ukon: c.klic, prihlaskaId: c.prihlaska, lod: c.lod,
+        druh: c.co === 'ocs' ? 'Ocs' : 'PresCaru', kdyV: c.kdy,
         vzato: vzate.has(c.klic), ceka: true,
       });
       continue;
@@ -251,9 +268,20 @@ export function predcasneDoPruhu(
     if (r.ceka) ceklo.add(r.prihlaskaId);
     // Vzatý zpět úkon nic neplatí: u lodi zůstane, co platilo před ním.
     if (r.vzato) continue;
+    // Přes čáru z dřívější procedury (odklad, odvolání) už neplatí (ST9-5).
+    if (r.druh === 'PresCaru' && odProcedury !== undefined && Date.parse(r.kdyV) < odProcedury) {
+      lode.delete(r.prihlaskaId);
+      continue;
+    }
+    const predtim = lode.get(r.prihlaskaId)?.stav;
     lode.set(r.prihlaskaId, {
       ukon: r.ukon, prihlaskaId: r.prihlaskaId, lod: r.lod,
-      stav: r.druh === 'Ocs' ? 'ocs' : 'odcinila', kdyV: r.kdyV, ceka: false,
+      stav:
+        r.druh === 'Ocs' ? 'ocs'
+        : r.druh === 'PresCaru' ? 'presCaru'
+        : predtim === 'presCaru' ? 'vratilaSe'
+        : 'odcinila',
+      kdyV: r.kdyV, ceka: false,
     });
   }
   return [...lode.values()].map((l) => ({ ...l, ceka: ceklo.has(l.prihlaskaId) }));

@@ -17,6 +17,16 @@ public enum DruhPredcasnehoStartu
     /// zpět, i když oba kód OCS z výsledku sundají.
     /// </summary>
     Odcineni = 1,
+
+    /// <summary>
+    /// <b>Přes čáru před startem — hrozí OCS</b> (ST9, Filip 14. 12. 2026).
+    /// Klepne se už během procedury; kód OCS z toho <b>nevzniká</b>. Loď se
+    /// vrátí (<see cref="Odcineni"/>), nebo velitel po startu potvrdí
+    /// <see cref="Ocs"/>. Sám od sebe se z toho OCS nestane: o OCS
+    /// rozhoduje telefon, který velí (*„velitelský čas je pravda, co přebije
+    /// server; ostatní může maximálně doporučovat"*).
+    /// </summary>
+    PresCaru = 2,
 }
 
 /// <summary>
@@ -145,8 +155,13 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
         var ted = cas.GetUtcNow();
         var (kdy, _) = Spolecne.CasKlienta.Kdy(vstup.KdyV, ted);
 
-        if (vstup.Druh == DruhPredcasnehoStartu.Odcineni
-            && !await PlatiOcsAsync(rozjizdka.Id, vstup.Prihlaska, ct))
+        // Přes čáru jen před startem: po startovním znamení už je to OCS
+        // (ZPJ 29.1), a ten velitel potvrdí sám.
+        if (vstup.Druh == DruhPredcasnehoStartu.PresCaru && rozjizdka.Stav != StavRozjizdky.Planovana)
+            return new("Přes čáru se zapisuje před startem. Po startu zapiš OCS.");
+
+        var platiPred = await PlatiAsync(rozjizdka.Id, vstup.Prihlaska, ct);
+        if (vstup.Druh == DruhPredcasnehoStartu.Odcineni && platiPred is not (Platí.Ocs or Platí.PresCaru))
             return new("Ta loď v téhle rozjížďce OCS nemá, není co odčinit.");
 
         var ukon = new UkonPredcasnehoStartu
@@ -162,9 +177,24 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
         db.UkonyPredcasnehoStartu.Add(ukon);
 
         var v = await PromitniAsync(rozjizdka, vstup.Prihlaska, ct);
-        return v.Chyba is not null
-            ? v
-            : v with { Ukon = new(ukon.Id, ukon.PrihlaskaId, lod, ukon.Druh, ukon.KdyV, null, ukon.Klic) };
+        if (v.Chyba is not null) return v;
+
+        // <b>Push jen té lodi</b> (ZA6-2, Filip 14. 12. 2026): ostatních se to
+        // netýká a v nejhorší minutě by je to zahltilo. Až po uložení úkonu —
+        // zpráva o zápisu, který neprošel, by lhala.
+        var zprava = vstup.Druh switch
+        {
+            DruhPredcasnehoStartu.PresCaru => Upozorneni.Zpravy.PresCaru(lod),
+            DruhPredcasnehoStartu.Ocs => Upozorneni.Zpravy.Ocs(lod),
+            _ => platiPred == Platí.PresCaru
+                ? Upozorneni.Zpravy.VratilaSe(lod)
+                : Upozorneni.Zpravy.OdcinilaOcs(lod),
+        };
+        await new Upozorneni.UpozorneniSprava(db, cas).ZaradLodiAsync(
+            rozjizdka.ZavodId, vstup.Prihlaska, zprava, ct, spesne: true);
+        await db.SaveChangesAsync(ct);
+
+        return v with { Ukon = new(ukon.Id, ukon.PrihlaskaId, lod, ukon.Druh, ukon.KdyV, null, ukon.Klic) };
     }
 
     /// <summary>
@@ -195,18 +225,33 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
         return await PromitniAsync(ukon.Rozjizdka!, ukon.PrihlaskaId, ct);
     }
 
-    /// <summary>Platí lodi teď OCS — podle řádků, nebo podle kódu bez nich?</summary>
-    private async Task<bool> PlatiOcsAsync(int rozjizdkaId, int prihlaska, CancellationToken ct)
+    private enum Platí { Nic, Ocs, PresCaru }
+
+    /// <summary>
+    /// Co lodi teď platí — podle řádků, nebo podle kódu bez nich? Přes čáru
+    /// se počítá jen z téže procedury (<see cref="PredcasneStarty.PresCaruPlati"/>).
+    /// </summary>
+    private async Task<Platí> PlatiAsync(int rozjizdkaId, int prihlaska, CancellationToken ct)
     {
         var posledni = await db.UkonyPredcasnehoStartu
             .Where(u => u.RozjizdkaId == rozjizdkaId && u.PrihlaskaId == prihlaska && u.VzatoZpetV == null)
             .OrderByDescending(u => u.KdyV).ThenByDescending(u => u.Id)
-            .Select(u => (DruhPredcasnehoStartu?)u.Druh)
+            .Select(u => new { u.Druh, u.KdyV, u.Rozjizdka!.StartV, u.Rozjizdka.Zavod!.DelkaProceduryMin })
             .FirstOrDefaultAsync(ct);
-        if (posledni is { } druh) return druh == DruhPredcasnehoStartu.Ocs;
+        if (posledni is not null)
+            return posledni.Druh switch
+            {
+                DruhPredcasnehoStartu.Ocs => Platí.Ocs,
+                DruhPredcasnehoStartu.PresCaru
+                    when PredcasneStarty.PresCaruPlati(posledni.KdyV, posledni.StartV, posledni.DelkaProceduryMin)
+                    => Platí.PresCaru,
+                _ => Platí.Nic,
+            };
 
         return await db.Vysledky.AnyAsync(
-            v => v.RozjizdkaId == rozjizdkaId && v.Ucast!.PrihlaskaId == prihlaska && v.Kod == KodVysledku.Ocs, ct);
+            v => v.RozjizdkaId == rozjizdkaId && v.Ucast!.PrihlaskaId == prihlaska && v.Kod == KodVysledku.Ocs, ct)
+            ? Platí.Ocs
+            : Platí.Nic;
     }
 
     /// <summary>
@@ -269,4 +314,18 @@ public class PredcasneStartySprava(AppDbContext db, TimeProvider cas, ZapisSprav
         }
         return new(null);
     }
+}
+
+/// <summary>Pravidla „přes čáru", společná zápisu i kartě posádky.</summary>
+public static class PredcasneStarty
+{
+    /// <summary>
+    /// <b>Přes čáru platí jen v proceduře, ve které padl</b> (ST9-5). Po
+    /// odvolání nebo odkladu je nový start nová procedura a výstraha
+    /// k té staré neplatí: zápis před začátkem dnešní procedury
+    /// (<c>startV − délka</c>) se nepočítá, a bez času startu (visí
+    /// opakovač, odklad bez času) neplatí žádný.
+    /// </summary>
+    public static bool PresCaruPlati(DateTimeOffset kdy, DateTimeOffset? startV, int delkaProceduryMin) =>
+        startV is { } start && kdy >= start.AddMinutes(-delkaProceduryMin);
 }

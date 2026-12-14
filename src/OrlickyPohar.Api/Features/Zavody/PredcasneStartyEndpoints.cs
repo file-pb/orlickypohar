@@ -29,7 +29,9 @@ public static class PredcasneStartyEndpoints
             .WithDescription(
                 "Jen rozhodčí ročníku. Podle času klepnutí (`kdyV`), i po ukončení rozjížďky, do "
                 + "uznání regaty. Kód OCS ve výsledku se odvodí z posledního platného úkonu a zapíše "
-                + "touž cestou jako cílová obrazovka. Souběh s jiným zápisem vrací 409 — zkusit znovu.");
+                + "touž cestou jako cílová obrazovka. Souběh s jiným zápisem vrací 409 — zkusit znovu.\n\n"
+                + "**Přes čáru** (`PresCaru`, ST9) jen před startem: kód OCS z něj nevzniká, odčiní ho "
+                + "`Odcineni` (vrátila se), OCS po startu potvrdí velitel. Push o tom jde jen té lodi.");
 
         g.MapPost("/{ukon:int}/zpet", VezmiZpetAsync)
             .WithSummary("Rozhodčí vezme OCS nebo odčinění zpět")

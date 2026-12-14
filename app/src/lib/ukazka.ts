@@ -768,7 +768,8 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
       const l = zz ? listina(zz).find((x) => x.prihlaskaId === prihlaska) : undefined;
       const druh = (telo.druh as S['DruhPredcasnehoStartu']) ?? 'Ocs';
       const plati = moje().filter((u) => u.prihlaskaId === prihlaska && !u.vzatoZpetV).at(-1);
-      if (druh === 'Odcineni' && plati?.druh !== 'Ocs')
+      // Vrátila se jde i nad „přes čáru" (ST9), jako na serveru.
+      if (druh === 'Odcineni' && plati?.druh !== 'Ocs' && plati?.druh !== 'PresCaru')
         return Promise.resolve(odpoved(400, { error: 'Ta loď v téhle rozjížďce OCS nemá, není co odčinit.' }));
       const novy: S['UkonPredcasnehoStartuDto'] = {
         id: dalsiOcsId++,
