@@ -101,7 +101,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL6 | rozhodčí, správce | Schválí přihlášky na regatu a opraví údaje lodi. **Zadání zrevidované 14. 12.** pod tabulkou | S/W3, kap B9, B11; S 14. 12. | `rozhodnuto`. Dnes se schvaluje přihláška do poháru v tabu Lodě (`/sprava/<ročník>/prihlasky`) | PL1, NA9 |
 | PL7 | rozhodčí | Seznam přihlášek na regatu je seřazený podle stavu, „čeká na tebe“ nahoře | roz1 2, 3; S 14. 12. | `rozhodnuto` 14. 12. **Hledání ani hromadné schválení se zatím nestaví**: startuje kolem 30 lodí a ty se dají odklepat jedna po druhé | PL6 |
 | PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): loď je v poháru. **Jestli pořadatel zápisem u stolu loď rovnou schválí, je přepínač u regaty** (Filip 14. 12.). Zapíná a vypíná ho rozhodčí podle toho, jaký tým regatu pořádá: někde zvládne pořadatelský tým přihlášky, start i cíl sám, jinde musí štábní kulturu držet rozhodčí. Vypnuto: loď zapsaná u stolu čeká na rozhodčího (P3). Regata už má dva přepínače stejného tvaru: `PoradatelZapisujeVysledky` a `PoradatelUznava` (`Zavod.cs:470`, `:636`). Formulář je stejný jako v PL1, vyplňuje ho pořadatel. Před stavbou návrh | PL1, UR9 |
-| PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
+| PL9 | kdokoli s účtem | Přihlásí loď z půjčovny | půjč B6; S 14. 12. | **Sloučeno do PL1** 14. 12. Žádný zvláštní seznam lodí z půjčovny: je to loď, která přijela, a ve formuláři se jen zaškrtne *z půjčovny*. Stejnou loď pozná mezikrok při shodě jména. Pole kormidelník zmizí. Zůstává: po regatě se posádka a klíče zruší, další regatu si loď půjčí někdo jiný a evidence proběhne znovu; v pořadí je jako každá jiná loď a body jdou za ní. Slovo pro toho, kdo ji přihlašuje, je ve slovníku `kormidelník` (`web/lib/slovnik-kapitana.ts:149`); holé „kapitán“ u půjčovní lodi nepadá | PL1 |
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
 | PL11 | kapitán | Loď z minulého ročníku: přihláška na první regatu nového ročníku se předvyplní z údajů, které loď v poháru měla, pokud to jde (Filip 14. 12.). Samostatná obnova do poháru není (PL3) | kap UC6, S 14. 12. | `rozhodnuto` | PL1 |
 | PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
@@ -122,6 +122,11 @@ webu (PL14) i v appce (ZA7). Rozbalí formulář.
 jen loď schválenou v poháru. Jinak pošle na zvláštní přihlášku do poháru
 (`/prihlaska`), kde se čeká na rozhodčího. Loď mimo pohár zapíše jen
 pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284).
+
+**Každá loď na regatě poháru jede pohár.** Volba „mimo pohár" u lodi
+neexistuje, ani u lodi z půjčovny. „V poháru poprvé" v tabulce níž
+znamená jen, že o lodi systém ještě nic neví. (Rozjížďky mimo pohár jsou
+jiná věc a platí pro všechny lodě stejně.)
 
 **Pravidlo, na kterém to stojí: body jdou vždycky za lodí** (Filip
 14. 12.). Loď může v sezóně jezdit se čtyřmi různými lidmi, a kdo ji
@@ -154,11 +159,11 @@ koupí nebo si ji půjčí, jen přepíše kontakty kapitána.
 
 | Loď | Co je předvyplněné | Co se doplní |
 |---|---|---|
-| Vlastní, v poháru | loď, kormidelník, posádka | jen změny |
-| Vlastní, mimo pohár | nic | loď: jméno, kategorie, plachta (když má), poznávací znak (PL15); kormidelník, posádka |
-| Z půjčovny, v poháru | loď | kormidelník (povinný), posádka |
-| Z půjčovny, mimo pohár | nic | loď se znakem, kormidelník, posádka |
-| Od soukromého majitele | loď, je-li v poháru | dočasný kapitán, posádka |
+| Vlastní, v poháru už jela | loď, posádka | jen změny |
+| Vlastní, v poháru poprvé | nic | loď: jméno, kategorie, plachta (když má), poznávací znak (PL15); posádka |
+| Z půjčovny, v poháru už jela | loď | kdo ji přihlašuje a jede, posádka |
+| Z půjčovny, v poháru poprvé | nic | loď se znakem, kdo ji přihlašuje a jede, posádka |
+| Od soukromého majitele | loď, jela-li už v poháru | kdo ji přihlašuje a jede (dočasný kapitán), posádka |
 
 - **Schvaluje vždy rozhodčí** (P3). U lodi v poháru kontroluje jen to, co
   je pro regatu nové. **Neschválenou loď vidí na listině jen rozhodčí.**
