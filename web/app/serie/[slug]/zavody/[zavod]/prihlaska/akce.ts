@@ -2,63 +2,69 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { prihlasZUctu } from "@/lib/prihlaska-kapitana";
-import { ROZEPSANA, type Rozepsana } from "./rozepsana";
+import { odesliPrihlasku, pozvatDoPosadky } from "@/lib/prihlaska-kapitana";
+import { vstupZFormulare, type Pole } from "@/lib/prihlaska-formular";
+import { QR_CLENA, ROZEPSANA, ulozQr, ulozRozepsanou } from "./rozepsana";
 
 /**
- * Odeslání přihlášky z účtu kapitána. Serverová akce, „POST, pak
+ * Odeslání jednotné přihlášky (PL1). Serverová akce, „POST, pak
  * přesměruj": obnovení stránky nesmí přihlásit loď podruhé.
  */
 
 const kam = (serie: string, zavod: string, zprava: Record<string, string>) =>
   `/serie/${encodeURIComponent(serie)}/zavody/${encodeURIComponent(zavod)}/prihlaska?${new URLSearchParams(zprava)}`;
 
-const text = (formular: FormData, klic: string) =>
-  String(formular.get(klic) ?? "").trim() || undefined;
+/** Pole formuláře jako prostý objekt; `jedou` jako seznam. */
+function pole(formular: FormData): Pole {
+  const p: Pole = {};
+  for (const [klic, hodnota] of formular.entries()) {
+    if (typeof hodnota !== "string" || klic.startsWith("$")) continue;
+    const dosud = p[klic];
+    p[klic] = dosud === undefined ? hodnota : [dosud, hodnota].flat();
+  }
+  return p;
+}
 
-/** Přihláška schváleného kapitána z účtu: vybraná loď, posádka, souhlas. */
-export async function prihlasZUctuAkce(formular: FormData) {
-  const serie = String(formular.get("serie") ?? "");
-  const zavod = String(formular.get("zavod") ?? "");
-  const lodId = Number(formular.get("lodId") ?? 0);
-  // U lodi z půjčovny se loď vybírá ze seznamu: pole `lod` tam není,
-  // jméno vybrané lodi nese skryté pole `nazev-{id}`.
-  const lod = String(formular.get("lod") ?? "") || String(formular.get(`nazev-${lodId}`) ?? "");
+/** Kam se vrátit k témuž formuláři: druh a loď v adrese. */
+const adresaFormulare = (p: Pole) => {
+  const z: Record<string, string> = { druh: String(p.druh ?? "vlastni") };
+  if (p.lodId) z.lod = String(p.lodId);
+  return z;
+};
 
-  const vstup = {
-    lodId,
-    posadka: text(formular, "posadka") ?? null,
-    poznamka: text(formular, "poznamka") ?? null,
-    souhlas: formular.get("souhlas") === "on",
-    kormidelnik: text(formular, "kormidelnik") ?? null,
-    pocetOsob: Number(formular.get("pocetOsob")) || null,
-  };
-  const chyba = await prihlasZUctu(serie, zavod, vstup);
+export async function odeslatPrihlaskuAkce(formular: FormData) {
+  const p = pole(formular);
+  const serie = String(p.serie ?? "");
+  const zavod = String(p.zavod ?? "");
+  const vstup = vstupZFormulare(p);
+  const { chyba, shoda } = await odesliPrihlasku(serie, zavod, vstup, p.uprava === "1");
 
-  // Po odmítnutí se vrací vyplněný formulář (revize webu, 3-ux nález 6
-  // a 7-psycholog): jeden překlep nesmí znamenat psát posádku znovu.
-  // Do krátké httpOnly cookie, ne do adresy — jsou to jména lidí.
-  const jar = await cookies();
-  if (chyba) {
-    const rozepsana: Rozepsana = {
-      serie,
-      zavod,
-      lodId,
-      kormidelnik: vstup.kormidelnik,
-      pocetOsob: vstup.pocetOsob,
-      posadka: vstup.posadka,
-      poznamka: vstup.poznamka,
-    };
-    jar.set(ROZEPSANA, JSON.stringify(rozepsana), {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 600,
-    });
-    redirect(`${kam(serie, zavod, { chyba })}#${String(formular.get("kotva") ?? "") || `lod-${lodId}`}`);
+  // Po odmítnutí i u mezikroku se vrací vyplněný formulář (revize webu,
+  // 3-ux nález 6): jeden překlep nesmí znamenat vyplňovat znovu.
+  if (chyba || shoda) {
+    await ulozRozepsanou({ serie, zavod, pole: { ...p, odpoved: undefined }, shoda: shoda ?? null });
+    redirect(`${kam(serie, zavod, { ...adresaFormulare(p), ...(chyba ? { chyba } : { mezikrok: "1" }) })}#formular`);
   }
 
+  const jar = await cookies();
   jar.delete(ROZEPSANA);
-  redirect(kam(serie, zavod, { stav: "prijato", lod }));
+  jar.delete(QR_CLENA);
+  const lod = vstup.novaLod?.nazev ?? String(p.nazevLodi ?? "");
+  redirect(kam(serie, zavod, { stav: p.uprava === "1" ? "upraveno" : "prijato", lod }));
+}
+
+/**
+ * <b>Přidat člena: ukaž mu QR</b> (PL1-4, PL1-10). Tlačítko je uvnitř
+ * formuláře přihlášky, takže sem přijde i rozepsaný zbytek: uloží se, ať
+ * se po QR nemusí nic psát znovu.
+ */
+export async function pozvatClenaAkce(formular: FormData) {
+  const p = pole(formular);
+  const serie = String(p.serie ?? "");
+  const zavod = String(p.zavod ?? "");
+  const lodId = Number(p.lodId ?? 0);
+  await ulozRozepsanou({ serie, zavod, pole: p, shoda: null });
+  const { pozvanka, chyba } = await pozvatDoPosadky(lodId);
+  if (pozvanka) await ulozQr({ serie, zavod, lodId, pozvanka });
+  redirect(`${kam(serie, zavod, { ...adresaFormulare(p), ...(chyba ? { chybaQr: chyba } : { qr: "1" }) })}#posadka`);
 }

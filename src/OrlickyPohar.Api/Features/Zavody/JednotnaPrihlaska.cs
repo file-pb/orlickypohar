@@ -187,7 +187,8 @@ public class JednotnaPrihlaska(AppDbContext db, TimeProvider cas, PrihlaskySprav
 
         // Kategorie a plachta jsou údaje lodi (PL1-3, Změnit údaje lodi).
         var zmenaLodi = false;
-        if (Prazdne(v.Kategorie) is not null && rocnik.Id != 0)
+        // Údaje cizí lodi (koupě před předáním, půjčená) přihláška nemění.
+        if (Prazdne(v.Kategorie) is not null && rocnik.Id != 0 && svojePosadka)
         {
             if (await KategorieAsync(zavod.SerieId, v.Kategorie, ct) is not { } k)
                 return Chyba($"Kategorie {v.Kategorie!.Trim()} v ročníku není.");
@@ -198,7 +199,7 @@ public class JednotnaPrihlaska(AppDbContext db, TimeProvider cas, PrihlaskySprav
                 zmenaLodi = true;
             }
         }
-        if (v.CisloPlachty is not null && !lod.Pujcovni && v.LodId != 0
+        if (v.CisloPlachty is not null && svojePosadka && v.LodId != 0
             && Prazdne(v.CisloPlachty) != lod.CisloPlachty)
         {
             lod.CisloPlachty = Prazdne(v.CisloPlachty);
@@ -270,7 +271,7 @@ public class JednotnaPrihlaska(AppDbContext db, TimeProvider cas, PrihlaskySprav
         if (na == StavUcasti.Pozadavek) ucast.PodanoV = ted;
         ucast.SouhlasV = ted;
         ucast.SouhlasVerze = Souhlas.Verze;
-        if (znak is not null) lod.PoznavaciZnak = znak;
+        if (znak is not null && svojePosadka) lod.PoznavaciZnak = znak;
         ucast.PoznavaciZnak = znak ?? ucast.PoznavaciZnak ?? lod.PoznavaciZnak;
 
         if (v.Jedou is not null)

@@ -68,7 +68,7 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
             .WithSummary("Lidé lodi s přepínačem, kdo jede na regatu")
             .WithDescription(
                 "Majitel nebo kapitán. Připojené účty, telefony stálé posádky a lidé z minulých " +
-                "regat jedním seznamem. S `zavod` (id regaty) říká, kdo na ni jede: podle podané " +
+                "regat jedním seznamem. Se `serie` a `zavod` (slugy regaty) říká, kdo na ni jede: podle podané " +
                 "přihlášky, jinak podle minulé regaty lodi. Zapnutí a vypnutí se posílá v přihlášce " +
                 "(`jedou`).");
 
@@ -84,12 +84,19 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
     }
 
     private static async Task<IResult> SeznamAsync(
-        int lod, int? zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, KliceSprava klice, PosadkaLodi posadka,
-        CancellationToken ct)
+        int lod, string? serie, string? zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, KliceSprava klice,
+        AppDbContext db, PosadkaLodi posadka, CancellationToken ct)
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Unauthorized();
         if (!await klice.SmiSpravovatAsync(lod, uzivatel, ct)) return Results.Forbid();
-        return await posadka.NactiAsync(lod, zavod, uzivatel, ct) is { } dto ? Results.Ok(dto) : Results.NotFound();
+        int? zavodId = null;
+        if (!string.IsNullOrEmpty(zavod))
+        {
+            zavodId = await db.Zavody.Where(z => z.Slug == zavod && z.Serie!.Slug == serie)
+                .Select(z => (int?)z.Id).FirstOrDefaultAsync(ct);
+            if (zavodId is null) return Results.NotFound();
+        }
+        return await posadka.NactiAsync(lod, zavodId, uzivatel, ct) is { } dto ? Results.Ok(dto) : Results.NotFound();
     }
 
     private static async Task<IResult> PozviAsync(
@@ -168,7 +175,7 @@ public class PosadkaLodi(AppDbContext db, TimeProvider cas)
             .Select(c => c with
             {
                 Ja = c.Klic == Ucet(ja),
-                Jede = jedou.Contains(c.Klic) || c.Klic == Ucet(ja) && ucast is null,
+                Jede = jedou.Contains(c.Klic),
                 SmimOdebrat = smimSpravovat && c.Klic != Ucet(ja)
                               && c.Role is not (RoleKLodi.Majitel or RoleKLodi.Kapitan)
                               && (c.VazbaId is not null || c.KlicId is not null),

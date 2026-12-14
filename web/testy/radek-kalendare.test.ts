@@ -56,6 +56,12 @@ zkus('stavy pod regatou čtyřmi větami', () => {
 zkus('vrácenou po rozpravě opravit nejde', () => {
   assert.equal(radekKalendare('Vypsany', false, [joy('Vraceno', { procNejde: 'Rozprava už proběhla' })]).stavy[0].opravit, false);
 });
+zkus('čekající a schválenou jde upravit, vrácenou opravit (PL4-2)', () => {
+  const r = radekKalendare('Vypsany', false, [joy('Ceka'), joy('Vraceno'), joy('Schvaleno'), joy('Neprijato')]);
+  assert.deepEqual(r.stavy.map((s) => s.upravit), [true, false, true, false]);
+  assert.equal(radekKalendare('Odjety', false, [joy('Schvaleno')]).stavy[0].upravit, false);
+  assert.equal(radekKalendare('Vypsany', false, [joy('Ceka', { procNejde: 'Rozprava už proběhla' })]).stavy[0].upravit, false);
+});
 zkus('u odjeté regaty schválená loď „jela“', () => {
   assert.equal(radekKalendare('Odjety', false, [joy('Schvaleno')]).stavy[0].veta, 'jela');
 });

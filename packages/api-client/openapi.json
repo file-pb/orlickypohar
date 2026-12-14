@@ -1021,7 +1021,7 @@
                     "Lod\u011b"
                 ],
                 "summary": "Lid\u00e9 lodi s p\u0159ep\u00edna\u010dem, kdo jede na regatu",
-                "description": "Majitel nebo kapit\u00e1n. P\u0159ipojen\u00e9 \u00fa\u010dty, telefony st\u00e1l\u00e9 pos\u00e1dky a lid\u00e9 z minul\u00fdch regat jedn\u00edm seznamem. S `zavod` (id regaty) \u0159\u00edk\u00e1, kdo na ni jede: podle podan\u00e9 p\u0159ihl\u00e1\u0161ky, jinak podle minul\u00e9 regaty lodi. Zapnut\u00ed a vypnut\u00ed se pos\u00edl\u00e1 v p\u0159ihl\u00e1\u0161ce (`jedou`).",
+                "description": "Majitel nebo kapit\u00e1n. P\u0159ipojen\u00e9 \u00fa\u010dty, telefony st\u00e1l\u00e9 pos\u00e1dky a lid\u00e9 z minul\u00fdch regat jedn\u00edm seznamem. Se `serie` a `zavod` (slugy regaty) \u0159\u00edk\u00e1, kdo na ni jede: podle podan\u00e9 p\u0159ihl\u00e1\u0161ky, jinak podle minul\u00e9 regaty lodi. Zapnut\u00ed a vypnut\u00ed se pos\u00edl\u00e1 v p\u0159ihl\u00e1\u0161ce (`jedou`).",
                 "parameters": [
                     {
                         "name": "lod",
@@ -1034,11 +1034,17 @@
                         }
                     },
                     {
+                        "name": "serie",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "zavod",
                         "in": "query",
                         "schema": {
-                            "type": "integer",
-                            "format": "int32"
+                            "type": "string"
                         }
                     }
                 ],

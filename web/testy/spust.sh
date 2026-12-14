@@ -205,3 +205,7 @@ node --experimental-strip-types ./zaznamy.test.ts
 echo
 echo "== Prezence u stolu: průvodce lodí =="
 node --experimental-strip-types ./prezence.test.ts
+
+echo
+echo "== Jednotná přihláška: pole formuláře =="
+node --experimental-strip-types ./prihlaska-formular.test.ts

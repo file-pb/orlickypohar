@@ -8,7 +8,6 @@ import { Boky } from "@/app/boky";
 import { PrepinacKalendare } from "@/app/kalendar-volba";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
 import { rocnikSkoncil } from "@/lib/registrace-lodi";
-import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
 import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { mojePrihlasky, type MojePrihlaskaApi } from "@/lib/moje-prihlasky";
@@ -79,12 +78,12 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
       />
 
       {/* Kdo přišel z výzvy „přihlas loď do poháru", přistane tady.
-          Stejný odkaz stojí i na Lodích ročníku. */}
+          Samostatná přihláška do poháru zmizela (PL1, 15. 12. 2026):
+          loď do poháru přihlásí přihláška na regatu. */}
       {!rocnikSkoncil(serie.zavody) && !uzVPoharu(await mujPoharProVyzvu(), serie.rok) && (
-        <p className="hero-odkazy">
-          <Link className="tlacitko druhotne" href={`/serie/${serie.slug}/prihlaska`}>
-            {prihlasitLodDoPoharu(serie.rok)}
-          </Link>
+        <p className="poznamka">
+          Loď do poháru {serie.rok} přihlásíš přihláškou na první regatu, na kterou jedeš. Vyber ji
+          v kalendáři.
         </p>
       )}
 
@@ -167,8 +166,16 @@ function Kalendar({
                       <span className="detail">odesláno {denMesic(s.odeslanoV)}</span>
                     )}
                     {s.opravit && (
-                      <Link className="tlacitko" href={`/serie/${slug}/zavody/${z.slug}/prihlaska`}>
+                      <Link className="tlacitko" href={`/serie/${slug}/zavody/${z.slug}/prihlaska?lod=${s.lodId}`}>
                         Opravit přihlášku
+                      </Link>
+                    )}
+                    {s.upravit && (
+                      <Link
+                        className="tlacitko druhotne"
+                        href={`/serie/${slug}/zavody/${z.slug}/prihlaska?lod=${s.lodId}`}
+                      >
+                        Upravit
                       </Link>
                     )}
                   </li>

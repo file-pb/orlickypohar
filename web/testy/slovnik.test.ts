@@ -183,13 +183,16 @@ export const HOST =
   /(?<![\p{L}("'`._\-])[Hh]ost(?:a|ovi|em|é|ů|ům|y|ující\p{L}*)?(?![\p{L}"'`)(:]| ===| =|\.\p{L})/u;
 // Půjčovní loď (konzilium půjčovní lodi, ZAVER bod 9): ne „půjčená“,
 // „pronájem“, „nájemce“. „Půjčovna“ a „půjčovní“ zůstávají.
-export const PUJCENA = /pronaj|pronáj|nájemc|půjčen/iu;
+// Výjimka „půjčená od majitele“ (PL1-2, schválený návrh přihlášky
+// 15. 12. 2026): druh lodi vedle „Z půjčovny“ — loď soukromá, ne půjčovní.
+export const PUJCENA = /pronaj|pronáj|nájemc|půjčen(?!\p{L}* od majitele)/iu;
 const ZAKAZANE_POSADKA = [HOST, /Poslat odkaz do telefonu/u, /Připojení k lodi/u, PUJCENA];
 
 zkus('„půjčen-“ chytí půjčenou loď, ne půjčovnu', () => {
   for (const ano of ['půjčená loď', 'Půjčené lodě', 'pronájem lodi', 'Pronajmout', 'nájemce', 'Nájemci lodi'])
     assert.equal(PUJCENA.test(ano), true, ano);
-  for (const ne of ['půjčovna Yacht Point', 'půjčovní loď', 'Z půjčovny', 'loď z půjčovny Orlík', 'půjčil'])
+  for (const ne of ['půjčovna Yacht Point', 'půjčovní loď', 'Z půjčovny', 'loď z půjčovny Orlík', 'půjčil',
+    'Půjčená od majitele', 'půjčené od majitele'])
     assert.equal(PUJCENA.test(ne), false, ne);
 });
 

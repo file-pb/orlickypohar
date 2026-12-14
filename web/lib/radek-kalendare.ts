@@ -26,6 +26,11 @@ export type StavRadku = {
   odeslanoV: string | null;
   /** Vrácenou přihlášku jde opravit (dnešní formulář ji pošle znovu). */
   opravit: boolean;
+  /**
+   * Čekající a schválenou přihlášku jde upravit (PL4-2): posádka, počet osob,
+   * poznámka. Schválená se rozhodčímu vrátí jen při změně lodi nebo kapitána.
+   */
+  upravit: boolean;
 };
 
 export type RadekKalendare = {
@@ -64,16 +69,17 @@ export function radekKalendare(
 }
 
 function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
-  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false };
+  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false };
+  const jdeUpravit = stavRegaty === "Vypsany" && !m.procNejde;
   switch (m.stav) {
     case "Ceka":
-      return { ...zaklad, veta: "čeká na rozhodčího", ton: "ceka" };
+      return { ...zaklad, veta: "čeká na rozhodčího", ton: "ceka", upravit: jdeUpravit };
     case "Vraceno":
       return {
         ...zaklad,
         veta: m.duvod ? `vráceno: „${m.duvod.trim()}“` : "vráceno k doplnění",
         ton: "vraceno",
-        opravit: stavRegaty === "Vypsany" && !m.procNejde,
+        opravit: jdeUpravit,
       };
     case "Neprijato":
       return { ...zaklad, veta: m.duvod ? `nepřijato: „${m.duvod.trim()}“` : "nepřijato", ton: "vraceno" };
@@ -82,6 +88,7 @@ function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
         ...zaklad,
         veta: stavRegaty === "Odjety" ? "jela" : "schváleno, je na listině",
         ton: "ok",
+        upravit: jdeUpravit,
       };
     default:
       return null;

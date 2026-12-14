@@ -9745,3 +9745,53 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 .pz-souhlas-f label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; }
 .pz-souhlas-f input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
 .pz-beztel { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--stav-zruseny); font-size: var(--pismo-drobne); }
+
+
+
+/* Jednotná přihláška (PL1, 15. 12. 2026). Druh lodi je přepínač jako
+   v kalendáři, jen odkazy místo tlačítek: formulář je bez javascriptu. */
+.druh-lodi {
+  display: flex; flex-wrap: wrap; margin: 0 0 1rem; padding: 2px; gap: 2px; width: fit-content; max-width: 100%;
+  background: var(--zvyrazneni); border: 1px solid var(--linka); border-radius: var(--r-stitek);
+}
+.druh-lodi a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.85rem;
+  font-size: var(--pismo-popisek); white-space: nowrap; text-decoration: none;
+  border-radius: var(--r-stitek); color: var(--tlumeny);
+}
+.druh-lodi a:hover { color: var(--text); }
+.druh-lodi a.vybrany { background: var(--papir); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--linka); }
+.druh-lodi a:focus-visible { outline: 2px solid var(--voda); outline-offset: 1px; }
+.vyber-lodi { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.vyber-lodi a {
+  display: block; min-height: 44px; padding: 0.7rem 0.9rem; text-decoration: none; color: var(--text);
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
+}
+.formular .nadpis-pole { font-size: var(--pismo-nadpis); margin: 1.2rem 0 0.4rem; }
+/* Loď a kapitán jako hotová karta; úprava pod rozklepnutím. */
+.karta-prihlasky {
+  padding: 0.8rem 0.9rem; background: var(--papir);
+  border: 1px solid var(--linka); border-radius: var(--r);
+}
+.karta-prihlasky details { margin-top: 0.5rem; }
+.karta-prihlasky summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--voda); }
+.karta-prihlasky details[open] summary { margin-bottom: 0.4rem; }
+/* Posádka: řádek na člověka, vpravo přepínač jede / nejede. */
+.clen-posadky {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  min-height: 44px; border-bottom: 1px solid var(--linka);
+}
+.clen-posadky:last-of-type { border-bottom: 0; }
+.clen-posadky .jmeno { flex: 1 1 auto; }
+.clen-posadky .jede-text { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.prepinac-jede { width: 44px; height: 44px; margin: 0; accent-color: var(--voda); flex: 0 0 auto; }
+.qr-tlacitko { margin-top: 0.6rem; }
+.qr-clena { margin-top: 0.8rem; }
+.qr-clena h3 { font-size: var(--pismo); margin: 0 0 0.3rem; }
+/* Mezikrok: shoda jména nebo loď jiného kapitána. */
+.mezikrok {
+  margin: 0.6rem 0; padding: 0.7rem 0.9rem;
+  background: var(--zvyrazneni); border: 1px solid var(--linka); border-radius: var(--r);
+}
+.mezikrok p { margin: 0 0 0.4rem; }
+.mezikrok .volba { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }

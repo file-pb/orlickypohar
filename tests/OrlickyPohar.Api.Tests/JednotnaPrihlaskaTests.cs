@@ -224,7 +224,7 @@ public class JednotnaPrihlaskaTests(PostgresFixture fixture)
             telefon = k.Id;
         }
 
-        var posadka = await klient.GetFromJsonAsync<PosadkaLodiDto>($"/ja/lode/{p.Joy}/posadka?zavod={p.ZavodId}", Json);
+        var posadka = await klient.GetFromJsonAsync<PosadkaLodiDto>($"/ja/lode/{p.Joy}/posadka?serie={p.Slug}&zavod=zkusebni", Json);
         Assert.True(posadka!.ParovatJde);
         Assert.True(posadka.Lide[0].Ja);
         Assert.True(posadka.Lide[0].Jede);
@@ -247,7 +247,7 @@ public class JednotnaPrihlaskaTests(PostgresFixture fixture)
             Assert.Equal(3, u.PocetOsob);
             Assert.Equal(["Eva", "Tomáš Novák"], u.Clenove.Select(c => c.Jmeno).Order());
         }
-        posadka = await klient.GetFromJsonAsync<PosadkaLodiDto>($"/ja/lode/{p.Joy}/posadka?zavod={p.ZavodId}", Json);
+        posadka = await klient.GetFromJsonAsync<PosadkaLodiDto>($"/ja/lode/{p.Joy}/posadka?serie={p.Slug}&zavod=zkusebni", Json);
         Assert.True(posadka!.Lide.Single(c => c.Klic == PosadkaLodi.Ucet(tomas)).Jede);
 
         // Úprava čekající: Tomáš nejede.

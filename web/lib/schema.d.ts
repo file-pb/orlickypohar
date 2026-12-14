@@ -1223,12 +1223,13 @@ export interface paths {
         };
         /**
          * Lidé lodi s přepínačem, kdo jede na regatu
-         * @description Majitel nebo kapitán. Připojené účty, telefony stálé posádky a lidé z minulých regat jedním seznamem. S `zavod` (id regaty) říká, kdo na ni jede: podle podané přihlášky, jinak podle minulé regaty lodi. Zapnutí a vypnutí se posílá v přihlášce (`jedou`).
+         * @description Majitel nebo kapitán. Připojené účty, telefony stálé posádky a lidé z minulých regat jedním seznamem. Se `serie` a `zavod` (slugy regaty) říká, kdo na ni jede: podle podané přihlášky, jinak podle minulé regaty lodi. Zapnutí a vypnutí se posílá v přihlášce (`jedou`).
          */
         get: {
             parameters: {
                 query?: {
-                    zavod?: number;
+                    serie?: string;
+                    zavod?: string;
                 };
                 header?: never;
                 path: {
