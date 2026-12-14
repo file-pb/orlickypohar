@@ -88,7 +88,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto` 14. 12. (O1). Jedna přihláška do obojího, nakonec ji odsouhlasí rozhodčí. Větve jsou rozepsané pod tabulkou | P1–P5 níž |
+| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto`, **zadání zrevidované 14. 12.** pod tabulkou | PL14, PL15 |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | `k průchodu` | — |
 | PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno`; podle O1 se sleje s PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
@@ -104,24 +104,53 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL15 | kapitán | Přihláška nese **poznávací znak lodi** (velký červený trup, modrý pruh na plachtě). Číslo plachty má nanejvýš asi pětina lodí. Dnes znak píše jen rozhodčí do účasti v zápisu (`Zavod.cs:841`, `ZapisSprava.cs`) | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
 | PL13 | rozhodčí | Náhradní loď: body jdou lodi, která doopravdy jela | půjč B10b | `otevřené` | — |
 
-### PL1 rozepsaný — Filipův komentář 14. 12.
+### PL1 · zadání (zrevidováno s Filipem 14. 12.)
 
-Vstup je tlačítko *Přihlásit* na řádku regaty v kalendáři (PL14). **Vždy
-jde o jeden krok, nikdy o dvě přihlášky.** Rozhoduje to, jaká je loď:
+**Kdo:** kapitán, nebo ten, kdo loď půjčuje a řídí (dočasný kapitán).
+**Cíl:** jedním formulářem přihlásit loď na regatu. Loď mimo pohár se tím
+přihlásí i do poháru. Nikdy to nejsou dvě přihlášky.
 
-| Loď | Co se stane |
-|---|---|
-| **Loď, která v poháru není** | Přihláška na regatu je zároveň první přihláškou do poháru. Popíše se loď i se znakem (PL15). Na listině regaty je loď **až po schválení rozhodčím** (P2) |
-| **Majitelská loď, která v poháru je** | Jedno tlačítko. Kapitánovi přijde oznámení, že je loď přihlášená. Všechny náležitosti už má |
-| **Loď z půjčovny, která v poháru je** | Sepíšou se nezbytné údaje kapitána, který si ji půjčil |
-| **Loď z půjčovny, která v poháru není** | Popíše se, co je to za loď a jaký má znak (PL15) |
-| **Loď půjčená od soukromého majitele** | Druhý mód půjčené lodi (P1). Loď má majitele, ale na regatě ji řídí někdo jiný. **Přihlásí ji ten, kdo si ji půjčuje, a je to dnešní dočasný kapitán** (P6, PO8) |
+**Vstup:** tlačítko *Přihlásit* na řádku regaty v kalendáři ročníku, na
+webu (PL14) i v appce (ZA7). Rozbalí formulář.
 
-**Schvaluje vždy rozhodčí** (P3), i u lodi, která v poháru je. U ní ale
-s menší prací: údaje lodi už má, kontroluje jen to, co je pro regatu nové.
+**Dnes:** `web/app/serie/[slug]/zavody/[zavod]/prihlaska/page.tsx` pustí
+jen loď schválenou v poháru. Jinak pošle na zvláštní přihlášku do poháru
+(`/prihlaska`), kde se čeká na rozhodčího. Loď mimo pohár zapíše jen
+pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284).
 
-**Poznávací znak se píše k lodi** (P5): poprvé při první přihlášce, pak
-platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
+**Formulář:**
+
+- **Druh lodi zaškrtne ten, kdo přihlašuje:** vlastní, z půjčovny, nebo
+  půjčená od soukromého majitele.
+- **Je předvyplněný vším, co systém o lodi a posádce ví.** Kapitán ho
+  zkontroluje, něco může změnit, a potvrdí. Pokyn „jedno klepnutí" je
+  obrazný: co nejjednodušeji, protože skoro všechno už tam je.
+- **Posádka:** formulář ukáže evidovanou posádku lodi. Kapitán nebo
+  kormidelník se podívá, kdo jede a kdo ne, a může ji rovnou upravit.
+  Totéž platí pro kormidelníka.
+
+| Loď | Co je předvyplněné | Co se doplní |
+|---|---|---|
+| Vlastní, v poháru | loď, kormidelník, posádka | jen změny |
+| Vlastní, mimo pohár | nic | loď: jméno, kategorie, plachta (když má), poznávací znak (PL15); kormidelník, posádka |
+| Z půjčovny, v poháru | loď | kormidelník (povinný), posádka |
+| Z půjčovny, mimo pohár | nic | loď se znakem, kormidelník, posádka |
+| Od soukromého majitele | loď, je-li v poháru | dočasný kapitán, posádka |
+
+- **Schvaluje vždy rozhodčí** (P3). U lodi v poháru kontroluje jen to, co
+  je pro regatu nové. Na listině regaty je loď až po schválení (P2).
+- O rozhodnutí přijde push a mail, jako dnes u přihlášky do poháru.
+- Cesta „jen tahle regata, do poháru ne" zmizí (O1).
+- Posádku jde zapsat i během čekání, telefony se připojí až po schválení
+  (PO9).
+
+**Hotovo, když:**
+
+- Kapitán u každého z pěti druhů lodí přihlásí loď jedním formulářem
+  a nic nevyplňuje dvakrát.
+- U vlastní lodi v poháru jen zkontroluje předvyplněné a potvrdí.
+- Rozhodčí přihlášku schválí jedním úkonem. Loď se pak objeví na listině
+  regaty, a byla-li mimo pohár, i v poháru.
 
 ## 2. Posádky
 
