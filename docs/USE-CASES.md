@@ -198,10 +198,11 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| ST1 | rozhodčí | Odstartuje rozjížďku: zápis času, odpočet, hlas, spuštění jednou | S/P1, S/A2, STAV-RESENI, rozc 8a | `k průchodu`. *Vyčistit* ze schůzky se netýkalo procedury, ale startu jako prvku trati (TR3d). Jiné výhrady k proceduře `?` [P7] | O14 |
+| ST1 | rozhodčí | Odstartuje rozjížďku: zápis času, odpočet, hlas, spuštění jednou | S/P1, S/A2, STAV-RESENI, rozc 8a | `k průchodu`. *Vyčistit* ze schůzky se netýkalo procedury, ale startu jako prvku trati (TR3d). Výhrada k OCS je ST9. **Další výhrady dodá Filip, až obrazovku projde fyzicky** [P7] | Filip |
 | ST2 | rozhodčí | Odloží start, všeobecně odvolá, svěsí opakovač | STAV-RESENI, roz2 3 | `postaveno`. Text panelu *Ano, zrušit — N nad A* `?` [P7] | — |
 | ST3 | rozhodčí | Převezme velení přes frontu. Troubí jen startovní člun | roz2 1 | `rozhodnuto`. Pilulka *velíš ty* je, převzetí frontou ne [P7] | — |
 | ST4 | rozhodčí | Zapíše OCS a tresty 360°/720° s časem klepnutí, i bez signálu | roz2 P1a, STAV-RESENI | `postaveno` [P7] | — |
+| ST9 | rozhodčí | Zapíše loď, která je **přes čáru před startem**, a ví, proč to jde nebo nejde | S (komentář 14. 12., O14) × srovnání startu bod 1 (Filip 10. 12.) | `vada` (srozumitelnost). Dlaždice OCS je do startovního znamení záměrně ztlumená (`odpocet.tsx:1040`, ZPJ 29.1: předčasný start vzniká až startem) a rozsvítí se sama v okamžiku startu. Na schůzce to vypadalo, že ji zapnul jiný trest, a nebylo jasné proč [P7] | O15 |
 | ST5 | rozhodčí | Úkony jdou jednou frontou: `cekajici-start.ts` zmizí a chyba 401 se nehlásí jako „bez signálu" | roz2 P2 | `rozhodnuto` [P7] | — |
 | ST6 | rozhodčí | Zkrátí dráhu (vlajka S), lodím přijde push | FRONTA C2 | `chybí`, úkon neexistuje | — |
 | ST7 | rozhodčí | Přípravná vlajka P (R39) | roz2, FRONTA B | `otevřené`, čeká na Miloše | Miloš |
@@ -308,9 +309,9 @@ kormidelníka před kapitánem.
 **O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
 na regatu? Nebo i něco v pohledu „co se děje"?
 
-**O14 · Start a cíl jako obrazovky.** *Vyčistit* se týkalo tratě. Měli jste
-s Milošem i výhrady k odpočtu, odkladu nebo klepání lodí v cíli? Nebo ST1
-a CI1 zůstávají jen `k průchodu`?
+**O15 · OCS před startem (ST9).** Má dlaždice OCS jen říct, proč je
+ztlumená („rozsvítí se startovním znamením"), nebo má jít loď přes čáru
+zapsat už před startem jako výhrada, ze které se startem stane OCS?
 
 ## Rozhodnuto 14. 12.
 
@@ -350,6 +351,10 @@ a CI1 zůstávají jen `k průchodu`?
   **vytvořit** (nový prvek jinde), **přemístit** (napípat znovu, nebo
   z mapy) a **zrušit** (i když se bóje fyzicky vyloví). Trať se staví na
   každou regatu znovu (TR3e).
+
+- **O14 · Výhrady ke startu.** Dlaždice OCS byla před startem vypnutá a
+  nebylo jasné proč (ST9). Další výhrady ke startu a cíli dodá Filip, až
+  obrazovky projde fyzicky.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
