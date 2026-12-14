@@ -542,8 +542,9 @@ public class ZavodnikSprava(AppDbContext db, TimeProvider cas)
         // tam, co komise vyhlásila. Větu i vlajku skládá server, takže ho
         // uvidí i telefon se starším balíčkem. Zrušené zkrácení zmizí samo:
         // trať pak zkrácená není.
+        // Bez rozjížďky (DR10, mezi rozjížďkami) zkrácení nepatří k ničemu.
         var zkraceni = await db.Trate
-            .Where(x => x.RozjizdkaId == rozjizdka.Id && x.ZkracenoUPrvkuId != null)
+            .Where(x => x.RozjizdkaId == id && x.ZkracenoUPrvkuId != null)
             .OrderByDescending(x => x.ZkracenoV)
             .Select(x => new
             {
