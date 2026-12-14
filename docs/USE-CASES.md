@@ -202,7 +202,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | ST2 | rozhodčí | Odloží start, všeobecně odvolá, svěsí opakovač | STAV-RESENI, roz2 3 | `postaveno`. Text panelu *Ano, zrušit — N nad A* `?` [P7] | — |
 | ST3 | rozhodčí | Převezme velení přes frontu. Troubí jen startovní člun | roz2 1 | `rozhodnuto`. Pilulka *velíš ty* je, převzetí frontou ne [P7] | — |
 | ST4 | rozhodčí | Zapíše OCS a tresty 360°/720° s časem klepnutí, i bez signálu | roz2 P1a, STAV-RESENI | `postaveno` [P7] | — |
-| ST9 | rozhodčí | Zapíše loď, která je **přes čáru před startem**, a ví, proč to jde nebo nejde | S (komentář 14. 12., O14) × srovnání startu bod 1 (Filip 10. 12.) | `vada` (srozumitelnost). Dlaždice OCS je do startovního znamení záměrně ztlumená (`odpocet.tsx:1040`, ZPJ 29.1: předčasný start vzniká až startem) a rozsvítí se sama v okamžiku startu. Na schůzce to vypadalo, že ji zapnul jiný trest, a nebylo jasné proč. **Rozhodnuto 14. 12.**: OCS jde klepnout už během procedury jako *přes čáru, hrozí OCS*. Trvá, dokud rozhodčí neklepne, že se loď vrátila. Startovním znamením se z něj sám stane OCS [P7] | srovnání, O16 |
+| ST9 | rozhodčí | Zapíše loď, která je **přes čáru před startem**, a ví, proč to jde nebo nejde | S (komentář 14. 12., O14) × srovnání startu bod 1 (Filip 10. 12.) | `vada` (srozumitelnost). Dlaždice OCS je do startovního znamení záměrně ztlumená (`odpocet.tsx:1040`, ZPJ 29.1: předčasný start vzniká až startem) a rozsvítí se sama v okamžiku startu. Na schůzce to vypadalo, že ji zapnul jiný trest, a nebylo jasné proč. **Rozhodnuto 14. 12.**: OCS jde klepnout už během procedury jako *přes čáru, hrozí OCS*. Trvá, dokud rozhodčí neklepne, že se loď vrátila. Startovním znamením se z něj sám stane OCS. Výstraha jde **i do appky posádky** (O16) [P7] | srovnání, ZA6 |
 | ST5 | rozhodčí | Úkony jdou jednou frontou: `cekajici-start.ts` zmizí a chyba 401 se nehlásí jako „bez signálu" | roz2 P2 | `rozhodnuto` [P7] | — |
 | ST6 | rozhodčí | Zkrátí dráhu (vlajka S), lodím přijde push | FRONTA C2 | `chybí`, úkon neexistuje | — |
 | ST7 | rozhodčí | Přípravná vlajka P (R39) | roz2, FRONTA B | `otevřené`, čeká na Miloše | Miloš |
@@ -240,6 +240,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web | PL1 |
 | ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | `chybí` zčásti. Appka má skupiny *Stálá posádka / Na regatu / Telefony*, ale jen telefony a QR | O11 |
 | ZA4 | závodník | Trasování vydrží celou rozjížďku | S/Z4, FRONTA D | `postaveno`, na vodě neověřené | — |
+| ZA6 | posádka | Na *Moje regata* vidí výstrahu **„přes čáru, hrozí OCS"**, jakmile ji rozhodčí klepne, a vidí, kdy ji odvolá. Po startu tam vidí OCS | S (komentář 14. 12., O16) | `rozhodnuto`. Riziko: v poslední minutě nemusí výstraha dojít včas, a proto rozhodčí volá i hlasem. Push podle tabulky zpráv (`Zpravy.cs`) | ST9 |
 | ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `chybí` | — |
 
 ## 11. Navigace
@@ -309,10 +310,6 @@ kormidelníka před kapitánem.
 **O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
 na regatu? Nebo i něco v pohledu „co se děje"?
 
-**O16 · Kudy se posádka dozví „přes čáru, hrozí OCS" (ST9).** Stačí
-hlas nebo megafon, jako dnes, a v systému jen záznam? Nebo to má posádka
-vidět i v appce na *Moje regata*?
-
 ## Rozhodnuto 14. 12.
 
 - **O1 · Jedna přihláška.** Jedna přihláška do regaty i do poháru, kterou
@@ -364,6 +361,7 @@ vidět i v appce na *Moje regata*?
   srovnání (pravidlo 7).
   Na schůzce Miloš chtěl loď přes čáru oznámit a s vypnutou dlaždicí
   k tomu neměl technickou možnost.
+- **O16.** Výstraha „přes čáru" jde i do appky posádky (ZA6).
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
