@@ -9687,8 +9687,8 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 .odznak {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 1.4em; height: 1.4em; padding: 0 0.4em; margin-left: 0.4em;
-  border-radius: 99px; background: var(--stav-zruseny); color: #fff;
-  font-size: 0.8rem; font-weight: 700; line-height: 1; vertical-align: 0.1em;
+  border-radius: var(--r-stitek); background: var(--stav-zruseny); color: #fff;
+  font-size: var(--pismo-popisek); font-weight: 700; line-height: 1; vertical-align: 0.1em;
 }
 .radek-regaty.ma-tah { box-shadow: inset 4px 0 0 var(--stav-zruseny); }
 .regaty-minule .na-tahu { font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
