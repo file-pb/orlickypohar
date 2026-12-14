@@ -13421,6 +13421,16 @@
                     "docasnyKapitan": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "profil": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ProfilLodiDto"
+                            }
+                        ]
                     }
                 }
             },
@@ -17115,6 +17125,40 @@
                             "string"
                         ],
                         "format": "date-time"
+                    }
+                }
+            },
+            "ProfilLodiDto": {
+                "required": [
+                    "poznavaciZnak",
+                    "novaLod",
+                    "regatVRocniku",
+                    "prihlasujeJiny",
+                    "nove"
+                ],
+                "type": "object",
+                "properties": {
+                    "poznavaciZnak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "novaLod": {
+                        "type": "boolean"
+                    },
+                    "regatVRocniku": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "prihlasujeJiny": {
+                        "type": "boolean"
+                    },
+                    "nove": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 }
             },

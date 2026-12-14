@@ -11253,6 +11253,7 @@ export interface components {
             plachtaPujcovni?: null | string;
             /** @default false */
             docasnyKapitan: boolean;
+            profil?: null | components["schemas"]["ProfilLodiDto"];
         };
         LodSpravaDto: {
             /** Format: int32 */
@@ -12180,6 +12181,14 @@ export interface components {
             zapsanoV?: null | string;
             /** Format: date-time */
             novyStartV?: null | string;
+        };
+        ProfilLodiDto: {
+            poznavaciZnak: null | string;
+            novaLod: boolean;
+            /** Format: int32 */
+            regatVRocniku: number;
+            prihlasujeJiny: boolean;
+            nove: string[];
         };
         ProtestLodVstup: {
             /** Format: int32 */
