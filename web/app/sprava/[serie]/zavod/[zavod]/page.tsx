@@ -1,4 +1,6 @@
 import { notFound, redirect } from "next/navigation";
+import { nactiNaTahu } from "@/lib/na-tahu-nacti";
+import { ukolyRegaty } from "@/lib/na-tahu";
 import Link from "next/link";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
@@ -361,6 +363,8 @@ async function nactiDen(
         .map((x) => x.nazev.toLowerCase()),
       vratitDo: vratitDo(okna.data, rj, ted),
       lnvVidet: oknoLodiNaVode(radek, ted).vidi,
+      // DR9-4: třetí stupeň kaskády — kroky, kde čeká úkon toho, kdo se dívá.
+      naTahu: ukolyRegaty(await nactiNaTahu(serie), zavod).flatMap((u) => (u.krok ? [u.krok] : [])),
       brana:
         uznani.data && rj && rj.length > 0 ? (
           <BlokUznani

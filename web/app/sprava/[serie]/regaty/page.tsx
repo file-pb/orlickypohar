@@ -1,4 +1,7 @@
 import Link from "@/app/sprava/odkaz";
+import { nactiNaTahu } from "@/lib/na-tahu-nacti";
+import { ukolyRegaty, vetaNaTahu, type Ukol } from "@/lib/na-tahu";
+import { vseUznane } from "@/lib/vse-uznane";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
 import { Stav, StavVRamu, tridaRamu } from "@/app/stav";
@@ -74,11 +77,12 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
   const { serie } = await params;
   const zpravy = await searchParams;
 
-  const [{ stav, prehled }, { rocnik }, { ja }, vysledky] = await Promise.all([
+  const [{ stav, prehled }, { rocnik }, { ja }, vysledky, naTahu] = await Promise.all([
     nactiKalendar(serie),
     nactiRocnik(serie),
     nactiJa(),
     nactiZastavky(serie).catch(() => ({ stav: "vypadek" as const, data: undefined })),
+    nactiNaTahu(serie),
   ]);
   const udelena = prava(ja);
 
@@ -169,6 +173,7 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
         upravy={upravy}
         chyba={chybaU(z.slug)}
         hlaska={hlaskaU(z.slug)}
+        naTahu={ukolyRegaty(naTahu, z.slug)}
       />
     </li>
   );
@@ -188,6 +193,9 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
             {regaty.length} {tvarRegat(regaty.length)}
             {dnesSeJede && " · dnes se jede"}
             {rocnik && !rocnik.publikovano && " · ročník je skrytý"}
+            {/* Fakt z dřívější karty „Všechno uznané" v Co teď (Z6), jen
+                pro rozhodčího: uznání je jeho práce. */}
+            {smi(udelena, { role: "Rozhodci", serie }) && vseUznane(prehled.zastavky) !== null && " · všechny uznané"}
           </>
         }
       />
@@ -199,7 +207,7 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
       {zpravy.odkud === "vysledky" && (
         <p className="hlaska" role="status">
           Výsledky se zapisují v okně regaty: klepni na regatu a vyber Rozjížďky.
-          Co čeká na tebe, ukáže Co teď.
+          Co čeká na tebe, ukáže červené číslo u regaty.
         </p>
       )}
       {/* Totéž pro starou adresu Kalendáře (11. 12. 2026). */}
@@ -257,6 +265,17 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
                   {tvarRozjizdek(prubehy.get(minule.slug)!.publikovanych)} venku
                 </span>
               )}
+              {/* DR9-3: i odjetá regata může čekat na úkon (vrácené
+                  výsledky, uznání) — badge tabu musí mít kam vést. */}
+              {ukolyRegaty(naTahu, minule.slug).length > 0 && (
+                <>
+                  {" "}
+                  <span className="odznak" aria-label={`, čeká ${ukolyRegaty(naTahu, minule.slug).length}`}>
+                    {ukolyRegaty(naTahu, minule.slug).length}
+                  </span>{" "}
+                  <span className="na-tahu">{vetaNaTahu(ukolyRegaty(naTahu, minule.slug))}</span>
+                </>
+              )}
             </Link>
           </p>
         )}
@@ -295,7 +314,10 @@ export default async function RegatyRocniku({ params, searchParams }: Parametry)
           nestandardní zásah a nemá být na ráně. Řádky jsou jen odkazy do
           okna: termín odjeté a zrušené regaty bydlí v jeho patě (H1). */}
       {odjeteAZrusene.length > 0 && (
-        <details className="oddil-regat" open={odjeteAZrusene.some((z) => z.slug === zpravy.kde)}>
+        <details
+          className="oddil-regat"
+          open={odjeteAZrusene.some((z) => z.slug === zpravy.kde || ukolyRegaty(naTahu, z.slug).length > 0)}
+        >
           <summary>Odjeté a zrušené regaty ({odjeteAZrusene.length})</summary>
           <ul className="seznam seznam-regat">{odjeteAZrusene.map((z) => radek(z, false))}</ul>
         </details>
@@ -399,8 +421,11 @@ function RadekRegaty({
   upravy,
   chyba,
   hlaska,
+  naTahu = [],
 }: {
   serie: string;
+  /** Úkony této regaty, které čekají na toho, kdo se dívá (DR9-3). */
+  naTahu?: Ukol[];
   z: ZastavkaRadek;
   v?: ZastavkaVysledky;
   udelena: Udelena[];
@@ -420,6 +445,16 @@ function RadekRegaty({
     <>
       <span className={`nazev${zrusena ? " skrtnute" : ""}`}>{z.nazev}</span>
       <Stav stav={z.stav} />
+      {/* DR9-3: druhý stupeň kaskády. Počet a slovesa úkonů, které na
+          člověka u téhle regaty čekají; počítá je `lib/na-tahu.ts`. */}
+      {naTahu.length > 0 && (
+        <>
+          <span className="odznak" aria-label={`, čeká ${naTahu.length}`}>
+            {naTahu.length}
+          </span>
+          <span className="na-tahu">{vetaNaTahu(naTahu)}</span>
+        </>
+      )}
       {/* Nezveřejněná regata není chyba, ale musí být vidět: v kalendáři na
           webu prostě není. */}
       {!z.publikovano && <span className="stitek neverejne">nezveřejněno</span>}
@@ -440,11 +475,11 @@ function RadekRegaty({
   return (
     <>
       {maOkno ? (
-        <Link className="radek-regaty" href={`/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(z.slug)}`}>
+        <Link className={`radek-regaty${naTahu.length ? " ma-tah" : ""}`} href={`/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(z.slug)}`}>
           {obsah}
         </Link>
       ) : (
-        <div className="radek-regaty">{obsah}</div>
+        <div className={`radek-regaty${naTahu.length ? " ma-tah" : ""}`}>{obsah}</div>
       )}
       {hlaska}
       {(potvrdit || termin || (z.poradatel && upravy)) && (

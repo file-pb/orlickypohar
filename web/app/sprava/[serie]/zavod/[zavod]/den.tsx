@@ -40,6 +40,11 @@ export type Kontext = {
   brana?: ReactNode;
   /** Lodě na vodě žijí od prezence do uznání (LV-17); mimo to okno se na ně neodkazuje. */
   lnvVidet?: boolean;
+  /**
+   * Kroky, kde čeká úkon toho, kdo se dívá (DR9-4, `lib/na-tahu.ts`).
+   * Dostanou štítek „na tahu jsi ty"; krok na řadě zůstává, jak je.
+   */
+  naTahu?: string[];
 };
 
 export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
@@ -107,7 +112,12 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                 <ol className="den-kroky">
                   {kroky.map((x) => (
                     <li key={x.id}>
-                      <RadekKroku krok={x} naRade={x.id === den.naRade} href={kamKroku(x, den, cil)} />
+                      <RadekKroku
+                        krok={x}
+                        naRade={x.id === den.naRade}
+                        naTahu={k.naTahu?.includes(x.id)}
+                        href={kamKroku(x, den, cil)}
+                      />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
                       {/* <b>Den jde otevřít i s lodí, která nedorazila</b> (DR11,
                           14. 12. 2026). Karta rozpravy dřív čekala, až bude
@@ -168,7 +178,17 @@ const TRIDY: Record<StavKroku, string> = {
   pozdeji: "pozdeji",
 };
 
-function RadekKroku({ krok, naRade, href }: { krok: Krok; naRade: boolean; href: string | null }) {
+function RadekKroku({
+  krok,
+  naRade,
+  naTahu,
+  href,
+}: {
+  krok: Krok;
+  naRade: boolean;
+  naTahu?: boolean;
+  href: string | null;
+}) {
   const znak =
     krok.stav === "hotovo" ? (
       <I n="hotovo" />
@@ -188,7 +208,10 @@ function RadekKroku({ krok, naRade, href }: { krok: Krok; naRade: boolean; href:
         {znak}
       </span>
       <span className="den-co">
-        <b>{krok.nazev}</b>
+        <b>
+          {krok.nazev}
+          {naTahu && <span className="stitek na-tahu-stitek">na tahu jsi ty</span>}
+        </b>
         <small>{krok.veta}</small>
       </span>
       <span className="den-kdy">{naRade ? "teď" : krok.kdy ?? ""}</span>

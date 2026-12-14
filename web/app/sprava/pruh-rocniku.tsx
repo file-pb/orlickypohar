@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { nactiJa } from "@/lib/ja";
 import { nactiSerie } from "@/lib/api";
-import { polozkaOponentury, polozkyRocniku, polozkyWebu, prava } from "@/lib/co-smim";
+import { polozkaOponentury, polozkyRocniku, polozkyWebu, prava, smi } from "@/lib/co-smim";
 import { DlazdiceSekci } from "@/app/prepinac-sekci";
+import { nactiNaTahu } from "@/lib/na-tahu-nacti";
+import { odznakyTabu } from "@/lib/na-tahu";
+import { nactiSady } from "@/lib/oponentura";
 
 /**
  * Klíč tabu ročníku z jeho adresy: `/sprava/{ročník}/{úsek}`.
@@ -45,6 +48,12 @@ export async function PruhRocniku({
   const taby = polozkyRocniku(prava(ja), serie);
   if (taby.length < 2) return null;
 
+  // DR9-2: badge s počtem úkonů, které na člověka čekají. Počítá je týž
+  // výpočet jako řádky regat a Den regaty (`lib/na-tahu.ts`).
+  const odznaky = odznakyTabu(await nactiNaTahu(serie));
+  const odznak = (klic: string) =>
+    klic === "regaty" ? odznaky.regaty : klic === "prihlasky" ? odznaky.lode : undefined;
+
   return (
     <DlazdiceSekci
       popisek="Co spravuju v ročníku"
@@ -54,6 +63,7 @@ export async function PruhRocniku({
         klic: tabZAdresy(t.kam),
         nazev: t.nazev,
         nazevKratky: t.uzky,
+        odznak: odznak(tabZAdresy(t.kam)),
         kam: t.kam,
         popis: t.popis,
       }))}
@@ -134,7 +144,7 @@ export async function NadpisRocniku({
  * jen to, co projde"). Při prázdném seznamu se nekreslí vůbec.
  *
  * <b>Otázky k aplikaci stojí tady</b>, ne v pruhu: je to fronta, ne agenda
- * ročníku. Když něco visí, připomene se navíc úkolem v „Co teď".
+ * ročníku. Když něco visí, nese odkaz badge s počtem otázek (DR9).
  */
 export async function PataOkna({ serie }: { serie: string }) {
   const { ja } = await nactiJa();
@@ -145,9 +155,29 @@ export async function PataOkna({ serie }: { serie: string }) {
   const otazky = polozkaOponentury(udelena, serie);
   if (web.length === 0 && !otazky) return null;
 
+  // Otázky, které visí — jen rozhodčímu, který na ně odpovídá. Výpadek
+  // badge jen neukáže.
+  let cekaOtazek = 0;
+  if (otazky && smi(udelena, { role: "Rozhodci", serie })) {
+    const { stav, data } = await nactiSady(serie).catch(() => ({ stav: "vypadek" as const, data: undefined }));
+    if (stav === "ok" && data)
+      cekaOtazek = data
+        .filter((s) => s.stav !== "Odpovezeno")
+        .reduce((n, s) => n + (s.pocetOtazek - s.odpovezeno), 0);
+  }
+
   return (
     <p className="pata-okna">
-      {otazky && <Link href={otazky.kam}>{otazky.nazev}</Link>}
+      {otazky && (
+        <Link href={otazky.kam}>
+          {otazky.nazev}
+          {cekaOtazek > 0 && (
+            <span className="odznak" aria-label={`, čeká ${cekaOtazek}`}>
+              {cekaOtazek}
+            </span>
+          )}
+        </Link>
+      )}
       {web.map((p) => (
         <Link key={p.kam} href={p.kam}>
           {p.nazev}

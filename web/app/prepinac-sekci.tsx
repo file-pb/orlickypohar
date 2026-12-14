@@ -27,6 +27,11 @@ export type PolozkaPrepinace = {
    */
   nazevKratky?: string;
   /**
+   * Badge s počtem úkonů, které na člověka čekají (DR9-2). Nic nebo nula
+   * badge nekreslí: prázdno znamená, že nic nečeká.
+   */
+  odznak?: number;
+  /**
    * Vlajka nebo značka vlevo od názvu. Nese ji pruh sekcí na veřejné
    * stránce; dlaždice ve správě mají místo ní barvu u levé hrany.
    */
@@ -115,6 +120,11 @@ export function DlazdiceSekci({
                 ) : (
                   p.nazev
                 )}
+                {p.odznak ? (
+                  <span className="odznak" aria-label={`, čeká ${p.odznak}`}>
+                    {p.odznak}
+                  </span>
+                ) : null}
               </div>
             </Link>
             {/* <b>Vlastní bublina místo `title`.</b> Nativní má tři vady,
