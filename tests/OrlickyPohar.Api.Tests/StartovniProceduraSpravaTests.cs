@@ -323,6 +323,54 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// Svěšení opakovače nad jedoucí rozjížďkou znamená, že odvolání
+    /// na server nedošlo (starší appka držela jediný čekající úkon) —
+    /// opakovaný start se musí započítat i tak (ZPJ 36). Dřív se stav
+    /// četl až po přepnutí na plánovanou a počítadlo zůstalo na nule.
+    /// </summary>
+    [Fact]
+    public async Task Sveseni_nad_jedouci_rozjizdkou_dozene_opakovany_start()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var zapis = sp.GetRequiredService<ZapisSprava>();
+        var (_, r) = await RegataAsync(db, Dnes);
+        r.Stav = StavRozjizdky.Probiha;
+        r.StartV = DateTimeOffset.UtcNow.AddMinutes(-2);
+        await db.SaveChangesAsync();
+
+        Assert.Null(await zapis.ProceduraAsync(
+            r, DruhProcedury.OpakovacDolu, DateTimeOffset.UtcNow, default));
+
+        Assert.Equal(1, r.OpakovanychStartu);
+        Assert.Equal(StavRozjizdky.Planovana, r.Stav);
+    }
+
+    /// <summary>
+    /// Odvolání a po něm svěšení je jeden opakovaný start, ne dva.
+    /// </summary>
+    [Fact]
+    public async Task Odvolani_a_sveseni_je_jeden_opakovany_start()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var zapis = sp.GetRequiredService<ZapisSprava>();
+        var (_, r) = await RegataAsync(db, Dnes);
+        r.Stav = StavRozjizdky.Probiha;
+        r.StartV = DateTimeOffset.UtcNow.AddMinutes(-2);
+        await db.SaveChangesAsync();
+
+        Assert.Null(await zapis.ProceduraAsync(
+            r, DruhProcedury.Odvolat, DateTimeOffset.UtcNow, default));
+        Assert.Null(await zapis.ProceduraAsync(
+            r, DruhProcedury.OpakovacDolu, DateTimeOffset.UtcNow.AddSeconds(30), default));
+
+        Assert.Equal(1, r.OpakovanychStartu);
+    }
+
+    /// <summary>
     /// Rozhodčí ročníku smí k vodě na každé zastávce, ale velení převezme
     /// jen ve dnech regaty — na loňské nebo březnové regatě start nejede.
     /// </summary>

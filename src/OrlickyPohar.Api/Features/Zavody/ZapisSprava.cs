@@ -949,6 +949,10 @@ public class ZapisSprava(
                 return poKonciNovy;
         }
 
+        // Stav před úkonem — `dohnaneOdvolani` níž se na něj ptá, a po
+        // `StavPo` je rozjížďka vždycky plánovaná.
+        var jelaPredUkonem = rozjizdka.Stav == StavRozjizdky.Probiha;
+
         rozjizdka.StartV = (novyStart ?? Procedura.NovyStart(druh, ted, zavod.DelkaProceduryMin))
             ?.ToUniversalTime();
         rozjizdka.Stav = Procedura.StavPo(druh);
@@ -965,8 +969,9 @@ public class ZapisSprava(
         // starší balíčky.
         // Rozjížďka pak pořád „probíhá", a kdyby se počítadlo nezvedlo,
         // o opakovaném startu by nebylo nikde ani slovo.
-        var dohnaneOdvolani = druh == DruhProcedury.OpakovacDolu
-            && rozjizdka.Stav == StavRozjizdky.Probiha;
+        // Ptá se na stav <b>před</b> úkonem: po `StavPo` výš je rozjížďka
+        // plánovaná, a tak to dřív vycházelo vždycky „ne".
+        var dohnaneOdvolani = druh == DruhProcedury.OpakovacDolu && jelaPredUkonem;
         if (Procedura.JeOpakovanyStart(druh) || dohnaneOdvolani) rozjizdka.OpakovanychStartu++;
 
         // Opakovač vyvěsí odvolání a svěsí ho kterýkoliv další úkon.
