@@ -42,6 +42,15 @@
       "expo-web-browser",
       "expo-sharing",
       [
+        "expo-calendar",
+        {
+          "writeOnlyAccess": true,
+          "writeOnlyCalendarPermission": "Appka přidá regatu do tvého kalendáře, když o to klepnutím požádáš. Kalendář nečte.",
+          "calendarPermission": "Appka přidá regatu do tvého kalendáře, když o to klepnutím požádáš.",
+          "remindersPermission": "Appka připomínky nepoužívá."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Poloha slouží k záznamu trasy lodi během závodu.",
