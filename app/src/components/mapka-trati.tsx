@@ -199,7 +199,17 @@ export function MapkaTrati({
 
             {r.skupiny.map((b) => (
               <G key={`skupina-${b.prvek.klic}`}>
-                {b.konce.map((k, i) => (
+                {/* <b>Bod jen z mapy je prázdný kroužek</b> (TR1-3, 14. 12.
+                    2026): stavitel na vodě pozná, co ještě musí dopípnout.
+                    Napípaná značka se kreslí, jak se kreslila. */}
+                {b.konce.map((k, i) =>
+                  k.zMapy ? (
+                    // Bílý lem pod tmavým kroužkem: na světlé mapě i na vodě.
+                    <G key={i}>
+                      <Circle cx={k.x} cy={k.y} r={7} fill="none" stroke={LEM} strokeWidth={5} />
+                      <Circle cx={k.x} cy={k.y} r={7} fill="none" stroke={VYPLN} strokeWidth={2.5} />
+                    </G>
+                  ) : (
                   <ZnakBoje
                     key={i}
                     x={k.x}
@@ -210,7 +220,8 @@ export function MapkaTrati({
                     vychoziVypln={VYPLN}
                     lem={LEM}
                   />
-                ))}
+                  ),
+                )}
                 {b.prvek.smer ? (
                   <G transform={`translate(${b.uzel.x} ${b.uzel.y}) rotate(${STUPNE[b.prvek.smer] ?? 0})`}>
                     <Line x1={0} y1={0} x2={0} y2={-28} stroke={CARA} strokeWidth={3} strokeOpacity={0.9} />

@@ -31,6 +31,8 @@ export type PrvekNaMape = {
     barva?: S['BarvaBoje'];
     tvar?: S['TvarBoje'];
     znaceni?: S['DruhZnaceni'];
+    /** Bod jen z mapy, u vody nenapípaný (TR1-3): kreslí se prázdným kroužkem. */
+    zMapy?: boolean;
   }[];
   smer?: S['SvetovaStrana'];
   strana?: S['StranaPrvku'] | null;
@@ -289,6 +291,7 @@ type KonecSpravy = {
   barva?: S['BarvaBoje'];
   tvar?: S['TvarBoje'];
   znaceni?: S['DruhZnaceni'];
+  zdroj?: string | null;
 };
 
 /** Prvky trati ze správy na mapku. Prvek bez serverového id dostane pořadí jako klíč. */
@@ -311,6 +314,7 @@ export function naMapuZeSpravy(
     barva: k.barva ?? undefined,
     tvar: k.tvar ?? undefined,
     znaceni: k.znaceni ?? undefined,
+    zMapy: k.zdroj === 'Mapa',
   });
   return prvky.map((p) => ({
     klic: p.id ?? `p${p.poradi}`,

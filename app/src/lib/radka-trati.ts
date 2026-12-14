@@ -28,6 +28,7 @@ type S = components['schemas'];
 export type StavRadky =
   | 'čeká'
   | 'chybí druhý konec'
+  | 'z mapy'
   | null;
 
 export type VstupRadky = {
@@ -52,11 +53,21 @@ export function stavRadky(v: VstupRadky): StavRadky {
   if (v.zamceno) return null;
   if (v.veFronte) return 'čeká';
   if (v.chybiDruhyKonec) return 'chybí druhý konec';
-  // „z plánu" a „chybí fotka" řádka neříká (Filip, 4. 12. 2026: *„když
-  // nemáme fotku, tak tam prostě nepiš nic … ani jestli jsme to pípli
-  // z vody, anebo z mapy"*). Místo nich je v řádce náhled fotky, když ji
-  // někdo pořídil. Vstupy zůstávají pro detail.
+  // <b>„z mapy" řádka říká</b> (TR1-3, schváleno 14. 12. 2026): trať
+  // naplánovaná doma na webu stojí na bodech z mapy a stavitel na vodě
+  // musí poznat, co ještě dopípnout. Do té doby platilo opak (Filip,
+  // 4. 12. 2026: *„ani jestli jsme to pípli z vody, anebo z mapy"*) —
+  // tehdy ještě plán dopředu nebyl.
+  if (v.zPlanu) return 'z mapy';
+  // „chybí fotka" řádka neříká (Filip, 4. 12. 2026: *„když nemáme fotku,
+  // tak tam prostě nepiš nic"*). Místo ní je v řádce náhled fotky, když
+  // ji někdo pořídil.
   return null;
+}
+
+/** Stojí aspoň jeden konec řádky jen na bodu z mapy? */
+export function jeZMapy(konce: readonly { zdroj?: string | null }[]): boolean {
+  return konce.some((k) => k.zdroj === 'Mapa');
 }
 
 /**

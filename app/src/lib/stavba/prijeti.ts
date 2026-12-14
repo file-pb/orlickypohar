@@ -12,7 +12,8 @@
  */
 import type { TratSpravy } from '../api';
 
-type Prvek = { typ: string; smer?: string | null };
+type Konec = { id: number; zdroj?: string | null };
+type Prvek = { typ: string; smer?: string | null; a?: Konec; b?: Konec | null };
 
 /** Fáze z pohledu obrazovky. Vrácená trať je rozestavěná s důvodem. */
 export type FazePrijeti = 'stavi' | 'vraceno' | 'ceka' | 'prijato';
@@ -33,7 +34,35 @@ export function zamekJizdy(zamcenoJizdou: number | null | undefined): string | n
   return zamcenoJizdou ? `Zamčeno, jede se ${zamcenoJizdou}. rozjížďka` : null;
 }
 
-export type Podminka = { ok: boolean; veta: string; pozn?: string; ceka?: boolean };
+export type Podminka = {
+  ok: boolean;
+  veta: string;
+  pozn?: string;
+  ceka?: boolean;
+  /** Upozornění, ne chyba: přijmout jde i tak (TR1-5). */
+  upozorneni?: boolean;
+};
+
+const SLOVY = ['', 'Jedna', 'Dvě', 'Tři', 'Čtyři'];
+
+/**
+ * Kolik značek stojí jen na bodu z mapy (TR1-5, 14. 12. 2026). Počítá se
+ * bóje, ne průjezd: po téže bóji se může jet dvakrát, ve vodě je jedna.
+ */
+export function znacekZMapy(prvky: readonly Prvek[]): number {
+  const z = new Set<number>();
+  for (const p of prvky)
+    for (const k of [p.a, p.b]) if (k && k.zdroj === 'Mapa') z.add(k.id);
+  return z.size;
+}
+
+/** „Tři značky jsou jen z mapy, nikdo je u vody nenapípal." */
+export function vetaZMapy(n: number): string {
+  const kolik = n < SLOVY.length ? SLOVY[n] : String(n);
+  if (n === 1) return `${kolik} značka je jen z mapy, nikdo ji u vody nenapípal.`;
+  if (n < 5) return `${kolik} značky jsou jen z mapy, nikdo je u vody nenapípal.`;
+  return `${kolik} značek je jen z mapy, nikdo je u vody nenapípal.`;
+}
 
 /**
  * Co trati chybí k přijetí. <b>Neblokuje</b>: hotovo jde hlásit i tak
@@ -59,6 +88,15 @@ export function podminkyPrijeti(prvky: readonly Prvek[], cekaNaSignal: number): 
   ];
   if (start && !start.smer)
     ven.push({ ok: false, veta: 'Start nemá směr', pozn: 'Bez směru se nepozná strana konců linie.' });
+  // <b>Upozornění, ne zákaz</b> (TR1-5): pevná bóje plavební dráhy nebo
+  // molo z mapy stačí. Chrání vlastní bóji, kterou nikdo nespustil.
+  const zMapy = znacekZMapy(prvky);
+  if (zMapy > 0)
+    ven.push({
+      ok: false,
+      upozorneni: true,
+      veta: vetaZMapy(zMapy),
+    });
   if (cekaNaSignal > 0)
     ven.push({
       ok: false,
