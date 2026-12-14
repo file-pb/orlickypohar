@@ -249,7 +249,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| VR1 | pořadatel, rozhodčí | Založí regatu a potvrdí termín | S/W6, nav 3 | `k průchodu` | ⏳PS |
+| VR1 | pořadatel, rozhodčí | Založí regatu (plánovaná), potvrdí termín a vypíše ji | S/W6, nav 3 | **Zrevidováno 14. 12.** Dnes: tab Regaty → *Založit regatu*, *Potvrdit termín* na řádku, *Vypsat* dlaždicí v okně regaty. **Přihlásit se na regatu jde až po vypsání**: kapitán ví, do čeho jde, a rozhodčí nedostává přihlášky na nevypsanou regatu. Na plánované regatě je v kalendáři místo tlačítka *Přihlásit* věta, že přihlášky se otevřou s vypsáním. Důsledek: lednová výzva přivede kapitány jen k regatám, které už jsou vypsané | PL14, VR2 |
 | VR2 | pořadatel | Vyplní vypsání: sedm kolonek, místo, dráhu, hodinu posledního startu | STAV-RESENI, FRONTA A | **potvrzeno 14. 12.** · `postaveno`. Data u Jarního větru jsou prázdná | — |
 | VR3 | rozhodčí | Vyvěsí plachetní směrnice: PDF, verze, push na novou verzi | STAV-RESENI, FRONTA C2 | **potvrzeno 14. 12.** · `postaveno` | — |
 | VR4 | pořadatel | Přesune nebo zruší regatu s důvodem. Jde to pushem i mailem | roz2 F 5. 12., nav F1, F2 | **potvrzeno 14. 12.** · `postaveno`. Vada „konec dne" (`Kalendar.cs:309`) je `otevřené` | — |
