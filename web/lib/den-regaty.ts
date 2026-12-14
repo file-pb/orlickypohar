@@ -389,7 +389,8 @@ export function denRegaty(v: VstupDne): Den {
               }),
   });
 
-  // 12 Protestní lhůta (u vícedenní regaty mimo poslední den lhůta dne)
+  // 12 Protestní lhůta — po rozjížďkách, i u vícedenní regaty nejpozdější
+  // konec z odjetých (DR5)
   const mezidenni = !!v.vicedenni && v.vicedenni.den < v.vicedenni.z;
   const l = v.lhuta;
   const uznano = !!v.uznani?.uznano;
