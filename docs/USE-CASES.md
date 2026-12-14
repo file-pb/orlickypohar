@@ -97,7 +97,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | **Zrušeno 14. 12.** Do poháru se bez regaty nehlásí, bylo to matoucí. Tlačítko *Přihlásit loď do poháru {rok}* nad kalendářem a samostatná cesta `/prihlaska` zmizí, do poháru se vstupuje přihláškou na první regatu (PL1). Mezikrok při shodě jména lodi se přenese do PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky na regatu (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2; S 14. 12. | **Zrevidováno 14. 12.** Dnes je to stav přihlášky do poháru v *Moje lodě* (`web/app/moje-lode/page.tsx:80`). Nově: **stav se ukáže pod regatou na jejím řádku v kalendáři** (web i appka) místo tlačítka *Přihlásit*, takže nepotřebuje vlastní panel. Vrácenou přihlášku kapitán opraví odtamtud v tomtéž formuláři jako v PL1, předvyplněném tím, co poslal. Push a mail o rozhodnutí vedou na ten řádek. *Moje lodě* se ukážou jen kapitánovi se dvěma a víc loďmi (NA8) | PL1, PL14, ZA7 |
 
-| PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
+| PL5 | kupec lodi | Kdo uprostřed sezóny koupí loď, přihlásí ji na další regatu a ve formuláři jen změní kontakty kapitána. Loď jede dál a v poháru má pořád své body. **Body jdou vždycky za lodí**, ať na ní jede kdokoliv, stejně jako u lodi z půjčovny | kap UC2a, UC2b, B4, B5; S 14. 12. | Dnes `postaveno` přes přihlášku do poháru: mezikrok při shodě jména a *Předat a schválit* (`sprava/[serie]/prihlasky`), stará posádka a klíče se zruší. **Zrevidováno 14. 12.**: vstup se přesune do formuláře přihlášky na regatu (PL1). Rozhodčí schvaluje jako každou přihlášku | PL1 |
 | PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
 | PL7 | rozhodčí | Ve frontě přihlášek najde loď podle plachty nebo kapitána a hromadně schválí obnovy | roz1 2, 3 | `rozhodnuto` | ⏳PS |
 | PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): platí kód, loď je v poháru | — |
@@ -122,6 +122,10 @@ webu (PL14) i v appce (ZA7). Rozbalí formulář.
 jen loď schválenou v poháru. Jinak pošle na zvláštní přihlášku do poháru
 (`/prihlaska`), kde se čeká na rozhodčího. Loď mimo pohár zapíše jen
 pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284).
+
+**Pravidlo, na kterém to stojí: body jdou vždycky za lodí** (Filip
+14. 12.). Loď může v sezóně jezdit se čtyřmi různými lidmi, a kdo ji
+koupí nebo si ji půjčí, jen přepíše kontakty kapitána.
 
 **Formulář:**
 
