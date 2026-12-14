@@ -17,8 +17,9 @@ import { overSpojeni, stavSite, zapisuVLetu } from '@/lib/sit';
 import { NEJDELSI_JIZDA_S } from '@/lib/start';
 import { bezicZaznam } from '@/lib/tracker/zaznam';
 import { ukazkaBezi } from '@/lib/ukazka';
+import { naZmenuKlice } from '@/lib/klic';
 import { naZmenuUctu } from '@/lib/klic-uctu';
-import { obnovPoZmeneUctu, obnovRegistraci } from '@/lib/upozorneni';
+import { obnovPoZmeneKlice, obnovPoZmeneUctu, obnovRegistraci } from '@/lib/upozorneni';
 import { nastavCekajici } from '@/lib/verze-hlavicka';
 
 /** Kolik času dostane ověření spojení těsně před restartem. Volba. */
@@ -120,6 +121,12 @@ export function Aktualizator() {
   // lodí); server se o změně účtu musí dozvědět novou registrací.
   useEffect(() => naZmenuUctu(() => {
     if (!ukazkaBezi()) void obnovPoZmeneUctu();
+  }), []);
+
+  // Totéž po změně klíče lodi (ZA5): telefon posádky bez účtu dostává
+  // zprávy regaty své lodi jen tehdy, když server zná jeho klíč.
+  useEffect(() => naZmenuKlice(() => {
+    if (!ukazkaBezi()) void obnovPoZmeneKlice();
   }), []);
 
   const zkontroluj = useCallback(async (rozestupMs: number) => {

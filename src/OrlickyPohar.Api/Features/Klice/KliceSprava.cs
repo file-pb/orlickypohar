@@ -558,9 +558,19 @@ public class KliceSprava(AppDbContext db, TimeProvider cas)
     /// otevřená".
     /// </para>
     /// </summary>
-    public async Task<KlicLodi?> ProSebeAsync(HttpContext ctx, CancellationToken ct)
+    public Task<KlicLodi?> ProSebeAsync(HttpContext ctx, CancellationToken ct) =>
+        ProSebeAsync(ctx.Request.Headers[Hlavicka].ToString(), ct);
+
+    /// <summary>
+    /// Hlavička druhého slotu telefonu, klíče na regatu. Posílá ji jen
+    /// registrace k upozorněním (ZA5): ta chce znát oba klíče, které telefon
+    /// drží, ne jen ten, za který zrovna vysílá.
+    /// </summary>
+    public const string HlavickaNaRegatu = "X-Klic-Lodi-Regata";
+
+    /// <summary>Totéž co <see cref="ProSebeAsync(HttpContext, CancellationToken)"/> nad hodnotou tajemství.</summary>
+    public async Task<KlicLodi?> ProSebeAsync(string? hodnota, CancellationToken ct)
     {
-        var hodnota = ctx.Request.Headers[Hlavicka].ToString();
         if (string.IsNullOrWhiteSpace(hodnota)) return null;
 
         var otisk = Otisk(hodnota);

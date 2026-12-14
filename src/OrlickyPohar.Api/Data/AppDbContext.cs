@@ -684,6 +684,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         zarizeni.HasIndex(x => x.UzivatelId);
         zarizeni.HasOne<Features.Identita.Uzivatel>().WithMany().HasForeignKey(x => x.UzivatelId)
             .OnDelete(DeleteBehavior.SetNull);
+        // Telefon posádky bez účtu (ZA5): kanál regaty ho najde přes klíč lodi.
+        zarizeni.HasIndex(x => x.KlicLodiId);
+        zarizeni.HasIndex(x => x.KlicNaRegatuId);
+        zarizeni.HasOne<Features.Klice.KlicLodi>().WithMany().HasForeignKey(x => x.KlicLodiId)
+            .OnDelete(DeleteBehavior.SetNull);
+        zarizeni.HasOne<Features.Klice.KlicLodi>().WithMany().HasForeignKey(x => x.KlicNaRegatuId)
+            .OnDelete(DeleteBehavior.SetNull);
         VerzeAppky(zarizeni);
 
         var odeslani = b.Entity<Features.Upozorneni.Odeslani>();

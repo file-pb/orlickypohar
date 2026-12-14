@@ -84,7 +84,8 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
     /// </summary>
     public async Task<string?> ZapisZarizeniAsync(
         string? token, PlatformaZarizeni platforma, IReadOnlyList<string> odbery, CancellationToken ct,
-        VerzeAppky? verze = null, Guid? uzivatelId = null)
+        VerzeAppky? verze = null, Guid? uzivatelId = null,
+        int? klicLodiId = null, int? klicNaRegatuId = null)
     {
         if (Odbery.ProcNejdeZapsat(token, odbery) is { } chyba) return chyba;
 
@@ -109,6 +110,8 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             zarizeni.NaposledyV = ted;
         }
         zarizeni.UzivatelId = uzivatelId;
+        zarizeni.KlicLodiId = klicLodiId;
+        zarizeni.KlicNaRegatuId = klicNaRegatuId;
 
         if (verze is not null) VerzeAppky.Zapis(zarizeni, verze, ted);
 
@@ -250,8 +253,13 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
 
     /// <summary>
     /// Telefony lodí na regatě: účty s vazbou k lodi, která má na regatě
-    /// účast (ne zrušenou), a členové posádky s účtem; k tomu zařízení,
+    /// účast (ne zrušenou), a členové posádky s účtem; telefony, které drží
+    /// platný klíč takové lodi (ZA5, posádka bez účtu); k tomu zařízení,
     /// která si regatu zapsala výslovně.
+    /// <para>
+    /// <b>Klíč musí platit teď</b>: odebraný ani odepnutý („dneska nejedu")
+    /// zprávu nedostane a klíč na regatu jen tu svou, dokud nepropadl.
+    /// </para>
     /// </summary>
     private async Task<List<string>> TokenyRegatyAsync(
         string odber, string serie, string zavod, CancellationToken ct)
@@ -265,8 +273,17 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
                 .Where(c => c.UzivatelId != null && ucasti.Any(u => u.Id == c.UcastId))
                 .Select(c => c.UzivatelId));
 
+        var ted = cas.GetUtcNow();
+        var klice = db.Klice
+            .Where(k => k.OdebranV == null && k.Sleduje && (k.PlatiDo == null || ted < k.PlatiDo)
+                        && (k.ZavodId == null || ucasti.Any(u => u.ZavodId == k.ZavodId))
+                        && ucasti.Any(u => u.Prihlaska!.LodId == k.LodId))
+            .Select(k => (int?)k.Id);
+
         return await db.Zarizeni
             .Where(z => (z.UzivatelId != null && ucty.Contains(z.UzivatelId))
+                        || (z.KlicLodiId != null && klice.Contains(z.KlicLodiId))
+                        || (z.KlicNaRegatuId != null && klice.Contains(z.KlicNaRegatuId))
                         || (z.Odbery + ",").Contains(odber + ","))
             .Select(z => z.Token)
             .Distinct()

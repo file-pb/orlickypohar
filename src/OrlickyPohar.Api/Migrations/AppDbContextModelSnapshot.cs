@@ -2124,6 +2124,12 @@ namespace OrlickyPohar.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("KlicLodiId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("KlicNaRegatuId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("NaposledyV")
                         .HasColumnType("timestamp with time zone");
 
@@ -2175,6 +2181,10 @@ namespace OrlickyPohar.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KlicLodiId");
+
+                    b.HasIndex("KlicNaRegatuId");
 
                     b.HasIndex("Token")
                         .IsUnique();
@@ -3892,6 +3902,16 @@ namespace OrlickyPohar.Api.Migrations
 
             modelBuilder.Entity("OrlickyPohar.Api.Features.Upozorneni.Zarizeni", b =>
                 {
+                    b.HasOne("OrlickyPohar.Api.Features.Klice.KlicLodi", null)
+                        .WithMany()
+                        .HasForeignKey("KlicLodiId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OrlickyPohar.Api.Features.Klice.KlicLodi", null)
+                        .WithMany()
+                        .HasForeignKey("KlicNaRegatuId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OrlickyPohar.Api.Features.Identita.Uzivatel", null)
                         .WithMany()
                         .HasForeignKey("UzivatelId")
