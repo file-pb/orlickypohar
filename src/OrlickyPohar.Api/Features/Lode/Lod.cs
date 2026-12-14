@@ -67,6 +67,22 @@ public class Lod
     /// <summary>Typ lodi, například Fireball nebo Micro. Volný text; číselník zatím nemá co obsluhovat.</summary>
     public string? Typ { get; set; }
 
+    /// <summary>
+    /// <b>Poznávací znak lodi</b> — „velký červený trup", „modrý pruh na
+    /// plachtě" (PL15, Filip 14. 12. 2026). Číslo plachty má nanejvýš asi
+    /// pětina lodí, takže rozhodčí v cíli loď pozná podle znaku.
+    /// <para>
+    /// <b>Rozšiř a stáhni, krok 1</b> (AGENTS.md, <i>Změny schématu</i>).
+    /// Do té doby žil znak jen u účasti (<see cref="Zavody.Ucast.PoznavaciZnak"/>),
+    /// tedy po regatách. Teď se zapisuje do obou: přihláška nese znak
+    /// lodi a nová účast si ho z lodi opíše, takže cílová obrazovka, která
+    /// čte účast, ho má beze změny. Migrace <c>ZnakLodi</c> ho naplnila
+    /// z poslední účasti. Krok 2 přepne čtení na loď, krok 3 rozhodne, co
+    /// s kopií u účasti.
+    /// </para>
+    /// </summary>
+    public string? PoznavaciZnak { get; set; }
+
     public int MajitelId { get; set; }
     public Osoba? Majitel { get; set; }
 

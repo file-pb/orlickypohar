@@ -553,6 +553,8 @@ public class PujcovniLodTests(PostgresFixture fixture)
             var db = sp.GetRequiredService<AppDbContext>();
             var zavod = await db.Zavody.SingleAsync(z => z.Id == r.ZavodId);
             zavod.Stav = StavZavodu.Vypsany;
+            // Zápis u stolu se schválením (PL8).
+            zavod.PoradatelZapisujeVysledky = true;
             return await db.SaveChangesAsync();
         });
 

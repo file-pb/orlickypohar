@@ -271,6 +271,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             prihlaska = nalezena!;
         }
 
+        // <b>Zápis u stolu čeká na rozhodčího</b>, když regata pořadateli
+        // schvalování nesvěřila (PL8, Filip 14. 12. 2026): loď se zapíše
+        // jako požadavek a nová loď do ročníku jako čekající. Rozhodčí ji
+        // pak zapíše týmž přechodem jako přihlášku z webu.
+        var cekat = !Prihlasky.SmiSchvalit(role, zavod.PoradatelZapisujeVysledky);
+
         // <b>Zapsat neschválenou loď na regatu je schválit ji do poháru</b>
         // (Filip, 2. 12. 2026). Deaktivovanou ale ne — ta se vrací jen
         // vědomě, v přihláškách ročníku.
@@ -301,7 +307,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         // to proto z téhož seznamu, ze kterého se počítá.
         var pribude = ucast is null || !Vypocet.PrihlasenaDoZavodu.Contains(ucast.Stav);
 
-        if (pribude && !vstup.Potvrzeno
+        // Čekající zápis počet přihlášených nemění; zeptá se až schválení.
+        if (pribude && !cekat && !vstup.Potvrzeno
             // Venku je i dojetá bez publikace, jako předběžná (Z2) —
             // rozepsané `Uznani.Venku`, aby se dotaz přeložil do SQL.
             && await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId
@@ -315,18 +322,30 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 + "které už mají výsledek vyhlášený.", true);
 
         var rozhodci = role == Prihlasky.Kdo.Rozhodci;
-        if (schvalit || prihlaska.Id == 0)
-            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Schvalena, cas.GetUtcNow(), kdo, rozhodci,
-                vznik: prihlaska.Id == 0);
+        if (prihlaska.Id == 0)
+            PrihlaskyRocniku.Zmen(prihlaska, cekat ? StavPrihlasky.Ceka : StavPrihlasky.Schvalena,
+                cas.GetUtcNow(), kdo, rozhodci, vznik: true);
+        else if (schvalit && !cekat)
+            PrihlaskyRocniku.Zmen(prihlaska, StavPrihlasky.Schvalena, cas.GetUtcNow(), kdo, rozhodci);
+
+        var zapsana = cekat ? StavUcasti.Pozadavek : StavUcasti.Prihlasena;
         var nova = true;
         if (ucast is null)
         {
-            ucast = new Ucast { ZavodId = zavodId, Prihlaska = prihlaska, Stav = StavUcasti.Prihlasena };
+            // PL15: nová účast si opíše znak lodi, cíl ho čte odtud.
+            var znakLodi = prihlaska.Lod?.PoznavaciZnak
+                           ?? await db.Lode.Where(l => l.Id == prihlaska.LodId)
+                               .Select(l => l.PoznavaciZnak).FirstOrDefaultAsync(ct);
+            ucast = new Ucast
+            {
+                ZavodId = zavodId, Prihlaska = prihlaska, Stav = zapsana, PoznavaciZnak = znakLodi,
+            };
             db.Ucasti.Add(ucast);
-            Zaznamenej(ucast, null, StavUcasti.Prihlasena, kdo, null, rozhodci);
+            Zaznamenej(ucast, null, zapsana, kdo, null, rozhodci);
         }
-        else if (ucast.Stav is StavUcasti.Zrusena or StavUcasti.Pozadavek or StavUcasti.KDoplneni
-                 or StavUcasti.Odmitnuta or StavUcasti.Nedostavila)
+        else if (ucast.Stav != zapsana
+                 && ucast.Stav is StavUcasti.Zrusena or StavUcasti.Pozadavek or StavUcasti.KDoplneni
+                     or StavUcasti.Odmitnuta or StavUcasti.Nedostavila)
         {
             // Odmítnutí nebo odhlášení od rozhodčího nesmí pořadatel obejít
             // tím, že loď přihlásí znovu — byla by to táž změna jinými dveřmi.
@@ -336,8 +355,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             // Loď, která na zastávce nebyla zapsaná, začíná znovu — pořadatel
             // ji má potvrdit, ne rovnou vrátit mezi jisté. Požadavek z webu
             // se přihlášením od pořadatele zapíše.
-            Zaznamenej(ucast, ucast.Stav, StavUcasti.Prihlasena, kdo, null, rozhodci);
-            ucast.Stav = StavUcasti.Prihlasena;
+            Zaznamenej(ucast, ucast.Stav, zapsana, kdo, null, rozhodci);
+            ucast.Stav = zapsana;
         }
         else
             nova = false;
@@ -393,7 +412,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         var maVysledky = await db.Vysledky.AnyAsync(v => v.UcastId == ucast.Id, ct);
         var poRozprave = await PoRozpraveAsync(zavodId, ct);
         var rozhodl = await RozhodlRozhodciAsync(ucast.Id, ct);
-        if (Prihlasky.ProcNejdePrepnout(ucast.Stav, na, maVysledky, role, poRozprave, rozhodl) is { } chyba)
+        if (Prihlasky.ProcNejdePrepnout(ucast.Stav, na, maVysledky, role, poRozprave, rozhodl,
+                zavod.PoradatelZapisujeVysledky) is { } chyba)
             return (null, chyba);
         if (ucast.Stav == na)
             return ((await LodeAsync(zavod.SerieId, zavodId, role, poRozprave, prihlaskaId, ct)).Single(), null);
@@ -406,6 +426,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 prihlaska.Stav, KdoVRocniku(role), await RozhodlORocnikuRozhodciAsync(prihlaska.Id, ct))
             is { } zamekRocniku)
             return (null, zamekRocniku);
+
+        // PL8: neschválenou loď do poháru pořadatel bez přepínače neschválí
+        // ani přepnutím. Čekající požadavek hlídá už ProcNejdePrepnout.
+        if (zapisuje && prihlaska.Stav != StavPrihlasky.Schvalena
+            && !Prihlasky.SmiSchvalit(role, zavod.PoradatelZapisujeVysledky))
+            return (null, Prihlasky.SchvalujeRozhodci);
 
         var ze = ucast.Stav;
         Zaznamenej(ucast, ze, na, kdo, duvod, rozhodci);
@@ -491,7 +517,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                                                    && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan)))
             .Select(l => new
             {
-                l.Id, l.Nazev, l.CisloPlachty,
+                l.Id, l.Nazev, l.CisloPlachty, l.PoznavaciZnak,
                 Rocnik = db.Prihlasky.Where(p => p.LodId == l.Id && p.SerieId == zavod.SerieId)
                     .Select(p => (StavPrihlasky?)p.Stav).FirstOrDefault(),
                 Regata = db.Ucasti.Where(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == l.Id)
@@ -508,7 +534,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 l.Regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
                 : l.Regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
                 : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik) ?? zamceno,
-                l.PocetOsob)),
+                l.PocetOsob, l.PoznavaciZnak)),
         ];
     }
 
@@ -530,7 +556,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             {
                 p.LodId, Nazev = p.NazevLodi ?? p.Lod!.Nazev,
                 CisloPlachty = p.NazevLodi != null ? p.CisloPlachty : p.Lod!.CisloPlachty,
-                p.Stav,
+                p.Stav, p.Lod!.PoznavaciZnak,
                 Regata = db.Ucasti.Where(u => u.ZavodId == zavodId && u.PrihlaskaId == p.Id)
                     .Select(u => (StavUcasti?)u.Stav).FirstOrDefault(),
             })
@@ -542,7 +568,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 l.LodId, l.Nazev, l.CisloPlachty, l.Stav, l.Regata,
                 l.Regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
                 : l.Regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
-                : zamceno)),
+                : zamceno, PoznavaciZnak: l.PoznavaciZnak)),
         ];
     }
 
@@ -562,6 +588,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         if (vstup.Poznamka?.Trim().Length > PrihlaskaKapitana.PoznamkaNejvic)
             return (null, $"Poznámka má nejvýš {PrihlaskaKapitana.PoznamkaNejvic} znaků.");
         if (!vstup.Souhlas) return (null, Souhlas.Chybi);
+        var (znak, chybaZnaku) = Zapis.UpravZnak(vstup.PoznavaciZnak);
+        if (chybaZnaku is not null) return (null, chybaZnaku);
 
         var zavod = await db.Zavody.FirstAsync(z => z.Id == zavodId, ct);
         var lod = await db.Lode.Include(l => l.Majitel).FirstOrDefaultAsync(l => l.Id == vstup.LodId, ct);
@@ -648,6 +676,11 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         ucast.PodanoV = ted;
         ucast.SouhlasV = ted;
         ucast.SouhlasVerze = Souhlas.Verze;
+
+        // PL15: znak z přihlášky patří lodi i regatě. Prázdný znak lodi
+        // nesmaže — přihláška bez pole (dnešní appka) by ho jinak zahodila.
+        if (znak is not null) lod.PoznavaciZnak = znak;
+        ucast.PoznavaciZnak = znak ?? ucast.PoznavaciZnak ?? lod.PoznavaciZnak;
 
         await db.SaveChangesAsync(ct);
 
@@ -817,6 +850,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 Nazev = nazev,
                 CisloPlachty = Prazdne(v.CisloPlachty),
                 Typ = Prazdne(v.Typ),
+                PoznavaciZnak = Zapis.UpravZnak(v.PoznavaciZnak).Item1,
                 Majitel = await Pujcovny.NajdiNeboZalozAsync(db, v.Pujcovna, ct),
                 Pujcovni = true,
                 PujcovniZmenenoV = cas.GetUtcNow(),
@@ -840,6 +874,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 Nazev = nazev,
                 CisloPlachty = Prazdne(v.CisloPlachty),
                 Typ = Prazdne(v.Typ),
+                PoznavaciZnak = Zapis.UpravZnak(v.PoznavaciZnak).Item1,
                 Majitel = majitel,
             }).Entity;
         }
@@ -953,6 +988,9 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             })
             .ToListAsync(ct);
 
+        var pustiPoradatele = await db.Zavody.Where(z => z.Id == zavodId)
+            .Select(z => z.PoradatelZapisujeVysledky).FirstAsync(ct);
+
         var posadka = new PosadkaNaRegatu(db, cas);
         var clenove = await posadka.ClenoveAsync(zavodId, ct);
         var konflikty = await posadka.KonfliktyAsync(zavodId, ct);
@@ -1025,7 +1063,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
 
                 IReadOnlyList<StavUcasti> mozne = u is null || kdo is null
                     ? []
-                    : [.. Prihlasky.MozneZ(u.Stav, u.MaVysledky, kdo.Value, poRozprave, u.RozhodlRozhodci)];
+                    : [.. Prihlasky.MozneZ(u.Stav, u.MaVysledky, kdo.Value, poRozprave, u.RozhodlRozhodci,
+                        pustiPoradatele)];
 
                 return new LodNaZastavceDto(
                     p.Id, p.Nazev, p.CisloPlachty, p.Typ, p.Majitel, p.Kategorie,

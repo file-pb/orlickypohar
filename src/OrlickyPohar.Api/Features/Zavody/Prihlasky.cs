@@ -17,7 +17,9 @@ public record NovaLodVstup(
     /// majitelem je půjčovna; jméno majitele pak netřeba. U lodi, která už
     /// v evidenci je, se nepoužije — značku jí přepne jen správce ročníku.
     /// </summary>
-    string? Pujcovna = null);
+    string? Pujcovna = null,
+    /// <summary>Poznávací znak lodi (PL15). Nepovinný; aditivně.</summary>
+    string? PoznavaciZnak = null);
 
 /// <summary>
 /// Přihlášky lodí na zastávku: kdy se smí a co s nimi jde udělat.
@@ -115,7 +117,7 @@ public static class Prihlasky
     /// </summary>
     public static string? ProcNejdePrepnout(
         StavUcasti ze, StavUcasti na, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false,
-        bool rozhodlRozhodci = false)
+        bool rozhodlRozhodci = false, bool regataPustiPoradatele = true)
     {
         if (ze == na) return null;
 
@@ -123,6 +125,13 @@ public static class Prihlasky
             return "Požadavek vzniká jen přihláškou z webu. Loď zapiš, nebo vrať k doplnění.";
 
         if (kdo == Kdo.Poradatel && rozhodlRozhodci) return RozhodlRozhodci;
+
+        // PL8: čekající přihlášku schvaluje rozhodčí, pořadatel jen se
+        // zapnutým přepínačem regaty. Jinak by ji zapsal tlačítkem, které
+        // mu zápis u stolu právě vzal.
+        if (ze == StavUcasti.Pozadavek && na is StavUcasti.Prihlasena or StavUcasti.Potvrzena
+            && !SmiSchvalit(kdo, regataPustiPoradatele))
+            return SchvalujeRozhodci;
 
         var vylouceni = ze == StavUcasti.Vyloucena || na == StavUcasti.Vyloucena;
         // Vyloučení je rozhodčího vždycky; kolem něj se zámek rozpravy
@@ -137,6 +146,27 @@ public static class Prihlasky
 
         return null;
     }
+
+    /// <summary>
+    /// <b>Smí ten, kdo loď zapisuje, přihlášku rovnou schválit?</b> (PL8,
+    /// Filip 14. 12. 2026.) Rozhodčí vždycky; pořadatel jen u regaty, kde
+    /// rozhodčí zapnul <i>Pořadatelský tým to zvládne sám</i>
+    /// (<see cref="Zavod.PoradatelZapisujeVysledky"/>) — týž přepínač, který
+    /// mu pouští dojezdy a přijetí trati (<see cref="Pomocnici.SmiPrijmoutTrat"/>).
+    /// <para>
+    /// <b>Vypnuto se zápis u stolu nezakazuje</b>, jen čeká: loď, která
+    /// přijela bez přihlášky, se zapíše jako požadavek a schválí ji
+    /// rozhodčí (P3). Někde zvládne pořadatelský tým přihlášky, start i cíl
+    /// sám, jinde drží štábní kulturu rozhodčí. Správce jedná jako rozhodčí
+    /// (pokrývá ho), takže ho přepínač neomezuje.
+    /// </para>
+    /// </summary>
+    public static bool SmiSchvalit(Kdo kdo, bool regataPustiPoradatele) =>
+        kdo == Kdo.Rozhodci || regataPustiPoradatele;
+
+    public const string SchvalujeRozhodci =
+        "Přihlášku schvaluje rozhodčí. Pořadatel ji schválí jen u regaty, kde rozhodčí zapnul "
+        + "„Pořadatelský tým to zvládne sám“.";
 
     /// <summary>Kdo přihlášku přepíná. Pravidla se liší, viz <see cref="ProcNejdePrepnout"/>.</summary>
     public enum Kdo
@@ -178,10 +208,11 @@ public static class Prihlasky
     /// <summary>Stavy, do kterých jde loď přepnout. Posílá se na obrazovku.</summary>
     public static IEnumerable<StavUcasti> MozneZ(
         StavUcasti ze, bool maVysledky, Kdo kdo = Kdo.Poradatel, bool poRozprave = false,
-        bool rozhodlRozhodci = false) =>
+        bool rozhodlRozhodci = false, bool regataPustiPoradatele = true) =>
         Enum.GetValues<StavUcasti>()
             .Where(na => na != ze
-                         && ProcNejdePrepnout(ze, na, maVysledky, kdo, poRozprave, rozhodlRozhodci) is null);
+                         && ProcNejdePrepnout(ze, na, maVysledky, kdo, poRozprave, rozhodlRozhodci,
+                             regataPustiPoradatele) is null);
 
     /// <summary>
     /// Je loď v tomhle stavu na veřejné stránce zastávky? Seznam je o tom,
@@ -216,6 +247,7 @@ public static class Prihlasky
 
         if (v.CisloPlachty?.Trim().Length > 20) return "Číslo plachty má nejvýš 20 znaků.";
         if (v.Typ?.Trim().Length > 80) return "Typ lodi má nejvýš 80 znaků.";
+        if (Zapis.UpravZnak(v.PoznavaciZnak).Item2 is { } chybaZnaku) return chybaZnaku;
 
         return null;
     }

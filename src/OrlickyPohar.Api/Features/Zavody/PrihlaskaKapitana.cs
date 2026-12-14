@@ -19,16 +19,20 @@ public record PrihlaskaKapitanaVstup(
     // a výsledcích regaty stojí kormidelník, v pořadí poháru majitel lodi.
     string? Kormidelnik = null,
     // Počet osob na palubě (ZÁVĚR posádka na regatu, bod 5). Aditivně.
-    int? PocetOsob = null);
+    int? PocetOsob = null,
+    // Poznávací znak lodi (PL15). Vyplněný přepíše znak lodi a platí pro
+    // tuhle regatu; prázdný = znak, který loď už má. Aditivně.
+    string? PoznavaciZnak = null);
 
 /// <summary>
 /// Loď přihlášeného (majitel nebo kapitán), jak stojí vůči jedné regatě.
 /// <c>ProcNe</c> prázdné znamená, že ji jde přihlásit.
 /// </summary>
 /// <param name="PocetOsobZMinula">Počet osob z poslední přihlášky lodi, k předvyplnění.</param>
+/// <param name="PoznavaciZnak">Poznávací znak lodi (PL15), k předvyplnění.</param>
 public record LodKapitanaNaRegatuDto(
     int LodId, string Lod, string? CisloPlachty, StavPrihlasky? Rocnik, StavUcasti? Regata, string? ProcNe,
-    int? PocetOsobZMinula = null);
+    int? PocetOsobZMinula = null, string? PoznavaciZnak = null);
 
 /// <summary>
 /// <b>Přihláška schváleného kapitána na regatu</b> (`VSTUP-LODI.md`,

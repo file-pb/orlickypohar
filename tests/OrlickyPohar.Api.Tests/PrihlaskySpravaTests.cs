@@ -74,6 +74,12 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
         var sprava = scope.ServiceProvider.GetRequiredService<PrihlaskySprava>();
 
         var zavodId = await db.Zavody.Where(z => z.Serie!.Slug == slug).Select(z => z.Id).FirstAsync();
+
+        // Tyhle testy zkoušejí listinu, jak ji vede pořadatel, kterému regata
+        // zápis u stolu se schválením svěřila. Vypnutý přepínač (PL8) má
+        // vlastní test.
+        await db.Zavody.Where(z => z.Id == zavodId)
+            .ExecuteUpdateAsync(s => s.SetProperty(z => z.PoradatelZapisujeVysledky, true));
         var prihlasky = await db.Prihlasky
             .Where(p => p.Serie!.Slug == slug)
             .Select(p => new { p.Id, p.Lod!.Nazev })
@@ -615,6 +621,70 @@ public class PrihlaskySpravaTests(PostgresFixture fixture)
     /// se zapíše rovnou jako na místě, jedním voláním. Sabotáž: bez příznaku
     /// zůstane zapsaná — o stavu tedy rozhoduje příznak, ne náhoda.
     /// </summary>
+    /// <summary>
+    /// <b>PL8 (Filip, 14. 12. 2026): zápis u stolu schvaluje jen pořadatel,
+    /// kterému to regata svěřila.</b> S vypnutým přepínačem <i>Pořadatelský
+    /// tým to zvládne sám</i> loď zapsaná u stolu čeká na rozhodčího, a to
+    /// i loď, která v poháru už je. Pořadatel ji nesmí schválit ani druhými
+    /// dveřmi, přepnutím požadavku. Sabotáž: se zapnutým přepínačem projde
+    /// tentýž úkon — test tak nepropadne jen proto, že pořadatel nesmí nic.
+    /// </summary>
+    [Fact]
+    public async Task Zapis_u_stolu_bez_prepinace_ceka_na_rozhodciho()
+    {
+        var slug = "prihlasky-pl8";
+        await Nahraj(Rocnik(slug));
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var k = await KontextAsync(scope, slug);
+        await k.Db.Zavody.Where(z => z.Id == k.ZavodId)
+            .ExecuteUpdateAsync(s => s.SetProperty(z => z.PoradatelZapisujeVysledky, false));
+
+        // Loď z poháru zapsaná u stolu čeká jako požadavek.
+        var (bora, nova, chyba, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true, NaMiste: true), default);
+        Assert.Null(chyba);
+        Assert.True(nova);
+        Assert.Equal(StavUcasti.Pozadavek, bora!.Stav);
+        Assert.DoesNotContain(StavUcasti.Prihlasena, bora.MozneStavy);
+        Assert.DoesNotContain((await VerejneAsync(slug)).Lode, l => l.Lod.StartsWith("Bóra"));
+
+        // Druhé zapsání nic nezdvojí.
+        var (znovu, novaZnovu, _, _) = await k.Sprava.PrihlasAsync(
+            k.ZavodId, new PrihlaseniVstup(PrihlaskaId: k.Bora, Potvrzeno: true), default);
+        Assert.False(novaZnovu);
+        Assert.Single(znovu!.Historie!);
+
+        // Přepnutím ho pořadatel neschválí.
+        var (_, chybaPrepnuti) = await k.Sprava.PrepniAsync(k.ZavodId, k.Bora, StavUcasti.Prihlasena, default);
+        Assert.Equal(Prihlasky.SchvalujeRozhodci, chybaPrepnuti);
+
+        // Nová loď do ročníku čeká taky — v poháru ještě není.
+        var (kachna, _, chybaNove, _) = await k.Sprava.PrihlasAsync(k.ZavodId, new PrihlaseniVstup(
+            NovaLod: new NovaLodVstup($"Kachna {slug}", "Race", "Eva", "Malá"), Potvrzeno: true), default);
+        Assert.Null(chybaNove);
+        Assert.Equal(StavUcasti.Pozadavek, kachna!.Stav);
+        Assert.Equal(StavPrihlasky.Ceka, await k.Db.Prihlasky.AsNoTracking()
+            .Where(p => p.Id == kachna.PrihlaskaId).Select(p => p.Stav).SingleAsync());
+
+        // Rozhodčí ji schválí týmž přechodem jako přihlášku z webu.
+        var (schvalena, chybaRozhodciho) = await k.Sprava.PrepniAsync(
+            k.ZavodId, kachna.PrihlaskaId, StavUcasti.Prihlasena, default, role: Prihlasky.Kdo.Rozhodci);
+        Assert.Null(chybaRozhodciho);
+        Assert.Equal(StavUcasti.Prihlasena, schvalena!.Stav);
+        Assert.Equal(StavPrihlasky.Schvalena, await k.Db.Prihlasky.AsNoTracking()
+            .Where(p => p.Id == kachna.PrihlaskaId).Select(p => p.Stav).SingleAsync());
+
+        // Sabotáž: se zapnutým přepínačem pořadatel tentýž požadavek zapíše.
+        await k.Db.Zavody.Where(z => z.Id == k.ZavodId)
+            .ExecuteUpdateAsync(s => s.SetProperty(z => z.PoradatelZapisujeVysledky, true));
+        // Nový scope: kontext výš drží regatu načtenou i se starým přepínačem.
+        await using var dalsi = fixture.Services.CreateAsyncScope();
+        var (pusteny, chybaPustene) = await dalsi.ServiceProvider.GetRequiredService<PrihlaskySprava>()
+            .PrepniAsync(k.ZavodId, k.Bora, StavUcasti.Prihlasena, default);
+        Assert.Null(chybaPustene);
+        Assert.Equal(StavUcasti.Prihlasena, pusteny!.Stav);
+    }
+
     [Fact]
     public async Task Prihlaseni_na_miste_zapise_lod_rovnou_jako_na_miste()
     {
