@@ -147,6 +147,8 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | VR4 | pořadatel | Přesune nebo zruší regatu s důvodem. Jde to pushem i mailem | roz2 F 5. 12., nav F1, F2 | `postaveno`. Vada „konec dne" (`Kalendar.cs:309`) je `otevřené` | — |
 | VR5 | správce | Zveřejní nebo skryje ročník. Ročník 2027 jde ven i s nejistými termíny | nav 3, návš F | `postaveno`; doména čeká na Miloše | — |
 
+| VR6 | pořadatel, rozhodčí | Už při vypsání regaty uvede, na kolik rozjížděk se jede a jaká je u nich předpokládaná trať. Alespoň jednu rozjížďku založí předem. Na vodě se rozjížďky dál přidávají a ubírají a po rozpravě se trať může vyměnit, třeba kvůli počasí | S (komentář 14. 12., O6) | `rozhodnuto`. Web dnes rozjížďku založí kdykoliv, s orientačním časem startu (`VysledkyEndpoints.cs:686`); appka jen ve dnech regaty. Plánovaný počet rozjížděk ve vypsání `chybí`. Jestli jde trať navázat na rozjížďku předem, je třeba ověřit | TR1 |
+
 ## 4. Účty a role
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
@@ -164,7 +166,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| DR1 | rozhodčí, pořadatel | Projde celý Den regaty od prezence po uznání a vždy vidí, na koho se čeká | S/W9, S/P5, den 1, 2 | `k průchodu`. Závěr říká 5 zastávek, postavených je 14 kroků, **odchylka nezapsaná** | O6, ⏳PS |
+| DR1 | rozhodčí, pořadatel | Projde celý Den regaty od prezence po uznání a vždy vidí, na koho se čeká | S/W9, S/P5, den 1, 2 | `k průchodu`. **Platí jízdní řád se 14 kroky na 4 místech** (O6); dopsat ho do závěru `pruvodce-dnem`. Trať a rozjížďky se dají připravit už před regatou (VR6) | VR6, ⏳PS |
 | DR2 | pořadatel | Prezence: startovné, kapitán, telefony, souhlas, příjezd, QR na regatu. Každý krok jde vrátit | S/W5, web 4, půjč B3 | `k průchodu` (osa opravena 13. 12.) | ⏳PS |
 | DR3 | rozhodčí | Otevře závodní den. Brána chytí čtyři omyly, vrátit jde do 15 minut | den 5 | `postaveno` | — |
 | DR4 | rozhodčí | Appka upozorní před prvním znamením, že den není otevřený | roz1 6 × den 8 | **otázka O7** | — |
@@ -288,10 +290,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O6 · Osa Dne regaty.** Závěr Průvodce dnem má 5 zastávek, postavený je
-jízdní řád o 14 krocích na 4 místech (maketa v2). Zapsat 14 kroků do
-závěru jako platnou podobu?
-
 **O7 · Otevření dne z appky.** Platí ještě upozornění před prvním
 znamením (roz1)? Průvodce dnem říká, že start okno nepotřebuje.
 
@@ -357,6 +355,10 @@ na regatu? Nebo i něco v pohledu „co se děje"?
 - **O5.** Protestní lhůta běží 2 h od dojezdu poslední lodi rozjížďky.
 - **O8.** Pravdu má telefon kormidelníka.
 - **O10.** Krok 5 posádek zůstává odložený.
+
+- **O6.** Platí jízdní řád Dne regaty se 14 kroky (varianta B). Doplnění:
+  trať a rozjížďky nejsou jen krok na vodě, dají se připravit už s vypsáním
+  (VR6). Na vodě se pak jen mění.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
