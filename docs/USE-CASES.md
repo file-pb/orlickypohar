@@ -362,6 +362,8 @@ vidět i v appce na *Moje regata*?
   (loď se vrátila). Startovním znamením se z ní stane platný OCS.
   Z pohledu rozhodčího je to běžný trest, jen začíná dřív. Staví se přes
   srovnání (pravidlo 7).
+  Na schůzce Miloš chtěl loď přes čáru oznámit a s vypnutou dlaždicí
+  k tomu neměl technickou možnost.
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
