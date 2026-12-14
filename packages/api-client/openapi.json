@@ -10014,7 +10014,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed tra\u0165 p\u0159ijme, t\u00edm se zamkne a je ve\u0159ejn\u00e1",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Zam\u010denou tra\u0165 nejde p\u0159estavovat ani do n\u00ed p\u00edpat.",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku, a organiz\u00e1tor regaty se zapnut\u00fdm p\u0159ep\u00edna\u010dem `poradatelZapisujeVysledky` (TR9, 14. 12. 2026). Pomocn\u00edk ne. Zam\u010denou tra\u0165 nejde p\u0159estavovat ani do n\u00ed p\u00edpat.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -10061,7 +10061,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed vr\u00e1t\u00ed tra\u0165 stavitel\u016fm",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. D\u016fvod je povinn\u00fd.",
+                "description": "Kdo sm\u00ed tra\u0165 p\u0159ijmout (rozhod\u010d\u00ed, organiz\u00e1tor s p\u0159ep\u00edna\u010dem). D\u016fvod je povinn\u00fd.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -19457,6 +19457,19 @@
                     "smiZkratit": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "procNejdePrijmout": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zamcenoJizdou": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -19537,6 +19550,19 @@
                     "smiPrijmout": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "procNejdePrijmout": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zamcenoJizdou": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

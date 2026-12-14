@@ -66,6 +66,16 @@ export function obrazTrati(v: VstupTrati): ObrazTrati {
   }
 }
 
+/**
+ * <b>Zámek jízdy</b> (TR7, Filip 14. 12. 2026, varianta A — dlaždice).
+ * Trať, na které se jede rozjížďka (od vyzývacího znamení do konce),
+ * dostane místo „Platí" dlaždici s větou, proč ji nejde změnit. Číslo
+ * rozjížďky posílá server (`zamcenoJizdou`); obrazovka čas nepočítá.
+ */
+export function zamekJizdy(zamcenoJizdou: number | null | undefined): string | null {
+  return zamcenoJizdou ? `Zamčeno, jede se ${zamcenoJizdou}. rozjížďka` : null;
+}
+
 /** 1 prvek, 2–4 prvky, 5 a 0 prvků. */
 export function prvku(n: number): string {
   if (n === 1) return "1 prvek";

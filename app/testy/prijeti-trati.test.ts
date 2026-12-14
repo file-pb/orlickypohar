@@ -1,7 +1,7 @@
 /** Přijetí trati ve staviteli (`src/lib/stavba/prijeti.ts`). */
 import assert from 'node:assert/strict';
 
-import { fazePrijeti, podminkyPrijeti } from '../src/lib/stavba/prijeti.ts';
+import { fazePrijeti, podminkyPrijeti, zamekJizdy } from '../src/lib/stavba/prijeti.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -32,6 +32,12 @@ zkus('chybějící cíl, směr startu a fronta se ozvou', () => {
 
 zkus('prázdná trať: nic není', () => {
   assert.equal(podminkyPrijeti([], 0).filter((x) => !x.ok).length, 3);
+});
+
+zkus('TR7: trať, na které se jede, říká proč je zamčená', () => {
+  assert.equal(zamekJizdy(2), 'Zamčeno, jede se 2. rozjížďka');
+  assert.equal(zamekJizdy(null), null);
+  assert.equal(zamekJizdy(undefined), null);
 });
 
 console.log(`\n${prosly} prošlo`);

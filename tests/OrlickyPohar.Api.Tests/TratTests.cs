@@ -1,4 +1,5 @@
 using OrlickyPohar.Api.Features.Boje;
+using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Tests;
 
@@ -30,6 +31,51 @@ public class TratTests
         Assert.NotNull(Stavba.ProcNejdePrijmout(StavTrati.Rozestaveno));
         Assert.NotNull(Stavba.ProcNejdePrijmout(StavTrati.Prestavba));
         Assert.NotNull(Stavba.ProcNejdePrijmout(StavTrati.Prijato));
+    }
+
+    /// <summary>
+    /// TR7: po vyzývacím znamení (start mínus délka procedury) se trať
+    /// rozjížďky nepřijímá. Start 12:30 pražského času, procedura 5 min.
+    /// </summary>
+    private static readonly DateTimeOffset Start = new(2026, 6, 13, 10, 30, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Prijmout_jde_do_vyzyvaciho_znameni()
+    {
+        Assert.Null(Stavba.ProcNejdePrijmoutPoZnameni(
+            2, Start, StavRozjizdky.Planovana, 5, Start.AddMinutes(-5).AddSeconds(-1)));
+    }
+
+    [Fact]
+    public void Po_vyzyvacim_znameni_prijmout_nejde_a_veta_rekne_cas()
+    {
+        var veta = Stavba.ProcNejdePrijmoutPoZnameni(
+            2, Start, StavRozjizdky.Planovana, 5, Start.AddMinutes(-5));
+        Assert.Equal("Po vyzývacím znamení (12:25) se trať pro 2. rozjížďku měnit nesmí.", veta);
+
+        // I za jízdy a po ní — trať, podle které se jelo, se nemění.
+        Assert.NotNull(Stavba.ProcNejdePrijmoutPoZnameni(
+            2, Start, StavRozjizdky.Probiha, 5, Start.AddMinutes(10)));
+        Assert.NotNull(Stavba.ProcNejdePrijmoutPoZnameni(
+            2, Start, StavRozjizdky.Dokoncena, 5, Start.AddHours(1)));
+    }
+
+    [Fact]
+    public void Bez_startu_bez_rozjizdky_nebo_po_zruseni_trat_nezamyka()
+    {
+        var ted = Start.AddMinutes(1);
+        Assert.Null(Stavba.ProcNejdePrijmoutPoZnameni(2, null, StavRozjizdky.Planovana, 5, ted));
+        Assert.Null(Stavba.ProcNejdePrijmoutPoZnameni(null, Start, StavRozjizdky.Planovana, 5, ted));
+        Assert.Null(Stavba.ProcNejdePrijmoutPoZnameni(2, Start, StavRozjizdky.Zrusena, 5, ted));
+    }
+
+    [Fact]
+    public void Zamek_v_seznamu_plati_od_znameni_do_konce_rozjizdky()
+    {
+        Assert.Null(Stavba.ZamcenoJizdou(3, Start, StavRozjizdky.Planovana, 5, Start.AddMinutes(-6)));
+        Assert.Equal(3, Stavba.ZamcenoJizdou(3, Start, StavRozjizdky.Planovana, 5, Start.AddMinutes(-4)));
+        Assert.Equal(3, Stavba.ZamcenoJizdou(3, Start, StavRozjizdky.Probiha, 5, Start.AddMinutes(20)));
+        Assert.Null(Stavba.ZamcenoJizdou(3, Start, StavRozjizdky.Dokoncena, 5, Start.AddHours(1)));
     }
 
     [Fact]

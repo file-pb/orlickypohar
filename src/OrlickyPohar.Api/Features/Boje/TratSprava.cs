@@ -266,6 +266,9 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         var trat = await VybranaAsync(zavodId, tratId, ct);
         if (trat is null) return (null, "Tahle regata zatím nemá ani jednu bóji.");
         if (Stavba.ProcNejdePrijmout(trat.Stav) is { } chyba) return (null, chyba);
+        // TR7: po vyzývacím znamení se trať rozjížďky nemění. Obrazovka to
+        // řekne dřív, tady to drží starý telefon i druhá karta prohlížeče.
+        if ((await ZamekJizdyAsync(trat, ct)).Proc is { } poZnameni) return (null, poZnameni);
 
         trat.Stav = StavTrati.Prijato;
         trat.PrijatoV = cas.GetUtcNow();
@@ -566,9 +569,14 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             .OrderByDescending(t => t.Id)
             .ToListAsync(ct);
 
-        var cisla = await db.Rozjizdky
+        var rozjizdky = await db.Rozjizdky
             .Where(r => r.ZavodId == zavodId)
-            .ToDictionaryAsync(r => r.Id, r => r.Cislo, ct);
+            .Select(r => new { r.Id, r.Cislo, r.StartV, r.Stav })
+            .ToDictionaryAsync(r => r.Id, ct);
+        var cisla = rozjizdky.ToDictionary(r => r.Key, r => r.Value.Cislo);
+        var delka = await db.Zavody.Where(z => z.Id == zavodId)
+            .Select(z => z.DelkaProceduryMin).FirstAsync(ct);
+        var ted = cas.GetUtcNow();
 
         // Prvky celé regaty najednou: otisk se z nich skládá a dotaz na
         // každou trať zvlášť by u osmi rozjížděk znamenal osm kol.
@@ -596,7 +604,13 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
                 await OdjetaAsync(t, ct),
                 JdePriradit: t.RozjizdkaId is null,
                 Otisk: Otisk(sve),
-                SmiPrijmout: (prijima ?? jeRozhodci) && Stavba.ProcNejdePrijmout(t.Stav) is null));
+                SmiPrijmout: (prijima ?? jeRozhodci) && Stavba.ProcNejdePrijmout(t.Stav) is null,
+                ProcNejdePrijmout: t.RozjizdkaId is { } rp && rozjizdky.TryGetValue(rp, out var r1)
+                    ? Stavba.ProcNejdePrijmoutPoZnameni(r1.Cislo, r1.StartV, r1.Stav, delka, ted)
+                    : null,
+                ZamcenoJizdou: t.RozjizdkaId is { } rz && rozjizdky.TryGetValue(rz, out var r2)
+                    ? Stavba.ZamcenoJizdou(r2.Cislo, r2.StartV, r2.Stav, delka, ted)
+                    : null));
         }
 
         return hotovo;
@@ -951,6 +965,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             ? await db.Rozjizdky.Where(r => r.Id == rozjizdka)
                 .Select(r => (int?)r.Cislo).FirstOrDefaultAsync(ct)
             : null;
+        var zamek = await ZamekJizdyAsync(t, ct);
         var jede = t.RozjizdkaId is { } beziciId
                    && await db.Rozjizdky.AnyAsync(
                        r => r.Id == beziciId && r.Stav == StavRozjizdky.Probiha, ct);
@@ -974,6 +989,26 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             Zkratil: t.Zkratil?.Zobrazovane,
             // Zkracuje se jen to, co se zrovna jede — stejná podmínka jako
             // v `ZkratAsync`, aby obrazovka nenabízela, co server odmítne.
-            SmiZkratit: jeRozhodci && t.RozjizdkaId is not null && jede);
+            SmiZkratit: jeRozhodci && t.RozjizdkaId is not null && jede,
+            ProcNejdePrijmout: zamek.Proc,
+            ZamcenoJizdou: zamek.Zamceno);
+    }
+
+    /// <summary>
+    /// Zámek jízdy (TR7): věta, proč trať po vyzývacím znamení nejde
+    /// přijmout, a číslo rozjížďky, která ji právě jede. Pravidla jsou
+    /// v <see cref="Stavba.ProcNejdePrijmoutPoZnameni"/>.
+    /// </summary>
+    private async Task<(string? Proc, int? Zamceno)> ZamekJizdyAsync(Trat trat, CancellationToken ct)
+    {
+        if (trat.RozjizdkaId is not { } id) return (null, null);
+        var r = await db.Rozjizdky.Where(x => x.Id == id)
+            .Select(x => new { x.Cislo, x.StartV, x.Stav, x.Zavod!.DelkaProceduryMin })
+            .FirstOrDefaultAsync(ct);
+        if (r is null) return (null, null);
+
+        var ted = cas.GetUtcNow();
+        return (Stavba.ProcNejdePrijmoutPoZnameni(r.Cislo, r.StartV, r.Stav, r.DelkaProceduryMin, ted),
+                Stavba.ZamcenoJizdou(r.Cislo, r.StartV, r.Stav, r.DelkaProceduryMin, ted));
     }
 }

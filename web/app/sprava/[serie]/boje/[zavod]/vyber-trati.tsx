@@ -1,5 +1,5 @@
 import { type TratNaVyber } from "@/lib/trat";
-import { cislaTrati, NAZVY_ZASTAVEK_TRATI, obrazTrati, ZASTAVKY_TRATI, type ObrazTrati } from "@/lib/karta-trati";
+import { cislaTrati, NAZVY_ZASTAVEK_TRATI, obrazTrati, zamekJizdy, ZASTAVKY_TRATI, type ObrazTrati } from "@/lib/karta-trati";
 import { dalsiTratAkce } from "./akce";
 import Link from "@/app/sprava/odkaz";
 import { Vypadek } from "@/app/vypadek";
@@ -160,7 +160,7 @@ function RadekTrati({ serie, zavod, trat, cislo }: { serie: string; zavod: strin
     >
       <DlazdiceTrati obraz={obraz} cislo={cislo} rozjizdka={trat.cisloRozjizdky} />
       <OsaTrati obraz={obraz} prijatoV={trat.prijatoV} />
-      <TahTrati obraz={obraz} />
+      {trat.zamcenoJizdou ? <ZamekJizdy cislo={trat.zamcenoJizdou} /> : <TahTrati obraz={obraz} />}
     </Link>
   );
 }
@@ -212,6 +212,19 @@ export function TahTrati({ obraz }: { obraz: ObrazTrati }) {
         <IT n={IKONA_KDO[obraz.tah.kdo]} />
       </span>
       <b>{obraz.tah.nadpis}</b>
+    </div>
+  );
+}
+
+/**
+ * <b>Zámek jízdy</b> (TR7, varianta A): dlaždice místo „Platí", dokud se
+ * na trati jede rozjížďka. Stojí, nehýbe se a říká, proč trať nejde změnit.
+ */
+export function ZamekJizdy({ cislo }: { cislo: number }) {
+  return (
+    <div className="tr-zamek" role="status">
+      <IT n="zamek" />
+      <b>{zamekJizdy(cislo)}</b>
     </div>
   );
 }
