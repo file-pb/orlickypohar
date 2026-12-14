@@ -858,12 +858,69 @@
                     }
                 }
             },
+            "put": {
+                "tags": [
+                    "P\u0159ihl\u00e1\u0161ky"
+                ],
+                "summary": "Uprav\u00ed podanou p\u0159ihl\u00e1\u0161ku na regatu",
+                "description": "T\u011blo jako u odesl\u00e1n\u00ed. \u010cekaj\u00edc\u00ed a vr\u00e1cen\u00e1 jde znovu rozhod\u010d\u00edmu; schv\u00e1len\u00e1 z\u016fst\u00e1v\u00e1 schv\u00e1len\u00e1, dokud se nem\u011bn\u00ed lo\u010f (plachta, kategorie) ani kapit\u00e1n \u2014 pak se vr\u00e1t\u00ed rozhod\u010d\u00edmu.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrihlaskaKapitanaVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrijataPrihlaskaDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShodaLodiDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "tags": [
                     "P\u0159ihl\u00e1\u0161ky"
                 ],
                 "summary": "P\u0159ihl\u00e1s\u00ed lo\u010f schv\u00e1len\u00e9ho kapit\u00e1na na regatu",
-                "description": "Majitel nebo kapit\u00e1n lodi schv\u00e1len\u00e9 do poh\u00e1ru. Vznik\u00e1 po\u017eadavek, kter\u00fd po\u0159adatel nebo rozhod\u010d\u00ed jen potvrd\u00ed. Vy\u017eaduje souhlas.",
+                "description": "Majitel nebo kapit\u00e1n lodi schv\u00e1len\u00e9 do poh\u00e1ru. Vznik\u00e1 po\u017eadavek, kter\u00fd po\u0159adatel nebo rozhod\u010d\u00ed jen potvrd\u00ed. Vy\u017eaduje souhlas. S `druh` je to jednotn\u00e1 p\u0159ihl\u00e1\u0161ka (PL1): i lo\u010f, kter\u00e1 v poh\u00e1ru letos nen\u00ed, nov\u00e1 lo\u010f (`lodId` 0 a `novaLod`), pos\u00e1dka p\u0159ep\u00edna\u010di (`jedou`). Shoda jm\u00e9na nov\u00e9 lodi, nebo lo\u010f, kterou vede jin\u00fd kapit\u00e1n, vr\u00e1t\u00ed 409 s nalezenou lod\u00ed.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -899,6 +956,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PrijataPrihlaskaDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShodaLodiDto"
                                 }
                             }
                         }
@@ -941,6 +1008,112 @@
                                     "items": {
                                         "$ref": "#/components/schemas/LodKapitanaNaRegatuDto"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ja/lode/{lod}/posadka": {
+            "get": {
+                "tags": [
+                    "Lod\u011b"
+                ],
+                "summary": "Lid\u00e9 lodi s p\u0159ep\u00edna\u010dem, kdo jede na regatu",
+                "description": "Majitel nebo kapit\u00e1n. P\u0159ipojen\u00e9 \u00fa\u010dty, telefony st\u00e1l\u00e9 pos\u00e1dky a lid\u00e9 z minul\u00fdch regat jedn\u00edm seznamem. Se `serie` a `zavod` (slugy regaty) \u0159\u00edk\u00e1, kdo na ni jede: podle podan\u00e9 p\u0159ihl\u00e1\u0161ky, jinak podle minul\u00e9 regaty lodi. Zapnut\u00ed a vypnut\u00ed se pos\u00edl\u00e1 v p\u0159ihl\u00e1\u0161ce (`jedou`).",
+                "parameters": [
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "serie",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PosadkaLodiDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/ja/lode/{lod}/pozvanka": {
+            "post": {
+                "tags": [
+                    "Lod\u011b"
+                ],
+                "summary": "QR pro nov\u00e9ho \u010dlena pos\u00e1dky p\u0159\u00edmo z p\u0159ihl\u00e1\u0161ky",
+                "description": "St\u00e1l\u00fd kl\u00ed\u010d k lodi (pozv\u00e1nka, 48 h), jako v M\u00fdch lod\u00edch. K\u00f3d je \u010diteln\u00fd jen tady. Lo\u010f, kterou rozhod\u010d\u00ed do poh\u00e1ru je\u0161t\u011b nep\u0159ijal, a p\u016fj\u010dovn\u00ed lo\u010f vrac\u00ed 409 s v\u011btou. Se `serie` a `zavod` u lodi p\u016fj\u010den\u00e9 na tu regatu (z p\u016fj\u010dovny nebo od majitele) vyd\u00e1 ten, kdo ji p\u0159ihl\u00e1sil, QR jen na ni \u2014 po schv\u00e1len\u00ed p\u0159ihl\u00e1\u0161ky.",
+                "parameters": [
+                    {
+                        "name": "lod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/PozvankaLodiVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PozvankaLodiDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PozvankaLodiChybaDto"
                                 }
                             }
                         }
@@ -11964,6 +12137,70 @@
                     }
                 }
             },
+            "ClenLodiDto": {
+                "required": [
+                    "klic",
+                    "jmeno",
+                    "role",
+                    "naposledyJel",
+                    "jede",
+                    "maTelefon",
+                    "smimOdebrat",
+                    "ja"
+                ],
+                "type": "object",
+                "properties": {
+                    "klic": {
+                        "type": "string"
+                    },
+                    "jmeno": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoleKLodi"
+                            }
+                        ]
+                    },
+                    "naposledyJel": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
+                    },
+                    "jede": {
+                        "type": "boolean"
+                    },
+                    "maTelefon": {
+                        "type": "boolean"
+                    },
+                    "smimOdebrat": {
+                        "type": "boolean"
+                    },
+                    "ja": {
+                        "type": "boolean"
+                    },
+                    "vazbaId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "klicId": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    }
+                }
+            },
             "ClenPosadkyDto": {
                 "required": [
                     "jmeno",
@@ -12137,6 +12374,14 @@
                     "zarizeni"
                 ]
             },
+            "DruhLodiNaRegatu": {
+                "enum": [
+                    "Vlastni",
+                    "ZPujcovny",
+                    "PujcenaOdMajitele",
+                    null
+                ]
+            },
             "DruhPredcasnehoStartu": {
                 "enum": [
                     "Ocs",
@@ -12212,6 +12457,13 @@
                     "Pocasi",
                     "Bezpecnost",
                     "PosledniStart",
+                    null
+                ]
+            },
+            "DuvodZmenyKapitana": {
+                "enum": [
+                    "Koupe",
+                    "Pujceni",
                     null
                 ]
             },
@@ -13434,6 +13686,38 @@
                         "format": "int32"
                     },
                     "poznavaciZnak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "procNeJednotne": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "podana": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PodanaPrihlaskaDto"
+                            }
+                        ]
+                    },
+                    "vedeJiny": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "kapitanZMinula": {
                         "type": [
                             "null",
                             "string"
@@ -14800,6 +15084,27 @@
                     }
                 }
             },
+            "NovaLodNaRegatuVstup": {
+                "required": [
+                    "nazev"
+                ],
+                "type": "object",
+                "properties": {
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "jinaLod": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                }
+            },
             "NovaLodVstup": {
                 "required": [
                     "nazev",
@@ -15531,6 +15836,72 @@
                     "Ios"
                 ],
                 "default": "Android"
+            },
+            "PodanaPrihlaskaDto": {
+                "required": [
+                    "stav",
+                    "druh",
+                    "zmenaKapitana",
+                    "pocetOsob",
+                    "poznamka",
+                    "poznavaciZnak",
+                    "kapitan",
+                    "smiUpravit"
+                ],
+                "type": "object",
+                "properties": {
+                    "stav": {
+                        "$ref": "#/components/schemas/StavUcasti"
+                    },
+                    "druh": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DruhLodiNaRegatu"
+                            }
+                        ]
+                    },
+                    "zmenaKapitana": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DuvodZmenyKapitana"
+                            }
+                        ]
+                    },
+                    "pocetOsob": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "poznamka": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "poznavaciZnak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kapitan": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "smiUpravit": {
+                        "type": "boolean"
+                    }
+                }
             },
             "PodaniProtestuDto": {
                 "required": [
@@ -16266,6 +16637,33 @@
                     }
                 }
             },
+            "PosadkaLodiDto": {
+                "required": [
+                    "lodId",
+                    "lod",
+                    "parovatJde",
+                    "lide"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "parovatJde": {
+                        "type": "boolean"
+                    },
+                    "lide": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClenLodiDto"
+                        }
+                    }
+                }
+            },
             "PosledniBalicekDto": {
                 "required": [
                     "platforma",
@@ -16515,6 +16913,64 @@
                     "vydavatDo": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                }
+            },
+            "PozvankaLodiDto": {
+                "required": [
+                    "kod",
+                    "kratkyKod",
+                    "adresa",
+                    "platiDo"
+                ],
+                "type": "object",
+                "properties": {
+                    "kod": {
+                        "type": "string"
+                    },
+                    "kratkyKod": {
+                        "type": "string"
+                    },
+                    "adresa": {
+                        "type": "string"
+                    },
+                    "platiDo": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PozvankaLodiChybaDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PozvankaLodiVstup": {
+                "type": "object",
+                "properties": {
+                    "jmeno": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "serie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zavod": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -17180,6 +17636,63 @@
                             "null",
                             "string"
                         ]
+                    },
+                    "druh": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DruhLodiNaRegatu"
+                            }
+                        ]
+                    },
+                    "novaLod": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NovaLodNaRegatuVstup"
+                            }
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zmenaKapitana": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DuvodZmenyKapitana"
+                            }
+                        ]
+                    },
+                    "jedou": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "kapitan": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -17624,6 +18137,26 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "zmenaKapitana": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DuvodZmenyKapitana"
+                            }
+                        ]
+                    },
+                    "druh": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DruhLodiNaRegatu"
+                            }
+                        ]
                     }
                 }
             },
@@ -19124,6 +19657,51 @@
                     "trenink": {
                         "type": "boolean",
                         "default": false
+                    }
+                }
+            },
+            "ShodaLodiDto": {
+                "required": [
+                    "error",
+                    "lodId",
+                    "lod",
+                    "cisloPlachty",
+                    "kategorie",
+                    "kapitan",
+                    "vedeJiny"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "cisloPlachty": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kategorie": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kapitan": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "vedeJiny": {
+                        "type": "boolean"
                     }
                 }
             },

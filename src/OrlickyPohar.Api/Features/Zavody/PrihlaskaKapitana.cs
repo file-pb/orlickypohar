@@ -22,7 +22,33 @@ public record PrihlaskaKapitanaVstup(
     int? PocetOsob = null,
     // Poznávací znak lodi (PL15). Vyplněný přepíše znak lodi a platí pro
     // tuhle regatu; prázdný = znak, který loď už má. Aditivně.
-    string? PoznavaciZnak = null);
+    string? PoznavaciZnak = null,
+    // ── Jednotná přihláška PL1 (API-2, 15. 12. 2026). Vše aditivně: bez
+    // `Druh` jede přihláška jako dřív. ──
+    /// <summary>Druh lodi (PL1-2). Vyplněný zapíná jednotnou přihlášku.</summary>
+    DruhLodiNaRegatu? Druh = null,
+    /// <summary>Nová loď (PL1-7); <c>LodId</c> je pak 0.</summary>
+    NovaLodNaRegatuVstup? NovaLod = null,
+    /// <summary>Kategorie v ročníku: u nové lodi a lodi, která letos v poháru ještě není.</summary>
+    string? Kategorie = null,
+    /// <summary>Proč loď přihlašuje někdo jiný než její kapitán v poháru (PL1-8).</summary>
+    DuvodZmenyKapitana? ZmenaKapitana = null,
+    /// <summary>
+    /// Kdo z lidí lodi jede (klíče řádků z <c>GET /ja/lode/{lod}/posadka</c>).
+    /// Nahrazuje textovou <c>Posadka</c>; přihlašující jede vždy.
+    /// </summary>
+    IReadOnlyList<string>? Jedou = null,
+    /// <summary>„Kapitán je někdo jiný“: klíč řádku člověka s účtem; prázdné = přihlašující.</summary>
+    string? Kapitan = null,
+    /// <summary>Číslo plachty z „Změnit údaje lodi“; prázdný řetězec plachtu smaže.</summary>
+    string? CisloPlachty = null);
+
+/// <summary>Podaná přihláška lodi na regatu, k předvyplnění úpravy (PL4-2).</summary>
+/// <param name="Kapitan">Klíč řádku kapitána na regatu (<c>u:{účet}</c>), jako v posádce lodi.</param>
+/// <param name="SmiUpravit">Úprava jde poslat (<c>PUT</c>).</param>
+public record PodanaPrihlaskaDto(
+    StavUcasti Stav, DruhLodiNaRegatu? Druh, DuvodZmenyKapitana? ZmenaKapitana, int? PocetOsob,
+    string? Poznamka, string? PoznavaciZnak, string? Kapitan, bool SmiUpravit);
 
 /// <summary>
 /// Loď přihlášeného (majitel nebo kapitán), jak stojí vůči jedné regatě.
@@ -32,7 +58,15 @@ public record PrihlaskaKapitanaVstup(
 /// <param name="PoznavaciZnak">Poznávací znak lodi (PL15), k předvyplnění.</param>
 public record LodKapitanaNaRegatuDto(
     int LodId, string Lod, string? CisloPlachty, StavPrihlasky? Rocnik, StavUcasti? Regata, string? ProcNe,
-    int? PocetOsobZMinula = null, string? PoznavaciZnak = null);
+    int? PocetOsobZMinula = null, string? PoznavaciZnak = null,
+    // Jednotná přihláška (PL1, aditivně):
+    string? Kategorie = null,
+    string? ProcNeJednotne = null,
+    PodanaPrihlaskaDto? Podana = null,
+    bool VedeJiny = false,
+    // PL11-1: kapitán z minulé regaty lodi (klíč `u:…` jako u posádky),
+    // ať ho formulář předvyplní, když loď na tuhle regatu ještě podaná není.
+    string? KapitanZMinula = null);
 
 /// <summary>
 /// <b>Přihláška schváleného kapitána na regatu</b> (`VSTUP-LODI.md`,
@@ -91,14 +125,28 @@ public static class PrihlaskaKapitana
                 "Lodě se značkou půjčovní, schválené do poháru. Přihlásí je kdokoli s účtem, " +
                 "kormidelník je povinný a vazba k lodi nevznikne.");
 
+        app.MapPut("/ja/serie/{serie}/zavody/{zavod}/prihlaska", UpravAsync)
+            .RequireAuthorization()
+            .Produces<PrijataPrihlaskaDto>()
+            .Produces<ShodaLodiDto>(StatusCodes.Status409Conflict)
+            .WithTags("Přihlášky")
+            .WithSummary("Upraví podanou přihlášku na regatu")
+            .WithDescription(
+                "Tělo jako u odeslání. Čekající a vrácená jde znovu rozhodčímu; schválená zůstává " +
+                "schválená, dokud se nemění loď (plachta, kategorie) ani kapitán — pak se vrátí rozhodčímu.");
+
         app.MapPost("/ja/serie/{serie}/zavody/{zavod}/prihlaska", PrihlasAsync)
             .RequireAuthorization()
             .Produces<PrijataPrihlaskaDto>(StatusCodes.Status201Created)
+            .Produces<ShodaLodiDto>(StatusCodes.Status409Conflict)
             .WithTags("Přihlášky")
             .WithSummary("Přihlásí loď schváleného kapitána na regatu")
             .WithDescription(
                 "Majitel nebo kapitán lodi schválené do poháru. Vzniká požadavek, který pořadatel " +
-                "nebo rozhodčí jen potvrdí. Vyžaduje souhlas.");
+                "nebo rozhodčí jen potvrdí. Vyžaduje souhlas. S `druh` je to jednotná přihláška " +
+                "(PL1): i loď, která v poháru letos není, nová loď (`lodId` 0 a `novaLod`), posádka " +
+                "přepínači (`jedou`). Shoda jména nové lodi, nebo loď, kterou vede jiný kapitán, " +
+                "vrátí 409 s nalezenou lodí.");
     }
 
     private static async Task<IResult> LodeAsync(
@@ -119,12 +167,39 @@ public static class PrihlaskaKapitana
         return Results.Ok(await sprava.LodeZPujcovnyAsync(z.Id, ct));
     }
 
-    private static async Task<IResult> PrihlasAsync(
+    private static async Task<IResult> UpravAsync(
         string serie, string zavod, PrihlaskaKapitanaVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
-        AppDbContext db, PrihlaskySprava sprava, CancellationToken ct)
+        AppDbContext db, JednotnaPrihlaska jednotna, CancellationToken ct)
     {
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatelId) return Results.Unauthorized();
         if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
+        var v = await jednotna.PodejAsync(z.Id, uzivatelId, vstup with { Druh = vstup.Druh ?? DruhLodiNaRegatu.Vlastni },
+            uprava: true, ct);
+        return await OdpovedAsync(v, db, serie, zavod, z, vytvoreno: false, ct);
+    }
+
+    private static async Task<IResult> OdpovedAsync(
+        JednotnaPrihlaska.Vysledek v, AppDbContext db, string serie, string zavod, Nalez z, bool vytvoreno,
+        CancellationToken ct)
+    {
+        if (v.Shoda is not null) return Results.Conflict(v.Shoda);
+        if (v.Chyba is not null) return Results.BadRequest(new { error = v.Chyba });
+        var u = await db.Ucasti.Where(u => u.Id == v.UcastId)
+            .Select(u => new { Lod = u.Prihlaska!.Lod!.Nazev, u.Stav }).FirstAsync(ct);
+        var dto = new PrijataPrihlaskaDto(z.Nazev, u.Lod, u.Stav);
+        return vytvoreno ? Results.Created($"/serie/{serie}/zavody/{zavod}", dto) : Results.Ok(dto);
+    }
+
+    private static async Task<IResult> PrihlasAsync(
+        string serie, string zavod, PrihlaskaKapitanaVstup vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        AppDbContext db, PrihlaskySprava sprava, JednotnaPrihlaska jednotna, CancellationToken ct)
+    {
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatelId) return Results.Unauthorized();
+        if (await NajdiAsync(db, serie, zavod, ct) is not { } z) return Results.NotFound();
+
+        if (vstup.Druh is not null)
+            return await OdpovedAsync(await jednotna.PodejAsync(z.Id, uzivatelId, vstup, uprava: false, ct),
+                db, serie, zavod, z, vytvoreno: true, ct);
 
         var (ucastId, chyba) = await sprava.ZUctuKapitanaAsync(z.Id, uzivatelId, vstup, ct);
         if (chyba is not null) return Results.BadRequest(new { error = chyba });

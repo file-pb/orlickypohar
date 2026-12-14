@@ -591,6 +591,18 @@ function Znacky({ l, bezTel }: { l: LodNaZastavce; bezTel?: boolean }) {
                 title="Přihlášku poslal účet, který u lodi není majitel ani kapitán"
             />
         ),
+        // PL5, PL1-8: kapitán sám řekl, proč loď přihlašuje on.
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.zmenaKapitana === "Koupe" && (
+            <Nove
+                key="koupe"
+                text="změna kapitána: koupě"
+                pozor
+                title="Kapitán napsal, že loď koupil. Schválením přihlášky potvrdíš předání; stará posádka a telefony se od lodi odpojí"
+            />
+        ),
+        (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.zmenaKapitana === "Pujceni" && (
+            <Nove key="pujceni" text="půjčená od majitele" title="Loď si na tuhle regatu půjčil od majitele; nic se nepředává" />
+        ),
         (l.stav === "Pozadavek" || l.stav === "KDoplneni") && l.profil?.nove.includes("kapitan") && (
             <Nove key="kapitan" text="nový kapitán" pozor title="Na minulé regatě lodi kormidloval někdo jiný" />
         ),
@@ -657,6 +669,12 @@ function Profil({ l }: { l: LodNaZastavce }) {
                 {l.kapitan ?? l.majitel} {nove("kapitan")}
                 <br />
                 {[l.telefon, l.zUctuKapitana ? "s účtem" : null].filter(Boolean).join(" · ") || <em>bez kontaktu</em>}
+                {p.zmenaKapitana === "Koupe" && (
+                    <>
+                        <br />
+                        <small>změna kapitána: koupě, schválením potvrdíš předání</small>
+                    </>
+                )}
             </div>
             <div>
                 <b>Jede{l.pocetOsob ? ` · ${l.pocetOsob} ${l.pocetOsob === 1 ? "osoba" : l.pocetOsob < 5 ? "osoby" : "osob"}` : ""}</b>

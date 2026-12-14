@@ -62,10 +62,13 @@ const STRANKY = [
   `${R}/prihlasky`,
   `${R}/prihlasky?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
   "/prihlaseni/login?authRequest=V2_1", // vlastní přihlašovací stránka
-  "/serie/2026-nanecisto/prihlaska", // přihláška lodi do poháru
-  // Přihláška na regatu z účtu: výběr lodi z půjčovny s povinným
-  // kormidelníkem (konzilium půjčovní lodi, bod 6).
+  // Jednotná přihláška na regatu i do poháru (PL1, 15. 12. 2026). Samostatná
+  // přihláška do poháru `/serie/…/prihlaska` už jen přesměruje do kalendáře.
+  // Měří se přepínač druhu lodi, karty lodi a kapitána, přepínače posádky,
+  // nová loď s mezikrokem a výběr z půjčovny.
   "/serie/2026-nanecisto/zavody/zkusebni-regata/prihlaska",
+  "/serie/2026-nanecisto/zavody/zkusebni-regata/prihlaska?druh=vlastni&lod=nova",
+  "/serie/2026-nanecisto/zavody/zkusebni-regata/prihlaska?druh=pujcovna",
   `${R}/clanky`,
   `${R}/opravneni`,
   `${R}/zavod/radavska-regata`,

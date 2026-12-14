@@ -28,7 +28,7 @@ import {
   VETA_NIC_NEMUSIS,
   jsiVPosadce,
   kdoRozhoduje,
-  prihlasitLodDoPoharu,
+
   prihlasitNaRegatu,
   stavNaRegate,
 } from "@/lib/slovnik-kapitana";
@@ -100,8 +100,8 @@ function coTed(pohar: MujPohar): CoTed | null {
   const loni = pohar.lode.find((l) => l.loniRok && !l.stav && smiPrihlasit(l));
   if (loni && rok && slug)
     return {
-      veta: `${loni.nazev} jela pohár ${loni.loniRok}. Do poháru ${rok} ji přihlásíš jedním klepnutím.`,
-      tlacitko: { text: prihlasitLodDoPoharu(rok, loni.nazev), kam: `/serie/${slug}/prihlaska` },
+      veta: `${loni.nazev} jela pohár ${loni.loniRok}. Do poháru ${rok} ji přihlásíš přihláškou na první regatu, na kterou jede.`,
+      tlacitko: { text: "Vybrat regatu v kalendáři", kam: `/serie/${slug}#kalendar` },
     };
   return null;
 }
@@ -257,8 +257,8 @@ export default async function MojeLode({ searchParams }: Parametry) {
           <p className="prazdno">Zatím u tebe žádná loď není.</p>
           {rok && pohar.rocnik && (
             <p>
-              <Link className="tlacitko" href={`/serie/${pohar.rocnik.slug}/prihlaska`}>
-                {prihlasitLodDoPoharu(rok)}
+              <Link className="tlacitko" href={`/serie/${pohar.rocnik.slug}#kalendar`}>
+                Vybrat regatu v kalendáři
               </Link>
             </p>
           )}

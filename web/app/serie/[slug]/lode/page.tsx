@@ -75,8 +75,8 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
           zaregistruje ji sám. Jen dokud ročník neskončil. */}
       {!rocnikSkoncil(serie.zavody) && (
         <p className="poznamka">
-          Tvoje loď tu chybí?{" "}
-          <Link href={`/serie/${serie.slug}/prihlaska`}>Přihlásit loď do poháru {serie.rok}</Link>.
+          Tvoje loď tu chybí? Do poháru ji přihlásíš přihláškou na regatu,{" "}
+          <Link href={`/serie/${serie.slug}#kalendar`}>vyber ji v kalendáři</Link>.
         </p>
       )}
 

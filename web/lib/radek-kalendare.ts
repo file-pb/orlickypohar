@@ -26,6 +26,20 @@ export type StavRadku = {
   odeslanoV: string | null;
   /** Vrácenou přihlášku jde opravit (dnešní formulář ji pošle znovu). */
   opravit: boolean;
+  /**
+   * Čekající a schválenou přihlášku jde upravit (PL4-2): posádka, počet osob,
+   * poznámka. Schválená se rozhodčímu vrátí jen při změně lodi nebo kapitána.
+   */
+  upravit: boolean;
+  /**
+   * „Telefony na loď“ u schválené přihlášky (NA8-4, Filip 14. 12. 2026):
+   * QR pro telefon jedním klepnutím, kapitán ho nehledá v Mých lodích.
+   * Telefony se k lodi připojí až po schválení (PO9). Půjčená loď ho má
+   * taky (Filip 15. 12. 2026: „Ano, i půjčená“), jen QR platí na tu regatu.
+   */
+  telefony: boolean;
+  /** Loď není moje, přihlásil jsem ji jen na regatu: QR jen na ni. */
+  pujcena: boolean;
 };
 
 export type RadekKalendare = {
@@ -64,16 +78,18 @@ export function radekKalendare(
 }
 
 function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
-  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false };
+  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false, telefony: false,
+    pujcena: !!m.pujcena };
+  const jdeUpravit = stavRegaty === "Vypsany" && !m.procNejde;
   switch (m.stav) {
     case "Ceka":
-      return { ...zaklad, veta: "čeká na rozhodčího", ton: "ceka" };
+      return { ...zaklad, veta: "čeká na rozhodčího", ton: "ceka", upravit: jdeUpravit };
     case "Vraceno":
       return {
         ...zaklad,
         veta: m.duvod ? `vráceno: „${m.duvod.trim()}“` : "vráceno k doplnění",
         ton: "vraceno",
-        opravit: stavRegaty === "Vypsany" && !m.procNejde,
+        opravit: jdeUpravit,
       };
     case "Neprijato":
       return { ...zaklad, veta: m.duvod ? `nepřijato: „${m.duvod.trim()}“` : "nepřijato", ton: "vraceno" };
@@ -82,6 +98,8 @@ function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
         ...zaklad,
         veta: stavRegaty === "Odjety" ? "jela" : "schváleno, je na listině",
         ton: "ok",
+        upravit: jdeUpravit,
+        telefony: stavRegaty !== "Odjety" && stavRegaty !== "Zruseny",
       };
     default:
       return null;

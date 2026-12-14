@@ -129,8 +129,14 @@ public record LodNaZastavceDto(
 /// Co je proti minulé regatě lodi nové: <c>znak</c>, <c>kapitan</c>.
 /// U nové lodi prázdné, tam je nové všechno.
 /// </param>
+/// <param name="ZmenaKapitana">
+/// Proč loď přihlašuje někdo jiný než její kapitán (PL1-8). U koupě
+/// schválení přihlášky loď předá a starou posádku i telefony odpojí.
+/// </param>
+/// <param name="Druh">Druh lodi z jednotné přihlášky (PL1-2).</param>
 public record ProfilLodiDto(
-    string? PoznavaciZnak, bool NovaLod, int RegatVRocniku, bool PrihlasujeJiny, IReadOnlyList<string> Nove);
+    string? PoznavaciZnak, bool NovaLod, int RegatVRocniku, bool PrihlasujeJiny, IReadOnlyList<string> Nove,
+    DuvodZmenyKapitana? ZmenaKapitana = null, DruhLodiNaRegatu? Druh = null);
 
 /// <summary>Člen posádky, který je na téže regatě kapitánem jiné lodi.</summary>
 public record KonfliktRoleDto(int ClenId, string Veta);
@@ -454,6 +460,11 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
             && !Prihlasky.SmiSchvalit(role, zavod.PoradatelZapisujeVysledky))
             return (null, Prihlasky.SchvalujeRozhodci);
 
+        // PL1-8, PL5-1: schválení koupě je zároveň předání lodi.
+        if (zapisuje && ucast.ZmenaKapitana == DuvodZmenyKapitana.Koupe
+            && await PredejKoupiAsync(ucast, prihlaska.LodId, rozhodci, kdo, ct) is { } chybaPredani)
+            return (null, chybaPredani);
+
         var ze = ucast.Stav;
         Zaznamenej(ucast, ze, na, kdo, duvod, rozhodci);
         ucast.Stav = na;
@@ -476,6 +487,46 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         await db.SaveChangesAsync(ct);
 
         return ((await LodeAsync(zavod.SerieId, zavodId, role, poRozprave, jenPrihlaska: prihlaskaId, ct)).Single(), null);
+    }
+
+    public const string KoupiPredavaRozhodci =
+        "Koupenou loď předává jen rozhodčí ročníku. Schválí ji on.";
+
+    /// <summary>
+    /// <b>Předání koupené lodi schválením přihlášky</b> (PL1-8, Filip PL5-1).
+    /// Převzetí jako v přihláškách ročníku (<see cref="PrevzetiLodi.RozhodniAsync"/>)
+    /// a navíc se od lodi odpojí <b>i stará posádka a všechny telefony</b>,
+    /// které nevydal kupec: s prodanou lodí odjíždí cizí lidé.
+    /// </summary>
+    private async Task<string?> PredejKoupiAsync(
+        Ucast ucast, int lodId, bool rozhodci, Guid? kdo, CancellationToken ct)
+    {
+        var kupec = await db.Set<ZmenaUcasti>()
+            .Where(z => z.UcastId == ucast.Id && z.Na == StavUcasti.Pozadavek && z.UzivatelId != null)
+            .OrderByDescending(z => z.Id).Select(z => z.UzivatelId).FirstOrDefaultAsync(ct);
+        if (kupec is not { } k) return null;
+        var cekajici = await db.Naroky
+            .Where(n => n.LodId == lodId && n.Prevzeti && n.RozhodnutoV == null)
+            .OrderBy(n => n.Id).Select(n => (Guid?)n.UzivatelId).FirstOrDefaultAsync(ct);
+        if (cekajici is null)
+            // Předáno dřív (třeba v přihláškách ročníku), nebo žádost zmizela.
+            return await db.Lode.AnyAsync(l => l.Id == lodId && l.Majitel!.UserId == k, ct)
+                ? null
+                : "Žádost o převzetí lodi už nečeká. Vrať přihlášku kapitánovi k doplnění.";
+        if (cekajici != k)
+            return "O tuhle loď žádá o převzetí ještě někdo jiný. Rozhodni to v přihláškách ročníku.";
+        if (!rozhodci) return KoupiPredavaRozhodci;
+        if (kdo is not { } rozhodl) return KoupiPredavaRozhodci;
+
+        var ted = cas.GetUtcNow();
+        if (await PrevzetiLodi.RozhodniAsync(db, ted, lodId, true, rozhodl, ct) is { } chyba) return chyba;
+
+        await db.VazbyKLodim.Where(v => v.LodId == lodId && v.UzivatelId != k).ExecuteDeleteAsync(ct);
+        await db.Klice.Where(x => x.LodId == lodId && x.OdebranV == null && x.VydalUcetId != k)
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.OdebranV, ted), ct);
+        await db.Pozvanky.Where(z => z.LodId == lodId && z.UplatnenaV == null && z.PlatiDo > ted && z.VydalUcetId != k)
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.PlatiDo, ted), ct);
+        return null;
     }
 
     /// <summary>
@@ -548,27 +599,72 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         var lode = await db.Lode
             .Where(l => (l.Majitel != null && l.Majitel.UserId == uzivatelId)
                         || db.VazbyKLodim.Any(v => v.LodId == l.Id && v.UzivatelId == uzivatelId
-                                                   && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan)))
+                                                   && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan))
+                        // PL1: loď, kterou přihlásil(a) jednotnou přihláškou (půjčená, koupená),
+                        // ať jde přihlášku upravit, i když k lodi vazbu ještě nemá.
+                        || db.Ucasti.Any(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == l.Id && u.Druh != null
+                                              && u.Zmeny.Any(z => z.Na == StavUcasti.Pozadavek && z.UzivatelId == uzivatelId)))
             .Select(l => new
             {
-                l.Id, l.Nazev, l.CisloPlachty, l.PoznavaciZnak,
+                l.Id, l.Nazev, l.CisloPlachty, l.PoznavaciZnak, l.Pujcovni,
+                Vede = (l.Majitel != null && l.Majitel.UserId == uzivatelId)
+                       || db.VazbyKLodim.Any(v => v.LodId == l.Id && v.UzivatelId == uzivatelId
+                                                  && (v.Role == RoleKLodi.Majitel || v.Role == RoleKLodi.Kapitan)),
                 Rocnik = db.Prihlasky.Where(p => p.LodId == l.Id && p.SerieId == zavod.SerieId)
                     .Select(p => (StavPrihlasky?)p.Stav).FirstOrDefault(),
-                Regata = db.Ucasti.Where(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == l.Id)
-                    .Select(u => (StavUcasti?)u.Stav).FirstOrDefault(),
+                Kategorie = db.Prihlasky.Where(p => p.LodId == l.Id && p.SerieId == zavod.SerieId)
+                    .Select(p => p.Kategorie!.Nazev).FirstOrDefault(),
+                // PL11-3: loňská kategorie, existuje-li letos.
+                Lonska = db.Prihlasky.Where(p => p.LodId == l.Id && p.SerieId != zavod.SerieId)
+                    .OrderByDescending(p => p.Serie!.Rok).Select(p => p.Kategorie!.Nazev)
+                    .Where(n => db.Kategorie.Any(k => k.SerieId == zavod.SerieId && k.Nazev == n))
+                    .FirstOrDefault(),
+                Ucast = db.Ucasti.Where(u => u.ZavodId == zavodId && u.Prihlaska!.LodId == l.Id)
+                    .Select(u => new
+                    {
+                        u.Stav, u.Druh, u.ZmenaKapitana, u.PocetOsob, u.Poznamka, u.PoznavaciZnak,
+                        Kapitan = u.Kormidelnik == null ? null : u.Kormidelnik.UserId,
+                    })
+                    .FirstOrDefault(),
                 PocetOsob = db.Ucasti.Where(u => u.Prihlaska!.LodId == l.Id && u.PocetOsob != null)
                     .OrderByDescending(u => u.PodanoV).Select(u => u.PocetOsob).FirstOrDefault(),
+                // PL11-1: kdo kormidloval na poslední regatě lodi (i loni).
+                KapitanZMinula = db.Ucasti
+                    .Where(u => u.Prihlaska!.LodId == l.Id && u.ZavodId != zavodId
+                                && u.Kormidelnik != null && u.Kormidelnik.UserId != null)
+                    .OrderByDescending(u => u.Zavod!.Datum)
+                    .Select(u => u.Kormidelnik!.UserId).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
         return
         [
-            .. lode.OrderBy(l => l.Nazev, Jmena.Cesky).Select(l => new LodKapitanaNaRegatuDto(
-                l.Id, l.Nazev, l.CisloPlachty, l.Rocnik, l.Regata,
-                l.Regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
-                : l.Regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
-                : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik) ?? zamceno,
-                l.PocetOsob, l.PoznavaciZnak)),
+            .. lode.OrderBy(l => l.Nazev, Jmena.Cesky).Select(l =>
+            {
+                var regata = l.Ucast?.Stav;
+                var smiUpravit = zamceno is null && regata is StavUcasti.Pozadavek or StavUcasti.KDoplneni
+                    or StavUcasti.Prihlasena or StavUcasti.Potvrzena;
+                var procNeJednotne = l.Ucast is not null
+                    ? (smiUpravit ? null : zamceno ?? JednotnaPrihlaska.NejdeUpravit)
+                    : l.Pujcovni ? "Loď z půjčovny se přihlašuje v Z půjčovny."
+                    : l.Rocnik is null or StavPrihlasky.Ceka or StavPrihlasky.Schvalena ? zamceno
+                    : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik);
+                return new LodKapitanaNaRegatuDto(
+                    l.Id, l.Nazev, l.CisloPlachty, l.Rocnik, regata,
+                    regata == StavUcasti.Pozadavek ? PrihlaskaKapitana.Ceka
+                    : regata is { } r && Prihlasky.VerejneViditelna(r) ? "Loď už je na regatu přihlášená."
+                    : PrihlaskaKapitana.ProcNeRocnik(l.Rocnik) ?? zamceno,
+                    l.PocetOsob, l.PoznavaciZnak,
+                    l.Kategorie ?? l.Lonska,
+                    procNeJednotne,
+                    l.Ucast is null
+                        ? null
+                        : new PodanaPrihlaskaDto(l.Ucast.Stav, l.Ucast.Druh, l.Ucast.ZmenaKapitana, l.Ucast.PocetOsob,
+                            l.Ucast.Poznamka, l.Ucast.PoznavaciZnak,
+                            l.Ucast.Kapitan is { } k ? PosadkaLodi.Ucet(k) : null, smiUpravit),
+                    !l.Vede && !l.Pujcovni,
+                    l.KapitanZMinula is { } kz ? PosadkaLodi.Ucet(kz) : null);
+            }),
         ];
     }
 
@@ -975,7 +1071,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         await db.Okna.AnyAsync(o => o.ZavodId == zavodId, ct)
         || await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId && r.StartV != null, ct);
 
-    private void Zaznamenej(
+    internal void Zaznamenej(
         Ucast ucast, StavUcasti? ze, StavUcasti na, Guid? kdo, string? duvod, bool rozhodci) =>
         ucast.Zmeny.Add(new ZmenaUcasti
         {
@@ -1055,6 +1151,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     .OrderByDescending(k => k.ZadanoV).Select(k => k.Telefon).FirstOrDefault(),
                 u.Posadka, u.Poznamka, u.PodanoV, u.Zaplaceno, u.StartovnePoznamka, u.SouhlasV,
                 Znak = u.PoznavaciZnak,
+                u.ZmenaKapitana,
+                DruhLodi = u.Druh,
                 Podatel = u.Zmeny.Where(z => z.Na == StavUcasti.Pozadavek)
                     .OrderByDescending(z => z.Id).Select(z => z.UzivatelId).FirstOrDefault(),
                 ZUctu = u.Zmeny.Where(z => z.Na == StavUcasti.Pozadavek)
@@ -1117,7 +1215,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
         // srovnat: znak i kapitán musí být známé na obou regatách.
         ProfilLodiDto Profil(
             int lodId, string? znakLodi, List<Guid> ucty, Guid? majitelUcet, string? znak, int? kormidelnikId,
-            Guid? podatel)
+            Guid? podatel, DuvodZmenyKapitana? zmenaKapitana, DruhLodiNaRegatu? druhLodi)
         {
             var drive = minule.GetValueOrDefault(lodId);
             var posledni = drive?.FirstOrDefault();
@@ -1136,7 +1234,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                 posledni is null,
                 drive?.Count(d => d.SerieId == serieId) ?? 0,
                 podatel is { } kdo && kdo != majitelUcet && !ucty.Contains(kdo),
-                nove.Count == 0 ? NicNoveho : nove);
+                nove.Count == 0 ? NicNoveho : nove,
+                zmenaKapitana, druhLodi);
         }
 
         // Po kategoriích, uvnitř podle jména — jako všude, kde se loď hledá očima.
@@ -1184,7 +1283,7 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                         : shoda.Nazev,
                     docasni.Contains(p.LodId),
                     u is null ? null : Profil(p.LodId, p.ZnakLodi, p.UctyLodi, p.MajitelUcet,
-                        u.Znak, u.KormidelnikId, u.Podatel));
+                        u.Znak, u.KormidelnikId, u.Podatel, u.ZmenaKapitana, u.DruhLodi));
             })
             .ToList();
     }

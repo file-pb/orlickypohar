@@ -483,8 +483,10 @@ if _otevrene:
             "kapitan": None, "email": f"kapitan{_i + 1}@example.test", "telefon": "+420 777 000 00" + str(_i),
             "podanoV": "2026-12-05T18:20:00+00:00", "souhlasV": "2026-12-05T18:20:00+00:00",
             "zUctu": True, "onlineKapitan": True,
-            # Profil lodi (PL6): druhou poslal účet, který u lodi není.
-            "znak": "bílý trup, modrý pruh" if _i == 0 else None, "prihlasujeJiny": _i == 1})
+            # Profil lodi (PL6): druhou poslal účet, který u lodi není
+            # a napsal, že ji koupil (PL1-8, jednotná přihláška).
+            "znak": "bílý trup, modrý pruh" if _i == 0 else None, "prihlasujeJiny": _i == 1,
+            "zmenaKapitana": "Koupe" if _i == 1 else None, "druh": "Vlastni"})
 
 # Posádka na regatu jménem a jeden konflikt rolí (krok 4, 10. 12. 2026):
 # u první přihlášené lodi regaty dne dva hosté, z nichž jeden je na téže
@@ -1468,6 +1470,35 @@ def smi_spravovat_klic(lod_id, uzivatel_id):
 def lod_podle_id(lod_id):
     klic = next((k for k, v in PRIHLASKA_ID.items() if v == lod_id), None)
     return (klic, LODE[klic]) if klic else (None, None)
+
+
+# Jednotné přihlášky podané v mocku: (zavod, uzivatelId, lodId) → podaná.
+PODANE_JEDNOTNE = {}
+# Kdo se přidal přes QR z přihlášky (mock ho nepřidává sám).
+NOVI_V_POSADCE = {}
+
+
+def podana_dto(p):
+    return {k: v for k, v in p.items() if not k.startswith("_")} if p else None
+
+
+def podana_cizi(zavod, kdo, lod_id):
+    p = PODANE_JEDNOTNE.get((zavod, kdo, lod_id))
+    _, lod = lod_podle_id(lod_id)
+    if not p or not lod:
+        return None
+    return {"lodId": lod_id, "lod": lod["nazev"], "cisloPlachty": lod.get("cisloPlachty"),
+            "rocnik": "Schvalena", "regata": p["stav"], "procNe": None, "kategorie": None,
+            "poznavaciZnak": None, "pocetOsobZMinula": None, "procNeJednotne": None,
+            "podana": podana_dto(p), "vedeJiny": True}
+
+
+def shoda_dto(lod, lod_id, vede_jiny):
+    majitel = OSOBY.get(lod.get("majitel"), {}) if lod else {}
+    jmeno = " ".join(x for x in (majitel.get("jmeno"), majitel.get("prijmeni")) if x) or None
+    return {"error": f"Loď {lod['nazev'] if lod else ''} v poháru už je.", "lodId": lod_id,
+            "lod": lod["nazev"] if lod else "", "cisloPlachty": lod.get("cisloPlachty") if lod else None,
+            "kategorie": None, "kapitan": jmeno, "vedeJiny": vede_jiny}
 
 
 def moje_lode_dto(uzivatel_id):
@@ -3564,7 +3595,8 @@ def profil_lodi(z, lod, u):
         nove.append("znak")
     return {"poznavaciZnak": u.get("znak") or LODE[lod].get("znak"),
             "novaLod": not drive, "regatVRocniku": len(drive),
-            "prihlasujeJiny": bool(u.get("prihlasujeJiny")), "nove": nove}
+            "prihlasujeJiny": bool(u.get("prihlasujeJiny")), "nove": nove,
+            "zmenaKapitana": u.get("zmenaKapitana"), "druh": u.get("druh")}
 
 
 def lod_na_zastavce(z, lod, smi=True):
@@ -4960,7 +4992,7 @@ class H(BaseHTTPRequestHandler):
         POZVANKY[kod] = {"lodId": lod_id, "jmeno": jmeno, "uplatnena": False}
         return self.odpoved(
             {"id": len(POZVANKY), "kod": kod, "jmeno": jmeno,
-             "platiDo": _iso(_ted() + timedelta(hours=48))},
+             "platiDo": _iso(_ted() + _Td(hours=48))},
             201)
 
     def uplatni_pozvanku(self):
@@ -5073,13 +5105,22 @@ class H(BaseHTTPRequestHandler):
         # Lodě přihlášeného vůči regatě (`PrihlaskaKapitana.cs`): z jeho
         # vazeb majitel/kapitán. První jde přihlásit, ostatní čekají na
         # schválení do poháru — ať jsou na stránce vidět obě podoby.
-        moje = [l for l in moje_lode_dto(self.prihlaseny()["id"]) if l["role"] in ("Majitel", "Kapitan")]
+        # Jednotná přihláška (PL1, API-2): kategorie, podaná přihláška
+        # na tuhle regatu (z PODANE_JEDNOTNE) a loď, kterou vede jiný.
+        zavod = self.path.split("?")[0].split("/")[5]
+        kdo = self.prihlaseny()["id"]
+        moje = [l for l in moje_lode_dto(kdo) if l["role"] in ("Majitel", "Kapitan")]
+        cizi = [podana_cizi(zavod, kdo, lod_id) for (z, u, lod_id) in PODANE_JEDNOTNE
+                if z == zavod and u == kdo and lod_id not in {l["lodId"] for l in moje}]
         return self.odpoved([
             {"lodId": l["lodId"], "lod": l["nazev"], "cisloPlachty": l.get("cisloPlachty"),
              "rocnik": "Schvalena" if i == 0 else "Ceka", "regata": None,
              "procNe": None if i == 0 else
-             "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady."}
-            for i, l in enumerate(moje)])
+             "Loď čeká na schválení do poháru. Až ji rozhodčí schválí, přihlásíš ji tady.",
+             "kategorie": D["kategorie"][0]["nazev"], "poznavaciZnak": "bílý trup, modrý pruh" if i == 0 else None,
+             "pocetOsobZMinula": 3 if i == 0 else None, "procNeJednotne": None,
+             "podana": podana_dto(PODANE_JEDNOTNE.get((zavod, kdo, l["lodId"]))), "vedeJiny": False}
+            for i, l in enumerate(moje)] + [c for c in cizi if c])
 
     def moje_prihlasky(self):
         # Moje lodě na regatách ročníku (`MojePrihlasky.cs`, API-1). Mock
@@ -5117,16 +5158,101 @@ class H(BaseHTTPRequestHandler):
              "rocnik": "Schvalena", "regata": None, "procNe": None}
             for k in PUJCOVNI if k in PRIHLASKA_ID])
 
-    def prihlas_z_uctu(self):
+    def prihlas_z_uctu(self, uprava=False):
         vstup = self.telo_zadosti() or {}
         if not vstup.get("souhlas"):
             return self.chyba(400, "Bez souhlasu s pravidly se přihlásit nejde.")
+        if vstup.get("druh") or uprava:
+            return self.jednotna_prihlaska(vstup, uprava)
         # Půjčovní loď: kormidelník povinný, majitel se nedosadí (bod 6).
         pujcovni = {PRIHLASKA_ID[k] for k in PUJCOVNI if k in PRIHLASKA_ID}
         if vstup.get("lodId") in pujcovni and not (vstup.get("kormidelnik") or "").strip():
             return self.chyba(400, "Napiš kormidelníka jménem i příjmením. "
                                    "U lodi z půjčovny stojí ve výsledcích on.")
         return self.odpoved({"zavod": "Regata", "lod": "loď", "stav": "Pozadavek"}, kod=201)
+
+    def jednotna_prihlaska(self, vstup, uprava):
+        # Jednotná přihláška (`JednotnaPrihlaska.cs`, PL1, API-2). Mock hlídá
+        # to, co web ukazuje: znak nové lodi, shodu jména (409 s lodí)
+        # a loď jiného kapitána bez odpovědi koupil(a) / půjčil(a).
+        zavod = self.path.split("?")[0].split("/")[5]
+        kdo = self.prihlaseny()
+        moje = {l["lodId"] for l in moje_lode_dto(kdo["id"])}
+        druh = vstup.get("druh") or "Vlastni"
+        nova = vstup.get("novaLod")
+        lod_id = vstup.get("lodId") or 0
+        if nova:
+            nazev = (nova.get("nazev") or "").strip()
+            znama = next((l for l in D["lode"] if l["nazev"].casefold() == nazev.casefold()), None)
+            if znama and not nova.get("jinaLod"):
+                lid = PRIHLASKA_ID.get(znama["klic"], 0)
+                return self.odpoved(shoda_dto(znama, lid, lid not in moje), kod=409)
+            if druh == "PujcenaOdMajitele":
+                return self.chyba(400, f"Loď {nazev} v poháru neznáme. Půjčená od majitele musí pohár už jet; "
+                                       "jinak ji přihlas jako vlastní.")
+            if not (vstup.get("poznavaciZnak") or "").strip():
+                return self.chyba(400, "Napiš poznávací znak lodi, ať ji rozhodčí v cíli pozná.")
+            if not (vstup.get("kategorie") or "").strip():
+                return self.chyba(400, "Vyber kategorii, ve které loď pojede.")
+            lod_id, lod = 9990, nazev
+        else:
+            klic, znama = lod_podle_id(lod_id)
+            lod = znama["nazev"] if znama else "loď"
+            if druh != "ZPujcovny" and lod_id not in moje and not vstup.get("zmenaKapitana"):
+                return self.odpoved(shoda_dto(znama, lod_id, True), kod=409)
+        klic = (zavod, kdo["id"], lod_id)
+        if uprava and klic not in PODANE_JEDNOTNE:
+            return self.chyba(400, "Přihláška na tuhle regatu není podaná, není co upravit.")
+        stav = PODANE_JEDNOTNE[klic]["stav"] if uprava else "Pozadavek"
+        PODANE_JEDNOTNE[klic] = {
+            "stav": stav, "druh": druh, "zmenaKapitana": vstup.get("zmenaKapitana"),
+            "pocetOsob": vstup.get("pocetOsob") or 1 + len(vstup.get("jedou") or []),
+            "poznamka": vstup.get("poznamka"), "poznavaciZnak": vstup.get("poznavaciZnak"),
+            "kapitan": vstup.get("kapitan"), "smiUpravit": True, "_jedou": vstup.get("jedou"),
+            "_lod": lod,
+        }
+        return self.odpoved({"zavod": "Regata", "lod": lod, "stav": stav}, kod=200 if uprava else 201)
+
+    def posadka_lodi(self, lod_id):
+        # Lidé lodi s přepínačem jede (`PosadkaLodi.cs`, API-4).
+        kdo = self.prihlaseny()
+        if lod_id not in {l["lodId"] for l in moje_lode_dto(kdo["id"])}:
+            return self.send_error(403)
+        _, lod = lod_podle_id(lod_id)
+        zavod = (parse_qs(urlparse(self.path).query).get("zavod") or [""])[0]
+        podana = PODANE_JEDNOTNE.get((zavod, kdo["id"], lod_id))
+        lide = [{"klic": f"u:{kdo['id']}", "jmeno": kdo.get("zobrazovane") or "Já", "role": "Kapitan",
+                 "naposledyJel": None, "jede": True, "maTelefon": True, "smimOdebrat": False, "ja": True}]
+        for klic, jmeno, role, jel, tel in ([("u:mock-pavla", "Pavla Krátká", "Posadka", "2026-09-20", True),
+                                            ("k:501", "Telefon Honza", None, "2026-09-20", True),
+                                            ("j:ota sýkora", "Ota Sýkora", None, "2025-08-30", False)]
+            + [(f"u:{k}", j, "Posadka", None, True) for k, j in NOVI_V_POSADCE.get(lod_id, [])]):
+            jede = klic in (podana.get("_jedou") or []) if podana else jel == "2026-09-20"
+            lide.append({"klic": klic, "jmeno": jmeno, "role": role, "naposledyJel": jel, "jede": jede,
+                         "maTelefon": tel, "smimOdebrat": True, "ja": False})
+        return self.odpoved({"lodId": lod_id, "lod": lod["nazev"] if lod else "loď",
+                             "parovatJde": lod_id in {l["lodId"] for l in moje_lode_dto(kdo["id"])[:1]},
+                             "lide": lide})
+
+    def pozvanka_lodi(self, lod_id):
+        # QR pro nového člena přímo z přihlášky (API-4, PL1-10).
+        kdo = self.prihlaseny()
+        moje = moje_lode_dto(kdo["id"])
+        vstup = self.telo_zadosti() or {}
+        # Půjčená loď na regatu (NA8-4): QR jen na tu regatu, po schválení.
+        podana = PODANE_JEDNOTNE.get((vstup.get("zavod"), kdo["id"], lod_id))
+        if podana and podana["druh"] in ("ZPujcovny", "PujcenaOdMajitele"):
+            if podana["stav"] not in ("Prihlasena", "Potvrzena"):
+                return self.chyba(409, "Telefony se k lodi připojí, až ji rozhodčí do poháru schválí.")
+            return self.odpoved({"kod": "mock-pozvanka-regata", "kratkyKod": "R4T8",
+                                 "adresa": "/klic#kod=mock-pozvanka-regata",
+                                 "platiDo": _iso(_ted() + _Td(hours=48))}, kod=201)
+        if lod_id not in {l["lodId"] for l in moje}:
+            return self.send_error(403)
+        if lod_id != moje[0]["lodId"]:
+            return self.chyba(409, "Telefony se k lodi připojí, až ji rozhodčí do poháru schválí.")
+        return self.odpoved({"kod": "mock-pozvanka-lodi", "kratkyKod": "K7Q2", "adresa": "/klic#kod=mock-pozvanka-lodi",
+                             "platiDo": _iso(_ted() + _Td(hours=48))}, kod=201)
 
     def moje_naroky(self):
         kdo = self.prihlaseny()
@@ -5347,6 +5473,12 @@ class H(BaseHTTPRequestHandler):
         # stojí **před** kontrolou tokenu, která platí pro zbytek správy.
         if cesta == "/zarizeni":
             return self.zapis_zarizeni()
+
+        # Úprava jednotné přihlášky (API-2): účet, ne token správy.
+        if re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            return self.prihlas_z_uctu(uprava=True)
 
         if self.token_nesedi() or self.prava_nesedi():
             return None
@@ -6571,7 +6703,7 @@ class H(BaseHTTPRequestHandler):
             POZVANKY[kod] = {"lodId": telo["lodId"], "jmeno": jmeno, "uplatnena": False}
             return self.odpoved(
                 {"id": len(POZVANKY), "kod": kod, "jmeno": jmeno, "kratkyKod": f"{len(POZVANKY):06d}",
-                 "platiDo": _iso(_ted() + timedelta(hours=48)), "zavodId": z.get("id"),
+                 "platiDo": _iso(_ted() + _Td(hours=48)), "zavodId": z.get("id"),
                  "regata": z["nazev"], "regataOd": z["datum"], "regataDo": z.get("datumKonce") or z["datum"],
                  # U půjčovní lodi je QR od stolu klíč kormidelníka (bod 2),
                  # u ostatních na volbu „Dočasný kapitán“.
@@ -6594,6 +6726,8 @@ class H(BaseHTTPRequestHandler):
             return self.zaregistruj_lod(m.group(1))
         if re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska$', cesta):
             return self.prihlas_z_uctu()
+        if (m := re.match(r'^/ja/lode/(\d+)/pozvanka$', cesta)):
+            return self.pozvanka_lodi(int(m.group(1)))
         if re.match(r'^/ja/serie/[^/]+/obnova$', cesta):
             vstup = self.telo_zadosti() or {}
             return self.odpoved({"prihlaska": 9997, "lod": "Loňská Vlnka",
@@ -8259,6 +8393,10 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.lode_kapitana()
+        elif (m := re.match(r'^/ja/lode/(\d+)/posadka$', cesta)):
+            if not self.headers.get("authorization"):
+                return self.send_error(401)
+            return self.posadka_lodi(int(m.group(1)))
         elif re.match(r'^/ja/serie/[^/]+/zavody/[^/]+/prihlaska/pujcovni$', cesta):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
