@@ -296,7 +296,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| TR1 | rozhodčí | Naplánuje trať na webu. Appka ji ukáže stejnou a přijme | S/W8, S/P5 | `k průchodu` | — |
+| TR1 | rozhodčí | Naplánuje trať na webu. Appka ji ukáže stejnou a přijme | S/W8, S/P5 | **Zrevidováno 14. 12.** `k průchodu`. Rozhodčí na webu naplánuje trať k rozjížďce dopředu, i při vypsání (VR6); staví se na každou regatu znovu (TR3e). Appka ji na vodě ukáže stejnou, stavitel bóje dopípne skutečnou polohou a trať přijme. **Naplánovaná bóje je v appce jen bod na mapce**, navigace k bodu se nestaví | VR6, TR3 |
 | TR2 | stavitel (rozhodčí, pořadatel) | Postaví trať v appce od nuly, opraví ji a přijme | S/P2, S/A1, stav1, stav2 | **`vada`**, upřesní Filip [P7] | O3 |
 | TR3 | stavitel | Nic se nesmaže omylem: prvek, *Sebrat z vody*, přestavba přijaté trati | S/P2 × stav1 (nesouhlas psychologa), stav2 9, 10 | **`vada` / `otevřené`** [P7]. Rozepsané na TR3a–TR3c | O3, O13 |
 | TR3a | stavitel | **Odstraní prvek z trati** úplně | S (komentář 14. 12.) | `vada`: *Smazat prvek z trati* existuje, ale u přijaté trati detail nenabízí nic a neřekne proč (`lib/detail-prvku.ts:45`). Na schůzce se mazání objevilo až po „nelogickém kroku", zřejmě po přestavbě. U značky s opakováním se mazání nenabízí vůbec. **Rozhodnuto 14. 12.**: detail přijaté trati ukáže větu a tlačítko *Odemknout* s druhým klepnutím [P7] | srovnání |
