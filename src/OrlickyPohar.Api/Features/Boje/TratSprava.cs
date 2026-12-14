@@ -64,10 +64,10 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// </summary>
     public async Task<TratDto?> StavAsync(
         int zavodId, bool jeStavitel, bool jeRozhodci, CancellationToken ct,
-        int? tratId = null)
+        int? tratId = null, bool? prijima = null)
     {
         var trat = await VybranaAsync(zavodId, tratId, ct);
-        return trat is null ? null : await DtoAsync(trat, jeStavitel, jeRozhodci, ct);
+        return trat is null ? null : await DtoAsync(trat, jeStavitel, jeRozhodci, ct, prijima);
     }
 
     /// <summary>
@@ -192,7 +192,8 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// tratě, které nejdou nijak uklidit.
     /// </para>
     /// </summary>
-    public async Task<TratDto> DalsiAsync(int zavodId, bool jeRozhodci, CancellationToken ct)
+    public async Task<TratDto> DalsiAsync(
+        int zavodId, bool jeRozhodci, CancellationToken ct, bool? prijima = null)
     {
         var volna = await db.Trate
             .Include(t => t.Prijal)
@@ -200,12 +201,12 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             .Where(t => !db.PrvkyTrati.Any(p => p.TratId == t.Id))
             .OrderByDescending(t => t.Id)
             .FirstOrDefaultAsync(ct);
-        if (volna is not null) return await DtoAsync(volna, true, jeRozhodci, ct);
+        if (volna is not null) return await DtoAsync(volna, true, jeRozhodci, ct, prijima);
 
         var nova = new Trat { ZavodId = zavodId, ZalozenaV = cas.GetUtcNow() };
         db.Trate.Add(nova);
         await db.SaveChangesAsync(ct);
-        return await DtoAsync(nova, true, jeRozhodci, ct);
+        return await DtoAsync(nova, true, jeRozhodci, ct, prijima);
     }
 
     /// <summary>
@@ -220,7 +221,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
 
     /// <summary>Stavitelé hlásí hotovo.</summary>
     public async Task<(TratDto? Trat, string? Chyba)> HotovoAsync(
-        int zavodId, bool jeRozhodci, CancellationToken ct, int? tratId = null)
+        int zavodId, bool jeRozhodci, CancellationToken ct, int? tratId = null, bool? prijima = null)
     {
         var trat = await VybranaAsync(zavodId, tratId, ct);
         if (trat is null) return (null, "Tahle regata zatím nemá ani jednu bóji.");
@@ -234,7 +235,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         trat.DuvodVraceni = null;
         await db.SaveChangesAsync(ct);
 
-        return (await DtoAsync(trat, true, jeRozhodci, ct), null);
+        return (await DtoAsync(trat, true, jeRozhodci, ct, prijima), null);
     }
 
     /// <summary>
@@ -303,7 +304,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// </para>
     /// </summary>
     public async Task<(TratDto? Trat, string? Chyba)> PrestavbaAsync(
-        int zavodId, bool jeRozhodci, CancellationToken ct, int? tratId = null)
+        int zavodId, bool jeRozhodci, CancellationToken ct, int? tratId = null, bool? prijima = null)
     {
         var trat = await VybranaAsync(zavodId, tratId, ct);
         if (trat is null) return (null, "Tahle regata zatím nemá ani jednu bóji.");
@@ -321,7 +322,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             };
             db.Trate.Add(nova);
             await db.SaveChangesAsync(ct);
-            return (await DtoAsync(nova, true, jeRozhodci, ct), null);
+            return (await DtoAsync(nova, true, jeRozhodci, ct, prijima), null);
         }
 
         // Nepřijatá historie se nevyrábí: tahle trať ještě nikomu nesloužila,
@@ -337,7 +338,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         trat.Stav = StavTrati.Prestavba;
         await db.SaveChangesAsync(ct);
 
-        return (await DtoAsync(trat, true, jeRozhodci, ct), null);
+        return (await DtoAsync(trat, true, jeRozhodci, ct, prijima), null);
     }
 
     /// <summary>
@@ -557,7 +558,8 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// Tratě regaty na výběr: <i>„jede se tahle"</i>. Od nejnovější, protože
     /// ta, kterou chce člověk zopakovat, bývá ta poslední.
     /// </summary>
-    public async Task<List<TratNaVyberDto>> SeznamAsync(int zavodId, bool jeRozhodci, CancellationToken ct)
+    public async Task<List<TratNaVyberDto>> SeznamAsync(
+        int zavodId, bool jeRozhodci, CancellationToken ct, bool? prijima = null)
     {
         var trate = await db.Trate
             .Where(t => t.ZavodId == zavodId)
@@ -594,7 +596,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
                 await OdjetaAsync(t, ct),
                 JdePriradit: t.RozjizdkaId is null,
                 Otisk: Otisk(sve),
-                SmiPrijmout: jeRozhodci && Stavba.ProcNejdePrijmout(t.Stav) is null));
+                SmiPrijmout: (prijima ?? jeRozhodci) && Stavba.ProcNejdePrijmout(t.Stav) is null));
         }
 
         return hotovo;
@@ -808,7 +810,8 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// vyrábět v tu chvíli kopii by znamenalo přijímat dvakrát totéž.
     /// </summary>
     public async Task<(TratDto? Trat, string? Chyba)> PriradAsync(
-        int zavodId, int tratId, int cisloRozjizdky, bool jeRozhodci, CancellationToken ct)
+        int zavodId, int tratId, int cisloRozjizdky, bool jeRozhodci, CancellationToken ct,
+        bool? prijima = null)
     {
         var trat = await db.Trate
             .Include(t => t.Prijal)
@@ -825,7 +828,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         trat.RozjizdkaId = rozjizdkaId;
         await db.SaveChangesAsync(ct);
 
-        return (await DtoAsync(trat, true, jeRozhodci, ct), null);
+        return (await DtoAsync(trat, true, jeRozhodci, ct, prijima), null);
     }
 
     /// <summary>
@@ -835,7 +838,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
     /// </summary>
     public async Task<(TratDto? Trat, string? Chyba)> KlonujAsync(
         int zavodId, int tratId, KlonTratiVstup vstup, Guid kdo, bool jeRozhodci,
-        CancellationToken ct)
+        CancellationToken ct, bool? prijima = null)
     {
         var stav = vstup.Stav ?? StavTrati.Hotovo;
         if (Stavba.ProcNejdeKlon(stav, jeRozhodci) is { } procNe) return (null, procNe);
@@ -891,7 +894,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
         if (nova.PrijalId is not null)
             await db.Entry(nova).Reference(t => t.Prijal).LoadAsync(ct);
 
-        return (await DtoAsync(nova, true, jeRozhodci, ct), null);
+        return (await DtoAsync(nova, true, jeRozhodci, ct, prijima), null);
     }
 
     /// <summary>
@@ -936,8 +939,12 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
                    r => r.ZavodId == trat.ZavodId && r.StartV != null && r.StartV >= prijato, ct);
     }
 
+    /// <param name="prijima">
+    /// Smí volající trať přijmout (TR9, <c>Pomocnici.SmiPrijmoutTrat</c>).
+    /// Bez něj platí rozhodčí — tak to bylo před přepínačem pořadatele.
+    /// </param>
     private async Task<TratDto> DtoAsync(
-        Trat t, bool jeStavitel, bool jeRozhodci, CancellationToken ct)
+        Trat t, bool jeStavitel, bool jeRozhodci, CancellationToken ct, bool? prijima = null)
     {
         var odjeta = await OdjetaAsync(t, ct);
         var cislo = t.RozjizdkaId is { } rozjizdka
@@ -960,7 +967,7 @@ public class TratSprava(AppDbContext db, TimeProvider cas, Fotky.IUloziste ulozi
             t.NahrazujeId,
             odjeta,
             SmiHlasitHotovo: jeStavitel && Stavba.ProcNejdeHotovo(t.Stav) is null,
-            SmiPrijmout: jeRozhodci && Stavba.ProcNejdePrijmout(t.Stav) is null,
+            SmiPrijmout: (prijima ?? jeRozhodci) && Stavba.ProcNejdePrijmout(t.Stav) is null,
             SmiPrestavet: jeStavitel && Stavba.ProcNejdePrestavba(t.Stav) is null,
             ZkracenoUPrvkuId: t.ZkracenoUPrvkuId,
             ZkracenoV: t.ZkracenoV,

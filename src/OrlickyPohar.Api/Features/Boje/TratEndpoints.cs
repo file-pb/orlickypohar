@@ -81,13 +81,15 @@ public static class TratEndpoints
             .WithTags("Bóje")
             .WithSummary("Rozhodčí trať přijme, tím se zamkne a je veřejná")
             .WithDescription(
-                "Jen rozhodčí ročníku. Zamčenou trať nejde přestavovat ani do ní pípat.");
+                "Rozhodčí ročníku, a organizátor regaty se zapnutým přepínačem "
+                + "`poradatelZapisujeVysledky` (TR9, 14. 12. 2026). Pomocník ne. "
+                + "Zamčenou trať nejde přestavovat ani do ní pípat.");
 
         g.MapPost("/vraceni", VratAsync)
             .Produces<TratDto>()
             .WithTags("Bóje")
             .WithSummary("Rozhodčí vrátí trať stavitelům")
-            .WithDescription("Jen rozhodčí ročníku. Důvod je povinný.");
+            .WithDescription("Kdo smí trať přijmout (rozhodčí, organizátor s přepínačem). Důvod je povinný.");
 
         g.MapGet("/prvky", PrvkyAsync)
             .WithDescription(
@@ -247,7 +249,7 @@ public static class TratEndpoints
 
     private static async Task<IResult> StavAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        Zavody.PomocniciSprava pomocnici, CancellationToken ct, int? trat = null)
+        Zavody.PomocniciSprava pomocnici, AppDbContext db, CancellationToken ct, int? trat = null)
     {
         var (rozsah, odpoved) = await RozsahAsync(
             serie, zavod, kdo, rozsahy, ct, KdoSmi.StaviteleIPomocnik, pomocnici);
@@ -255,27 +257,29 @@ public static class TratEndpoints
 
         var stav = await sprava.StavAsync(
             rozsah!.ZavodId!.Value, true, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct,
-            trat);
+            trat, await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct));
 
         return stav is null ? Results.NotFound() : Results.Ok(stav);
     }
 
     private static async Task<IResult> HotovoAsync(
         string serie, string zavod, int? trat, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
 
         return Odpoved(await sprava.HotovoAsync(
-            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct, trat));
+            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct, trat,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct)));
     }
 
     private static async Task<IResult> PrijmiAsync(
         string serie, string zavod, int? trat, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
-        var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Rozhodci);
+        var (rozsah, odpoved) = await RozsahAsync(
+            serie, zavod, kdo, rozsahy, ct, KdoSmi.Prijimajici, db: db);
         if (odpoved is not null) return odpoved;
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
@@ -284,9 +288,12 @@ public static class TratEndpoints
 
     private static async Task<IResult> VratAsync(
         string serie, string zavod, int? trat, VraceniTratiVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, TratSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, TratSprava sprava, AppDbContext db, CancellationToken ct)
     {
-        var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Rozhodci);
+        // Kdo smí přijmout, smí i vrátit — obrazovka nabízí obojí pod
+        // jedním příznakem `smiPrijmout` (TR9).
+        var (rozsah, odpoved) = await RozsahAsync(
+            serie, zavod, kdo, rozsahy, ct, KdoSmi.Prijimajici, db: db);
         if (odpoved is not null) return odpoved;
 
         return Odpoved(await sprava.VratAsync(rozsah!.ZavodId!.Value, vstup.Duvod, ct, trat));
@@ -294,37 +301,40 @@ public static class TratEndpoints
 
     private static async Task<IResult> DalsiAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
 
         var trat = await sprava.DalsiAsync(
-            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct);
+            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct));
 
         return Results.Created((string?)null, trat);
     }
 
     private static async Task<IResult> PrestavbaAsync(
         string serie, string zavod, int? trat, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
 
         return Odpoved(await sprava.PrestavbaAsync(
-            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct, trat));
+            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct, trat,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct)));
     }
 
     private static async Task<IResult> SeznamAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, TratSprava sprava,
-        CancellationToken ct)
+        AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
 
         return Results.Ok(await sprava.SeznamAsync(
-            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct));
+            rozsah!.ZavodId!.Value, await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct)));
     }
 
     private static async Task<IResult> RozjizdkyAsync(
@@ -402,19 +412,20 @@ public static class TratEndpoints
 
     private static async Task<IResult> PriradAsync(
         string serie, string zavod, int trat, PriradTratVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, TratSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, TratSprava sprava, AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
 
         return Odpoved(await sprava.PriradAsync(
             rozsah!.ZavodId!.Value, trat, vstup.Rozjizdka,
-            await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct));
+            await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct)));
     }
 
     private static async Task<IResult> KlonujAsync(
         string serie, string zavod, int trat, KlonTratiVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, TratSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, TratSprava sprava, AppDbContext db, CancellationToken ct)
     {
         var (rozsah, odpoved) = await RozsahAsync(serie, zavod, kdo, rozsahy, ct, KdoSmi.Stavitele);
         if (odpoved is not null) return odpoved;
@@ -422,7 +433,8 @@ public static class TratEndpoints
 
         var (novaTrat, chyba) = await sprava.KlonujAsync(
             rozsah!.ZavodId!.Value, trat, vstup, uzivatel,
-            await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct);
+            await JeRozhodciAsync(kdo, rozsahy, rozsah, ct), ct,
+            await PrijimaAsync(kdo, rozsahy, db, rozsah!, ct));
 
         return chyba is not null
             ? Results.BadRequest(new { error = chyba })
@@ -540,6 +552,12 @@ public static class TratEndpoints
 
         /// <summary>Jen rozhodčí ročníku.</summary>
         Rozhodci,
+
+        /// <summary>
+        /// Kdo smí trať přijmout: rozhodčí, a pořadatel regaty s přepínačem
+        /// <i>Pořadatelský tým to zvládne sám</i> (TR9). Pomocník ne.
+        /// </summary>
+        Prijimajici,
     }
 
     /// <summary>
@@ -549,7 +567,7 @@ public static class TratEndpoints
     /// </summary>
     private static async Task<(Rozsahy.Rozsah? Rozsah, IResult? Odpoved)> RozsahAsync(
         string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy, CancellationToken ct,
-        KdoSmi kdoSmi, Zavody.PomocniciSprava? pomocnici = null)
+        KdoSmi kdoSmi, Zavody.PomocniciSprava? pomocnici = null, AppDbContext? db = null)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
             return (null, Results.NotFound());
@@ -557,6 +575,11 @@ public static class TratEndpoints
         var smi = kdoSmi switch
         {
             KdoSmi.Rozhodci => await JeRozhodciAsync(kdo, rozsahy, rozsah, ct),
+            KdoSmi.Prijimajici => await PrijimaAsync(
+                kdo, rozsahy,
+                db ?? throw new ArgumentNullException(
+                    nameof(db), "Cesta přijetí si musí vyžádat AppDbContext."),
+                rozsah, ct),
             KdoSmi.StaviteleIPomocnik => await StaviNeboPomahaAsync(
                 kdo, rozsahy,
                 pomocnici ?? throw new ArgumentNullException(
@@ -603,6 +626,26 @@ public static class TratEndpoints
                          rozsah.ZavodId!.Value, await rozsahy.UzivatelIdAsync(kdo, ct), ct);
 
         return Zavody.Pomocnici.SmiStavet(poradatel, pomaha, rozhodci);
+    }
+
+    /// <summary>
+    /// Smí trať přijmout (TR9)? Sběr dat je tady, rozhodnutí
+    /// v <see cref="Zavody.Pomocnici.SmiPrijmoutTrat"/>. Přepínač regaty se
+    /// čte jen u pořadatele, který rozhodčím není — jinak o něj nejde.
+    /// </summary>
+    private static async Task<bool> PrijimaAsync(
+        ClaimsPrincipal kdo, Rozsahy rozsahy, AppDbContext db, Rozsahy.Rozsah rozsah,
+        CancellationToken ct)
+    {
+        var rozhodci = await JeRozhodciAsync(kdo, rozsahy, rozsah, ct);
+        var poradatel = !rozhodci && await rozsahy.SmiAsync(
+            kdo, new Pozadavek(Role.Organizator, rozsah.SerieId, rozsah.ZavodId), ct);
+        var pusti = poradatel && await db.Zavody
+            .Where(z => z.Id == rozsah.ZavodId!.Value)
+            .Select(z => z.PoradatelZapisujeVysledky)
+            .FirstOrDefaultAsync(ct);
+
+        return Zavody.Pomocnici.SmiPrijmoutTrat(poradatel, rozhodci, pusti);
     }
 
     private static Task<bool> JeRozhodciAsync(

@@ -9819,7 +9819,7 @@ export interface paths {
         put?: never;
         /**
          * Rozhodčí trať přijme, tím se zamkne a je veřejná
-         * @description Jen rozhodčí ročníku. Zamčenou trať nejde přestavovat ani do ní pípat.
+         * @description Rozhodčí ročníku, a organizátor regaty se zapnutým přepínačem `poradatelZapisujeVysledky` (TR9, 14. 12. 2026). Pomocník ne. Zamčenou trať nejde přestavovat ani do ní pípat.
          */
         post: {
             parameters: {
@@ -9863,7 +9863,7 @@ export interface paths {
         put?: never;
         /**
          * Rozhodčí vrátí trať stavitelům
-         * @description Jen rozhodčí ročníku. Důvod je povinný.
+         * @description Kdo smí trať přijmout (rozhodčí, organizátor s přepínačem). Důvod je povinný.
          */
         post: {
             parameters: {
