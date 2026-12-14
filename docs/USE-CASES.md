@@ -285,9 +285,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**K PL1 (komentář 14. 12.), zbývá:**
-
-
 **O13 · Sebrat z vody (TR3c).** Co s ním? Filip nahraje odpověď.
 Zamčená trať a přemístění jsou rozhodnuté. Je to [P7], takže se to
 staví až po srovnání.
@@ -318,42 +315,11 @@ na regatu? Nebo i něco v pohledu „co se děje"?
 s Milošem i výhrady k odpočtu, odkladu nebo klepání lodí v cíli? Nebo ST1
 a CI1 zůstávají jen `k průchodu`?
 
-**O13 · Stavitel, tři úkony s prvkem (TR3a–c).** Co dělat se zamčenou
-tratí, se *Sebrat z vody* a s přesunem z mapy. Je to [P7], takže se to
-staví až po srovnání.
-
-**O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
-server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
-
-**O6 · Osa Dne regaty.** Závěr Průvodce dnem má 5 zastávek, postavený je
-jízdní řád o 14 krocích na 4 místech (maketa v2). Zapsat 14 kroků do
-závěru jako platnou podobu?
-
-**O7 · Otevření dne z appky.** Platí ještě upozornění před prvním
-znamením (roz1)? Průvodce dnem říká, že start okno nepotřebuje.
-
-**O8 · Který telefon má pravdu.** Závěr říká kapitán, kód bere
-kormidelníka před kapitánem.
-
-**O9 · Pořadatel jedné zastávky.** Přesměrovat ho rovnou do regaty
-(kořen F1), nebo stačí filtrovaný tab Regaty?
-
-**O10 · Krok 5 posádek** (přesun osoby, odhlášení). Filip 9. 12. napsal
-„staví se", 11. 12. „zůstává odložený".
-
-**O11 · Co v appce závodníka chybí.** Je to přidání člověka jménem a posádka
-na regatu? Nebo i něco v pohledu „co se děje"?
-
-**O12 · Výhrady ke startu a cíli ze schůzky.** Co znamená *vyčistit*? A je
-*chytání lodí v cíli* klepací cíl, nebo něco jiného, třeba návrh
-z trasování?
-
 ## Rozhodnuto 14. 12.
 
 - **O1 · Jedna přihláška.** Jedna přihláška do regaty i do poháru, kterou
   nakonec odsouhlasí rozhodčí. Cesta „jen tahle regata, do poháru ne"
-  zmizí, každá loď je v poháru. **Podrobnosti dodá Filip nahraným
-  komentářem**, teprve pak se PL1 rozepíše.
+  zmizí, každá loď je v poháru. Rozepsáno podle Filipova komentáře u PL1.
 - **O2 · Loď zapsaná u stolu.** Platí kód: loď je rovnou v poháru.
 - **O4 · DNF při ukončení rozjížďky.** DNF se zapisuje dál. Předtím ale
   modal ukáže lodě, kterým se zapíše, a rozhodčí to buď schválí, nebo
