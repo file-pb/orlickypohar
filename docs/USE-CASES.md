@@ -276,7 +276,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| DR1 | rozhodčí, pořadatel | Projde celý Den regaty od prezence po uznání a vždy vidí, na koho se čeká | S/W9, S/P5, den 1, 2 | `k průchodu`. **Platí jízdní řád se 14 kroky na 4 místech** (O6); dopsat ho do závěru `pruvodce-dnem`. Trať a rozjížďky se dají připravit už před regatou (VR6) | VR6, ⏳PS |
+| DR1 | rozhodčí, pořadatel | Projde celý Den regaty od prezence po uznání a vždy vidí, na koho se čeká | S/W9, S/P5, den 1, 2 | **potvrzeno 14. 12.** · `k průchodu`. **Platí jízdní řád se 14 kroky na 4 místech** (O6); dopsat ho do závěru `pruvodce-dnem`. Trať a rozjížďky se dají připravit už před regatou (VR6). S dnešními rozhodnutími: krok 2 = poschvalování přihlášek předem (PL6, PL7), kroky 8–9 jde připravit už v kroku 1 (VR6), krok 12 = 2 h od dojezdu (O5), krok 13 pořadatel jen s druhým přepínačem (UR9). Projít za běhu, ne jen v kódu | VR6, ⏳PS |
 | DR2 | pořadatel | Prezence: startovné, kapitán, telefony, souhlas, příjezd, QR na regatu. Každý krok jde vrátit | S/W5, web 4, půjč B3 | `k průchodu` (osa opravena 13. 12.) | ⏳PS |
 | DR3 | rozhodčí | Otevře závodní den. Brána chytí čtyři omyly, vrátit jde do 15 minut | den 5 | **potvrzeno 14. 12.** · `postaveno` | — |
 | DR4 | rozhodčí | Appka upozorní před prvním znamením, že den není otevřený | roz1 6 × den 8 | **Zamítnuto 14. 12.** (O7): start řídí appka a den se otevírá ráno na webu (DR3). Upozornění v appce se nestaví | — |
