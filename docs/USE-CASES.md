@@ -94,7 +94,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 |---|---|---|---|---|---|
 | PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto`, **zadání zrevidované 14. 12.** pod tabulkou | PL14, PL15 |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | **sloučeno do PL1** 14. 12. (řádek *Vlastní, v poháru*) | PL1 |
-| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno`; podle O1 se sleje s PL1 | PL1 |
+| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | **Zrušeno 14. 12.** Do poháru se bez regaty nehlásí, bylo to matoucí. Tlačítko *Přihlásit loď do poháru {rok}* nad kalendářem a samostatná cesta `/prihlaska` zmizí, do poháru se vstupuje přihláškou na první regatu (PL1). Mezikrok při shodě jména lodi se přenese do PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
 | PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
 | PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
@@ -102,7 +102,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): platí kód, loď je v poháru | — |
 | PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
-| PL11 | kapitán | Další sezónu obnoví loď do poháru | kap UC6 | `postaveno?` | — |
+| PL11 | kapitán | Loď z minulého ročníku: přihláška na první regatu nového ročníku se předvyplní z údajů, které loď v poháru měla, pokud to jde (Filip 14. 12.). Samostatná obnova do poháru není (PL3) | kap UC6, S 14. 12. | `rozhodnuto` | PL1 |
 | PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
 | PL14 | kapitán | Kalendář ročníku je **jeden sloupec řádků** a na každém řádku vpravo je tlačítko *Přihlásit* na tu regatu. Dnes jsou to dva sloupce karet bez tlačítka | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
 | PL15 | kapitán | Přihláška nese **poznávací znak lodi** (velký červený trup, modrý pruh na plachtě). Číslo plachty má nanejvýš asi pětina lodí. Dnes znak píše jen rozhodčí do účasti v zápisu (`Zavod.cs:841`, `ZapisSprava.cs`) | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
@@ -163,6 +163,11 @@ pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284)
 - Cesta „jen tahle regata, do poháru ne" zmizí (O1).
 - Posádku jde zapsat i během čekání, telefony se připojí až po schválení
   (PO9).
+- **Do poháru se vstupuje jen přihláškou na regatu** (PL3). Samostatná
+  přihláška do poháru zmizí. Mezikrok „není to tahle loď?" při shodě jména
+  se přenese sem.
+- Loď z minulého ročníku má formulář předvyplněný z loňských údajů
+  (PL11).
 
 **Před stavbou:** nejdřív návrh formulářů ke schválení, teprve pak se
 implementuje.
