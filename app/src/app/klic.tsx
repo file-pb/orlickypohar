@@ -2,6 +2,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { ukazkaBezi } from '@/lib/ukazka';
+import { nabidniPoSparovani } from '@/lib/upozorneni';
+
 import { PropadleQrRadek } from '@/components/propadle-qr';
 import { QrProPosadku } from '@/components/qr-pro-posadku';
 import { Akce, Karta, Nadpis, Sekce } from '@/components/ui';
@@ -172,6 +175,8 @@ export default function KlicObrazovka() {
         await nacti();
         if (novy.naRegatu) setZprava(vetaPoSkenu(novy.naRegatu, stary));
         setKod('');
+        // ZA5-1: teď je jasné, proč upozornění — výstraha od rozhodčího.
+        if (!ukazkaBezi()) void nabidniPoSparovani();
       } catch (e) {
         setZprava(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
       } finally {

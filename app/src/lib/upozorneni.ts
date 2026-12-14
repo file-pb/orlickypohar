@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import * as Updates from 'expo-updates';
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { hlavickySebe } from './api';
+import { maSeNabidnout, radekVypnutych, VETA_NABIDKY } from './nabidka-upozorneni';
 import { tajemstviObouSlotu } from './klic';
 import { slozOdbery } from './odbery';
 import { sit } from './sit';
@@ -34,6 +35,9 @@ const API = process.env.EXPO_PUBLIC_API_URL ?? 'https://orlickypohar-api.klihovk
 
 /** Co jsme naposledy poslali serveru. Ušetří volání při každém startu. */
 const ULOZENY = 'op_push_stav';
+
+/** Appka už se po spárování na upozornění zeptala (ZA5-1). Jen jednou. */
+const NABIDNUTO = 'op_push_nabidnuto';
 
 /** Jak se upozornění chová, když appka běží na popředí. */
 Notifications.setNotificationHandler({
@@ -206,9 +210,9 @@ export async function obnovPoZmeneUctu(): Promise<void> {
 /**
  * Po změně klíče lodi (ZA5). <b>Registruje i telefon, který se k odběru
  * nikdy nepřihlásil</b>: posádka bez účtu si upozornění na regatu
- * nezapíná, přišla jen s QR. O povolení se tu ale <b>neptá</b> — systémový
- * dotaz uprostřed párování by byla změna obrazovky, která patří do návrhu;
- * bez povolení nemá push kam dojít tak jako tak.
+ * nezapíná, přišla jen s QR. O povolení se tu <b>neptá</b>: změna klíče
+ * přijde i z pozadí, kdy dotaz nedává smysl. Ptá se obrazovka, která
+ * párování dokončila (`nabidniPoSparovani`).
  */
 export async function obnovPoZmeneKlice(): Promise<void> {
   try {
@@ -227,4 +231,48 @@ export async function naposledyPrihlaseno(): Promise<string[] | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * <b>Po spárování s lodí</b> (ZA5-1): jednou se zeptá větou, proč
+ * upozornění, a teprve na *Povolit* položí systémový dotaz. Systémový dotaz
+ * jde položit jen jednou — kdyby ho telefon dostal bez vysvětlení, posádka
+ * ho odmítne a výstraha od rozhodčího jí už nedojde nikdy.
+ */
+export async function nabidniPoSparovani(): Promise<void> {
+  try {
+    const p = await Notifications.getPermissionsAsync();
+    const uz = (await SecureStore.getItemAsync(NABIDNUTO).catch(() => null)) === 'ano';
+    if (!maSeNabidnout(p, uz)) return;
+    await SecureStore.setItemAsync(NABIDNUTO, 'ano').catch(() => {});
+    const chce = await new Promise<boolean>((hotovo) =>
+      Alert.alert('Zapnout upozornění?', VETA_NABIDKY, [
+        { text: 'Teď ne', style: 'cancel', onPress: () => hotovo(false) },
+        { text: 'Povolit', onPress: () => hotovo(true) },
+      ], { cancelable: true, onDismiss: () => hotovo(false) }),
+    );
+    if (chce) await prihlasKOdberu((await naposledyPrihlaseno()) ?? [], true);
+  } catch {
+    // Neptáme se znovu; Účet ukáže, že jsou vypnutá.
+  }
+}
+
+/** Řádek *Upozornění vypnutá* v Účtu (ZA5-2), nebo `null`. */
+export async function stavVypnutych(): Promise<'zeptat' | 'nastaveni' | null> {
+  try {
+    const p = await Notifications.getPermissionsAsync();
+    const uz = (await SecureStore.getItemAsync(NABIDNUTO).catch(() => null)) === 'ano';
+    return radekVypnutych(p, uz);
+  } catch {
+    return null;
+  }
+}
+
+/** Klepnutí na řádek: zeptat se systému, nebo otevřít nastavení telefonu. */
+export async function zapniVypnuta(kudy: 'zeptat' | 'nastaveni'): Promise<void> {
+  if (kudy === 'nastaveni') {
+    await Linking.openSettings();
+    return;
+  }
+  await prihlasKOdberu((await naposledyPrihlaseno()) ?? [], true);
 }

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { AppState, ScrollView, Text, View } from 'react-native';
 
 import { prepniUkazku } from '@/components/prepni-ukazku';
 import { PropadleQrRadek } from '@/components/propadle-qr';
@@ -16,6 +16,7 @@ import { coUkazat } from '@/lib/neodpovida';
 import { odhlas } from '@/lib/identita';
 import { zapomenKlic } from '@/lib/klic-uctu';
 import { zapomenOpravneni } from '@/lib/opravneni';
+import { stavVypnutych, zapniVypnuta } from '@/lib/upozorneni';
 
 /**
  * Účet: přihlášení a co z něj plyne.
@@ -44,6 +45,17 @@ export default function Ucet() {
   const [chyba, setChyba] = useState<unknown>(null);
   const router = useRouter();
   const [ukazka, setUkazka] = useState(ukazkaBezi());
+  // ZA5-2: upozornění odmítnutá po spárování — řádek s cestou zpátky.
+  const [vypnuta, setVypnuta] = useState<'zeptat' | 'nastaveni' | null>(null);
+  useEffect(() => {
+    if (ukazka) return;
+    void stavVypnutych().then(setVypnuta);
+    // Zpátky z Nastavení telefonu: řádek zmizí, když tam povolení zapnul.
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void stavVypnutych().then(setVypnuta);
+    });
+    return () => sub.remove();
+  }, [ukazka]);
 
   const nacti = useCallback(async () => {
     setNacita(true);
@@ -161,6 +173,20 @@ export default function Ucet() {
       {/* Propadlé QR na regatu k půjčovní lodi: telefon loď neztratí
           potichu (ZAVER půjčovní lodi, bod 9 — řádek i v Můj účet). */}
       <PropadleQrRadek />
+      {vypnuta ? (
+        <Radek
+          text="Upozornění vypnutá"
+          popis={
+            vypnuta === 'nastaveni'
+              ? 'výstraha od rozhodčího nedojde · zapneš v Nastavení telefonu'
+              : 'výstraha od rozhodčího nedojde · klepni a povol'
+          }
+          barva={t.vystraha}
+          onPress={() =>
+            void zapniVypnuta(vypnuta).then(() => stavVypnutych().then(setVypnuta))
+          }
+        />
+      ) : null}
       <Radek text="Moje lodě a posádka" href="/lode" />
       <Radek text="Klíč k lodi" popis="QR nebo kód od kapitána" href="/klic" />
       <Radek text="Záznam trasy" popis="zkouška" href="/tracker" />
