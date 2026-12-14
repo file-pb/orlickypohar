@@ -55,7 +55,9 @@ const text = (p: Pole, klic: string) => {
  */
 export function vstupZFormulare(p: Pole): Vstup {
   const druh = druhZAdresy(text(p, "druh"));
-  const odpoved = text(p, "odpoved");
+  // Tlačítko „Ne, jiná loď“ přijde vedle skrytého „ona“ z mezikroku:
+  // odeslané tlačítko vyhrává, protože se pošle jen to, na které se klepne.
+  const odpoved = [p.odpoved ?? []].flat().includes("jina") ? "jina" : text(p, "odpoved");
   const lod = text(p, "lodId");
   const shoda = Number(text(p, "shodaLodId") ?? 0);
   const nazev = text(p, "nazev");

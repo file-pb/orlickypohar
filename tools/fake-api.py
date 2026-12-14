@@ -483,8 +483,10 @@ if _otevrene:
             "kapitan": None, "email": f"kapitan{_i + 1}@example.test", "telefon": "+420 777 000 00" + str(_i),
             "podanoV": "2026-12-05T18:20:00+00:00", "souhlasV": "2026-12-05T18:20:00+00:00",
             "zUctu": True, "onlineKapitan": True,
-            # Profil lodi (PL6): druhou poslal účet, který u lodi není.
-            "znak": "bílý trup, modrý pruh" if _i == 0 else None, "prihlasujeJiny": _i == 1})
+            # Profil lodi (PL6): druhou poslal účet, který u lodi není
+            # a napsal, že ji koupil (PL1-8, jednotná přihláška).
+            "znak": "bílý trup, modrý pruh" if _i == 0 else None, "prihlasujeJiny": _i == 1,
+            "zmenaKapitana": "Koupe" if _i == 1 else None, "druh": "Vlastni"})
 
 # Posádka na regatu jménem a jeden konflikt rolí (krok 4, 10. 12. 2026):
 # u první přihlášené lodi regaty dne dva hosté, z nichž jeden je na téže
@@ -3593,7 +3595,8 @@ def profil_lodi(z, lod, u):
         nove.append("znak")
     return {"poznavaciZnak": u.get("znak") or LODE[lod].get("znak"),
             "novaLod": not drive, "regatVRocniku": len(drive),
-            "prihlasujeJiny": bool(u.get("prihlasujeJiny")), "nove": nove}
+            "prihlasujeJiny": bool(u.get("prihlasujeJiny")), "nove": nove,
+            "zmenaKapitana": u.get("zmenaKapitana"), "druh": u.get("druh")}
 
 
 def lod_na_zastavce(z, lod, smi=True):

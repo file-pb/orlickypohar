@@ -37,7 +37,7 @@ export async function odeslatPrihlaskuAkce(formular: FormData) {
   const serie = String(p.serie ?? "");
   const zavod = String(p.zavod ?? "");
   const vstup = vstupZFormulare(p);
-  const { chyba, shoda } = await odesliPrihlasku(serie, zavod, vstup, p.uprava === "1");
+  const { chyba, shoda, lod: prijata } = await odesliPrihlasku(serie, zavod, vstup, p.uprava === "1");
 
   // Po odmítnutí i u mezikroku se vrací vyplněný formulář (revize webu,
   // 3-ux nález 6): jeden překlep nesmí znamenat vyplňovat znovu.
@@ -49,7 +49,7 @@ export async function odeslatPrihlaskuAkce(formular: FormData) {
   const jar = await cookies();
   jar.delete(ROZEPSANA);
   jar.delete(QR_CLENA);
-  const lod = vstup.novaLod?.nazev ?? String(p.nazevLodi ?? "");
+  const lod = prijata ?? vstup.novaLod?.nazev ?? String(p.nazevLodi ?? "");
   redirect(kam(serie, zavod, { stav: p.uprava === "1" ? "upraveno" : "prijato", lod }));
 }
 

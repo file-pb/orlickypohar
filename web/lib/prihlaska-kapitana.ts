@@ -56,7 +56,7 @@ export type ClenLodi = components["schemas"]["ClenLodiDto"];
 export type PozvankaLodi = components["schemas"]["PozvankaLodiDto"];
 
 /** Výsledek odeslání: hotovo, chyba k zobrazení, nebo mezikrok (409). */
-export type Odeslani = { chyba: string | null; shoda?: ShodaLodi };
+export type Odeslani = { chyba: string | null; shoda?: ShodaLodi; lod?: string };
 
 /**
  * Odešle přihlášku (`POST`), nebo upraví podanou (`PUT`, PL4-2). Shoda
@@ -82,7 +82,11 @@ export async function odesliPrihlasku(
       body: JSON.stringify(vstup),
       cache: "no-store",
     });
-    if (odpoved.ok) return { chyba: null };
+    if (odpoved.ok) {
+      // Jméno lodi, jak ho vede pohár — kapitán mohl napsat „luna“ místo „LUNA“.
+      const prijata = (await odpoved.json().catch(() => null)) as { lod?: string } | null;
+      return { chyba: null, lod: prijata?.lod };
+    }
     if (odpoved.status === 409) return { chyba: null, shoda: (await odpoved.json()) as ShodaLodi };
     try {
       const telo = (await odpoved.json()) as { error?: string };

@@ -38,6 +38,10 @@ zkus('mezikrok: „Ano, je to ona“ pošle nalezenou loď, „Ne, jiná“ novo
   const jina = vstupZFormulare({ lodId: 'nova', nazev: 'Joy 2', shodaLodId: '42', odpoved: 'jina' });
   assert.equal(jina.lodId, 0);
   assert.equal(jina.novaLod?.jinaLod, true);
+  // U lodi jiného kapitána stojí skryté „ona“ a klepnuté „jina“ vedle sebe.
+  const obe = vstupZFormulare({ lodId: 'nova', nazev: 'Joy 2', shodaLodId: '42', odpoved: ['ona', 'jina'] });
+  assert.equal(obe.lodId, 0);
+  assert.equal(obe.novaLod?.jinaLod, true);
 });
 
 zkus('koupil(a) / půjčil(a); půjčená od majitele je vždy půjčení', () => {

@@ -594,6 +594,11 @@ function Mezikrok({ shoda, druh }: { shoda: ShodaLodi; druh: Druh }) {
         <p className="poznamka">
           Body zůstávají lodi. Rozhodčí uvidí „změna kapitána: koupě“ a schválením přihlášky potvrdí i předání.
         </p>
+        {shoda.lodId > 0 && (
+          <button type="submit" name="odpoved" value="jina" formNoValidate className="druhotne">
+            Ne, je to jiná loď
+          </button>
+        )}
       </div>
     );
   if (shoda.vedeJiny)
