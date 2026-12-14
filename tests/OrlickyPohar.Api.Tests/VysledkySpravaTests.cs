@@ -895,6 +895,8 @@ public class VysledkySpravaTests(PostgresFixture fixture)
 
         Assert.True(anicka.NaRegate);
         Assert.Equal("modrý spinakr", anicka.PoznavaciZnak);
+        // Rozšiř a stáhni (PL15): znak z cíle jde i k lodi.
+        Assert.Equal("modrý spinakr", await ZnakLodiAsync(db, prihlasky[0]));
         Assert.False(odhlasena.NaRegate);
         Assert.Null(odhlasena.PoznavaciZnak);
 
@@ -902,7 +904,12 @@ public class VysledkySpravaTests(PostgresFixture fixture)
         Assert.Null(await zapis.ZnakAsync(rozjizdka.ZavodId, prihlasky[0], "", default));
         nacteny = await zapis.NactiAsync(rozjizdka, poradatel: true, default);
         Assert.Null(nacteny.Lode.Single(l => l.PrihlaskaId == prihlasky[0]).PoznavaciZnak);
+        Assert.Null(await ZnakLodiAsync(db, prihlasky[0]));
     }
+
+    private static Task<string?> ZnakLodiAsync(AppDbContext db, int prihlaskaId) =>
+        db.Prihlasky.AsNoTracking().Where(p => p.Id == prihlaskaId)
+            .Select(p => p.Lod!.PoznavaciZnak).SingleAsync();
 
     [Fact]
     public async Task Celkove_poradi_jde_napric_kategoriemi()
