@@ -4,11 +4,15 @@
  * vrací `LodNaZastavceDto`, telefony z veřejné účasti a stav polohy,
  * spočítá osu kroků lodi, krok na řadě, co zbývá a jestli je odbavená.
  *
- * <b>Odbavená</b> (Filip, rozhodnutí 1): na místě + startovné + souhlas +
- * kapitán (trvalý nebo dočasný) + aspoň jeden telefon vysílá.
+ * <b>Na místě</b> (Filip, rozhodnutí 1; DR2 14. 12. 2026): dorazila +
+ * startovné + souhlas + kapitán (trvalý nebo dočasný). Do 14. 12. se tomu
+ * říkalo „odbavená" a chtělo to i telefon, který vysílá. <b>Telefon už
+ * podmínkou není</b> (DR2-3): loď bez něj na vodu jde, v řádku nese
+ * piktogram „bez telefonu" a pás ji spočítá (`bezTelefonu`).
  * <b>Přeskočený krok</b> (rozhodnutí 2) loď do odbavené pustí, ale
  * s oranžovou značkou, dokud se nedořeší. Přeskočit jdou jen doklady —
- * startovné a souhlas; bez příjezdu, kapitána a telefonu loď neodplouvá.
+ * startovné a souhlas; bez příjezdu a kapitána loď neodplouvá. Krok
+ * telefonu na ose zůstává (nese QR do appky), ale nic neblokuje.
  *
  * Kroky, které splnila už přihláška z webu (souhlas, kapitán lodi s účtem),
  * jsou hotové samy — nic se u nich nečeká a do „zbývá“ nepatří.
@@ -61,18 +65,26 @@ export function hotove(l: VstupLodi): Record<Krok, boolean> {
     telefony: vysila(l),
     odbavena: false,
   };
-  h.odbavena = h.prijezd && h.startovne && h.souhlas && h.kapitan && h.telefony;
+  h.odbavena = h.prijezd && h.startovne && h.souhlas && h.kapitan;
   return h;
 }
 
 /**
- * Odbavená, i když s dlužným dokladem: na místě, kapitán a telefon.
+ * Na místě, i když s dlužným dokladem: dorazila a má kapitána.
  * Chybějící startovné nebo souhlas pak nese oranžová značka (`dluzi`).
+ * Telefon nerozhoduje (DR2-3).
  */
 export function odbavena(l: VstupLodi) {
   const h = hotove(l);
-  return l.stav === "Potvrzena" && h.kapitan && h.telefony;
+  return l.stav === "Potvrzena" && h.kapitan;
 }
+
+/**
+ * Loď v závodě, které nevysílá žádný telefon (DR2-3): piktogram v řádku
+ * a počet v pásu. Brzdou není, jen to má být vidět.
+ */
+export const bezTelefonu = (l: VstupLodi) =>
+  (l.stav === "Prihlasena" || l.stav === "Potvrzena") && !vysila(l);
 
 /** Doklady, které odbavené lodi chybí — oranžová značka v řádku i na ose. */
 export const dluzi = (l: VstupLodi): Krok[] => {
@@ -80,10 +92,10 @@ export const dluzi = (l: VstupLodi): Krok[] => {
   return PRESKOCITELNE.filter((k) => !h[k]);
 };
 
-/** Nehotové kroky bez „odbavené“ — „zbývá: …“ v řádku. */
+/** Nehotové kroky bez „na místě“ a bez telefonu — „zbývá: …“ v řádku. */
 export const zbyva = (l: VstupLodi): Krok[] => {
   const h = hotove(l);
-  return KROKY.filter((k) => k !== "odbavena" && !h[k]);
+  return KROKY.filter((k) => k !== "odbavena" && k !== "telefony" && !h[k]);
 };
 
 /**
@@ -134,11 +146,15 @@ export function skupina(l: VstupLodi): Skupina {
   }
 }
 
-/** Pás prezence: kolik lodí je ve které části cesty. Vrácené a mimo nepočítá. */
+/**
+ * Pás prezence: kolik lodí je ve které části cesty. Vrácené a mimo nepočítá.
+ * `bezTelefonu` počítá lodě, které dorazily a nic nevysílá (DR2-3).
+ */
 export function pasPrezence(lode: VstupLodi[]) {
   const n = (s: Skupina) => lode.filter((l) => skupina(l) === s).length;
   const ty = n("ty"), ceka = n("ceka"), chybi = n("chybi"), ok = n("ok");
-  return { ty, ceka, chybi, ok, celkem: ty + ceka + chybi + ok };
+  const bezTel = lode.filter((l) => l.stav === "Potvrzena" && bezTelefonu(l)).length;
+  return { ty, ceka, chybi, ok, celkem: ty + ceka + chybi + ok, bezTelefonu: bezTel };
 }
 
 /** Slovo kroku do „zbývá:“ a do oranžové značky. */
@@ -157,7 +173,7 @@ export function slovoKroku(k: Krok, pujcovni = false) {
     case "telefony":
       return "telefon";
     case "odbavena":
-      return "odbavení";
+      return "na místě";
   }
 }
 

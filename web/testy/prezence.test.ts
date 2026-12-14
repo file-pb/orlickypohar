@@ -1,12 +1,12 @@
 /**
  * Prezence u stolu jako průvodce lodí — co je hotové, co je na řadě a kdy
- * je loď odbavená (rozhodnutí Filipa 12. 12. 2026, maketa
+ * je loď na místě (DR2 14. 12. 2026, dřív „odbavená“; rozhodnutí Filipa 12. 12. 2026, maketa
  * `docs/makety/prezence-pruvodce.html`).
  */
 import assert from 'node:assert/strict';
 
 import {
-  dluzi, hotove, odbavena, osaLodi, pasPrezence, preskoceneZAdresy, skupina, zbyva,
+  bezTelefonu, dluzi, hotove, odbavena, osaLodi, pasPrezence, preskoceneZAdresy, skupina, zbyva,
   type VstupLodi,
 } from '../lib/prezence-lodi.ts';
 
@@ -25,9 +25,9 @@ const naRade = (l: VstupLodi, p: Parameters<typeof osaLodi>[1] = []) =>
 const stavKroku = (l: VstupLodi, krok: string, p: Parameters<typeof osaLodi>[1] = []) =>
   osaLodi(l, p).find((k) => k.krok === krok)!.stav;
 
-zkus('online přihláška z účtu: souhlas a kapitán hotové samy, zbývá zapsat, příjezd, startovné, telefon', () => {
+zkus('DR2-1 online přihláška z účtu: souhlas a kapitán hotové samy, zbývá zapsat, příjezd, startovné', () => {
   const l = lod({ stav: 'Pozadavek', souhlasV: '2026-12-05T18:20:00Z', bezKapitana: false });
-  assert.deepEqual(zbyva(l), ['zapis', 'prijezd', 'startovne', 'telefony']);
+  assert.deepEqual(zbyva(l), ['zapis', 'prijezd', 'startovne']);
   assert.equal(stavKroku(l, 'souhlas'), 'ok');
   assert.equal(stavKroku(l, 'kapitan'), 'ok');
   assert.equal(naRade(l), 'zapis');
@@ -48,12 +48,14 @@ zkus('na místě: kroky jdou za sebou — startovné, souhlas, kapitán, telefon
   l = { ...l, souhlasV: '2026-12-12T09:00:00Z' };
   assert.equal(naRade(l), 'kapitan');
   l = { ...l, docasnyKapitan: true };
+  // DR2-3: telefon nebrzdí. Loď je na místě, krok telefonu jen nabízí QR.
   assert.equal(naRade(l), 'telefony');
-  assert.equal(skupina(l), 'chybi');
-  l = { ...l, telefonu: 1, poloha: 'Cerstva' };
-  assert.equal(naRade(l), undefined);
   assert.equal(stavKroku(l, 'odbavena'), 'ok');
   assert.equal(skupina(l), 'ok');
+  assert.equal(bezTelefonu(l), true);
+  l = { ...l, telefonu: 1, poloha: 'Cerstva' };
+  assert.equal(naRade(l), undefined);
+  assert.equal(bezTelefonu(l), false);
   assert.deepEqual(dluzi(l), []);
 });
 
@@ -65,7 +67,7 @@ zkus('startovné „Později“: přeskočené oranžově, na řadě další kro
   assert.equal(stavKroku(l, 'startovne'), 'na-rade');
 });
 
-zkus('přeskočený doklad loď do odbavené pustí, s oranžovou značkou', () => {
+zkus('přeskočený doklad loď na místo pustí, s oranžovou značkou', () => {
   const l = lod({ stav: 'Potvrzena', bezKapitana: false, telefonu: 2, poloha: 'Cerstva' });
   assert.equal(odbavena(l), true);
   assert.equal(skupina(l), 'ok');
@@ -74,14 +76,17 @@ zkus('přeskočený doklad loď do odbavené pustí, s oranžovou značkou', () 
   assert.equal(hotove(l).odbavena, false);
 });
 
-zkus('bez kapitána nebo bez telefonu odbavená není, ani s doklady', () => {
+zkus('bez kapitána na místě není; bez telefonu ano (DR2-3)', () => {
   const doklady = { stav: 'Potvrzena' as const, zaplaceno: true, souhlasV: 'x' };
   assert.equal(odbavena(lod({ ...doklady, telefonu: 1, poloha: 'Cerstva' })), false);
-  assert.equal(odbavena(lod({ ...doklady, bezKapitana: false })), false);
-  // Spárovaný telefon, ale poloha stárne: nevysílá.
-  assert.equal(odbavena(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: 'Starne' })), false);
+  assert.equal(odbavena(lod({ ...doklady, bezKapitana: false })), true);
+  assert.equal(hotove(lod({ ...doklady, bezKapitana: false })).odbavena, true);
+  // Spárovaný telefon, ale poloha stárne: nevysílá, je to vidět, nebrzdí.
+  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: 'Starne' })), true);
   // Tracker nepřečtený: stačí spárovaný telefon.
-  assert.equal(odbavena(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: undefined })), true);
+  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: undefined })), false);
+  // Loď mimo závod se do „bez telefonu“ nepočítá.
+  assert.equal(bezTelefonu(lod({ stav: 'Zrusena' })), false);
 });
 
 zkus('půjčovní loď: kapitán hotový jen s dočasným, trvalý se nepočítá', () => {
@@ -103,9 +108,11 @@ zkus('pás prezence počítá jen lodě, které regatu jedou', () => {
   const p = pasPrezence([
     lod({ stav: 'Pozadavek' }), lod(), lod({ stav: 'Potvrzena' }),
     lod({ stav: 'Potvrzena', bezKapitana: false, telefonu: 1 }),
+    lod({ stav: 'Potvrzena', bezKapitana: false }),
     lod({ stav: 'KDoplneni' }), lod({ stav: 'Zrusena' }),
   ]);
-  assert.deepEqual(p, { ty: 1, ceka: 1, chybi: 1, ok: 1, celkem: 4 });
+  // Na místě bez telefonu: jedna bez kapitána (chybí) a jedna s kapitánem (na místě).
+  assert.deepEqual(p, { ty: 1, ceka: 1, chybi: 1, ok: 2, celkem: 5, bezTelefonu: 2 });
 });
 
 zkus('adresa odloží jen doklady', () => {

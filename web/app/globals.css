@@ -9740,3 +9740,8 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 .regaty-minule .na-tahu { font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
 .radek-regaty .na-tahu { flex-basis: 100%; font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
 .na-tahu-stitek { margin-left: 0.5em; color: var(--stav-zruseny); border-color: currentColor; font-weight: 700; }
+/* Prezence (DR2, 14. 12. 2026): souhlas zaškrtnutím, počet lodí bez telefonu. */
+.pz-souhlas-f { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.pz-souhlas-f label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 600; }
+.pz-souhlas-f input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+.pz-beztel { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--stav-zruseny); font-size: var(--pismo-drobne); }

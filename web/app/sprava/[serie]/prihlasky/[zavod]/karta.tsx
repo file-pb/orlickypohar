@@ -15,6 +15,7 @@ import {
     dluzi,
     hotove,
     odbavena,
+    bezTelefonu,
     osaLodi,
     pasPrezence,
     skupina,
@@ -77,8 +78,8 @@ const POPIS_SKUPINY: Record<Skupina, string> = {
     ty: "přihláška, čeká na tebe",
     vr: "u kapitána k doplnění",
     ceka: "zapsaná, nepřijela",
-    chybi: "na místě, něco chybí",
-    ok: "odbavená",
+    chybi: "dorazila, něco chybí",
+    ok: "na místě",
     vyl: "vyloučená",
     mimo: "mimo závod",
 };
@@ -139,8 +140,8 @@ export function Schema({
     ).length;
     const podil = (n: number) => (p.celkem ? `${(100 * n) / p.celkem}%` : "0");
     const casti: { d: Skupina; n: number; text: string }[] = [
-        { d: "ok", n: p.ok, text: `${p.ok} ${sklonuj(p.ok, "odbavená", "odbavené", "odbavených")}` },
-        { d: "chybi", n: p.chybi, text: `${p.chybi} na místě, něco chybí` },
+        { d: "ok", n: p.ok, text: `${p.ok} na místě` },
+        { d: "chybi", n: p.chybi, text: `${p.chybi} ${sklonuj(p.chybi, "dorazila", "dorazily", "dorazilo")}, něco chybí` },
         { d: "ceka", n: p.ceka, text: `${p.ceka} ${sklonuj(p.ceka, "nepřijela", "nepřijely", "nepřijelo")}` },
         { d: "ty", n: p.ty, text: `${p.ty} ${sklonuj(p.ty, "přihláška", "přihlášky", "přihlášek")} na tobě` },
     ];
@@ -149,8 +150,15 @@ export function Schema({
         <section className="pz-pas" aria-label="Prezence">
             <p className="pz-pas-h">
                 <b>
-                    Prezence · odbaveno {p.ok} z {p.celkem}
+                    Prezence · na místě {p.ok} z {p.celkem}
                 </b>
+                {/* DR2-3: telefon nebrzdí, ale má být vidět, kolik lodí nevysílá. */}
+                {p.bezTelefonu > 0 && (
+                    <span className="pz-beztel">
+                        <I n="telefon-ne" />
+                        {p.bezTelefonu} {sklonuj(p.bezTelefonu, "loď", "lodě", "lodí")} bez telefonu
+                    </span>
+                )}
                 {zavodNazev && <span>{zavodNazev}</span>}
             </p>
             <div className="pz-mira" aria-hidden="true">
@@ -466,7 +474,7 @@ function slovoStavu(l: LodNaZastavce, v: VstupLodi): string {
         case "Prihlasena":
             return "nepřijela";
         case "Potvrzena":
-            return odbavena(v) ? "odbavená" : "na místě";
+            return odbavena(v) ? "na místě" : "dorazila";
         case "Vyloucena":
             return "vyloučená";
         default:
@@ -527,7 +535,7 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                             )}
                         </span>
                     )}
-                    <Znacky l={l} />
+                    <Znacky l={l} bezTel={l.stav === "Potvrzena" && bezTelefonu(v)} />
                 </summary>
                 {s.hlaska && s.otevrena === l.prihlaskaId && (
                     <p
@@ -553,8 +561,12 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
 }
 
 /** Co osa neřekne a pořadatel to má vidět hned: role, plachta, rozhodčí. */
-function Znacky({ l }: { l: LodNaZastavce }) {
+function Znacky({ l, bezTel }: { l: LodNaZastavce; bezTel?: boolean }) {
     const znacky = [
+        // DR2-3: loď na místě, které nic nevysílá. Na vodu jde, jen je to vidět.
+        bezTel && (
+            <Fakt key="beztel" n="telefon-ne" text="bez telefonu" title="Žádný telefon lodi nevysílá polohu" tr="pozor" />
+        ),
         l.zUctuKapitana && l.stav === "Pozadavek" && (
             <Fakt
                 key="ucet"
@@ -862,7 +874,7 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                         nazev: "Startovné nezaplacené",
                         drobne: (
                             <>
-                                odložené — loď do odbavené pustí, s oranžovou značkou ·{" "}
+                                odložené — loď na místo pustí, s oranžovou značkou ·{" "}
                                 <Link href={vratit("startovne")}>vrátit se k němu</Link>
                             </>
                         ),
@@ -928,7 +940,7 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                         nazev: `Souhlas ${kdo} chybí`,
                         drobne: (
                             <>
-                                odložený — loď do odbavené pustí, s oranžovou značkou ·{" "}
+                                odložený — loď na místo pustí, s oranžovou značkou ·{" "}
                                 <Link href={vratit("souhlas")}>vrátit se k němu</Link>
                             </>
                         ),
@@ -939,19 +951,24 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                     volby: stav === "na-rade" && (
                         <>
                             <span className="pz-volby jedna">
-                                <Volba veta="Zaznamenáš, co ti potvrdil. Plné znění je v nápovědě tlačítka.">
-                                    <form action={souhlasAkce}>
+                                <Volba veta="Zaznamenáš, co ti potvrdil. Plné znění je v nápovědě pole.">
+                                    {/* DR2-2: zaškrtávací pole říká přesněji, co se
+                                        zaznamenává; bez javascriptu se odešle tlačítkem. */}
+                                    <form action={souhlasAkce} className="pz-souhlas-f">
                                         {skryte}
-                                        <input type="hidden" name="souhlas" value="ano" />
-                                        <button
-                                            type="submit"
-                                            className="rz-btn"
-                                            title={s.souhlasZneni}
-                                            aria-label={`${l.pujcovni ? "Kormidelník" : "Kapitán"} souhlasí — ${l.lod}`}
-                                            aria-description={s.souhlasZneni}
-                                        >
+                                        <label title={s.souhlasZneni}>
+                                            <input
+                                                type="checkbox"
+                                                name="souhlas"
+                                                value="ano"
+                                                required
+                                                aria-description={s.souhlasZneni}
+                                            />
+                                            {l.pujcovni ? "Kormidelník" : "Kapitán"} souhlasí s pravidly
+                                        </label>
+                                        <button type="submit" className="rz-btn" aria-label={`Zaznamenat souhlas — ${l.lod}`}>
                                             <I n="souhlas" />
-                                            {l.pujcovni ? "Kormidelník souhlasí" : "Kapitán souhlasí"}
+                                            Zaznamenat
                                         </button>
                                     </form>
                                 </Volba>
@@ -1085,14 +1102,14 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                 };
             case "odbavena":
                 return {
-                    nazev: stav === "chybi" ? "Odbavená, s dluhem" : "Odbavená",
+                    nazev: stav === "chybi" ? "Na místě, s dluhem" : "Na místě",
                     drobne:
                         stav === "chybi"
                             ? `chybí: ${dluzi(v).map((d) => slovoKroku(d)).join(", ")}`
                             : stav === "ok"
                               ? "startuje"
                               : h.prijezd
-                                ? "až bude kapitán a telefon"
+                                ? "až bude kapitán"
                                 : undefined,
                 };
         }
@@ -1486,7 +1503,7 @@ export function Fronta({
             )}
             {chybi.length > 0 && (
                 <>
-                    <Nadpis d="chybi" text="Na místě, něco chybí" pocet={chybi.length} />
+                    <Nadpis d="chybi" text="Dorazily, něco chybí" pocet={chybi.length} />
                     <Seznam lode={chybi} s={s} />
                 </>
             )}
@@ -1500,7 +1517,7 @@ export function Fronta({
                             open={ok.some((l) => l.prihlaskaId === s.otevrena) || undefined}
                         >
                             <summary>
-                                <Nadpis d="ok" text="Odbavené" pocet={ok.length} drobne="sbalené" />
+                                <Nadpis d="ok" text="Na místě" pocet={ok.length} drobne="sbalené" />
                             </summary>
                             <Seznam lode={ok} s={s} />
                         </details>
@@ -1540,7 +1557,7 @@ function Listina({
                     <section key={k} className="rp-listina" aria-label={k}>
                         <h3 className="rp-listina-h">
                             {k}
-                            <span>{ok ? `${ok} ${sklonuj(ok, "odbavená", "odbavené", "odbavených")}` : ""}</span>
+                            <span>{ok ? `${ok} na místě` : ""}</span>
                         </h3>
                         <Seznam lode={vKat} s={s} />
                     </section>
