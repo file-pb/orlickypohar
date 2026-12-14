@@ -189,6 +189,22 @@ public static class Pomocnici
         poradatel || pomocnik || rozhodci;
 
     /// <summary>
+    /// <b>Smí tenhle člověk trať přijmout</b> — zamknout ji a pustit ven?
+    ///
+    /// <para>
+    /// TR9 (Filip, 14. 12. 2026): přijetí zůstává rozhodčímu, a pořadateli
+    /// tehdy, když je u regaty zapnutý přepínač <i>Pořadatelský tým to
+    /// zvládne sám</i> (<see cref="Zavod.PoradatelZapisujeVysledky"/>) —
+    /// týž přepínač, který mu pouští zápis dojezdů. <b>Pomocník ne</b>:
+    /// smí stavět a nahlásit hotovo, ale přijetí je rozhodnutí o trati,
+    /// ne měření. Proto mezi parametry chybí: příznak pomocníka k přijetí
+    /// nic nepřidá, ať je zaškrtnutý nebo ne.
+    /// </para>
+    /// </summary>
+    public static bool SmiPrijmoutTrat(bool poradatel, bool rozhodci, bool regataPustiPoradatele) =>
+        rozhodci || (poradatel && regataPustiPoradatele);
+
+    /// <summary>
     /// Proč tohohle člověka nejde zaškrtnout — nebo <c>null</c>.
     ///
     /// <para>

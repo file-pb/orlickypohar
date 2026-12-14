@@ -238,4 +238,36 @@ public class PomocniciTests
             rozhodci: false, spravce: false, poradatel: false,
             regataPustiPoradatele: true));
     }
+
+    /// <summary>
+    /// TR9 (Filip, 14. 12. 2026): trať přijímá rozhodčí, a pořadatel jen
+    /// s přepínačem <i>Pořadatelský tým to zvládne sám</i> — týž, který mu
+    /// pouští zápis dojezdů.
+    /// </summary>
+    [Fact]
+    public void Trat_prijme_rozhodci_a_poradatel_jen_s_prepinacem()
+    {
+        Assert.True(Pomocnici.SmiPrijmoutTrat(
+            poradatel: false, rozhodci: true, regataPustiPoradatele: false));
+
+        Assert.False(Pomocnici.SmiPrijmoutTrat(
+            poradatel: true, rozhodci: false, regataPustiPoradatele: false));
+
+        Assert.True(Pomocnici.SmiPrijmoutTrat(
+            poradatel: true, rozhodci: false, regataPustiPoradatele: true));
+    }
+
+    /// <summary>
+    /// <b>Pomocník trať staví a hlásí hotovo, přijmout ji nesmí</b> (TR9).
+    /// Zaškrtnutí na zastávce mu dává stavbu, ne pořadatelství regaty —
+    /// a bez něj ho nepustí ani zapnutý přepínač.
+    /// </summary>
+    [Fact]
+    public void Pomocnik_stavi_ale_trat_neprijme()
+    {
+        Assert.True(Pomocnici.SmiStavet(poradatel: false, pomocnik: true, rozhodci: false));
+
+        Assert.False(Pomocnici.SmiPrijmoutTrat(
+            poradatel: false, rozhodci: false, regataPustiPoradatele: true));
+    }
 }
