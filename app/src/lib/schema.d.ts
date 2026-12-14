@@ -12803,6 +12803,9 @@ export interface components {
             zkratil?: null | string;
             /** @default false */
             smiZkratit: boolean;
+            procNejdePrijmout?: null | string;
+            /** Format: int32 */
+            zamcenoJizdou?: null | number;
         };
         TratNaStareBojiDto: {
             /** Format: int32 */
@@ -12826,6 +12829,9 @@ export interface components {
             otisk: null | string;
             /** @default false */
             smiPrijmout: boolean;
+            procNejdePrijmout?: null | string;
+            /** Format: int32 */
+            zamcenoJizdou?: null | number;
         };
         TrestDto: {
             /** Format: int32 */

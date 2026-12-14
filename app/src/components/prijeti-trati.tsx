@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import type { TratSpravy } from '@/lib/api';
-import { DUVODY_VRACENI, fazePrijeti, type Podminka } from '@/lib/stavba/prijeti';
+import { DUVODY_VRACENI, fazePrijeti, zamekJizdy, type Podminka } from '@/lib/stavba/prijeti';
 
 /**
  * Blok „Přijetí trati" nahoře ve staviteli (Filip, 4. 12. 2026).
@@ -49,6 +49,16 @@ export function PrijetiTrati({
     prijato: { text: 'Přijato', barva: t.stavVypsany },
   }[faze];
   const okraj = faze === 'vraceno' ? t.vystraha : faze === 'prijato' ? t.stavVypsany : t.linka;
+  // TR7: dlaždice „Zamčeno, jede se N. rozjížďka" nad tlačítky.
+  const zamek = zamekJizdy(trat.zamcenoJizdou);
+  const Zamek = () =>
+    zamek ? (
+      <View
+        accessibilityRole="text"
+        style={[s.zamek, { borderColor: t.vystraha, backgroundColor: t.zvyrazneni }]}>
+        <Text style={[s.zamekText, { color: t.text }]}>🔒 {zamek}</Text>
+      </View>
+    ) : null;
 
   const Tlacitko = ({
     text,
@@ -92,6 +102,7 @@ export function PrijetiTrati({
             {trat.prijal ? `Přijal ${trat.prijal}. ` : ''}Trať je zamčená a závodníci ji vidí v appce
             i na webu.
           </Text>
+          <Zamek />
           <Tlacitko
             text={trat.cisloRozjizdky ? `Ke startu ${trat.cisloRozjizdky}. rozjížďky ›` : 'Ke startu rozjížďky ›'}
             barva={t.stavVypsany}
@@ -197,15 +208,25 @@ export function PrijetiTrati({
             ))}
           </View>
 
+          <Zamek />
+          {faze === 'ceka' && trat.smiPrijmout && !pomocnik && trat.procNejdePrijmout ? (
+            <Text style={[s.veta, { color: t.text, fontWeight: '600' }]} accessibilityRole="alert">
+              {trat.procNejdePrijmout}
+            </Text>
+          ) : null}
           {faze === 'ceka' ? (
             trat.smiPrijmout && !pomocnik ? (
               <View style={s.dvojice}>
                 <View style={{ flex: 1 }}>
                   <Tlacitko text="Vrátit…" obrys barva={t.text} onPress={() => setVraci(true)} label="Vrátit staviteli s důvodem" />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Tlacitko text="Přijmout trať" barva={t.stavVypsany} onPress={() => posun('prijeti')} />
-                </View>
+                {/* TR7: po vyzývacím znamení věta místo Přijmout trať;
+                    server by přijetí odmítl touž větou. */}
+                {!trat.procNejdePrijmout ? (
+                  <View style={{ flex: 1 }}>
+                    <Tlacitko text="Přijmout trať" barva={t.stavVypsany} onPress={() => posun('prijeti')} />
+                  </View>
+                ) : null}
               </View>
             ) : (
               <Text style={[s.veta, { color: t.tlumeny }]}>
@@ -240,5 +261,7 @@ const s = StyleSheet.create({
   dvojice: { flexDirection: 'row', gap: 10 },
   cipy: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
   cip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
+  zamek: { borderWidth: 2, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
+  zamekText: { fontSize: 16, fontWeight: '700' },
   pole: { borderWidth: 1.5, borderRadius: 10, padding: 10, fontSize: 16, marginBottom: 8 },
 });

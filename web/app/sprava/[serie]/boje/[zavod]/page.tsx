@@ -25,7 +25,7 @@ import { KartaTrati, RozhodnutiTrati } from "./stav-trati";
 import { Stavba } from "./stavba";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { nactiUkony } from "@/lib/ukony";
-import { SeznamTrati } from "./vyber-trati";
+import { SeznamTrati, ZamekJizdy } from "./vyber-trati";
 import { SpriteTrati, IT } from "./ikony-trati";
 import { cislaTrati, prvku } from "@/lib/karta-trati";
 import { ctiPohled } from "@/lib/pohled-mapky";
@@ -288,6 +288,12 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                 </span>
               </summary>
 
+              {/* TR7, varianta A: dokud se na trati jede, leží přes nástroje
+                  a prvky táž dlaždice jako v seznamu. Prvky jsou vidět, ale
+                  šedé a klepnutí do nich nic neudělá (`inert`). */}
+              <div className={vybrana?.zamcenoJizdou ? "tr-pod-zamkem" : undefined}>
+              {vybrana?.zamcenoJizdou ? <ZamekJizdy cislo={vybrana.zamcenoJizdou} /> : null}
+              <div inert={!!vybrana?.zamcenoJizdou}>
               {!kontrola && nastroje}
 
               {/* <b>Seznam prvků je nosný přehled a mapka patří hned pod
@@ -305,6 +311,8 @@ export default async function BojeZastavky({ params, searchParams }: Parametry) 
                 ukony={ukony}
                 otevritPoradi={zpravy.poradi === "1"}
               />
+              </div>
+              </div>
 
               <MapkaTrati
                 prvky={prvky.map((p) => prvekNaMapu(p, trat))}

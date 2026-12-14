@@ -23,6 +23,16 @@ export function fazePrijeti(trat: Pick<TratSpravy, 'stav' | 'duvodVraceni'>): Fa
   return trat.duvodVraceni ? 'vraceno' : 'stavi';
 }
 
+/**
+ * <b>Zámek jízdy</b> (TR7, Filip 14. 12. 2026, varianta A — dlaždice).
+ * Dokud se na trati jede rozjížďka (od vyzývacího znamení do konce), karta
+ * přijetí to řekne nad tlačítky. Číslo posílá server (`zamcenoJizdou`),
+ * appka čas nepočítá — řekne totéž co web i server.
+ */
+export function zamekJizdy(zamcenoJizdou: number | null | undefined): string | null {
+  return zamcenoJizdou ? `Zamčeno, jede se ${zamcenoJizdou}. rozjížďka` : null;
+}
+
 export type Podminka = { ok: boolean; veta: string; pozn?: string; ceka?: boolean };
 
 /**

@@ -2305,6 +2305,26 @@ def rozjizdka_trati(slug, t):
                  if r["cislo"] == t["rozjizdkaId"]), None)
 
 
+def zamek_jizdy(slug, t):
+    """TR7: (věta, proč trať nejde přijmout, číslo rozjížďky, která ji jede).
+    Opsané z `Stavba.ProcNejdePrijmoutPoZnameni` a `Stavba.ZamcenoJizdou`:
+    hranice je vyzývací znamení, start mínus délka procedury regaty."""
+    r = rozjizdka_trati(slug, t)
+    if r is None or not r.get("startV") or r.get("stav") == "Zrusena":
+        return None, None
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    z = next((x for x in D["zavody"] if x["slug"] == slug), None) or {}
+    start = datetime.fromisoformat(r["startV"].replace("Z", "+00:00"))
+    znameni = start - timedelta(minutes=z.get("delkaProceduryMin", 5))
+    if _ted() < znameni:
+        return None, None
+    proc = (f"Po vyzývacím znamení ({znameni.astimezone(ZoneInfo('Europe/Prague')):%H:%M}) se trať "
+            f"pro {r['cislo']}. rozjížďku měnit nesmí.")
+    jede = r["cislo"] if r.get("stav", "Planovana") in ("Planovana", "Probiha") else None
+    return proc, jede
+
+
 def otisk_trati(prvky):
     """
     Otisk předpisu trati — opsané z `TratSprava.Otisk`. Prázdná trať
@@ -2416,7 +2436,9 @@ def trat_na_vyber(slug, t):
             # Otisk mock nevydával vůbec, takže „Totéž jedou ještě…" se na
             # něm nedalo vidět ani vyzkoušet (19. 10. 2026).
             "otisk": otisk_trati(PRVKY.get(t["id"], [])),
-            "smiPrijmout": smi_ted("Rozhodci") and proc_nejde_prijmout(t["stav"]) is None}
+            "smiPrijmout": smi_ted("Rozhodci") and proc_nejde_prijmout(t["stav"]) is None,
+            "procNejdePrijmout": zamek_jizdy(slug, t)[0],
+            "zamcenoJizdou": zamek_jizdy(slug, t)[1]}
 
 
 def volna_rozjizdka(slug, cislo):
@@ -2641,7 +2663,9 @@ def trat_dto(slug, t):
             # Opsané z `TratSprava.DtoAsync`: zkracuje rozhodčí a jen to,
             # co se zrovna jede.
             "smiZkratit": rozhodci and t.get("rozjizdkaId") is not None
-                          and (rozjizdka_trati(slug, t) or {}).get("stav") == "Probiha"}
+                          and (rozjizdka_trati(slug, t) or {}).get("stav") == "Probiha",
+            "procNejdePrijmout": zamek_jizdy(slug, t)[0],
+            "zamcenoJizdou": zamek_jizdy(slug, t)[1]}
 
 
 # Pravidla přechodů, opsaná z `Stavba` — i s hláškami, aby se v prohlížeči
@@ -5940,7 +5964,7 @@ class H(BaseHTTPRequestHandler):
     def trat_prijmi(self, slug):
         if not (t := self._trat(slug)):
             return None
-        if (chyba := proc_nejde_prijmout(t["stav"])):
+        if (chyba := proc_nejde_prijmout(t["stav"]) or zamek_jizdy(slug, t)[0]):
             return self.chyba(400, chyba)
         t["stav"], t["prijatoV"] = "Prijato", ted_iso()
         t["prijal"], t["duvodVraceni"] = self.prihlaseny()["zobrazovane"], None

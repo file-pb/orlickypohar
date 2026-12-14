@@ -467,7 +467,11 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
 
         {tratUkony && trat && (
           <Polozka ikona="trat" nazev="Trať" nasledek={`${NAZVY_STAVU[trat.stav]} · schválit, vrátit, odpojit`}>
-            {trat.smiPrijmout && (
+            {/* TR7: po vyzývacím znamení věta místo tlačítka. */}
+            {trat.smiPrijmout && trat.procNejdePrijmout && (
+              <p className="poznamka" role="status">{trat.procNejdePrijmout}</p>
+            )}
+            {trat.smiPrijmout && !trat.procNejdePrijmout && (
               <form action={stavTratiURozjizdkyAkce} className="rz-formular">
                 <input type="hidden" name="serie" value={serie} />
                 <input type="hidden" name="zavod" value={zavod} />

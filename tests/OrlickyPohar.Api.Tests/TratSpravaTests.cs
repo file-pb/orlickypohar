@@ -404,6 +404,46 @@ public class TratSpravaTests(PostgresFixture fixture)
         Assert.Equal(StavTrati.Rozestaveno, druha.Stav);
     }
 
+    /// <summary>
+    /// TR7: trať rozjížďky, které už běží procedura, server nepřijme —
+    /// a obrazovkám to řekne předem větou i zámkem v seznamu.
+    /// </summary>
+    [Fact]
+    public async Task Po_vyzyvacim_znameni_server_trat_neprijme()
+    {
+        var (db, boje, trate, prvky) = SluzbyIPrvky();
+        var (zavod, kdo) = await RegataAsync(db);
+        var (a, _) = await boje.PipniAsync(zavod.Id, Bod("A"), kdo.Id, default);
+        await prvky.ZalozAsync(zavod.Id, new PrvekVstup(TypPrvku.OtocnaBoje, 1, a!.Id), kdo.Id, default);
+        var trat = (await trate.AktualniAsync(zavod.Id, default))!;
+        // Start za dvě minuty, procedura pět: vyzývací znamení už bylo.
+        var r = await RozjizdkaAsync(db, zavod, 2, DateTimeOffset.UtcNow.AddMinutes(2));
+        Assert.Null((await trate.PriradAsync(zavod.Id, trat.Id, r.Cislo, true, default)).Chyba);
+        Assert.Null((await trate.HotovoAsync(zavod.Id, true, default, trat.Id)).Chyba);
+
+        var stav = await trate.StavAsync(zavod.Id, true, true, default, trat.Id);
+        Assert.StartsWith("Po vyzývacím znamení (", stav!.ProcNejdePrijmout);
+        Assert.EndsWith(") se trať pro 2. rozjížďku měnit nesmí.", stav.ProcNejdePrijmout);
+        Assert.Equal(2, stav.ZamcenoJizdou);
+        // Vrátit… zůstává: smiPrijmout se nemění.
+        Assert.True(stav.SmiPrijmout);
+
+        var radek = (await trate.SeznamAsync(zavod.Id, true, default)).Single(t => t.Id == trat.Id);
+        Assert.Equal(stav.ProcNejdePrijmout, radek.ProcNejdePrijmout);
+        Assert.Equal(2, radek.ZamcenoJizdou);
+
+        var (prijata, chyba) = await trate.PrijmiAsync(zavod.Id, kdo.Id, default, trat.Id);
+        Assert.Null(prijata);
+        Assert.Equal(stav.ProcNejdePrijmout, chyba);
+        await db.Entry(trat).ReloadAsync();
+        Assert.Equal(StavTrati.Hotovo, trat.Stav);
+
+        // Odložení start smaže a s ním i zámek: trať jde přijmout.
+        r.StartV = null;
+        await db.SaveChangesAsync();
+        Assert.Null((await trate.PrijmiAsync(zavod.Id, kdo.Id, default, trat.Id)).Chyba);
+    }
+
     /// <summary>Rozjížďka regaty, ať je čemu trať přiřadit.</summary>
     private static async Task<Rozjizdka> RozjizdkaAsync(
         AppDbContext db, Zavod zavod, int cislo, DateTimeOffset? start = null)

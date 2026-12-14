@@ -19501,6 +19501,19 @@
                     "smiZkratit": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "procNejdePrijmout": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zamcenoJizdou": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -19581,6 +19594,19 @@
                     "smiPrijmout": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "procNejdePrijmout": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "zamcenoJizdou": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

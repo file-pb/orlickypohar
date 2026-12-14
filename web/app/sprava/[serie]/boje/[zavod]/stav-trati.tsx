@@ -5,7 +5,7 @@ import { cipyKontroly, obrazTrati, prvku } from "@/lib/karta-trati";
 import { DUVOD_NEJVIC, type Prvek, type Trat } from "@/lib/trat";
 import { odpojTratAkce, stavTratiAkce, zahodTratAkce } from "./akce";
 import { IT, type IkonaTrati } from "./ikony-trati";
-import { DlazdiceTrati, kdy, OsaTrati, TahTrati } from "./vyber-trati";
+import { DlazdiceTrati, kdy, OsaTrati, TahTrati, ZamekJizdy } from "./vyber-trati";
 
 /**
  * <b>Karta vybrané trati</b> (Filip, 7. 12. 2026; maketa
@@ -127,7 +127,7 @@ export function KartaTrati({
       </div>
 
       <div className="tr-tah-sl">
-        <TahTrati obraz={obraz} />
+        {trat.zamcenoJizdou ? <ZamekJizdy cislo={trat.zamcenoJizdou} /> : <TahTrati obraz={obraz} />}
         {trat.smiHlasitHotovo && (
           <Krok
             serie={serie}
@@ -209,9 +209,16 @@ export function RozhodnutiTrati({
             </form>
           </details>
         )}
-        {trat.smiPrijmout && (
-          <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" ikona="zamek" popis="Přijmout trať" hlavni="prijmout" />
-        )}
+        {/* TR7: po vyzývacím znamení stojí místo Přijmout věta s časem.
+            Server by přijetí odmítl touž větou. Vrátit… zůstává. */}
+        {trat.smiPrijmout &&
+          (trat.procNejdePrijmout ? (
+            <p className="tr-po-znameni" role="status">
+              <IT n="zamek" /> {trat.procNejdePrijmout}
+            </p>
+          ) : (
+            <Krok serie={serie} zavod={zavod} trat={trat.id} krok="prijeti" ikona="zamek" popis="Přijmout trať" hlavni="prijmout" />
+          ))}
       </div>
     </div>
   );

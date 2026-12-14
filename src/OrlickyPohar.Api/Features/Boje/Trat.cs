@@ -160,7 +160,19 @@ public record TratDto(
     DateTimeOffset? ZkracenoV = null,
     string? Zkratil = null,
     /// <summary>Smí přihlášený zkrátit? Jen rozhodčí, a jen když se jede.</summary>
-    bool SmiZkratit = false);
+    bool SmiZkratit = false,
+    /// <summary>
+    /// Proč trať nejde přijmout, protože její rozjížďka už má vyzývací
+    /// znamení (TR7) — věta s časem, nebo <c>null</c>. Obrazovka ji ukáže
+    /// místo tlačítka Přijmout; <see cref="SmiPrijmout"/> zůstává kvůli
+    /// Vrátit….
+    /// </summary>
+    string? ProcNejdePrijmout = null,
+    /// <summary>
+    /// Číslo rozjížďky, která trať právě jede (od vyzývacího znamení do
+    /// konce), nebo <c>null</c>. Obrazovka podle toho ukáže zámek.
+    /// </summary>
+    int? ZamcenoJizdou = null);
 
 /// <summary>
 /// Bóje, jak ji vidí divák: <b>jen kam se pluje</b>.
@@ -345,7 +357,11 @@ public record TratNaVyberDto(
     /// a ta obrazovka jiný zdroj o právech nemá.
     /// </para>
     /// </summary>
-    bool SmiPrijmout = false);
+    bool SmiPrijmout = false,
+    /// <summary>Táž věta jako v <see cref="TratDto.ProcNejdePrijmout"/> (TR7).</summary>
+    string? ProcNejdePrijmout = null,
+    /// <summary>Táž rozjížďka jako v <see cref="TratDto.ZamcenoJizdou"/> (TR7).</summary>
+    int? ZamcenoJizdou = null);
 
 /// <summary>
 /// Rozjížďka regaty v nabídce „na které trati se jede“.
@@ -432,6 +448,48 @@ public static class Stavba
         StavTrati.Prijato => "Tahle trať je už přijatá.",
         _ => "Stavitelé zatím nehlásili hotovo. Přijmout jde trať, o které někdo řekl, že stojí.",
     };
+
+    /// <summary>
+    /// <b>Po vyzývacím znamení se trať nemění</b> (TR7, rozhodnuto
+    /// 14. 12. 2026). Proč trať rozjížďky nejde přijmout — nebo <c>null</c>.
+    /// <para>
+    /// Hranice je vyzývací znamení: start mínus délka procedury regaty,
+    /// táž chvíle jako u <see cref="Zavody.Procedura.BeziOdpocet"/>. Dřív
+    /// šla trať přijmout kdykoliv, takže starý telefon nebo druhá karta
+    /// prohlížeče mohly posádkám změnit trať uprostřed procedury.
+    /// </para>
+    /// <para>
+    /// Rozjížďka bez času startu (ještě nevyhlášená, nebo odložená) trať
+    /// nezamyká; zrušená taky ne, ta se už nejede.
+    /// </para>
+    /// </summary>
+    public static string? ProcNejdePrijmoutPoZnameni(
+        int? cisloRozjizdky, DateTimeOffset? startV, StavRozjizdky stav, int delkaMinut,
+        DateTimeOffset ted)
+    {
+        if (cisloRozjizdky is not { } cislo || startV is not { } start || stav == StavRozjizdky.Zrusena)
+            return null;
+
+        var znameni = start - TimeSpan.FromMinutes(delkaMinut);
+        if (ted < znameni) return null;
+
+        return $"Po vyzývacím znamení ({Spolecne.Praha.Cas(znameni):HH:mm}) se trať "
+               + $"pro {cislo}. rozjížďku měnit nesmí.";
+    }
+
+    /// <summary>
+    /// Číslo rozjížďky, která trať <b>právě jede</b> — od vyzývacího znamení
+    /// do konce rozjížďky — nebo <c>null</c>. Obrazovky podle toho přes trať
+    /// položí zámek „Zamčeno, jede se N. rozjížďka" (TR7), ať rozhodčí hned
+    /// vidí, proč ji nejde změnit.
+    /// </summary>
+    public static int? ZamcenoJizdou(
+        int? cisloRozjizdky, DateTimeOffset? startV, StavRozjizdky stav, int delkaMinut,
+        DateTimeOffset ted) =>
+        stav is StavRozjizdky.Planovana or StavRozjizdky.Probiha
+        && ProcNejdePrijmoutPoZnameni(cisloRozjizdky, startV, stav, delkaMinut, ted) is not null
+            ? cisloRozjizdky
+            : null;
 
     /// <summary>
     /// Proč nejde vrátit stavitelům — nebo <c>null</c>. Smí jen rozhodčí

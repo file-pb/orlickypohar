@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { cipyKontroly, cislaTrati, obrazTrati, prvku } from '../lib/karta-trati.ts';
+import { cipyKontroly, cislaTrati, obrazTrati, prvku, zamekJizdy } from '../lib/karta-trati.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -58,6 +58,12 @@ zkus('start bez směru je chyba s radou v title', () => {
   assert.equal(c[0].ok, false);
   assert.ok(c[0].rada);
   assert.equal(c[1].text, 'cíl chybí');
+});
+
+zkus('TR7: trať, na které se jede, říká proč je zamčená', () => {
+  assert.equal(zamekJizdy(3), 'Zamčeno, jede se 3. rozjížďka');
+  assert.equal(zamekJizdy(null), null);
+  assert.equal(zamekJizdy(undefined), null);
 });
 
 console.log(`\n${prosly} prošlo`);
