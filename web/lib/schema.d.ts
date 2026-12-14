@@ -6421,6 +6421,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Návrhy ze startu od pomocníků, i s tím, co z nich velitel vzal
+         * @description Kdo smí u vody (pořadatel regaty, rozhodčí ročníku, zaškrtnutý pomocník). V pořadí klepnutí. `stav`: `Ceka` — velitel nic odpovídajícího nemá; `Shoda` — viděl to sám; `Prevzato` — vzal pomocníka; `Nevzato` — nechal si svůj.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavrhStartuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Pomocník navrhne přes čáru, nebo dotek značky
+         * @description Kdo smí u vody. **Návrh, ne zápis**: OCS ani trest nevznikne, dokud ho velitel nevezme. Řádek snímku zápisu toho, kdo navrhuje. Týž `klic` podruhé návrh nezdvojí.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NavrhStartuVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavrhStartuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu/prevzit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Velitel vezme návrhy pomocníka
+         * @description Jen rozhodčí ročníku, jako OCS a tresty. Zapíše úkon touž cestou: přes čáru před startem jako přes čáru, po startu jako OCS; dotek jako trest 360°. S časem pomocníkova klepnutí a s klíčem návrhu, takže opakování nic nezdvojí.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NavrhyStartuVyberVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavrhStartuDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/zastavky/{zavod}/rozjizdky/{cislo}/navrhy-startu/nechat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Velitel návrhy pomocníka nevezme (beru svůj)
+         * @description Jen rozhodčí ročníku. Pomocník pak u svého zápisu vidí, že nebyl vzat.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NavrhyStartuVyberVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavrhStartuDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lod/dnes": {
         parameters: {
             query?: never;
@@ -10881,6 +11049,8 @@ export interface components {
             maUcet: boolean;
         };
         /** @enum {unknown} */
+        CoNaStartu: "PresCaru" | "Dotek";
+        /** @enum {unknown} */
         CoVidiPosadky: "Nic" | "JenSebe" | "IOstatni";
         DavkaDto: {
             /** Format: int32 */
@@ -11538,12 +11708,44 @@ export interface components {
             poradiVCili: null | number;
             kod: null | components["schemas"]["KodVysledku"];
         };
+        NavrhStartuDto: {
+            /** Format: uuid */
+            klic: string;
+            /** Format: uuid */
+            autorId: string;
+            kdo: string;
+            muj: boolean;
+            /** Format: int32 */
+            prihlaskaId: number;
+            lod: string;
+            co: components["schemas"]["CoNaStartu"];
+            prvek: null | string;
+            /** Format: date-time */
+            kdyV: string;
+            stav: components["schemas"]["StavNavrhuStartu"];
+            /** Format: date-time */
+            velitelKdyV: null | string;
+        };
+        NavrhStartuVstup: {
+            /** Format: int32 */
+            prihlaska: number;
+            co: components["schemas"]["CoNaStartu"];
+            /** Format: uuid */
+            klic: string;
+            /** Format: date-time */
+            kdyV?: null | string;
+            prvek?: null | string;
+        };
         NavrhyDto: {
             zavod: string;
             zavodNazev: string;
             /** Format: int32 */
             cislo: number;
             navrhy: components["schemas"]["NavrhDto"][];
+            start?: null | components["schemas"]["NavrhStartuDto"][];
+        };
+        NavrhyStartuVyberVstup: {
+            klice: string[];
         };
         NeplatnaPozvankaDto: {
             chyba: string;
@@ -12766,6 +12968,8 @@ export interface components {
         };
         /** @enum {unknown} */
         StavMojePrihlasky: "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato" | null;
+        /** @enum {unknown} */
+        StavNavrhuStartu: "Ceka" | "Shoda" | "Prevzato" | "Nevzato";
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
         /** @enum {unknown} */

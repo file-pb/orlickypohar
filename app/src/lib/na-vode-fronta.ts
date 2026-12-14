@@ -10,6 +10,9 @@ import {
   vezmiVykonaniZpet,
   zapisPredcasnyStart,
   zapisPresCaru,
+  navrhniNaStartu,
+  rozhodniNavrhy,
+  type NavrhStartu,
 } from './api';
 import { cekajici, hotovo, prirad, prirazeno, zahod, zapisPotiz, zarad } from './outbox';
 import { novyKlic } from './stavba/fronta';
@@ -33,6 +36,10 @@ import { novyKlic } from './stavba/fronta';
  * klíčem a před odesláním se klíč přeloží na číslo, které server mezitím
  * vrátil (`prirazene` v outboxu). Server týž klíč podruhé nezdvojí, takže
  * opakované odeslání po zapadlé odpovědi trest neuloží dvakrát.
+ *
+ * <b>Návrhy pomocníka a velitelovo rozhodnutí o nich</b> (ST10) jdou touž
+ * frontou: pomocník stojí na druhém konci čáry, signál tam bývá nejhorší,
+ * a návrh, který dojde večer, je k ničemu.
  */
 
 export const DRUH_NA_VODE = 'na-vode';
@@ -51,7 +58,12 @@ export type UkonNaVode =
   | { co: 'ocsZpet'; ukon: Odkaz }
   | { co: 'odcineni'; prihlaska: number }
   | { co: 'vykonano'; trest: Odkaz }
-  | { co: 'vykonanoZpet'; trest: Odkaz };
+  | { co: 'vykonanoZpet'; trest: Odkaz }
+  /** Pomocník navrhuje (ST10-2): řádek jeho snímku, ne OCS ani trest. */
+  | { co: 'navrh'; klic: string; prihlaska: number; lod: string; druh: 'PresCaru' | 'Dotek'; prvek?: string | null }
+  /** Velitel bere návrh pomocníka (ST10-3), nebo si nechá svůj. Klíč návrhu. */
+  | { co: 'beruPomocnika'; navrh: string }
+  | { co: 'beruSvuj'; navrh: string };
 
 type Telo = UkonNaVode & {
   serie: string;
@@ -72,11 +84,16 @@ const POPIS: Record<UkonNaVode['co'], string> = {
   odcineni: 'Odčinění předčasného startu',
   vykonano: 'Vykonání trestu',
   vykonanoZpet: 'Vrácení vykonání trestu',
+  navrh: 'Návrh ze startu',
+  beruPomocnika: 'Převzetí návrhu pomocníka',
+  beruSvuj: 'Návrh pomocníka nevzat',
 };
 
 const cil = (u: UkonNaVode): Odkaz =>
-  u.co === 'trest' || u.co === 'ocs' || u.co === 'presCaru'
+  u.co === 'trest' || u.co === 'ocs' || u.co === 'presCaru' || u.co === 'navrh'
     ? u.klic
+    : u.co === 'beruPomocnika' || u.co === 'beruSvuj'
+    ? u.navrh
     : u.co === 'ocsZpet' ? u.ukon : u.co === 'odcineni' ? u.prihlaska : u.trest;
 
 /** Nový klíč pro trest nebo OCS, který jde frontou. */
@@ -140,6 +157,14 @@ function priradOdpoved(klic: string, v: { id?: number } | null | undefined): unk
   return v;
 }
 
+/**
+ * OCS nebo přes čáru, které server odmítl jako nepovolené (403): pošle se
+ * jako návrh pod týmž klíčem. Velitel ho uvidí a rozhodne (ST10).
+ */
+function jakoNavrh(t: Telo & { klic: string; prihlaska: number }, druh: 'PresCaru'): Promise<NavrhStartu> {
+  return navrhniNaStartu(t.serie, t.zavod, t.cislo, t.prihlaska, druh, t.kdy, t.klic);
+}
+
 async function posli(t: Telo): Promise<unknown> {
   switch (t.co) {
     case 'trest': {
@@ -147,13 +172,31 @@ async function posli(t: Telo): Promise<unknown> {
       return priradOdpoved(t.klic, v);
     }
     case 'ocs': {
-      const v = await zapisPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
-      return priradOdpoved(t.klic, v);
+      try {
+        const v = await zapisPredcasnyStart(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
+        return priradOdpoved(t.klic, v);
+      } catch (e) {
+        if (e instanceof OdmitnutoServerem && e.stav === 403) return jakoNavrh(t, 'PresCaru');
+        throw e;
+      }
     }
     case 'presCaru': {
-      const v = await zapisPresCaru(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
-      return priradOdpoved(t.klic, v);
+      try {
+        const v = await zapisPresCaru(t.serie, t.zavod, t.cislo, t.prihlaska, t.kdy, t.klic);
+        return priradOdpoved(t.klic, v);
+      } catch (e) {
+        // Pomocník OCS ani přes čáru zapsat nesmí (403). Dřív se úkon
+        // zahodil a jeho klepnutí zmizelo; teď jde jako návrh (ST10-2).
+        if (e instanceof OdmitnutoServerem && e.stav === 403) return jakoNavrh(t, 'PresCaru');
+        throw e;
+      }
     }
+    case 'navrh':
+      return navrhniNaStartu(t.serie, t.zavod, t.cislo, t.prihlaska, t.druh, t.kdy, t.klic, t.prvek);
+    case 'beruPomocnika':
+      return rozhodniNavrhy(t.serie, t.zavod, t.cislo, 'prevzit', [t.navrh]);
+    case 'beruSvuj':
+      return rozhodniNavrhy(t.serie, t.zavod, t.cislo, 'nechat', [t.navrh]);
     case 'trestZpet':
       return vezmiTrestZpet(t.serie, t.zavod, t.cislo, cislo(t.trest), t.kdy);
     case 'ocsZpet':
@@ -326,4 +369,56 @@ export function trestyDoPruhu(
       const v = vykonano(x);
       return v.has ? { ...x, vykonanoV: v.v } : x;
     });
+}
+
+/** Návrh ze startu v panelu: od serveru, nebo čekající ve frontě. */
+export type NavrhVPanelu = {
+  klic: string;
+  kdo: string;
+  muj: boolean;
+  prihlaskaId: number;
+  lod: string;
+  co: 'PresCaru' | 'Dotek';
+  prvek: string | null;
+  kdyV: string;
+  stav: 'Ceka' | 'Shoda' | 'Prevzato' | 'Nevzato';
+  velitelKdyV: string | null;
+  /** Návrh, nebo velitelovo rozhodnutí o něm, ještě neodešel. */
+  odesila: boolean;
+};
+
+/**
+ * <b>Návrhy pomocníků pro panel</b> (ST10-3, ST10-5). Co čeká ve frontě, se
+ * započítá hned, jako by prošlo: pomocníkův návrh se ukáže v „Moje zápisy",
+ * velitelovo „Beru pomocníka" jako vzato. Platí poslední klepnutí velitele.
+ */
+export function navrhyDoPanelu(
+  navrhy: readonly NavrhStartu[] | null | undefined,
+  ceka: readonly CekajiciNaVode[],
+  ja: string,
+): NavrhVPanelu[] {
+  const rozhodnuti = new Map<string, 'Prevzato' | 'Nevzato'>();
+  for (const c of ceka) {
+    if (c.co === 'beruPomocnika') rozhodnuti.set(c.navrh, 'Prevzato');
+    else if (c.co === 'beruSvuj') rozhodnuti.set(c.navrh, 'Nevzato');
+  }
+  const naServeru = new Set((navrhy ?? []).map((n) => n.klic));
+  const radky: NavrhVPanelu[] = (navrhy ?? []).map((n) => {
+    const r = rozhodnuti.get(n.klic);
+    // Shodu a převzetí velitelovo „beru svůj" nepřebije: úkon už leží.
+    const stav = r && (n.stav === 'Ceka' || n.stav === 'Nevzato' || r === 'Prevzato') ? r : n.stav;
+    return {
+      klic: n.klic, kdo: n.kdo, muj: n.muj, prihlaskaId: n.prihlaskaId, lod: n.lod,
+      co: n.co, prvek: n.prvek ?? null, kdyV: n.kdyV, stav, velitelKdyV: n.velitelKdyV ?? null,
+      odesila: r !== undefined,
+    };
+  });
+  for (const c of ceka) {
+    if (c.co !== 'navrh' || naServeru.has(c.klic)) continue;
+    radky.push({
+      klic: c.klic, kdo: ja, muj: true, prihlaskaId: c.prihlaska, lod: c.lod, co: c.druh,
+      prvek: c.prvek ?? null, kdyV: c.kdy, stav: 'Ceka', velitelKdyV: null, odesila: true,
+    });
+  }
+  return radky.sort((a, b) => Date.parse(a.kdyV) - Date.parse(b.kdyV));
 }

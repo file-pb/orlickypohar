@@ -4198,9 +4198,42 @@ namespace OrlickyPohar.Api.Migrations
                                 .HasForeignKey("ZapisNavrhId");
                         });
 
+                    b.OwnsMany("OrlickyPohar.Api.Features.Zavody.NavrhStartu", "Start", b1 =>
+                        {
+                            b1.Property<int>("ZapisNavrhId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Co");
+
+                            b1.Property<DateTimeOffset>("KdyV");
+
+                            b1.Property<Guid>("Klic");
+
+                            b1.Property<DateTimeOffset?>("NevzatoV");
+
+                            b1.Property<int>("PrihlaskaId");
+
+                            b1.Property<string>("Prvek");
+
+                            b1.HasKey("ZapisNavrhId", "__synthesizedOrdinal");
+
+                            b1.ToTable("ZapisyNavrhu");
+
+                            b1
+                                .ToJson("Start")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ZapisNavrhId");
+                        });
+
                     b.Navigation("Radky");
 
                     b.Navigation("Rozjizdka");
+
+                    b.Navigation("Start");
 
                     b.Navigation("Uzivatel");
                 });

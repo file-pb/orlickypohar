@@ -30,6 +30,8 @@ import {
   nactiZavod,
   nactiZapis,
   nactiPredcasneStarty,
+  nactiNavrhyStartu,
+  nactiTrat,
   type ZapisLod,
   ohlasRozjizdku,
   nactiTresty,
@@ -42,7 +44,7 @@ import {
   type ZavodDetail,
 } from '@/lib/api';
 import { pismoNaVyplni } from '@/lib/kontrast';
-import { veliTady } from '@/lib/role';
+import { jePouzePomocnik, veliTady } from '@/lib/role';
 import { baterieProcent, obnovBaterii } from '@/lib/tracker/baterie';
 import {
   cekajiciUkony,
@@ -77,6 +79,7 @@ import {
 import {
   cekajiciNaVode,
   klicUkonu,
+  navrhyDoPanelu,
   posliNaVode,
   predcasneDoPruhu,
   trestyDoPruhu,
@@ -90,6 +93,9 @@ import {
  * telefon, který musí vydržet celý závodní den.
  */
 const POKUS_MS = 10_000;
+
+/** Jak často se obnovují návrhy pomocníka (ST10-3): živě, ne až večer. */
+const NAVRHY_MS = 5_000;
 
 /**
  * Jak často se velitel ptá, kolik lodí vysílá polohu.
@@ -226,6 +232,13 @@ export default function Zastavka() {
     veliTady(ja ?? null, slug, zavod) &&
     (data ? jeDenRegaty(data.datum, data.datumKonce, Date.now()) : true);
   const uVody = ridim;
+  // <b>Pomocník na startu jen navrhuje</b> (ST10-1, Filip 14. 12. 2026):
+  // panel velitele nevidí, dostane dvě dlaždice a jeho klepnutí jde
+  // veliteli jako návrh. Dnes rozhoduje příznak pomocníka (jen pomocník,
+  // bez role); až bude velení podle pořadí (ST3), rozhodne
+  // `veliTentoTelefon`. `velim` je zbytek: kdo smí řídit a není jen pomocník.
+  const jenPomocnik = ridim && jePouzePomocnik(ja ?? null, slug, zavod);
+  const velim = ridim && !jenPomocnik;
 
   // <b>Kolik lodí vysílá polohu</b> — řádek v panelu startu z návrhu.
   // Ptá se jen velitel a jen tehdy, když panel něco drží: čtenáři regaty
@@ -507,9 +520,16 @@ export default function Zastavka() {
   // z detailu závodu: `prihlaskaId`, kterým se výsledek adresuje, nese
   // jen zápis. Načítá se až při otevření — na obrazovce, která je
   // otevřená celou rozjížďku, by to byl dotaz navíc o ničem.
-  type ProCo = { cislo: number; ukon: 'Ocs' | 'PresCaru' | 'Otacka360' | 'Otacka720' };
+  type ProCo = {
+    cislo: number;
+    ukon: 'Ocs' | 'PresCaru' | 'Otacka360' | 'Otacka720' | 'NavrhPresCaru' | 'NavrhDotek';
+  };
   const [vyber, setVyber] = useState<ProCo | null>(null);
   const [vyberLode, setVyberLode] = useState<ZapisLod[] | null>(null);
+  // <b>Dotek značky má druhý krok: kterou</b> (otázka 7, Filip 14. 12. 2026:
+  // kterákoliv značka, s výběrem). Nabízejí se značky trati rozjížďky.
+  const [dotekLodi, setDotekLodi] = useState<{ prihlaska: number; lod: string } | null>(null);
+  const [znacky, setZnacky] = useState<string[] | null>(null);
 
   // <b>Zrušení má vlastní vrstvu, ne tutéž jako výběr lodi.</b> Vybírá se
   // z důvodů, ne z lodí — sdílet jeden seznam by znamenalo rozhodovat
@@ -547,6 +567,7 @@ export default function Zastavka() {
   const otevriVyber = async (cislo: number, ukon: ProCo['ukon']) => {
     setVyber({ cislo, ukon });
     setVyberLode(null);
+    setDotekLodi(null);
     setChybaStartu(null);
     try {
       const zapis = await nactiZapis(slug, zavod, cislo);
@@ -569,6 +590,25 @@ export default function Zastavka() {
     if (vyber === null || cisloVPanelu === null) return;
     const lod = vyberLode?.find((l) => l.prihlaskaId === prihlaskaId)?.lod ?? '';
     const klic = klicUkonu();
+    if (vyber.ukon === 'NavrhDotek') {
+      setDotekLodi({ prihlaska: prihlaskaId, lod });
+      setZnacky(null);
+      void nactiTrat(slug, zavod, vyber.cislo)
+        .then((trat) =>
+          setZnacky([
+            ...new Set((trat?.prvky ?? []).flatMap((p) => [p.a.nazev, ...(p.b ? [p.b.nazev] : [])])),
+          ]),
+        )
+        .catch(() => setZnacky([]));
+      return;
+    }
+    if (vyber.ukon === 'NavrhPresCaru') {
+      zaradNaVode(slug, zavod, vyber.cislo, { co: 'navrh', klic, prihlaska: prihlaskaId, lod, druh: 'PresCaru' });
+      setCekaVRegate(cekajiciNaVode(slug, zavod));
+      setChybaStartu(null);
+      setVyber(null);
+      return;
+    }
     zaradNaVode(
       slug,
       zavod,
@@ -584,6 +624,19 @@ export default function Zastavka() {
     setVyber(null);
   };
 
+  /** Pomocník vybral značku: návrh doteku jde frontou (ST10-2). */
+  const oznacZnacku = (prvek: string | null) => {
+    if (vyber === null || dotekLodi === null) return;
+    zaradNaVode(slug, zavod, vyber.cislo, {
+      co: 'navrh', klic: klicUkonu(), prihlaska: dotekLodi.prihlaska, lod: dotekLodi.lod,
+      druh: 'Dotek', prvek,
+    });
+    setCekaVRegate(cekajiciNaVode(slug, zavod));
+    setChybaStartu(null);
+    setDotekLodi(null);
+    setVyber(null);
+  };
+
   // <b>Zapsaný předčasný start musí být vidět</b> (Filip, 8. 11. 2026:
   // *„dám OCS, vyberu loď, a neobjeví se mi ve výpisu trestů"*) — zápis,
   // který není vidět, se na vodě udělá podruhé.
@@ -593,11 +646,28 @@ export default function Zastavka() {
   // ho rozhodčí vzal zpět. Ptá se jen velitel, stejně jako na tresty.
   const { data: predcasneVPanelu, obnov: obnovZapisPanelu } = useData(
     () =>
-      cisloVPanelu === null || !ridim
+      cisloVPanelu === null || !velim
         ? Promise.resolve(null)
         : nactiPredcasneStarty(slug, zavod, cisloVPanelu),
+    [slug, zavod, cisloVPanelu, velim],
+  );
+
+  // <b>Návrhy pomocníka živě</b> (ST10-3, ST10-5): velitel je vidí pod
+  // panelem, pomocník u svých zápisů, co z nich velitel vzal. Po pěti
+  // vteřinách — pomocník stojí na druhém konci čáry a návrh, který velitel
+  // uvidí až po startu, je k ničemu.
+  const { data: navrhyStartu, obnov: obnovNavrhy } = useData(
+    () =>
+      cisloVPanelu === null || !ridim
+        ? Promise.resolve(null)
+        : nactiNavrhyStartu(slug, zavod, cisloVPanelu).catch(() => null),
     [slug, zavod, cisloVPanelu, ridim],
   );
+  useEffect(() => {
+    if (cisloVPanelu === null || !ridim) return;
+    const id = setInterval(obnovNavrhy, NAVRHY_MS);
+    return () => clearInterval(id);
+  }, [cisloVPanelu, ridim, obnovNavrhy]);
 
   // <b>Vzít zpět a odčinění, které ještě neodešly</b> (`na-vode-fronta.ts`).
   // Čtou se z fronty, takže přežijí i zabití appky; pruh je ukazuje hned,
@@ -625,6 +695,7 @@ export default function Zastavka() {
           obnov();
           obnovTresty();
           obnovZapisPanelu();
+          obnovNavrhy();
         }
       } finally {
         posilaNaVode.current = false;
@@ -636,7 +707,7 @@ export default function Zastavka() {
       zivy = false;
       clearInterval(id);
     };
-  }, [cekaVRegate.length, slug, zavod, obnov, obnovTresty, obnovZapisPanelu]);
+  }, [cekaVRegate.length, slug, zavod, obnov, obnovTresty, obnovZapisPanelu, obnovNavrhy]);
 
   const naVodu = (co: Parameters<typeof zaradNaVode>[3]) => {
     if (cisloVPanelu === null) return;
@@ -654,6 +725,7 @@ export default function Zastavka() {
     startVPanelu ? Date.parse(startVPanelu) - delkaS * 1000 : Number.POSITIVE_INFINITY,
   );
   const trestyVPanelu = trestyDoPruhu(tresty ?? undefined, cekaNaVode);
+  const navrhyVPanelu = navrhyDoPanelu(navrhyStartu, cekaNaVode, ja?.zobrazovane ?? 'já');
 
   // Odložení a odvolání jdou do téže fronty jako spuštění.
   const ukon = ridim
@@ -747,15 +819,15 @@ export default function Zastavka() {
           <Odpocet
             rozjizdky={rozjizdky}
             delkaProceduryMin={data.delkaProceduryMin}
-            naSpusteni={spustit}
-            naStartu={ohlas}
-            naUkon={ukon}
-            naOhlaseni={ohlasit}
-            naCasStartu={zapisCasStartu}
-            naPredcasnyStart={ridim ? (c) => otevriVyber(c, 'Ocs') : undefined}
-            naPresCaru={ridim ? (c) => otevriVyber(c, 'PresCaru') : undefined}
+            naSpusteni={velim ? spustit : undefined}
+            naStartu={velim ? ohlas : undefined}
+            naUkon={velim ? ukon : undefined}
+            naOhlaseni={velim ? ohlasit : undefined}
+            naCasStartu={velim ? zapisCasStartu : undefined}
+            naPredcasnyStart={velim ? (c) => otevriVyber(c, 'Ocs') : undefined}
+            naPresCaru={velim ? (c) => otevriVyber(c, 'PresCaru') : undefined}
             naPotvrzeniOcs={
-              ridim && cisloVPanelu !== null
+              velim && cisloVPanelu !== null
                 ? (prihlaska, lod) => {
                     // <b>OCS potvrzuje velitel</b> (Filip, 14. 12. 2026): ze
                     // „přes čáru" se startem nic samo nestane.
@@ -766,18 +838,26 @@ export default function Zastavka() {
                   }
                 : undefined
             }
-            naTrest={ridim ? otevriVyber : undefined}
+            naTrest={velim ? otevriVyber : undefined}
+            pomocnik={
+              jenPomocnik
+                ? { naNavrh: (c, co) => void otevriVyber(c, co === 'Dotek' ? 'NavrhDotek' : 'NavrhPresCaru') }
+                : undefined
+            }
+            navrhy={navrhyVPanelu}
+            naBeruPomocnika={velim ? (navrh) => naVodu({ co: 'beruPomocnika', navrh }) : undefined}
+            naBeruSvuj={velim ? (navrh) => naVodu({ co: 'beruSvuj', navrh }) : undefined}
             tresty={trestyVPanelu}
             ocs={ocsVPanelu}
             cekaNaVode={cekaNaVode.length}
             naOdcineniOcs={
-              ridim ? (prihlaska) => naVodu({ co: 'odcineni', prihlaska }) : undefined
+              velim ? (prihlaska) => naVodu({ co: 'odcineni', prihlaska }) : undefined
             }
-            naVzitZpetOcs={ridim ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
-            naVzitZpetTrest={ridim ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
-            naVykonano={ridim ? (trest) => naVodu({ co: 'vykonano', trest }) : undefined}
-            naVratVykonani={ridim ? (trest) => naVodu({ co: 'vykonanoZpet', trest }) : undefined}
-            naZruseni={ridim ? setRuseni : undefined}
+            naVzitZpetOcs={velim ? (ukon) => naVodu({ co: 'ocsZpet', ukon }) : undefined}
+            naVzitZpetTrest={velim ? (trest) => naVodu({ co: 'trestZpet', trest }) : undefined}
+            naVykonano={velim ? (trest) => naVodu({ co: 'vykonano', trest }) : undefined}
+            naVratVykonani={velim ? (trest) => naVodu({ co: 'vykonanoZpet', trest }) : undefined}
+            naZruseni={velim ? setRuseni : undefined}
             naCil={
               ridim
                 ? () => router.push(`/serie/${slug}/zavody/${zavod}/cil`)
@@ -791,11 +871,11 @@ export default function Zastavka() {
             chyba={chybaStartu}
             nedoslano={cekaNeco ? (stojiFronta ?? 'sit') : null}
             polohy={polohy}
-            konecDne={data.konecDne ?? null}
+            konecDne={velim ? (data.konecDne ?? null) : null}
             konecDoruceny={dorucenyKonec}
             cekaKonec={cekaKonec}
-            naKonecDne={otevriKonec}
-            naVratit={vratit}
+            naKonecDne={velim ? otevriKonec : undefined}
+            naVratit={velim ? vratit : undefined}
             vetaKonce={vetaKonce}
           />
 
@@ -904,15 +984,22 @@ export default function Zastavka() {
               paddingTop: 16,
               paddingBottom: 4,
             }}>
-            {vyber?.ukon === 'Ocs'
-              ? 'Předčasný start'
-              : vyber?.ukon === 'PresCaru'
-                ? 'Přes čáru'
-                : 'Otáčkový trest'}{' '}
-            — která loď?
+            {dotekLodi
+              ? `Dotek značky — ${dotekLodi.lod}: která značka?`
+              : `${
+                  vyber?.ukon === 'Ocs'
+                    ? 'Předčasný start'
+                    : vyber?.ukon === 'PresCaru' || vyber?.ukon === 'NavrhPresCaru'
+                      ? 'Přes čáru'
+                      : vyber?.ukon === 'NavrhDotek'
+                        ? 'Dotek značky'
+                        : 'Otáčkový trest'
+                } — která loď?`}
           </Text>
           <Text style={{ color: t.tlumeny, paddingHorizontal: 16, paddingBottom: 8 }}>
-            {vyber?.ukon === 'Ocs'
+            {vyber?.ukon === 'NavrhPresCaru' || vyber?.ukon === 'NavrhDotek'
+              ? 'Jde to veliteli jako návrh. Rozhodne on; u svých zápisů uvidíš, co vzal.'
+              : vyber?.ukon === 'Ocs'
               ? 'Zapíše se OCS. Vrátí-li se, klepni na ni v pruhu pod panelem; omyl vezmeš zpět podržením.'
               : vyber?.ukon === 'PresCaru'
               ? 'Lodi hrozí OCS a posádka dostane zprávu. Vrátí-li se, klepni na ni v pruhu pod panelem; po startu tam OCS potvrdíš.'
@@ -935,7 +1022,50 @@ export default function Zastavka() {
               lodě vedle sebe jsou vidět jako dvě různé.
               Co zůstává textem, je <b>kód, který loď už má</b>: ten
               varuje, že se zapisuje k lodi, u které něco stojí. */}
-          {vyberLode === null ? (
+          {dotekLodi ? (
+            znacky === null ? (
+              <Nacitani />
+            ) : (
+              <ScrollView
+                contentContainerStyle={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  paddingHorizontal: 16,
+                  paddingTop: 4,
+                  paddingBottom: 8,
+                }}>
+                {/* Značky trati rozjížďky; bez přijaté trati jen „jiná
+                    značka" — návrh se kvůli chybějící trati neztratí. */}
+                {[...znacky, null].map((z) => (
+                  <Pressable
+                    key={z ?? '—'}
+                    onPress={() => oznacZnacku(z)}
+                    accessibilityRole="button"
+                    accessibilityLabel={z ?? 'jiná značka'}
+                    style={({ pressed }) => ({
+                      width: '31.8%',
+                      minHeight: 60,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                      borderWidth: 1,
+                      borderRadius: 12,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: t.papir,
+                      borderColor: t.linka,
+                      opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <Text
+                      style={{ color: z ? t.text : t.tlumeny, fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+                      numberOfLines={2}>
+                      {z ?? 'jiná značka'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )
+          ) : vyberLode === null ? (
             <Nacitani />
           ) : (
             <ScrollView

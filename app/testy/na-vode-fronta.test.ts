@@ -6,17 +6,18 @@
  */
 import assert from 'node:assert/strict';
 
-import { nactiPredcasneStarty, nactiTresty, ulozTrest, zapisPredcasnyStart } from '../src/lib/api.ts';
+import { nactiNavrhyStartu, nactiPredcasneStarty, nactiTresty, ulozTrest, zapisPredcasnyStart } from '../src/lib/api.ts';
 import {
   cekajiciNaVode,
   klicUkonu,
+  navrhyDoPanelu,
   posliNaVode,
   predcasneDoPruhu,
   trestyDoPruhu,
   zaradNaVode,
 } from '../src/lib/na-vode-fronta.ts';
 import { cekajici, zahod } from '../src/lib/outbox.ts';
-import { kamVUkazce, ukazkaOdpovez, vypniUkazku, zapniUkazku } from '../src/lib/ukazka.ts';
+import { kamVUkazce, ukazkaJakoPomocnik, ukazkaOdpovez, vypniUkazku, zapniUkazku } from '../src/lib/ukazka.ts';
 
 let prosly = 0;
 const testy: [string, () => Promise<void>][] = [];
@@ -241,6 +242,49 @@ testy.push(['úkon u trestu, jehož založení server odmítl, z fronty zmizí',
   zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'trestZpet', trest: klic });
   assert.equal((await posliNaVode()).co, 'odeslano');
   assert.equal(cekajici('na-vode').length, 0);
+  vypniUkazku();
+}]);
+
+// <b>Pomocník navrhuje, velitel vybírá</b> (ST10). Dřív server pomocníkovi
+// přes čáru odmítl 403 a fronta úkon zahodila; teď jde jako návrh.
+testy.push(['pomocník: odmítnuté přes čáru jde jako návrh, velitel vezme nebo nechá', async () => {
+  const k = await ukazka();
+  vyprazdni();
+  const [joy, , luna] = k.lode;
+  assert.ok(joy && luna, 'v ukázce chybí lodě');
+  ukazkaJakoPomocnik(true);
+
+  const presCaru = klicUkonu();
+  const dotek = klicUkonu();
+  // Starší appka zařadila pomocníkovi přímo „přes čáru"; server odpoví 403.
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'presCaru', klic: presCaru, prihlaska: joy, lod: 'JOY' }, 1000);
+  zaradNaVode(k.serie, k.zavod, k.cislo,
+    { co: 'navrh', klic: dotek, prihlaska: luna, lod: 'LUNA', druh: 'Dotek', prvek: 'startovní bóje' }, 2000);
+
+  // Moje zápisy ukážou návrh hned, i bez signálu.
+  const hned = navrhyDoPanelu([], cekajiciNaVode(k.serie, k.zavod, k.cislo), 'Honza');
+  assert.deepEqual(hned.map((n) => [n.klic, n.muj, n.stav, n.odesila]), [[dotek, true, 'Ceka', true]]);
+
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  let navrhy = (await nactiNavrhyStartu(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.deepEqual(navrhy.map((n) => [n.klic, n.co, n.stav]), [[presCaru, 'PresCaru', 'Ceka'], [dotek, 'Dotek', 'Ceka']]);
+  assert.equal(navrhy[1].prvek, 'startovní bóje');
+  const predcasne = (await nactiPredcasneStarty(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.ok(!predcasne.some((u) => u.klic === presCaru), 'pomocníkovi vzniklo přes čáru');
+
+  // Velitel: beru pomocníka u přes čáru, beru svůj u doteku.
+  ukazkaJakoPomocnik(false);
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'beruPomocnika', navrh: presCaru }, 3000);
+  zaradNaVode(k.serie, k.zavod, k.cislo, { co: 'beruSvuj', navrh: dotek }, 4000);
+  const panel = navrhyDoPanelu(navrhy, cekajiciNaVode(k.serie, k.zavod, k.cislo), 'Miloš');
+  assert.deepEqual(panel.map((n) => [n.stav, n.odesila]), [['Prevzato', true], ['Nevzato', true]]);
+
+  assert.equal((await posliNaVode()).co, 'odeslano');
+  navrhy = (await nactiNavrhyStartu(k.serie, k.zavod, k.cislo)) ?? [];
+  assert.deepEqual(navrhy.map((n) => n.stav), ['Prevzato', 'Nevzato']);
+  const ukon = ((await nactiPredcasneStarty(k.serie, k.zavod, k.cislo)) ?? []).find((u) => u.klic === presCaru);
+  assert.ok(ukon, 'převzetí nezapsalo úkon velitele');
+  assert.equal(ukon.kdyV, new Date(1000).toISOString(), 'převzetí nemá čas pomocníkova klepnutí');
   vypniUkazku();
 }]);
 

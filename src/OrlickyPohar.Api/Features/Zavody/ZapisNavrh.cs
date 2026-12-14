@@ -74,4 +74,55 @@ public class ZapisNavrh
     public List<string> Neprecteno { get; set; } = [];
 
     public List<NavrhRadek> Radky { get; set; } = [];
+
+    /// <summary>
+    /// <b>Co zapisovatel viděl na startu</b> (ST10, Filip 14. 12. 2026).
+    /// <para>
+    /// Pomocník stojí na druhém konci dlouhé čáry a vidí, co velitel ne.
+    /// Jenže <i>„pomocník nikdy nerozhoduje sám"</i> — jeho klepnutí proto
+    /// není OCS ani trest, ale řádek jeho snímku, stejně jako jeho dojezdy
+    /// v cíli. Do výsledků se dostane jen tím, že ho velitel vezme
+    /// (<see cref="NavrhyStartuSprava"/>).
+    /// </para>
+    /// <para>
+    /// JSON ze stejného důvodu jako <see cref="Radky"/>: pracovní data, ke
+    /// kterým se nikdo nedotazuje podle lodi.
+    /// </para>
+    /// </summary>
+    public List<NavrhStartu> Start { get; set; } = [];
+}
+
+/// <summary>Co pomocník na startu navrhuje (ST10).</summary>
+public enum CoNaStartu
+{
+    /// <summary>Loď je přes čáru — před startem „hrozí OCS", po něm OCS.</summary>
+    PresCaru = 0,
+
+    /// <summary>Loď se dotkla značky (ZPJ 31) — trest 360°.</summary>
+    Dotek = 1,
+}
+
+/// <summary>
+/// Jeden návrh pomocníka ze startu. Klíč přichází z telefonu (fronta na
+/// vodě), takže opakované odeslání návrh nezdvojí — a týž klíč nese
+/// i velitelův úkon, když návrh vezme: podle něj se pozná „vzal pomocníka"
+/// od „viděl to sám".
+/// </summary>
+public class NavrhStartu
+{
+    public Guid Klic { get; set; }
+    public int PrihlaskaId { get; set; }
+    public CoNaStartu Co { get; set; }
+
+    /// <summary>Které značky se loď dotkla (otázka 7: kterékoliv, s výběrem).</summary>
+    public string? Prvek { get; set; }
+
+    /// <summary>Kdy pomocník klepl, podle hodin jeho telefonu.</summary>
+    public DateTimeOffset KdyV { get; set; }
+
+    /// <summary>
+    /// Kdy velitel řekl „beru svůj" — návrh nevzal. <c>null</c>, dokud
+    /// nerozhodl; vezme-li ho později přece, platí převzetí.
+    /// </summary>
+    public DateTimeOffset? NevzatoV { get; set; }
 }

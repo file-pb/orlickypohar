@@ -25,6 +25,8 @@ export type ZapisRadek = S["ZapisRadekVstup"];
 export type Navrhy = S["NavrhyDto"];
 export type Navrh = S["NavrhDto"];
 export type NavrhRadek = S["NavrhRadekDto"];
+/** Návrh pomocníka ze startu (ST10): přes čáru, nebo dotek značky. */
+export type NavrhStartu = S["NavrhStartuDto"];
 // Dokument popisuje kód včetně `null`, protože u výsledku je nepovinný.
 // Jako klíč slovníku a hodnota v nabídce ale prázdný být nesmí.
 export type KodVysledku = NonNullable<S["KodVysledku"]>;
@@ -398,6 +400,24 @@ export async function pouzijNavrh(
   return zapis(
     kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/navrhy/${autor}/pouzit`),
     {},
+  );
+}
+
+/**
+ * Vezme zaškrtnuté návrhy pomocníka ze startu (ST10-4). Server je zapíše
+ * touž cestou jako velitel: přes čáru, OCS, trest 360°, s časem
+ * pomocníkova klepnutí.
+ */
+export async function prevezmiNavrhyStartu(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  klice: string[],
+): Promise<string | null> {
+  return zapis(
+    `${API}/sprava/serie/${encodeURIComponent(serie)}/zastavky/${encodeURIComponent(zavod)}` +
+      `/rozjizdky/${cislo}/navrhy-startu/prevzit`,
+    { klice },
   );
 }
 
