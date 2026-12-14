@@ -21,6 +21,10 @@ Jeden řádek na use case:
 
 **ID · kdo · cíl · odkud · stav · závisí na**
 
+**Postup ke stavbě** (Filip 14. 12.): u use casu, který mění obrazovku,
+se nejdřív udělá návrh formulářů ke schválení. Teprve potom se
+implementuje.
+
 **Stav**
 
 | Stav | Co znamená |
@@ -89,7 +93,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
 | PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto`, **zadání zrevidované 14. 12.** pod tabulkou | PL14, PL15 |
-| PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | `k průchodu` | — |
+| PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | **sloučeno do PL1** 14. 12. (řádek *Vlastní, v poháru*) | PL1 |
 | PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno`; podle O1 se sleje s PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
 | PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
@@ -125,9 +129,17 @@ pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284)
 - **Je předvyplněný vším, co systém o lodi a posádce ví.** Kapitán ho
   zkontroluje, něco může změnit, a potvrdí. Pokyn „jedno klepnutí" je
   obrazný: co nejjednodušeji, protože skoro všechno už tam je.
-- **Posádka:** formulář ukáže evidovanou posádku lodi. Kapitán nebo
-  kormidelník se podívá, kdo jede a kdo ne, a může ji rovnou upravit.
-  Totéž platí pro kormidelníka.
+- **Výběr lodi jen u víc lodí.** Kdo má jednu loď, jde rovnou na ni.
+  Mezikrok „se kterou lodí se hlásíš" dostane jen ten, kdo jich má víc.
+- **Posádka jsou spárovaní lidé, nic se nepíše rukou.** Formulář ukáže
+  posádku lodi, tedy ty, kdo se k ní připojili na minulých regatách,
+  a u každého přepínač *jede / nejede*. Další jde přidat. Volné textové
+  pole `posadka` zmizí.
+- **Počet osob na palubě** zůstává předvyplněný.
+- **Pole kormidelník zmizí** (u majitelské lodi mate). Kormidelníkem je
+  ten, kdo přihlašuje.
+- **Kdo přihlašuje:** kapitán té lodi, který je přihlášený. Neřeší se,
+  kdo přesně to je.
 
 | Loď | Co je předvyplněné | Co se doplní |
 |---|---|---|
@@ -138,11 +150,16 @@ pořadatel (*„Jedeš jen tuhle regatu…? Domluv se s pořadatelem"*, ř. 284)
 | Od soukromého majitele | loď, je-li v poháru | dočasný kapitán, posádka |
 
 - **Schvaluje vždy rozhodčí** (P3). U lodi v poháru kontroluje jen to, co
-  je pro regatu nové. Na listině regaty je loď až po schválení (P2).
+  je pro regatu nové. **Neschválenou loď vidí na listině jen rozhodčí.**
+  Nikde jinde se neukáže, dokud ji neschválí (P2). Dnes je loď v poháru
+  na listině hned.
 - O rozhodnutí přijde push a mail, jako dnes u přihlášky do poháru.
 - Cesta „jen tahle regata, do poháru ne" zmizí (O1).
 - Posádku jde zapsat i během čekání, telefony se připojí až po schválení
   (PO9).
+
+**Před stavbou:** nejdřív návrh formulářů ke schválení, teprve pak se
+implementuje.
 
 **Hotovo, když:**
 
