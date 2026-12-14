@@ -341,4 +341,61 @@ public class StartovniProceduraSpravaTests(PostgresFixture fixture)
         Assert.Equal(Veleni.MimoDenRegaty, await veleni.PrevezmiAsync(pristi.Id, rozhodci, default));
         Assert.Null(await veleni.KdoVeliAsync(minula.Id, default));
     }
+
+    // ---- ST5: odklad s novým časem jedním tělem ----------------------------
+
+    /// <summary>
+    /// Odklad a nový čas v témže požadavku (ST5, 14. 12. 2026). Dřív šly
+    /// dvěma voláními a čas, který dorazil první, odklad smazal.
+    /// </summary>
+    [Fact]
+    public async Task Odklad_s_novym_casem_cas_nesmaze()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var zapis = sp.GetRequiredService<ZapisSprava>();
+        var veleni = sp.GetRequiredService<VeleniSprava>();
+        var (zavod, r) = await RegataAsync(db, Dnes);
+        var hlavni = await UzivatelAsync(db, "Hlavní");
+        Assert.Null(await veleni.PrevezmiAsync(zavod.Id, hlavni, default));
+
+        var ted = DateTimeOffset.UtcNow;
+        Assert.Null(await zapis.ProceduraAsync(r, DruhProcedury.Spustit, ted, default, hlavni, hlavni));
+
+        // Mikrosekundy dolů: Postgres drží méně, než .NET pošle.
+        var novy = new DateTimeOffset(ted.AddMinutes(30).Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, TimeSpan.Zero);
+        Assert.Null(await zapis.ProceduraAsync(
+            r, DruhProcedury.Odlozit, ted.AddMinutes(1), default, hlavni, hlavni, novy));
+
+        await db.Entry(r).ReloadAsync();
+        Assert.Equal(novy, r.StartV);
+        Assert.Equal(StavRozjizdky.Planovana, r.Stav);
+        // Ručně zapsaný čas od velitele je velitelský čas, jako v `StartAsync`.
+        Assert.True(r.StartOdVelitele);
+    }
+
+    [Fact]
+    public async Task Novy_cas_jde_jen_s_odkladem_a_jen_do_budoucna()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var zapis = sp.GetRequiredService<ZapisSprava>();
+        var (_, r) = await RegataAsync(db, Dnes);
+        var ted = DateTimeOffset.UtcNow;
+
+        Assert.Equal(ZapisSprava.NovyCasJenSOdkladem, await zapis.ProceduraAsync(
+            r, DruhProcedury.Spustit, ted, default, novyStart: ted.AddMinutes(20)));
+        Assert.Null(r.StartV);
+
+        Assert.Null(await zapis.ProceduraAsync(r, DruhProcedury.Spustit, ted, default));
+        await db.Entry(r).ReloadAsync();
+        var start = r.StartV;
+
+        Assert.Equal(ZapisSprava.NovyCasPredOdkladem, await zapis.ProceduraAsync(
+            r, DruhProcedury.Odlozit, ted.AddMinutes(1), default, novyStart: ted));
+        await db.Entry(r).ReloadAsync();
+        Assert.Equal(start, r.StartV);
+    }
 }

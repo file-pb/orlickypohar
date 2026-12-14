@@ -826,6 +826,14 @@ public class ZapisSprava(
         return null;
     }
 
+    /// <summary>Nový čas startu přišel s jiným úkonem než s odkladem.</summary>
+    public const string NovyCasJenSOdkladem =
+        "Nový čas startu jde s úkonem procedury poslat jen u odkladu.";
+
+    /// <summary>Nový čas po odkladu leží před odkladem samým.</summary>
+    public const string NovyCasPredOdkladem =
+        "Nový čas startu musí být později než odklad. Zadej čas, který teprve přijde.";
+
     /// <summary>
     /// Proč se z vody nestartuje ani neohlašuje: regata se dnes nejede (8b).
     /// </summary>
@@ -860,7 +868,14 @@ public class ZapisSprava(
         /// Kdo úkon dělá, a kdo velí — stejně jako u <see cref="StartAsync"/>.
         /// <c>null</c> u <paramref name="kdo"/> znamená „neřeší se".
         /// </summary>
-        Guid? kdo = null, Guid? velitel = null)
+        Guid? kdo = null, Guid? velitel = null,
+        /// <summary>
+        /// <b>Jen u odkladu: nový čas startu</b> (ST5, 14. 12. 2026). Jde
+        /// v témže požadavku, protože dvěma voláními se rozešlo pořadí: čas
+        /// zapsaný zvlášť dorazil dřív a odklad ho pak smazal
+        /// (<see cref="Procedura.NovyStart"/> u odkladu čas maže).
+        /// </summary>
+        DateTimeOffset? novyStart = null)
     {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
         if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
@@ -913,7 +928,22 @@ public class ZapisSprava(
             && await KonecDneSprava.ProcNejdeStartovatAsync(db, zavod, ted, cas.GetUtcNow(), ct) is { } poKonci)
             return poKonci;
 
-        rozjizdka.StartV = Procedura.NovyStart(druh, ted, zavod.DelkaProceduryMin)?.ToUniversalTime();
+        // <b>Nový čas u odkladu hlídá totéž co plánovaný start</b>
+        // (`StartAsync`): musí ležet za odkladem a po konci dne smí jen na
+        // další den. Přijatou trať plánovaný čas nežádá.
+        if (novyStart is { } novy)
+        {
+            if (druh != DruhProcedury.Odlozit) return NovyCasJenSOdkladem;
+            if (novy <= ted) return NovyCasPredOdkladem;
+            var poPlatnostiKonce = zavod.KonecDneV is { } konecV
+                && KonecDne.PlatiDo(konecV, zavod.KonecDneRegataKonci) is { } platiDo && novy >= platiDo;
+            if (!poPlatnostiKonce
+                && await KonecDneSprava.ProcNejdeStartovatAsync(db, zavod, ted, cas.GetUtcNow(), ct) is { } poKonciNovy)
+                return poKonciNovy;
+        }
+
+        rozjizdka.StartV = (novyStart ?? Procedura.NovyStart(druh, ted, zavod.DelkaProceduryMin))
+            ?.ToUniversalTime();
         rozjizdka.Stav = Procedura.StavPo(druh);
 
         // Odvolaná rozjížďka se jede znovu, takže zastavený čas padá —
@@ -921,9 +951,11 @@ public class ZapisSprava(
         rozjizdka.KonecV = null;
 
         // <b>Opakovaný start se počítá při odvolání</b> (ZPJ 36) — ale
-        // taky při svěšení, které odvolání dohnalo: appka drží jediný
-        // čekající úkon (`cekajici-start.ts`), takže ve výpadku sítě se
-        // odvolání přepíše svěšením a na server dojde jen to druhé.
+        // taky při svěšení, které odvolání dohnalo: appka do 14. 12. 2026
+        // držela jediný čekající úkon (`cekajici-start.ts`), takže ve výpadku
+        // sítě se odvolání přepsalo svěšením a na server došlo jen to druhé.
+        // Dnešní appka posílá obojí frontou (`fronta-startu.ts`); tohle drží
+        // starší balíčky.
         // Rozjížďka pak pořád „probíhá", a kdyby se počítadlo nezvedlo,
         // o opakovaném startu by nebylo nikde ani slovo.
         var dohnaneOdvolani = druh == DruhProcedury.OpakovacDolu
@@ -966,7 +998,10 @@ public class ZapisSprava(
         // že čas spočítaný z pravidla by nešlo opravit nikomu než veliteli.
         // (Příznak hlídá přepsání ručně zapsaného startu, ne to, čí hodiny
         // daly ten okamžik; proto ho `zapsanoV` nerozsvěcí.)
-        rozjizdka.StartOdVelitele = false;
+        //
+        // Výjimka je nový čas u odkladu: ten je ručně zapsaný, a když ho dal
+        // velitel, je to velitelský čas stejně jako v `StartAsync`.
+        rozjizdka.StartOdVelitele = novyStart is not null && kdo is { } k && velitel == k;
 
         // Naměřené časy se vážou ke startu, který právě přestal platit.
         // Nechat je spočítané ke starému času by u odvolané rozjížďky

@@ -8,7 +8,7 @@ import { jeVadaPrvku } from './stavba/odesilani';
  *
  * <para>
  * <b>Proč teprve teď.</b> Pravidlo repozitáře zakládá knihovnu až u třetí
- * kopie, a ta je tu od 21. 11. 2026: `cekajici-start.ts` drží úkon
+ * kopie, a ta je tu od 21. 11. 2026: `cekajici-start.ts` (dnes `fronta-startu.ts`) drží úkon
  * procedury, `tracker/nahravani.ts` dávku bodů a `stavba/fronta.ts` prvky
  * trati. Abstrakce ze dvou vzorků trefí špatnou hranici — tenhle tvar
  * stojí na třech.

@@ -28,8 +28,14 @@ public record StartVstup(DateTimeOffset? StartV = null);
 /// startéra). Cizí hodiny se neberou naslepo, mez hlídá
 /// <see cref="Spolecne.CasKlienta"/>.
 /// </para>
+/// <para>
+/// <b><see cref="NovyStartV"/> jen u odkladu</b> (ST5, 14. 12. 2026): nový
+/// čas, na který se odkládá, v témže těle. Dvěma voláními se rozešlo
+/// pořadí a odklad smazal čas, který dorazil před ním.
+/// </para>
 /// </summary>
-public record ProceduraVstup(DruhProcedury Druh, DateTimeOffset? ZapsanoV = null);
+public record ProceduraVstup(
+    DruhProcedury Druh, DateTimeOffset? ZapsanoV = null, DateTimeOffset? NovyStartV = null);
 
 /// <summary>
 /// Zastavení časomíry. Bez času se vezme okamžik požadavku;
@@ -137,7 +143,8 @@ public static class VysledkyEndpoints
                 "Čas startu se nepředává — počítá se z pravidla a z délky procedury regaty. "
                 + "`zapsanoV` je okamžik stisku: appka odpočítává z vlastních hodin a úkon "
                 + "podrží, dokud nemá kam ho odeslat, takže bez něj by start padl až ve "
-                + "chvíli, kdy telefon chytil síť.");
+                + "chvíli, kdy telefon chytil síť. `novyStartV` smí jen odklad: nový čas startu "
+                + "v témže požadavku.");
 
         // <b>Co trasování vidí u cíle</b> (nález R33). Jen návrh: zapisuje
         // pořád rozhodčí, stopa umí dodat přesnější čas, než na jaký
@@ -532,7 +539,8 @@ public static class VysledkyEndpoints
         var ja = await rozsahy.UzivatelIdAsync(kdo, ct);
         var velitel = await veleni.KdoVeliAsync(rozsah.ZavodId!.Value, ct);
 
-        if (await zapis.ProceduraAsync(rozjizdka, vstup.Druh, vstup.ZapsanoV, ct, ja, velitel) is { } chyba)
+        if (await zapis.ProceduraAsync(
+                rozjizdka, vstup.Druh, vstup.ZapsanoV, ct, ja, velitel, vstup.NovyStartV) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, ja));

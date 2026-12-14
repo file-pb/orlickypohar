@@ -12,7 +12,7 @@ import type { components } from './schema';
  * idempotentní).
  *
  * <b>Odesílá ho obrazovka regaty</b>, a až po podrženém úkonu procedury
- * téže regaty (`cekajici-start.ts`): konec dne doručený dřív než odklad
+ * téže regaty (`fronta-startu.ts`): konec dne doručený dřív než odklad
  * by na serveru narazil na rozjížďku, které pořád běží procedura.
  */
 

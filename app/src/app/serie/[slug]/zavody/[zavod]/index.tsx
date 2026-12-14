@@ -35,9 +35,7 @@ import {
   nactiTresty,
   zrusRozjizdku,
   vratKonecDne,
-  ohlasStart,
   OdmitnutoServerem,
-  provedProceduru,
   type UcastLodi,
   type Veleni,
   type VysledekZavodu,
@@ -47,13 +45,14 @@ import { pismoNaVyplni } from '@/lib/kontrast';
 import { veliTady } from '@/lib/role';
 import { baterieProcent, obnovBaterii } from '@/lib/tracker/baterie';
 import {
-  nactiCekajici,
-  platnyUkon,
-  sCekajicim,
-  ulozCekajici,
-  type CekajiciUkon,
+  cekajiciUkony,
+  sCekajicimi,
+  vyprazdniFrontu,
+  zahodRozjizdku,
+  zaradUkon,
   type UkonProcedury,
-} from '@/lib/cekajici-start';
+  type UkonStartuVeFronte,
+} from '@/lib/fronta-startu';
 import { PROCEDURA_S, DUVODY_ZRUSENI, stavStartu } from '@/lib/start';
 import { rozsah } from '@/lib/datum';
 import { body } from '@/lib/body';
@@ -143,12 +142,16 @@ export default function Zastavka() {
   // <b>Co appka drží, dokud to neprojde.</b> Čte se ze souboru, takže to
   // přežije i konec appky: start, který se nedoručil, se nesmí ztratit
   // s procesem.
-  const [ceka, setCeka] = useState<CekajiciUkon | null>(() =>
-    platnyUkon(nactiCekajici(), slug, zavod, Date.now()),
-  );
+  // Jedna fronta pro všechny úkony startu (`fronta-startu.ts`, ST5):
+  // druhý úkon bez signálu už nepřepíše první.
+  const [ceka, setCeka] = useState<UkonStartuVeFronte[]>(() => cekajiciUkony(slug, zavod));
+  const cekaNeco = ceka.length > 0;
+  // Proč fronta stojí: bez signálu, nebo vypršelé přihlášení — to druhé
+  // síť nespraví a rozhodčí to musí slyšet jinými slovy.
+  const [stojiFronta, setStojiFronta] = useState<'sit' | 'prihlaseni' | null>(null);
   // Neodeslaný úkon startu dosílá jen tahle obrazovka; restart by ho
   // nechal ležet, dokud se sem velitel nevrátí.
-  useZamekRestartu('cekajici-ukon', ceka !== null);
+  useZamekRestartu('cekajici-ukon', cekaNeco);
 
   // <b>Jedeme do přístavu, který ještě neodešel</b> (`konec-dne-fronta.ts`).
   // Čte se z fronty, takže přežije i zabití appky; restart počká, dokud
@@ -174,7 +177,7 @@ export default function Zastavka() {
   // Rozjížďky, jak je vidí odpočet: s dosazeným čekajícím úkonem. Tím
   // odpočet běží z hodin telefonu, ne z toho, co stihl potvrdit server
   // — první pravidlo pyramidy autority.
-  const rozjizdky = sCekajicim(data?.rozjizdky ?? [], ceka, delkaS);
+  const rozjizdky = sCekajicimi(data?.rozjizdky ?? [], ceka, delkaS);
 
   // <b>Tresty se čtou k té rozjížďce, kterou drí panel</b> — tedy
   // k té, co se jede, nebo k nejbližší plánované. Jiné číslo by
@@ -288,42 +291,46 @@ export default function Zastavka() {
   // <b>Zadání úkonu nečeká na odpověď.</b> Zapíše se do fronty a odpočet
   // se rozjede hned; odesílá se vedle (efekt níž). Dřív se čekalo na
   // server a bez signálu se po zmáčknutí neobjevilo nic.
-  const zadej = (cislo: number, druh: UkonProcedury) => {
-    const u: CekajiciUkon = { serie: slug, zavod, cislo, druh, kdy: Date.now() };
-    ulozCekajici(u);
-    setCeka(u);
+  const zarad = (u: Omit<UkonStartuVeFronte, 'serie' | 'zavod' | 'kdy'>) => {
+    zaradUkon({ serie: slug, zavod, kdy: Date.now(), ...u });
+    setCeka(cekajiciUkony(slug, zavod));
     setChybaStartu(null);
   };
+  const zadej = (cislo: number, druh: UkonProcedury, novyStart?: number) =>
+    zarad({
+      cislo,
+      druh,
+      // Odklad s novým časem je jedno tělo: čas poslaný zvlášť mohl dorazit
+      // dřív a odklad ho pak smazal.
+      startV:
+        druh === 'Odlozit' && novyStart !== undefined ? new Date(novyStart).toISOString() : null,
+    });
 
   // Odesílání fronty. Zkusí hned a pak každých pár vteřin, dokud to
-  // neprojde — na vodě signál přichází a odchází.
+  // neprojde — na vodě signál přichází a odchází. Jeden pokus naráz: dva
+  // souběžné by poslaly tentýž úkon dvakrát a pořadí by se rozsypalo.
+  const posilaFrontu = useRef(false);
   useEffect(() => {
-    if (!ceka) return;
+    if (!cekaNeco) {
+      setStojiFronta(null);
+      return;
+    }
     let zivy = true;
 
     const zkus = async () => {
+      if (posilaFrontu.current) return;
+      posilaFrontu.current = true;
       try {
-        await provedProceduru(
-          ceka.serie,
-          ceka.zavod,
-          ceka.cislo,
-          ceka.druh,
-          new Date(ceka.kdy).toISOString(),
-        );
+        const v = await vyprazdniFrontu(slug, zavod);
         if (!zivy) return;
-        ulozCekajici(null);
-        setCeka(null);
-        obnov();
-      } catch (e) {
-        // <b>Server odpověděl a odmítl.</b> Opakování by nepomohlo a
-        // fronta by bušila donekonečna; úkon se zahodí a důvod jde na
-        // obrazovku. Cokoliv jiného znamená, že to nedoletělo — zůstává
-        // ve frontě a zkusí to další tik.
-        if (!zivy || !(e instanceof OdmitnutoServerem)) return;
-        ulozCekajici(null);
-        setCeka(null);
-        setChybaStartu(e.duvod ?? 'Server úkon odmítl.');
-        obnov();
+        setCeka(cekajiciUkony(slug, zavod));
+        setStojiFronta(v.stoji);
+        // <b>Server odpověděl a odmítl.</b> Opakování by nepomohlo; úkon
+        // z fronty zmizel a důvod jde na obrazovku.
+        if (v.odmitnuto.length > 0) setChybaStartu(v.odmitnuto.at(-1)!);
+        if (v.odeslano > 0 || v.odmitnuto.length > 0) obnov();
+      } finally {
+        posilaFrontu.current = false;
       }
     };
 
@@ -333,7 +340,7 @@ export default function Zastavka() {
       zivy = false;
       clearInterval(id);
     };
-  }, [ceka, obnov]);
+  }, [cekaNeco, slug, zavod, obnov]);
 
   // <b>Odesílání konce dne.</b> Až po podrženém úkonu procedury: konec dne
   // doručený před odkladem by na serveru narazil na proceduru, která
@@ -343,7 +350,7 @@ export default function Zastavka() {
   // Pokus, který zrovna letí — vrácení na něj musí počkat (viz `vratit`).
   const pokusKonce = useRef<Promise<VysledekOdeslani> | null>(null);
   useEffect(() => {
-    if (!cekaKonec || ceka) return;
+    if (!cekaKonec || cekaNeco) return;
     let zivy = true;
 
     const zkus = async () => {
@@ -380,7 +387,7 @@ export default function Zastavka() {
       zivy = false;
       clearInterval(id);
     };
-  }, [cekaKonec, ceka, slug, zavod, obnov]);
+  }, [cekaKonec, cekaNeco, slug, zavod, obnov]);
 
   // Proceduru spouští jen ten, kdo velí. Práva hlídá server; tohle jen
   // neukazuje tlačítko tomu, komu nepatří — obrazovku regaty čte každý.
@@ -391,13 +398,15 @@ export default function Zastavka() {
   // <b>Start se neohlašuje rukou.</b> Odpočet doběhl, tím rozjížďka
   // odstartovala — appka to serveru řekne sama (viz `ohlasStart`).
   const ohlas = ridim
-    ? async (cislo: number) => {
+    ? (cislo: number) => {
         // Posílá se čas, na který odpočet došel, ne „teď": mezi nulou
         // a doručením je latence a u vody i výpadek, a bez něj by se
         // start zapsal později, než ho posádky slyšely.
+        //
+        // Jde frontou za úkony procedury: ohlášení doručené dřív než
+        // spuštění, které ho dalo, by server zapsal bez procedury.
         const startV = rozjizdky.find((r) => r.cislo === cislo)?.startV;
-        await ohlasStart(slug, zavod, cislo, startV ?? undefined);
-        obnov();
+        zarad({ cislo, druh: 'Ohlaseni', startV: startV ?? new Date().toISOString() });
       }
     : undefined;
 
@@ -405,20 +414,12 @@ export default function Zastavka() {
   // skutečný start — jedním endpointem, protože rozdíl mezi plánovaným
   // a padlým startem je jedině v tom, jestli ten čas už přišel
   // (`ZapisSprava`). Dvě cesty k témuž by se rozešly.
+  //
+  // Frontou, jako ostatní úkony startu: bez signálu čas neztratí a odpočet
+  // z něj běží hned. Odmítnutí přijde větou pod panelem.
   const zapisCasStartu = ridim
-    ? async (cislo: number, kdy: number) => {
-        setChybaStartu(null);
-        try {
-          await ohlasStart(slug, zavod, cislo, new Date(kdy).toISOString());
-          obnov();
-        } catch (e) {
-          setChybaStartu(
-            e instanceof OdmitnutoServerem
-              ? (e.duvod ?? 'Server čas startu odmítl.')
-              : 'Nepovedlo se zapsat — zkus to znovu.',
-          );
-        }
-      }
+    ? (cislo: number, kdy: number) =>
+        zarad({ cislo, druh: 'Cas', startV: new Date(kdy).toISOString() })
     : undefined;
 
   // <b>Ohlášení další rozjížďky.</b> Jediný úkon startu, který nejde
@@ -527,10 +528,8 @@ export default function Zastavka() {
       // signálu by se po návratu spojení doručil k rozjížďce, kterou
       // rozhodčí mezitím zrušil — a ta by se rozjela znovu. Na vodě je
       // to ten horší konec: zrušení je rozhodnutí, fronta jen doprava.
-      if (ceka?.cislo === ruseni) {
-        ulozCekajici(null);
-        setCeka(null);
-      }
+      zahodRozjizdku(slug, zavod, ruseni);
+      setCeka(cekajiciUkony(slug, zavod));
 
       setRuseni(null);
       obnov();
@@ -649,7 +648,7 @@ export default function Zastavka() {
 
   // Odložení a odvolání jdou do téže fronty jako spuštění.
   const ukon = ridim
-    ? (cislo: number, druh: UkonProcedury) => zadej(cislo, druh)
+    ? (cislo: number, druh: UkonProcedury, novyStart?: number) => zadej(cislo, druh, novyStart)
     : undefined;
 
   const kategorie = [...new Set(data?.poradi.map((v) => v.kategorie) ?? [])];
@@ -768,7 +767,7 @@ export default function Zastavka() {
                 : undefined
             }
             chyba={chybaStartu}
-            nedoslano={ceka !== null}
+            nedoslano={cekaNeco ? (stojiFronta ?? 'sit') : null}
             polohy={polohy}
             konecDne={data.konecDne ?? null}
             konecDoruceny={dorucenyKonec}
