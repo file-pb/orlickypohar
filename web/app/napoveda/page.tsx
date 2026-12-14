@@ -155,10 +155,10 @@ export default function Napoveda() {
 
       <h2 id="kde-to-je">Kde se co ve správě najde</h2>
       <p>
-        Ikonka účtu vpravo nahoře → <i>Správa</i>. Na rozcestníku ročníku je nahoře{" "}
-        <i>Co teď</i>, pod ním <b>karta každé regaty</b> (výsledky, přihlášky, směrnice,
-        trať) a pod regatami věci celého ročníku. Do správy regaty vede odkaz i z její
-        veřejné stránky.
+        Ikonka účtu vpravo nahoře → <i>Správa</i>. Ročník se otevře v tabu{" "}
+        <i>Regaty</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
+        v okně regaty pak štítek <i>na tahu jsi ty</i> u kroku dne. Do správy regaty
+        vede odkaz i z její veřejné stránky.
       </p>
 
       <h2 id="po-sobe">V jakém pořadí to jde</h2>

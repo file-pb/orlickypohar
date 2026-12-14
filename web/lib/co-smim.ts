@@ -198,32 +198,13 @@ export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
   const kam = (cesta: string) => `/sprava/${encodeURIComponent(serie)}${cesta}`;
 
   const vse: Varianta[][] = [
-    // <b>Co teď a Regaty jsou dva taby, ne jeden slepenec</b> (konzilium,
-    // 12. 11. 2026). Jsou to dvě otázky — „co čeká mně" a „v jakém stavu je
-    // která regata" — a jedno jméno nad oběma by byla tatáž vada, kterou
-    // Filip našel u tabu *Výsledky*: jméno slibuje míň, než za ním je.
+    // <b>Co teď už tab není</b> (DR9 a NA10, Filip 14. 12. 2026). Co na
+    // člověka čeká, ukáže badge na tabu, počet v řádku regaty a štítek
+    // v Dni regaty (`lib/na-tahu.ts`); adresa ročníku přesměruje na Regaty.
     //
-    // <b>Oba chtějí přehled zastávek</b>, a ten API pouští jen pořadateli
+    // <b>Regaty chtějí přehled zastávek</b>, a ten API pouští jen pořadateli
     // a rozhodčímu (403 → `nesmi`). Čistý editor by dostal tab, který mu
-    // nenaplní nikdy nic — dvě dlaždice, z toho jedna prázdná, se nečtou
-    // jako „mám málo práv", ale jako porucha.
-    [
-      {
-        nazev: "Co teď",
-        popis: "Co čeká zrovna teď, napříč regatami ročníku.",
-        kam: kam(""),
-        role: "Organizator",
-        pozadavek: { role: "Organizator", serie },
-        kdyz: (u) => poradatelemVRocniku(u, serie),
-      },
-      {
-        nazev: "Co teď",
-        popis: "Které regaty čekají na uznání a co je zapsané a není venku.",
-        kam: kam(""),
-        role: "Rozhodci",
-        pozadavek: { role: "Rozhodci", serie },
-      },
-    ],
+    // nenaplní nikdy nic.
     [
       {
         nazev: "Regaty",

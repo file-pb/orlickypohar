@@ -9681,3 +9681,16 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 }
 .pz-nove.pozor { color: var(--stav-zruseny); }
 .pz-znacky .pz-nove { margin-right: 0.25rem; }
+/* Badge kaskádou místo tabu Co teď (DR9, 14. 12. 2026): červené číslo na
+   tabu, v řádku regaty a v patě; štítek „na tahu jsi ty" v Dni regaty.
+   Číslo nese i čtečka (`aria-label`), barva je jen druhý kanál. */
+.odznak {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.4em; height: 1.4em; padding: 0 0.4em; margin-left: 0.4em;
+  border-radius: 99px; background: var(--stav-zruseny); color: #fff;
+  font-size: 0.8rem; font-weight: 700; line-height: 1; vertical-align: 0.1em;
+}
+.radek-regaty.ma-tah { box-shadow: inset 4px 0 0 var(--stav-zruseny); }
+.regaty-minule .na-tahu { font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
+.radek-regaty .na-tahu { flex-basis: 100%; font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
+.na-tahu-stitek { margin-left: 0.5em; color: var(--stav-zruseny); border-color: currentColor; font-weight: 700; }

@@ -168,6 +168,12 @@ echo
 echo "== Taby správy podle práv serveru =="
 node --experimental-strip-types ./prava-tabu.test.ts
 
+# DR9: badge kaskádou místo tabu Co teď — jeden výpočet pro tab, řádek
+# regaty i Den regaty, jen úkony, které ten, kdo se dívá, smí.
+echo
+echo "== Na tahu jsi ty =="
+node --experimental-strip-types ./na-tahu.test.ts
+
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="
 node --experimental-strip-types ./uz-v-poharu.test.ts
