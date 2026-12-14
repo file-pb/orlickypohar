@@ -77,4 +77,4 @@ Původní body W1–W11, A1–A4 a Z1–Z4 jsou v USE-CASES.md sloučené takto:
 - výhrady k řízení startu a cíle (P1);
 - neergonomické věci v přihlášce (P6);
 - drobné úpravy appky (P7);
-- rozpory O1–O12 v USE-CASES.md.
+- otevřené otázky v USE-CASES.md.

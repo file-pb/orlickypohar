@@ -88,14 +88,14 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `chybí`, **rozpor O1** | O1 |
+| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto` 14. 12. (O1). Jedna přihláška do obojího, nakonec ji odsouhlasí rozhodčí | Filipův nahraný komentář |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | `k průchodu` | — |
-| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno` | O1 (zůstane jako samostatná cesta?) |
+| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno`; podle O1 se sleje s PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
 | PL5 | kupec lodi | Převede ojetou loď: od majitele bez účtu i s účtem, rozhodčí potvrdí jedním úkonem *Předat a schválit* | kap UC2a, UC2b, B4, B5 | `postaveno` | — |
 | PL6 | rozhodčí, správce | Přijme loď do poháru a opraví jí kategorii, plachtu a jméno. Změna platí pro ročník | S/W3, kap B9, B11 | `k průchodu` | — |
 | PL7 | rozhodčí | Ve frontě přihlášek najde loď podle plachty nebo kapitána a hromadně schválí obnovy | roz1 2, 3 | `rozhodnuto` | ⏳PS |
-| PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | **rozpor O2** | O1 |
+| PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | `rozhodnuto` 14. 12. (O2): platí kód, loď je v poháru | — |
 | PL9 | kdokoli s účtem | Přihlásí půjčovní loď výběrem ze seznamu. Kormidelník je povinný | půjč B6 | `postaveno` | — |
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
 | PL11 | kapitán | Další sezónu obnoví loď do poháru | kap UC6 | `postaveno?` | — |
@@ -185,7 +185,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
 | CI1 | rozhodčí, pomocník | Chytá lodě v cíli klepnutím: mřížka, odlet do seznamu, shoda, návrh z trasování | S/P1, S/A3, web (cíl 10. 12.), STAV-RESENI | `k průchodu`. **Výhrady ze schůzky**, upřesní Filip [P7] | O12 |
-| CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`) [P7] | O4 |
+| CI2 | rozhodčí | Ukončí rozjížďku | roz2 P5, 4 | **`vada`**: dialog píše „dojezdy a kódy jde dál dopisovat" (`cil.tsx:985`), ale appka zbylým lodím zapíše DNF (`lib/cil.ts:365`). **Rozhodnuto 14. 12. (O4)**: DNF se zapíše dál, ale předtím modal ukáže zbylé lodě a rozhodčí to schválí nebo kód změní [P7] | srovnání |
 | CI3 | dva zapisovatelé | Porovnají své zápisy vedle sebe | STAV-RESENI, web | `postaveno` | — |
 | CI4 | rozhodčí | Klepací cíl na webu, se shodou a podle vzoru appky | STAV-RESENI (K7), web | `rozhodnuto`. Web počítá `i + 1`, `window.confirm` v `cil/cil.tsx:481` [P7] | — |
 | CI5 | pomocník | Cíl bez panelu velitele | roz2 10 | `rozhodnuto?` | — |
@@ -209,7 +209,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
 | ZA1 | závodník | Vidí, co se na regatě děje: stav startu, pokyny komise, trať, kdo dojel, výsledky | S/P3, S/Z1, STAV-RESENI R34, FRONTA C2 | `k průchodu`. Co chybí, upřesní Filip | O11 |
-| ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web | O1 |
+| ZA2 | kapitán | Přihlásí loď na regatu (a do poháru) **z appky** | S/P3, S/Z2 | `chybí`, appka posílá na web | PL1 |
 | ZA3 | kapitán | Spravuje posádku z appky: přidá a odebere člověka, sestaví posádku na regatu | S/P3, S/Z3 × erg B6 | `chybí` zčásti. Appka má skupiny *Stálá posádka / Na regatu / Telefony*, ale jen telefony a QR | O11 |
 | ZA4 | závodník | Trasování vydrží celou rozjížďku | S/Z4, FRONTA D | `postaveno`, na vodě neověřené | — |
 | ZA5 | posádka | Push dojde i na telefon, který má jen klíč lodi a nemá účet | roz2 P3, FRONTA C2 | `chybí` | — |
@@ -259,19 +259,6 @@ nevstupují. Zůstávají ve svých dokumentech.
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O1 · Jedna přihláška (S/P4) proti konziliím.**
-
-- Kapitán B6 a UC1 drží dva pojmy: loď se přihlásí jednou za rok do poháru,
-  pak na každou regatu, a novou loď do poháru schvaluje rozhodčí.
-- Web dnes říká: *„Jedeš jen tuhle regatu a do poháru nechceš? Domluv se
-  s pořadatelem."*
-- Otevřené je tedy dvojí. Čeká přihláška nové lodi na schválení rozhodčím?
-  A zmizí cesta „jen tahle regata"?
-
-**O2 · Loď zapsaná u stolu.** Roz1 bod 5 chtěl hosta mimo pohár, do poháru
-až rozhodčí před uznáním. Kód zápisem u stolu loď do poháru rovnou schválí
-(Filip 2. 12.). Pravidlo S/P4 kód spíš potvrzuje. Platí tedy kód?
-
 **O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
 
 - prvek;
@@ -281,13 +268,6 @@ až rozhodčí před uznáním. Kód zápisem u stolu loď do poháru rovnou sch
   odevšad", psycholog konzilia nesouhlasil.
 
 V ukázkovém režimu jde všechno.
-
-**O4 · DNF při ukončení rozjížďky.**
-
-- Konzilium chce, aby se DNF nezapisovalo samo a aby uznání blokovaly lodě
-  bez kódu.
-- Appka DNF zapíše a dialog tvrdí opak.
-- Je to cíl [P7]. Oprava věty je drobnost, oprava chování chce srovnání.
 
 **O5 · Protestní lhůta.** Běží od dojezdu rozjížďky (ZPJ 60.3(b), dnešní
 server), od konce dne, nebo od AP? A u vícedenní regaty po dnech?
@@ -315,6 +295,18 @@ na regatu? Nebo i něco v pohledu „co se děje"?
 *chytání lodí v cíli* klepací cíl, nebo něco jiného, třeba návrh
 z trasování?
 
+## Rozhodnuto 14. 12.
+
+- **O1 · Jedna přihláška.** Jedna přihláška do regaty i do poháru, kterou
+  nakonec odsouhlasí rozhodčí. Cesta „jen tahle regata, do poháru ne"
+  zmizí, každá loď je v poháru. **Podrobnosti dodá Filip nahraným
+  komentářem**, teprve pak se PL1 rozepíše.
+- **O2 · Loď zapsaná u stolu.** Platí kód: loď je rovnou v poháru.
+- **O4 · DNF při ukončení rozjížďky.** DNF se zapisuje dál. Předtím ale
+  modal ukáže lodě, kterým se zapíše, a rozhodčí to buď schválí, nebo
+  lodím kód změní. Je to změna chování v cíli, proto jde nejdřív jako
+  srovnání *teď × návrh* (pravidlo 7).
+
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
 1. **Vady, které berou důvěru.** Na laděných obrazovkách se opravuje rovnou
@@ -324,7 +316,7 @@ z trasování?
    - k tomu zkouška stavitele s balíčkem z Play.
 
    Proč první: na schůzce to selhalo před Milošem.
-2. **Rozhodnout O1 a postavit PL1.** Jedna přihláška odemyká PL8, ZA2
+2. **PL1 po Filipově komentáři.** Jedna přihláška odemyká PL8, ZA2
    a ergonomii přihlášky. Lednová výzva přivede nové lodi právě touhle
    cestou.
 3. **Start a cíl.** ST1, CI1, ST3, ST5 a CI4 jako jedno srovnání *teď ×
