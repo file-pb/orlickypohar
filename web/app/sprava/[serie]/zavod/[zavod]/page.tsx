@@ -241,26 +241,15 @@ async function nactiDen(
   const kolikaty = Math.round((Date.parse(dnes) - Date.parse(od)) / 86_400_000) + 1;
   const vicedenni =
     dnuCelkem > 1 && kolikaty >= 1 && kolikaty <= dnuCelkem ? { den: kolikaty, z: dnuCelkem } : undefined;
-  const mezidenni = !!vicedenni && vicedenni.den < vicedenni.z;
-
-  // <b>Lhůta za den</b> mimo poslední den: jen rozjížďky, které dnes
-  // odstartovaly. Lhůta uznání je za celou regatu, a v sobotu večer by se
-  // tak žádná neukázala.
-  const dnesni = (rj ?? []).filter((r) => r.startV && dnesVPraze(Date.parse(r.startV)) === dnes);
-  const limityDne = dnesni.filter((r) => r.protestniLimit).map((r) => r.protestniLimit!);
-  const lhutaDne =
-    rj === undefined
-      ? undefined
-      : limityDne.length === 0
-        ? null
-        : { do: limityDne.reduce((a, b) => (a > b ? a : b)), uplynula: dnesni.filter((r) => r.protestniLimit).every((r) => r.limitUplynul) };
 
   // Lhůta: z uznání, když na něj přihlášený má; jinak z rozjížděk —
-  // rozhoduje ta, která skončí nejpozději.
+  // rozhoduje ta, která skončí nejpozději. <b>I u vícedenní regaty</b>
+  // (DR5, 14. 12. 2026): lhůta je po rozjížďkách, 2 h od dojezdu poslední
+  // lodi (O5), a krok 12 ukáže nejpozdější konec z odjetých — stejně jako
+  // server (`Uznani.Lhuta`). Dřív web mimo poslední den počítal jen dnešní
+  // rozjížďky a s uznáním se rozcházel.
   const limity = (rj ?? []).filter((r) => r.protestniLimit).map((r) => r.protestniLimit!);
-  const lhuta = mezidenni
-    ? lhutaDne
-    : uznani.data
+  const lhuta = uznani.data
     ? { do: uznani.data.lhuta.do, uplynula: uznani.data.lhuta.uplynula }
     : rj === undefined
       ? undefined
