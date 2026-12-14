@@ -115,7 +115,7 @@ jde o jeden krok, nikdy o dvě přihlášky.** Rozhoduje to, jaká je loď:
 | **Majitelská loď, která v poháru je** | Jedno tlačítko. Kapitánovi přijde oznámení, že je loď přihlášená. Všechny náležitosti už má |
 | **Loď z půjčovny, která v poháru je** | Sepíšou se nezbytné údaje kapitána, který si ji půjčil |
 | **Loď z půjčovny, která v poháru není** | Popíše se, co je to za loď a jaký má znak (PL15) |
-| **Loď půjčená od soukromého majitele** | Druhý mód půjčené lodi (P1). Loď má majitele, ale na regatě ji řídí někdo jiný. Jak ji přihlásit, se zatím neřeklo, viz otázku P6 |
+| **Loď půjčená od soukromého majitele** | Druhý mód půjčené lodi (P1). Loď má majitele, ale na regatě ji řídí někdo jiný. **Přihlásí ji ten, kdo si ji půjčuje, a je to dnešní dočasný kapitán** (P6, PO8) |
 
 **Schvaluje vždy rozhodčí** (P3), i u lodi, která v poháru je. U ní ale
 s menší prací: údaje lodi už má, kontroluje jen to, co je pro regatu nové.
@@ -282,8 +282,6 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
 **K PL1 (komentář 14. 12.), zbývá:**
 
-- **P6 · Loď půjčená od soukromého majitele.** Kdo ji přihlásí: majitel,
-  nebo ten, kdo si ji půjčil? A je to dnešní *dočasný kapitán* (PO8)?
 - **P7 · Kormidelník a posádka na regatu.** Vyplní se už v jednom kroku
   přihlášky, nebo kdykoliv do prezence? (Odpověď na P3 se k tomu
   nevyjádřila.)
@@ -340,6 +338,8 @@ z trasování?
   majitele. Nová loď je na listině regaty až po schválení rozhodčím.
   Schvaluje se vždy, u lodi, která v poháru je, s menší prací. Poznávací
   znak se píše k lodi a rozhodčí ho opraví.
+- **P6.** Loď půjčenou od soukromého majitele přihlásí ten, kdo si ji
+  půjčuje. Je to dnešní dočasný kapitán (PO8).
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
