@@ -706,11 +706,18 @@ public class ZapisSprava(
         var (upraveny, chyba) = Zapis.UpravZnak(znak);
         if (chyba is not null) return chyba;
 
-        var ucast = await db.Ucasti.FirstOrDefaultAsync(u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaskaId, ct);
+        var ucast = await db.Ucasti
+            .Include(u => u.Prihlaska!).ThenInclude(p => p.Lod)
+            .FirstOrDefaultAsync(u => u.ZavodId == zavodId && u.PrihlaskaId == prihlaskaId, ct);
         if (ucast is null || !Zapis.NaRegate(ucast.Stav))
             return "Loď na regatu přihlášená není. Přihlas ji, nebo jí rovnou zapiš dojezd.";
 
+        // <b>Rozšiř a stáhni, krok 1</b> (PL15, `Lod.PoznavaciZnak`): znak se
+        // zapisuje do účasti i do lodi. I prázdný — oprava v cíli říká, jak
+        // loď vypadá, a až krok 2 přepne čtení na loď, smazaný znak by se
+        // jinak z lodi vrátil.
         ucast.PoznavaciZnak = upraveny;
+        if (ucast.Prihlaska?.Lod is { } lod) lod.PoznavaciZnak = upraveny;
         await db.SaveChangesAsync(ct);
         return null;
     }
