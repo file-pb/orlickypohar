@@ -307,7 +307,12 @@ async function nactiDen(
     protestyVypnute,
     vicedenni,
     uznani: uznani.data
-      ? { uznano: uznani.data.uznano, uznanoV: uznani.data.uznanoV, jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat }
+      ? {
+          uznano: uznani.data.uznano,
+          uznanoV: uznani.data.uznanoV,
+          jdeUznat: uznani.data.jdeUznat && uznani.data.smiUznat,
+          jdeUznatSeZkracenim: uznani.data.jdeUznatSeZkracenim && uznani.data.smiUznat,
+        }
       : detail
         ? { uznano: !!verejneUznano, uznanoV: verejneUznano, jdeUznat: false }
         : undefined,

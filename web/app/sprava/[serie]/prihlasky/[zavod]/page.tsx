@@ -17,6 +17,8 @@ import {
 import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
 import { nactiPolohy } from "@/lib/polohy";
 import { nactiZavod } from "@/lib/api";
+import { nactiJa } from "@/lib/ja";
+import { prava, smi } from "@/lib/co-smim";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
 import QRCode from "qrcode";
 import { adresaNapojeni } from "@/lib/klice-uctu";
@@ -112,11 +114,12 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   // dostane 403 a sekce se prostě nevykreslí.
   // Polohy a telefony jsou jen stav na kartě: výpadek kteréhokoliv z nich
   // schová řádek trackeru, listinu nezdrží.
-  const [{ stav, data: prehled }, { data: pomocnici }, snimekPoloh, detail] = await Promise.all([
+  const [{ stav, data: prehled }, { data: pomocnici }, snimekPoloh, detail, { ja }] = await Promise.all([
     nactiPrihlasky(serie, zavod),
     nactiPomocniky(serie, zavod),
     nactiPolohy(serie, zavod),
     nactiZavod(serie, zavod, true).catch(() => null),
+    nactiJa(),
   ]);
   const polohy = snimekPoloh ? new Map(snimekPoloh.lode.map((p) => [p.lodId, p])) : null;
   // Veřejná účast id lodi nenese, páruje se podle jména jako na tabuli.
@@ -229,6 +232,10 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
     preskoc: otevrena ? preskoceneZAdresy(zpravy.preskoc) : [],
     znovu: otevrena ? ZNOVU.find((k) => k === zpravy.znovu) : undefined,
     souhlasZneni: SOUHLAS,
+    // Startovné zapisuje jen pořadatel regaty, ne rozhodčí (DR14); stejné
+    // pravidlo jako `PrihlaskyEndpoints.PoradatelAsync`.
+    // Bez načteného účtu se neskrývá: rozhodne server.
+    smiStartovne: ja ? smi(prava(ja), { role: "Organizator", serie, zavod }) : undefined,
   };
   // Hláška úkonu u otevřené lodi patří k lodi, ne nad celou stránku: kotva
   // stránku odroluje na loď a nahoře by ji nikdo neviděl. Panely appky

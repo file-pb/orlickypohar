@@ -271,7 +271,16 @@ export type Spolecne = {
     souhlasZneni: string;
     /** Co dopadl poslední úkon u otevřené lodi — kreslí se u ní. */
     hlaska?: { chyba: boolean; text: string };
+    /**
+     * Smí zapsat startovné? Server ho pouští jen pořadateli regaty
+     * (`PrihlaskyEndpoints.StartovneAsync`); rozhodčímu se tlačítka
+     * nenabízejí (DR14). Chybí = smí.
+     */
+    smiStartovne?: boolean;
 };
+
+/** Kroky, které ten, kdo se dívá, udělat nesmí. */
+const nesmiKroky = (s: Spolecne): Krok[] => (s.smiStartovne === false ? ["startovne"] : []);
 
 /** Stav panelu „QR na regatu" jedné lodi. QR je tu po vydání pozvánky. */
 export type QrRegaty = {
@@ -611,10 +620,11 @@ function Volba({ children, veta }: { children: ReactNode; veta?: ReactNode }) {
  * se stránka vrátí na tutéž loď s dalším krokem na řadě (Z6).
  */
 function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
-    const osa = osaLodi(v, s.otevrena === l.prihlaskaId ? s.preskoc : []);
+    const nesmi = nesmiKroky(s);
+    const osa = osaLodi(v, s.otevrena === l.prihlaskaId ? s.preskoc : [], nesmi);
     const h = hotove(v);
     const preskoc = s.otevrena === l.prihlaskaId ? s.preskoc : [];
-    const znovu = s.otevrena === l.prihlaskaId ? s.znovu : undefined;
+    const znovu = s.otevrena === l.prihlaskaId && s.znovu && !nesmi.includes(s.znovu) ? s.znovu : undefined;
     const sk = (k: Krok): StavKroku => (k === znovu ? "na-rade" : osa.find((o) => o.krok === k)!.stav);
     const skryte = <Skryte serie={s.serie} zavod={s.zavod} lod={l} preskoc={preskoc} />;
     const odloz = (k: Krok) => adresa(s, l, { preskoc: [...preskoc, k].join(",") });
@@ -724,6 +734,7 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
             case "startovne": {
                 if (stav === "ok")
                     return { nazev: "Startovné zaplacené", drobne: l.startovnePoznamka ?? undefined };
+                if (nesmi.includes("startovne")) return { nazev: "Startovné", drobne: "vybírá pořadatel regaty" };
                 const platba = (zpusob: string, hlavni: boolean) => (
                     <form action={startovneAkce}>
                         {skryte}
@@ -988,7 +999,7 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
                 // Ke každému kroku s volbami se dá vrátit i po překliknutí
                 // a sáhnout i na ten, který ještě na řadě není.
                 const zmenit =
-                    k !== znovu && ZNOVU.includes(k) && (puvodni === "ok" || puvodni === "zbyva") && (k !== "kapitan" && k !== "telefony" || naRegatuQr(l));
+                    k !== znovu && ZNOVU.includes(k) && !nesmi.includes(k) && (puvodni === "ok" || puvodni === "zbyva") && (k !== "kapitan" && k !== "telefony" || naRegatuQr(l));
                 return (
                     <li key={k} className={`pz-krok ${stav}`}>
                         <span className="pz-uzel">
@@ -1129,7 +1140,7 @@ function Detail({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                 )}
             </div>
 
-            {skupinaStavu(stav) !== "mimo" && (
+            {skupinaStavu(stav) !== "mimo" && s.smiStartovne !== false && (
                 <form action={startovneAkce} className="rp-startovne">
                     <Skryte serie={s.serie} zavod={s.zavod} lod={l} preskoc={preskoc} />
                     <label title="Startovné zaplaceno">
@@ -1325,7 +1336,13 @@ export function Fronta({
             {ty.length > 0 && (
                 <>
                     <div className="rp-tah-h">
-                        <Nadpis d="ty" text="Na tahu jsi ty" pocet={ty.length} drobne="z webu, na veřejné listině ještě nejsou" />
+                        {/* Na tahu je jen ten, komu server u lodi nějaký úkon pustí (DR14). */}
+                        <Nadpis
+                            d="ty"
+                            text={ty.some((l) => l.mozneStavy.length > 0) ? "Na tahu jsi ty" : "Čeká na rozhodčího"}
+                            pocet={ty.length}
+                            drobne="z webu, na veřejné listině ještě nejsou"
+                        />
                         {smiSpravovat && proverene.length > 1 && (
                             <form action={zapsatProvereneAkce}>
                                 <input type="hidden" name="serie" value={s.serie} />

@@ -66,7 +66,9 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
           const vse = kroky.every((x) => x.stav === "hotovo");
           const maNaRade = kroky.some((x) => x.id === den.naRade);
           // Hotové místo bez kroku na řadě se sbalí do jednoho řádku.
-          const sbalit = vse && !maNaRade && !den.hotovo;
+          // Návrat s branou uznání se nesbaluje: v ní je „Vzít uznání zpět"
+          // a jinde není (DR12).
+          const sbalit = vse && !maNaRade && !den.hotovo && !(m === "navrat" && k.brana);
           return (
             <li key={m} className={`den-misto${vse ? " hotove" : ""}`}>
               {/* Místo je mezititulek na ose: ikona v uzlu, za ní název. */}
@@ -104,6 +106,13 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
                     <li key={x.id}>
                       <RadekKroku krok={x} naRade={x.id === den.naRade} href={kamKrok(x, k, cesta, den.naRade)} />
                       {x.id === den.naRade && <Karta krok={x} k={k} cesta={cesta} />}
+                      {/* <b>Den jde otevřít i s lodí, která nedorazila</b> (DR11,
+                          14. 12. 2026). Karta rozpravy dřív čekala, až bude
+                          rozprava „na řadě", tedy až po odbavení poslední
+                          lodi; loď, která nepřijela, tak den zablokovala. */}
+                      {x.id === "rozprava" && x.stav === "ceka" && x.id !== den.naRade && (
+                        <KartaRozpravy k={k} />
+                      )}
                       {x.id === "rozprava" && x.stav === "hotovo" && <VratitDen k={k} />}
                       {/* Brána uznání bydlí v kroku 13 (Filip, 10. 12. 2026). Je
                           vidět od první dojeté rozjížďky: zapisuje se v ní
@@ -175,6 +184,9 @@ function kamKrok(
       return cesta("vysledky");
     case "pristav":
       return cesta("tracker");
+    case "rozprava":
+      // Karta rozpravy je tady v Dni, kdykoliv rozprava čeká (DR11).
+      return krok.stav === "ceka" ? "#rozprava" : null;
     case "uznani":
       // Brána bydlí tady v kroku 13; když vidět není, řeší se ve Výsledcích.
       return k.brana && (krok.id === naRade || krok.stav === "hotovo" || dojeto(k)) ? "#uznani" : cesta("vysledky");
@@ -390,7 +402,7 @@ function KartaRozpravy({ k }: { k: Kontext }) {
   const n = k.nastaveni;
 
   return (
-    <div className="den-karta">
+    <div className="den-karta" id="rozprava">
       <p className="den-veta">Rozprava</p>
       <p>
         Na rozpravě oznamuješ

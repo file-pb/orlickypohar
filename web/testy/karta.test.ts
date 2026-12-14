@@ -91,4 +91,10 @@ zkus('poloha na ose lhůty se ořízne do 0–100 %', () => {
   assert.equal(polohaNaOse(0, 100, -5), 0);
 });
 
+zkus('DR13: předběžná po přístavu zamkne uznání, ne „Jedeme do přístavu“', () => {
+  const o = obrazKarty(r({ stav: 'Dokoncena', stavVysledku: 'Navrzeno', pocetVysledku: 3, poPristavu: true }));
+  assert.equal(o.tah.nadpis, 'Čeká na uznání');
+  assert.equal(obrazKarty(r({ stav: 'Dokoncena', stavVysledku: 'Navrzeno', pocetVysledku: 3 })).tah.nadpis, 'Zamkne se samo');
+});
+
 console.log(`  ${prosly} prošlo`);

@@ -73,6 +73,9 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
     nactiUznani(serie, zavod),
   ]);
   const uznana = uznani?.uznano ?? false;
+  // Den skončil: odjetá regata, nebo uznání hlásí „Regata skončila“.
+  const poPristavu =
+    prehled?.stavZavodu === "Odjety" || !!uznani?.podminky?.some((p) => p.kod === "skoncila" && p.splnena);
 
   // <b>Živé polohy mají vlastní podmínku, a užší</b> (oponentura, 24. 10.
   // 2026). Čtení výsledků je otázka na celý ročník —
@@ -334,7 +337,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
               obrazovce ho dělá seznam sám, osy tam padnou pod sebe. */}
           <nav className="rz-schema" aria-label="Schéma regaty">
             {prehled.rozjizdky.map((r) => {
-              const obraz = obrazRozjizdky(r, podleRozjizdky.has(r.cislo), uznana);
+              const obraz = obrazRozjizdky(r, podleRozjizdky.has(r.cislo), uznana, poPristavu);
               return (
                 <a key={r.cislo} href={`#rozjizdka-${r.cislo}`} className="rz-radek">
                   <span className={`rz-pan${r.stav === "Probiha" ? " jede" : ""}`}>{r.cislo}</span>
@@ -358,6 +361,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
                   zavod={zavod}
                   rozjizdka={r}
                   uznana={uznana}
+                  poPristavu={poPristavu}
                   otevriRevizi={zpravy.revize === String(r.cislo)}
                   trat={podleRozjizdky.get(r.cislo)}
                   cisloTrati={(() => {
