@@ -110,7 +110,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | **potvrzeno 14. 12.** · `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
 | PL14 | kapitán | Kalendář ročníku je **jeden sloupec řádků** a na každém řádku vpravo je tlačítko *Přihlásit* na tu regatu. Dnes jsou to dva sloupce karet bez tlačítka | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
 | PL15 | kapitán | Přihláška nese **poznávací znak lodi** (velký červený trup, modrý pruh na plachtě). Číslo plachty má nanejvýš asi pětina lodí. Dnes znak píše jen rozhodčí do účasti v zápisu (`Zavod.cs:841`, `ZapisSprava.cs`) | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
-| PL13 | rozhodčí | Náhradní loď: body jdou lodi, která doopravdy jela | půjč B10b | `otevřené` | — |
+| PL13 | rozhodčí | Náhradní loď: body jdou lodi, která doopravdy jela | půjč B10b; S 14. 12. | **Zamítnuto 14. 12.**: převod bodů se nestaví. Náhradní loď se přihlásí jako každá jiná (PL1) a body jdou jí. Kdyby to bylo třeba, opraví to rozhodčí ručně | — |
 
 ### PL1 · zadání (zrevidováno s Filipem 14. 12.)
 
