@@ -260,7 +260,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 | UR5 | návštěvník | Založí účet: fanoušek, kapitán, posádka kódem od kapitána | návš 1–4, 6 | `postaveno` | ⏳N |
 | UR6 | správce | Uklidí účty bez lodi | návš 8 | `rozhodnuto`, chce servisní účet u poskytovatele | — |
 | UR7 | všichni | Přihlašovací stránky Zitadelu jsou česky | návš F1 | `otevřené` | — |
-| UR9 | rozhodčí | **Jeden přepínač u regaty: *Pořadatelský tým to zvládne sám*.** Zapnutý dovolí pořadateli zapsat loď u stolu a tím ji schválit (PL8), zapisovat dojezdy a uznat výsledky. Nahradí dnešní dva přepínače `PoradatelZapisujeVysledky` a `PoradatelUznava` | S 14. 12. (O19); STAV-RESENI R38; uznání F3 | `rozhodnuto`. Sloučení dvou sloupců znamená změnu schématu ve třech krocích (AGENTS.md, *Změny schématu*) | — |
+| UR9 | rozhodčí | **Dva přepínače u regaty** (Filip 14. 12.): (1) ***Pořadatelský tým to zvládne sám***: pořadatel smí zapsat loď u stolu a tím ji schválit (PL8) a zapisovat dojezdy; (2) ***Pořadatelský tým smí i uznat výsledky***. Uznání je zvlášť, protože jde o body do poháru: když ho tým udělá špatně a Miloš se na to nepodívá, vrátí se mu to | S 14. 12. (O19); STAV-RESENI R38; uznání F3 | `rozhodnuto`. Dnes jsou to `PoradatelZapisujeVysledky` (rozšíří se o zápis lodí u stolu) a `PoradatelUznava` (`Zavod.cs:470`, `:636`); stačí přejmenovat a rozšířit, nic se neslučuje | — |
 | UR8 | správce, rozhodčí | Vidí *Kdo co udělal* | FRONTA C2, web mimo revizi | `postaveno` | — |
 
 ## 5. Den regaty a prezence
@@ -476,8 +476,9 @@ jednu regatu? Filip to chce ještě probádat.
   až bude licence Applu. Na iPhonu ho Apple neumožňuje ani s licencí,
   jde jen obejít přes schránku.
 
-- **O19.** Tři přepínače důvěry v pořadatele se sloučí do jednoho:
-  *Pořadatelský tým to zvládne sám* (UR9).
+- **O19.** Přepínače důvěry v pořadatele budou dva: *Pořadatelský tým
+  to zvládne sám* (přihlášky u stolu, dojezdy) a zvlášť *smí i uznat
+  výsledky*, protože jde o body do poháru (UR9).
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
