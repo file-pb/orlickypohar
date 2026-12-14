@@ -1,17 +1,24 @@
 import { Redirect, useRouter } from 'expo-router';
 import { Image, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 
+import { Kalendar } from '@/components/kalendar';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
-import { nactiDnesniRegatu, nactiSerie, nactiSerii, type Ja } from '@/lib/api';
+import { nactiDnesniRegatu, nactiSerie, nactiSerii, type Ja, type SerieDetail } from '@/lib/api';
 import { jePrihlasen } from '@/lib/identita';
 import { mojeOpravneni } from '@/lib/opravneni';
 import { dlazdice, kamRovnou, type Dlazdice, type RegataVKalendari } from '@/lib/rozcestnik';
 import { veliNekde } from '@/lib/role';
+import { kterySledovat, nejblizsiRegaty, novejsiRocnik } from '@/lib/sledovani';
+import { ukazkaBezi } from '@/lib/ukazka';
 
 /**
- * Domovská obrazovka: rozcestník podle toho, kdo appku zapnul.
+ * Domovská obrazovka: <b>úvod je kalendář a pod ním dlaždice podle rolí</b>
+ * (ZA7-1, Filip 14. a 15. 12. 2026). Kalendář nejbližších tří regat
+ * aktuálního ročníku je tu pro každého, i bez účtu; dlaždice *Velím regatě*,
+ * *Stavím trať* a *Jedu závod* jsou pod ním dole u palce. Mimo den regaty se
+ * úvod nepřeskakuje (ZA7-10). Návrh je v artefaktu „Appka mimo závod“.
  *
  * <b>Co tu bylo předtím.</b> Od 7. 11. 2026 tu bylo jen velké logo —
  * dočasný stav, který si Filip vyžádal, než se rozhodne, co sem patří
@@ -25,7 +32,7 @@ import { veliNekde } from '@/lib/role';
  *
  * <b>Přeskočit se smí jen podle přečtených rolí.</b> Dokud `/ja` neodpoví,
  * nebo když selže, vypadá každý jako čtenář — a kdyby se podle toho
- * přesměrovávalo, skončil by rozhodčí bez signálu na sledování a vypadalo
+ * přesměrovávalo, skončil by rozhodčí bez signálu bez dlaždic a vypadalo
  * by to, že mu appka sebrala půlku funkcí. Proto se při chybě kreslí
  * rozcestník: ukázat víc, než člověk potřebuje, je menší škoda než poslat
  * ho jinam, než chtěl.
@@ -69,6 +76,10 @@ export default function Domu() {
   // prázdným kalendářem by rozcestník velitele přeskočil na Sledování.
   const kalendarSedi = kalendar?.pro === klicJa;
 
+  // <b>Aktuální ročník pro kalendář úvodu</b> (ZA7-8): letošní, a když
+  // z něj nic nezbývá, nejbližší novější. Veřejné čtení, bez účtu.
+  const { data: rocnik } = useData(nactiRocnikUvodu);
+
   const nacita = nacitaJa || nacitaDnes || nacitaUcet || nacitaKalendar || !kalendarSedi;
   // „Jisté" neznamená „něco přišlo". Nepřihlášený dostane `null` bez chyby
   // a to je plnohodnotná odpověď; chyba je naopak neznalost.
@@ -95,10 +106,10 @@ export default function Domu() {
   // rozcestník na okamžik probliknul.
   if (rovnou) return <Redirect href={rovnou as Parameters<typeof router.push>[0]} />;
 
-  // <b>Čtyři dlaždice do mřížky, tři a míň na šířku.</b> Čtvercová unese
-  // dva řádky kontextu, širší řádková jeden, zato delší — a tři čtverce
-  // vypadají jako čtyři s dírou.
-  const mrizka = d.length === 4;
+  // <b>Tři dlaždice nejvýš</b>, od 15. 12. bez *Sledování*: vždycky ve
+  // sloupci. Mřížka 2×2 pro čtyři odešla s ní.
+  const regaty = rocnik ? nejblizsiRegaty(rocnik.zavody, new Date()) : [];
+  const odjete = rocnik?.zavody.filter((z) => z.stav === 'Odjety').length ?? 0;
 
   return (
     <ScrollView
@@ -109,7 +120,15 @@ export default function Domu() {
       // roztáhne obsah na výšku obrazovky a `marginTop: 'auto'` u dlaždic
       // je odsune dolů; hlavička s logem zůstává nahoře.
       contentContainerStyle={{ padding: 16, paddingBottom: 40, flexGrow: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 44 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          // Nepřihlášenému stojí vpravo nahoře i tlačítko *Přihlásit*
+          // (`_layout.tsx`), jako dřív na Sledování; bez rezervy přečnívá
+          // přes podtitul.
+          paddingRight: prihlasen === true || ukazkaBezi() ? 44 : 150,
+        }}>
         {/* <b>Ikona má dvě verze, stejně jako na ploše telefonu.</b>
             Světlá stojí na papíru, tmavá na pozadí tmavého vzhledu — bez
             toho by v tmavém režimu svítila na černé bílá dlaždice.
@@ -155,7 +174,7 @@ export default function Domu() {
 
       {/* <b>Chyba nezhasne rozcestník.</b> Role se nepřečetly, takže nabídka
           je kratší, než by měla být — a to se musí říct, jinak to vypadá,
-          že se appka zmenšila. Sledování funguje tak jako tak. */}
+          že se appka zmenšila. Kalendář funguje tak jako tak. */}
       {chybaJa || chybaDnes || spor ? (
         <Text style={{ color: t.vystraha, fontSize: 13, marginTop: 14 }}>
           {spor
@@ -164,25 +183,39 @@ export default function Domu() {
         </Text>
       ) : null}
 
-      {/* <b>Hlavní nejníž nad podlahou.</b> Ve sloupci jdou dlaždice nad
-          sledováním obráceně, takže ta, kvůli které člověk appku zapnul,
-          leží nejblíž palci a *Sledování* pod ní zůstává na dně. Mřížka 2×2
-          pořadí drží: tam jsou obě řady stejně blízko. */}
-      <View
-        style={{
-          marginTop: 'auto',
-          paddingTop: 18,
-          flexDirection: mrizka ? 'row' : 'column',
-          flexWrap: mrizka ? 'wrap' : 'nowrap',
-          gap: 12,
-        }}>
-        {(mrizka
-          ? d
-          : [...d.filter((x) => x.klic !== 'sledovani').reverse(), ...d.filter((x) => x.klic === 'sledovani')]
-        ).map((x) => (
-          <Kachlik key={x.klic} d={x} mrizka={mrizka} onPress={() => jdi(router, x.cil)} />
-        ))}
-      </View>
+      {/* <b>Kalendář nahoře</b> (ZA7-1, ZA7-4): nejbližší tři regaty, které
+          se ještě pojedou, první s rámečkem; pod nimi cesta na celý
+          ročník. Pořadí seriálu a odběr upozornění zůstaly v detailu
+          ročníku (ZA7-9). */}
+      {rocnik ? (
+        <View style={{ marginTop: 18 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{rocnik.nazev}</Text>
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginBottom: 4 }}>
+            {rocnik.zavody.length} regat · {odjete} odjetých
+          </Text>
+          <Kalendar slug={rocnik.slug} zavody={regaty} zvyraznitPrvni />
+          <Pressable
+            onPress={() => jdi(router, `/serie/${rocnik.slug}`)}
+            accessibilityRole="link"
+            hitSlop={6}
+            style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+            <Text style={{ color: t.voda, fontWeight: '600' }}>
+              Celý kalendář · {rocnik.zavody.length} regat ›
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* <b>Hlavní nejníž, u palce.</b> Ve sloupci jdou dlaždice obráceně:
+          ztlumené (role mimo okno, ZA7-11) nahoře, ta, kvůli které člověk
+          appku zapnul, nejblíž palci. */}
+      {d.length > 0 ? (
+        <View style={{ marginTop: 'auto', paddingTop: 18, gap: 12 }}>
+          {[...d].reverse().map((x) => (
+            <Kachlik key={x.klic} d={x} onPress={() => jdi(router, x.cil)} />
+          ))}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -218,6 +251,22 @@ async function nactiKalendar(ja: Ja | null): Promise<RegataVKalendari[]> {
   );
 }
 
+/**
+ * Ročník pro kalendář úvodu (ZA7-8): letošní, jinak nejnovější
+ * (`kterySledovat`); a když z něj už nic nezbývá, nejbližší novější
+ * zveřejněný (`novejsiRocnik`). Nejvýš tři veřejná čtení.
+ */
+async function nactiRocnikUvodu(): Promise<SerieDetail | null> {
+  const serie = (await nactiSerie()) ?? [];
+  const dnes = new Date();
+  const vybrany = kterySledovat(serie, dnes);
+  if (!vybrany) return null;
+  const detail = await nactiSerii(vybrany.slug);
+  if (!detail) return null;
+  const dalsi = novejsiRocnik(serie, vybrany, detail.zavody, dnes);
+  return (dalsi ? await nactiSerii(dalsi.slug) : null) ?? detail;
+}
+
 /** Cesty se skládají z částí slugů, takže typovaná `href` je tu až tady. */
 function jdi(router: ReturnType<typeof useRouter>, cil: string) {
   router.push(cil as Parameters<typeof router.push>[0]);
@@ -230,15 +279,7 @@ function jdi(router: ReturnType<typeof useRouter>, cil: string) {
  * vody by z ní udělala tlačítko *Startuj* — to na téhle obrazovce není nic
  * a nemá se mu podobat.
  */
-function Kachlik({
-  d,
-  mrizka,
-  onPress,
-}: {
-  d: Dlazdice;
-  mrizka: boolean;
-  onPress: () => void;
-}) {
+function Kachlik({ d, onPress }: { d: Dlazdice; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -247,10 +288,10 @@ function Kachlik({
       accessibilityLabel={`${d.nazev}. ${d.kontext}`}
       style={({ pressed }) => [
         {
-          // `48%` místo poloviny šířky: mezeru mezi sloupci drží `gap`,
-          // takže se tu o ni nesmí počítat podruhé.
-          width: mrizka ? '48%' : '100%',
-          minHeight: mrizka ? 116 : 76,
+          width: '100%',
+          minHeight: d.ztlumena ? 60 : 76,
+          // Ztlumená je připomínka role mimo okno (ZA7-11), ne úkon.
+          opacity: d.ztlumena ? 0.75 : 1,
           backgroundColor: d.hlavni ? t.zvyrazneni : t.papir,
           borderColor: d.hlavni ? t.voda : t.linka,
           borderWidth: d.hlavni ? 2 : 1,
