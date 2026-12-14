@@ -135,6 +135,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, **odložené** (O10): nejsou to základy. Konflikt osob zatím řeší rozhodčí ručně | — |
 | PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`. Pravdu má kormidelník, jak je v kódu (O8). Opravit závěr `posadka-na-regatu` | — |
 | PO9 | kapitán, posádka | Posádku jde zapsat už během čekání na schválení. Telefony se připojí až po schválení rozhodčím | S (komentář 14. 12., P7) = kap B12 (`407e1758`) | `k průchodu`, Filip potvrdil, že to tak má zůstat | — |
+| PO10 | člen posádky bez appky | Načte QR od kapitána a z téhož QR se dostane k instalaci appky. Po instalaci se spáruje bez dalšího kódu. Kapitán nemusí ukazovat zvlášť *Appka do telefonu* a zvlášť kód do posádky | S (komentář 14. 12.) | `postaveno` zčásti. QR míří na web `/klic` a ten telefonu bez appky napíše *nainstaluj ze stránky Appka a tenhle QR načti znovu* (`web/app/klic/klic-z-kotvy.tsx:52`). QR platí 48 h a do použití nepropadne. Chybí přímé stažení na té stránce a kód, který appka po instalaci převezme sama | O18 |
 | PO8 | kapitán | Svěří loď dočasnému kapitánovi (schovaná výjimka) | pos F 9. 12., půjč | `postaveno` | — |
 
 ## 3. Vypsání regaty
@@ -295,6 +296,12 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 **O17 · Půjčená loď opakovaně v appce (ZA8).** Jak se z appky přihlásí na
 další regatu ten, kdo jezdí na půjčené lodi a klíč dostává vždy jen na
 jednu regatu? Filip to chce ještě probádat.
+
+**O18 · Jeden QR i pro telefon bez appky (PO10).** Jak daleko to dotáhnout:
+(a) na stránce QR rovnou tlačítko ke stažení appky místo odkazu na stránku
+Appka, a po instalaci načíst týž QR znovu; nebo (b) navíc, aby si appka
+kód po instalaci převzala sama? Na Androidu to umí obchod Play, na
+iPhonu bez veřejné appky ne.
 
 ## Rozhodnuto 14. 12.
 
