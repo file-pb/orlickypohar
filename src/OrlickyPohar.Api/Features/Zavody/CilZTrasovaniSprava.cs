@@ -64,10 +64,31 @@ public class CilZTrasovaniSprava(AppDbContext db, TimeProvider cas)
     /// Čistá funkce schválně: rozhodnutí nepotřebuje databázi, takže se
     /// dá zkoušet bez Dockeru jako zbytek <c>CilZTrasovaniTests</c>.
     /// </para>
+    ///
+    /// <para>
+    /// <b>Zkrácená dráha má cíl jinde</b> (ST6-6). Od zkrácení je cíl
+    /// u prvku, který rozhodčí vybral, a poslední cílový prvek už nikdo
+    /// neprojede — hledat průjezd tam by návrh tiše vyprázdnil. Cílová
+    /// čára zkrácení vede mezi značkou a člunem s vlajkou S (ZPJ 32.2);
+    /// polohu člunu trať nezná, takže se z trasování navrhuje jen tam, kde
+    /// má zkrácený prvek oba konce (brána). Jinak věta, proč ne.
+    /// </para>
     /// </summary>
     public static (PrvekTrati? Cil, PrvekTrati? Predchozi, string? ProcNe) CilASmer(
-        IReadOnlyList<PrvekTrati> prvky)
+        IReadOnlyList<PrvekTrati> prvky, int? zkracenoUPrvkuId = null)
     {
+        if (zkracenoUPrvkuId is { } zkraceno && prvky.FirstOrDefault(p => p.Id == zkraceno) is { } novy)
+        {
+            if (novy.BojeA is null || novy.BojeB is null)
+                return (null, null, "Dráha je zkrácená. Cíl vede mezi značkou a člunem s vlajkou S, "
+                    + "jehož polohu trať nezná — dojezdy zapisuj z vody.");
+            var predNim = prvky.LastOrDefault(p => p.Poradi < novy.Poradi && p.BojeA is not null);
+            if (predNim is null)
+                return (null, null, "Před zkráceným cílem není na trati prvek, ze kterého by "
+                    + "se dal poznat směr.");
+            return (novy, predNim, null);
+        }
+
         var cil = prvky.LastOrDefault(p => p.Typ == TypPrvku.Cil);
         if (cil is null)
             return (null, null, "Trať nemá cíl — dojezdy vyhlašuje rozhodčí z vody, "
@@ -113,7 +134,7 @@ public class CilZTrasovaniSprava(AppDbContext db, TimeProvider cas)
             .OrderBy(p => p.Poradi)
             .ToListAsync(ct);
 
-        var (cil, predchozi, procNe) = CilASmer(prvky);
+        var (cil, predchozi, procNe) = CilASmer(prvky, trat.ZkracenoUPrvkuId);
         if (procNe is not null || cil?.BojeA is null || cil.BojeB is null || predchozi is null)
             return Nelze(procNe ?? "Z trati se cíl určit nedá.");
 

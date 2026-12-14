@@ -10415,6 +10415,8 @@ export interface paths {
         /**
          * Rozhodčí zkrátí trať — cíl je od teď u zadaného prvku
          * @description Jen rozhodčí ročníku a jen u rozjížďky, která se jede. Jde to i na přijaté trati: ve vodě se nic nemění, jen se část přestane plout. Pořadí se počítá normálně.
+         *
+         *     `zkracenoV` je čas klepnutí z telefonu; přijme se v okně kolem serverového času, jinak platí server. Lodím na regatě odejde push se jménem značky; opakované zkrácení u téhož prvku nic nemění a push neopakuje.
          */
         post: {
             parameters: {
@@ -10444,7 +10446,7 @@ export interface paths {
         };
         /**
          * Rozhodčí zkrácení zruší — jede se zase celá trať
-         * @description Jen rozhodčí ročníku a jen dokud se rozjížďka jede.
+         * @description Jen rozhodčí ročníku a jen dokud se rozjížďka jede. Lodím na regatě odejde push, že zkrácení neplatí.
          */
         delete: {
             parameters: {
@@ -13112,6 +13114,8 @@ export interface components {
             /** Format: date-time */
             zkracenoV?: null | string;
             rozjizdky?: null | number[];
+            /** Format: int32 */
+            tratId?: null | number;
         };
         VerejnyKonecDto: {
             nazev: string;
@@ -13722,6 +13726,8 @@ export interface components {
         ZkraceniVstup: {
             /** Format: int32 */
             prvek: number;
+            /** Format: date-time */
+            zkracenoV?: null | string;
         };
         /** @enum {unknown} */
         ZmenaDelky: "Beze" | "Prodlouzeno" | "Zkraceno";

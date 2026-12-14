@@ -305,7 +305,13 @@ public record VerejnaTratDto(
     /// nevede záložka.
     /// </para>
     /// </summary>
-    IReadOnlyList<int>? Rozjizdky = null);
+    IReadOnlyList<int>? Rozjizdky = null,
+    /// <summary>
+    /// Id trati. <b>Kvůli zkrácení z telefonu</b> (ST6): úkon se posílá
+    /// na trať, ne na rozjížďku, a appka trať čte touto veřejnou cestou.
+    /// U přestavby chybí — není co zkracovat.
+    /// </summary>
+    int? TratId = null);
 
 /// <summary>
 /// Trať v nabídce „jede se tahle". <b>Počet prvků je tu schválně</b>:

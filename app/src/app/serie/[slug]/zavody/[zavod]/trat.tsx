@@ -26,6 +26,13 @@ import {
   type PrvekTrati,
   type UkonZaJizdy,
 } from '@/lib/api';
+import {
+  cekajiciUkony,
+  vyprazdniFrontu,
+  zaradUkon,
+  zkraceniSFrontou,
+  type UkonStartuVeFronte,
+} from '@/lib/fronta-startu';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { stavStartu } from '@/lib/start';
 
@@ -52,6 +59,11 @@ import { stavStartu } from '@/lib/start';
  * značky netýká a vesty pod Y se hlásí na břehu. Obrazovka proto pracuje
  * s rozjížďkou, která je na řadě, i když ještě nejede; změna úseku
  * a chybějící značka jsou do startu ztlumené, stejnou mez drží server.
+ *
+ * <b>Zkrátit dráhu</b> (ST6, Filip 14. 12. 2026): třetí úkon za jízdy,
+ * vlajka S. Dlaždice stojí pod prvky, za C a M, aby se nic neposunulo.
+ * Jde frontou úkonů startu (`fronta-startu.ts`) s časem klepnutí, takže
+ * bez signálu se cíl rozhodčímu přesune hned a odejde, až bude kam.
  */
 
 /** Jak se o úkonu mluví. Táž slova jako na webu. */
@@ -87,10 +99,22 @@ function popisPrvku(p: PrvekTrati): string {
   return [typ, jmena, strana].filter(Boolean).join(' · ');
 }
 
+/**
+ * Jak se značce říká v pushi a na tabuli — totéž pravidlo jako server
+ * (`TratSprava.NazevZnacky`): jméno, u brány obě, v prvním pádě.
+ */
+function nazevZnacky(p: PrvekTrati): string {
+  return p.b ? `${p.a.nazev} – ${p.b.nazev}` : p.a.nazev;
+}
+
+/** Jak často fronta zkusí odeslat podržené zkrácení — jako panel regaty. */
+const POKUS_MS = 10_000;
+
 type Zadani =
   | { druh: 'ZmenaUseku'; prvek: number; popis: string }
   | { druh: 'ChybejiciZnacka'; prvek: number; popis: string }
-  | { druh: 'Pokyn' };
+  | { druh: 'Pokyn' }
+  | { druh: 'Zkratit' };
 
 export default function TratZaJizdy() {
   const { slug, zavod } = useLocalSearchParams<{ slug: string; zavod: string }>();
@@ -111,6 +135,10 @@ export default function TratZaJizdy() {
   const jede = naVode?.druh === 'jede';
 
   const [prvky, setPrvky] = useState<PrvekTrati[] | null>(null);
+  const [tratId, setTratId] = useState<number | null>(null);
+  const [zkracenoNaServeru, setZkracenoNaServeru] = useState<number | null>(null);
+  const [ceka, setCeka] = useState<UkonStartuVeFronte[]>(() => cekajiciUkony(slug, zavod));
+  const [rusiZkraceni, setRusiZkraceni] = useState(false);
   const [ukony, setUkony] = useState<UkonZaJizdy[] | null>(null);
   const [chyba, setChyba] = useState<string | null>(null);
   const [zadani, setZadani] = useState<Zadani | null>(null);
@@ -124,6 +152,8 @@ export default function TratZaJizdy() {
       nactiUkony(slug, zavod, cislo),
     ]);
     setPrvky(trat?.prvky ?? null);
+    setTratId(trat?.tratId ?? null);
+    setZkracenoNaServeru(trat?.zkracenoUPrvkuId ?? null);
     setUkony(vyhlasene ?? []);
   }, [slug, zavod, cislo]);
 
@@ -149,6 +179,44 @@ export default function TratZaJizdy() {
       setPosila(false);
     }
   }
+
+  // <b>Zkrácení jde frontou</b> (ST6-3): zápis nečeká na síť, cíl se
+  // rozhodčímu přesune hned a fronta ho pošle, až bude kam. Čas je čas
+  // klepnutí na „Zkrátit", ne doručení.
+  const zkraceni =
+    tratId !== null ? zkraceniSFrontou(zkracenoNaServeru, tratId, ceka) : null;
+  const cekaZkraceni = ceka.some(
+    (u) => (u.druh === 'Zkratit' || u.druh === 'ZrusitZkraceni') && u.trat === tratId,
+  );
+
+  function zaradZkraceni(druh: 'Zkratit' | 'ZrusitZkraceni', prvek?: number) {
+    if (cislo === null || tratId === null) return;
+    zaradUkon({ serie: slug, zavod, cislo, druh, kdy: Date.now(), trat: tratId, prvek });
+    setCeka(cekajiciUkony(slug, zavod));
+    setZadani(null);
+    setRusiZkraceni(false);
+    setChyba(null);
+  }
+
+  // Odesílání fronty, dokud v ní zkrácení čeká. Jedno vyprázdnění naráz
+  // hlídá sama fronta, takže se nepotká s panelem regaty.
+  useEffect(() => {
+    if (!cekaZkraceni) return;
+    let zivy = true;
+    const zkus = async () => {
+      const v = await vyprazdniFrontu(slug, zavod);
+      if (!zivy) return;
+      setCeka(cekajiciUkony(slug, zavod));
+      if (v.odmitnuto.length > 0) setChyba(v.odmitnuto.at(-1)!);
+      if (v.odeslano > 0 || v.odmitnuto.length > 0) await nactiObojí();
+    };
+    void zkus();
+    const id = setInterval(() => void zkus(), POKUS_MS);
+    return () => {
+      zivy = false;
+      clearInterval(id);
+    };
+  }, [cekaZkraceni, slug, zavod, nactiObojí]);
 
   async function odvolej(ukon: number) {
     if (cislo === null) return;
@@ -280,6 +348,11 @@ export default function TratZaJizdy() {
                   {p.poznamka ? (
                     <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>{p.poznamka}</Text>
                   ) : null}
+                  {zkraceni?.prvek === p.id ? (
+                    <Text style={{ color: t.voda, fontSize: 13, fontWeight: '700', marginTop: 2 }}>
+                      cíl po zkrácení · vlajka S
+                    </Text>
+                  ) : null}
 
                   {/* Dvě dlaždice, ne jedna s přepínačem: každý úkon se
                       vyhlašuje jiným znamením a chce jiné údaje, a na vodě se
@@ -313,12 +386,55 @@ export default function TratZaJizdy() {
                   </View>
                 </View>
               ))}
+
+              {/* <b>Zkrátit dráhu · vlajka S</b> (ST6-1): za C a M, ne mezi
+                  ně — prvky se neposouvají. Jedna dlaždice pro celou trať:
+                  značku, kde bude cíl, vybírá okno (ST6-2). */}
+              {zkraceni?.prvek != null ? (
+                <KartaZkraceni
+                  t={t}
+                  znacka={(() => {
+                    const p = prvky.find((x) => x.id === zkraceni.prvek);
+                    return p ? `${p.poradi}. ${nazevZnacky(p)}` : 'neznámý prvek';
+                  })()}
+                  ceka={zkraceni.ceka}
+                  jdeZrusit={jede}
+                  rusi={rusiZkraceni}
+                  onRusit={() => setRusiZkraceni(true)}
+                  onNechat={() => setRusiZkraceni(false)}
+                  onPotvrdit={() => zaradZkraceni('ZrusitZkraceni')}
+                />
+              ) : null}
+              {prvky.length > 1 && tratId !== null ? (
+                <Pressable
+                  disabled={!jede}
+                  onPress={() => setZadani({ druh: 'Zkratit' })}
+                  style={({ pressed }) => [
+                    s.dlazdice,
+                    { borderColor: t.linka, backgroundColor: t.papir, marginTop: 8,
+                      opacity: !jede ? 0.4 : pressed ? 0.6 : 1 },
+                  ]}>
+                  <Text style={[s.dlazdiceNadpis, { color: t.text }]}>Zkrátit dráhu</Text>
+                  <Text style={[s.dlazdicePopis, { color: t.tlumeny }]}>
+                    vlajka S · vybereš značku, kde bude cíl
+                  </Text>
+                </Pressable>
+              ) : null}
             </>
           )}
         </>
       )}
 
-      {zadani?.druh === 'Pokyn' ? (
+      {zadani?.druh === 'Zkratit' && prvky ? (
+        <OknoZkraceni
+          t={t}
+          cislo={cislo}
+          // Poslední prvek server nedovolí: tam cíl už je.
+          prvky={prvky.slice(0, -1)}
+          onZrus={() => setZadani(null)}
+          onZkrat={(prvek) => zaradZkraceni('Zkratit', prvek)}
+        />
+      ) : zadani?.druh === 'Pokyn' ? (
         <OknoPokynu
           t={t}
           posila={posila}
@@ -326,7 +442,7 @@ export default function TratZaJizdy() {
           onZrus={() => setZadani(null)}
           onVyhlas={vyhlas}
         />
-      ) : zadani ? (
+      ) : zadani && zadani.druh !== 'Zkratit' ? (
         <Okno
           zadani={zadani}
           t={t}
@@ -353,7 +469,7 @@ function Okno({
   onZrus,
   onVyhlas,
 }: {
-  zadani: Exclude<Zadani, { druh: 'Pokyn' }>;
+  zadani: Exclude<Zadani, { druh: 'Pokyn' } | { druh: 'Zkratit' }>;
   t: Barvy;
   posila: boolean;
   onZrus: () => void;
@@ -493,6 +609,157 @@ function Okno({
         </View>
       </View>
     </Modal>
+  );
+}
+
+/**
+ * <b>Kde bude cíl</b> (ST6-2). Výběr značky je první klepnutí, tlačítko
+ * s předmětem a časem druhé. Předvýběr „nejbližší před lodí na čele"
+ * tu není: obrazovka trati polohy lodí nečte a kvůli jednomu návrhu by
+ * musela.
+ */
+function OknoZkraceni({
+  t,
+  cislo,
+  prvky,
+  onZrus,
+  onZkrat,
+}: {
+  t: Barvy;
+  cislo: number | null;
+  prvky: PrvekTrati[];
+  onZrus: () => void;
+  onZkrat: (prvek: number) => void;
+}) {
+  const [vybrany, setVybrany] = useState<number | null>(null);
+  const [ted, setTed] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setTed(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, []);
+  const prvek = prvky.find((p) => p.id === vybrany) ?? null;
+  const hodina = new Date(ted).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onZrus}>
+      <View style={s.zastena}>
+        <View style={[s.okno, { backgroundColor: t.papir, borderColor: t.linka }]}>
+          <Text style={{ color: t.text, fontSize: 19, fontWeight: '700' }}>
+            Kde bude cíl{cislo !== null ? ` · rozjížďka ${cislo}` : ''}
+          </Text>
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 4 }}>
+            Vlajka S, ZPJ 32.2. Cíl je mezi značkou a člunem s vlajkou S.
+          </Text>
+          <ScrollView style={{ maxHeight: 320, marginTop: 12 }}>
+            {prvky.map((p) => (
+              <Pressable
+                key={p.id}
+                onPress={() => setVybrany(p.id)}
+                style={({ pressed }) => [
+                  s.volbaZnacky,
+                  {
+                    borderColor: vybrany === p.id ? t.voda : t.linka,
+                    backgroundColor: vybrany === p.id ? t.zvyrazneni : 'transparent',
+                    opacity: pressed ? 0.6 : 1,
+                  },
+                ]}>
+                <Text style={{ color: vybrany === p.id ? t.text : t.tlumeny, fontWeight: '600' }}>
+                  {p.poradi}. {popisPrvku(p)}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+            <Pressable
+              onPress={onZrus}
+              style={({ pressed }) => [
+                s.oknoTlacitko,
+                { borderColor: t.linka, borderWidth: 1, opacity: pressed ? 0.6 : 1 },
+              ]}>
+              <Text style={{ color: t.tlumeny, fontSize: 17, fontWeight: '700' }}>Zpět</Text>
+            </Pressable>
+            <Pressable
+              disabled={!prvek}
+              onPress={() => prvek && onZkrat(prvek.id)}
+              style={({ pressed }) => [
+                s.oknoTlacitko,
+                { backgroundColor: t.voda, opacity: pressed ? 0.6 : prvek ? 1 : 0.45 },
+              ]}>
+              <Text
+                style={{ color: pismoNaVyplni(t, t.voda), fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
+                {prvek ? `Zkrátit u ${nazevZnacky(prvek)} · ${hodina}` : 'Vyber značku'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/**
+ * Karta platného zkrácení. <b>Zrušit jde druhým klepnutím</b> (ST6-7):
+ * omylem klepnutá značka se musí dát vrátit dřív, než první loď dojede,
+ * ale ne jedním škrtnutím palce.
+ */
+function KartaZkraceni({
+  t,
+  znacka,
+  ceka,
+  jdeZrusit,
+  rusi,
+  onRusit,
+  onNechat,
+  onPotvrdit,
+}: {
+  t: Barvy;
+  znacka: string;
+  ceka: boolean;
+  jdeZrusit: boolean;
+  rusi: boolean;
+  onRusit: () => void;
+  onNechat: () => void;
+  onPotvrdit: () => void;
+}) {
+  return (
+    <View style={[s.vyhlaseny, { borderColor: t.voda, backgroundColor: t.papir, marginTop: 8 }]}>
+      <Text style={[s.vlajka, { color: t.text }]}>S</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontWeight: '600' }}>Zkráceno · cíl: {znacka}</Text>
+        {ceka ? (
+          <Text style={{ color: t.tlumeny, fontSize: 13, marginTop: 2 }}>
+            Posádky zatím nevidí, odejde samo.
+          </Text>
+        ) : null}
+        {rusi ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            <Pressable
+              onPress={onNechat}
+              style={({ pressed }) => [s.odvolat, { borderColor: t.linka, opacity: pressed ? 0.5 : 1 }]}>
+              <Text style={{ color: t.tlumeny, fontWeight: '600' }}>Nechat</Text>
+            </Pressable>
+            <Pressable
+              onPress={onPotvrdit}
+              style={({ pressed }) => [
+                s.odvolat,
+                { borderColor: t.stavZruseny, opacity: pressed ? 0.5 : 1 },
+              ]}>
+              <Text style={{ color: t.stavZruseny, fontWeight: '700' }}>
+                Zrušit · jede se celá dráha
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+      {jdeZrusit && !rusi ? (
+        <Pressable
+          onPress={onRusit}
+          style={({ pressed }) => [s.odvolat, { borderColor: t.linka, opacity: pressed ? 0.5 : 1 }]}>
+          <Text style={{ color: t.tlumeny, fontWeight: '600' }}>Zrušit zkrácení</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -689,6 +956,14 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     fontSize: 20,
+  },
+  volbaZnacky: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   volba: {
     flex: 1,

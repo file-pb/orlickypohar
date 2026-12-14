@@ -21,12 +21,19 @@ export function PanylkyRozjizdek({
   snimek,
   ted,
 }: {
-  snimek: Pick<Snimek, "rozjizdky">;
+  snimek: Pick<Snimek, "rozjizdky" | "zkraceni">;
   ted: number;
 }) {
   if (snimek.rozjizdky.length === 0) return null;
 
   const hodiny = casomira(snimek, ted);
+  // <b>Zkrácená dráha</b> (ST6-5): řádek pod panýlky, jen dokud se ta
+  // rozjížďka jede. Přidaný pod řadu, ne do ní — nic se nepřerovná.
+  const zk = snimek.zkraceni;
+  const zkracena =
+    zk && snimek.rozjizdky.some((r) => r.cislo === zk.cisloRozjizdky && r.stav === "Probiha")
+      ? zk
+      : null;
 
   return (
     <div className="rozjizdky-panylky" aria-hidden="true">
@@ -51,6 +58,9 @@ export function PanylkyRozjizdek({
           </i>
         );
       })}
+      {zkracena && (
+        <i className="rozjizdky-zkraceni">Zkráceno · cíl: {zkracena.cil}</i>
+      )}
     </div>
   );
 }

@@ -22,7 +22,12 @@ public record VraceniTratiVstup(string? Duvod);
 /// se nedoplní.
 /// </para>
 /// </summary>
-public record ZkraceniVstup(int Prvek);
+/// <param name="Prvek">Prvek, u kterého je od teď cíl.</param>
+/// <param name="ZkracenoV">
+/// Kdy rozhodčí klepl, podle hodin telefonu. Bez signálu appka zkrácení
+/// podrží; mimo okno <c>CasKlienta</c> platí čas serveru.
+/// </param>
+public record ZkraceniVstup(int Prvek, DateTimeOffset? ZkracenoV = null);
 
 /// <summary>
 /// Stav trati: stavitelé hlásí hotovo, rozhodčí přijímá a zamyká, přestavba
@@ -203,12 +208,18 @@ public static class TratEndpoints
             .WithDescription(
                 "Jen rozhodčí ročníku a jen u rozjížďky, která se jede. "
                 + "Jde to i na přijaté trati: ve vodě se nic nemění, jen se část "
-                + "přestane plout. Pořadí se počítá normálně.");
+                + "přestane plout. Pořadí se počítá normálně.\n\n"
+                + "`zkracenoV` je čas klepnutí z telefonu; přijme se v okně kolem "
+                + "serverového času, jinak platí server. Lodím na regatě odejde push "
+                + "se jménem značky; opakované zkrácení u téhož prvku nic nemění "
+                + "a push neopakuje.");
 
         g.MapDelete("/{trat:int}/zkraceni", ZrusZkraceniAsync)
             .WithTags("Bóje")
             .WithSummary("Rozhodčí zkrácení zruší — jede se zase celá trať")
-            .WithDescription("Jen rozhodčí ročníku a jen dokud se rozjížďka jede.");
+            .WithDescription(
+                "Jen rozhodčí ročníku a jen dokud se rozjížďka jede. Lodím na regatě "
+                + "odejde push, že zkrácení neplatí.");
 
         g.MapPost("/prestavba", PrestavbaAsync)
             .Produces<TratDto>()
@@ -394,7 +405,7 @@ public static class TratEndpoints
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } uzivatel) return Results.Forbid();
 
         var chyba = await sprava.ZkratAsync(
-            rozsah!.ZavodId!.Value, trat, vstup.Prvek, uzivatel, ct);
+            rozsah!.ZavodId!.Value, trat, vstup.Prvek, uzivatel, ct, vstup.ZkracenoV);
 
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }

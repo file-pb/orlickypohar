@@ -274,8 +274,11 @@ export default function Zastavka() {
         prvniFokus.current = false;
         return;
       }
+      // Zkrácení dráhy (ST6) se řadí do téže fronty z obrazovky trati.
+      // Co tam zůstalo neodeslané, převezme po návratu panel a pošle samo.
+      setCeka(cekajiciUkony(slug, zavod));
       void obnovTise();
-    }, [obnovTise]),
+    }, [obnovTise, slug, zavod]),
   );
   useEffect(() => {
     const posluchac = AppState.addEventListener('change', (stavAppky) => {

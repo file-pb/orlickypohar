@@ -169,6 +169,12 @@ export type Snimek = {
     cisloRozjizdky: number | null;
   } | null;
   /**
+   * <b>Zkrácená dráha</b> (ST6-5): rozjížďka a značka, u které je od
+   * zkrácení cíl. Nepovinné, aby starší snímky a ukázky zůstaly platné;
+   * `null` nebo chybí, když se jede celá trať.
+   */
+  zkraceni?: { cisloRozjizdky: number; cil: string } | null;
+  /**
    * Prvky trati na mapku (Filip, 15. 10. 2026: *„fajn by bylo tam dát
    * mapku trasy menší"*). Prázdné, když žádná trať není — mapa se pak
    * nekreslí vůbec, místo prázdného rámečku.
@@ -215,6 +221,7 @@ export function snimekZavodu(
           cisloRozjizdky: trat.cisloRozjizdky,
         }
       : null,
+    zkraceni: zkraceniZTrati(trat),
     kdy: new Date().toISOString(),
     nazev: detail.nazev,
     stav: detail.stav,
@@ -260,6 +267,23 @@ export function snimekZavodu(
       prvkyTrati: trat ? trat.prvky.length : null,
     },
     mapa: trat ? trat.prvky.map(naMapu) : [],
+  };
+}
+
+/**
+ * Zkrácení z veřejné trati, jak ho ukáže tabule. Jméno značky je totéž
+ * jako v pushi (`TratSprava.NazevZnacky`): jméno, u brány obě, bez
+ * skloňování.
+ */
+export function zkraceniZTrati(
+  trat?: VerejnaTrat | null,
+): { cisloRozjizdky: number; cil: string } | null {
+  if (!trat || trat.zkracenoUPrvkuId == null || trat.cisloRozjizdky == null) return null;
+  const p = trat.prvky.find((x) => x.id === trat.zkracenoUPrvkuId);
+  if (!p) return null;
+  return {
+    cisloRozjizdky: trat.cisloRozjizdky,
+    cil: p.b ? `${p.a.nazev} – ${p.b.nazev}` : p.a.nazev,
   };
 }
 

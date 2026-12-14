@@ -6424,6 +6424,18 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   right: calc(var(--pravy-blok) + 0.8 * var(--tv));
   display: flex; gap: calc(0.4 * var(--znacka));
 }
+/* Zkrácená dráha (ST6-5): řádek pod panýlky, vyjmutý z toku řady,
+   takže panýlky zůstanou, kde byly. */
+.tabule .rozjizdky-zkraceni {
+  position: absolute; top: calc(100% + 0.4 * var(--znacka)); right: 0;
+  white-space: nowrap; font-style: normal;
+  padding: calc(0.3 * var(--znacka)) calc(0.7 * var(--znacka));
+  border-radius: var(--r);
+  background: var(--pozadi); color: var(--text);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  font-size: calc(1 * var(--tv)); letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .tabule .rozjizdka-panylek {
   height: calc(2.4 * var(--znacka)); width: calc(2.4 * var(--znacka));
   display: flex; align-items: center; justify-content: center; gap: calc(0.5 * var(--znacka));
