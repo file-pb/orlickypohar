@@ -54,7 +54,19 @@ public record SnimekPoloh(
     bool OknoBezi,
     DateTimeOffset? OknoOd,
     IReadOnlyList<PolohaLodi> Lode,
-    IReadOnlyList<SporPoloh> Spory);
+    IReadOnlyList<SporPoloh> Spory,
+    IReadOnlyList<ZdrojTelefonu>? Zdroje = null);
+
+/// <summary>
+/// Odkud telefon bral polohu od otevření dne (DR7). Android hlásí, když
+/// polohu nedodává GPS, ale jiná aplikace (<c>mocked</c>); iPhone to neumí,
+/// takže u něj je <see cref="Podvrzenych"/> vždycky nula. <b>Jen pro správu</b>:
+/// veřejný pohled ani posádka to nedostávají.
+/// </summary>
+/// <param name="Bodu">Kolik bodů poslal od otevření dne.</param>
+/// <param name="Podvrzenych">Z toho podle telefonu z jiné aplikace.</param>
+/// <param name="PosledniPodvrzeny">Poslední bod byl z jiné aplikace.</param>
+public record ZdrojTelefonu(int LodId, int KlicId, int Bodu, int Podvrzenych, bool PosledniPodvrzeny);
 
 /// <summary>Jeden telefon lodi, jejíž telefony se rozcházejí.</summary>
 /// <param name="VzdalenostM">Jak daleko je od ukázané polohy; u ukázaného nula.</param>
@@ -503,7 +515,30 @@ public class PolohySprava(AppDbContext db, TimeProvider cas, OknaSprava okna)
         }
 
         var (lode, spory) = await LodeAsync(zavodId, okno.OtevrenoV, ted, ct);
-        return new SnimekPoloh(ted, okno.Bezi(ted), okno.OtevrenoV, lode, spory);
+        var zdroje = await ZdrojeAsync(zavodId, okno.OtevrenoV, ct);
+        return new SnimekPoloh(ted, okno.Bezi(ted), okno.OtevrenoV, lode, spory, zdroje);
+    }
+
+    /// <summary>
+    /// Body z jiné aplikace po telefonech od otevření dne (DR7). Počítá se
+    /// jedním dotazem nad body regaty; snímek se drží pět vteřin pro všechny,
+    /// takže to databázi nezatíží víc než jednou za pět vteřin.
+    /// </summary>
+    private async Task<List<ZdrojTelefonu>> ZdrojeAsync(int zavodId, DateTimeOffset od, CancellationToken ct)
+    {
+        var souhrn = await db.TrasaBody
+            .Where(b => b.Trasa!.ZavodId == zavodId && b.CasGps >= od)
+            .GroupBy(b => new { b.Trasa!.LodId, b.Trasa.KlicId })
+            .Select(g => new
+            {
+                g.Key.LodId,
+                g.Key.KlicId,
+                Bodu = g.Count(),
+                Podvrzenych = g.Count(b => b.Podvrzeny),
+                Posledni = g.OrderByDescending(b => b.CasGps).Select(b => b.Podvrzeny).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        return [.. souhrn.Select(x => new ZdrojTelefonu(x.LodId, x.KlicId, x.Bodu, x.Podvrzenych, x.Posledni))];
     }
 
     /// <summary>

@@ -131,7 +131,7 @@
                     "Upozorn\u011bn\u00ed"
                 ],
                 "summary": "Zap\u00ed\u0161e za\u0159\u00edzen\u00ed k odb\u011bru upozorn\u011bn\u00ed",
-                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed. Appka vol\u00e1, kdy\u017e se zm\u011bn\u00ed token nebo odb\u011bry, a jednou po ka\u017ed\u00e9 nov\u00e9 verzi appky (kv\u016fli hlavi\u010dce X-Appka-Verze); druh\u00fd z\u00e1pis t\u00e9ho\u017e tokenu jen p\u0159ep\u00ed\u0161e odb\u011bry. Odb\u011br m\u00e1 tvar `serie:{slug}` nebo `zavod:{slug}`. S kl\u00ed\u010dem \u00fa\u010dtu (X-Klic-Uctu) nebo tokenem se za\u0159\u00edzen\u00ed p\u0159i\u0159ad\u00ed \u00fa\u010dtu a dost\u00e1v\u00e1 i zpr\u00e1vy jen pro n\u011bj (p\u0159ihl\u00e1\u0161ky jeho lod\u00ed); registrace bez nich p\u0159i\u0159azen\u00ed zru\u0161\u00ed.",
+                "description": "Bez p\u0159ihl\u00e1\u0161en\u00ed. Appka vol\u00e1, kdy\u017e se zm\u011bn\u00ed token nebo odb\u011bry, a jednou po ka\u017ed\u00e9 nov\u00e9 verzi appky (kv\u016fli hlavi\u010dce X-Appka-Verze); druh\u00fd z\u00e1pis t\u00e9ho\u017e tokenu jen p\u0159ep\u00ed\u0161e odb\u011bry. Odb\u011br m\u00e1 tvar `serie:{slug}` nebo `zavod:{slug}`. S kl\u00ed\u010dem \u00fa\u010dtu (X-Klic-Uctu) nebo tokenem se za\u0159\u00edzen\u00ed p\u0159i\u0159ad\u00ed \u00fa\u010dtu a dost\u00e1v\u00e1 i zpr\u00e1vy jen pro n\u011bj (p\u0159ihl\u00e1\u0161ky jeho lod\u00ed); registrace bez nich p\u0159i\u0159azen\u00ed zru\u0161\u00ed. S kl\u00ed\u010dem lodi (X-Klic-Lodi, druh\u00fd slot X-Klic-Lodi-Regata) dost\u00e1v\u00e1 zpr\u00e1vy regat, na kter\u00e9 ta lo\u010f jede, i bez \u00fa\u010dtu; registrace bez kl\u00ed\u010de tu vazbu zru\u0161\u00ed.",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -10014,7 +10014,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed tra\u0165 p\u0159ijme, t\u00edm se zamkne a je ve\u0159ejn\u00e1",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. Zam\u010denou tra\u0165 nejde p\u0159estavovat ani do n\u00ed p\u00edpat.",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku, a organiz\u00e1tor regaty se zapnut\u00fdm p\u0159ep\u00edna\u010dem `poradatelZapisujeVysledky` (TR9, 14. 12. 2026). Pomocn\u00edk ne. Zam\u010denou tra\u0165 nejde p\u0159estavovat ani do n\u00ed p\u00edpat.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -10061,7 +10061,7 @@
                     "B\u00f3je"
                 ],
                 "summary": "Rozhod\u010d\u00ed vr\u00e1t\u00ed tra\u0165 stavitel\u016fm",
-                "description": "Jen rozhod\u010d\u00ed ro\u010dn\u00edku. D\u016fvod je povinn\u00fd.",
+                "description": "Kdo sm\u00ed tra\u0165 p\u0159ijmout (rozhod\u010d\u00ed, organiz\u00e1tor s p\u0159ep\u00edna\u010dem). D\u016fvod je povinn\u00fd.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -12475,6 +12475,23 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "baterieProcent": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "platforma": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "kormidelnik": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },
@@ -13138,6 +13155,12 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "poznavaciZnak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -14335,6 +14358,12 @@
                         ]
                     },
                     "pujcovna": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "poznavaciZnak": {
                         "type": [
                             "null",
                             "string"
@@ -16669,6 +16698,12 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "poznavaciZnak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -18809,6 +18844,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/SporPoloh"
+                        }
+                    },
+                    "zdroje": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/ZdrojTelefonu"
                         }
                     }
                 }
@@ -22795,6 +22839,37 @@
                     "Qr"
                 ],
                 "default": "Telefon"
+            },
+            "ZdrojTelefonu": {
+                "required": [
+                    "lodId",
+                    "klicId",
+                    "bodu",
+                    "podvrzenych",
+                    "posledniPodvrzeny"
+                ],
+                "type": "object",
+                "properties": {
+                    "lodId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "klicId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "bodu": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "podvrzenych": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "posledniPodvrzeny": {
+                        "type": "boolean"
+                    }
+                }
             },
             "ZdrojTrasy": {
                 "enum": [

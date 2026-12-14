@@ -1,5 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
+import { oknoRegaty } from "@/lib/okno-regaty";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { NadpisUkonu, PruhUkonuRegaty } from "@/app/sprava/pruh-ukonu";
 import { PataRegaty } from "@/app/sprava/stav-regaty";
@@ -370,7 +371,7 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
         kategorie={prehled.kategorie}
         polohy={polohy}
         telefony={telefony}
-        tracker={`/sprava/${serie}/tracker/${zavod}`}
+        tracker={(await oknoRegaty(serie, zavod)).vidi ? `/sprava/${serie}/tracker/${zavod}` : null}
         zavodNazev={prehled.zavodNazev}
       />
 

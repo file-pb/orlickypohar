@@ -233,3 +233,191 @@ export function kdeVuciTrati(
     return `${kolik} ${m.smer(a.z, bod)} od ${jmeno(a.z)}`;
   };
 }
+
+/* ---------------------------------------------------------------------- */
+/* Piktogramy na řádku (DR16, návrh LV-4 a LV-16)                          */
+/* ---------------------------------------------------------------------- */
+
+/** Klíč lodi, jak ho vydává pořadatelův výpis (`KlicDto`). */
+export type KlicPole = KlicVstup & {
+  baterieProcent?: number | null;
+  platforma?: string | null;
+  kormidelnik?: boolean;
+};
+
+/** Odkud telefon bral polohu od otevření dne (DR7, `ZdrojTelefonu`). */
+export type ZdrojVstup = { klicId: number; bodu: number; podvrzenych: number; posledniPodvrzeny: boolean };
+
+export type DruhOdznaku =
+  | "nehlasi"
+  | "mlci"
+  | "spor"
+  | "podvrh"
+  | "bez-telefonu"
+  | "odepnuty"
+  | "baterie"
+  | "zatim"
+  | "hlasi"
+  | "cil"
+  | "mimo"
+  | "telefon";
+
+/** Tón piktogramu: červená bezpečnost, oranžová zásah, zelená v pořádku, šedá stav. */
+export type Ton = "c" | "o" | "z" | "s";
+
+export type Odznak = {
+  druh: DruhOdznaku;
+  /** Symbol ze spritu správy (`rz-*`). */
+  ikona: string;
+  ton: Ton;
+  /** Číslo u piktogramu jen tam, kde nese míru: minuty a procenta. */
+  cislo?: string;
+  /** Slovo do bubliny a čtečky. */
+  slovo: string;
+  /** Jedna věta do okna po klepnutí. */
+  veta: string;
+};
+
+/** Pod kolik procent je baterie důvod k zásahu (karta přihlášek, LV-i). */
+export const SLABA_BATERIE = 15;
+
+/** Baterie barvou: od 30 zelená, 15–29 žlutá, pod 15 oranžová (LV-i). */
+export function tonBaterie(b: number | null | undefined): "z" | "y" | "o" | "s" {
+  if (b === null || b === undefined) return "s";
+  return b < SLABA_BATERIE ? "o" : b < 30 ? "y" : "z";
+}
+
+/** Stáří polohy barvou: do 1 min zelená, 1–5 oranžová, přes 5 červená (`StavPolohy`). */
+export function tonStari(stari: number | null): Ton {
+  if (stari === null) return "s";
+  return stari < MIN ? "z" : stari <= 5 * MIN ? "o" : "c";
+}
+
+/** Telefony, které se počítají: neodebrané (DR15). */
+export const ziveKlice = (k: readonly KlicPole[] | null | undefined) => (k ?? []).filter((x) => !x.odebran);
+
+/**
+ * Piktogramy lodi a jestli patří do skupiny „chtějí zásah". Slovo
+ * a věta jdou do bubliny a okna; na řádku je jen piktogram (LV-4).
+ */
+export function odznakyLodi(
+  l: LodPole,
+  o: {
+    klice: readonly KlicPole[] | null | undefined;
+    spor: boolean;
+    zdroje: readonly ZdrojVstup[];
+    oknoBezi: boolean;
+  },
+): { zasah: boolean; odznaky: Odznak[] } {
+  const out: Odznak[] = [];
+  const minut = l.stari === null ? null : Math.max(1, Math.floor(l.stari / MIN));
+  const zive = ziveKlice(o.klice);
+  const sleduji = zive.filter((k) => k.sleduje);
+
+  if (l.uroven === "nezname") return { zasah: false, odznaky: [] };
+
+  if (l.uroven === "vystraha")
+    out.push({
+      druh: "nehlasi",
+      ikona: "signal-ne",
+      ton: "c",
+      cislo: minut ? `${minut}′` : undefined,
+      slovo: "přestala se hlásit",
+      veta: `Poslední bod je ${minut ?? "?"} min starý${l.kde ? ` (${l.kde})` : ""}. Loď může být bez signálu, nebo v potížích.`,
+    });
+  else if (l.uroven === "pozor")
+    out.push({
+      druh: "mlci",
+      ikona: "hodiny",
+      ton: "o",
+      cislo: minut ? `${minut}′` : undefined,
+      slovo: "telefon mlčí",
+      veta: `Telefon ${minut ?? "?"} min nic neposlal. Spíš výpadek rádia než potíž, ale ať se ozve.`,
+    });
+
+  if (o.spor)
+    out.push({
+      druh: "spor",
+      ikona: "dve-mista",
+      ton: "c",
+      slovo: "dva telefony, dvě místa",
+      veta: "Telefony téže lodi hlásí místa daleko od sebe. Mapa ukazuje jen jeden.",
+    });
+
+  const podvrh = o.zdroje.filter((z) => sleduji.some((k) => k.id === z.klicId) && z.posledniPodvrzeny);
+  if (podvrh.length > 0) {
+    const bodu = podvrh.reduce((s, z) => s + z.bodu, 0);
+    const jinych = podvrh.reduce((s, z) => s + z.podvrzenych, 0);
+    out.push({
+      druh: "podvrh",
+      ikona: "podvrh",
+      ton: "o",
+      slovo: "poloha z jiné aplikace",
+      veta: `Android hlásí, že polohu nedodává GPS, ale jiná aplikace: ${jinych} z ${bodu} bodů od otevření dne. Poloze na mapě nevěř.`,
+    });
+  }
+
+  if (l.skupina === "bez telefonu")
+    out.push({
+      druh: "bez-telefonu",
+      ikona: "telefon-ne",
+      ton: "c",
+      slovo: "bez telefonu",
+      veta: "Loď nemá spárovaný, neodebraný a zapnutý telefon. Na mapě nebude.",
+    });
+  else if (l.slovo === "telefon odepnutý")
+    out.push({
+      druh: "odepnuty",
+      ikona: "odpojit",
+      ton: "s",
+      slovo: "odepnutý telefon",
+      veta: "Telefon je ze sledování vyřazený, i pro další regaty, dokud ho nikdo nepřipne.",
+    });
+
+  const baterie = sleduji.map((k) => k.baterieProcent).filter((b): b is number => typeof b === "number");
+  const nejslabsi = baterie.length ? Math.min(...baterie) : null;
+  if (nejslabsi !== null && nejslabsi < SLABA_BATERIE && l.tvar !== "cil" && l.tvar !== "mimo")
+    out.push({
+      druh: "baterie",
+      ikona: "baterie",
+      ton: "o",
+      cislo: String(nejslabsi),
+      slovo: `slabá baterie ${nejslabsi} %`,
+      veta: `Nejslabší telefon má ${nejslabsi} %. Pod ${SLABA_BATERIE} % hrozí, že se loď během rozjížďky odmlčí.`,
+    });
+
+  if (out.length === 0) {
+    if (l.tvar === "cil")
+      out.push({ druh: "cil", ikona: "cil", ton: "z", slovo: "v cíli", veta: "Loď dojela, dojezd je v zápisu rozjížďky." });
+    else if (l.skupina === "mimo závod")
+      out.push({
+        druh: "mimo",
+        ikona: "zrus",
+        ton: "s",
+        cislo: l.slovo.split("· ")[1],
+        slovo: l.slovo,
+        veta: "Mimo závod podle zápisu. Kód neříká, že je loď v bezpečí.",
+      });
+    else if (l.uroven === "ok")
+      out.push({ druh: "hlasi", ikona: "signal", ton: "z", slovo: "hlásí se", veta: "Poslední bod je mladší než dvě minuty." });
+    else if (l.slovo === "zatím nic")
+      out.push({
+        druh: "zatim",
+        ikona: "hodiny",
+        ton: "s",
+        slovo: "zatím nic",
+        veta: o.oknoBezi ? "Den běží a loď ještě neposlala žádný bod." : "Den neběží, polohy přijdou po otevření dne.",
+      });
+    else if (sleduji.length > 0)
+      out.push({
+        druh: "telefon",
+        ikona: "telefon",
+        ton: "z",
+        slovo: "telefon na lodi",
+        veta: "Spárovaný a zapnutý telefon. Po otevření dne začne posílat polohu.",
+      });
+  }
+
+  const zasah = l.ceka || out.some((x) => x.ton === "c" || x.ton === "o") || out.some((x) => x.druh === "odepnuty");
+  return { zasah, odznaky: out };
+}

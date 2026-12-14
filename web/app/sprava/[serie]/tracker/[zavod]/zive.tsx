@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapaTrackeru } from "@/app/mapa-trackeru";
 import type { Znacka } from "@/app/nacrt/mapa/plavba";
 import type { Poloha } from "@/lib/voda";
@@ -10,7 +10,8 @@ import type { ZaznamRozjizdky } from "@/lib/zaznam";
 import { azimut, nejblizsiStrana, vzdalenostM } from "@/lib/stavba-prvku";
 import { NAZVY_SMERU } from "@/lib/trat";
 import type { SnimekPole } from "@/lib/snimek-pole";
-import { PrehledPole, type Prehled } from "./prehled";
+import { PrehledPole, type MapaPanelu, type Prehled } from "./prehled";
+import { useRouter } from "next/navigation";
 
 /**
  * Jak často si obrazovka říká o nový snímek.
@@ -208,6 +209,22 @@ export function ZiveLode({
   const ted = snimek ? Date.parse(snimek.ted) : Date.now();
 
   /**
+   * <b>Trať na mapě se mění s rozjížďkou</b> (`lib/trat-panelu.ts`): vybírá
+   * ji server, takže když snímek ohlásí jinou rozjížďku, obrazovka si
+   * serverovou část načte znovu. Polohy se kvůli tomu neztratí.
+   */
+  const router = useRouter();
+  const rozjizdkaSnimku = (snimek as SnimekPole | null)?.dojezdy?.cislo ?? null;
+  const predchozi = useRef(rozjizdkaSnimku);
+  useEffect(() => {
+    if (!prehled) return;
+    if (predchozi.current !== rozjizdkaSnimku) {
+      predchozi.current = rozjizdkaSnimku;
+      router.refresh();
+    }
+  }, [prehled, rozjizdkaSnimku, router]);
+
+  /**
    * <b>Živě, nebo záznam</b> (Filip, 26. 10. 2026). Na vodě se rozhoduje
    * podle toho, kde kdo <i>je</i>; nad protestem podle toho, kudy kdo
    * <i>jel</i>. Jsou to dvě otázky a mapa na ně odpovídá jedna, takže se
@@ -248,7 +265,7 @@ export function ZiveLode({
   const kZaznamu = rozjizdky.filter((r) => r.startV);
 
   if (prehled) {
-    const mapa =
+    const mapa: MapaPanelu = ({ vybrana, onVyber }) =>
       cislo !== null ? (
         nacitam ? (
           <p className="tracker-prazdno">Záznam se načítá…</p>
@@ -262,6 +279,8 @@ export function ZiveLode({
               trasa={trasa}
               spojnice={spojnice}
               kroky
+              vybranaZvenku={vybrana}
+              onVyber={onVyber}
               uPosuvniku={
                 <button type="button" className="lnv-zpet" onClick={() => setCislo(null)}>
                   Zpět na živě
@@ -277,7 +296,15 @@ export function ZiveLode({
           Mapa chybí: trať nemá dva prvky. Všechno nad mapou platí a obnovuje se dál.
         </p>
       ) : lode.length > 0 ? (
-        <MapaTrackeru znacky={znacky} lode={lode} trasa={trasa} spojnice={spojnice} zive />
+        <MapaTrackeru
+          znacky={znacky}
+          lode={lode}
+          trasa={trasa}
+          spojnice={spojnice}
+          zive
+          vybranaZvenku={vybrana}
+          onVyber={onVyber}
+        />
       ) : (
         <p className="tracker-prazdno">
           {snimek?.lode.some((l) => l.sirka !== null)

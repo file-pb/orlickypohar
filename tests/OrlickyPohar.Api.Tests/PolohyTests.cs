@@ -157,6 +157,39 @@ public class PolohyTests(PostgresFixture fixture)
     }
 
     /// <summary>
+    /// Body z jiné aplikace (DR7): snímek pro správu je spočítá po
+    /// telefonech od otevření dne a řekne, jestli i ten poslední byl takový.
+    /// </summary>
+    [Fact]
+    public async Task Snimek_pocita_body_z_jine_aplikace_po_telefonech()
+    {
+        var (db, polohy, okna, cas) = Sluzby();
+        var regata = await RegataAsync(db, lodi: 1);
+        await okna.OtevriAsync(regata.ZavodId, regata.Kdo, null, default);
+
+        cas.Ted = Rozprava.AddMinutes(10);
+        var klic = regata.Lode[0].Klic;
+        var trasy = new TrasySprava(db, cas, okna);
+        var (trasa, chyba) = await trasy.ZalozAsync(
+            klic, new ZalozTrasuVstup("t-jina", "LUNA", null, ZdrojTrasy.Gps, cas.Ted), default);
+        Assert.True(trasa is not null, chyba);
+        await trasy.PridejAsync(klic, "t-jina",
+            [
+                new BodVstup(1, 49.5163, 14.1651, 6, 2.5, 180, null, cas.Ted.AddSeconds(-20), cas.Ted.AddSeconds(-20), false),
+                new BodVstup(2, 49.5164, 14.1651, 6, 2.5, 180, null, cas.Ted.AddSeconds(-10), cas.Ted.AddSeconds(-10), true),
+                new BodVstup(3, 49.5165, 14.1651, 6, 2.5, 180, null, cas.Ted, cas.Ted, true),
+            ],
+            default);
+        PolohySprava.Zapomen(regata.ZavodId);
+
+        var zdroj = Assert.Single((await polohy.SnimekAsync(regata.ZavodId, default)).Zdroje!);
+        Assert.Equal(klic.Id, zdroj.KlicId);
+        Assert.Equal(3, zdroj.Bodu);
+        Assert.Equal(2, zdroj.Podvrzenych);
+        Assert.True(zdroj.PosledniPodvrzeny);
+    }
+
+    /// <summary>
     /// Dva telefony jedné lodi na dvou místech: mapa ukáže kapitána, nic se
     /// nesloučí, pořadatel dostane spor a oba telefony se o něm dozví
     /// (konzilium <c>posadka-na-regatu</c>, body 6 a 7 a krok 2b).

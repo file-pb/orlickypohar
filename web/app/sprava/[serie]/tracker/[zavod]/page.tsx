@@ -26,6 +26,10 @@ import {
 } from "./akce";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { SpriteIkon } from "@/app/sprava/ikony";
+import { nactiPrihlasky } from "@/lib/prihlasky";
+import { oknoRegaty } from "@/lib/okno-regaty";
+import { vetaMimoOkno } from "@/lib/okno-lnv";
+import type { LodPrihlasky } from "./prehled";
 
 type Parametry = {
   params: Promise<{ serie: string; zavod: string }>;
@@ -103,16 +107,50 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       </div>
     );
 
-  // Teprve za kontrolou. Čtyři volání, která by u neoprávněného stejně
+  // <b>Panel žije od prezence do uznání</b> (Filip, 14. 12. 2026, LV-17).
+  // Mimo okno věta a cesta do Výsledků, ne prázdná mapa se starými stavy.
+  const okno = await oknoRegaty(serie, zavod);
+  if (!okno.vidi)
+    return (
+      <div className="tracker-strana">
+        {hlava}
+        <p className="prazdno">
+          {vetaMimoOkno(okno)}{" "}
+          {okno.proc === "uznano" ? (
+            <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Výsledky regaty</Link>
+          ) : (
+            <Link href={`/sprava/${serie}/zavod/${zavod}`}>Den regaty</Link>
+          )}
+        </p>
+      </div>
+    );
+
+  // Teprve za kontrolou. Volání, která by u neoprávněného stejně
   // skončila odmítnutím, nemá smysl posílat.
-  const [data, okna, nastaveni, vyveska, pokyny] = await Promise.all([
+  const [data, okna, nastaveni, vyveska, pokyny, prihlasky] = await Promise.all([
     dataTrackeru(serie, zavod, true),
     nactiOkna(serie, zavod),
     nactiNastaveni(serie, zavod),
     nactiZpravySpravy(serie, zavod),
     // Veřejné čtení: nepublikovaná regata vrátí 404, tedy žádné pokyny.
     nactiPokyny(serie, zavod).catch(() => null),
+    // Kvůli odkazům z detailu lodi do Přihlášek: karta regaty se adresuje
+    // id přihlášky, ne id lodi (LV-15). Výpadek odkazy jen zjednoduší.
+    nactiPrihlasky(serie, zavod).catch(() => ({ data: undefined })),
   ]);
+  const lode: Record<number, LodPrihlasky> | null = prihlasky.data
+    ? Object.fromEntries(
+        prihlasky.data.lode.map((l) => [
+          l.lodId,
+          {
+            prihlaskaId: l.prihlaskaId,
+            kapitan: l.kapitan ?? null,
+            telefon: l.telefon ?? null,
+            posadka: (l.clenove ?? []).map((c) => c.jmeno),
+          },
+        ]),
+      )
+    : null;
   if (data.stav === "neni") notFound();
   const smiUzavrit = smi(udelena, { role: "Organizator", serie, zavod });
 
@@ -139,7 +177,7 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
       {data.stav === "vypadek" ? (
         <Vypadek />
       ) : (
-        <PanelTrackeru serie={serie} zavod={zavod} data={data} prehled={{ serie, zavod, smiUzavrit }} />
+        <PanelTrackeru serie={serie} zavod={zavod} data={data} prehled={{ serie, zavod, smiUzavrit, lode, popisTrati: data.popisTrati ?? null }} />
       )}
 
       <div className="lnv-nastroje">

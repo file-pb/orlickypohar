@@ -1,6 +1,7 @@
 import Link from "@/app/sprava/odkaz";
 import { nactiTrat, type Boje } from "@/lib/boje";
-import { nactiPrvky, type Prvek } from "@/lib/trat";
+import { nactiPrvky, nactiTrate, type Prvek } from "@/lib/trat";
+import { popisTrati, vyberTrati } from "@/lib/trat-panelu";
 import { nactiPolohy, type SnimekPoloh } from "@/lib/polohy";
 import { nactiRozjizdky } from "@/lib/vysledky";
 import { cestaProMereni, mrizkaVody, spojniceTrati, type Poloha, type UzelTrati } from "@/lib/voda";
@@ -41,16 +42,24 @@ export type DataTrackeru = {
    * zveřejněná.
    */
   rozjizdky: { cislo: number; stav: string; startV: string | null }[];
+  /**
+   * Která trať je na mapě, slovy („Aktuální trať · 2. rozjížďka"). Jen na
+   * Lodích na vodě, kde se volí jedna podle pořadí rozjížděk; `null` =
+   * žádná trať se nedá nakreslit.
+   */
+  popisTrati?: string | null;
 };
 
 export async function dataTrackeru(serie: string, zavod: string, sPolem = false): Promise<DataTrackeru> {
-  const [{ stav, trat }, prvky, prvni, prehled] = await Promise.all([
+  const [{ stav, trat }, prvkyNejnovejsi, prvni, prehled, trate] = await Promise.all([
     nactiTrat(serie, zavod),
-    nactiPrvky(serie, zavod),
+    // Lodě na vodě si trať vybírají samy (níž); panel pod výsledky bere nejnovější.
+    sPolem ? Promise.resolve(null) : nactiPrvky(serie, zavod),
     // Lodě na vodě chtějí i telefony a dojezdy (bod 9); panel pod výsledky ne.
     sPolem ? nactiSnimekPole(serie, zavod) : nactiPolohy(serie, zavod),
     // Výpadek seznamu rozjížděk mapu neshodí, jen nebude co přehrát.
     nactiRozjizdky(serie, zavod).catch(() => ({ stav: "vypadek" as const })),
+    sPolem ? nactiTrate(serie, zavod) : Promise.resolve(null),
   ]);
   const rozjizdky =
     prehled.stav === "ok" && prehled.data
@@ -61,6 +70,13 @@ export async function dataTrackeru(serie: string, zavod: string, sPolem = false)
         }))
       : [];
 
+  // <b>Na mapě Lodí na vodě je jedna trať</b> (Filip, 14. 12. 2026):
+  // předběžná, pak aktuální, nakonec poslední odjetá (`lib/trat-panelu.ts`).
+  // Výpadek seznamu tratí spadne na nejnovější, jako dřív.
+  const vybrana = sPolem && trate ? vyberTrati(trate, rozjizdky) : null;
+  const prvky =
+    prvkyNejnovejsi ??
+    (vybrana ? await nactiPrvky(serie, zavod, vybrana.id) : sPolem && trate ? [] : await nactiPrvky(serie, zavod));
   const znacky = prvky.map((p) => naZnacku(p, trat ?? []));
 
   const uzly: Poloha[] = znacky.map((m) => ({ sirka: m.sirka, delka: m.delka }));
@@ -86,7 +102,7 @@ export async function dataTrackeru(serie: string, zavod: string, sPolem = false)
     }
   }
 
-  return { stav, znacky, trasa, spojnice, prvni, rozjizdky };
+  return { stav, znacky, trasa, spojnice, prvni, rozjizdky, ...(sPolem ? { popisTrati: popisTrati(vybrana) } : {}) };
 }
 
 export function PanelTrackeru({
