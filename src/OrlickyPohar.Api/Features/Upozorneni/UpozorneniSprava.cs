@@ -25,7 +25,9 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
         /// Zpráva, která nesnese minutu — odesílací úloha se kvůli ní
         /// probudí hned (nález R18, 28. 10. 2026). Viz <see cref="Odeslani.Spesne"/>.
         /// </summary>
-        bool spesne = false)
+        bool spesne = false,
+        /// <summary>Pole pro appku navíc k cestě (API-3), viz <see cref="Odeslani.Data"/>.</summary>
+        IReadOnlyDictionary<string, string>? data = null)
     {
         var ukol = new Odeslani
         {
@@ -33,6 +35,7 @@ public class UpozorneniSprava(AppDbContext db, TimeProvider cas)
             Titulek = titulek,
             Text = text,
             Cesta = cesta,
+            Data = data is null or { Count: 0 } ? null : System.Text.Json.JsonSerializer.Serialize(data),
             VzniklV = cas.GetUtcNow(),
             Spesne = spesne,
         };

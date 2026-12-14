@@ -134,7 +134,7 @@ public class OdesilaniUloha(
 
             try
             {
-                var vysledky = await push.PosliAsync(tokeny, ukol.Titulek, ukol.Text, ukol.Cesta, ct);
+                var vysledky = await push.PosliAsync(tokeny, ukol.Titulek, ukol.Text, ukol.Cesta, ct, ukol.Data);
 
                 await sprava.ZahodZarizeniAsync(
                     vysledky.Where(v => v.Neregistrovane).Select(v => v.Token).ToList(), ct);

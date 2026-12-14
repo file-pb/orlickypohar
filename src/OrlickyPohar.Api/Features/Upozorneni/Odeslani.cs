@@ -67,6 +67,14 @@ public class Odeslani
     /// </summary>
     public string? Cesta { get; set; }
 
+    /// <summary>
+    /// <b>Co appka dostane navíc k <see cref="Cesta"/></b> (API-3, 14. 12.
+    /// 2026): slugy ročníku a regaty a číslo lodi jako JSON objekt textů.
+    /// Push o rozhodnutí podle nich otevře řádek v kalendáři; stará appka
+    /// je nezná a jede dál po cestě. U e-mailu se nepoužívá.
+    /// </summary>
+    public string? Data { get; set; }
+
     public DateTimeOffset VzniklV { get; set; }
 
     /// <summary>Kdy se to podařilo odeslat. <c>null</c>, dokud čeká.</summary>

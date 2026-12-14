@@ -123,7 +123,8 @@ function Kalendar({
   return (
     <ul className="seznam">
       {zastavky.map((z) => (
-        <li key={z.slug}>
+        // Kotva řádku: sem vede mail o rozhodnutí přihlášky (API-3).
+        <li key={z.slug} id={`regata-${z.slug}`}>
           <Link
             className={`karta ${z.stav === "Zruseny" ? "zrusena" : ""}`}
             href={`/serie/${slug}/zavody/${z.slug}`}
