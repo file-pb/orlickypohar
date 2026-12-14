@@ -2,6 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ukazkaBezi } from '@/lib/ukazka';
+import { nabidniPoSparovani } from '@/lib/upozorneni';
+
 import { QrPozvanky } from '@/components/qr-pozvanky';
 import { Akce, Karta, Nacitani, Nadpis, Radek, Sekce } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -157,6 +160,7 @@ export default function KliceLodi() {
       }
       setMuj(u);
       await nacti();
+      if (!ukazkaBezi()) void nabidniPoSparovani();
     } catch (e) {
       setChyba(e instanceof Error ? e.message : 'Nedaří se spojit s API.');
     } finally {

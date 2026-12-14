@@ -67,6 +67,11 @@ echo
 echo "== Sledování =="
 "${NODE[@]}" ./sledovani.test.ts
 
+# Upozornění po spárování s lodí: jednou se zeptat, odmítnutí v Účtu (ZA5).
+echo
+echo "== Nabídka upozornění =="
+"${NODE[@]}" ./nabidka-upozorneni.test.ts
+
 # Kód z QR i opsaný z ruky — napojení telefonu na účet.
 echo
 echo "== Klíč k účtu =="
