@@ -158,6 +158,12 @@ echo
 echo "== Kam po přihlášení =="
 node --experimental-strip-types ./kam-po-prihlaseni.test.ts
 
+# NA5 (14. 12. 2026): tab správy jen tomu, koho server pustí; pravda
+# v data/prava-tabu.json, druhou stranu hlídá PravaTabuTests na API.
+echo
+echo "== Taby správy podle práv serveru =="
+node --experimental-strip-types ./prava-tabu.test.ts
+
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="
 node --experimental-strip-types ./uz-v-poharu.test.ts
