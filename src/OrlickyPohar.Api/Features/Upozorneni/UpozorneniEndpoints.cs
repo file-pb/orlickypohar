@@ -30,7 +30,9 @@ public static class UpozorneniEndpoints
                 + "každé nové verzi appky (kvůli hlavičce X-Appka-Verze); druhý zápis téhož "
                 + "tokenu jen přepíše odběry. Odběr má tvar `serie:{slug}` nebo `zavod:{slug}`. "
                 + "S klíčem účtu (X-Klic-Uctu) nebo tokenem se zařízení přiřadí účtu a dostává "
-                + "i zprávy jen pro něj (přihlášky jeho lodí); registrace bez nich přiřazení zruší.");
+                + "i zprávy jen pro něj (přihlášky jeho lodí); registrace bez nich přiřazení zruší. "
+                + "S klíčem lodi (X-Klic-Lodi, druhý slot X-Klic-Lodi-Regata) dostává zprávy regat, "
+                + "na které ta loď jede, i bez účtu; registrace bez klíče tu vazbu zruší.");
     }
 
     private static readonly Pozadavek SpravceWebu = new(Role.Spravce, null);
@@ -60,11 +62,18 @@ public static class UpozorneniEndpoints
 
     private static async Task<IResult> ZapisAsync(
         ZarizeniVstup vstup, HttpContext ctx, UpozorneniSprava sprava, Rozsahy rozsahy,
-        CancellationToken ct)
+        Klice.KliceSprava klice, CancellationToken ct)
     {
+        // <b>Klíč lodi jako identita k regatě</b> (ZA5): telefon posádky bez
+        // účtu. Neplatný klíč nic neshodí, jen se vazba nezapíše — stejně
+        // jako u klíče účtu. Odepnutý projde (ProSebe): připnutím se zase
+        // rozjede, aniž by se appka musela registrovat znovu.
+        var staly = await klice.ProSebeAsync(ctx.Request.Headers[Klice.KliceSprava.Hlavicka].ToString(), ct);
+        var naRegatu = await klice.ProSebeAsync(
+            ctx.Request.Headers[Klice.KliceSprava.HlavickaNaRegatu].ToString(), ct);
         var chyba = await sprava.ZapisZarizeniAsync(
             vstup.Token, vstup.Platforma, vstup.Odbery ?? [], ct, VerzeAppky.Z(ctx),
-            await UcetAsync(ctx, rozsahy, ct));
+            await UcetAsync(ctx, rozsahy, ct), staly?.Id, naRegatu?.Id);
 
         return chyba is null ? Results.NoContent() : Results.BadRequest(new { error = chyba });
     }

@@ -4,8 +4,10 @@ import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 
 import { hlavickySebe } from './api';
+import { tajemstviObouSlotu } from './klic';
 import { slozOdbery } from './odbery';
 import { sit } from './sit';
+import { otiskKlice } from './tracker/duvod';
 
 /**
  * Přihlášení telefonu k veřejným upozorněním.
@@ -90,18 +92,30 @@ export async function prihlasKOdberu(odbery: string[], vynutit = false): Promise
   const platforma = Platform.OS === 'ios' ? 'Ios' : 'Android';
   const telo = JSON.stringify({ token, platforma, odbery });
   const sebe = await hlavickySebe().catch(() => null);
+  // <b>Klíče lodi jdou s registrací</b> (ZA5): podle nich server najde
+  // telefon posádky bez účtu, když regata té lodi pošle výstrahu OCS, pokyn
+  // komise nebo zkrácení dráhy. Oba sloty, protože klíč na regatu platí až
+  // v den regaty a registrace proběhne dřív.
+  const klice = await tajemstviObouSlotu().catch(() => ({ staly: null, naRegatu: null }));
+  const hlavickyKlice: Record<string, string> = {};
+  if (klice.staly) hlavickyKlice['X-Klic-Lodi'] = klice.staly;
+  if (klice.naRegatu) hlavickyKlice['X-Klic-Lodi-Regata'] = klice.naRegatu;
 
   // Server zápis přijímá opakovaně, ale volat ho při každém startu je
   // zbytečné — posílá se, jen když se token, odběry nebo účet změnily.
   // Do paměti jde jen „s účtem / bez", nikdy klíč sám.
-  const stav = JSON.stringify({ token, platforma, odbery, ucet: sebe !== null });
+  // Klíč lodi jen jako otisk: tajemství do obyčejné paměti nepatří.
+  const stav = JSON.stringify({
+    token, platforma, odbery, ucet: sebe !== null,
+    klic: otiskKlice(klice.staly), naRegatu: otiskKlice(klice.naRegatu),
+  });
   const posledni = await SecureStore.getItemAsync(ULOZENY).catch(() => null);
   if (!vynutit && posledni === stav) return { stav: 'prihlaseno', odbery };
 
   try {
     const odpoved = await sit('/zarizeni', {
       method: 'PUT',
-      headers: { 'content-type': 'application/json', ...(sebe ?? {}) },
+      headers: { 'content-type': 'application/json', ...(sebe ?? {}), ...hlavickyKlice },
       body: telo,
     });
     if (!odpoved.ok) {
@@ -189,6 +203,22 @@ export async function obnovPoZmeneUctu(): Promise<void> {
 }
 
 /** Co appka naposledy serveru nahlásila. Pro obrazovku, aby neptala systém. */
+/**
+ * Po změně klíče lodi (ZA5). <b>Registruje i telefon, který se k odběru
+ * nikdy nepřihlásil</b>: posádka bez účtu si upozornění na regatu
+ * nezapíná, přišla jen s QR. O povolení se tu ale <b>neptá</b> — systémový
+ * dotaz uprostřed párování by byla změna obrazovky, která patří do návrhu;
+ * bez povolení nemá push kam dojít tak jako tak.
+ */
+export async function obnovPoZmeneKlice(): Promise<void> {
+  try {
+    if (!(await Notifications.getPermissionsAsync()).granted) return;
+    await prihlasKOdberu((await naposledyPrihlaseno()) ?? [], true);
+  } catch {
+    // Příště.
+  }
+}
+
 export async function naposledyPrihlaseno(): Promise<string[] | null> {
   const ulozene = await SecureStore.getItemAsync(ULOZENY).catch(() => null);
   if (!ulozene) return null;

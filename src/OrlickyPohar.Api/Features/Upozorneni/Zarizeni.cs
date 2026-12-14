@@ -62,6 +62,27 @@ public class Zarizeni : IHlasiVerzi
     /// </summary>
     public Guid? UzivatelId { get; set; }
 
+    /// <summary>
+    /// <b>Klíč lodi, který telefon drží</b> (ZA5, konzilium rozhodci-2 P3;
+    /// 14. 12. 2026): posádka bez účtu se k lodi připojí jen QR, a kanál
+    /// regaty ji podle účtu nenajde. Výstraha OCS, pokyn komise a zkrácení
+    /// dráhy jí přitom patří stejně jako kapitánovi.
+    /// <para>
+    /// Platí totéž co pro <see cref="UzivatelId"/>: nastaví se jen z klíče,
+    /// který telefon v registraci prokázal (hlavička <c>X-Klic-Lodi</c>),
+    /// a <b>registrace bez něj vazbu maže</b>. Jestli klíč ještě platí
+    /// (odebraný, odepnutý, propadlý), se rozhoduje až při odeslání.
+    /// </para>
+    /// </summary>
+    public int? KlicLodiId { get; set; }
+
+    /// <summary>
+    /// Klíč na regatu ze druhého slotu telefonu (hlavička
+    /// <c>X-Klic-Lodi-Regata</c>). Telefon ho drží vedle stálého a v době
+    /// regaty jede za něj; zprávy té regaty mu proto patří taky.
+    /// </summary>
+    public int? KlicNaRegatuId { get; set; }
+
     public DateTimeOffset ZapsanoV { get; set; }
 
     /// <summary>Naposledy se ozvalo. Podle toho se uklízejí mrtvá zařízení.</summary>

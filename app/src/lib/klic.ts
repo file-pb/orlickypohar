@@ -111,6 +111,38 @@ export type PropadleQr = Pick<KlicNaRegatu, 'lodNazev' | 'regata' | 'platiDo' | 
 async function uloz(klic: string, hodnota: string | null) {
   if (hodnota === null) await SecureStore.deleteItemAsync(klic);
   else await SecureStore.setItemAsync(klic, hodnota);
+  if (klic === KLIC || klic === REGATA) ohlasZmenuKlice();
+}
+
+/**
+ * Kdo chce vědět, že telefon dostal, ztratil nebo vyměnil klíč lodi.
+ *
+ * <b>Kvůli upozorněním</b> (ZA5, 14. 12. 2026): registrace k push nese oba
+ * klíče, které telefon drží, a server podle nich najde telefon posádky bez
+ * účtu, když regata pošle výstrahu OCS nebo pokyn komise. Server se o změně
+ * musí dozvědět novou registrací, stejně jako o změně účtu.
+ */
+const posluchaciKlice = new Set<() => void>();
+
+/** Přihlásí posluchače; vrací funkci, která ho zase odhlásí. */
+export function naZmenuKlice(f: () => void): () => void {
+  posluchaciKlice.add(f);
+  return () => {
+    posluchaciKlice.delete(f);
+  };
+}
+
+function ohlasZmenuKlice() {
+  for (const f of posluchaciKlice) f();
+}
+
+/**
+ * Tajemství obou slotů, nehledě na to, který teď platí — pro registraci
+ * k upozorněním. Dál než do hlavičky požadavku nemá chodit.
+ */
+export async function tajemstviObouSlotu(): Promise<{ staly: string | null; naRegatu: string | null }> {
+  const [staly, naRegatu] = await Promise.all([SecureStore.getItemAsync(KLIC), tajemstviNaRegatu()]);
+  return { staly, naRegatu };
 }
 
 /**
