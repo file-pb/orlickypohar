@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using OrlickyPohar.Api.Data;
+using OrlickyPohar.Api.Features.Boje;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Klice;
 using OrlickyPohar.Api.Features.Lode;
@@ -130,5 +131,99 @@ public class PokynKomiseTests(PostgresFixture fixture)
         Assert.NotNull(mezi);
         Assert.Null(mezi.Rozjizdka);
         Assert.Equal(["Zákaz spinakrů"], mezi.Pokyny.Select(p => p.Veta).ToArray());
+    }
+
+    /// <summary>
+    /// <b>Zkrácení dráhy na kartě posádky</b> (ZA1-4): jako další pokyn,
+    /// s vlajkou S a jménem značky, kde je nový cíl. Po zrušení zkrácení
+    /// zmizí.
+    /// </summary>
+    [Fact]
+    public async Task Zkraceni_drahy_vidi_posadka_jako_pokyn_s_vlajkou_S()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var znacka = Guid.NewGuid().ToString("N")[..10];
+
+        var u = new Uzivatel { Id = Guid.NewGuid(), Zobrazovane = $"Rozhodčí {znacka}" };
+        var osoba = new Osoba { Jmeno = "Majitel", Prijmeni = znacka };
+        db.Uzivatele.Add(u);
+        db.Osoby.Add(osoba);
+        await db.SaveChangesAsync();
+
+        var lod = new Lod { Nazev = $"ZKRAT {znacka}", MajitelId = osoba.Id };
+        db.Lode.Add(lod);
+        var serie = new Serie { Slug = $"zkrat-{znacka}", Nazev = "Zkrácení", Rok = 2027 };
+        db.Serie.Add(serie);
+        await db.SaveChangesAsync();
+
+        var kategorie = new Kategorie { SerieId = serie.Id, Nazev = "Kajutové" };
+        db.Kategorie.Add(kategorie);
+        var zavod = new Zavod
+        {
+            SerieId = serie.Id, Slug = $"regata-{znacka}", Nazev = "Zkrácená regata",
+            Datum = DateOnly.FromDateTime(Ted.UtcDateTime),
+        };
+        db.Zavody.Add(zavod);
+        await db.SaveChangesAsync();
+
+        var prihlaska = new Prihlaska { SerieId = serie.Id, LodId = lod.Id, KategorieId = kategorie.Id };
+        db.Prihlasky.Add(prihlaska);
+        await db.SaveChangesAsync();
+        db.Ucasti.Add(new Ucast { ZavodId = zavod.Id, PrihlaskaId = prihlaska.Id });
+
+        var rozjizdka = new Rozjizdka
+        {
+            ZavodId = zavod.Id, Cislo = 1, Stav = StavRozjizdky.Probiha, StartV = Ted.AddMinutes(-30),
+        };
+        db.Rozjizdky.Add(rozjizdka);
+        var klic = new KlicLodi
+        {
+            LodId = lod.Id,
+            Otisk = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            Jmeno = $"Posádka {znacka}",
+            VydalUcetId = u.Id,
+            VydanV = Ted.AddDays(-1),
+        };
+        db.Klice.Add(klic);
+        Boje Boje(string nazev) => new()
+        {
+            ZavodId = zavod.Id, Nazev = nazev, Poradi = 1, Sirka = 49.516, Delka = 14.165,
+            PostavenaV = Ted, PostavilId = u.Id,
+        };
+        var navetrna = Boje("Návětrná 1");
+        var cil = Boje("Cíl");
+        db.Boje.AddRange(navetrna, cil);
+        await db.SaveChangesAsync();
+
+        var trat = new Trat { ZavodId = zavod.Id, RozjizdkaId = rozjizdka.Id, ZalozenaV = Ted };
+        db.Trate.Add(trat);
+        await db.SaveChangesAsync();
+        var prvni = new PrvekTrati
+        {
+            TratId = trat.Id, Typ = TypPrvku.OtocnaBoje, Poradi = 1, Strana = StranaPrvku.PoLeve,
+            BojeAId = navetrna.Id,
+        };
+        db.PrvkyTrati.AddRange(prvni, new PrvekTrati
+        {
+            TratId = trat.Id, Typ = TypPrvku.OtocnaBoje, Poradi = 2, Strana = StranaPrvku.PoLeve,
+            BojeAId = cil.Id,
+        });
+        await db.SaveChangesAsync();
+
+        var trate = new TratSprava(db, new Hodiny(Ted.AddMinutes(-10)),
+            scope.ServiceProvider.GetRequiredService<OrlickyPohar.Api.Features.Fotky.IUloziste>());
+        Assert.Null(await trate.ZkratAsync(zavod.Id, trat.Id, prvni.Id, u.Id, default));
+
+        var dnes = await new ZavodnikSprava(db, new Hodiny(Ted)).DnesAsync(klic, default);
+        var pokyn = Assert.Single(dnes!.Pokyny);
+        Assert.Equal(
+            ("Zkraceno", "Dráha zkrácena · cíl: Návětrná 1", "S"),
+            (pokyn.Druh, pokyn.Veta, pokyn.Vlajka));
+        Assert.Equal(Ted.AddMinutes(-10), pokyn.VyhlasenoV);
+
+        Assert.Null(await trate.ZrusZkraceniAsync(zavod.Id, trat.Id, default));
+        var potom = await new ZavodnikSprava(db, new Hodiny(Ted)).DnesAsync(klic, default);
+        Assert.Empty(potom!.Pokyny);
     }
 }
