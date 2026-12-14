@@ -220,7 +220,7 @@ public class PomocniciSprava(AppDbContext db, TimeProvider cas)
     /// <c>Rozsahy.KdeSmiAsync</c>: nejdřív celý ročník, pak jednotlivé
     /// zastávky, na které ten člověk má udělení.
     /// </summary>
-    private static bool JePoradatelemVRocniku(IReadOnlyList<UdeleneRole> udelena, int serieId) =>
+    internal static bool JePoradatelemVRocniku(IReadOnlyList<UdeleneRole> udelena, int serieId) =>
         Prava.Smi(udelena, new Pozadavek(Role.Organizator, serieId))
         || udelena.Any(u => u.Zavod is not null
                             && Prava.Smi(udelena, new Pozadavek(Role.Organizator, serieId, u.Zavod)));

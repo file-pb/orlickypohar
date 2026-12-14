@@ -28,6 +28,10 @@ zkus('role s komu', () => {
   assert.equal(vetaZaznamu(z({ predmet: 'Rocnik', co: 'role', ze: 'Rozhodci', poznamka: 'Jan <jan@x.cz>' })),
     'Odebrána role rozhodčí: Jan <jan@x.cz>');
 });
+zkus('odebraný pořadatel odškrtnut jako pomocník', () => {
+  assert.equal(vetaZaznamu(z({ co: 'pomocnik', ze: 'zaskrtnut', na: 'odskrtnut', poznamka: 'Jan <jan@x.cz>, odebrána role pořadatele' })),
+    'Pomocník u startu a cíle odškrtnut: Jan <jan@x.cz>, odebrána role pořadatele');
+});
 zkus('čas v Praze a server místo prázdného kdo', () => {
   assert.equal(kdoAKdy(z({})), '12. 12. 10:34 · server');
 });

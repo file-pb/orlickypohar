@@ -234,4 +234,63 @@ public class PomocniciSpravaTests(PostgresFixture fixture)
             return 0;
         });
     }
+
+    /// <summary>
+    /// <b>UR4:</b> kdo přestane být pořadatelem, přestane i pomáhat — a do
+    /// <i>Kdo co udělal</i> u té regaty se to zapíše. Bez toho by mu
+    /// zaškrtnutí dál otevíralo start a cíl, přestože by ho dnes zaškrtnout
+    /// nešlo.
+    /// </summary>
+    [Fact]
+    public async Task Odebrani_role_poradatele_odskrtne_pomocnika()
+    {
+        await VeSveteAsync("pomocnici-odebrani", async s =>
+        {
+            Assert.Null(await s.Sprava.ZaskrtniAsync(s.SerieId, s.Radavska, s.Pepa, s.Rozhodci, default));
+            var role = await s.Db.Opravneni.SingleAsync(o => o.UzivatelId == s.Pepa);
+
+            var opravneni = new Api.Features.Sprava.OpravneniSprava(s.Db, TimeProvider.System);
+            Assert.Equal(Api.Features.Sprava.StavOdebrani.Odebrano,
+                await opravneni.OdeberAsync(s.SerieId, role.Id, default, s.Rozhodci));
+
+            Assert.False(await s.Sprava.JeAsync(s.Radavska, s.Pepa, default));
+            var radek = await s.Db.Pomocnici.AsNoTracking().SingleAsync(p => p.UzivatelId == s.Pepa);
+            Assert.NotNull(radek.DoV);
+            Assert.Equal(s.Rozhodci, radek.OdskrtlId);
+
+            var zaznam = await s.Db.ZaznamyUkonu.AsNoTracking().SingleAsync(z =>
+                z.Predmet == Api.Features.Sprava.PredmetZaznamu.Regata
+                && z.PredmetId == s.Radavska && z.Co == "pomocnik");
+            Assert.Equal("odskrtnut", zaznam.Na);
+            Assert.Contains("Pepa Pořadatel", zaznam.Poznamka);
+            return 0;
+        });
+    }
+
+    /// <summary>
+    /// Kdo zůstává pořadatelem jiné zastávky ročníku, pomáhat smí dál: šel
+    /// by zaškrtnout znovu, takže odškrtnutí by bylo jen zlobení.
+    /// </summary>
+    [Fact]
+    public async Task Odebrani_jedne_z_roli_poradatele_pomocnika_necha()
+    {
+        await VeSveteAsync("pomocnici-odebrani-jedne", async s =>
+        {
+            var druha = new Opravneni
+            {
+                UzivatelId = s.Pepa, Role = Role.Organizator,
+                SerieId = s.SerieId, ZavodId = s.Radavska, UdelenoV = DateTimeOffset.UtcNow,
+            };
+            s.Db.Opravneni.Add(druha);
+            await s.Db.SaveChangesAsync();
+            Assert.Null(await s.Sprava.ZaskrtniAsync(s.SerieId, s.Radavska, s.Pepa, s.Rozhodci, default));
+
+            var opravneni = new Api.Features.Sprava.OpravneniSprava(s.Db, TimeProvider.System);
+            await opravneni.OdeberAsync(s.SerieId, druha.Id, default, s.Rozhodci);
+
+            Assert.True(await s.Sprava.JeAsync(s.Radavska, s.Pepa, default));
+            Assert.False(await s.Db.ZaznamyUkonu.AnyAsync(z => z.PredmetId == s.Radavska && z.Co == "pomocnik"));
+            return 0;
+        });
+    }
 }

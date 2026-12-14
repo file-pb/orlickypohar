@@ -49,6 +49,8 @@ export function vetaZaznamu(z: ZaznamVeta): string {
       return z.na
         ? `Udělena role ${slovo(z.na)}: ${z.poznamka ?? ""}`.trim()
         : `Odebrána role ${slovo(z.ze)}: ${z.poznamka ?? ""}`.trim();
+    case "pomocnik":
+      return `Pomocník u startu a cíle odškrtnut: ${z.poznamka ?? ""}`.trim();
     default:
       return `${z.co}: ${slovo(z.ze)} → ${slovo(z.na)}`;
   }

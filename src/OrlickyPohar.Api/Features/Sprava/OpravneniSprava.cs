@@ -274,9 +274,47 @@ public class OpravneniSprava(AppDbContext db, TimeProvider cas)
         Zaznamy.Pridej(db, cas, kdo, serieId is null ? PredmetZaznamu.Web : PredmetZaznamu.Rocnik, serieId,
             "role", opravneni.Role.ToString(), null, Komu(ucet?.Email, ucet?.Zobrazovane, opravneni.ZavodId));
         db.Opravneni.Remove(opravneni);
+        await OdskrtniBezPoradatelstviAsync(opravneni, Komu(ucet?.Email, ucet?.Zobrazovane, null), kdo, ct);
         await db.SaveChangesAsync(ct);
 
         return StavOdebrani.Odebrano;
+    }
+
+    /// <summary>
+    /// <b>Kdo přestal být pořadatelem, přestává i pomáhat</b> (UR4, Filip
+    /// 14. 12. 2026). Pomocník u startu a cíle smí být jen pořadatel
+    /// z ročníku (<see cref="Zavody.Pomocnici.NeniPoradatel"/>), jenže
+    /// odebráním role zaškrtnutí zůstávalo a dál otevíralo start a cíl.
+    /// <para>
+    /// Odškrtává se jen tam, kde po odebrání <b>nezbylo žádné</b>
+    /// pořadatelství v ročníku: kdo je pořadatelem jiné zastávky, pomáhat
+    /// smí dál, stejně jako by ho šlo zaškrtnout znovu. Zápisem do
+    /// <c>DoV</c>, ne smazáním, a do <i>Kdo co udělal</i> u každé regaty.
+    /// </para>
+    /// </summary>
+    private async Task OdskrtniBezPoradatelstviAsync(Opravneni odebirane, string komu, Guid? kdo, CancellationToken ct)
+    {
+        var pomaha = await db.Pomocnici
+            .Where(p => p.UzivatelId == odebirane.UzivatelId && p.DoV == null)
+            .Select(p => new { Pomocnik = p, p.Zavod!.SerieId })
+            .ToListAsync(ct);
+        if (pomaha.Count == 0) return;
+
+        var zbyva = await db.Opravneni
+            .Where(o => o.UzivatelId == odebirane.UzivatelId && o.Id != odebirane.Id)
+            .Select(o => new UdeleneRole(o.Role, o.SerieId, o.ZavodId))
+            .ToListAsync(ct);
+
+        var ted = cas.GetUtcNow();
+        foreach (var p in pomaha)
+        {
+            if (Zavody.PomocniciSprava.JePoradatelemVRocniku(zbyva, p.SerieId)) continue;
+
+            p.Pomocnik.DoV = ted;
+            p.Pomocnik.OdskrtlId = kdo;
+            Zaznamy.Pridej(db, cas, kdo, PredmetZaznamu.Regata, p.Pomocnik.ZavodId,
+                "pomocnik", "zaskrtnut", "odskrtnut", $"{komu}, odebrána role pořadatele");
+        }
     }
 
     private async Task<OpravneniRadek?> RadekAsync(int id, CancellationToken ct) =>
