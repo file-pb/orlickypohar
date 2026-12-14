@@ -296,4 +296,59 @@ public class JednotnaPrihlaskaTests(PostgresFixture fixture)
         Assert.Equal(HttpStatusCode.Conflict, ceka.StatusCode);
         Assert.Equal(PosadkaLodi.AzPoSchvaleni, await ChybaAsync(ceka));
     }
+
+    [Fact]
+    public async Task Lod_bez_letosni_prihlasky_predvyplni_lonskou_kategorii_a_kapitana()
+    {
+        // PL11-1, PL11-3: loňská kategorie, jen když letos existuje; kapitán z minulé regaty.
+        var p = await PoleAsync();
+        var (klient, ucet) = await UcetAsync("Loňský kapitán");
+        int vlnka, boure;
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var z = Guid.NewGuid().ToString("N")[..8];
+            var loni = new Serie { Slug = $"pl11-{z}", Nazev = "Loni", Rok = 2026, Publikovano = true };
+            db.Serie.Add(loni);
+            var kapitan = new Osoba { Jmeno = "Loňský", Prijmeni = $"Kapitán {z}", UserId = ucet };
+            db.Osoby.Add(kapitan);
+            await db.SaveChangesAsync();
+            var race = new Kategorie { SerieId = loni.Id, Nazev = "Race" };
+            var zrusena = new Kategorie { SerieId = loni.Id, Nazev = "Kajuty loni" };
+            db.Kategorie.AddRange(race, zrusena);
+            var v = new Lod { Nazev = $"Vlnka {z}", MajitelId = kapitan.Id, PoznavaciZnak = "modrý trup" };
+            var b = new Lod { Nazev = $"Bouře {z}", MajitelId = kapitan.Id };
+            db.Lode.AddRange(v, b);
+            var regata = new Zavod
+            {
+                SerieId = loni.Id, Slug = "loni", Nazev = "Loňská", Datum = new DateOnly(2026, 6, 1),
+                Stav = StavZavodu.Odjety, Publikovano = true,
+            };
+            db.Zavody.Add(regata);
+            await db.SaveChangesAsync();
+            var pv = new Prihlaska { SerieId = loni.Id, LodId = v.Id, KategorieId = race.Id, Stav = StavPrihlasky.Schvalena };
+            var pb = new Prihlaska { SerieId = loni.Id, LodId = b.Id, KategorieId = zrusena.Id, Stav = StavPrihlasky.Schvalena };
+            db.Prihlasky.AddRange(pv, pb);
+            await db.SaveChangesAsync();
+            db.Ucasti.Add(new Ucast
+            {
+                ZavodId = regata.Id, PrihlaskaId = pv.Id, Stav = StavUcasti.Prihlasena,
+                KormidelnikId = kapitan.Id, PocetOsob = 3,
+            });
+            await db.SaveChangesAsync();
+            (vlnka, boure) = (v.Id, b.Id);
+        }
+        await VazbaAsync(vlnka, ucet, RoleKLodi.Majitel);
+        await VazbaAsync(boure, ucet, RoleKLodi.Majitel);
+
+        var lode = (await klient.GetFromJsonAsync<List<LodKapitanaNaRegatuDto>>(Adresa(p), Json))!;
+        var v2 = lode.Single(l => l.LodId == vlnka);
+        Assert.Null(v2.Rocnik);
+        Assert.Equal("Race", v2.Kategorie);
+        Assert.Equal($"u:{ucet}", v2.KapitanZMinula);
+        Assert.Equal(3, v2.PocetOsobZMinula);
+        Assert.Equal("modrý trup", v2.PoznavaciZnak);
+        // Loňská kategorie letos není: výběr zůstane prázdný.
+        Assert.Null(lode.Single(l => l.LodId == boure).Kategorie);
+    }
 }

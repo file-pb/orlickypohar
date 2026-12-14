@@ -63,7 +63,10 @@ public record LodKapitanaNaRegatuDto(
     string? Kategorie = null,
     string? ProcNeJednotne = null,
     PodanaPrihlaskaDto? Podana = null,
-    bool VedeJiny = false);
+    bool VedeJiny = false,
+    // PL11-1: kapitán z minulé regaty lodi (klíč `u:…` jako u posádky),
+    // ať ho formulář předvyplní, když loď na tuhle regatu ještě podaná není.
+    string? KapitanZMinula = null);
 
 /// <summary>
 /// <b>Přihláška schváleného kapitána na regatu</b> (`VSTUP-LODI.md`,

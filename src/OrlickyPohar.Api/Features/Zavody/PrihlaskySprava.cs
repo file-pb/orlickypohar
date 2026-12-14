@@ -628,6 +628,12 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                     .FirstOrDefault(),
                 PocetOsob = db.Ucasti.Where(u => u.Prihlaska!.LodId == l.Id && u.PocetOsob != null)
                     .OrderByDescending(u => u.PodanoV).Select(u => u.PocetOsob).FirstOrDefault(),
+                // PL11-1: kdo kormidloval na poslední regatě lodi (i loni).
+                KapitanZMinula = db.Ucasti
+                    .Where(u => u.Prihlaska!.LodId == l.Id && u.ZavodId != zavodId
+                                && u.Kormidelnik != null && u.Kormidelnik.UserId != null)
+                    .OrderByDescending(u => u.Zavod!.Datum)
+                    .Select(u => u.Kormidelnik!.UserId).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -656,7 +662,8 @@ public class PrihlaskySprava(AppDbContext db, TimeProvider cas)
                         : new PodanaPrihlaskaDto(l.Ucast.Stav, l.Ucast.Druh, l.Ucast.ZmenaKapitana, l.Ucast.PocetOsob,
                             l.Ucast.Poznamka, l.Ucast.PoznavaciZnak,
                             l.Ucast.Kapitan is { } k ? PosadkaLodi.Ucet(k) : null, smiUpravit),
-                    !l.Vede && !l.Pujcovni);
+                    !l.Vede && !l.Pujcovni,
+                    l.KapitanZMinula is { } kz ? PosadkaLodi.Ucet(kz) : null);
             }),
         ];
     }

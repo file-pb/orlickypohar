@@ -13716,6 +13716,12 @@
                     "vedeJiny": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "kapitanZMinula": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

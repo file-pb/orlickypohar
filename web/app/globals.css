@@ -812,6 +812,8 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 }
 .radek-kalendare-stavy > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; }
 .radek-kalendare-stavy .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+/* „Telefony na loď“ je formulář (vystaví QR), v řádku stojí jako tlačítko vedle Upravit. */
+.radek-kalendare-stavy form { display: inline; margin: 0; }
 .stav-prihlasky { font-weight: 600; font-size: var(--pismo-drobne); }
 .stav-prihlasky.ok { color: var(--stav-vypsany); }
 .stav-prihlasky.ceka { color: var(--text); }

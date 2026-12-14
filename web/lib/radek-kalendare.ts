@@ -31,6 +31,13 @@ export type StavRadku = {
    * poznámka. Schválená se rozhodčímu vrátí jen při změně lodi nebo kapitána.
    */
   upravit: boolean;
+  /**
+   * „Telefony na loď“ u schválené přihlášky (NA8-4, Filip 14. 12. 2026):
+   * QR pro telefon jedním klepnutím, kapitán ho nehledá v Mých lodích.
+   * Telefony se k lodi připojí až po schválení (PO9) a k lodi z půjčovny
+   * je dává jiná cesta, proto tam odkaz není.
+   */
+  telefony: boolean;
 };
 
 export type RadekKalendare = {
@@ -69,7 +76,7 @@ export function radekKalendare(
 }
 
 function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
-  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false };
+  const zaklad = { lod: m.lod, lodId: m.lodId, odeslanoV: m.odeslanoV ?? null, opravit: false, upravit: false, telefony: false };
   const jdeUpravit = stavRegaty === "Vypsany" && !m.procNejde;
   switch (m.stav) {
     case "Ceka":
@@ -89,6 +96,7 @@ function stavRadku(m: MojePrihlaska, stavRegaty: string): StavRadku | null {
         veta: stavRegaty === "Odjety" ? "jela" : "schváleno, je na listině",
         ton: "ok",
         upravit: jdeUpravit,
+        telefony: !m.pujcena && stavRegaty !== "Odjety" && stavRegaty !== "Zruseny",
       };
     default:
       return null;

@@ -11573,6 +11573,7 @@ export interface components {
             podana?: null | components["schemas"]["PodanaPrihlaskaDto"];
             /** @default false */
             vedeJiny: boolean;
+            kapitanZMinula?: null | string;
         };
         LodKObnoveDto: {
             /** Format: int32 */

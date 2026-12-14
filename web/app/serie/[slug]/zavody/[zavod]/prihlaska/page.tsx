@@ -315,6 +315,10 @@ async function Formular({
         })
       : null;
   const kapitani = posadka?.lide.filter((c) => !c.ja && c.klic.startsWith("u:")) ?? [];
+  // Kapitán: rozepsaný, podaný, nebo z minulé regaty lodi (PL11-1) — ten
+  // jen když je mezi lidmi lodi, jinak by výběr ukázal něco, co nejde poslat.
+  const kapitanNavrh = s("kapitan") ?? podana?.kapitan ?? (podana ? null : lod?.kapitanZMinula) ?? "";
+  const kapitanVychozi = kapitani.some((c) => c.klic === kapitanNavrh) ? kapitanNavrh : "";
 
   return (
     <form action={odeslatPrihlaskuAkce} className="formular">
@@ -417,12 +421,12 @@ async function Formular({
         {ja.zobrazovane}
         {ja.email && ` · ${ja.email}`}
         {svoje && (
-          <details open={!!s("kapitan") || (!!podana?.kapitan && podana.kapitan !== `u:${ja.id}`)}>
+          <details open={kapitanVychozi !== ""}>
             <summary>Kapitán je někdo jiný</summary>
             {kapitani.length > 0 ? (
               <label>
                 Kdo je na tuhle regatu kapitánem
-                <select name="kapitan" defaultValue={s("kapitan") ?? podana?.kapitan ?? ""}>
+                <select name="kapitan" defaultValue={kapitanVychozi}>
                   <option value="">{ja.zobrazovane} (já)</option>
                   {kapitani.map((c) => (
                     <option key={c.klic} value={c.klic}>

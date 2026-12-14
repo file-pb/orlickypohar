@@ -57,6 +57,8 @@ export const POZADAT_O_MISTO = "Požádat o místo v posádce";
 
 /** Nadpis výsledku pozvánky ke klíči a stránky `/klic`. */
 export const TELEFON_NA_LOD = "Telefon na loď";
+/** Odkaz u schválené přihlášky v kalendáři (NA8-4): otevře QR pro telefon. */
+export const TELEFONY_NA_LOD = "Telefony na loď";
 
 /** Tlačítko, které pozvánku ke klíči vystaví. Nic neposílá, jen ukáže. */
 export const UKAZAT_QR_PRO_TELEFON = "Ukázat QR pro telefon";
