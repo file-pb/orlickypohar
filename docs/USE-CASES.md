@@ -88,7 +88,7 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto` 14. 12. (O1). Jedna přihláška do obojího, nakonec ji odsouhlasí rozhodčí | Filipův nahraný komentář |
+| PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | `rozhodnuto` 14. 12. (O1). Jedna přihláška do obojího, nakonec ji odsouhlasí rozhodčí. Větve jsou rozepsané pod tabulkou | P1–P5 níž |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | `k průchodu` | — |
 | PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | `postaveno`; podle O1 se sleje s PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2 | `postaveno` | — |
@@ -100,7 +100,24 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | `otevřené`, upřesní Filip | O11 |
 | PL11 | kapitán | Další sezónu obnoví loď do poháru | kap UC6 | `postaveno?` | — |
 | PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
+| PL14 | kapitán | Kalendář ročníku je **jeden sloupec řádků** a na každém řádku vpravo je tlačítko *Přihlásit* na tu regatu. Dnes jsou to dva sloupce karet bez tlačítka | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
+| PL15 | kapitán | Přihláška nese **poznávací znak lodi** (velký červený trup, modrý pruh na plachtě). Číslo plachty má nanejvýš asi pětina lodí. Dnes znak píše jen rozhodčí do účasti v zápisu (`Zavod.cs:841`, `ZapisSprava.cs`) | S (komentář 14. 12.) | `rozhodnuto` | PL1 |
 | PL13 | rozhodčí | Náhradní loď: body jdou lodi, která doopravdy jela | půjč B10b | `otevřené` | — |
+
+### PL1 rozepsaný — Filipův komentář 14. 12.
+
+Vstup je tlačítko *Přihlásit* na řádku regaty v kalendáři (PL14). **Vždy
+jde o jeden krok, nikdy o dvě přihlášky.** Rozhoduje to, jaká je loď:
+
+| Loď | Co se stane |
+|---|---|
+| **Loď, která v poháru není** | Přihláška na regatu je zároveň první přihláškou do poháru. Popíše se loď i se znakem (PL15) a nakonec ji odsouhlasí rozhodčí |
+| **Majitelská loď, která v poháru je** | Jedno tlačítko. Kapitánovi přijde jen oznámení, že je loď přihlášená. Všechny náležitosti už má |
+| **Loď z půjčovny, která v poháru je** | Sepíšou se nezbytné údaje kapitána, který si ji půjčil |
+| **Loď z půjčovny, která v poháru není** | Popíše se, co je to za loď a jaký má znak (PL15) |
+| **Půjčená loď, druhý mód** | Filip řekl „dva módy" a jmenoval jen půjčovnu. Viz otázku P1 |
+
+Otázky k upřesnění (P1–P5) jsou v oddílu *Otázky pro Filipa*.
 
 ## 2. Posádky
 
@@ -258,6 +275,21 @@ nevstupují. Zůstávají ve svých dokumentech.
 ## Otázky pro Filipa — rozpory
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
+
+**K PL1 (komentář 14. 12.):**
+
+- **P1 · Druhý mód půjčené lodi.** Řekl jsi „dva módy" a popsal jen loď
+  z půjčovny. Je ten druhý loď půjčená od soukromého majitele?
+- **P2 · Kdy je nová loď na listině regaty.** Hned po přihlášce, nebo až
+  po schválení rozhodčím?
+- **P3 · Majitelská loď v poháru.** Je přihláška na regatu hotová hned,
+  bez rozhodčího? A kormidelník a posádka na regatu: zůstanou mimo to
+  jedno tlačítko (doplní se potom), nebo jsou jeho součástí?
+- **P4 · Půjčovní loď v poháru.** Schvaluje rozhodčí i tohle, nebo stačí
+  údaje kormidelníka?
+- **P5 · Poznávací znak.** Bude se psát jednou k lodi a pak platit pro
+  všechny regaty (rozhodčí ho opraví v zápisu)? Nebo na každou regatu
+  znovu, protože se plachty mění?
 
 **O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
 
