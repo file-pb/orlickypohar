@@ -134,7 +134,7 @@ platí dál. Rozhodčí ho na regatě v zápisu opraví, jak to umí dnes.
 | PO5 | kapitán | Na přihlášce zvolí *jedu jako kapitán / v posádce lodi X* | pos F 9. 12. | `rozhodnuto` | PL10 |
 | PO6 | pořadatel, rozhodčí | Vyřeší konflikt osob: přesune člověka mezi loděmi, odhlásí ho (krok 5) | pos B3, B9.5 | `rozhodnuto`, odložené, **otázka O10** | — |
 | PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | `postaveno`; pořadí telefonů je **otázka O8** | — |
-| PO9 | kapitán, posádka | QR kódy pro telefony dostanou hned po přihlášce, ještě před schválením. Přístup se zapne, až rozhodčí přihlášku schválí | S (komentář 14. 12., P7) × kap B12 (telefony až po schválení, `407e1758`) | `otevřené`, Filip: „možná tak" | P8 |
+| PO9 | kapitán, posádka | Posádku jde zapsat už během čekání na schválení. Telefony se připojí až po schválení rozhodčím | S (komentář 14. 12., P7) = kap B12 (`407e1758`) | `k průchodu`, Filip potvrdil, že to tak má zůstat | — |
 | PO8 | kapitán | Svěří loď dočasnému kapitánovi (schovaná výjimka) | pos F 9. 12., půjč | `postaveno` | — |
 
 ## 3. Vypsání regaty
@@ -283,11 +283,6 @@ Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
 **K PL1 (komentář 14. 12.), zbývá:**
 
-- **P8 · QR před schválením (PO9).** Kapitán B12 dnes pouští posádku
-  zapsat i během čekání, ale telefony připojí až po schválení. Podle
-  tvého návrhu by se QR vystavily hned a přístup by zapnulo až schválení.
-  Co by takový telefon do schválení ukazoval? Stačí věta „čeká se na
-  rozhodčího, pak se to zapne samo"?
 
 **O3 · Stavitel: co přesně šlo smazat a co nefungovalo?** Dnes jde smazat:
 
@@ -344,7 +339,8 @@ z trasování?
 - **P6.** Loď půjčenou od soukromého majitele přihlásí ten, kdo si ji
   půjčuje. Je to dnešní dočasný kapitán (PO8).
 - **P7.** Kormidelník a posádka na regatu se vyplní už při přihlášce, kde
-  to jde. Háček: před schválením nejdou QR kódy. Filipův návrh je PO9.
+  to jde. Posádku jde zapsat i během čekání, telefony se připojí až po
+  schválení. Tak to funguje dnes a tak to má zůstat (PO9).
 
 ## Návrh pořadí — kostra nové fronty (není rozhodnutí)
 
