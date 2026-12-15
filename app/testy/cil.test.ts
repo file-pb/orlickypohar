@@ -312,7 +312,7 @@ zkus('ukončení zapíše kód, který rozhodčí u lodi vybral', () => {
   // Dialog ukáže přesně ty lodě, kterým se kód zapíše.
   const zbyle = lodeBezKodu(mista, lode);
   assert.deepEqual(zbyle.map((l) => l.prihlaskaId), [2, 4]);
-  assert.equal(napisUkonceni(zbyle, volby), 'Ukončit · 1× DNF, 1× RET');
+  assert.equal(napisUkonceni(zbyle, volby), 'Ukončit · 1×\u00a0DNF, 1×\u00a0RET');
   assert.equal(napisUkonceni([], volby), 'Ukončit');
 });
 

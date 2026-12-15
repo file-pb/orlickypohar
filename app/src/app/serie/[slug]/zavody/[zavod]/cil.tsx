@@ -1069,13 +1069,15 @@ function Ukonceni({
               style={({ pressed }) => [
                 s.volba,
                 s.volbaVedle,
+                // Nápis nese součet kódů, potřebuje víc místa než *Zpátky*.
+                s.volbaSirsi,
                 { backgroundColor: t.vystraha, borderColor: 'transparent', opacity: pressed || posila ? 0.6 : 1 },
               ]}>
               <View style={s.obsahTlacitka}>
                 {/* Jantar je v tmavé sadě světlý, takže bílá na něm dává
                     2,75:1. Písmo se bere podle výplně (`lib/kontrast.ts`). */}
                 {posila ? <ActivityIndicator color={pismoNaVyplni(t, t.vystraha)} /> : null}
-                <Text style={[s.volbaText, { color: pismoNaVyplni(t, t.vystraha) }]}>
+                <Text style={[s.volbaText, s.naStred, { color: pismoNaVyplni(t, t.vystraha) }]}>
                   {posila ? 'Ukončuji…' : napisUkonceni(zbyle, volby)}
                 </Text>
               </View>
@@ -1364,6 +1366,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   volbaVedle: { flex: 1 },
+  volbaSirsi: { flex: 2 },
+  naStred: { textAlign: 'center', flexShrink: 1 },
   volbaText: { fontWeight: '700', fontSize: 15 },
   obsahTlacitka: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

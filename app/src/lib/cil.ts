@@ -395,7 +395,7 @@ export function napisUkonceni(zbyle: readonly LodVCili[], volby: VolbyUkonceni):
     n: zbyle.filter((l) => (volby[l.prihlaskaId] ?? KOD_NEDOKONCILA) === k).length,
   }))
     .filter((x) => x.n > 0)
-    .map((x) => `${x.n}× ${x.k.toUpperCase()}`);
+    .map((x) => `${x.n}×\u00a0${x.k.toUpperCase()}`);
   return casti.length > 0 ? `Ukončit · ${casti.join(', ')}` : 'Ukončit';
 }
 
