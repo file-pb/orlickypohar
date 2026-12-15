@@ -94,6 +94,8 @@ const STRANKY = [
   "/sprava/flotila",
   "/sprava/posta",
   "/moje-lode",
+  // Otevřená loď (NA8-8): dlaždice, úkony a posádka v rozbalení.
+  "/moje-lode?lod=1",
   "/klic?kod=K7Q2-M4PX", // cíl QR pro telefon: otevřít v appce, stáhnout z Play
   "/muj-ucet",
 ];

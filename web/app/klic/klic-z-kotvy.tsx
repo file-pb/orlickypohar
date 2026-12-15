@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 /**
@@ -40,7 +39,7 @@ export function KlicZKotvy({
     return (
       <p className="prazdno">
         Tahle adresa patří QR pro telefon. Řekni si o něj komukoli z lodi — ukáže ho v appce nebo
-        na <Link href="/moje-lode">Mých lodích</Link>.
+        v kalendáři u regaty, na kterou je loď přihlášená.
       </p>
     );
 
