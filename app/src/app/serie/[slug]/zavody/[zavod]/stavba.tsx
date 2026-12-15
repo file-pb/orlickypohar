@@ -467,6 +467,19 @@ export default function StavbaTrati() {
   const vsechnyBody = typ ? body.length >= typ.body.length : false;
   const cekaNaSmer = typ ? patriSmer(typ) && vsechnyBody && smer === null : false;
 
+  /**
+   * <b>Obrazovka dojede k tomu, co je na řadě</b> (Filip, 15. 12. 2026).
+   * Průvodce stojí nahoře a dlaždice pod sebou mizí, takže po volbě níž
+   * v nabídce zůstalo značení i „Postavit prvek" nad obrazovkou a prvek
+   * vypadal postavený. Rozvržení se nemění, jen se doroluje.
+   */
+  const rolovani = useRef<ScrollView>(null);
+  const pruvodceY = useRef(0);
+  useEffect(() => {
+    if (!typ) return;
+    rolovani.current?.scrollTo({ y: Math.max(0, pruvodceY.current - 12), animated: true });
+  }, [typ, body.length, cekaNaSmer]);
+
   const vycisti = () => {
     setTyp(null);
     setVolba(null);
@@ -572,6 +585,7 @@ export default function StavbaTrati() {
   return (
     <View style={{ flex: 1, backgroundColor: t.pozadi }}>
     <ScrollView
+      ref={rolovani}
       contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
       refreshControl={
         <RefreshControl
@@ -684,7 +698,10 @@ export default function StavbaTrati() {
       {hlaska ? <Text style={{ color: t.jede, marginBottom: 12 }}>{hlaska}</Text> : null}
 
       {zamcena || kontroluje ? null : (
-        <>
+        <View
+          onLayout={(e) => {
+            pruvodceY.current = e.nativeEvent.layout.y;
+          }}>
           <Sekce>
             {!typ
               ? 'Co stavíš'
@@ -831,7 +848,7 @@ export default function StavbaTrati() {
               </Pressable>
             </View>
           ) : null}
-        </>
+        </View>
       )}
 
       <Sekce>Co už stojí</Sekce>

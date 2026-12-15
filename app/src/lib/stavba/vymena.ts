@@ -188,3 +188,25 @@ export function precislovani(
   }
   return ven;
 }
+
+/**
+ * Srovnání čísel po odstranění prvku (15. 12. 2026): 1, 2, 4, 5 → 1 až 4,
+ * i ve jménech značek. <b>Posílá je appka, ne server při mazání</b>:
+ * pořadí jde po síti jako celé číslo, takže kdyby ho server posunul sám,
+ * telefon se starším seznamem by jím dva prvky postavil na jedno místo.
+ * Je to totéž, co posílá „Změnit pořadí" po prvním posunu.
+ */
+export function srovnaniPoOdstraneni(
+  prvky: readonly PrvekSpravy[],
+  odstranene: ReadonlySet<number>,
+): { prvek: number; vstup: PrvekVstup }[] {
+  return [...prvky]
+    .filter((p) => !odstranene.has(p.id))
+    .sort((x, y) => x.poradi - y.poradi)
+    .flatMap((p, i) => {
+      const q = { ...p, poradi: i + 1 };
+      const [zmena] = precislovani([q], -1);
+      if (zmena) return [{ prvek: p.id, vstup: zmena.vstup }];
+      return p.poradi === i + 1 ? [] : [{ prvek: p.id, vstup: vstupBezZmeny(q, null, null) }];
+    });
+}
