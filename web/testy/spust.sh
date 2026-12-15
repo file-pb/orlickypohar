@@ -219,3 +219,7 @@ node --experimental-strip-types ./prihlaska-formular.test.ts
 echo
 echo "== Potvrzení po přepnutí stavu rozjížďky =="
 node --experimental-strip-types ./potvrzeni-stavu.test.ts
+
+echo
+echo "== Popisek tabulky pořadí a shoda bodů =="
+node --experimental-strip-types ./hlavicka-poradi.test.ts

@@ -595,6 +595,23 @@ public class BodovaniTests
 
         Assert.Equal(1, poradi["a"].PoradiPoSkrtu);
         Assert.Equal(2, poradi["b"].PoradiPoSkrtu);
+
+        // Důvod nese loď napřed, ta za ní nic (VY9).
+        Assert.Equal(new ShodaBodu("b", DuvodShody.PocetMist, Misto: 1, Pocet: 2, Proti: 1), poradi["a"].Shoda);
+        Assert.Null(poradi["b"].Shoda);
+    }
+
+    [Fact]
+    public void Shoda_rekne_ze_rozhodla_abeceda_a_bez_shody_mlci()
+    {
+        var poradi = SerieBodovani.Poradi(
+        [
+            new LodVSerii("b", [Z(1)]), new LodVSerii("a", [Z(1)]), new LodVSerii("c", [Z(2)]),
+        ], pocetSkrtu: 0);
+
+        Assert.Equal(["a", "b", "c"], poradi.Select(p => p.Lod));
+        Assert.Equal(new ShodaBodu("b", DuvodShody.Abeceda), poradi[0].Shoda);
+        Assert.All(poradi.Skip(1), p => Assert.Null(p.Shoda));
     }
 
     [Fact]
@@ -620,6 +637,8 @@ public class BodovaniTests
 
         Assert.Equal(1, bezTretiho["b"].PoradiPoSkrtu);
         Assert.Equal(2, bezTretiho["a"].PoradiPoSkrtu);
+        Assert.Equal(new ShodaBodu("a", DuvodShody.PosledniRegata, Misto: 1, Proti: 2, Zastavka: 1),
+            bezTretiho["b"].Shoda);
     }
 
     [Fact]
