@@ -1191,6 +1191,29 @@ export const nactiRegatyProKlic = (lod: number) =>
 /** Lodě, ke kterým přihlášený patří — i s rolí, podle níž se pozná, kdo smí vydávat klíče. */
 export const nactiMojeLode = () => nactiZaSebe<MojeLod[]>('/ja/lode');
 
+/** Stav přihlášek mých lodí na regatách ročníku (API-1). */
+export type MojePrihlaskaApi = S['MojePrihlaskaDto'];
+export const nactiMojePrihlasky = (serie: string) =>
+  nactiZaSebe<MojePrihlaskaApi[]>(`/ja/serie/${encodeURIComponent(serie)}/prihlasky`);
+
+/** Lidé lodi a kdo z nich jede na regatu (API-4). Jen majitel a kapitán. */
+export type PosadkaLodi = S['PosadkaLodiDto'];
+export const nactiPosadkuLodi = (lod: number, serie: string, zavod: string) =>
+  nactiZaSebe<PosadkaLodi>(
+    `/ja/lode/${lod}/posadka?serie=${encodeURIComponent(serie)}&zavod=${encodeURIComponent(zavod)}`,
+  );
+
+/**
+ * Nejbližší regata lodi, ke které má telefon klíč (API-5, ZA7-14): i bez
+ * účtu. `null` bez klíče, s neplatným klíčem, nebo když loď nic nečeká.
+ */
+export async function nactiNejblizsiRegatuLodi(): Promise<S['NejblizsiRegataDto'] | null> {
+  const k = await tajemstvi();
+  if (!k) return null;
+  const odpoved = await sit('/lod/nejblizsi', { headers: { accept: 'application/json', 'x-klic-lodi': k } });
+  return odpoved.status === 200 ? ((await odpoved.json()) as S['NejblizsiRegataDto']) : null;
+}
+
 /** Stav lodí přihlášeného v aktuálním poháru — tentýž, co ukazuje web v Mých lodích. */
 export type MujPohar = S['MujPoharDto'];
 export type LodKapitana = S['LodKapitanaDto'];

@@ -136,26 +136,3 @@ export function nejblizsiRegaty(zavody: ZavodShrnuti[], dnes: Date, kolik = 3): 
   const naRade = kteraRegata(zavody, dnes);
   return naRade ? [naRade.zavod] : [];
 }
-
-/** Co stojí vpravo na řádku regaty a pod ním (ZA2-1, VR1-1). */
-export type RadekPrihlasky = 'prihlasit' | 'az-vypise' | null;
-
-/**
- * <b>Přihlásit, nebo věta, nebo nic.</b> Tlačítko má vypsaná regata, která
- * se ještě pojede (ZA2-1). Plánovaná a potvrzená dostane větu „Přihlášky se
- * otevřou, až pořadatel regatu vypíše" (VR1-1). Odjetá, zrušená a dnešní
- * nic: dnes už se přihláška nepodává z kalendáře, ale u stolu.
- *
- * Stav přihlášky lodi (PL4-1) tu zatím není: appka ho bez API-1 zná jen
- * po jednotlivých regatách. Do té doby tlačítko otevře přihlášku na webu
- * (ZA2-4, mezistav), a ta stav ukáže.
- */
-export function radekPrihlasky(z: ZavodShrnuti, dnes: Date): RadekPrihlasky {
-  if (denZIso(z.datum) <= den(dnes)) return null;
-  if (z.stav === 'Vypsany') return 'prihlasit';
-  if (z.stav === 'Planovany' || z.stav === 'Potvrzeny') return 'az-vypise';
-  return null;
-}
-
-/** Věta pod řádkem plánované regaty — stejná jako na webu (VR1-1). */
-export const VETA_AZ_VYPISE = 'Přihlášky se otevřou, až pořadatel regatu vypíše.';

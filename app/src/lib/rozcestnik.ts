@@ -20,7 +20,7 @@ import { denVPraze, jeDenRegaty } from './konec-dne';
 import { kdeStavi, kdeVeli, smiStavet, veliNekde, veliTady } from './role';
 
 /** Čím se dlaždice pozná v testu i v `key`. */
-export type KlicDlazdice = 'velim' | 'stavim' | 'zavod';
+export type KlicDlazdice = 'velim' | 'stavim' | 'zavod' | 'lod';
 
 export type Dlazdice = {
   klic: KlicDlazdice;
@@ -41,6 +41,8 @@ export type Dlazdice = {
    * Stavba den předem plná je, ale úvod nepřeskočí: den regaty to není.
    */
   denRegaty?: boolean;
+  /** Od kapitána se něco čeká (ZA7-h): dlaždice lodi má rámeček i sama. */
+  ceka?: boolean;
 };
 
 /**
@@ -60,6 +62,8 @@ export type Stav = {
    * okna. Ukázat víc je menší škoda než velitele v den regaty schovat.
    */
   kalendar?: RegataVKalendari[] | null;
+  /** Dlaždice lodi (ZA7-12 až 14), skládá je `dlazdice-lodi.ts`. */
+  lode?: Omit<Dlazdice, 'hlavni'>[];
   /** Kdy se rozcestník kreslí. Parametr kvůli testům. */
   ted?: number;
 };
@@ -158,7 +162,7 @@ export function regatyVOkne(
  * se za tou dlaždicí dělá. Jediná výjimka je *Jedu závod*: jméno lodi
  * a číslo plachty už v odpovědi `/lod/dnes` jsou.
  */
-export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdice[] {
+export function dlazdice({ ja, dnes, kalendar, lode = [], ted = Date.now() }: Stav): Dlazdice[] {
   const d: Omit<Dlazdice, 'hlavni'>[] = [];
 
   if (kalendar) {
@@ -272,6 +276,11 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
     });
   }
 
+  // <b>Dlaždice lodi</b> (ZA7-12): plná, když se od kapitána něco čeká, jinak
+  // ztlumená. Velení v okně ji přebijí pořadím výš. Dnešní loď tu není, tu
+  // má *Jedu závod* (ZA7-13, hlídá `dlazdiceLodi`).
+  d.push(...lode.filter((x) => !x.ztlumena));
+
   // <b>Sledování jako dlaždice zmizelo</b> (ZA7-9, Filip 15. 12. 2026):
   // úvod sám je kalendář, takže podlaha je teď nad dlaždicemi, ne pod nimi.
 
@@ -279,8 +288,16 @@ export function dlazdice({ ja, dnes, kalendar, ted = Date.now() }: Stav): Dlazdi
   // nad jedinou dlaždicí by zvýraznění nic neodlišovalo. Ztlumená není
   // hlavní nikdy — je to připomínka role, ne důvod, proč appku zapnul.
   // Plné jdou před ztlumené, takže hlavní je vždycky ta první.
-  const serazene = [...d.filter((x) => !x.ztlumena), ...d.filter((x) => x.ztlumena)];
-  return serazene.map((x, i) => ({ ...x, hlavni: i === 0 && serazene.length > 1 && !x.ztlumena }));
+  // Ze ztlumených je první loď, aby zůstala nejníž u palce (ZA7-1).
+  const serazene = [
+    ...d.filter((x) => !x.ztlumena),
+    ...lode.filter((x) => x.ztlumena),
+    ...d.filter((x) => x.ztlumena),
+  ];
+  return serazene.map((x, i) => ({
+    ...x,
+    hlavni: i === 0 && !x.ztlumena && (serazene.length > 1 || x.ceka === true),
+  }));
 }
 
 /**
@@ -306,7 +323,9 @@ export function kamRovnou(d: Dlazdice[]): string | null {
   // plné dlaždice jsou jen v okně a *Jedu závod* jen v den, kdy loď jede.
   // Bez plné dlaždice se úvod ukáže vždycky — je to kalendář, kvůli kterému
   // tam je. Ztlumené se do počítání neberou.
-  const plne = d.filter((x) => !x.ztlumena);
+  // Ani dlaždice lodi: je o jiné regatě než o dnešní, takže závodníka v den
+  // regaty na úvodu nezdrží.
+  const plne = d.filter((x) => !x.ztlumena && x.klic !== 'lod');
   if (plne.length === 1 && plne[0].denRegaty) return plne[0].cil;
   return null;
 }

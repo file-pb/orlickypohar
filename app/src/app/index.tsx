@@ -1,13 +1,26 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { Image, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 
 import { Kalendar } from '@/components/kalendar';
 import { useData } from '@/hooks/use-data';
+import { useMojePrihlasky } from '@/hooks/use-moje-prihlasky';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
-import { nactiDnesniRegatu, nactiSerie, nactiSerii, type Ja, type SerieDetail } from '@/lib/api';
+import {
+  nactiDnesniRegatu,
+  nactiNejblizsiRegatuLodi,
+  nactiPosadkuLodi,
+  nactiSerie,
+  nactiSerii,
+  type Ja,
+  type SerieDetail,
+} from '@/lib/api';
+import { dlazdiceLodi, klicPosadky, lodeANejblizsi, NEJVYS_LODI, type LodAJejiRegata } from '@/lib/dlazdice-lodi';
 import { jePrihlasen } from '@/lib/identita';
 import { mojeOpravneni } from '@/lib/opravneni';
+import { otevri } from '@/lib/otevri-prihlasku';
+import { cestaPrihlasky } from '@/lib/prihlaska-cesta';
 import { dlazdice, kamRovnou, type Dlazdice, type RegataVKalendari } from '@/lib/rozcestnik';
 import { veliNekde } from '@/lib/role';
 import { kterySledovat, nejblizsiRegaty, novejsiRocnik } from '@/lib/sledovani';
@@ -46,6 +59,18 @@ export default function Domu() {
   const t = useTheme();
   const tmave = useColorScheme() === 'dark';
   const router = useRouter();
+  // <b>Z upozornění o přihlášce</b> (PL4-1): úvod ukáže řádek té regaty.
+  const { serie: serieZUpozorneni, regata: regataZUpozorneni } = useLocalSearchParams<{
+    serie?: string;
+    regata?: string;
+  }>();
+  const svitek = useRef<ScrollView>(null);
+  const vyska = useRef({ kalendar: 0, radek: 0 });
+  const srolujNaRadek = (zmena: Partial<typeof vyska.current>) => {
+    vyska.current = { ...vyska.current, ...zmena };
+    const { kalendar: k, radek } = vyska.current;
+    if (regataZUpozorneni && k > 0) svitek.current?.scrollTo({ y: Math.max(0, k + radek - 80), animated: true });
+  };
 
   const { data: ja, chyba: chybaJa, nacita: nacitaJa, obnov: obnovJa } = useData(mojeOpravneni);
   // <b>Má ten telefon vůbec přihlášení?</b> Čte se z úložiště, bez sítě.
@@ -78,7 +103,25 @@ export default function Domu() {
 
   // <b>Aktuální ročník pro kalendář úvodu</b> (ZA7-8): letošní, a když
   // z něj nic nezbývá, nejbližší novější. Veřejné čtení, bez účtu.
-  const { data: rocnik } = useData(nactiRocnikUvodu);
+  const { data: rocnik } = useData(
+    () => (serieZUpozorneni ? nactiSerii(serieZUpozorneni) : nactiRocnikUvodu()),
+    [serieZUpozorneni],
+  );
+
+  // <b>Dlaždice lodi</b> (ZA7-12 až 14): moje lodě a jejich nejbližší regata,
+  // a regata lodi, ke které má telefon klíč (i bez účtu). Ani jedno na sebe
+  // úvod nečeká: dlaždice přibude, až odpověď přijde.
+  const moje = useMojePrihlasky(rocnik?.slug);
+  const { data: nejblizsi } = useData(nactiNejblizsiRegatuLodi);
+  const lodeUvodu = rocnik
+    ? lodeANejblizsi(moje ?? [], rocnik.zavody.map((z) => ({ ...z, serie: rocnik.slug })), Date.now())
+    : [];
+  const sPosadkou =
+    lodeUvodu.length <= NEJVYS_LODI ? lodeUvodu.filter((x) => x.prihlaska.stav && !x.prihlaska.pujcena) : [];
+  const { data: posadky } = useData(
+    () => nactiPocty(sPosadkou),
+    [sPosadkou.map((x) => `${klicPosadky(x)}/${x.prihlaska.odeslanoV}`).join()],
+  );
 
   const nacita = nacitaJa || nacitaDnes || nacitaUcet || nacitaKalendar || !kalendarSedi;
   // „Jisté" neznamená „něco přišlo". Nepřihlášený dostane `null` bez chyby
@@ -97,9 +140,16 @@ export default function Domu() {
     // Nenačtený kalendář je „nevíme", ne „nic": dlaždice velitele se pak
     // ukážou bez okna a rozcestník se nepřeskočí (`jiste`).
     kalendar: chybaKalendar || !kalendarSedi ? null : kalendar.regaty,
+    lode: dlazdiceLodi({
+      lode: lodeUvodu,
+      nejblizsi,
+      dnesLod: dnes?.lod ?? null,
+      posadky: posadky ?? {},
+      cestaPrihlasky,
+    }),
   });
 
-  const rovnou = jiste ? kamRovnou(d) : null;
+  const rovnou = jiste && !regataZUpozorneni ? kamRovnou(d) : null;
   // <b>Redirect, ne `replace` v efektu.</b> Expo Router ji má přesně na
   // tohle: *„Redirects to the href as soon as the component is mounted."*
   // (docs.expo.dev, SDK 57). Efekt by proběhl až po vykreslení, takže by
@@ -108,11 +158,17 @@ export default function Domu() {
 
   // <b>Tři dlaždice nejvýš</b>, od 15. 12. bez *Sledování*: vždycky ve
   // sloupci. Mřížka 2×2 pro čtyři odešla s ní.
-  const regaty = rocnik ? nejblizsiRegaty(rocnik.zavody, new Date()) : [];
+  const nejblizsiTri = rocnik ? nejblizsiRegaty(rocnik.zavody, new Date()) : [];
+  // Regata z upozornění mezi nejbližšími třemi být nemusí, ukáže se i tak.
+  const regaty =
+    rocnik && regataZUpozorneni && !nejblizsiTri.some((z) => z.slug === regataZUpozorneni)
+      ? [...nejblizsiTri, ...rocnik.zavody.filter((z) => z.slug === regataZUpozorneni)]
+      : nejblizsiTri;
   const odjete = rocnik?.zavody.filter((z) => z.stav === 'Odjety').length ?? 0;
 
   return (
     <ScrollView
+      ref={svitek}
       style={{ backgroundColor: t.pozadi }}
       // <b>Dlaždice dole, u palce</b> (Filip, 10. 12. 2026, závěr konzilia
       // o rozcestníku): se třemi dlaždicemi ležely na y 137–389 a pod nimi
@@ -188,14 +244,23 @@ export default function Domu() {
           ročník. Pořadí seriálu a odběr upozornění zůstaly v detailu
           ročníku (ZA7-9). */}
       {rocnik ? (
-        <View style={{ marginTop: 18 }}>
+        <View
+          style={{ marginTop: 18 }}
+          onLayout={(e) => srolujNaRadek({ kalendar: e.nativeEvent.layout.y })}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{rocnik.nazev}</Text>
           <Text style={{ color: t.tlumeny, fontSize: 13, marginBottom: 4 }}>
             {rocnik.zavody.length} regat · {odjete} odjetých
           </Text>
-          <Kalendar slug={rocnik.slug} zavody={regaty} zvyraznitPrvni />
+          <Kalendar
+            slug={rocnik.slug}
+            zavody={regaty}
+            moje={moje}
+            zvyraznitPrvni
+            zvyraznit={regataZUpozorneni}
+            naRadek={(radek) => srolujNaRadek({ radek })}
+          />
           <Pressable
-            onPress={() => jdi(router, `/serie/${rocnik.slug}`)}
+            onPress={() => otevri(router, `/serie/${rocnik.slug}`)}
             accessibilityRole="link"
             hitSlop={6}
             style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
@@ -212,7 +277,7 @@ export default function Domu() {
       {d.length > 0 ? (
         <View style={{ marginTop: 'auto', paddingTop: 18, gap: 12 }}>
           {[...d].reverse().map((x) => (
-            <Kachlik key={x.klic} d={x} onPress={() => jdi(router, x.cil)} />
+            <Kachlik key={x.klic + x.nazev} d={x} onPress={() => otevri(router, x.cil)} />
           ))}
         </View>
       ) : null}
@@ -267,9 +332,15 @@ async function nactiRocnikUvodu(): Promise<SerieDetail | null> {
   return (dalsi ? await nactiSerii(dalsi.slug) : null) ?? detail;
 }
 
-/** Cesty se skládají z částí slugů, takže typovaná `href` je tu až tady. */
-function jdi(router: ReturnType<typeof useRouter>, cil: string) {
-  router.push(cil as Parameters<typeof router.push>[0]);
+/** Kolik lidí z lodi jede. Nepovedené čtení počet jen vynechá. */
+async function nactiPocty(lode: LodAJejiRegata[]): Promise<Record<string, { jede: number; lidi: number }>> {
+  const dvojice = await Promise.all(
+    lode.map(async (x) => {
+      const p = await nactiPosadkuLodi(x.prihlaska.lodId, x.regata.serie, x.regata.slug).catch(() => null);
+      return [klicPosadky(x), p && { jede: p.lide.filter((c) => c.jede).length, lidi: p.lide.length }] as const;
+    }),
+  );
+  return Object.fromEntries(dvojice.filter((d): d is [string, { jede: number; lidi: number }] => !!d[1]));
 }
 
 /**

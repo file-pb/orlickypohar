@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { Karta, Stav } from '@/components/ui';
@@ -10,9 +10,8 @@ import { rozsah } from '@/lib/datum';
 import { kalendarDostupny, nactiPamet, pridejDoKalendare } from '@/lib/kalendar-mobilu';
 import { stavIkonky, type PametKalendare, type StavIkonky } from '@/lib/kalendar-udalost';
 import { pismoNaVyplni } from '@/lib/kontrast';
-import { radekPrihlasky, VETA_AZ_VYPISE } from '@/lib/sledovani';
-
-const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
+import { otevriPrihlasku } from '@/lib/otevri-prihlasku';
+import { radekKalendare, type MojePrihlaska, type StavRadku } from '@/lib/radek-kalendare';
 
 /**
  * Kalendář ročníku — jedna řádka na regatu.
@@ -27,10 +26,13 @@ const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz
  * (VR1-1). Tvar drží webový návrh PL14 · VR1 · PL4. Klepnutí mimo tlačítko
  * dál otevře regatu.
  *
+ * <b>Pod regatou stav přihlášky každé mé lodi</b> (PL4-1) a u něj *Upravit*
+ * nebo *Opravit přihlášku* (PL4-2). Pravidlo i věty jsou tytéž jako na webu
+ * (`radek-kalendare.ts`, sdílená kopie).
+ *
  * <b>Mezistav ZA2-4</b> (rozhodnuto 15. 12. 2026 podle doporučení ZA2-a):
- * dokud oblast přihlášek nevydá API pro nativní formulář, tlačítko otevře
- * přihlášku té regaty na webu. Ten ji ukáže i nepřihlášenému, přes
- * přihlášení (ZA2-2).
+ * dokud appka nemá vlastní formulář, tlačítka otevřou přihlášku té regaty
+ * na webu. Ten ji ukáže i nepřihlášenému, přes přihlášení (ZA2-2).
  *
  * Pravidlo „sdílet až po třetí kopii" (`AGENTS.md`) tu neplatí doslova:
  * tohle není abstrakce postavená ze dvou vzorků, je to tentýž kus
@@ -39,16 +41,26 @@ const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz
 export function Kalendar({
   slug,
   zavody,
+  moje,
   zvyraznitPrvni,
+  zvyraznit,
+  naRadek,
 }: {
   slug: string;
   zavody: ZavodShrnuti[];
+  /** Přihlášky mých lodí (`useMojePrihlasky`); `null` je návštěvník. */
+  moje: readonly MojePrihlaska[] | null;
   /** Na úvodu je první řádek nejbližší regata, s rámečkem (ZA7-4). */
   zvyraznitPrvni?: boolean;
+  /** Řádek, na který vede upozornění (PL4-1); má přednost před prvním. */
+  zvyraznit?: string;
+  /** Kde zvýrazněný řádek leží, ať na něj obrazovka sroluje. */
+  naRadek?: (y: number) => void;
 }) {
   const t = useTheme();
   const router = useRouter();
   const dnes = new Date();
+  const vramecku = zvyraznit ?? (zvyraznitPrvni ? zavody[0]?.slug : undefined);
   // <b>Přidat do kalendáře</b> (ZA7-6): jen v telefonu, který nativní
   // modul má — se starším balíčkem je ikonka schovaná.
   const [pamet, setPamet] = useState<PametKalendare | null>(() =>
@@ -68,13 +80,15 @@ export function Kalendar({
 
   return (
     <>
-      {zavody.map((z, i) => {
-        const prihlaska = radekPrihlasky(z, dnes);
+      {zavody.map((z) => {
+        const r = radekKalendare(z.stav, false, moje ? moje.filter((m) => m.zavod === z.slug) : null);
         const ikonka = pamet ? stavIkonky(pamet, slug, z, dnesIso) : null;
         return (
-          <Karta
+          <View
             key={z.slug}
-            obrys={zvyraznitPrvni && i === 0 ? t.voda : undefined}
+            onLayout={z.slug === zvyraznit && naRadek ? (e) => naRadek(e.nativeEvent.layout.y) : undefined}>
+          <Karta
+            obrys={z.slug === vramecku ? t.voda : undefined}
             onPress={() => router.push(`/serie/${slug}/zavody/${z.slug}`)}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
@@ -111,13 +125,9 @@ export function Kalendar({
                   }
                 />
               ) : null}
-              {prihlaska === 'prihlasit' ? (
+              {r.prihlasit ? (
                 <Pressable
-                  onPress={() =>
-                    void Linking.openURL(
-                      `${WEB}/serie/${encodeURIComponent(slug)}/zavody/${encodeURIComponent(z.slug)}/prihlaska`,
-                    )
-                  }
+                  onPress={() => otevriPrihlasku(router, slug, z.slug)}
                   accessibilityRole="button"
                   accessibilityLabel={`Přihlásit loď na ${z.nazev}`}
                   hitSlop={6}
@@ -138,7 +148,7 @@ export function Kalendar({
             </View>
             {/* Věta pod řádek, ne vedle: na úzkém telefonu by se vedle
                 zalomila do čtyř řádků (VR1-1). */}
-            {prihlaska === 'az-vypise' ? (
+            {r.proc ? (
               <Text
                 style={{
                   color: t.tlumeny,
@@ -149,13 +159,82 @@ export function Kalendar({
                   borderTopColor: t.linka,
                   borderStyle: 'dashed',
                 }}>
-                {VETA_AZ_VYPISE}
+                {r.proc}
               </Text>
             ) : null}
+            {r.stavy.map((x) => (
+              <RadekStavu
+                key={x.lodId}
+                s={x}
+                regata={z.nazev}
+                onPrihlaska={() => otevriPrihlasku(router, slug, z.slug, x.lodId)}
+              />
+            ))}
           </Karta>
+          </View>
         );
       })}
     </>
+  );
+}
+
+/** `2026-12-12T18:40:00Z` → `12. 12.` podle hodin telefonu. */
+function denMesic(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()}. ${d.getMonth() + 1}.`;
+}
+
+/**
+ * Stav přihlášky jedné mé lodi pod regatou (PL4-1). Barva jen doprovází
+ * větu, sama nic neříká. *Opravit přihlášku* je plné, protože se od
+ * kapitána čeká; *Upravit* obrysové.
+ */
+function RadekStavu({ s, regata, onPrihlaska }: { s: StavRadku; regata: string; onPrihlaska: () => void }) {
+  const t = useTheme();
+  const barva = s.ton === 'ok' ? t.stavVypsany : s.ton === 'ceka' ? t.vystraha : t.stavZruseny;
+  const ukon = s.opravit ? 'Opravit přihlášku' : s.upravit ? 'Upravit' : null;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 8,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: t.linka,
+      }}>
+      <Text style={{ color: barva, fontSize: 14, fontWeight: '600', flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
+        {s.lod} · {s.veta}
+        {s.odeslanoV && s.ton === 'ceka' ? (
+          <Text style={{ color: t.tlumeny, fontWeight: '400' }}> · odesláno {denMesic(s.odeslanoV)}</Text>
+        ) : null}
+      </Text>
+      {ukon ? (
+        <Pressable
+          onPress={onPrihlaska}
+          accessibilityRole="button"
+          accessibilityLabel={`${ukon}: ${s.lod}, ${regata}`}
+          style={({ pressed }) => [
+            {
+              minHeight: 44,
+              paddingHorizontal: 14,
+              borderRadius: 9,
+              borderWidth: 1.5,
+              borderColor: t.voda,
+              backgroundColor: s.opravit ? t.voda : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            pressed && { opacity: 0.6 },
+          ]}>
+          <Text style={{ color: s.opravit ? pismoNaVyplni(t, t.voda) : t.voda, fontWeight: '700', fontSize: 15 }}>
+            {ukon}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
