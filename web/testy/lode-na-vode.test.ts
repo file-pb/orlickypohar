@@ -83,9 +83,13 @@ zkus('odepnutý telefon není výstraha', () => {
   assert.equal(p.vystraha, false);
 });
 
-zkus('poloha bez klíče v seznamu: hlásí se, ne odepnutý ani bez telefonu', () => {
-  const p = stavPole(vstup({ klice: new Map([[1, []]]) }));
-  assert.equal(p.lode.find((l) => l.lod === 'JOY')!.slovo, 'hlásí se');
+zkus('odebraný telefon po odeslané poloze: bez telefonu, ale poslední poloha zůstává (DR15)', () => {
+  const p = stavPole(vstup({ klice: new Map([[1, [{ ...klic()[0], odebran: true }]]]), kde: () => 'u 3' }));
+  const joy = p.lode.find((l) => l.lod === 'JOY')!;
+  assert.equal(joy.slovo, 'bez telefonu');
+  assert.equal(joy.kde, 'naposled u 3, před 10 s');
+  // Před uzavřením dne se s ní pořád počítá.
+  assert.match(vetaUzavreni(p), /JOY/);
 });
 
 zkus('celé pole hlásí: verdikt s počtem', () => {

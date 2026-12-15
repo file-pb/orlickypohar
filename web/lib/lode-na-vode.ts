@@ -13,6 +13,7 @@
  * <b>Kód neodškrtává</b>: DNF, RET a spol. znamenají „mimo závod", ne
  * „v bezpečí". A „v cíli" je jen ze zapsaného dojezdu, nikdy z GPS.
  */
+import { stavTelefonu } from "./telefony-lodi.ts";
 
 export type Uroven = "vystraha" | "pozor" | "mimo" | "ok" | "nezname";
 
@@ -107,6 +108,12 @@ function jednaLod(l: VstupLodi, v: VstupPole): LodPole {
     kde,
   });
 
+  const kde = () => {
+    const misto = v.kde?.(l);
+    const kdy = stari === null ? "" : predJakDlouho(stari);
+    return misto ? `naposled ${misto}, ${kdy}` : `naposled ${kdy}`;
+  };
+
   if (v.stare) return s("nezname", "nez", "neznámo");
 
   const dojezd = v.dojezdy?.lode.get(l.lod);
@@ -115,18 +122,14 @@ function jednaLod(l: VstupLodi, v: VstupPole): LodPole {
 
   const klice = v.klice?.get(l.lodId);
   if (klice) {
-    const zive = klice.filter((k) => !k.odebran);
-    // Loď, která polohu poslala, telefon má — seznam klíčů může jen zaostávat.
-    if (zive.length === 0 && l.sirka === null)
-      return s("mimo", "mimo", "bez telefonu", "bez telefonu", true, "spáruje kapitán v Mých lodích");
-    if (zive.length > 0 && zive.every((k) => !k.sleduje)) return s("mimo", "mimo", "telefon odepnutý");
+    // Stejná definice jako Den a Přihlášky (DR15-4). Poloha, kterou loď
+    // poslala, než jí telefon odebrali, nic nemění: na mapě zůstává a řádek
+    // řekne, kde byla naposled.
+    const telefon = stavTelefonu(klice);
+    if (telefon === "nema")
+      return s("mimo", "mimo", "bez telefonu", "bez telefonu", true, stari === null ? "spáruje kapitán v Mých lodích" : kde());
+    if (telefon === "odepnuty") return s("mimo", "mimo", "telefon odepnutý");
   }
-
-  const kde = () => {
-    const misto = v.kde?.(l);
-    const kdy = stari === null ? "" : predJakDlouho(stari);
-    return misto ? `naposled ${misto}, ${kdy}` : `naposled ${kdy}`;
-  };
 
   if (l.sirka === null || stari === null) return s("mimo", "mimo", "zatím nic", "zatím nic", v.oknoBezi);
   // Bod 2: v okně už polohu poslala a teď mlčí. Mimo okno mlčí všichni.
@@ -183,7 +186,14 @@ export function vetaUzavreni(p: Pole): string {
   // Za výpadku nevíme nic — „0 lodí na vodě" by byl výrok vyrobený z chyby spojení.
   if (p.lode.length > 0 && p.lode.every((l) => l.uroven === "nezname"))
     return "Stav lodí se teď nedaří obnovit — nevíme, kdo je ještě na vodě. Po uzavření je přestaneš vidět.";
-  const venku = p.lode.filter((l) => l.uroven === "vystraha" || l.uroven === "pozor" || l.uroven === "ok" && l.tvar === "ok");
+  // Loď, které telefon odebrali, už polohu poslala: pořád může být na vodě.
+  const venku = p.lode.filter(
+    (l) =>
+      l.uroven === "vystraha" ||
+      l.uroven === "pozor" ||
+      (l.uroven === "ok" && l.tvar === "ok") ||
+      (l.skupina === "bez telefonu" && l.stari !== null),
+  );
   if (venku.length === 0) return "Podle telefonů je na vodě 0 lodí. Po uzavření se přestane zaznamenávat.";
   const jmena = venku
     .slice(0, 5)
@@ -363,7 +373,10 @@ export function odznakyLodi(
       ikona: "telefon-ne",
       ton: "c",
       slovo: "bez telefonu",
-      veta: "Loď nemá spárovaný, neodebraný a zapnutý telefon. Na mapě nebude.",
+      veta:
+        l.stari === null
+          ? "Loď nemá spárovaný, neodebraný a zapnutý telefon. Na mapě nebude."
+          : "Loď nemá spárovaný, neodebraný a zapnutý telefon. Na mapě je jen poslední známá poloha.",
     });
   else if (l.slovo === "telefon odepnutý")
     out.push({

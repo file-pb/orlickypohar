@@ -206,6 +206,12 @@ echo
 echo "== Prezence u stolu: průvodce lodí =="
 node --experimental-strip-types ./prezence.test.ts
 
+# DR15 (14. 12. 2026): Den, Přihlášky a Lodě na vodě řeknou o telefonech
+# totéž číslo.
+echo
+echo "== Telefony na lodích: tři pohledy, jedno číslo =="
+node --experimental-strip-types ./telefony-lodi.test.ts
+
 echo
 echo "== Jednotná přihláška: pole formuláře =="
 node --experimental-strip-types ./prihlaska-formular.test.ts
