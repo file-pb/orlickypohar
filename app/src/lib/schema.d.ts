@@ -5094,7 +5094,7 @@ export interface paths {
         put?: never;
         /**
          * Převezme velení startu
-         * @description Slave o velení aktivně požádá; nikdy si ho nevezme sám. Jde to kdykoliv, i uprostřed odpočtu — hlavní spadlý do vody tři minuty před startem je ten případ, kvůli kterému to vzniklo. Zapíše se kdo a kdy a zůstane z toho doklad.
+         * @description Velí nejvýš postavený telefon a nikdo to nenastavuje. Zástupce velení převezme klepnutím, až se nikdo nad ním minutu neozval, i uprostřed odpočtu. Jakmile se velitel ozve, velí znovu sám. Zapíše se kdo a kdy a zůstane z toho doklad.
          */
         post: {
             parameters: {
@@ -5106,7 +5106,57 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["PrevzetiVeleniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VeleniDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/veleni/znameni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telefon u regaty hlásí, že jede
+         * @description Po patnácti vteřinách z obrazovky regaty. Vrací pořadí velení (rozhodčí, pořadatel, pomocník; při stejné roli kdo byl přidán dřív) a kdy se který telefon ozval. Veliteli po návratu i to, co mezitím dělal zástupce. Běží-li na jeho telefonu procedura, kterou zástupce posunul, platí jeho čas.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ZnameniVstup"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -11137,6 +11187,12 @@ export interface components {
     schemas: {
         /** @enum {unknown} */
         BarvaBoje: "Cervena" | "Zelena" | "Zluta" | "Oranzova" | "Bila" | "Modra" | "Ruzova" | null;
+        BeziNaTelefonuVstup: {
+            /** Format: int32 */
+            cislo: number;
+            /** Format: date-time */
+            startV: string;
+        };
         BliziKCiliDto: {
             /** Format: int32 */
             prihlaskaId: number;
@@ -11296,6 +11352,19 @@ export interface components {
             vazbaId?: null | number;
             /** Format: int32 */
             klicId?: null | number;
+        };
+        ClenPoradiDto: {
+            /** Format: uuid */
+            uzivatelId: string;
+            jmeno: string;
+            vrstva: components["schemas"]["VrstvaVeleni"];
+            /** Format: date-time */
+            odV: string;
+            /** Format: date-time */
+            posledniZnameniV: string;
+            /** Format: date-time */
+            prevzetiV: null | string;
+            jsemTo: boolean;
         };
         ClenPosadkyDto: {
             jmeno: null | string;
@@ -11790,6 +11859,17 @@ export interface components {
             nazev: string;
             kategorie: null | string;
             body: components["schemas"]["BodZaznamu"][];
+        };
+        MezitimDto: {
+            kdo: string;
+            ukony: components["schemas"]["MezitimUkonDto"][];
+            moje: components["schemas"]["MezitimUkonDto"][];
+        };
+        MezitimUkonDto: {
+            /** Format: date-time */
+            kdyV: string;
+            veta: string;
+            prebito: boolean;
         };
         MojeLodDto: {
             /** Format: int32 */
@@ -12652,6 +12732,13 @@ export interface components {
             kategorie: string;
             poznamka?: null | string;
         };
+        PrevzetiVeleniVstup: {
+            /**
+             * Format: int32
+             * @default 0
+             */
+            predS: number;
+        };
         PrihlaseniVstup: {
             /** Format: int32 */
             prihlaskaId?: null | number;
@@ -13314,6 +13401,8 @@ export interface components {
         StartVstup: {
             /** Format: date-time */
             startV?: null | string;
+            /** Format: date-time */
+            zapsanoV?: null | string;
         };
         /** @enum {unknown} */
         StavClanku: "Draft" | "Publikovano" | "Skryty" | "Smazano";
@@ -13724,6 +13813,10 @@ export interface components {
             odV: null | string;
             jsemTo: boolean;
             historie: components["schemas"]["PrevzetiDto"][];
+            /** Format: date-time */
+            ted?: string;
+            poradi?: components["schemas"]["ClenPoradiDto"][];
+            mezitim?: null | components["schemas"]["MezitimDto"];
         };
         /** @enum {unknown} */
         VerdiktPolohy: "Shoda" | "Kapitan" | "Vetsina" | "KapitanVybocuje" | "Nerozhodnuto";
@@ -13822,6 +13915,8 @@ export interface components {
         };
         /** @enum {unknown} */
         VraceniZrusene: "OmylVZapisu" | "RozhodlaKomise" | null;
+        /** @enum {unknown} */
+        VrstvaVeleni: "Rozhodci" | "Poradatel" | "Pomocnik";
         VydaniAppkyDto: {
             /** Format: int32 */
             cisloBalicku: number;
@@ -13853,6 +13948,8 @@ export interface components {
             prvniVyzyvaciZnameni?: null | string;
             /** Format: int32 */
             delkaProceduryMin?: null | number;
+            /** Format: int32 */
+            pocetRozjizdek?: null | number;
         };
         VysledekDto: {
             lod: string;
@@ -14123,6 +14220,8 @@ export interface components {
             protestyZapnute: boolean;
             /** @default false */
             smiProtesty: boolean;
+            /** Format: int32 */
+            pocetRozjizdek?: null | number;
         };
         ZastavkaVolbaDto: {
             slug: string;
@@ -14427,6 +14526,11 @@ export interface components {
         };
         ZnakVstup: {
             znak: null | string;
+        };
+        ZnameniVstup: {
+            bezi?: null | components["schemas"]["BeziNaTelefonuVstup"];
+            /** @default false */
+            precteno: boolean;
         };
         ZpetVstup: {
             /** Format: date-time */

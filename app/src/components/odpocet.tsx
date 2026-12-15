@@ -89,6 +89,7 @@ export function Odpocet({
   naTrat,
   naOhlaseni,
   naPredcasnyStart,
+  velim = true,
   naPresCaru,
   naPotvrzeniOcs,
   naTrest,
@@ -196,6 +197,11 @@ export function Odpocet({
    */
   naPredcasnyStart?: (cislo: number) => void;
   /**
+   * Velí tenhle telefon podle pořadí (ST3, `veliTentoTelefon`)? Troubí jen
+   * on; panel ani dlaždice se tím nemění.
+   */
+  velim?: boolean;
+  /**
    * <b>Přes čáru během procedury</b> (ST9, Filip 14. 12. 2026): táž
    * dlaždice jako OCS, do startu pod tímhle jménem a klepnutelná.
    */
@@ -209,8 +215,8 @@ export function Odpocet({
    * <b>Tenhle telefon drží pomocník</b> (ST10-1, Filip 14. 12. 2026): na
    * startu dostane jen „Přes čáru" a „Dotek značky" a obojí jde veliteli
    * jako návrh. Zbytek panelu velitele nevidí — <i>„pomocník nikdy
-   * nerozhoduje sám"</i>. Rozlišuje se příznakem pomocníka; až bude
-   * velení podle pořadí (ST3), napojí se sem `veliTentoTelefon`.
+   * nerozhoduje sám"</i>. Převezme-li velení podle pořadí (ST3), prop
+   * zmizí a dostane panel velitele.
    */
   pomocnik?: { naNavrh: (cislo: number, co: 'PresCaru' | 'Dotek') => void };
   /**
@@ -272,7 +278,7 @@ export function Odpocet({
   // troubit bez vyzvání. Co a kdy se ozve, je partitura (`lib/hlaseni.ts`);
   // tady se jen pozná, kdo je u toho.
   const veli = Boolean(naSpusteni || naUkon);
-  const dirigent = useDirigent(stav, ted, delkaS, veli);
+  const dirigent = useDirigent(stav, ted, delkaS, veli, velim);
   // Restart v okně procedury by umlčel klakson i hlas a vypnul Nerušit —
   // samoaktualizace proto počká (`restart.ts`).
   useZamekRestartu('start', veli && startDrzi(stav, ted, delkaS));
