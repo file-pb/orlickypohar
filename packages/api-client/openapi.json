@@ -4312,6 +4312,55 @@
                 }
             }
         },
+        "/sprava/serie/{serie}/zastavky/{zavod}/poradatelsky-tym": {
+            "put": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "Nastav\u00ed, co zvl\u00e1dne po\u0159adatelsk\u00fd t\u00fdm regaty",
+                "description": "Rozhod\u010d\u00ed ro\u010dn\u00edku nebo t\u00e9hle regaty (spr\u00e1vce taky). `zvladneSam` pust\u00ed po\u0159adatele k z\u00e1pisu lodi u stolu se schv\u00e1len\u00edm a k dojezd\u016fm z c\u00edle, `smiUznat` k uzn\u00e1n\u00ed v\u00fdsledk\u016f. Druh\u00fd bez prvn\u00edho nejde: vypnut\u00fd `zvladneSam` vypne i `smiUznat`.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PoradatelskyTymVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ZastavkaRadek"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/sprava/serie/{serie}/zastavky/{zavod}/stav": {
             "post": {
                 "tags": [
@@ -6786,6 +6835,33 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ZavodnikDto"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                }
+            }
+        },
+        "/lod/nejblizsi": {
+            "get": {
+                "tags": [
+                    "Z\u00e1vodn\u00edk"
+                ],
+                "summary": "Nejbli\u017e\u0161\u00ed regata lodi a jestli na ni lo\u010f jede",
+                "description": "Pro telefon sp\u00e1rovan\u00fd kl\u00ed\u010dem, i bez \u00fa\u010dtu. Vrac\u00ed nejbli\u017e\u0161\u00ed ve\u0159ejnou regatu od dne\u0161ka d\u00e1l, kter\u00e1 nen\u00ed zru\u0161en\u00e1, a stav lodi na n\u00ed: `Jede`, `CekaNaRozhodciho`, `Neprihlasena`. D\u016fvod vr\u00e1cen\u00ed ani jm\u00e9na pos\u00e1dky nepos\u00edl\u00e1; vr\u00e1cen\u00e1 p\u0159ihl\u00e1\u0161ka je pro pos\u00e1dku `CekaNaRozhodciho`.\n\n**Kl\u00ed\u010d na regatu uk\u00e1\u017ee jen svou regatu**, nikdy dal\u0161\u00ed: p\u0159\u00ed\u0161t\u00ed p\u0159ihl\u00e1\u0161ka p\u016fj\u010dovn\u00ed lodi pat\u0159\u00ed jin\u00e9mu kapit\u00e1novi.\n\n**204, kdy\u017e lo\u010f nic dal\u0161\u00edho ne\u010dek\u00e1.**",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NejblizsiRegataDto"
                                 }
                             }
                         }
@@ -11826,6 +11902,65 @@
                     }
                 }
             },
+            "ChybaNastaveni": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOkna": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaOpravyDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaRegistraceDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ChybaTrasy": {
+                "required": [
+                    "error",
+                    "duvod"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    },
+                    "duvod": {
+                        "type": "string"
+                    }
+                }
+            },
             "CilZTrasovaniDto": {
                 "required": [
                     "procNe",
@@ -12737,65 +12872,6 @@
                                 "type": "string"
                             }
                         }
-                    }
-                }
-            },
-            "ChybaNastaveni": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOkna": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaOpravyDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaRegistraceDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    }
-                }
-            },
-            "ChybaTrasy": {
-                "required": [
-                    "error",
-                    "duvod"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
-                    },
-                    "duvod": {
-                        "type": "string"
                     }
                 }
             },
@@ -15069,6 +15145,50 @@
                     }
                 }
             },
+            "NejblizsiRegataDto": {
+                "required": [
+                    "serie",
+                    "zavod",
+                    "nazev",
+                    "datum",
+                    "datumKonce",
+                    "stavRegaty",
+                    "lod",
+                    "stavLodi"
+                ],
+                "type": "object",
+                "properties": {
+                    "serie": {
+                        "type": "string"
+                    },
+                    "zavod": {
+                        "type": "string"
+                    },
+                    "nazev": {
+                        "type": "string"
+                    },
+                    "datum": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "datumKonce": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
+                    },
+                    "stavRegaty": {
+                        "$ref": "#/components/schemas/StavZavodu"
+                    },
+                    "lod": {
+                        "type": "string"
+                    },
+                    "stavLodi": {
+                        "$ref": "#/components/schemas/StavLodiNaRegate"
+                    }
+                }
+            },
             "NeplatnaPozvankaDto": {
                 "required": [
                     "chyba",
@@ -16389,6 +16509,21 @@
                     }
                 }
             },
+            "PoradatelskyTymVstup": {
+                "required": [
+                    "zvladneSam",
+                    "smiUznat"
+                ],
+                "type": "object",
+                "properties": {
+                    "zvladneSam": {
+                        "type": "boolean"
+                    },
+                    "smiUznat": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "PoradatelSpravaDto": {
                 "required": [
                     "serie",
@@ -16916,6 +17051,17 @@
                     }
                 }
             },
+            "PozvankaLodiChybaDto": {
+                "required": [
+                    "error"
+                ],
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                }
+            },
             "PozvankaLodiDto": {
                 "required": [
                     "kod",
@@ -16937,17 +17083,6 @@
                     "platiDo": {
                         "type": "string",
                         "format": "date-time"
-                    }
-                }
-            },
-            "PozvankaLodiChybaDto": {
-                "required": [
-                    "error"
-                ],
-                "type": "object",
-                "properties": {
-                    "error": {
-                        "type": "string"
                     }
                 }
             },
@@ -20140,12 +20275,11 @@
                     }
                 }
             },
-            "StavNavrhuStartu": {
+            "StavLodiNaRegate": {
                 "enum": [
-                    "Ceka",
-                    "Shoda",
-                    "Prevzato",
-                    "Nevzato"
+                    "Jede",
+                    "CekaNaRozhodciho",
+                    "Neprihlasena"
                 ]
             },
             "StavMojePrihlasky": {
@@ -20155,6 +20289,14 @@
                     "Schvaleno",
                     "Neprijato",
                     null
+                ]
+            },
+            "StavNavrhuStartu": {
+                "enum": [
+                    "Ceka",
+                    "Shoda",
+                    "Prevzato",
+                    "Nevzato"
                 ]
             },
             "StavPolohy": {
