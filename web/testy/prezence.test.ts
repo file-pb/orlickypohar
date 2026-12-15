@@ -81,10 +81,10 @@ zkus('bez kapitána na místě není; bez telefonu ano (DR2-3)', () => {
   assert.equal(odbavena(lod({ ...doklady, telefonu: 1, poloha: 'Cerstva' })), false);
   assert.equal(odbavena(lod({ ...doklady, bezKapitana: false })), true);
   assert.equal(hotove(lod({ ...doklady, bezKapitana: false })).odbavena, true);
-  // Spárovaný telefon, ale poloha stárne: nevysílá, je to vidět, nebrzdí.
-  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: 'Starne' })), true);
-  // Tracker nepřečtený: stačí spárovaný telefon.
-  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: undefined })), false);
+  // Spárovaný telefon, ale poloha stárne: telefon má (DR15-4), jen nevysílá.
+  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: 1, poloha: 'Starne' })), false);
+  // Telefony nepřečtené: nevíme, takže netvrdíme „bez telefonu“.
+  assert.equal(bezTelefonu(lod({ ...doklady, bezKapitana: false, telefonu: null })), false);
   // Loď mimo závod se do „bez telefonu“ nepočítá.
   assert.equal(bezTelefonu(lod({ stav: 'Zrusena' })), false);
 });
@@ -111,8 +111,8 @@ zkus('pás prezence počítá jen lodě, které regatu jedou', () => {
     lod({ stav: 'Potvrzena', bezKapitana: false }),
     lod({ stav: 'KDoplneni' }), lod({ stav: 'Zrusena' }),
   ]);
-  // Na místě bez telefonu: jedna bez kapitána (chybí) a jedna s kapitánem (na místě).
-  assert.deepEqual(p, { ty: 1, ceka: 1, chybi: 1, ok: 2, celkem: 5, bezTelefonu: 2 });
+  // Bez telefonu: nepřijela, dorazila bez kapitána a na místě (DR15-6: celá regata).
+  assert.deepEqual(p, { ty: 1, ceka: 1, chybi: 1, ok: 2, celkem: 5, bezTelefonu: 3 });
 });
 
 zkus('adresa odloží jen doklady', () => {

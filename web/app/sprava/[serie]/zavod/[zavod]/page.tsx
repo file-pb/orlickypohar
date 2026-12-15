@@ -13,6 +13,7 @@ import { nactiRozjizdky, nactiZapis } from "@/lib/vysledky";
 import { BlokUznani } from "../../vysledky/[zavod]/uznani";
 import { nactiPrihlasky } from "@/lib/prihlasky";
 import { nactiSmernice, visi } from "@/lib/smernice";
+import { telefonyZKlicu } from "@/lib/telefony-lodi";
 import { nactiKliceRegaty, nactiNastaveni, nactiOkna, NAZVY_VIDENI } from "@/lib/tracker";
 import { nactiTrate } from "@/lib/trat";
 import { nactiUznani } from "@/lib/uznani";
@@ -245,11 +246,6 @@ async function nactiDen(
     smiProtest && protestVybrana !== null ? ((await nactiZapis(serie, zavod, protestVybrana)).data ?? null) : null;
 
   const lode = prihlasky.data?.lode;
-  const naZavode = new Set(
-    (lode ?? []).filter((l) => l.stav === "Prihlasena" || l.stav === "Potvrzena").map((l) => l.lodId),
-  );
-  const pole = klice.data?.filter((l) => naZavode.size === 0 || naZavode.has(l.lodId));
-  const sTelefonem = pole?.filter((l) => l.klice.some((x) => !x.odebran)) ?? [];
   const rj = rozjizdky.data?.rozjizdky;
 
   const dnes = dnesVPraze(ted);
@@ -294,11 +290,7 @@ async function nactiDen(
     prvniVyzyvaciZnameni: vyzva,
     lode: lode?.map((l) => ({ lod: l.lod, stav: l.stav, zaplaceno: l.zaplaceno })),
     smerniceVisi: smernice.data ? smernice.data.filter(visi).length : detail?.smernice?.length,
-    telefony: pole && {
-      sTelefonem: sTelefonem.length,
-      lodi: pole.length,
-      bez: pole.filter((l) => !sTelefonem.includes(l)).map((l) => l.lod),
-    },
+    telefony: lode && klice.data && telefonyZKlicu(lode, klice.data),
     videni: nastaveni.data && {
       zamceno: nastaveni.data.zamceno,
       zamcenoV: nastaveni.data.zamcenoV,

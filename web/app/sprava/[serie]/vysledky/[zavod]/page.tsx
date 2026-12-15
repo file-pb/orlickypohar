@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Stav } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
-import { STAVY, nactiRozjizdky, type StavVysledku } from "@/lib/vysledky";
+import { nactiRozjizdky, type StavVysledku } from "@/lib/vysledky";
 import { nactiPrvky, nactiTrate, type TratNaVyber } from "@/lib/trat";
 import { cislaTrati } from "@/lib/karta-rozjizdky";
 import { skupinyTrati } from "@/lib/nahled-trati";
@@ -16,6 +16,7 @@ import { prava, smi } from "@/lib/co-smim";
 import { dataTrackeru, PanelTrackeru } from "../../tracker/[zavod]/panel";
 import { oknoRegaty } from "@/lib/okno-regaty";
 import { pridejRozjizdkuAkce } from "../akce";
+import { potvrzeniPrepnuti } from "@/lib/potvrzeni-stavu";
 import { nactiUznani } from "@/lib/uznani";
 import { IKONA_KDO, KartaRozjizdky, Osa, obrazRozjizdky } from "./karta";
 import { I, SpriteIkon } from "@/app/sprava/ikony";
@@ -37,6 +38,8 @@ type Parametry = {
     stav?: string;
     cislo?: string;
     nastav?: StavVysledku;
+    /** Ze kterého stavu se přepínalo — „zpátky ve hře" není „otevřená k opravě". */
+    ze?: string;
     revize?: string;
     /** Druhé klepnutí uznání: `souhrn`. */
     uznat?: string;
@@ -253,11 +256,20 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
   const ted = Date.now();
   // Úkony nad jednou rozjížďkou se vracejí na její kartu (`#rozjizdka-N`)
   // a hláška stojí v ní. Protest a uznání mají své místo dole.
+  const potvrzeni =
+    zpravy.stav === "prepnuto"
+      ? potvrzeniPrepnuti(
+          zpravy.cislo ? `${zpravy.cislo}. rozjížďka` : "Rozjížďka",
+          zpravy.nastav,
+          zpravy.ze,
+          prehled.rozjizdky.find((r) => String(r.cislo) === zpravy.cislo),
+        )
+      : hotovo(zpravy.stav ?? "", zpravy.cislo);
   const hlaskaKarty =
     zpravy.cislo && (zpravy.chyba || (zpravy.stav && zpravy.stav !== "protest"))
       ? zpravy.chyba
         ? { text: zpravy.chyba, chyba: true }
-        : { text: hotovo(zpravy.stav!, zpravy.cislo, zpravy.nastav), chyba: false }
+        : { text: potvrzeni, chyba: false }
       : null;
 
   return (
@@ -314,7 +326,7 @@ export default async function VysledkyZastavky({ params, searchParams }: Paramet
       )}
       {zpravy.stav && !zpravy.chyba && !hlaskaKarty && (
         <p className="hlaska hotovo" role="status">
-          {hotovo(zpravy.stav, zpravy.cislo, zpravy.nastav)}
+          {potvrzeni}
         </p>
       )}
 
@@ -481,12 +493,10 @@ function NovaRozjizdka({ serie, zavod, cislo }: { serie: string; zavod: string; 
 }
 
 /** Věta po zápisu. Skládá se tady, protože akce zná jen čísla a slugy. */
-function hotovo(stav: string, cislo?: string, nastav?: StavVysledku) {
+function hotovo(stav: string, cislo?: string) {
   const kdo = cislo ? `${cislo}. rozjížďka` : "Rozjížďka";
 
   switch (stav) {
-    case "prepnuto":
-      return `${kdo} — ${nastav ? STAVY[nastav].popis : "hotovo."}`;
     case "protest":
       return `${kdo}: rozhodnutí protestu je v zápisu. Rozjížďku zamkne uznání.`;
     case "pripravena":

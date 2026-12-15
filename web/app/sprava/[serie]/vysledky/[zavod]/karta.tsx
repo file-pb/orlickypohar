@@ -402,6 +402,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
             <form action={stavAkce} className="rz-formular">
               <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
               <input type="hidden" name="stav" value="KRevizi" />
+              <input type="hidden" name="ze" value={r.stavVysledku} />
               <label>
                 Co je špatně
                 <textarea name="duvod" required rows={2} maxLength={400} placeholder="U Aničky sedí čas, ne pořadí." />
@@ -447,6 +448,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
             <form key={na} action={stavAkce} className="rz-pu-form">
               <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
               <input type="hidden" name="stav" value={na} />
+              <input type="hidden" name="ze" value={r.stavVysledku} />
               <button type="submit" title={krok.popis}>
                 <span className="rz-pi">
                   <I n="hotovo" />
@@ -563,6 +565,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
             <form action={stavAkce} className="rz-formular">
               <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
               <input type="hidden" name="stav" value="Eliminovano" />
+              <input type="hidden" name="ze" value={r.stavVysledku} />
               <label>
                 Proč se ruší
                 <textarea

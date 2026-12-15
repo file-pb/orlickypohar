@@ -94,6 +94,7 @@ const STRANKY = [
   "/sprava/flotila",
   "/sprava/posta",
   "/moje-lode",
+  "/klic?kod=K7Q2-M4PX", // cíl QR pro telefon: otevřít v appce, stáhnout z Play
   "/muj-ucet",
 ];
 

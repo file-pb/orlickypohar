@@ -11211,6 +11211,22 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
+        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -11442,22 +11458,6 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-        };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOkna: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -12495,15 +12495,15 @@ export interface components {
             /** Format: date-time */
             vydavatDo: string;
         };
+        PozvankaLodiChybaDto: {
+            error: string;
+        };
         PozvankaLodiDto: {
             kod: string;
             kratkyKod: string;
             adresa: string;
             /** Format: date-time */
             platiDo: string;
-        };
-        PozvankaLodiChybaDto: {
-            error: string;
         };
         PozvankaLodiVstup: {
             jmeno?: null | string;

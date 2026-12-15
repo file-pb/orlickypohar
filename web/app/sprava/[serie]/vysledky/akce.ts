@@ -72,7 +72,7 @@ export async function stavAkce(formular: FormData) {
   const chyba = await prepniStav(serie, zavod, cislo, stav, duvod, vraceni);
 
   redirect(
-    naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: "prepnuto", nastav: stav }),
+    naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: "prepnuto", nastav: stav, ze: String(formular.get("ze") ?? "") }),
   );
 }
 
