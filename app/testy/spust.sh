@@ -302,3 +302,8 @@ echo "== Pruh uznání =="
 echo
 echo "== Přílohy k protestu =="
 "${NODE[@]}" ./prilohy.test.ts
+
+# Komponenta vyrobená uvnitř jiné ztrácí klepnutí (15. 12. 2026).
+echo
+echo "== Komponenty mimo vykreslení =="
+"${NODE[@]}" ./komponenty.test.ts
