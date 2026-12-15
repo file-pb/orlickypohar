@@ -13052,6 +13052,7 @@ export interface components {
             /** Format: date-time */
             orientacniStartV?: null | string;
             podani?: null | components["schemas"]["PodaniProtestuDto"][];
+            duvodVraceni?: null | string;
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */
@@ -13351,6 +13352,7 @@ export interface components {
         StavVysledkuVstup: {
             stav: components["schemas"]["StavVysledku"];
             duvod?: null | string;
+            vraceni?: null | components["schemas"]["VraceniZrusene"];
         };
         StavZastavkyVstup: {
             stav: components["schemas"]["StavZavodu"];
@@ -13802,6 +13804,8 @@ export interface components {
         VraceniTratiVstup: {
             duvod: null | string;
         };
+        /** @enum {unknown} */
+        VraceniZrusene: "OmylVZapisu" | "RozhodlaKomise" | null;
         VydaniAppkyDto: {
             /** Format: int32 */
             cisloBalicku: number;

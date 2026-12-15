@@ -19322,6 +19322,12 @@
                         "items": {
                             "$ref": "#/components/schemas/PodaniProtestuDto"
                         }
+                    },
+                    "duvodVraceni": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -20411,6 +20417,16 @@
                         "type": [
                             "null",
                             "string"
+                        ]
+                    },
+                    "vraceni": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/VraceniZrusene"
+                            }
                         ]
                     }
                 }
@@ -22205,6 +22221,13 @@
                         ]
                     }
                 }
+            },
+            "VraceniZrusene": {
+                "enum": [
+                    "OmylVZapisu",
+                    "RozhodlaKomise",
+                    null
+                ]
             },
             "VydaniAppkyDto": {
                 "required": [

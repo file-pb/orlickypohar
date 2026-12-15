@@ -2485,6 +2485,10 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
 
+                    b.Property<string>("DuvodVraceni")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("DuvodZkraceniLhuty")
                         .HasColumnType("text");
 

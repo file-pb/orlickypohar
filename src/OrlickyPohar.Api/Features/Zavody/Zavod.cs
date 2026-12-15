@@ -1136,6 +1136,14 @@ public class Rozjizdka : Fotky.IMaFotku
     public string? DuvodZruseni { get; set; }
 
     /// <summary>
+    /// Proč se zrušená rozjížďka vrátila do hry (VY6): „N nevisela",
+    /// nebo „rozhodla komise: …". Za týden se bude dohledávat, proč platí
+    /// rozjížďka, o jejímž zrušení dostaly posádky zprávu. Nové zrušení
+    /// ho maže.
+    /// </summary>
+    public string? DuvodVraceni { get; set; }
+
+    /// <summary>
     /// Na kdy rozhodčí zkrátil protestní lhůtu téhle rozjížďky. Prázdné,
     /// dokud nikdo nezkrátil — pak platí výchozí dvě hodiny od dojezdu
     /// poslední lodi (<see cref="Protesty"/>).
