@@ -2370,10 +2370,12 @@ const s = StyleSheet.create({
   // Volby sedí hned pod panelem — proto se záporným okrajem vracejí
   // zpátky k němu a odstup drží až pod sebou.
   volby: { flexDirection: 'row', gap: 8, marginTop: -8, marginBottom: 16 },
-  cil: { borderWidth: 2, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: -8, marginBottom: 16 },
+  cil: { borderWidth: 2, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 14, alignItems: 'center', marginTop: -8, marginBottom: 16 },
   // `cil` je odsazený pod panel startu; pod dlaždicemi by je překryl.
   podDlazdicemi: { marginTop: 10, marginBottom: 0 },
-  cilText: { fontSize: 16, fontWeight: '700' },
+  // Na střed i na dvou řádcích: „Trať — pokyn lodím, změna úseku, značka
+  // chybí" se na jeden nevejde a lepila se na levý okraj.
+  cilText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
   radekPodPanelem: { fontSize: 13, fontWeight: '600', marginTop: -8, marginBottom: 12, lineHeight: 18 },
 
   // Přepínač hlasu je řádek, ne tlačítko: mačká se jednou za den, kdežto
