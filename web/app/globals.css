@@ -2310,11 +2310,19 @@ th.vlevo, td.vlevo { text-align: left; }
   min-height: 2.75rem; padding: 0; text-align: left; color: inherit;
   background: none; border: 0; cursor: pointer;
 }
-.cil-zpet { flex-basis: 100%; display: flex; justify-content: flex-end; }
+/* Shodné lodě v jedné řádce: jména pod sebou, pod nimi *rozdělit*. */
+.cil-jmena { flex: 1; min-width: 0; display: grid; }
+.cil-shoda { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.cil-shoda button {
+  min-height: 2.75rem; padding: 0 0.6rem 0 0; background: none; border: 0; cursor: pointer;
+  font-size: var(--pismo-drobne); color: var(--text); text-decoration: underline;
+}
+.cil-zpet { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .cil-zpet button {
   min-height: 2.75rem; padding: 0 0.9rem; border-radius: var(--r);
   border: 1px solid var(--stav-zruseny); color: var(--stav-zruseny); background: var(--pozadi);
 }
+.cil-zpet button.cil-shodne { border-color: var(--linka); color: var(--text); }
 .cil-jmeno small { display: block; font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .cil-poradi .cil-cas { color: var(--tlumeny); font-size: var(--pismo-drobne); }
 .cil-opravy { display: flex; gap: 0.5rem; }
@@ -2323,15 +2331,11 @@ th.vlevo, td.vlevo { text-align: left; }
   border: 1px solid var(--linka); background: var(--pozadi);
 }
 .cil-opravy button:disabled { opacity: 0.35; cursor: default; }
-/* Zapnutá shoda v cíli (K7): tlačítko drží stav, protože rovnítko v řádku
-   je malé a u čtyřiceti lodí se lehko přehlédne. */
-.cil-opravy button[aria-pressed="true"] {
-  background: var(--voda); color: var(--papir); border-color: var(--voda);
-}
 /* Rozbalovací části: další lodě, znaky, nová loď, kódy. Zavřené, ať
    tlačítka lodí zůstanou nahoře a na očích. */
 .cil details { margin-top: 1.2rem; border-top: 1px solid var(--linka); padding-top: 0.4rem; }
 .cil details > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
+.cil .cil-lista details { margin: 0; border: 0; padding: 0; }
 .cil details .cil-lode { margin-top: 0.6rem; }
 .cil-znaky li input {
   flex: 1; min-width: 0; font: inherit; padding: 0.45rem 0.6rem; border-radius: var(--r);

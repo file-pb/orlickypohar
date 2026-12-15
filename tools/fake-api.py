@@ -3522,13 +3522,7 @@ def proc_nejde_ulozit(radky):
         if poradi is not None and kod and kod != "Zfp":
             return f"{nazvy(lod)} má pořadí i kód. Buď dojela, nebo platí kód."
 
-    shody = {}
-    for lod, kategorie, poradi, _ in radky:
-        if poradi is not None:
-            shody.setdefault((kategorie, poradi), []).append(nazvy(lod))
-    for (kategorie, poradi), lode in shody.items():
-        if len(lode) > 1:
-            return f"V kategorii {kategorie} má pořadí {poradi} víc lodí: {', '.join(lode)}."
+    # Dvě lodě na témž místě jsou shoda v cíli (K7, ZPJ A7), ne chyba.
     return None
 
 
