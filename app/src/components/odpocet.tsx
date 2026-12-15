@@ -546,12 +546,10 @@ export function Odpocet({
 
       {/* Třetí karta pod jménem regaty, vedle startu a cíle: značka chybí
           tady a teď, a dosud se to dalo vyhlásit jedině z webu.
-          <b>Od DR10 už před startem</b> (Filip, 14. 12. 2026): pokyn lodím
-          jde vyhlásit, kdykoliv je rozjížďka na řadě, takže karta stojí
-          na svém místě od začátku a po startu neposkočí — Cíl se nad ni
-          jen přidá. Změnu úseku a značku obrazovka trati do startu
-          ztlumí, tutéž mez drží server. */}
-      {naTrat ? (
+          <b>Jen za jízdy</b> (Filip, 15. 12. 2026): před startem by stála
+          nad úkony startu a Odložit i Zrušit by odsunula. Pokyn lodím má
+          do té doby vlastní tlačítko dole pod tresty. */}
+      {naTrat && stav.druh === 'jede' ? (
         <Pressable
           onPress={naTrat}
           style={({ pressed }) => [
@@ -620,6 +618,25 @@ export function Odpocet({
         </>
       ) : null}
 
+      {/* <b>Pokyn lodím před startem stojí dole</b> (DR10, Filip 15. 12. 2026:
+          „Dole pod 360°/720°"). Vesty pod Y a zákaz spinakrů se hlásí před
+          startem, a přitom se nad tlačítkem nic neposune: odpočet, Odložit
+          i Zrušit zůstávají, kde je rozhodčí má v ruce. Vede na tutéž
+          obrazovku jako karta Trať, která ho za jízdy vystřídá. */}
+      {naTrat && stav.druh !== 'jede' ? (
+        <Pressable
+          onPress={naTrat}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.cil,
+            stav.druh !== 'bezCasu' && s.podDlazdicemi,
+            { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+          ]}>
+          <Text style={[s.cilText, { color: t.text }]}>
+            Pokyn lodím — vlajka Y, příkaz nebo zákaz
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* <b>Pruh trestů na trati</b> (`Jede.dc.html`). Bez něj šel trest
           zapsat, ale už ne odkliknout — appka tedy věděla o uložení
@@ -2354,6 +2371,8 @@ const s = StyleSheet.create({
   // zpátky k němu a odstup drží až pod sebou.
   volby: { flexDirection: 'row', gap: 8, marginTop: -8, marginBottom: 16 },
   cil: { borderWidth: 2, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: -8, marginBottom: 16 },
+  // `cil` je odsazený pod panel startu; pod dlaždicemi by je překryl.
+  podDlazdicemi: { marginTop: 10, marginBottom: 0 },
   cilText: { fontSize: 16, fontWeight: '700' },
   radekPodPanelem: { fontSize: 13, fontWeight: '600', marginTop: -8, marginBottom: 12, lineHeight: 18 },
 
