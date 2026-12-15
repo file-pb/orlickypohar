@@ -190,6 +190,7 @@ node --experimental-strip-types ./prava-tabu.test.ts
 echo
 echo "== Na tahu jsi ty =="
 node --experimental-strip-types ./na-tahu.test.ts
+node --experimental-strip-types ./detail-lodi.test.ts
 
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="

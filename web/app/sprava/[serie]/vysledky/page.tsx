@@ -9,14 +9,14 @@ export const dynamic = "force-dynamic";
  *
  * Byl to seznam regat s jiným sloupcem: běžně se pracuje s jednou, aktuální
  * regatou, frontu nese *Co teď* a rozjížďky jedné regaty dlaždice
- * *Rozjížďky* v okně regaty. Stará adresa vede na *Regaty*, ne na *Co teď*:
+ * *Rozjížďky* v okně regaty. Stará adresa vede na *Kalendář*, ne na *Co teď*:
  * mimo závodní den by tam záložka „Výsledky — správa" přistála v „Teď nic
- * nečeká" a četlo by se to jako „výsledky zmizely". Regaty mají aktuální
+ * nečeká" a četlo by se to jako „výsledky zmizely". Kalendář má aktuální
  * regatu vždycky.
  *
  * Dotaz se nese dál celý (rizika, kolo 1: přesměrování nesmí spolknout
- * hlášku) a přibude `odkud=vysledky`, podle kterého Regaty jednu sezónu
- * řeknou, kam se výsledky přestěhovaly.
+ * hlášku) a přibude `odkud=vysledky`, podle kterého Kalendář jednu sezónu
+ * řekne, kam se výsledky přestěhovaly.
  */
 export default async function StaraAdresaVysledku({
   params,
@@ -31,5 +31,5 @@ export default async function StaraAdresaVysledku({
     for (const h of Array.isArray(v) ? v : v === undefined ? [] : [v]) dotaz.append(k, h);
   }
   dotaz.set("odkud", "vysledky");
-  redirect(`/sprava/${encodeURIComponent(serie)}/regaty?${dotaz}`);
+  redirect(`/sprava/${encodeURIComponent(serie)}?${dotaz}`);
 }

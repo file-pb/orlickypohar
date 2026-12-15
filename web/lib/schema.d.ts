@@ -12715,6 +12715,7 @@ export interface components {
             telefon?: null | string;
             predani?: null | components["schemas"]["PredaniDto"];
             drive?: null | string[];
+            znak?: null | string;
         };
         PrihlaskaVstup: {
             lod: string;

@@ -64,7 +64,7 @@ export async function PruhSerie({
                 klic: "sprava",
                 nazev: "Správa ročníku →",
                 kam: `/sprava/${encodeURIComponent(slug)}`,
-                popis: "Co teď, regaty, kalendář, zápis výsledků.",
+                popis: "Kalendář ročníku, novinky a oprávnění.",
               },
             ]
           : []),

@@ -156,7 +156,7 @@ export default function Napoveda() {
       <h2 id="kde-to-je">Kde se co ve správě najde</h2>
       <p>
         Ikonka účtu vpravo nahoře → <i>Správa</i>. Ročník se otevře v tabu{" "}
-        <i>Regaty</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
+        <i>Kalendář</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
         v okně regaty pak štítek <i>na tahu jsi ty</i> u kroku dne. Do správy regaty
         vede odkaz i z její veřejné stránky.
       </p>
@@ -199,7 +199,7 @@ export default function Napoveda() {
         </div>
       </dl>
       <p className="poznamka">
-        Termín se potvrzuje na řádku regaty v tabu <i>Regaty</i>, závod se vypisuje
+        Termín se potvrzuje na řádku regaty v tabu <i>Kalendář</i>, závod se vypisuje
         v dlaždici <i>Vypsání závodu</i>. Krok zpět, zrušení a skrytí najdeš v regatě
         dole v oddílu <i>Stav regaty</i>. Zrušit smí pořadatel regaty, rozhodčí
         i správce; odjetou regatu zrušit nejde.

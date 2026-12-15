@@ -140,10 +140,15 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               se čeká, jediné tlačítko tahu; obraz skládá
                               lib/karta-rozjizdky.ts, bránu uznání a zápis
                               protestu po lodích brana.tsx
-  app/sprava/[serie]/prihlasky/  tab Lodě: řádek na loď, detail na #lod-{id}
-                              spojuje přihlášku ročníku s kapitány (ti jen
-                              pro správce); lode/ jen přesměruje a nese akce
-                              kapitánů (10. 12. 2026)
+  app/sprava/[serie]/page.tsx  tab Kalendář: karta „Ročník · na tahu jsi ty"
+                              (úkoly mimo regaty), seznam regat, akce; taby
+                              jsou tři (NA3). `/regaty` a `/kalendar` sem
+                              přesměrují, akce formulářů jsou v `regaty/`
+  app/sprava/[serie]/lode/[lod]/  detail lodi: přihláška do poháru, kapitáni
+                              (jen správci), přejmenování, co se nedá vrátit.
+                              Vede na něj tlačítko v pořadí a v Lodích ročníku
+                              (lib/detail-lodi-nacti.ts); stará adresa tabu
+                              Lodě `/prihlasky?lod=` přesměruje (NA9)
   app/sprava/[serie]/zavod/[zavod]/  okno regaty = Den regaty: jízdní řád
                               14 kroků na čtyřech místech (den.tsx), stav
                               kroků z dat počítá lib/den-regaty.ts; v kroku

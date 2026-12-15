@@ -34,7 +34,9 @@ public record PrihlaskaRocnikuDto(
     /// <summary>Poslední předání lodi, které jde vrátit (jen rozhodčí), nebo <c>null</c>.</summary>
     PredaniDto? Predani = null,
     /// <summary>Dřívější jména lodi z uzavřených ročníků (ZAVER bod 11), nejnovější první.</summary>
-    IReadOnlyList<string>? Drive = null);
+    IReadOnlyList<string>? Drive = null,
+    /// <summary>Poznávací znak lodi (PL15), nebo <c>null</c>.</summary>
+    string? Znak = null);
 
 /// <summary>Předání lodi rozhodčím: komu, od koho a kdy (ZAVER bod 4).</summary>
 public record PredaniDto(string Komu, string Od, DateTimeOffset Kdy);
@@ -99,7 +101,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 return (null, chybaDuvodu);
 
             // Kategorie navržená kapitánem se potvrzuje, nebo mění schválením.
-            // Jindy se loď přeřazuje u správce (Lodě a kapitáni), protože
+            // Jindy se loď přeřazuje u správce (detail lodi), protože
             // přeřazení schválené lodi přepočítá body celé kategorii.
             int? novaKategorie = null;
             if (!string.IsNullOrWhiteSpace(vstup.Kategorie))
@@ -107,7 +109,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 if (vstup.Stav != StavPrihlasky.Schvalena
                     || prihlaska.Stav is not (StavPrihlasky.Ceka or StavPrihlasky.KDoplneni))
                     return (null, "Kategorii jde potvrdit nebo změnit při schválení. "
-                                  + "Schválenou loď přeřadí správce v Lodích a kapitánech.");
+                                  + "Schválenou loď přeřadí správce v detailu lodi.");
                 var nazev = vstup.Kategorie.Trim();
                 novaKategorie = await db.Kategorie
                     .Where(k => k.SerieId == serieId && k.Nazev == nazev)
@@ -298,6 +300,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                 Lod = p.Lod!.Nazev,
                 p.Lod.CisloPlachty,
                 p.Lod.Typ,
+                p.Lod.PoznavaciZnak,
                 Kategorie = p.Kategorie!.Nazev,
                 KategoriePoradi = p.Kategorie.Poradi,
                 Majitel = p.Lod.Majitel!.Jmeno + " " + p.Lod.Majitel.Prijmeni,
@@ -365,7 +368,7 @@ public class PrihlaskyRocnikuSprava(AppDbContext db, TimeProvider cas, ILogger<P
                         && !(kdo == PrihlaskyRocniku.Kdo.Poradatel && rozhodl),
                         r.Ucet, r.Prevzeti, r.Telefon,
                         kdo == PrihlaskyRocniku.Kdo.Rozhodci ? r.Predani : null,
-                        r.Drive.Distinct().ToList());
+                        r.Drive.Distinct().ToList(), r.PoznavaciZnak);
                 }),
         ];
     }

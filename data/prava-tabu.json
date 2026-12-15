@@ -1,18 +1,17 @@
 {
   "proc": "NA5: tab správy ročníku se nabízí jen tomu, koho server na jeho data pustí. Čte ho web/testy/prava-tabu.test.ts (co nabídne polozkyRocniku) i PravaTabuTests (co vrátí API). Badge na tabu (DR9) počítá lib/na-tahu.ts jen tomu, kdo tab dostane.",
   "taby": {
-    "regaty":    { "web": "/regaty",    "api": "/zastavky" },
-    "lode":      { "web": "/prihlasky", "api": "/prihlasky" },
+    "kalendar":  { "web": "",           "api": "/zastavky" },
     "novinky":   { "web": "/clanky",    "api": "/clanky" },
     "opravneni": { "web": "/opravneni", "api": "/opravneni" }
   },
   "identity": {
-    "spravce-webu":          { "role": "Spravce",     "rozsah": "web",     "smi": ["regaty", "lode", "novinky", "opravneni"] },
-    "spravce-rocniku":       { "role": "Spravce",     "rozsah": "rocnik",  "smi": ["regaty", "lode", "novinky", "opravneni"] },
-    "rozhodci-webu":         { "role": "Rozhodci",    "rozsah": "web",     "smi": ["regaty", "lode", "opravneni"] },
-    "rozhodci-rocniku":      { "role": "Rozhodci",    "rozsah": "rocnik",  "smi": ["regaty", "lode", "opravneni"] },
-    "poradatel-rocniku":     { "role": "Organizator", "rozsah": "rocnik",  "smi": ["regaty", "lode", "novinky"] },
-    "poradatel-regaty":      { "role": "Organizator", "rozsah": "regata",  "smi": ["regaty", "novinky"] },
+    "spravce-webu":          { "role": "Spravce",     "rozsah": "web",     "smi": ["kalendar", "novinky", "opravneni"] },
+    "spravce-rocniku":       { "role": "Spravce",     "rozsah": "rocnik",  "smi": ["kalendar", "novinky", "opravneni"] },
+    "rozhodci-webu":         { "role": "Rozhodci",    "rozsah": "web",     "smi": ["kalendar", "opravneni"] },
+    "rozhodci-rocniku":      { "role": "Rozhodci",    "rozsah": "rocnik",  "smi": ["kalendar", "opravneni"] },
+    "poradatel-rocniku":     { "role": "Organizator", "rozsah": "rocnik",  "smi": ["kalendar", "novinky"] },
+    "poradatel-regaty":      { "role": "Organizator", "rozsah": "regata",  "smi": ["kalendar", "novinky"] },
     "editor-webu":           { "role": "Editor",      "rozsah": "web",     "smi": ["novinky"] },
     "editor-rocniku":        { "role": "Editor",      "rozsah": "rocnik",  "smi": ["novinky"] },
     "poradatel-jinde":       { "role": "Organizator", "rozsah": "jiny-rocnik", "smi": [] },

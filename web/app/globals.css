@@ -7580,27 +7580,16 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   --ukon-novinky: #9679a4;
 }
 
-/* Klíče tabů ročníku. „Co teď" a „Oprávnění" mají šeď, kterou má z téhož
-   důvodu Úvod u regaty: není to agenda mezi agendami. U Oprávnění je to
+/* Klíče tabů ročníku. „Oprávnění" má šeď, kterou má z téhož důvodu Úvod
+   u regaty: není to agenda mezi agendami. Je to
    navíc nutnost — původní okrová byla týž hex jako Směrnice (ΔE 0,0). */
-.dlazdice-sekci > li[data-polozka="coted"] { --ukon: var(--ukon-uvod); }
-.dlazdice-sekci > li[data-polozka="regaty"] { --ukon: var(--ukon-regaty); }
-/* <b>Tab Lodě má vlastní zelenou</b> (konzilium nad navigací ročníku, bod 4;
-   postaveno 11. 12. 2026). Uvolnil ji Kalendář, který se rozpustil
-   v Regatách; hex zůstal, jen se token přejmenoval. Do té doby nesl tab Lodě
-   barvu přihlášek regaty (ΔE 0) a dvojí význam by přežil v barvě, i když
-   slovo zmizelo. Platí jen pro pruh ročníku (`data-patro="rocnik"`):
-   dlaždice Přihlášky v okně regaty a veřejná sekce Lodě zůstávají v barvě
-   přihlášek, protože to přihlášky jsou. Klíč `lode` drží zelenou pro
-   starou adresu tabu Kapitáni, který etapa 3 sloučila do Lodí. */
-.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="prihlasky"],
-.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="lode"] { --ukon: var(--ukon-lode); }
+.dlazdice-sekci > li[data-polozka="kalendar"] { --ukon: var(--ukon-regaty); }
 .dlazdice-sekci > li[data-polozka="clanky"] { --ukon: var(--ukon-novinky); }
 .dlazdice-sekci > li[data-polozka="opravneni"] { --ukon: var(--ukon-uvod); }
 
-body:has(.vybrany-ukon[data-ukon="coted"]) { --ukon-strany: var(--ukon-uvod); }
-body:has(.vybrany-ukon[data-ukon="regaty"]) { --ukon-strany: var(--ukon-regaty); }
-body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="prihlasky"]),
+body:has(.vybrany-ukon[data-ukon="kalendar"]) { --ukon-strany: var(--ukon-regaty); }
+/* Detail lodi ve správě (NA9) drží zelenou zrušeného tabu Lodě. Veřejná
+   sekce Lodě regaty má týž klíč a barvu přihlášek, proto ten atribut patra. */
 body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="lode"]) { --ukon-strany: var(--ukon-lode); }
 body:has(.vybrany-ukon[data-ukon="clanky"]) { --ukon-strany: var(--ukon-novinky); }
 body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod); }
@@ -7942,34 +7931,42 @@ body:has(.vybrany-ukon[data-ukon="novinky"]) { --ukon-strany: var(--ukon-novinky
 .dlazdice-sekci > li[data-polozka="pravidla"] { --ukon: var(--ukon-smernice); }
 body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smernice); }
 
-/* Přihlášky ročníku (`app/sprava/[serie]/prihlasky`): důvod vrácení
-   a odmítnutí se píše do pole za druhým klepnutím. */
-.prihlasky-rocniku textarea { width: min(40rem, 100%); }
-
-/* <b>Lodě ročníku jako řádky</b> (konzilium nad navigací ročníku, bod 4,
-   etapa 3, 10. 12. 2026). Celý řádek je odkaz na detail lodi s cílem aspoň
-   44 px (dřív 18 px); „Schválit" čekající lodi stojí vpravo vedle něj.
-   Vybraná loď nese detail přímo pod svým řádkem. */
-.seznam-lodi { gap: 0; }
-.seznam-lodi > li { border-bottom: 1px solid var(--linka); }
-.seznam-lodi > li:last-child { border-bottom: 0; }
-.radek-lodi-pas { display: flex; align-items: center; gap: 0.5rem; }
-.radek-lodi {
-  flex: 1 1 auto; min-width: 0; min-height: 44px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem;
-  padding: 0.35rem 0.4rem; color: inherit;
+/* <b>Detail lodi</b> (`app/sprava/[serie]/lode/[lod]`, NA9-3): dlaždice
+   vedle sebe, na telefonu pod sebou. */
+.detail-lodi-dlazdice {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.8rem; align-items: start; margin-top: 0.8rem;
 }
-.radek-lodi:hover { background: var(--zvyrazneni); text-decoration: none; }
-.radek-lodi .nazev { font-weight: 600; color: var(--voda); }
-.radek-lodi .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
-.radek-lodi .stitek { margin-left: 0; }
-.radek-lodi-ukon { margin: 0; flex: 0 0 auto; }
-.radek-lodi-ukon button { min-height: 44px; }
-.seznam-lodi > li.vybrana > .radek-lodi-pas { background: var(--zvyrazneni); }
-/* Skok na kotvu nechá nad detailem vidět lepící hlavičku i řádek lodi:
-   detail jméno lodi neopakuje a hláška nesmí skončit pod hlavičkou. */
-.lod-detail { padding: 0.25rem 0.4rem 1rem; scroll-margin-top: 9rem; }
-.lod-detail h3 { font-size: var(--pismo); margin: 1.25rem 0 0.4rem; }
+.dlazdice-lodi {
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
+  padding: 0.8rem; min-width: 0;
+}
+.dlazdice-lodi.nevratne { border-color: var(--stav-zruseny); }
+.dlazdice-lodi h2 { font-size: var(--pismo-nadpis); margin: 0 0 0.5rem; }
+.dlazdice-lodi h3 { font-size: var(--pismo); margin: 1.1rem 0 0.4rem; }
+.dlazdice-lodi p { margin: 0 0 0.4rem; }
+.dlazdice-lodi .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.dlazdice-lodi textarea { width: 100%; }
+
+/* Karta „Ročník · na tahu jsi ty" nad seznamem regat (NA3-3): táž červená
+   hrana jako řádek regaty, u které něco čeká. */
+.karta-rocniku {
+  background: var(--papir); border: 1px solid var(--linka);
+  border-left: 4px solid var(--stav-zruseny); border-radius: var(--r);
+  padding: 0.6rem 0.8rem; margin: 0.6rem 0 1rem;
+}
+.karta-rocniku h2 { font-size: var(--pismo); margin: 0; }
+.karta-rocniku h2 .detail { color: var(--tlumeny); font-weight: 400; }
+.karta-rocniku ul { list-style: none; margin: 0; padding: 0; }
+.karta-rocniku li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; }
+.karta-rocniku a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Detail lodi v řádku veřejných tabulek, jen pro rozhodčího a správce. */
+.detail-lodi-odkaz {
+  display: flex; width: fit-content; align-items: center; min-height: 44px;
+  padding: 0 0.7rem; margin-top: 0.3rem; font-size: var(--pismo-drobne); white-space: nowrap;
+}
+tr.mimo-pohar td { color: var(--tlumeny); }
 
 /* <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
    `docs/konzilium/uznani-vysledku/ZAVER.md`, maketa `navrh/Uznani.html`).

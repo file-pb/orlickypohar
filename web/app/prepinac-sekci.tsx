@@ -86,7 +86,7 @@ export function DlazdiceSekci({
   popisek?: string;
   /**
    * Patro pruhu do `data-patro`. Klíče položek se mezi patry opakují
-   * (`prihlasky` je tab Lodě ročníku i dlaždice Přihlášky v okně regaty)
+   * (`lode` je detail lodi ve správě i veřejná sekce Lodě regaty)
    * a barvu si podle patra rozliší CSS (11. 12. 2026).
    */
   patro?: string;
