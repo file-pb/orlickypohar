@@ -7677,7 +7677,9 @@ class H(BaseHTTPRequestHandler):
                 return self.chyba(400, "Rozjížďka není odstartovaná, takže není co zastavit.")
             konec = v.get("konecV") or \
                 datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-            if konec < r["startV"]:
+            # Časy, ne texty: start v mocku nese +01:00, konec Z.
+            if datetime.fromisoformat(konec.replace("Z", "+00:00")) < \
+                    datetime.fromisoformat(r["startV"].replace("Z", "+00:00")):
                 return self.chyba(400, "Konec vychází před startem. "
                                        "Oprav čas startu, nebo konce.")
             r["konecV"] = konec

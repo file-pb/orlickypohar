@@ -48,7 +48,12 @@ import {
   prepniShodu,
   presnejsiCas,
   radky,
+  KOD_NEDOKONCILA,
+  KODY_UKONCENI,
+  lodeBezKodu,
+  napisUkonceni,
   radkyPriUkonceni,
+  type VolbyUkonceni,
   revizePoKonfliktu,
   rozdel,
   skupiny,
@@ -832,11 +837,12 @@ function Zapisovani({
 
       <Ukonceni
         otevreno={ukoncuje}
-        zbyva={zbyvajici.length}
+        zbyle={lodeBezKodu(mista, lode)}
+        sKodem={zbyvajici.filter((l) => l.kod !== null)}
         t={t}
         zavri={() => setUkoncuje(false)}
-        proved={async () => {
-          await ulozVysledky(serie, zavod, zapis.cislo, radkyPriUkonceni(mista, lode), revize);
+        proved={async (volby) => {
+          await ulozVysledky(serie, zavod, zapis.cislo, radkyPriUkonceni(mista, lode, volby), revize);
           await ukonciRozjizdku(serie, zavod, zapis.cislo);
           ulozRozepsany(null);
           setUkoncuje(false);
@@ -957,17 +963,22 @@ function OpravaMista({
 /** Ukončení rozjížďky — nevratné, takže přes potvrzení. */
 function Ukonceni({
   otevreno,
-  zbyva,
+  zbyle,
+  sKodem,
   t,
   zavri,
   proved,
 }: {
   otevreno: boolean;
-  zbyva: number;
+  /** Lodě bez dojezdu a bez kódu — těm se kód zapíše. */
+  zbyle: readonly LodVCili[];
+  /** Lodě bez dojezdu, které kód už mají; ten jim zůstane. */
+  sKodem: readonly LodVCili[];
   t: Barvy;
   zavri: () => void;
-  proved: () => Promise<void>;
+  proved: (volby: VolbyUkonceni) => Promise<void>;
 }) {
+  const [volby, setVolby] = useState<VolbyUkonceni>({});
   const [posila, setPosila] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
 
@@ -977,13 +988,54 @@ function Ukonceni({
         <View style={[s.dialog, { backgroundColor: t.papir }]}>
           <Text style={[s.dialogNadpis, { color: t.text }]}>Ukončit rozjížďku</Text>
           <Text style={[s.dialogVeta, { color: t.tlumeny }]}>
-            {/* Stávalo tu, že se zbylým lodím zapíše DNF — nepravda: server
-                zastaví časomíru a zápis nechá otevřený (konzilium nad
-                uznáním výsledků, 4. 12. 2026, 4-jazyk). */}
-            {zbyva === 0
-              ? 'Všechny lodě mají dojezd. Časomíra se zastaví.'
-              : 'Časomíra se zastaví. Dojezdy a kódy jde dál dopisovat.'}
+            {/* <b>Kód zapisuje appka, ne server</b> (CI2-3): sada se uloží
+                ještě před zastavením časomíry. Dialog to dřív popíral. */}
+            {zbyle.length > 0
+              ? 'Časomíra se zastaví. Lodím bez dojezdu se zapíše kód níž — opravit ho jde i potom, ve výsledcích.'
+              : sKodem.length > 0
+                ? 'Všechny lodě mají dojezd nebo kód. Časomíra se zastaví.'
+                : 'Všechny lodě mají dojezd. Časomíra se zastaví.'}
           </Text>
+          {zbyle.length + sKodem.length > 0 ? (
+            <ScrollView style={s.zbyle}>
+              {zbyle.map((l) => (
+                <View key={l.prihlaskaId} style={[s.zbylaLod, { borderColor: t.linka }]}>
+                  <PopisZbyle l={l} t={t} />
+                  <View style={s.kody}>
+                    {KODY_UKONCENI.map((k) => {
+                      const vybrany = (volby[l.prihlaskaId] ?? KOD_NEDOKONCILA) === k;
+                      return (
+                        <Pressable
+                          key={k}
+                          disabled={posila}
+                          onPress={() => setVolby((v) => ({ ...v, [l.prihlaskaId]: k }))}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: vybrany }}
+                          accessibilityLabel={`${l.lod}: ${k.toUpperCase()}`}
+                          style={[
+                            s.kod,
+                            vybrany
+                              ? { backgroundColor: t.voda, borderColor: t.voda }
+                              : { borderColor: t.linka },
+                          ]}>
+                          <Text
+                            style={[s.kodText, { color: vybrany ? pismoNaVyplni(t, t.voda) : t.text }]}>
+                            {k.toUpperCase()}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+              {sKodem.map((l) => (
+                <View key={l.prihlaskaId} style={[s.zbylaLod, { borderColor: t.linka }]}>
+                  <PopisZbyle l={l} t={t} />
+                  <Text style={[s.kodText, { color: t.tlumeny }]}>{l.kod?.toUpperCase()} zůstává</Text>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
           {chyba ? <Text style={[s.dialogVeta, { color: t.stavZruseny }]}>{chyba}</Text> : null}
 
           <View style={s.dialogTlacitka}>
@@ -1003,7 +1055,7 @@ function Ukonceni({
                 setPosila(true);
                 setChyba(null);
                 try {
-                  await proved();
+                  await proved(volby);
                 } catch (e) {
                   setChyba(
                     e instanceof OdmitnutoServerem && e.duvod
@@ -1024,7 +1076,7 @@ function Ukonceni({
                     2,75:1. Písmo se bere podle výplně (`lib/kontrast.ts`). */}
                 {posila ? <ActivityIndicator color={pismoNaVyplni(t, t.vystraha)} /> : null}
                 <Text style={[s.volbaText, { color: pismoNaVyplni(t, t.vystraha) }]}>
-                  {posila ? 'Ukončuji…' : 'Ukončit'}
+                  {posila ? 'Ukončuji…' : napisUkonceni(zbyle, volby)}
                 </Text>
               </View>
             </Pressable>
@@ -1032,6 +1084,19 @@ function Ukonceni({
         </View>
       </View>
     </Modal>
+  );
+}
+
+function PopisZbyle({ l, t }: { l: LodVCili; t: Barvy }) {
+  return (
+    <View style={s.zbylaPopis}>
+      <Text style={[s.volbaText, { color: t.text }]} numberOfLines={1}>
+        {l.lod}
+      </Text>
+      <Text style={[s.zbylaTrida, { color: t.tlumeny }]} numberOfLines={1}>
+        {[l.cisloPlachty, l.kategorie].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
   );
 }
 
@@ -1261,6 +1326,29 @@ const s = StyleSheet.create({
   dialog: { borderRadius: 14, padding: 20, gap: 12 },
   dialogNadpis: { fontSize: 18, fontWeight: '800' },
   dialogVeta: { fontSize: 15, lineHeight: 21 },
+  // Neroste přes obrazovku: ukončovat se dá i s půlkou pole na vodě.
+  zbyle: { maxHeight: 340, flexGrow: 0 },
+  zbylaLod: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  zbylaPopis: { flexGrow: 1, flexShrink: 1, flexBasis: 110 },
+  zbylaTrida: { fontSize: 13 },
+  kody: { flexDirection: 'row', gap: 6 },
+  kod: {
+    minWidth: 50,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kodText: { fontSize: 14, fontWeight: '700' },
   dialogTlacitka: { flexDirection: 'row', gap: 8, marginTop: 4 },
   // <b>Bez `flex`.</b> Tlačítka dialogu stojí pod sebou a `flex: 1` jim
   // ve sloupci srazí základnu na nulu — změřeno na simulátoru 29. 10.
