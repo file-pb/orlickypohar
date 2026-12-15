@@ -2,6 +2,16 @@ using OrlickyPohar.Api.Features.Identita;
 
 namespace OrlickyPohar.Api.Features.Zavody;
 
+/// <summary>Proč se zrušená rozjížďka vrací do hry (VY6).</summary>
+public enum VraceniZrusene
+{
+    /// <summary>V zápisu je omyl — vlajka N nevisela a na vodě se jelo dál.</summary>
+    OmylVZapisu,
+
+    /// <summary>Rozhodla komise o nápravě (ZPJ 64.2).</summary>
+    RozhodlaKomise,
+}
+
 /// <summary>
 /// Workflow výsledků: kdo smí rozjížďku posunout kam a co u toho musí říct.
 /// <para>
@@ -183,9 +193,14 @@ public static class Workflow
         if (na is StavVysledku.Eliminovano) return null;
 
         if (na is StavVysledku.KRevizi)
-            return ze == StavVysledku.Navrzeno
-                ? "Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval."
-                : null;
+            return ze switch
+            {
+                StavVysledku.Navrzeno => "Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval.",
+                // Přes revizi by se zrušená vrátila do hry bez jednoho ze
+                // dvou důvodů (VY6, ProcNejdeVratitZrusenou).
+                StavVysledku.Eliminovano => "Zrušená rozjížďka se nejdřív vrací do hry, opravuje se až potom.",
+                _ => null,
+            };
 
         if (ze is StavVysledku.KRevizi or StavVysledku.Eliminovano)
             return na == StavVysledku.Navrzeno
@@ -241,6 +256,38 @@ public static class Workflow
                 + "a jiný důvod, který ovlivnil regulérnost.",
             _ => null,
         };
+
+    /// <summary>Nejdelší věta o rozhodnutí komise; stejně ji omezuje formulář.</summary>
+    public const int VraceniNejvic = 400;
+
+    /// <summary>
+    /// <b>Zrušená rozjížďka se vrací jen ze dvou důvodů</b> (VY6, konzilium
+    /// rozhodci-2, bod 6; schváleno 14. 12. 2026). Zrušení dostaly posádky
+    /// pushem, takže vrátit ho jedním klepnutím by z rozhodnutí udělalo
+    /// omyl. U rozhodnutí komise (ZPJ 64.2) je povinná i věta.
+    /// </summary>
+    public static string? ProcNejdeVratitZrusenou(
+        StavVysledku ze, StavVysledku na, VraceniZrusene? vraceni, string? duvod) =>
+        (ze, na, vraceni) switch
+        {
+            (StavVysledku.Eliminovano, StavVysledku.Navrzeno, null) =>
+                "Zrušenou rozjížďku jde vrátit, jen když N nevisela, nebo o tom rozhodla komise. "
+                + "Vyber, co z toho platí.",
+            (StavVysledku.Eliminovano, StavVysledku.Navrzeno, VraceniZrusene.RozhodlaKomise)
+                when string.IsNullOrWhiteSpace(duvod) =>
+                "Napiš, co komise rozhodla. Stačí číslo rozhodnutí nebo věta.",
+            (StavVysledku.Eliminovano, StavVysledku.Navrzeno, VraceniZrusene.RozhodlaKomise)
+                when duvod!.Trim().Length > VraceniNejvic =>
+                $"Rozhodnutí komise zkrať na {VraceniNejvic} znaků.",
+            _ => null,
+        };
+
+    /// <summary>Důvod vrácení slovy — do karty rozjížďky i do záznamu úkonů.</summary>
+    public static string VetaVraceni(VraceniZrusene vraceni, string? duvod) => vraceni switch
+    {
+        VraceniZrusene.RozhodlaKomise => $"rozhodla komise: {duvod?.Trim()}",
+        _ => "N nevisela",
+    };
 
     /// <summary>
     /// Zamknout a potvrdit jde jen rozjížďku, která dojela.

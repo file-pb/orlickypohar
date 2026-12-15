@@ -3108,8 +3108,9 @@ def proc_nejde_vysledek(ze, na, spravce):
     if ze == na or na == "Eliminovano":
         return None
     if na == "KRevizi":
-        return ("Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval."
-                if ze == "Navrzeno" else None)
+        return {"Navrzeno": "Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval.",
+                "Eliminovano": "Zrušená rozjížďka se nejdřív vrací do hry, opravuje se až potom.",
+                }.get(ze)
     if ze in ("KRevizi", "Eliminovano"):
         return None if na == "Navrzeno" else (
             f'Odsud se vrací jako návrh, ne rovnou na \u201e{NAZVY_VYSLEDKU[na]}\u201c. '
@@ -3289,6 +3290,7 @@ def rozjizdka_radek(r, zavod=None):
             "doSerie": r["doSerie"], "stavVysledku": r["stavVysledku"],
             "publikovano": r["publikovano"], "duvodRevize": r.get("duvodRevize"),
             "duvodZruseni": r.get("duvodZruseni"),
+            "duvodVraceni": r.get("duvodVraceni"),
             "pocetVysledku": len(r.get("vysledky", [])),
             # Ruční publikace skončila (Z2) — pole zůstává kvůli starším
             # klientům a je vždycky false, jako v API.
@@ -4538,6 +4540,7 @@ def vrat_konec_dne_regaty(z, ted=None):
         r["stav"] = "Planovana"
         r["stav"] = stav_po_zapisu(z, r)
         r["stavVysledku"] = "Navrzeno"
+        r["duvodVraceni"] = "konec dne vzatý zpět"
         vracene.append(cislo)
 
     # Okno, které mezitím uzavřel web, se znovu neotevírá: to udělal člověk,
@@ -7129,11 +7132,23 @@ class H(BaseHTTPRequestHandler):
                                    "v proceduře, počasí, posunutou značku a jiný důvod, "
                                    "který ovlivnil regulérnost.")
 
+        # Zrušená se vrací jen ze dvou důvodů (VY6, `Workflow.ProcNejdeVratitZrusenou`).
+        vraceni = vstup.get("vraceni")
+        if r["stavVysledku"] == "Eliminovano" and na == "Navrzeno":
+            if vraceni not in ("OmylVZapisu", "RozhodlaKomise"):
+                return self.chyba(400, "Zrušenou rozjížďku jde vrátit, jen když N nevisela, "
+                                       "nebo o tom rozhodla komise. Vyber, co z toho platí.")
+            if vraceni == "RozhodlaKomise" and not duvod:
+                return self.chyba(400, "Napiš, co komise rozhodla. Stačí číslo rozhodnutí nebo věta.")
+            r["duvodVraceni"] = (f"rozhodla komise: {duvod}" if vraceni == "RozhodlaKomise"
+                                 else "N nevisela")
+
         if na == "KRevizi":
             r["duvodRevize"] = duvod
             r["revizePriVraceni"] = r.get("revize", 0)
         if na == "Eliminovano":
             r["duvodZruseni"] = duvod
+            r["duvodVraceni"] = None
 
         # Zrušená rozjížďka se nejede — `stav` jde s eliminací, jinak by
         # `Zrusena` nenastalo nikdy a semafor na tabuli by o zrušení

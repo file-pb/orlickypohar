@@ -4793,6 +4793,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sprava/serie/{serie}/zastavky/{zavod}/poradatelsky-tym": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Nastaví, co zvládne pořadatelský tým regaty
+         * @description Rozhodčí ročníku nebo téhle regaty (správce taky). `zvladneSam` pustí pořadatele k zápisu lodi u stolu se schválením a k dojezdům z cíle, `smiUznat` k uznání výsledků. Druhý bez prvního nejde: vypnutý `zvladneSam` vypne i `smiUznat`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PoradatelskyTymVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZastavkaRadek"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sprava/serie/{serie}/zastavky/{zavod}/stav": {
         parameters: {
             query?: never;
@@ -6764,6 +6810,63 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ZavodnikDto"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lod/nejblizsi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nejbližší regata lodi a jestli na ni loď jede
+         * @description Pro telefon spárovaný klíčem, i bez účtu. Vrací nejbližší veřejnou regatu od dneška dál, která není zrušená, a stav lodi na ní: `Jede`, `CekaNaRozhodciho`, `Neprihlasena`. Důvod vrácení ani jména posádky neposílá; vrácená přihláška je pro posádku `CekaNaRozhodciho`.
+         *
+         *     **Klíč na regatu ukáže jen svou regatu**, nikdy další: příští přihláška půjčovní lodi patří jinému kapitánovi.
+         *
+         *     **204, když loď nic dalšího nečeká.**
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NejblizsiRegataDto"];
                     };
                 };
                 /** @description No Content */
@@ -11920,6 +12023,18 @@ export interface components {
         NavrhyStartuVyberVstup: {
             klice: string[];
         };
+        NejblizsiRegataDto: {
+            serie: string;
+            zavod: string;
+            nazev: string;
+            /** Format: date */
+            datum: string;
+            /** Format: date */
+            datumKonce: null | string;
+            stavRegaty: components["schemas"]["StavZavodu"];
+            lod: string;
+            stavLodi: components["schemas"]["StavLodiNaRegate"];
+        };
         NeplatnaPozvankaDto: {
             chyba: string;
             duvod: string;
@@ -12238,6 +12353,10 @@ export interface components {
             /** Format: date-time */
             odV: null | string;
             zaskrtl: null | string;
+        };
+        PoradatelskyTymVstup: {
+            zvladneSam: boolean;
+            smiUznat: boolean;
         };
         PoradatelSpravaDto: {
             serie: string;
@@ -12933,6 +13052,7 @@ export interface components {
             /** Format: date-time */
             orientacniStartV?: null | string;
             podani?: null | components["schemas"]["PodaniProtestuDto"][];
+            duvodVraceni?: null | string;
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */
@@ -13198,9 +13318,11 @@ export interface components {
             vystraha?: boolean;
         };
         /** @enum {unknown} */
-        StavNavrhuStartu: "Ceka" | "Shoda" | "Prevzato" | "Nevzato";
+        StavLodiNaRegate: "Jede" | "CekaNaRozhodciho" | "Neprihlasena";
         /** @enum {unknown} */
         StavMojePrihlasky: "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato" | null;
+        /** @enum {unknown} */
+        StavNavrhuStartu: "Ceka" | "Shoda" | "Prevzato" | "Nevzato";
         /** @enum {unknown} */
         StavPolohy: "Cerstva" | "Starne" | "Nedostupna";
         /** @enum {unknown} */
@@ -13230,6 +13352,7 @@ export interface components {
         StavVysledkuVstup: {
             stav: components["schemas"]["StavVysledku"];
             duvod?: null | string;
+            vraceni?: null | components["schemas"]["VraceniZrusene"];
         };
         StavZastavkyVstup: {
             stav: components["schemas"]["StavZavodu"];
@@ -13681,6 +13804,8 @@ export interface components {
         VraceniTratiVstup: {
             duvod: null | string;
         };
+        /** @enum {unknown} */
+        VraceniZrusene: "OmylVZapisu" | "RozhodlaKomise" | null;
         VydaniAppkyDto: {
             /** Format: int32 */
             cisloBalicku: number;

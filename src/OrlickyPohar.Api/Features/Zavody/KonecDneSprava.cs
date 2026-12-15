@@ -207,7 +207,8 @@ public class KonecDneSprava(
             var r = await db.Rozjizdky.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (r is not { StavVysledku: StavVysledku.Eliminovano }) continue;
 
-            if (await vysledky.PrepniStavAsync(r, StavVysledku.Navrzeno, null, spravce: false, ct, kdo: kdo) is { } chyba)
+            if (await vysledky.PrepniStavAsync(r, StavVysledku.Navrzeno, null, spravce: false, ct, kdo: kdo,
+                    odvolaniKonceDne: true) is { } chyba)
                 return (null, $"Rozjížďku {r.Cislo} se nepovedlo vrátit do programu: {chyba}");
             vracene.Add(r.Cislo);
         }

@@ -8315,6 +8315,7 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-fc.pr b { white-space: normal; }
 .rz-fc.siroky { grid-column: 1 / -1; }
 .rz-fc.siroky b { color: var(--stav-zruseny); }
+.rz-fc.siroky.vracena b { color: inherit; }
 
 /* ---------- na koho se čeká ---------- */
 .rz-tah {
@@ -8425,6 +8426,11 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 /* Zaškrtnutí v řádku, celé klepatelné (44 px): náprava u zrušení rozjížďky. */
 .rz-formular label.rz-zaskrt { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .rz-formular label.rz-zaskrt input { width: 22px; height: 22px; margin: 0; }
+/* Volba důvodu vrácení (VY6): pole pro větu jen u rozhodnutí komise. */
+.rz-vraceni label.rz-zaskrt input { flex: none; min-height: 22px; }
+.rz-vraceni label.rz-zaskrt small { display: block; color: var(--tlumeny); }
+.rz-vraceni:has(input[value="OmylVZapisu"]:checked) .rz-komise,
+.rz-vraceni:not(:has(input[name="vraceni"]:checked)) .rz-komise { display: none; }
 .rz-formular textarea, .rz-formular input:not([type="hidden"]) { font: inherit; width: 100%; min-height: 44px; }
 
 /* ---------- nová rozjížďka ---------- */

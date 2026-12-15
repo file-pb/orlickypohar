@@ -144,6 +144,7 @@ export function KartaRozjizdky(p: KartaProps) {
             ) : (
               <div className="rz-fc prazdna" />
             )}
+            {r.duvodVraceni && <Fakt ikona="zpet" trida="siroky vracena" nadpis="vrácená do hry" popis={r.duvodVraceni} />}
           </>
         )}
       </div>
@@ -362,16 +363,15 @@ const doPole = (iso: string) =>
 function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit, ted }: KartaProps) {
   // „Podepsat" (→ Schvaleno) se nenabízí: zamyká konec dne a uznání.
   const mozne = r.mozneStavy.filter((na) => na !== "Schvaleno");
-  const kroky = mozne.filter((na) => na !== "KRevizi" && na !== "Eliminovano");
+  const vratitDoHry = r.stavVysledku === "Eliminovano" && mozne.includes("Navrzeno");
+  const kroky = mozne.filter((na) => na !== "KRevizi" && na !== "Eliminovano" && !(vratitDoHry && na === "Navrzeno"));
   const odjeto = r.stav === "Dokoncena";
   const tratUkony = !!trat && !odjeto;
 
   const cipy: { ikona: Ikona; text: string }[] = [];
   if (mozne.includes("KRevizi")) cipy.push({ ikona: "oprava", text: "oprava" });
-  for (const na of kroky)
-    cipy.push(na === "Navrzeno" && r.stavVysledku === "Eliminovano"
-      ? { ikona: "zpet", text: "vrátit do hry" }
-      : { ikona: "hotovo", text: krokZe(r.stavVysledku, na).tlacitko.toLowerCase() });
+  if (vratitDoHry) cipy.push({ ikona: "zpet", text: "vrátit do hry" });
+  for (const na of kroky) cipy.push({ ikona: "hotovo", text: krokZe(r.stavVysledku, na).tlacitko.toLowerCase() });
   const casUkon = !!smiOhlasit && r.stav === "Planovana" && !r.startV;
   if (casUkon) cipy.push({ ikona: "hodiny", text: "čas" });
   if (tratUkony) cipy.push({ ikona: "odpojit", text: "trať" });
@@ -411,6 +411,36 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
           </Polozka>
         )}
 
+        {/* <b>Zrušená se vrací jen ze dvou důvodů</b> (VY6): o zrušení dostaly
+            posádky zprávu, jedno klepnutí by z něj udělalo omyl. */}
+        {vratitDoHry && (
+          <Polozka ikona="zpet" nazev="Vrátit do hry" nasledek="jen ze dvou důvodů · zápis začíná od návrhu">
+            <form action={stavAkce} className="rz-formular rz-vraceni">
+              <Skryte serie={serie} zavod={zavod} cislo={r.cislo} />
+              <input type="hidden" name="stav" value="Navrzeno" />
+              <label className="rz-zaskrt">
+                <input type="radio" name="vraceni" value="OmylVZapisu" required />
+                <span>
+                  V zápisu je omyl, N nevisela
+                  <small>zrušení zapsal někdo omylem, na vodě se jelo dál</small>
+                </span>
+              </label>
+              <label className="rz-zaskrt">
+                <input type="radio" name="vraceni" value="RozhodlaKomise" required />
+                <span>
+                  Rozhodla komise o nápravě
+                  <small>ZPJ 64.2</small>
+                </span>
+              </label>
+              <label className="rz-komise">
+                Co komise rozhodla
+                <input name="duvod" maxLength={400} placeholder="číslo rozhodnutí nebo věta" />
+              </label>
+              <button type="submit" className="rz-btn">Vrátit {r.cislo}. rozjížďku do hry</button>
+            </form>
+          </Polozka>
+        )}
+
         {kroky.map((na) => {
           const krok = krokZe(r.stavVysledku, na);
           return (
@@ -419,7 +449,7 @@ function DalsiUkony({ serie, zavod, rozjizdka: r, trat, otevriRevizi, smiOhlasit
               <input type="hidden" name="stav" value={na} />
               <button type="submit" title={krok.popis}>
                 <span className="rz-pi">
-                  <I n={na === "Navrzeno" && r.stavVysledku === "Eliminovano" ? "zpet" : "hotovo"} />
+                  <I n="hotovo" />
                 </span>
                 <span>
                   <b>{krok.tlacitko}</b>
