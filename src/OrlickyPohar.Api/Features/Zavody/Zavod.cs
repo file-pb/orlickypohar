@@ -583,6 +583,14 @@ public class Zavod
     public string? Draha { get; set; }
 
     /// <summary>
+    /// <b>Kolik rozjížděk se pojede</b> (VR6, Filip 14. 12. 2026). Údaj do
+    /// vypsání pro závodníky a pořadatele. <b>Bodování ho nečte</b>: body
+    /// i škrty jdou z odjetých rozjížděk a na vodě se jich smí přidat
+    /// i ubrat. Prázdné znamená, že to regata neříká.
+    /// </summary>
+    public int? PocetRozjizdek { get; set; }
+
+    /// <summary>
     /// <b>Po kolikáté hodině se poslední den už nestartuje</b> — J1.3(7).
     /// Ve vzoru vypsání: *„žádná rozjížďka nebude startována po 16:00."*
     /// Prázdné znamená, že to regata nevyhlašuje, ne že je to nula.

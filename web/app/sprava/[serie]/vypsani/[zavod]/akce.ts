@@ -42,6 +42,7 @@ export async function vypsaniAkce(formular: FormData) {
     // rozhoduje čas Orlíku. Převod má vlastní modul i testy.
     prvniVyzyvaciZnameni: okamzikZMistniho(text("prvniVyzyvaciZnameni")),
     delkaProceduryMin: cislo("delkaProceduryMin"),
+    pocetRozjizdek: cislo("pocetRozjizdek"),
   });
 
   const kam = `/sprava/${encodeURIComponent(serie)}/vypsani/${encodeURIComponent(zavod)}`;

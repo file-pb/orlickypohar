@@ -7839,6 +7839,10 @@ button.obrys {
   border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
 }
 button.obrys:hover { border-color: var(--voda); color: var(--voda); }
+/* Rozjížďky předem ve formuláři vypsání (VR6): řádek a odkaz na stavbu. */
+.rozjizdky-predem { display: grid; gap: 0.4rem; }
+.rozjizdky-predem p { margin: 0; }
+.rozjizdka-predem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
 .vypsat-zavod { margin-top: 2rem; }
 .vypsat-zavod form { display: grid; gap: 0.6rem; justify-items: start; }
 .vypsat-zavod .poznamka { margin: 0; max-width: 44rem; }

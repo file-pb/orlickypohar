@@ -80,7 +80,9 @@ public record ZastavkaRadek(
     // Vede regata protesty, a smí to přihlášený přepnout? (Filip,
     // 12. 12. 2026) Aditivně, na konci. Viz `Zavod.ProtestyVypnute`.
     bool ProtestyZapnute = true,
-    bool SmiProtesty = false);
+    bool SmiProtesty = false,
+    // Kolik rozjížděk se pojede (VR6). Viz `Zavod.PocetRozjizdek`.
+    int? PocetRozjizdek = null);
 
 /// <summary>Zapnout, nebo vypnout protesty u regaty.</summary>
 public record ProtestyRegatyVstup(bool Zapnute);
@@ -132,7 +134,9 @@ public record VypsaniKolonkyVstup(
     DateOnly? UzaverkaPrihlasek = null,
     string? Startovne = null,
     DateTimeOffset? PrvniVyzyvaciZnameni = null,
-    int? DelkaProceduryMin = null);
+    int? DelkaProceduryMin = null,
+    /// <summary>Kolik rozjížděk se pojede (VR6). Bodování ho nečte.</summary>
+    int? PocetRozjizdek = null);
 
 public record ZastavkaVstup(
     string Nazev,
@@ -417,6 +421,10 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
         if (vstup.DelkaProceduryMin is { } delka
             && Procedura.ProcNejdeDelka(delka) is { } chyba) return chyba;
 
+        if (Vypsani.ProcNejdePocetRozjizdek(vstup.PocetRozjizdek) is { } pocet) return pocet;
+
+        var staryStart = Vypsani.OrientacniStart(zastavka.PrvniVyzyvaciZnameni, zastavka.DelkaProceduryMin);
+
         zastavka.MistoKonani = Prazdne(vstup.MistoKonani);
         zastavka.Draha = Prazdne(vstup.Draha);
         zastavka.PosledniStartV = vstup.PosledniStartV;
@@ -433,6 +441,17 @@ public class KalendarSprava(AppDbContext db, TimeProvider cas)
 
         zastavka.PrvniVyzyvaciZnameni = vstup.PrvniVyzyvaciZnameni;
         zastavka.DelkaProceduryMin = vstup.DelkaProceduryMin ?? Procedura.DelkaVychozi;
+        zastavka.PocetRozjizdek = vstup.PocetRozjizdek;
+
+        // Orientační start první rozjížďky jde s časem ve vypsání, dokud ho
+        // rozhodčí neřekl jinak: jinak by web dál sliboval starý čas.
+        var novyStart = Vypsani.OrientacniStart(zastavka.PrvniVyzyvaciZnameni, zastavka.DelkaProceduryMin);
+        if (novyStart != staryStart
+            && await db.Rozjizdky.FirstOrDefaultAsync(
+                r => r.ZavodId == zastavka.Id && r.Cislo == 1
+                     && r.Stav == StavRozjizdky.Planovana && r.StartV == null, ct) is { } prvni
+            && prvni.OrientacniStartV == staryStart)
+            prvni.OrientacniStartV = novyStart;
 
         await db.SaveChangesAsync(ct);
         return null;

@@ -13833,6 +13833,8 @@ export interface components {
             prvniVyzyvaciZnameni?: null | string;
             /** Format: int32 */
             delkaProceduryMin?: null | number;
+            /** Format: int32 */
+            pocetRozjizdek?: null | number;
         };
         VysledekDto: {
             lod: string;
@@ -14103,6 +14105,8 @@ export interface components {
             protestyZapnute: boolean;
             /** @default false */
             smiProtesty: boolean;
+            /** Format: int32 */
+            pocetRozjizdek?: null | number;
         };
         ZastavkaVolbaDto: {
             slug: string;
