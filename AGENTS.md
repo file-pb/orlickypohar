@@ -186,6 +186,10 @@ app/                          mobilní appka (Expo, jen čtení)
                               každému stavu, který žije jen v paměti
   scripts/telefon.sh          spuštění pro Expo Go, scripts/apk.sh build APK
   scripts/ikona.py            ikona a splash se kreslí kódem
+  src/app/prihlaska/          nativní přihláška lodi na regatu; pravidla sdílí
+                              s webem (packages/stavba/prihlaska-formular.ts)
+packages/stavba/              čistá pravidla společná webu a appce; kopie do
+                              obou lib/ vyrábí rozkopiruj.sh, shodu hlídá CI
 packages/api-client/          generuj.sh — typy pro web i appku z OpenAPI
 jobs/landsat/                 plánovaná úloha (Python): teplota hladiny
                               z Landsatu jednou denně do API

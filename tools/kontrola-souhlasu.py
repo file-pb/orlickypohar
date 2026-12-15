@@ -16,6 +16,7 @@ Kontroluje se dvojí:
      dává odeslání a skryté pole `souhlas`). Web smí na konci přidat odkazy (vypsání,
      osobní údaje), takže se porovnává začátek: co je v C#, musí na webu
      stát slovo za slovem a ve stejném pořadí.
+     Totéž v appce: konstanta `SOUHLAS` v `app/src/lib/souhlas.ts`.
   2. ZÁPIS POŘADATELEM — `Souhlas.ZaKapitana` proti popiskům
      v `sprava/[serie]/prihlasky/[zavod]/page.tsx`. Tam pořadatel
      zaznamenává, co mu kapitán potvrdil; jiné znění než ve formuláři je
@@ -43,6 +44,7 @@ SOUHLAS_CS = KOREN / "src/OrlickyPohar.Api/Features/Zavody/Souhlas.cs"
 FORMULAR = KOREN / "web/app/serie/[slug]/zavody/[zavod]/prihlaska/page.tsx"
 SPRAVA = KOREN / "web/app/sprava/[serie]/prihlasky/[zavod]/page.tsx"
 KARTA = KOREN / "web/app/sprava/[serie]/prihlasky/[zavod]/karta.tsx"
+APPKA = KOREN / "app/src/lib/souhlas.ts"
 
 
 def konstanty(zdroj: str) -> dict[str, str]:
@@ -53,8 +55,10 @@ def konstanty(zdroj: str) -> dict[str, str]:
     tu neinterpretuje — žádné `string.Format`, žádná interpolace.
     """
     hodnoty: dict[str, str] = {}
+    # Středník uvnitř řetězce konstantu nekončí. Do 15. 12. 2026 končil
+    # a poslední věta znění („odpovídám já; pořadatel mě…“) se neměřila.
     for jmeno, telo in re.findall(
-        r"public const string (\w+)\s*=\s*(.*?);", zdroj, re.DOTALL
+        r'public const string (\w+)\s*=\s*((?:"(?:[^"\\]|\\.)*"|[^";])*);', zdroj
     ):
         kusy: list[str] = []
         for kus in re.findall(r'"((?:[^"\\]|\\.)*)"|\b([A-Za-z_]\w*)\b', telo):
@@ -84,7 +88,7 @@ def vysek(zdroj: str, od: str, do: str) -> str | None:
 
 
 def main() -> int:
-    chybi = [p for p in (SOUHLAS_CS, FORMULAR, SPRAVA, KARTA) if not p.exists()]
+    chybi = [p for p in (SOUHLAS_CS, FORMULAR, SPRAVA, KARTA, APPKA) if not p.exists()]
     if chybi:
         for p in chybi:
             print(f"  ! nenalezeno: {p.relative_to(KOREN)}")
@@ -122,6 +126,20 @@ def main() -> int:
         print("  ✗ formulář se rozešel se Souhlas.Zneni")
         print(f"    C#:  {zneni}")
         print(f"    web: {na_webu}")
+
+    # 1b. Nativní formulář appky: jedna konstanta, celá a nic navíc.
+    m_appka = re.search(r"export const SOUHLAS\s*=\s*(.*?);\n", APPKA.read_text(encoding="utf-8"), re.DOTALL)
+    v_appce = "".join(re.findall(r"'([^']*)'", m_appka.group(1))) if m_appka else None
+    if not v_appce:
+        print("  ! v appce nenalezena konstanta SOUHLAS")
+        return 2
+    if v_appce == zneni:
+        print("  ✓ appka nese celé znění")
+    else:
+        spadlo = True
+        print("  ✗ appka se rozešla se Souhlas.Zneni")
+        print(f"    C#:    {zneni}")
+        print(f"    appka: {v_appce}")
 
     # 2. Zápis pořadatelem. Popisek je bez tečky na konci, text v C# s ní.
     #

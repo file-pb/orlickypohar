@@ -101,7 +101,7 @@ export default function MojeLode() {
         <Karta>
           <Text style={{ color: t.text }}>Zatím u tebe žádná loď není.</Text>
           <Text style={{ color: t.tlumeny, marginTop: 8 }}>
-            Loď přihlásíš do poháru na webu. Jezdíš s lodí pravidelně? Nech si od kapitána
+            Loď přihlásíš do poháru rovnou s regatou, tlačítkem Přihlásit v kalendáři. Jezdíš s lodí pravidelně? Nech si od kapitána
             ukázat kód do posádky a naskenuj ho v Klíči k lodi. Na jednu regatu ti stačí QR
             pro telefon.
           </Text>

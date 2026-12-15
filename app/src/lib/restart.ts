@@ -29,6 +29,8 @@ export type Zamek =
   | 'na-vode'
   | 'cil'
   | 'stavba'
+  // Rozepsaná přihláška na regatu žije jen v paměti formuláře.
+  | 'prihlaska'
   | 'simulace'
   | 'prihlaseni'
   | 'zaznam';
@@ -135,6 +137,8 @@ export function popisPrekazky(p: Prekazka): string {
       return 'je otevřený zápis v cíli';
     case 'stavba':
       return 'staví se trať';
+    case 'prihlaska':
+      return 'je rozepsaná přihláška';
     case 'simulace':
       return 'běží simulace záznamu';
     case 'prihlaseni':

@@ -308,3 +308,8 @@ echo "== Přílohy k protestu =="
 echo
 echo "== Dlaždice lodi =="
 "${NODE[@]}" ./dlazdice-lodi.test.ts
+
+# Nativní formulář přihlášky (ZA2-3, ZA2-5): posílá totéž co web.
+echo
+echo "== Formulář přihlášky =="
+"${NODE[@]}" ./prihlaska-pole.test.ts
