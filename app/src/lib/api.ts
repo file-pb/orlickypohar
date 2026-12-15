@@ -1203,6 +1203,18 @@ export const nactiPosadkuLodi = (lod: number, serie: string, zavod: string) =>
     `/ja/lode/${lod}/posadka?serie=${encodeURIComponent(serie)}&zavod=${encodeURIComponent(zavod)}`,
   );
 
+/**
+ * QR pro nového člena z přihlášky (ZA2-6). U lodi půjčené na regatu platí
+ * jen na ni, jinak je klíč stálý; rozhodne server. <b>Kód se vrací jednou.</b>
+ * Důvod odmítnutí (409) nese `OdmitnutoServerem.duvod`.
+ */
+export const pozviDoPosadky = (lod: number, serie: string, zavod: string) =>
+  posliZaSebe<S['PozvankaLodiDto']>(`/ja/lode/${lod}/pozvanka`, { serie, zavod });
+
+/** Odpojí od lodi účet. Telefon s klíčem zůstane, ten odebere `odeberKlic`. */
+export const odeberPripojeni = (lod: number, vazba: number) =>
+  posliBezOdpovedi(`/ja/lode/${lod}/pripojeni/${vazba}`, 'DELETE');
+
 export type LodNaRegatu = S['LodKapitanaNaRegatuDto'];
 export type ShodaLodi = S['ShodaLodiDto'];
 export type ClenLodi = S['ClenLodiDto'];

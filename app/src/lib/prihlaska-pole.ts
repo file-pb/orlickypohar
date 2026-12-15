@@ -66,6 +66,21 @@ export function prepniClena(f: Formular, c: ClenLodi): Rozepsano {
 }
 
 /**
+ * Co se stane odebráním člověka z lodi (ZA2-7). `uprava` je podaná
+ * přihláška: ta drží svou posádku, dokud se neuloží znovu.
+ */
+export function vetaOdebrani(c: ClenLodi, lod: string, jede: boolean, uprava: boolean): string {
+  return [
+    c.vazbaId != null ? `${c.jmeno} už nebude v posádce lodi ${lod}.` : null,
+    c.maTelefon ? `Telefon přestane vysílat polohu za loď ${lod} a zpátky se připojí jen novým QR.` : null,
+    'Odjeté regaty zůstanou.',
+    uprava && jede ? 'Na tuhle regatu platí změna, až přihlášku uložíš.' : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
  * Co ještě chybí, nebo `null`. Totéž, co na webu hlídá prohlížeč povinnými
  * poli. Odpověď na mezikrok (`Ano`/`Ne`) se na ně neptá: rozhodne server.
  */

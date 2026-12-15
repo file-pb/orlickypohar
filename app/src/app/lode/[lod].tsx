@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ukazkaBezi } from '@/lib/ukazka';
@@ -48,7 +48,8 @@ import { casAMinuty } from '@/lib/tracker/formaty';
  */
 export default function KliceLodi() {
   const t = useTheme();
-  const { lod } = useLocalSearchParams<{ lod: string }>();
+  // `qr=1` je *Telefony na loď* z kalendáře (ZA2-8): QR se ukáže hned.
+  const { lod, qr } = useLocalSearchParams<{ lod: string; qr?: string }>();
   const lodId = Number(lod);
 
   const [klice, setKlice] = useState<KlicLodi[] | null>(null);
@@ -75,6 +76,8 @@ export default function KliceLodi() {
   // Regaty, na které jde dát QR na regatu — jen majiteli a kapitánovi.
   const [regaty, setRegaty] = useState<RegataProKlic[]>([]);
   const [plachta, setPlachta] = useState<string | null>(null);
+  // Skupiny telefonů jen kapitánovi s víc loďmi (ZA2-8).
+  const [vicLodi, setVicLodi] = useState(false);
 
   const nacti = useCallback(async () => {
     if (!Number.isFinite(lodId)) return;
@@ -92,6 +95,7 @@ export default function KliceLodi() {
       const moje = lode?.find((l) => l.lodId === lodId);
       setNazev(moje?.nazev ?? null);
       setPlachta(moje?.cisloPlachty ?? null);
+      setVicLodi((lode?.filter((l) => l.role === 'Majitel' || l.role === 'Kapitan').length ?? 0) > 1);
       const spravuje = moje?.role === 'Majitel' || moje?.role === 'Kapitan';
       setSmiSpravovat(spravuje);
       setRegaty(spravuje ? ((await nactiRegatyProKlic(lodId).catch(() => null)) ?? []) : []);
@@ -107,6 +111,15 @@ export default function KliceLodi() {
   useEffect(() => {
     void nacti();
   }, [nacti]);
+
+  // Jednou: každá pozvánka je nový klíč na lodi.
+  const qrVystaven = useRef(false);
+  useEffect(() => {
+    if (qr !== '1' || nacita || qrVystaven.current || !smiVydavat || azPoSchvaleni) return;
+    qrVystaven.current = true;
+    void pozvi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qr, nacita, smiVydavat, azPoSchvaleni]);
 
   async function pozvi(zavodId: number | null = null) {
     setDelam(true);
@@ -263,10 +276,16 @@ export default function KliceLodi() {
 
       {/* <b>Po skupinách</b> (ZÁVĚR ergonomie, bod 6; krok 4c): stálá
           posádka zvlášť, každá regata zvlášť i se jmény těch, kdo na ni
-          jedou. Skupinu nese nadpis, ne barva. */}
-      {skupinyTelefonu(zive, regaty).map((sk) => (
+          jedou. Skupinu nese nadpis, ne barva. S jednou lodí je to prostý
+          seznam (ZA2-8): posádku má kapitán v přihlášce na regatu. */}
+      {(vicLodi
+        ? skupinyTelefonu(zive, regaty)
+        : [{ zavodId: null, nadpis: null, jmena: [], telefony: zive }]
+      ).map((sk) => (
         <View key={sk.zavodId ?? 'stala'} style={{ marginBottom: 4 }}>
-          <Text style={{ color: t.text, fontWeight: '700', marginBottom: 4 }}>{sk.nadpis}</Text>
+          {sk.nadpis ? (
+            <Text style={{ color: t.text, fontWeight: '700', marginBottom: 4 }}>{sk.nadpis}</Text>
+          ) : null}
           {sk.jmena.length > 0 ? (
             <Text style={{ color: t.tlumeny, marginBottom: 8 }}>Jede: {sk.jmena.join(', ')}</Text>
           ) : null}
@@ -276,6 +295,9 @@ export default function KliceLodi() {
                 <Text style={{ color: t.text, fontWeight: '600' }}>
                   {k.jmeno ?? `Telefon #${k.id}`}
                 </Text>
+                {!sk.nadpis && k.regata ? (
+                  <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>jen na regatu {k.regata}</Text>
+                ) : null}
                 <Text style={{ color: t.tlumeny, marginTop: 2, fontSize: 13 }}>
                   spárován {casAMinuty(Date.parse(k.vydanV))}
                   {k.posledniPouzitiV
