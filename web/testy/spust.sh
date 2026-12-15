@@ -209,3 +209,7 @@ node --experimental-strip-types ./prezence.test.ts
 echo
 echo "== Jednotná přihláška: pole formuláře =="
 node --experimental-strip-types ./prihlaska-formular.test.ts
+
+echo
+echo "== Potvrzení po přepnutí stavu rozjížďky =="
+node --experimental-strip-types ./potvrzeni-stavu.test.ts
