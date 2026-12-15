@@ -3,6 +3,7 @@ import {
   ApiNedostupne,
   nactiSerie,
   nactiSerii,
+  nactiZavod,
   novinkySNahradou,
   poradiSNahradou,
   type Novinka,
@@ -13,11 +14,8 @@ import { denAMesic } from "@/app/datum";
 import { VypisNovinek } from "@/app/novinky";
 import { Boky, BokKalendar } from "@/app/boky";
 import { PoradiRadky } from "@/app/karusel-poradi";
-import { vyzvaKPrihlasce, type Vyzva } from "@/lib/registrace-lodi";
 import { dnesVPraze } from "@/lib/terminy";
-import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
-import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
-import { uzVPoharu } from "@/lib/uz-v-poharu";
+import { dnesniRegata, uvodRocniku, type Uvod } from "@/lib/uvod";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu.
 export const dynamic = "force-dynamic";
@@ -56,13 +54,7 @@ export default async function Rozcestnik({
   // Živá věta nad fotkou. Fotka udělá dojem, ale tohle řekne, že se něco
   // děje — a je to spočítané z dat, ne napsané natvrdo. Když se to nepovede
   // načíst, prostě tam není; kvůli jedné větě nemá padat úvodní stránka.
-  let stav: {
-    odjeto: number;
-    celkem: number;
-    dalsi?: string;
-    dalsiSlug?: string;
-    vedou: string[];
-  } | null = null;
+  let uvod: Uvod | null = null;
   // Filip chce novinky na úvodní stránce. Tři poslední: dost na to, aby bylo
   // vidět, že se něco děje, a málo na to, aby odsunuly tlačítka na výsledky.
   let clanky: Novinka[] | null = null;
@@ -71,8 +63,6 @@ export default async function Rozcestnik({
   // Odkud obsah je, když ho nový ročník ještě nemá. Musí být vidět u něj —
   // loňské pořadí bez popisku by tvrdilo, že se letos jezdilo.
   let poradiZ: SerieShrnuti | undefined;
-  // Výzva kapitánům pod živou větou — podle stavu roku (ZAVER bod 3).
-  let vyzva: Vyzva | null = null;
   let novinkyZ: SerieShrnuti | undefined;
   if (aktualni) {
     try {
@@ -88,31 +78,30 @@ export default async function Rozcestnik({
       poradiZ = poradi.nahrada;
       tridy = poradi.data?.kategorie.filter((k) => k.lode.length > 0) ?? [];
       if (detail) {
-        vyzva = vyzvaKPrihlasce(detail.zavody, dnesVPraze());
-        // Kapitán se všemi loděmi v ročníku k přihlášce nelákáme (lib/uz-v-poharu.ts).
-        if (vyzva !== "skoncil" && uzVPoharu(await mujPoharProVyzvu(), aktualni.rok)) vyzva = null;
-        const cekaji = detail.zavody.filter((z) => z.stav === "Planovany" || z.stav === "Vypsany");
-        stav = {
-          odjeto: detail.zavody.filter((z) => z.stav === "Odjety").length,
-          // Zrušená regata se do „z osmi" nepočítá — nekonala se a nebude
-          // (konzilium nad revizí webu; 6. 12. 2026).
-          celkem: detail.zavody.filter((z) => z.stav !== "Zruseny").length,
-          dalsi: cekaji[0] && `${cekaji[0].nazev}, ${denAMesic(cekaji[0].datum)}`,
-          dalsiSlug: cekaji[0]?.slug,
-          // Jen z letošního pořadí: „Vedou" o loňských vítězích by lhalo.
-          vedou: poradi.nahrada
+        const dnes = dnesVPraze();
+        // V den regaty se čte totéž co na tabuli, taky bez minutové cache:
+        // úvod nesmí hlásit první rozjížďku, když tabule ukazuje druhou.
+        // Výpadek toho čtení nechá větu bez rozjížďky.
+        const dnesni = dnesniRegata(detail.zavody, dnes);
+        const regata = dnesni ? await nactiZavod(aktualni.slug, dnesni.slug, true).catch(() => null) : null;
+        uvod = uvodRocniku({
+          slug: aktualni.slug,
+          rok: aktualni.rok,
+          zavody: detail.zavody,
+          // Jen z letošního pořadí: „vedou" o loňských vítězích by lhalo.
+          vedouci: poradi.nahrada
             ? []
-            : poradi.data?.kategorie
-                .map((k) => k.lode[0]?.lod)
-                .filter((l): l is string => Boolean(l)) ?? [],
-        };
+            : poradi.data?.kategorie.map((k) => k.lode[0]?.lod).filter((l): l is string => Boolean(l)) ?? [],
+          rozjizdky: regata?.rozjizdky ?? [],
+          dnes,
+          ted: Date.now(),
+          denAMesic,
+        });
       }
     } catch {
       // Výpadek řeší blok níž; tahle věta se prostě neukáže.
     }
   }
-
-  const poSezone = Boolean(stav && !stav.dalsi && stav.odjeto > 0 && stav.odjeto === stav.celkem);
 
   return (
     <>
@@ -148,64 +137,25 @@ export default async function Rozcestnik({
               a vyhledávače, jen není vidět. */}
           <h1 className="skryte">Orlický pohár</h1>
           <p className="hero-kicker">Seriál závodů plachetnic · Orlická přehrada</p>
-          {/* Věta je rozcestník (Filip, 16. 9. 2026): odjeto vede na kalendář
-              ročníku, vedou na pořadí, další na nadcházející regatu. Odkazy
-              se nepodtrhávají, dokud na ně nenajede myš — věta má zůstat
-              větou, ne řádkem modrých odkazů. */}
-          {/* <b>Po sezóně</b> (konzilium nad revizí webu; 6. 12. 2026): když
-              nic nečeká a odjeté je všechno, „Odjeto 8 z 8 · Vedou…" se
-              čte jako rozjetý ročník. Věta to řekne a pořadí je konečné
-              umístění, ne průběžné vedení. */}
-          {stav && aktualni && (
-            <p className="hero-zivot">
-              {stav.odjeto > 0 && (
-                <span>
-                  <Link href={`/serie/${aktualni.slug}`}>
-                    {poSezone
-                      ? `Sezóna ${aktualni.rok} je odjetá, ${stav.odjeto} regat`
-                      : `Odjeto ${stav.odjeto} z ${stav.celkem} regat`}
-                  </Link>
-                </span>
-              )}
-              {stav.vedou.length > 0 && (
-                <span>
-                  <Link href={`/serie/${aktualni.slug}/poradi`}>
-                    {poSezone ? "Na čele skončili" : "Vedou"} {stav.vedou.join(", ")}
-                  </Link>
-                </span>
-              )}
-              {stav.dalsi && (
-                <span>
-                  {stav.dalsiSlug ? (
-                    <Link href={`/serie/${aktualni.slug}/zavody/${stav.dalsiSlug}`}>Další: {stav.dalsi}</Link>
-                  ) : (
-                    <>Další: {stav.dalsi}</>
-                  )}
-                </span>
-              )}
-            </p>
-          )}
-          {/* <b>Cesta kapitána na úvodu</b> (konzilium vstup návštěvníka,
-              7. 12. 2026, ZAVER bod 3). Jedno obrysové tlačítko, ne řádek
-              cest: fanouška vede živá věta nad ním a pořadí hned pod fotkou.
-              Výrazné jen do první regaty, potom odkaz, v den regaty nic —
-              ten den patří úvod mapě. Po sezóně věta, kdy se otevře další rok. */}
-          {aktualni && vyzva === "vyrazna" && (
-            <p className="hero-vyzva">
-              <Link className="tlacitko druhotne" href="/prihlaska">
-                {prihlasitLodDoPoharu(aktualni.rok)}
-              </Link>
-            </p>
-          )}
-          {aktualni && vyzva === "druhotna" && (
-            <p className="hero-vyzva druhotna">
-              <Link href="/prihlaska">{prihlasitLodDoPoharu(aktualni.rok)}</Link>
-            </p>
-          )}
-          {aktualni && vyzva === "skoncil" && (
-            <p className="hero-vyzva druhotna">
-              Přihlášky do poháru {aktualni.rok + 1} se otevřou, až bude vypsaný.
-            </p>
+          {/* <b>Věta o stavu ročníku a jedno tlačítko podle fáze</b> (NA7,
+              Filip 14. 12. 2026): před sezónou přihlásit loď, v den regaty
+              tabule, mezi regatami pořadí, po sezóně výsledky. Co a kdy,
+              rozhoduje `lib/uvod.ts`. Věta zůstává rozcestník (Filip,
+              16. 9. 2026): odkazy se nepodtrhávají, dokud na ně nenajede myš. */}
+          {uvod && (
+            <>
+              <p className="hero-zivot">
+                {uvod.veta.map((c) => (
+                  <span key={c.text}>{c.kam ? <Link href={c.kam}>{c.text}</Link> : c.text}</span>
+                ))}
+              </p>
+              <p className="hero-vyzva">
+                <Link className="tlacitko druhotne" href={uvod.tlacitko.kam}>
+                  {uvod.tlacitko.text}
+                </Link>
+              </p>
+              {uvod.pod && <p className="hero-vyzva druhotna">{uvod.pod}</p>}
+            </>
           )}
           {/* Tlačítka Ročník a Průběžné pořadí jsou v hlavičce na každé
               stránce (Filip, 15. 9. 2026). */}

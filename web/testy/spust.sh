@@ -24,6 +24,10 @@ echo "== Výzva kapitánům na úvodu =="
 node --experimental-strip-types ./vyzva.test.ts
 
 echo
+echo "== Úvod webu: věta a tlačítko podle fáze =="
+node --experimental-strip-types ./uvod.test.ts
+
+echo
 echo "== Nabídka klonů po přenastavení bóje =="
 node --experimental-strip-types ./klony-boje.test.ts
 
