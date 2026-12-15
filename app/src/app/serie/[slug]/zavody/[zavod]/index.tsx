@@ -1610,7 +1610,7 @@ function HlavickaVelitele({
       <Pressable
         onPress={() => setPoradiOtevrene(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${pilulka.replace('\n', ', ') || 'Velení'}${
+        accessibilityLabel={`${pilulka.split('\n').join(', ') || 'Velení'}${
           baterie !== null ? `, baterie ${baterie} procent` : ''
         } — ukázat pořadí velení`}
         style={({ pressed }) => ({
