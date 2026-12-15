@@ -34,7 +34,9 @@ public record PoradiVSerii(
     int BodyPoSkrtu,
     int PoradiPoSkrtu,
     int? Skrtnuto,
-    IReadOnlyList<int> Skrtnute);
+    IReadOnlyList<int> Skrtnute,
+    // Proč je před následující lodí se stejnými body po škrtu; jinak prázdné.
+    ShodaBodu? Shoda = null);
 
 /// <summary>
 /// Pravidla seriálu podle podkladů rozhodčího Miloše Zvonaře
@@ -143,6 +145,12 @@ public static class SerieBodovani
         var podleBodu = Serad(radky, skrty: false);
         var podleSkrtu = Serad(radky, skrty: true);
 
+        // Sousedé v pořadí po škrtu: kdo má s dalším shodu, nese i důvod.
+        var vPoradi = radky.OrderBy(r => podleSkrtu[r.Lod.Lod]).ToList();
+        var shody = vPoradi.Zip(vPoradi.Skip(1))
+            .Where(d => d.First.Body(skrty: true) == d.Second.Body(skrty: true))
+            .ToDictionary(d => d.First.Lod.Lod, d => Rozhodni(d.First, d.Second, skrty: true).Proc);
+
         return radky
             .Select(r =>
             {
@@ -152,7 +160,8 @@ public static class SerieBodovani
                     r.Lod.Lod, body, podleBodu[r.Lod.Lod],
                     body - skrtnuto, podleSkrtu[r.Lod.Lod],
                     r.Skrtnute.Count > 0 ? skrtnuto : null,
-                    r.Skrtnute);
+                    r.Skrtnute,
+                    shody.GetValueOrDefault(r.Lod.Lod));
             })
             .OrderBy(p => p.PoradiPoSkrtu)
             .ToList();
@@ -227,31 +236,70 @@ public static class SerieBodovani
     /// </summary>
     private sealed class Rozstrel(bool skrty) : IComparer<Radek>
     {
-        public int Compare(Radek? a, Radek? b)
+        public int Compare(Radek? a, Radek? b) =>
+            a is null || b is null ? 0 : Rozhodni(a, b, skrty).Kdo;
+    }
+
+    /// <summary>
+    /// Jediné místo, kde se shoda rozhoduje: vrací, kdo je napřed (záporné =
+    /// <paramref name="a"/>), i <b>co o tom rozhodlo</b>. Věta pod tabulkou
+    /// se skládá z téhož, takže se s pořadím nemůže rozejít (VY9-3).
+    /// </summary>
+    private static (int Kdo, ShodaBodu Proc) Rozhodni(Radek a, Radek b, bool skrty)
+    {
+        // Seřazená umístění prvek po prvku. Kdo má na stejné pozici lepší
+        // místo, má ho víc; když jednomu umístění dojdou, má jich druhý
+        // víc a je napřed.
+        var ma = a.Mista(skrty);
+        var mb = b.Mista(skrty);
+        var spolecne = Math.Min(ma.Count, mb.Count);
+        for (var i = 0; i < spolecne; i++)
+            if (ma[i] != mb[i]) return PodleMista(ma[i].CompareTo(mb[i]), Math.Min(ma[i], mb[i]));
+        if (ma.Count != mb.Count)
+            return PodleMista(mb.Count.CompareTo(ma.Count), (ma.Count > mb.Count ? ma : mb)[spolecne]);
+
+        for (var i = Math.Min(a.Lod.Zastavky.Count, b.Lod.Zastavky.Count) - 1; i >= 0; i--)
         {
-            if (a is null || b is null) return 0;
-
-            // Seřazená umístění prvek po prvku. Kdo má na stejné pozici lepší
-            // místo, má ho víc; když jednomu umístění dojdou, má jich druhý
-            // víc a je napřed.
-            var ma = a.Mista(skrty);
-            var mb = b.Mista(skrty);
-            for (var i = 0; i < Math.Min(ma.Count, mb.Count); i++)
-                if (ma[i] != mb[i]) return ma[i].CompareTo(mb[i]);
-            if (ma.Count != mb.Count) return mb.Count.CompareTo(ma.Count);
-
-            for (var i = Math.Min(a.Lod.Zastavky.Count, b.Lod.Zastavky.Count) - 1; i >= 0; i--)
-            {
-                if (skrty && (a.Skrtnute.Contains(i) || b.Skrtnute.Contains(i))) continue;
-                var (x, y) = (a.Lod.Zastavky[i].Misto, b.Lod.Zastavky[i].Misto);
-                if (x is null || y is null) continue;
-                if (x != y) return x.Value.CompareTo(y.Value);
-            }
-
-            return 0;
+            if (skrty && (a.Skrtnute.Contains(i) || b.Skrtnute.Contains(i))) continue;
+            var (x, y) = (a.Lod.Zastavky[i].Misto, b.Lod.Zastavky[i].Misto);
+            if (x is null || y is null) continue;
+            if (x != y)
+                return (x.Value.CompareTo(y.Value),
+                    new ShodaBodu(b.Lod.Lod, DuvodShody.PosledniRegata, x, Proti: y, Zastavka: i));
         }
+
+        return (0, new ShodaBodu(b.Lod.Lod, DuvodShody.Abeceda));
+
+        (int, ShodaBodu) PodleMista(int kdo, int misto) =>
+            (kdo, new ShodaBodu(b.Lod.Lod, DuvodShody.PocetMist, misto,
+                ma.Count(m => m == misto), mb.Count(m => m == misto)));
     }
 }
+
+/// <summary>Co rozhodlo shodu bodů v seriálu (viz <see cref="SerieBodovani"/>).</summary>
+public enum DuvodShody
+{
+    /// <summary>Víc lepších umístění.</summary>
+    PocetMist,
+
+    /// <summary>Poslední regata, kterou dokončily obě lodě.</summary>
+    PosledniRegata,
+
+    /// <summary>Nerozhodlo nic z pravidel, lodě stojí podle abecedy.</summary>
+    Abeceda,
+}
+
+/// <summary>Proč loď stojí před další lodí se stejnými body po škrtu.</summary>
+/// <param name="Pred">Loď hned za ní, se kterou má shodu.</param>
+/// <param name="Misto">
+/// U <see cref="DuvodShody.PocetMist"/> umístění, kterého má víc; u
+/// <see cref="DuvodShody.PosledniRegata"/> její místo v té regatě.
+/// </param>
+/// <param name="Pocet">Kolikrát to umístění má.</param>
+/// <param name="Proti">Kolikrát ho má druhá loď, nebo její místo v té regatě.</param>
+/// <param name="Zastavka">Index rozhodující zastávky v řadě lodi.</param>
+public record ShodaBodu(
+    string Pred, DuvodShody Duvod, int? Misto = null, int? Pocet = null, int? Proti = null, int? Zastavka = null);
 
 /// <summary>
 /// Porovnání jmen lodí. <b>Česky, ne podle prostředí.</b>

@@ -803,6 +803,24 @@ def poradi_serie():
                 return -1 if x[1] < y[1] else 1
         return 0
 
+    def shoda(a, b, sa, sb, pred):
+        """Proč je `a` před `b` se stejnými body — `SerieBodovani.Rozhodni`."""
+        dto = {"pred": nazvy(pred), "duvod": "Abeceda", "misto": None,
+               "pocet": None, "proti": None, "zastavka": None}
+        mista = [sorted(x[1] for i, x in enumerate(r) if x and x[1] is not None and i not in s)
+                 for r, s in ((a, sa), (b, sb))]
+        if mista[0] != mista[1]:
+            m = next((x for i, x in enumerate(mista[0]) if i >= len(mista[1]) or x != mista[1][i]))
+            return {**dto, "duvod": "PocetMist", "misto": m,
+                    "pocet": mista[0].count(m), "proti": mista[1].count(m)}
+        for i in range(len(a) - 1, -1, -1):
+            if i in sa or i in sb or not a[i] or not b[i] or a[i][1] is None or b[i][1] is None:
+                continue
+            if a[i][1] != b[i][1]:
+                return {**dto, "duvod": "PosledniRegata", "misto": a[i][1],
+                        "proti": b[i][1], "zastavka": zastavky[i]["slug"]}
+        return dto
+
     def spocti(lode):
         skrty = {lod: skrtnute(b) for lod, b in lode.items()}
         soucty = {lod: sum(x[0] for x in b if x) for lod, b in lode.items()}
@@ -829,6 +847,10 @@ def poradi_serie():
         pred = (spocti({lod: b[:-1] for lod, b in lode.items() if any(b[:-1])})[4]
                 if len(zastavky) >= 2 else {})
 
+        razene = sorted(lode, key=lambda x: podle_skrtu[x])
+        shody = {x: shoda(lode[x], lode[y], skrty[x], skrty[y], y)
+                 for x, y in zip(razene, razene[1:]) if po_skrtu[x] == po_skrtu[y]}
+
         kategorie.append({"kategorie": k["nazev"], "lode": [
             {"lod": nazvy(lod),
              "majitel": jmeno(LODE[lod]["majitel"]),
@@ -839,6 +861,7 @@ def poradi_serie():
              "kody": [x[2] if x else None for x in b],
              "skrtnute": sorted(skrty[lod]),
              "poradiPred": pred.get(lod),
+             "shoda": shody.get(lod),
              # Půjčovní loď: kormidelník po zastávkách (`PoradiEndpoints.cs`).
              "pujcovni": lod in PUJCOVNI,
              "kormidelnici": [kormidelnik_na(z, lod) for z in zastavky] if lod in PUJCOVNI else None}
@@ -852,7 +875,8 @@ def poradi_serie():
                           "uznani": uznani_verejne(next(x for x in D["zavody"] if x["slug"] == z["slug"]))}
                          for z in zastavky],
             "kategorie": kategorie,
-            "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None}
+            "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None,
+            "regatCelkem": sum(z["druh"] == "Pohar" and z.get("stav") != "Zruseny" for z in D["zavody"])}
 
 
 def kormidelnik_na(z, lod):

@@ -9812,3 +9812,8 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 }
 .mezikrok p { margin: 0 0 0.4rem; }
 .mezikrok .volba { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+
+/* Popisek tabulky pořadí (VY9): při posunu tabulky do strany drží vlevo. */
+.popisek-poradi { text-align: left; padding: 0.5rem 0.6rem; font-size: var(--pismo-drobne); }
+.popisek-poradi > span { position: sticky; left: 0.6rem; display: inline-block; max-width: min(100%, calc(100vw - 4rem)); }
+.shoda-bodu { color: var(--voda); font-weight: 700; }
