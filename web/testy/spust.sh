@@ -95,6 +95,10 @@ echo
 echo "== Shoda v cíli =="
 node --experimental-strip-types ./shoda.test.ts
 
+echo
+echo "== Ukončení rozjížďky s kódy =="
+node --experimental-strip-types ./ukonceni.test.ts
+
 # Místní čas Orlíku proti okamžiku. Dvě pasti: server jede v UTC a posun
 # se musí počítat k tomu dni, ne k dnešku.
 echo

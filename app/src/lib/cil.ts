@@ -343,7 +343,7 @@ export function radky(
 }
 
 /**
- * Kód pro lodě, které zbyly, až rozhodčí rozjížďku ukončí.
+ * Kód předvybraný lodím, které zbyly, až rozhodčí rozjížďku ukončí.
  *
  * <b>DNF, ne DNS</b>: loď startovala a nedokončila. Rozjížďku ukončuje
  * rozhodčí, ne hodiny — appka sama neukončí nic, ani když mají dojezd
@@ -351,8 +351,28 @@ export function radky(
  */
 export const KOD_NEDOKONCILA: Kod = 'Dnf';
 
+/** Na co jde kód zbylé lodi v dialogu ukončení přepnout (CI2-2). */
+export const KODY_UKONCENI: readonly Kod[] = ['Dnf', 'Dns', 'Ret'];
+
+/** Co rozhodčí vybral zbylým lodím; kdo tu není, dostane DNF. */
+export type VolbyUkonceni = Readonly<Record<number, Kod>>;
+
 /**
- * Sada, kterou se rozjížďka uzavírá: kdo nedojel, má DNF.
+ * Lodě, kterým ukončení zapíše kód: bez dojezdu a bez vlastního kódu.
+ *
+ * <b>Dialog i uložení berou seznam odsud</b> (CI2, 14. 12. 2026). Dřív
+ * dialog tvrdil, že dojezdy a kódy jde dál dopisovat, a sada mezitím
+ * zbylým lodím zapsala DNF — nikde se neukázalo komu.
+ */
+export function lodeBezKodu(
+  mista: readonly Misto[],
+  lode: readonly LodVCili[],
+): LodVCili[] {
+  return zbyva(lode, mista).filter((l) => l.kod === null);
+}
+
+/**
+ * Sada, kterou se rozjížďka uzavírá: kdo nedojel, má vybraný kód.
  *
  * Loď, která už nějaký kód má (OCS, DSQ, odstoupila), si ho nechá — ten
  * řekl rozhodčí, kdežto DNF je jen „nedojela do uzávěrky".
@@ -360,10 +380,23 @@ export const KOD_NEDOKONCILA: Kod = 'Dnf';
 export function radkyPriUkonceni(
   mista: readonly Misto[],
   lode: readonly LodVCili[],
+  volby: VolbyUkonceni = {},
 ): ZapisRadek[] {
+  const bezKodu = new Set(lodeBezKodu(mista, lode).map((l) => l.prihlaskaId));
   return radky(mista, lode).map((r) =>
-    r.poradiVCili === null && r.kod === null ? { ...r, kod: KOD_NEDOKONCILA } : r,
+    bezKodu.has(r.prihlaskaId) ? { ...r, kod: volby[r.prihlaskaId] ?? KOD_NEDOKONCILA } : r,
   );
+}
+
+/** Nápis tlačítka nese, co se zapíše: „Ukončit · 1× DNF, 1× RET" (CI2-4). */
+export function napisUkonceni(zbyle: readonly LodVCili[], volby: VolbyUkonceni): string {
+  const casti = KODY_UKONCENI.map((k) => ({
+    k,
+    n: zbyle.filter((l) => (volby[l.prihlaskaId] ?? KOD_NEDOKONCILA) === k).length,
+  }))
+    .filter((x) => x.n > 0)
+    .map((x) => `${x.n}×\u00a0${x.k.toUpperCase()}`);
+  return casti.length > 0 ? `Ukončit · ${casti.join(', ')}` : 'Ukončit';
 }
 
 /** Jak dlouho loď plula, ve vteřinách. `null`, když chybí start nebo dojezd. */

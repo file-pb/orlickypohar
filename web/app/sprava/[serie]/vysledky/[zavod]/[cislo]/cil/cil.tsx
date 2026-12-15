@@ -15,6 +15,13 @@ import {
   type MistoVCili,
   zeZapisu,
 } from "@/lib/cil-shoda";
+import {
+  KODY_UKONCENI,
+  kodPriUkonceni,
+  kodyPoUkonceni,
+  napisUkonceni,
+  type VolbyUkonceni,
+} from "@/lib/ukonceni";
 import { krokPredrazeni, sPredrazenim, seradPodlePoharu } from "@/lib/cil-poradi";
 import { DruheKlepnuti } from "../../../../../druhe-klepnuti";
 import type { KodVysledku, ZapisLod, ZapisRadek, ZapisRozjizdky } from "@/lib/vysledky";
@@ -167,18 +174,15 @@ export function Cil({
   // Nejnovější stav pro ukládání. Stav Reactu by ve smyčce níž byl ten
   // z doby, kdy ukládání začalo.
   const posledni = useRef({ dojeti, kody });
-  const bezi = useRef(false);
+  // Běžící ukládání; kdo přijde během něj, čeká na totéž (a na sadu, kterou
+  // mezitím změnil). Vrací, jestli se nejnovější stav uložil.
+  const bezi = useRef<Promise<boolean> | null>(null);
   const znovu = useRef(false);
   // Podoba sady, ze které obrazovka vychází. Po každém uložení ji server
   // posune; dokud sedí, ví se, že mezitím nikdo jiný neuložil.
   const revize = useRef(zapis.revize);
 
-  const uloz = useCallback(async () => {
-    if (bezi.current) {
-      znovu.current = true;
-      return;
-    }
-    bezi.current = true;
+  const odesli = useCallback(async (): Promise<boolean> => {
     setUkladani("ukladam");
 
     let hlaska: string | null = null;
@@ -201,7 +205,7 @@ export function Cil({
       // tutéž starou revizi a skončilo by zase konfliktem.
     } while (znovu.current && !kolize && !odhlasen);
 
-    bezi.current = false;
+    bezi.current = null;
     setChyba(hlaska);
     setKonflikt(kolize);
     setVyprselo(odhlasen);
@@ -209,7 +213,14 @@ export function Cil({
     // Uložené je na serveru; záloha v telefonu už nemá co chránit. Při
     // konfliktu zůstává — je to jediná kopie těch klepnutí.
     if (!hlaska) zahod(klic);
+    return hlaska === null;
   }, [serie, zavod, zapis.cislo, klic]);
+
+  const uloz = useCallback((): Promise<boolean> => {
+    if (bezi.current) znovu.current = true;
+    else bezi.current = odesli();
+    return bezi.current;
+  }, [odesli]);
 
   const zmen = (noveDojeti: Dojezd[], noveKody: Record<number, KodVysledku>) => {
     posledni.current = { dojeti: noveDojeti, kody: noveKody };
@@ -308,6 +319,7 @@ export function Cil({
   const dojela = new Set(dojeti.map((d) => d.id));
   const zbyvaji = vsechny.filter((l) => !dojela.has(l.prihlaskaId) && !kody[l.prihlaskaId]);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
+  const zbyleVCili = zbyvaji.filter(naVode);
 
   // <b>Mřížka stojí, dokud lodě dojíždějí</b> (Filip, 10. 12. 2026), stejně
   // jako v appce (`app/…/cil.tsx`). Rozhodčí kouká na čáru a dlaždice hledá
@@ -488,6 +500,22 @@ export function Cil({
       setKonec(puvodni);
       setChyba("Časomíru se nepodařilo přepnout. Zkus to znovu.");
     }
+  };
+
+  // Co rozhodčí vybral lodím bez dojezdu; kdo tu není, dostane DNF.
+  const [volby, setVolby] = useState<VolbyUkonceni>({});
+
+  /**
+   * <b>Ukončí rozjížďku i s kódy</b> (CI2, Filip 15. 12. 2026). Nejdřív se
+   * uloží sada, teprve pak se zastaví časomíra, stejně jako v appce: když
+   * uložení selže, rozjížďka jede dál a nic není napůl.
+   */
+  const ukonci = async (zbyle: number[]) => {
+    const nove = kodyPoUkonceni(kody, zbyle, volby);
+    posledni.current = { dojeti, kody: nove };
+    setKody(nove);
+    zapamatuj(klic, { otisk, kdy: Date.now(), dojeti, kody: nove });
+    if (await uloz()) await prepniKonec(true);
   };
 
   const ulozZnak = async (id: number, text: string) => {
@@ -902,6 +930,49 @@ export function Cil({
           </ol>
         )}
       </section>
+
+      {/* Pod seznamem dojetých jako v appce, ne v liště: ta je přilepená
+          nahoře a rozbalený seznam lodí by zakryl celou obrazovku. */}
+      {start && !konec && !planovany && !zapis.opakovacOd && (
+        <DruheKlepnuti
+          trida="cil-ukoncit"
+          shrnuti="Ukončit rozjížďku…"
+          veta={
+            zbyleVCili.length > 0
+              ? "Když už nikdo další nedojede: časomíra se zastaví a lodím bez dojezdu se zapíše vybraný kód. Opravit ho jde i potom. Máš dojezdy ještě na papíře? Použij Zastavit čas, ten kódy nezapíše."
+              : "Všechny lodě mají dojezd nebo kód. Časomíra se zastaví."
+          }
+          tlacitko={napisUkonceni(zapis.cislo, zbyleVCili.map((l) => l.prihlaskaId), volby)}
+          nebezpecne={false}
+          akce={() => ukonci(zbyleVCili.map((l) => l.prihlaskaId))}
+        >
+          {zbyleVCili.length > 0 && (
+            <ul className="cil-zbyle">
+              {zbyleVCili.map((l) => (
+                <li key={l.prihlaskaId}>
+                  <span className="cil-jmeno">
+                    {l.lod}
+                    <small>{[l.cisloPlachty, l.kategorie].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  <span className="cil-volby">
+                    {KODY_UKONCENI.map((k) => (
+                      <button
+                        type="button"
+                        key={k}
+                        aria-label={`${l.lod}: ${k.toUpperCase()}, ${popisyKodu[k]}`}
+                        aria-pressed={kodPriUkonceni(l.prihlaskaId, volby) === k}
+                        onClick={() => setVolby((v) => ({ ...v, [l.prihlaskaId]: k }))}
+                      >
+                        {k.toUpperCase()}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DruheKlepnuti>
+      )}
 
       <details className="cil-znaky">
         <summary>Poznávací znaky</summary>

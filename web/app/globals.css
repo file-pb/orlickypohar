@@ -2349,6 +2349,13 @@ th.vlevo, td.vlevo { text-align: left; }
 .cil-nova .formular { margin: 0.6rem 0 0; }
 .cil-nova .formular > button { background: var(--voda); color: var(--papir); }
 .cil-kody li { flex-wrap: wrap; }
+/* Ukončení s kódy (CI2): předvybraný kód drží výplň jako pilulka v appce. */
+.cil .cil-ukoncit form { justify-items: stretch; }
+.cil .cil-ukoncit form > button { justify-self: start; min-height: 2.75rem; }
+.cil-zbyle { list-style: none; margin: 0; padding: 0; }
+.cil-zbyle li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--linka); }
+.cil-zbyle .cil-volby button { text-align: center; }
+.cil-zbyle .cil-volby button[aria-pressed="true"] { background: var(--voda); color: var(--papir); border-color: var(--voda); }
 .cil-volby { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .cil-volby button { font-size: var(--pismo-popisek); padding: 0 0.5rem; }
 .cil-kody li.ma-kod b { color: var(--stav-zruseny); margin-right: 0.3rem; }
