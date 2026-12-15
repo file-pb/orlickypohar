@@ -17,7 +17,8 @@ import {
 } from "@/lib/prihlasky";
 import { nactiPomocniky, type PoradatelRocniku } from "@/lib/pomocnici";
 import { nactiPolohy } from "@/lib/polohy";
-import { nactiZavod } from "@/lib/api";
+import { sledujici, stavTelefonu } from "@/lib/telefony-lodi";
+import { nactiKliceRegaty } from "@/lib/tracker";
 import { nactiJa } from "@/lib/ja";
 import { prava, smi } from "@/lib/co-smim";
 import { novaLodAkce, pomocAkce, prihlasAkce } from "./akce";
@@ -115,19 +116,26 @@ export default async function PrihlaskyZastavky({ params, searchParams }: Parame
   // dostane 403 a sekce se prostě nevykreslí.
   // Polohy a telefony jsou jen stav na kartě: výpadek kteréhokoliv z nich
   // schová řádek trackeru, listinu nezdrží.
-  const [{ stav, data: prehled }, { data: pomocnici }, snimekPoloh, detail, { ja }] = await Promise.all([
+  const [{ stav, data: prehled }, { data: pomocnici }, snimekPoloh, { data: klice }, { ja }] = await Promise.all([
     nactiPrihlasky(serie, zavod),
     nactiPomocniky(serie, zavod),
     nactiPolohy(serie, zavod),
-    nactiZavod(serie, zavod, true).catch(() => null),
+    nactiKliceRegaty(serie, zavod),
     nactiJa(),
   ]);
   const polohy = snimekPoloh ? new Map(snimekPoloh.lode.map((p) => [p.lodId, p])) : null;
-  // Veřejná účast id lodi nenese, páruje se podle jména jako na tabuli.
-  const telefony = new Map<string, Telefony>(
-    (detail?.lode ?? []).map((u) => [u.lod, { telefonu: u.telefonu ?? 0, baterie: u.baterie ?? [] }]),
-  );
-
+  // Tentýž výpis klíčů jako Den regaty a Lodě na vodě (DR15-4).
+  const telefony = klice
+    ? new Map<number, Telefony>(
+        klice.map((l) => {
+          const s = sledujici(l.klice);
+          return [
+            l.lodId,
+            { stav: stavTelefonu(l.klice), telefonu: s.length, baterie: s.map((k) => k.baterieProcent ?? null) },
+          ];
+        }),
+      )
+    : null;
 
   // Výpadek nesmí spolknout výsledek zápisu.
   if (stav === "vypadek")

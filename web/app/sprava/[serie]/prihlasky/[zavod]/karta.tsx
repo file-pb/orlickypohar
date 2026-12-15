@@ -11,6 +11,7 @@ import {
 } from "@/lib/prihlasky";
 import type { PolohaLodi } from "@/lib/polohy";
 import { kodKOpsani } from "@/lib/kod-k-opsani";
+import { telefonyNaRegate, type StavTelefonu } from "@/lib/telefony-lodi";
 import {
     dluzi,
     hotove,
@@ -53,8 +54,8 @@ import {
  * stůl dává jen QR na regatu, když nic nevysílá.
  */
 
-/** Telefony lodi z veřejné účasti (to, co kreslí tabule). */
-export type Telefony = { telefonu: number; baterie: (number | null)[] };
+/** Telefony lodi, které ji sledují, a jejich baterie (`lib/telefony-lodi.ts`). */
+export type Telefony = { stav: StavTelefonu; telefonu: number; baterie: (number | null)[] };
 
 /** Lodička ve flotile podle toho, kde loď u stolu stojí. */
 function Lodicka({ d, title }: { d: Skupina; title?: string }) {
@@ -93,7 +94,7 @@ function vstup(l: LodNaZastavce, s: Pick<Spolecne, "telefony" | "polohy">): Vstu
         bezKapitana: l.bezKapitana,
         docasnyKapitan: l.docasnyKapitan,
         pujcovni: l.pujcovni,
-        telefonu: s.telefony.get(l.lod)?.telefonu ?? 0,
+        telefonu: s.telefony ? (s.telefony.get(l.lodId)?.telefonu ?? 0) : null,
         // Tracker nepřečtený = `undefined`, pak stačí spárovaný telefon.
         poloha: s.polohy ? (s.polohy.get(l.lodId)?.stav ?? "Nedostupna") : undefined,
     };
@@ -115,7 +116,8 @@ export function Schema({
     kategorie: string[];
     /** Polohy podle id lodi. `null` = tracker se nepodařilo přečíst. */
     polohy: Map<number, PolohaLodi> | null;
-    telefony: Map<string, Telefony>;
+    /** Telefony podle id lodi. `null` = nepodařilo se je přečíst. */
+    telefony: Map<number, Telefony> | null;
     /** `null` mimo okno Lodí na vodě (od prezence do uznání, LV-17). */
     tracker: string | null;
     zavodNazev?: string;
@@ -127,14 +129,12 @@ export function Schema({
     const p = pasPrezence(sStavem.map((l) => vstup(l, { telefony, polohy })));
     const vr = sStavem.filter((l) => sk(l) === "vr").length;
     const mimo = sStavem.filter((l) => sk(l) === "mimo" || sk(l) === "vyl").length;
-    const naMiste = sStavem.filter((l) => l.stav === "Potvrzena");
-    const naTrackeru = polohy
-        ? naMiste.filter((l) => polohy.get(l.lodId)?.stav === "Cerstva").length
-        : 0;
+    // Totéž číslo jako krok 5 Dne regaty (DR15-4, DR15-6).
+    const tel = telefony && telefonyNaRegate(sStavem, (id) => telefony.get(id)?.stav ?? "nema");
     const slaba = sStavem.filter(
         (l) =>
             skupinaStavu(l.stav) === "jede" &&
-            (telefony.get(l.lod)?.baterie ?? []).some(
+            (telefony?.get(l.lodId)?.baterie ?? []).some(
                 (b) => b !== null && b < 15,
             ),
     ).length;
@@ -211,17 +211,16 @@ export function Schema({
                         </div>
                     );
                 })}
-                {polohy && naMiste.length > 0 && (
+                {tel && tel.lodi > 0 && (
                     <div
                         className="rp-radar"
-                        title="Lodě na místě, jejichž appka posílá polohu. Čerstvá = do minuty."
+                        title="Přihlášené a potvrzené lodě se spárovaným telefonem zapnutým ke sledování. Stejné číslo má Den regaty."
                     >
                         <I n="signal" />
                         <span>
                             <b>
-                                Na trackeru {naTrackeru} z {naMiste.length}
-                            </b>{" "}
-                            na místě
+                                Na trackeru {tel.sTelefonem} z {tel.lodi}
+                            </b>
                             {slaba > 0 && (
                                 <span className="rp-slaba">
                                     {" "}
@@ -233,7 +232,7 @@ export function Schema({
                             <span className="rp-mira" aria-hidden="true">
                                 <i
                                     style={{
-                                        width: `${Math.round((100 * naTrackeru) / naMiste.length)}%`,
+                                        width: `${Math.round((100 * tel.sTelefonem) / tel.lodi)}%`,
                                     }}
                                 />
                             </span>
@@ -254,7 +253,7 @@ export type Spolecne = {
     serie: string;
     zavod: string;
     polohy: Map<number, PolohaLodi> | null;
-    telefony: Map<string, Telefony>;
+    telefony: Map<number, Telefony> | null;
     /** Otevřený panel „Trvalý kapitán" a co z něj vyšlo. */
     appka?: Appka;
     /** Název regaty — do pruhu QR na regatu. */
@@ -494,7 +493,7 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
     const vHre = sk !== "mimo" && sk !== "vyl";
     const zb = vHre && sk !== "ok" ? zbyva(v) : [];
     const dluh = sk === "ok" ? dluzi(v) : [];
-    const t = s.telefony.get(l.lod);
+    const t = s.telefony?.get(l.lodId);
     const otevrena =
         s.otevrena === l.prihlaskaId ||
         s.appka?.prihlaskaId === l.prihlaskaId ||
@@ -535,7 +534,7 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
                             )}
                         </span>
                     )}
-                    <Znacky l={l} bezTel={l.stav === "Potvrzena" && bezTelefonu(v)} />
+                    <Znacky l={l} bezTel={bezTelefonu(v)} odepnuty={t?.stav === "odepnuty"} />
                 </summary>
                 {s.hlaska && s.otevrena === l.prihlaskaId && (
                     <p
@@ -561,11 +560,17 @@ export function Radek({ l, s }: { l: LodNaZastavce; s: Spolecne }) {
 }
 
 /** Co osa neřekne a pořadatel to má vidět hned: role, plachta, rozhodčí. */
-function Znacky({ l, bezTel }: { l: LodNaZastavce; bezTel?: boolean }) {
+function Znacky({ l, bezTel, odepnuty }: { l: LodNaZastavce; bezTel?: boolean; odepnuty?: boolean }) {
     const znacky = [
-        // DR2-3: loď na místě, které nic nevysílá. Na vodu jde, jen je to vidět.
+        // DR2-3: loď bez telefonu na vodu jde, jen je to vidět.
         bezTel && (
-            <Fakt key="beztel" n="telefon-ne" text="bez telefonu" title="Žádný telefon lodi nevysílá polohu" tr="pozor" />
+            <Fakt
+                key="beztel"
+                n="telefon-ne"
+                text={odepnuty ? "odepnutý telefon" : "bez telefonu"}
+                title={odepnuty ? "Telefon lodi je odepnutý ze sledování" : "Loď nemá spárovaný telefon"}
+                tr="pozor"
+            />
         ),
         l.zUctuKapitana && l.stav === "Pozadavek" && (
             <Fakt
@@ -741,7 +746,7 @@ function Osa({ l, s, v }: { l: LodNaZastavce; s: Spolecne; v: VstupLodi }) {
         return adresa(s, l, zbyle.length ? { preskoc: zbyle.join(",") } : {});
     };
     const prijela = [...(l.historie ?? [])].reverse().find((z) => z.na === "Potvrzena");
-    const t = s.telefony.get(l.lod);
+    const t = s.telefony?.get(l.lodId);
     const p = s.polohy?.get(l.lodId);
     const smi = (na: StavUcasti) => l.mozneStavy.includes(na);
 

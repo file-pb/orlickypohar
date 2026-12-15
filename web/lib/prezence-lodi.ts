@@ -20,6 +20,7 @@
  * Čisté funkce bez `@/` importů — testy webu běží na holém nodu.
  */
 import type { components } from "./schema";
+import { naRegate } from "./telefony-lodi.ts";
 
 type Stav = NonNullable<components["schemas"]["StavUcasti"]>;
 type StavPolohy = components["schemas"]["StavPolohy"];
@@ -38,8 +39,8 @@ export type VstupLodi = {
   bezKapitana?: boolean;
   docasnyKapitan?: boolean;
   pujcovni?: boolean;
-  /** Spárované a zapnuté telefony z veřejné účasti. */
-  telefonu: number;
+  /** Kolik telefonů loď sleduje (`telefony-lodi.ts`); `null` = nepodařilo se zjistit. */
+  telefonu: number | null;
   /**
    * Stav polohy z trackeru; `undefined`, když se tracker nepodařilo
    * přečíst — pak stačí spárovaný telefon.
@@ -51,7 +52,7 @@ export type StavKroku = "ok" | "na-rade" | "chybi" | "zbyva";
 
 /** Vysílá aspoň jeden telefon? Spárovaný a s čerstvou polohou. */
 export const vysila = (l: VstupLodi) =>
-  l.telefonu > 0 && (l.poloha === undefined || l.poloha === "Cerstva");
+  (l.telefonu ?? 0) > 0 && (l.poloha === undefined || l.poloha === "Cerstva");
 
 /** Který krok je u lodi hotový — z dat, ne z pořadí. */
 export function hotove(l: VstupLodi): Record<Krok, boolean> {
@@ -80,11 +81,11 @@ export function odbavena(l: VstupLodi) {
 }
 
 /**
- * Loď v závodě, které nevysílá žádný telefon (DR2-3): piktogram v řádku
- * a počet v pásu. Brzdou není, jen to má být vidět.
+ * Loď na regatě bez telefonu (DR2-3): piktogram v řádku a počet v pásu.
+ * Brzdou není, jen to má být vidět. Definice je společná s Dnem a Loděmi
+ * na vodě (DR15-4): telefon, který jen mlčí, loď pořád má.
  */
-export const bezTelefonu = (l: VstupLodi) =>
-  (l.stav === "Prihlasena" || l.stav === "Potvrzena") && !vysila(l);
+export const bezTelefonu = (l: VstupLodi) => naRegate(l.stav) && l.telefonu === 0;
 
 /** Doklady, které odbavené lodi chybí — oranžová značka v řádku i na ose. */
 export const dluzi = (l: VstupLodi): Krok[] => {
@@ -148,12 +149,12 @@ export function skupina(l: VstupLodi): Skupina {
 
 /**
  * Pás prezence: kolik lodí je ve které části cesty. Vrácené a mimo nepočítá.
- * `bezTelefonu` počítá lodě, které dorazily a nic nevysílá (DR2-3).
+ * `bezTelefonu` počítá přihlášené i potvrzené, jako Den regaty (DR15-6).
  */
 export function pasPrezence(lode: VstupLodi[]) {
   const n = (s: Skupina) => lode.filter((l) => skupina(l) === s).length;
   const ty = n("ty"), ceka = n("ceka"), chybi = n("chybi"), ok = n("ok");
-  const bezTel = lode.filter((l) => l.stav === "Potvrzena" && bezTelefonu(l)).length;
+  const bezTel = lode.filter(bezTelefonu).length;
   return { ty, ceka, chybi, ok, celkem: ty + ceka + chybi + ok, bezTelefonu: bezTel };
 }
 

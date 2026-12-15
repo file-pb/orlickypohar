@@ -92,7 +92,7 @@ export type VstupDne = {
   prvniVyzyvaciZnameni?: string | null;
   lode?: readonly LodDne[];
   smerniceVisi?: number;
-  /** Lodě na regatě: kolik má spárovaný telefon. */
+  /** Lodě na regatě: kolik má telefon a které ne (`telefony-lodi.ts`). */
   telefony?: { sTelefonem: number; lodi: number; bez: readonly string[] };
   videni?: { zamceno: boolean; zamcenoV: string | null; popis: string };
   okna?: readonly OknoDne[];
