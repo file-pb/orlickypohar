@@ -539,6 +539,49 @@ testyAsync.push(['stavitel v ukázce: výměna brány za otočnou nechá pořad�
   vypniUkazku();
 }]);
 
+testyAsync.push(['přesun bóje se v ukázce uloží, u přijaté trati ho odmítne', async () => {
+  zapniUkazku();
+  const regata = '/sprava/serie/2026-nanecisto/zastavky/izolepa';
+  const pred = (await odpoved(`${regata}/trat/prvky`)).telo as any[];
+  const id = pred.find((p) => !p.b).a.id;
+  const kolikrat = (l: any[], b: number) => l.flatMap((p) => [p.a, p.b]).filter((k) => k?.id === b).length;
+  const presun = { method: 'POST', body: JSON.stringify({ nahrazujeId: id, sirka: 49.5, delka: 14.2, zdroj: 'Mapa', nazev: 'x' }) };
+  assert.equal((await odpoved(`${regata}/boje`, presun)).stav, 200);
+  const po = (await odpoved(`${regata}/trat/prvky`)).telo as any[];
+  const nova = (await odpoved(`${regata}/boje/${id}/klony`)).telo.novaId;
+  assert.equal(kolikrat(po, id), 0, 'stará bóje v trati zůstala');
+  // Bóje se dvěma průjezdy se posune v obou.
+  assert.equal(kolikrat(po, nova), kolikrat(pred, id));
+  assert.equal(po.find((p) => p.a.id === nova).a.sirka, 49.5);
+
+  await odpoved(`${regata}/trat/prijeti`, { method: 'POST', body: '{}' });
+  const zas = { method: 'POST', body: JSON.stringify({ nahrazujeId: nova, sirka: 49.6, delka: 14.2 }) };
+  assert.equal((await odpoved(`${regata}/boje`, zas)).stav, 400);
+  vypniUkazku();
+}]);
+
+testyAsync.push(['vyhlášený pokyn vidí rozhodčí i posádka a odvolat jde', async () => {
+  zapniUkazku();
+  const ukony = '/sprava/serie/2026-nanecisto/zastavky/izolepa/rozjizdky/4/ukony';
+  const pred = (await odpoved('/lod/dnes')).telo.pokyny.length;
+  await odpoved(ukony, {
+    method: 'POST',
+    body: JSON.stringify({ druh: 'Pokyn', prvek: null, poznamka: 'Vesty', vlajkaY: true, rozsah: 'Den' }),
+  });
+  const [u] = (await odpoved(ukony)).telo as any[];
+  assert.equal(u.poznamka, 'Vesty');
+  assert.equal(u.vlajka, 'Y');
+  const posadka = (await odpoved('/lod/dnes')).telo.pokyny;
+  assert.equal(posadka.length, pred + 1);
+  assert.equal(posadka.at(-1).veta, 'Vesty');
+  assert.equal(posadka.at(-1).naCelyDen, true);
+
+  await odpoved(`${ukony}/${u.id}`, { method: 'DELETE' });
+  assert.equal(((await odpoved(ukony)).telo as any[]).length, 0);
+  assert.equal((await odpoved('/lod/dnes')).telo.pokyny.length, pred);
+  vypniUkazku();
+}]);
+
 void (async () => {
   for (const [nazev, f] of testyAsync) {
     try {
