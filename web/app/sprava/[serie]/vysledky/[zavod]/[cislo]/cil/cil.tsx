@@ -917,7 +917,7 @@ export function Cil({
           shrnuti="Ukončit rozjížďku…"
           veta={
             zbyleVCili.length > 0
-              ? "Časomíra se zastaví. Lodím bez dojezdu se zapíše vybraný kód. Opravit ho jde i potom."
+              ? "Když už nikdo další nedojede: časomíra se zastaví a lodím bez dojezdu se zapíše vybraný kód. Opravit ho jde i potom. Máš dojezdy ještě na papíře? Použij Zastavit čas, ten kódy nezapíše."
               : "Všechny lodě mají dojezd nebo kód. Časomíra se zastaví."
           }
           tlacitko={napisUkonceni(zapis.cislo, zbyleVCili.map((l) => l.prihlaskaId), volby)}
