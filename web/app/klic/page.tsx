@@ -5,6 +5,13 @@ import { KlicZKotvy } from "./klic-z-kotvy";
 
 export const metadata = { title: TELEFON_NA_LOD };
 
+/**
+ * Tytéž adresy, jaké rozdává stránka Appka (PO10-1, PO10-4), ze stejných
+ * proměnných prostředí. Čtou se při požadavku, ne při buildu.
+ */
+const PLAY = process.env.PLAY_URL;
+const APK = process.env.APK_URL;
+
 type Parametry = { searchParams: Promise<{ kod?: string }> };
 
 /**
@@ -32,7 +39,7 @@ export default async function Klic({ searchParams }: Parametry) {
     <Boky>
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: TELEFON_NA_LOD }]} />
       <h1>{TELEFON_NA_LOD}</h1>
-      <KlicZKotvy zDotazu={(kod ?? "").trim()} />
+      <KlicZKotvy zDotazu={(kod ?? "").trim()} play={PLAY} apk={APK} />
     </Boky>
   );
 }

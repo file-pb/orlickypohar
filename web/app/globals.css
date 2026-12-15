@@ -1002,6 +1002,11 @@ td details.druhe-klepnuti[open] button { white-space: normal; }
   font-size: var(--pismo-titul); font-weight: 700; letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums; margin: 0.6rem 0 0.4rem;
 }
+/* Dva kroky bez appky na `/klic` (PO10-2): stáhnout, načíst QR znovu. */
+.kroky-klice { padding-left: 1.4rem; margin: 0.4rem 0 0.8rem; }
+.kroky-klice li { padding: 0.35rem 0; }
+.kroky-klice li::marker { font-weight: 700; }
+.kroky-klice .kod-velky { display: block; }
 .qr { width: min(14rem, 60vw); }
 /* Kód u lodi v přihláškách: menší než na „mých lodích", ať nerozhodí tabulku. */
 .kod-u-lodi { margin: 0.4rem 0 0; }

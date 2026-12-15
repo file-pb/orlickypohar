@@ -8,12 +8,26 @@ import { useEffect, useState } from "react";
  * Kotvu jde přečíst jen v prohlížeči; po přečtení se z adresy smaže, ať
  * nezůstane v historii. Nic se tu neuplatňuje: páruje až appka po klepnutí.
  */
-export function KlicZKotvy({ zDotazu }: { zDotazu: string }) {
+export function KlicZKotvy({
+  zDotazu,
+  play,
+  apk,
+}: {
+  zDotazu: string;
+  /** Odkaz do Google Play; prázdný, dokud appka v Play není. */
+  play?: string;
+  /** Soubor k instalaci pro telefon bez Googlu. */
+  apk?: string;
+}) {
   // `undefined` = kotva ještě nepřečtená; do té doby se nic nekreslí, ať
   // stránka neblikne větou „tahle adresa patří QR".
   const [kod, setKod] = useState<string | undefined>(zDotazu || undefined);
 
+  // Pro iPhone appka není (PO10-3), tlačítko do Play by vedlo do prázdna.
+  const [apple, setApple] = useState(false);
+
   useEffect(() => {
+    setApple(jeApple());
     const zKotvy = /(?:^#|&)kod=([^&]+)/.exec(window.location.hash)?.[1];
     if (zKotvy) {
       setKod(decodeURIComponent(zKotvy).trim());
@@ -50,15 +64,53 @@ export function KlicZKotvy({ zDotazu }: { zDotazu: string }) {
       </p>
 
       <h2>Nemáš appku?</h2>
-      <p>
-        Nainstaluj si ji ze <Link href="/appka">stránky Appka</Link> a tenhle QR načti znovu —
-        nebo tohle opiš v appce do políčka na obrazovce <i>Klíč k lodi</i>.
-      </p>
-      <p className="kod-velky">{kod}</p>
+      {apple ? (
+        <>
+          <p>
+            Pro iPhone appka zatím není, přijde v lednu. Polohu za loď zatím pošle telefon
+            s Androidem: načti jím tenhle QR, nebo v něm opiš kód do políčka <i>Klíč k lodi</i>.
+          </p>
+          <p className="kod-velky">{kod}</p>
+        </>
+      ) : (
+        <>
+          {/* Dva očíslované kroky (PO10-2): stažením to nekončí. */}
+          <ol className="kroky-klice">
+            <li>
+              {play || apk ? (
+                <a className="tlacitko" href={play || apk}>
+                  {play ? "Stáhnout z Google Play" : "Stáhnout pro Android"}
+                </a>
+              ) : (
+                "Appka zatím není ke stažení."
+              )}
+            </li>
+            <li>
+              Až se nainstaluje, načti tenhle QR znovu, nebo kód opiš v appce do políčka{" "}
+              <i>Klíč k lodi</i>:
+              <span className="kod-velky">{kod}</span>
+            </li>
+          </ol>
+          {play && apk && (
+            <p className="poznamka">
+              Telefon bez Googlu: <a href={apk}>soubor k instalaci</a>.
+            </p>
+          )}
+        </>
+      )}
       <p className="poznamka">
         QR platí 48 hodin a jen pro jeden telefon. Když propadne, řekni si o nový komukoli z lodi.
         Telefon pak vysílá polohu za loď, dokud ho kapitán neodebere.
       </p>
     </>
   );
+}
+
+/**
+ * iPhone nebo iPad. iPad se od iPadOS 13 hlásí jako Mac, pozná se podle
+ * dotyku; počítač s macOS dotyk nemá a odkaz do Play vidět má.
+ */
+function jeApple() {
+  const { userAgent, maxTouchPoints } = navigator;
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
