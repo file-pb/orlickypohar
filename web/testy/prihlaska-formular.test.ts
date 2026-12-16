@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { druhZAdresy, druhZApi, pocetKPredvyplneni, tlacitkoOdeslani, vstupZFormulare } from '../lib/prihlaska-formular.ts';
+import { druhZAdresy, druhZApi, predvyplnenyPocet, tlacitkoOdeslani, vstupZFormulare } from '../lib/prihlaska-formular.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -63,9 +63,28 @@ zkus('počet osob: nepřepsaný spočítá server, přepsaný se pošle', () => 
   assert.equal(vstupZFormulare({ lodId: '5', posadkaPoslana: '1', pocetOsob: '3', pocetPuvodni: '3' }).pocetOsob, null);
   assert.equal(vstupZFormulare({ lodId: '5', posadkaPoslana: '1', pocetOsob: '5', pocetPuvodni: '3' }).pocetOsob, 5);
   assert.equal(vstupZFormulare({ lodId: '5', pocetOsob: '4' }).pocetOsob, 4);
-  assert.equal(pocetKPredvyplneni(0, null), 1);
-  assert.equal(pocetKPredvyplneni(3, null), 3);
-  assert.equal(pocetKPredvyplneni(3, 6), 6);
+});
+
+/** Formulář, jak ho kapitán odešle, když na počet nesáhne. */
+const beze = (zapnuti: number, jedou: string[], odkud: Parameters<typeof predvyplnenyPocet>[1]) => {
+  const { pocet, puvod } = predvyplnenyPocet(zapnuti, odkud);
+  return vstupZFormulare({
+    lodId: '5',
+    posadkaPoslana: '1',
+    jedou,
+    pocetOsob: pocet,
+    ...(puvod === 'prepinace' ? { pocetPuvodni: pocet } : {}),
+  }).pocetOsob;
+};
+
+zkus('uloží se počet, který kapitán viděl; dopočet jen u čísla z přepínačů', () => {
+  // Chyba z provozu 16. 12. 2026: z minula 3, jede jen kapitán, uložila se 1.
+  assert.equal(beze(1, [], { zMinula: 3 }), 3);
+  assert.equal(beze(1, [], { podany: 4, zMinula: 3 }), 4);
+  assert.equal(beze(2, ['u:a'], { rozepsany: '5', podany: 4 }), 5);
+  assert.equal(beze(2, ['u:a', 'k:3'], {}), null);
+  assert.deepEqual(predvyplnenyPocet(0, {}), { pocet: '1', puvod: 'prepinace' });
+  assert.deepEqual(predvyplnenyPocet(3, { podany: null, zMinula: null }), { pocet: '3', puvod: 'prepinace' });
 });
 
 zkus('plachta: prázdné pole ji smaže, chybějící nemění', () => {

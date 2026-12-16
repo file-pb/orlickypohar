@@ -38,7 +38,7 @@ export type PrvekNaMape = {
   strana?: S['StranaPrvku'] | null;
 };
 
-const NAZVY_TYPU: Record<string, string> = {
+export const NAZVY_TYPU: Record<string, string> = {
   OtocnaBoje: 'otočná bóje',
   PrujezdniBoje: 'průjezdní bóje',
   Brana: 'brána',

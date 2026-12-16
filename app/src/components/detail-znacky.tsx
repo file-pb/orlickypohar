@@ -22,12 +22,14 @@ import {
   type TratNaStareBoji,
 } from '@/lib/api';
 import { popisTrati, tlacitkoPrevzeti, vetaNabidky } from '@/lib/stavba/klony';
-import { naMapuZeSpravy } from '@/lib/mapka-trati';
+import { naMapuZeSpravy, NAZVY_TYPU } from '@/lib/mapka-trati';
 import { MapkaTrati } from '@/components/mapka-trati';
 import {
+  odstranovanePrvky,
   posliUkony,
   zaradOdstraneni,
   zaradFotku,
+  zaradPoradi,
   zaradPresun,
   zaradVymenu,
   zaradZnaceni,
@@ -38,6 +40,7 @@ import {
   moznostiVymeny,
   precislovani,
   smeryVymeny,
+  srovnaniPoOdstraneni,
   vetaVymeny,
   vstupVymeny,
   type MoznostVymeny,
@@ -46,7 +49,7 @@ import { NahledPrvku } from '@/components/nahled-prvku';
 import { ulozFotku } from '@/lib/stavba/fotka';
 import { procNejdeFotka } from '@/lib/prilohy-pravidla';
 import { velikostSouboru } from '@/lib/prilohy-protestu';
-import { akceDetailu, bojeKSebrani } from '@/lib/detail-prvku';
+import { akceDetailu, bojeKSebrani, popisOdstraneni } from '@/lib/detail-prvku';
 import { barvaNaVyplni, pismoNaVyplni } from '@/lib/kontrast';
 import { popisekBoku } from '@/lib/radka-trati';
 import type { ZnackaNaOse } from '@/lib/radka-trati';
@@ -201,8 +204,9 @@ export function DetailZnacky({
     trate: TratNaStareBoji[];
     vybrane: Set<number>;
   } | null>(null);
-  // Odstranění má dvě fáze: první klepnutí jen řekne, co se stane.
-  const [mazeSe, setMazeSe] = useState(false);
+  // Odstranění má dvě fáze: první klepnutí jen řekne, co se stane. Drží
+  // id průjezdu, o kterém je řeč (značka jich může mít víc).
+  const [mazeSe, setMazeSe] = useState<number | null>(null);
   // Odemčení přijaté trati taky (TR3a), stejně jako na kartě přijetí.
   const [odemyka, setOdemyka] = useState(false);
   /**
@@ -237,6 +241,19 @@ export function DetailZnacky({
     setZMapy(otevrit);
   };
   const vKlidu = () => Date.now() < klidDo.current;
+  /**
+   * <b>Potvrzení dojede do obrazu samo</b> (Filip, 15. 12. 2026): rozbalí se
+   * na konci detailu a tlačítka z něj zůstávala pod hranou. Klid jako
+   * u mapky — obsah se pod prstem pohne a dvojklep z houpnutí lodi nesmí
+   * trefit „Ano".
+   */
+  const rolovani = useRef<ScrollView>(null);
+  const dojet = useRef(false);
+  const ukazPotvrzeni = (otevri: () => void) => {
+    klidDo.current = Date.now() + KLID_PO_MAPE_MS;
+    dojet.current = true;
+    otevri();
+  };
   const rozbalPremisteni = () => {
     if (vKlidu()) return;
     klidDo.current = Date.now() + KLID_PO_MAPE_MS;
@@ -265,8 +282,8 @@ export function DetailZnacky({
     smiOdemknout: onOdemkni !== undefined,
   });
 
-  // Prvek, na který akce míří. U značky s opakováním je jich víc, a
-  // právě proto se u ní mazání ani přerovnání nenabízí.
+  // Prvek, na který akce míří. U značky s opakováním je jich víc, takže
+  // se u ní výměna nenabízí a odstranění má každý průjezd svoje.
   const prvek = znacka.prvky.length === 1 ? znacka.prvky[0] : null;
   // Výměna potřebuje celý prvek (oba konce, pořadí, směr), ne jen řádku osy.
   const plny = prvek?.id ? (prvky.find((p) => p.id === prvek.id) ?? null) : null;
@@ -447,6 +464,12 @@ export function DetailZnacky({
       onRequestClose={zMapy ? () => prepniMapu(false) : onZavri}>
       <View style={[s.obal, { backgroundColor: t.pozadi }]}>
         <ScrollView
+          ref={rolovani}
+          onContentSizeChange={() => {
+            if (!dojet.current) return;
+            dojet.current = false;
+            rolovani.current?.scrollToEnd({ animated: true });
+          }}
           // Pod mapkou detail čtečka obrazovky nečte.
           importantForAccessibility={zMapy ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={zMapy}
@@ -548,6 +571,16 @@ export function DetailZnacky({
               : `${znacka.boje.fotek + nove.length} ${znacka.boje.fotek + nove.length === 1 ? 'fotka' : 'fotky'}`}
           </Text>
 
+          {/* Azimut číslicemi, protože se čte do vysílačky. Bez fixu se
+              nekreslí nic — nepravdivé číslo je horší než žádné.
+              Nad tlačítky fotky, ať se k němu neroluje (15. 12. 2026). */}
+          {fix ? (
+            <Text style={[s.fakt, { color: t.text }]}>
+              {Math.round(azimut(fix, znacka.boje)).toString().padStart(3, '0')}° ·{' '}
+              {Math.round(vzdalenostM(fix, znacka.boje))} m odsud
+            </Text>
+          ) : null}
+
           {/* TR6: fotka přímo ze stavby. Galerie nahoře: na vodě se fotí
               do telefonu a nahrává se až potom (konzilium stavitel-trati-2).
               Pevnou značku z minula podle fotky pozná i ten, kdo ji nestavěl. */}
@@ -573,15 +606,6 @@ export function DetailZnacky({
             </View>
           ) : null}
 
-          {/* Azimut číslicemi, protože se čte do vysílačky. Bez fixu se
-              nekreslí nic — nepravdivé číslo je horší než žádné. */}
-          {fix ? (
-            <Text style={[s.fakt, { color: t.text }]}>
-              {Math.round(azimut(fix, znacka.boje)).toString().padStart(3, '0')}° ·{' '}
-              {Math.round(vzdalenostM(fix, znacka.boje))} m odsud
-            </Text>
-          ) : null}
-
           {chyba ? <Text style={[s.chyba, { color: t.stavZruseny }]}>{chyba}</Text> : null}
 
           {/* <b>Přijatá trať řekne, proč tu nic není</b> (TR3a, 14. 12.
@@ -604,8 +628,18 @@ export function DetailZnacky({
                     </Text>
                     <View style={s.poradi}>
                       <Pressable
+                        onPress={() => setOdemyka(false)}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          s.sipka,
+                          { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                        ]}>
+                        <Text style={[s.obrysovyText, { color: t.text }]}>Nechat zamčené</Text>
+                      </Pressable>
+                      <Pressable
                         disabled={pracuje}
                         onPress={async () => {
+                          if (vKlidu()) return;
                           setPracuje(true);
                           setChyba(null);
                           const proc = await onOdemkni();
@@ -620,20 +654,11 @@ export function DetailZnacky({
                         ]}>
                         <Text style={[s.obrysovyText, { color: t.vystraha }]}>Ano, odemkni</Text>
                       </Pressable>
-                      <Pressable
-                        onPress={() => setOdemyka(false)}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [
-                          s.sipka,
-                          { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                        ]}>
-                        <Text style={[s.obrysovyText, { color: t.text }]}>Nechat zamčené</Text>
-                      </Pressable>
                     </View>
                   </>
                 ) : (
                   <Pressable
-                    onPress={() => setOdemyka(true)}
+                    onPress={() => ukazPotvrzeni(() => setOdemyka(true))}
                     accessibilityRole="button"
                     style={({ pressed }) => [
                       s.obrysovy,
@@ -886,6 +911,15 @@ export function DetailZnacky({
                       return (
                         <View style={s.poradi}>
                           <Pressable
+                            accessibilityRole="button"
+                            onPress={() => setVybrana(null)}
+                            style={({ pressed }) => [
+                              s.sipka,
+                              { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                            ]}>
+                            <Text style={[s.obrysovyText, { color: t.text }]}>Jiný druh</Text>
+                          </Pressable>
+                          <Pressable
                             disabled={pracuje}
                             accessibilityRole="button"
                             onPress={() => vymen(null)}
@@ -894,15 +928,6 @@ export function DetailZnacky({
                               { borderColor: t.voda, opacity: pressed || pracuje ? 0.6 : 1 },
                             ]}>
                             <Text style={[s.obrysovyText, { color: t.voda }]}>Ano, vyměň</Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            onPress={() => setVybrana(null)}
-                            style={({ pressed }) => [
-                              s.sipka,
-                              { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                            ]}>
-                            <Text style={[s.obrysovyText, { color: t.text }]}>Jiný druh</Text>
                           </Pressable>
                         </View>
                       );
@@ -960,52 +985,83 @@ export function DetailZnacky({
               bez toho si člověk myslí, že maže polohu, a sáhne místo toho
               po přesunu — tedy po tom jediném úkonu, který historii trati
               doopravdy přepíše. */}
-          {akce.includes('odstranit') && prvek?.id ? (
-            mazeSe ? (
-              <View style={s.mazani}>
-                <Text style={[s.radek, { color: t.tlumeny }]}>
-                  Smaže se <Text style={{ color: t.text }}>rozhodnutí o trati</Text>, ne
-                  měření: záznam bóje zůstává a dál říká, kde ta značka stála.
-                </Text>
-                <View style={s.poradi}>
-                  <Pressable
-                    disabled={pracuje}
-                    onPress={() =>
-                      // TR3c-2: totéž co web — prvek pryč a bóje, které
-                      // nezůstaly v jiném prvku, sebrané.
-                      udelej(() =>
-                        zaradOdstraneni(
-                          { serie, zavod },
-                          prvek.id!,
-                          znacka.boje.nazev,
-                          bojeKSebrani(prvky, prvek.id!),
-                        ),
-                      )
-                    }
-                    style={({ pressed }) => [
-                      s.sipka,
-                      { borderColor: t.stavZruseny, opacity: pressed ? 0.6 : 1 },
-                    ]}>
-                    <Text style={[s.obrysovyText, { color: t.stavZruseny }]}>Ano, odstraň</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setMazeSe(false)}
-                    style={({ pressed }) => [
-                      s.sipka,
-                      { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
-                    ]}>
-                    <Text style={[s.obrysovyText, { color: t.text }]}>Nechat</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <Pressable
-                onPress={() => setMazeSe(true)}
-                style={({ pressed }) => [s.smazat, { opacity: pressed ? 0.6 : 1 }]}>
-                <Text style={[s.smazatText, { color: t.tlumeny }]}>Odstranit z trati</Text>
-              </Pressable>
-            )
-          ) : null}
+          {akce.includes('odstranit')
+            ? znacka.prvky.map((q) => {
+                const id = q.id;
+                const cely = prvky.find((x) => x.id === id);
+                if (id === undefined || !cely) return null;
+                const popis = popisOdstraneni(
+                  {
+                    typ: cely.typ,
+                    poradi: cely.poradi,
+                    jmeno: cely.b ? (NAZVY_TYPU[cely.typ] ?? cely.typ) : cely.a.nazev,
+                  },
+                  znacka.prvky.length,
+                );
+                if (mazeSe !== id)
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="button"
+                      onPress={() => ukazPotvrzeni(() => setMazeSe(id))}
+                      style={({ pressed }) => [s.smazat, { opacity: pressed ? 0.6 : 1 }]}>
+                      <Text style={[s.smazatText, { color: t.tlumeny }]}>{popis}</Text>
+                    </Pressable>
+                  );
+                // Co už na odstranění čeká ve frontě, seznam ještě ukazuje,
+                // ale bóji ani číslo to držet nesmí.
+                const pryc = odstranovanePrvky().add(id);
+                const sebrat = bojeKSebrani(
+                  prvky.filter((x) => x.id === id || !pryc.has(x.id)),
+                  id,
+                );
+                return (
+                  <View key={id} style={s.mazani}>
+                    {znacka.prvky.length > 1 ? (
+                      <Text style={[s.radek, { color: t.text, fontWeight: '600' }]}>{popis}</Text>
+                    ) : null}
+                    <Text style={[s.radek, { color: t.tlumeny }]}>
+                      Smaže se <Text style={{ color: t.text }}>rozhodnutí o trati</Text>, ne
+                      měření: záznam bóje zůstává a dál říká, kde ta značka stála.
+                      {sebrat.includes(znacka.boje.id)
+                        ? ''
+                        : ' Bóje stojí dál, jede se po ní i jinde.'}
+                    </Text>
+                    <View style={s.poradi}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setMazeSe(null)}
+                        style={({ pressed }) => [
+                          s.sipka,
+                          { borderColor: t.linka, opacity: pressed ? 0.6 : 1 },
+                        ]}>
+                        <Text style={[s.obrysovyText, { color: t.text }]}>Nechat</Text>
+                      </Pressable>
+                      <Pressable
+                        disabled={pracuje}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          if (vKlidu()) return;
+                          // TR3c-2: totéž co web — prvek pryč a bóje, které
+                          // nezůstaly v jiném prvku, sebrané. Ostatním se
+                          // srovnají čísla, ať v trati není mezera.
+                          void udelej(() => {
+                            zaradOdstraneni({ serie, zavod }, id, znacka.boje.nazev, sebrat);
+                            for (const z of srovnaniPoOdstraneni(prvky, pryc))
+                              zaradPoradi({ serie, zavod }, z.prvek, z.vstup);
+                          });
+                        }}
+                        style={({ pressed }) => [
+                          s.sipka,
+                          { borderColor: t.stavZruseny, opacity: pressed ? 0.6 : 1 },
+                        ]}>
+                        <Text style={[s.obrysovyText, { color: t.stavZruseny }]}>Ano, odstraň</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })
+            : null}
         </ScrollView>
 
         {/* <b>Dolní pruh je ven z rolovaného obsahu</b>, aby hlavní práce

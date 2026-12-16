@@ -4,7 +4,7 @@
  * z nich složí sdílená `vstupZFormulare`. Vlastní pravidla tu nejsou;
  * zkouší to `app/testy/prihlaska-pole.test.ts`.
  */
-import { kapitanKPredvyplneni, mozniKapitani, pocetKPredvyplneni, type Druh, type Pole } from './prihlaska-formular';
+import { kapitanKPredvyplneni, mozniKapitani, predvyplnenyPocet, type Druh, type Pole } from './prihlaska-formular';
 import type { components } from './schema';
 
 type LodKapitana = components['schemas']['LodKapitanaNaRegatuDto'];
@@ -45,10 +45,13 @@ export const jedeClen = (c: ClenLodi, r: Rozepsano) => c.ja || (r.jede?.[c.klic]
  * z přepínačů (PL1-6). Odesílá se vždycky to, co v poli stojí: appka číslo
  * při přepnutí mění sama, takže ho nemusí dopočítávat server.
  */
-export function pocetOsob({ lod, lide, r }: Formular): string {
-  if (r.pocetOsob !== undefined) return r.pocetOsob;
+export const pocetOsob = (f: Formular): string => pocetAPuvod(f).pocet;
+
+/** Počet a odkud je, pro větu pod polem. Vymazané pole zůstane prázdné. */
+export function pocetAPuvod({ lod, lide, r }: Formular): ReturnType<typeof predvyplnenyPocet> {
+  if (r.pocetOsob !== undefined) return { pocet: r.pocetOsob, puvod: 'rozepsany' };
   const zapnuti = lide ? lide.filter((c) => jedeClen(c, r)).length : 1;
-  return String(pocetKPredvyplneni(zapnuti, lod?.podana?.pocetOsob ?? lod?.pocetOsobZMinula));
+  return predvyplnenyPocet(zapnuti, { podany: lod?.podana?.pocetOsob, zMinula: lod?.pocetOsobZMinula });
 }
 
 /**

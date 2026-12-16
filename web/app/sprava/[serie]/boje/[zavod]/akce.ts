@@ -286,6 +286,16 @@ export async function upravPrvekAkce(formular: FormData) {
  * značkami</b>, ne nové pole u starého. Zakládá se bez poznámky — právě
  * ta se u něj dopisuje, protože jiný je jen způsob jetí.
  */
+/** Uloží prvkům čísla podle místa v poli. Vrací chybu, nebo `null`. */
+async function srovnejPoradi(serie: string, zavod: string, prvky: Prvek[], trat?: number) {
+  for (const [i, p] of prvky.entries()) {
+    if (p.poradi === i + 1) continue;
+    const chyba = await upravPrvek(serie, zavod, p.id, { ...vstupZPrvku(p), poradi: i + 1 }, trat);
+    if (chyba) return chyba;
+  }
+  return null;
+}
+
 /**
  * Odebere prvek z trati — a značky, které tím zůstanou nikomu, i z vody.
  *
@@ -334,6 +344,11 @@ export async function odeberPrvekAkce(formular: FormData) {
     const potiz = await seber(serie, zavod, boje);
     if (potiz) redirect(kam({ chyba: `Prvek je pryč, ale bóje zůstala ve vodě: ${potiz}` }));
   }
+
+  // Čísla se srovnají jako po přesunu, ať v trati nezůstane mezera
+  // (1, 2, 4, 5). Appka posílá totéž (`srovnaniPoOdstraneni`).
+  const potiz = await srovnejPoradi(serie, zavod, prvky.filter((p) => p.id !== id), trat);
+  if (potiz) redirect(kam({ ...kde, chyba: `Prvek je pryč, ale čísla se nesrovnala: ${potiz}` }));
 
   redirect(kam({ ...kde, stav: kSebrani.length > 0 ? "prvekPryc" : "prujezdPryc" }));
 }
@@ -403,11 +418,8 @@ export async function presunPrvekAkce(formular: FormData) {
   const poradi: Prvek[] = [...prvky];
   [poradi[kde], poradi[kam2]] = [poradi[kam2], poradi[kde]];
 
-  for (const [i, p] of poradi.entries()) {
-    if (p.poradi === i + 1) continue;
-    const chyba = await upravPrvek(serie, zavod, p.id, { ...vstupZPrvku(p), poradi: i + 1 }, trat);
-    if (chyba) redirect(kam({ ...naTrati, chyba }));
-  }
+  const chyba = await srovnejPoradi(serie, zavod, poradi, trat);
+  if (chyba) redirect(kam({ ...naTrati, chyba }));
 
   redirect(kam(kamPo("prvekPresunut")));
 }
