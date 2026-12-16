@@ -19,6 +19,7 @@ export function Menu({
   prihlasky,
   vPoharu,
   rucniRezim,
+  minule = [],
 }: {
   rocnik?: { slug: string; rok: number };
   /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
@@ -27,6 +28,8 @@ export function Menu({
   vPoharu?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
+  /** Minulé ročníky, které přihlášený smí spravovat (`lib/pristani-spravy.ts`). */
+  minule?: { slug: string; nazev: string; rok: number }[];
 }) {
   return (
     <details className="menu">
@@ -91,6 +94,15 @@ export function Menu({
             řetězec naťuká, kdežto celá cesta se závodem ne. Není to druhá
             cesta v nabídce, je to zkratka pro toho, kdo ji zná z nápovědy. */}
         <OdkazJinam href="/historie">Historie série</OdkazJinam>
+        {/* <b>Správa minulých ročníků je jen tady</b> (NA4-5, Filip,
+            14. 12. 2026): řeší se vždycky aktuální ročník, historické patří
+            hluboko dozadu. Vidí je jen ten, kdo v nich měl roli. Obyčejný
+            odkaz ze stejného důvodu jako v `profil.tsx`. */}
+        {minule.map((r) => (
+          <OdkazJinam key={r.slug} obycejny href={`/sprava/${encodeURIComponent(r.slug)}`}>
+            Správa ročníku {r.rok}
+          </OdkazJinam>
+        ))}
 
         {/* <b>Legislativa jedním řádkem</b> (Filip, 7. 12. 2026: *„děsná
             nudle"*). Tři stránky, na které se chodí zřídka, nepotřebují
