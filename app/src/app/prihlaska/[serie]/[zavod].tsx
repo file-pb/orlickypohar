@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ClenSPrepinacem, Rozbal, TextovePole, Volby } from '@/components/pole-formulare';
+import { QrPozvanky, type PozvankaProQr } from '@/components/qr-pozvanky';
 import { Akce, Chyba, Karta, Nacitani, Nadpis, Prazdno, Radek, Sekce } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,7 +15,12 @@ import {
   nactiPosadkuLodi,
   nactiSerii,
   nactiZavod,
+  odeberKlic,
+  odeberPripojeni,
   odesliPrihlasku,
+  OdmitnutoServerem,
+  pozviDoPosadky,
+  type ClenLodi,
   type Ja,
   type LodNaRegatu,
   type PosadkaLodi,
@@ -44,11 +50,12 @@ import {
   pocetOsob,
   poleFormulare,
   prepniClena,
+  vetaOdebrani,
   type Formular,
   type Rozepsano,
 } from '@/lib/prihlaska-pole';
 import { useZamekRestartu } from '@/lib/restart';
-import { STITEK_PUJCOVNI } from '@/lib/slovnik-kapitana';
+import { STITEK_PUJCOVNI, TELEFONY_NA_LOD } from '@/lib/slovnik-kapitana';
 import { SOUHLAS } from '@/lib/souhlas';
 
 const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz';
@@ -61,12 +68,17 @@ const WEB = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://orlickypohar.klihovka.cz
  * kreslí. Při rozporu platí web.
  *
  * Otevírá ji *Přihlásit* na řádku regaty a `?lod=` přihlášku té lodi:
- * *Upravit* a *Opravit přihlášku* (PL4-2).
+ * *Upravit* a *Opravit přihlášku* (PL4-2). `?qr=1` k tomu rovnou ukáže QR
+ * pro telefon na půjčenou loď (ZA2-8).
+ *
+ * Posádka se spravuje jen tady (ZA2-6): přepínače, QR pro nového člena
+ * a odebrání podržením řádku (ZA2-7).
  */
 export default function Prihlaska() {
   const t = useTheme();
   const router = useRouter();
-  const { serie, zavod, lod } = useLocalSearchParams<{ serie: string; zavod: string; lod?: string }>();
+  const { serie, zavod, lod, qr } = useLocalSearchParams<{ serie: string; zavod: string; lod?: string; qr?: string }>();
+  const posuv = useRef<ScrollView>(null);
   const [hotovo, setHotovo] = useState<{ lod: string; uprava: boolean } | null>(null);
 
   const { data, chyba, nacita, obnov } = useData(async () => {
@@ -124,13 +136,17 @@ export default function Prihlaska() {
         moje={data.moje}
         zPujcovny={data.zPujcovny}
         kategorie={data.s.kategorie.map((k) => k.nazev)}
+        regata={data.z.nazev}
         lodZAdresy={lod}
+        qrHned={qr === '1'}
+        naPosadku={(y) => posuv.current?.scrollTo({ y: Math.max(0, y - 12), animated: true })}
         naHotovo={setHotovo}
       />
     );
 
   return (
     <ScrollView
+      ref={posuv}
       contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
@@ -158,7 +174,10 @@ function VyberAFormular({
   moje,
   zPujcovny,
   kategorie,
+  regata,
   lodZAdresy,
+  qrHned,
+  naPosadku,
   naHotovo,
 }: {
   serie: string;
@@ -167,7 +186,11 @@ function VyberAFormular({
   moje: LodNaRegatu[];
   zPujcovny: LodNaRegatu[];
   kategorie: string[];
+  regata: string;
   lodZAdresy?: string;
+  qrHned: boolean;
+  /** Sroluje na oddíl posádky, když se v něm ukáže QR. */
+  naPosadku: (y: number) => void;
   naHotovo: (h: { lod: string; uprava: boolean }) => void;
 }) {
   const t = useTheme();
@@ -248,6 +271,9 @@ function VyberAFormular({
           druh={druh}
           lod={vybrana === 'nova' ? null : vybrana}
           kategorie={kategorie}
+          regata={regata}
+          qrHned={qrHned}
+          naPosadku={naPosadku}
           jinaLod={
             lode.length > 1 || (druh === 'vlastni' && lode.length > 0)
               ? () => setZvolena(druh === 'vlastni' ? 'nova' : undefined)
@@ -276,6 +302,9 @@ function FormularLodi({
   druh,
   lod,
   kategorie,
+  regata,
+  qrHned,
+  naPosadku,
   jinaLod,
   naHotovo,
 }: {
@@ -285,6 +314,9 @@ function FormularLodi({
   druh: Druh;
   lod: LodNaRegatu | null;
   kategorie: string[];
+  regata: string;
+  qrHned: boolean;
+  naPosadku: (y: number) => void;
   jinaLod: (() => void) | null;
   naHotovo: (h: { lod: string; uprava: boolean }) => void;
 }) {
@@ -296,17 +328,53 @@ function FormularLodi({
   const [udaje, setUdaje] = useState(!!lod && !lod.kategorie);
   const [jinyKapitan, setJinyKapitan] = useState<boolean | null>(null);
   const [celeZneni, setCeleZneni] = useState(false);
-  useZamekRestartu('prihlaska', Object.keys(r).length > 0 || posilam);
+  const [qr, setQr] = useState<PozvankaProQr | null>(null);
+  const [chybaQr, setChybaQr] = useState<string | null>(null);
+  const [pracujuNaPosadce, setPracujuNaPosadce] = useState(false);
+  const mistoPosadky = useRef(0);
+  // QR server podruhé nevydá, takže ho restart nesmí zahodit taky.
+  useZamekRestartu('prihlaska', Object.keys(r).length > 0 || posilam || !!qr);
 
   const svoje = jeSvoje(druh, lod);
   const {
     data: posadka,
     nacita: nacitaPosadku,
     chyba: chybaPosadky,
+    obnovTise: obnovPosadku,
   } = useData<PosadkaLodi>(
     () => (svoje && !lod!.procNeJednotne ? nactiPosadkuLodi(lod!.lodId, serie, zavod) : Promise.resolve(null)),
     [],
   );
+
+  // Telefony půjčené lodi: QR jen na tuhle regatu, po schválení (NA8-4).
+  const qrNaRegatu = !!lod && !svoje && jePrihlasena(lod.podana?.stav);
+
+  async function ukazQr() {
+    if (!lod) return;
+    setPracujuNaPosadce(true);
+    setChybaQr(null);
+    try {
+      const p = await pozviDoPosadky(lod.lodId, serie, zavod);
+      if (!p) return setChybaQr('Přihlášení vypršelo. Přihlas se a zkus to znovu.');
+      setQr({ ...p, regata: qrNaRegatu ? regata : null });
+      naPosadku(mistoPosadky.current);
+    } catch (e) {
+      setChybaQr(
+        (e instanceof OdmitnutoServerem && e.duvod) || 'QR se teď nepodařilo ukázat. Zkus to prosím za chvíli.',
+      );
+    } finally {
+      setPracujuNaPosadce(false);
+    }
+  }
+
+  // Jednou: každá pozvánka je nový klíč na lodi.
+  const qrVystaven = useRef(false);
+  useEffect(() => {
+    if (!qrHned || !qrNaRegatu || qrVystaven.current) return;
+    qrVystaven.current = true;
+    void ukazQr();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qrHned, qrNaRegatu]);
 
   if (lod?.procNeJednotne)
     return (
@@ -334,6 +402,34 @@ function FormularLodi({
   const kapitani = mozniKapitani(posadka?.lide ?? []);
   const kapitan = kapitanKPredvyplneni(kapitani, lod, r.kapitan);
   const znakLodi = podana?.poznavaciZnak ?? lod?.poznavaciZnak ?? '';
+
+  function potvrdOdebrani(c: ClenLodi) {
+    Alert.alert(`Odebrat: ${c.jmeno}?`, vetaOdebrani(c, nazev, jedeClen(c, r), uprava), [
+      { text: 'Nechat', style: 'cancel' },
+      { text: 'Odebrat z lodi', style: 'destructive', onPress: () => void odeber(c) },
+    ]);
+  }
+
+  async function odeber(c: ClenLodi) {
+    setPracujuNaPosadce(true);
+    try {
+      if (c.vazbaId != null) {
+        if (!(await odeberPripojeni(lod!.lodId, c.vazbaId))) throw new Error('nepřihlášený');
+        // Klíč telefonu server u připojeného účtu nevydá, ukáže ho až teď.
+        const zbyl = (await nactiPosadkuLodi(lod!.lodId, serie, zavod))?.lide.find((x) => x.klic === c.klic);
+        if (zbyl?.klicId != null) await odeberKlic(lod!.lodId, zbyl.klicId);
+      } else if (c.klicId != null) {
+        if (!(await odeberKlic(lod!.lodId, c.klicId))) throw new Error('nepřihlášený');
+      }
+      // Kdo s lodí už jel, v seznamu zůstane; na tuhle regatu ale nejede.
+      setR((s) => (jedeClen(c, s) ? prepniClena({ ...f, r: s }, c) : s));
+    } catch {
+      Alert.alert('Odebrání se nedokončilo', 'Zkontroluj v seznamu, kdo na lodi zůstal, a zkus to znovu.');
+    } finally {
+      await obnovPosadku();
+      setPracujuNaPosadce(false);
+    }
+  }
 
   async function odesli(odpoved?: 'ona' | 'jina') {
     const chybi = odpoved === 'ona' || (odpoved && shoda?.vedeJiny) ? null : coChybi(f, kategorieTed);
@@ -485,14 +581,16 @@ function FormularLodi({
                 naVyber={(k) => zmen({ kapitan: k })}
               />
             ) : (
-              <Text style={poznamka}>Kapitánem může být jen někdo s účtem připojený k lodi.</Text>
+              <Text style={poznamka}>Kapitánem může být jen někdo s účtem připojený k lodi. Přidej ho přes QR níž.</Text>
             )}
             <Text style={poznamka}>Kdo je kapitánem, kormidluje a za loď na regatě odpovídá.</Text>
           </Rozbal>
         ) : null}
       </Karta>
 
-      <Sekce>Kdo jede</Sekce>
+      <View onLayout={(e) => (mistoPosadky.current = e.nativeEvent.layout.y)}>
+        <Sekce>Kdo jede</Sekce>
+      </View>
       {posadka ? (
         <Karta>
           {posadka.lide.map((c) => (
@@ -508,13 +606,25 @@ function FormularLodi({
               }
               jede={jedeClen(c, r)}
               naPrepnuti={c.ja ? undefined : () => zmen(prepniClena(f, c))}
+              naOdebrani={c.smimOdebrat && !pracujuNaPosadce ? () => potvrdOdebrani(c) : undefined}
             />
           ))}
-          {!posadka.parovatJde ? (
+          {posadka.lide.some((c) => c.smimOdebrat) ? (
+            <Text style={poznamka}>Koho chceš z lodi odebrat, podrž na jeho řádku prst.</Text>
+          ) : null}
+          {posadka.parovatJde ? (
+            qr ? null : (
+              <Akce
+                text={pracujuNaPosadce ? 'Připravuji…' : 'Přidat člena: ukaž mu QR'}
+                onPress={() => void ukazQr()}
+                pracuje={pracujuNaPosadce}
+              />
+            )
+          ) : (
             <Text style={poznamka}>
               Telefony se k lodi připojí, až ji rozhodčí do poháru schválí. Do té doby stačí počet osob na palubě.
             </Text>
-          ) : null}
+          )}
         </Karta>
       ) : (
         <Text style={poznamka}>
@@ -525,6 +635,37 @@ function FormularLodi({
               : 'Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě.'}
         </Text>
       )}
+      {qrNaRegatu && !qr ? (
+        <Akce
+          text={pracujuNaPosadce ? 'Připravuji…' : `${TELEFONY_NA_LOD}: ukaž QR`}
+          onPress={() => void ukazQr()}
+          pracuje={pracujuNaPosadce}
+        />
+      ) : null}
+      {chybaQr ? (
+        <Text accessibilityRole="alert" style={{ color: t.stavZruseny, fontWeight: '600', marginTop: 8 }}>
+          {chybaQr}
+        </Text>
+      ) : null}
+      {qr && lod ? (
+        <View style={{ marginTop: 12 }}>
+          <QrPozvanky
+            pozvanka={qr}
+            lod={lod.lod}
+            cisloPlachty={lod.cisloPlachty ?? null}
+            dalsi={{
+              text: pracujuNaPosadce ? 'Připravuji…' : qrNaRegatu ? 'Další QR na regatu' : 'Další QR pro telefon',
+              onPress: () => void ukazQr(),
+              pracuje: pracujuNaPosadce,
+            }}
+            onHotovo={() => {
+              setQr(null);
+              // Kdo QR mezitím naskenoval, je v seznamu.
+              if (svoje) void obnovPosadku();
+            }}
+          />
+        </View>
+      ) : null}
 
       <TextovePole
         popisek="Počet osob na palubě"

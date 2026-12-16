@@ -129,18 +129,25 @@ export function ClenSPrepinacem({
   popis,
   jede,
   naPrepnuti,
+  naOdebrani,
 }: {
   jmeno: string;
   popis: string;
   jede: boolean;
   /** Bez něj je řádek zamčený: kapitán jede vždycky. */
   naPrepnuti?: () => void;
+  /** Podržení řádku (ZA2-7); jen u toho, koho kapitán odebrat smí. */
+  naOdebrani?: () => void;
 }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={naPrepnuti}
+      onLongPress={naOdebrani}
       disabled={!naPrepnuti}
+      // Podržení čtečka obrazovky nenabídne sama.
+      accessibilityActions={naOdebrani ? [{ name: 'odebrat', label: 'Odebrat z lodi' }] : undefined}
+      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'odebrat' ? naOdebrani?.() : undefined)}
       accessibilityRole="switch"
       accessibilityState={{ checked: jede, disabled: !naPrepnuti }}
       accessibilityLabel={`${jmeno} jede`}

@@ -1526,6 +1526,9 @@ def lod_podle_id(lod_id):
 # Jednotné přihlášky podané v mocku: (zavod, uzivatelId, lodId) → podaná.
 PODANE_JEDNOTNE = {}
 # Kdo se přidal přes QR z přihlášky (mock ho nepřidává sám).
+# Vymyšlení lidé z `posadka_lodi`, které jde odebrat: vazba účtu, klíč telefonu.
+MOCK_ID_POSADKY = {"u:mock-pavla": {"vazbaId": 9501}, "k:501": {"klicId": 9502}}
+ODEBRANI_Z_POSADKY = set()
 NOVI_V_POSADCE = {}
 
 
@@ -4755,6 +4758,8 @@ class H(BaseHTTPRequestHandler):
     def odeber_pripojeni(self, lod_id, vazba_id):
         if not self._kdo_a_lod(lod_id):
             return None
+        if self._odeber_z_posadky(lod_id, "vazbaId", vazba_id):
+            return self._prazdna_odpoved()
 
         vazba = next((v for v in VAZBY if v["id"] == vazba_id and v["lodId"] == lod_id), None)
         if not vazba:
@@ -5051,6 +5056,9 @@ class H(BaseHTTPRequestHandler):
         if not smi_spravovat_klic(lod_id, kdo["id"]):
             return self.send_error(403)
 
+        if self._odeber_z_posadky(lod_id, "klicId", klic_id):
+            return self._prazdna_odpoved()
+
         k = klic_podle_id(lod_id, klic_id)
         if not k:
             return self.send_error(404)
@@ -5341,12 +5349,21 @@ class H(BaseHTTPRequestHandler):
                                             ("k:501", "Telefon Honza", None, "2026-09-20", True),
                                             ("j:ota sýkora", "Ota Sýkora", None, "2025-08-30", False)]
             + [(f"u:{k}", j, "Posadka", None, True) for k, j in NOVI_V_POSADCE.get(lod_id, [])]):
+            if (lod_id, klic) in ODEBRANI_Z_POSADKY:
+                continue
             jede = klic in (podana.get("_jedou") or []) if podana else jel == "2026-09-20"
             lide.append({"klic": klic, "jmeno": jmeno, "role": role, "naposledyJel": jel, "jede": jede,
-                         "maTelefon": tel, "smimOdebrat": True, "ja": False})
+                         "maTelefon": tel, "smimOdebrat": klic in MOCK_ID_POSADKY, "ja": False,
+                         **MOCK_ID_POSADKY.get(klic, {})})
         return self.odpoved({"lodId": lod_id, "lod": lod["nazev"] if lod else "loď",
                              "parovatJde": lod_id in {l["lodId"] for l in moje_lode_dto(kdo["id"])[:1]},
                              "lide": lide})
+
+    def _odeber_z_posadky(self, lod_id, pole, cislo):
+        klic = next((k for k, v in MOCK_ID_POSADKY.items() if v.get(pole) == cislo), None)
+        if klic:
+            ODEBRANI_Z_POSADKY.add((lod_id, klic))
+        return klic is not None
 
     def pozvanka_lodi(self, lod_id):
         # QR pro nového člena přímo z přihlášky (API-4, PL1-10).

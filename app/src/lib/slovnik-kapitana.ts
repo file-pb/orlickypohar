@@ -58,6 +58,9 @@ export const VETA_NIC_NEMUSIS = 'Nic nemusíš, rozhodnutí přijde obvykle do 3
  */
 export const STITEK_PUJCOVNI = 'půjčovní';
 
+/** Tlačítko u schválené přihlášky v kalendáři (NA8-4): otevře QR pro telefon. */
+export const TELEFONY_NA_LOD = 'Telefony na loď';
+
 export const pujcovna = (nazev?: string | null) =>
   nazev?.trim() ? `půjčovna ${nazev.trim()}` : 'půjčovní loď';
 

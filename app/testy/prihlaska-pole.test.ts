@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 
 import { kapitanKPredvyplneni, lodeDruhu, vstupZFormulare, vyberLod } from '../src/lib/prihlaska-formular.ts';
-import { coChybi, kategorieVPoli, pocetOsob, poleFormulare, prepniClena, type Formular } from '../src/lib/prihlaska-pole.ts';
+import { coChybi, kategorieVPoli, pocetOsob, poleFormulare, prepniClena, vetaOdebrani, type Formular } from '../src/lib/prihlaska-pole.ts';
+import { cestaTelefonu } from '../src/lib/prihlaska-cesta.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -126,6 +127,20 @@ zkus('kapitán z minula, jen když je mezi lidmi lodi', () => {
   assert.equal(kapitanKPredvyplneni(lide, lod({ kapitanZMinula: 'u:pavla' }), undefined), 'u:pavla');
   assert.equal(kapitanKPredvyplneni(lide, lod({ kapitanZMinula: 'u:kdosi' }), undefined), '');
   assert.equal(kapitanKPredvyplneni(lide, lod({ kapitanZMinula: 'u:pavla' }), ''), '', 'výslovně já');
+});
+zkus('věta odebrání řekne, co zanikne (ZA2-7)', () => {
+  const ucet = { ...clen('u:pavla', true), jmeno: 'Pavla', vazbaId: 1, maTelefon: true };
+  const v = vetaOdebrani(ucet, 'JOY', true, true);
+  assert.match(v, /Pavla už nebude v posádce lodi JOY/);
+  assert.match(v, /přestane vysílat polohu/);
+  assert.match(v, /až přihlášku uložíš/);
+  const telefon = { ...clen('k:5', false), klicId: 5, maTelefon: true };
+  assert.doesNotMatch(vetaOdebrani(telefon, 'JOY', false, true), /v posádce|uložíš/);
+  assert.doesNotMatch(vetaOdebrani({ ...ucet, maTelefon: false }, 'JOY', true, false), /Telefon|uložíš/);
+});
+zkus('Telefony na loď: vlastní stálý QR, půjčená jen na regatu (ZA2-8)', () => {
+  assert.equal(cestaTelefonu('2027', 'jaro', { lodId: 7, pujcena: false }), '/lode/7?qr=1');
+  assert.equal(cestaTelefonu('2027', 'jaro', { lodId: 7, pujcena: true }), '/prihlaska/2027/jaro?lod=7&qr=1');
 });
 
 console.log(`  ${prosly} prošlo`);

@@ -1260,6 +1260,18 @@ export async function odesliPrihlasku(
 }
 
 /**
+ * QR pro nového člena z přihlášky (ZA2-6). U lodi půjčené na regatu platí
+ * jen na ni, jinak je klíč stálý; rozhodne server. <b>Kód se vrací jednou.</b>
+ * Důvod odmítnutí (409) nese `OdmitnutoServerem.duvod`.
+ */
+export const pozviDoPosadky = (lod: number, serie: string, zavod: string) =>
+  posliZaSebe<S['PozvankaLodiDto']>(`/ja/lode/${lod}/pozvanka`, { serie, zavod });
+
+/** Odpojí od lodi účet. Telefon s klíčem zůstane, ten odebere `odeberKlic`. */
+export const odeberPripojeni = (lod: number, vazba: number) =>
+  posliBezOdpovedi(`/ja/lode/${lod}/pripojeni/${vazba}`, 'DELETE');
+
+/**
  * Nejbližší regata lodi, ke které má telefon klíč (API-5, ZA7-14): i bez
  * účtu. `null` bez klíče, s neplatným klíčem, nebo když loď nic nečeká.
  */

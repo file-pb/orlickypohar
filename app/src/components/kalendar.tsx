@@ -10,8 +10,10 @@ import { rozsah } from '@/lib/datum';
 import { kalendarDostupny, nactiPamet, pridejDoKalendare } from '@/lib/kalendar-mobilu';
 import { stavIkonky, type PametKalendare, type StavIkonky } from '@/lib/kalendar-udalost';
 import { pismoNaVyplni } from '@/lib/kontrast';
-import { otevriPrihlasku } from '@/lib/otevri-prihlasku';
+import { otevri, otevriPrihlasku } from '@/lib/otevri-prihlasku';
+import { cestaTelefonu } from '@/lib/prihlaska-cesta';
 import { radekKalendare, type MojePrihlaska, type StavRadku } from '@/lib/radek-kalendare';
+import { TELEFONY_NA_LOD } from '@/lib/slovnik-kapitana';
 
 /**
  * Kalendář ročníku — jedna řádka na regatu.
@@ -27,7 +29,8 @@ import { radekKalendare, type MojePrihlaska, type StavRadku } from '@/lib/radek-
  * dál otevře regatu.
  *
  * <b>Pod regatou stav přihlášky každé mé lodi</b> (PL4-1) a u něj *Upravit*
- * nebo *Opravit přihlášku* (PL4-2). Pravidlo i věty jsou tytéž jako na webu
+ * nebo *Opravit přihlášku* (PL4-2), u schválené i *Telefony na loď* (ZA2-8).
+ * Pravidlo i věty jsou tytéž jako na webu
  * (`radek-kalendare.ts`, sdílená kopie).
  *
  * Tlačítka otevřou přihlášku v appce (ZA2-3, `app/prihlaska`); nepřihlášeného
@@ -167,6 +170,7 @@ export function Kalendar({
                 s={x}
                 regata={z.nazev}
                 onPrihlaska={() => otevriPrihlasku(router, slug, z.slug, x.lodId)}
+                onTelefony={() => otevri(router, cestaTelefonu(slug, z.slug, x))}
               />
             ))}
           </Karta>
@@ -188,52 +192,90 @@ function denMesic(iso: string): string {
  * větu, sama nic neříká. *Opravit přihlášku* je plné, protože se od
  * kapitána čeká; *Upravit* obrysové.
  */
-function RadekStavu({ s, regata, onPrihlaska }: { s: StavRadku; regata: string; onPrihlaska: () => void }) {
+function RadekStavu({
+  s,
+  regata,
+  onPrihlaska,
+  onTelefony,
+}: {
+  s: StavRadku;
+  regata: string;
+  onPrihlaska: () => void;
+  onTelefony: () => void;
+}) {
   const t = useTheme();
   const barva = s.ton === 'ok' ? t.stavVypsany : s.ton === 'ceka' ? t.vystraha : t.stavZruseny;
   const ukon = s.opravit ? 'Opravit přihlášku' : s.upravit ? 'Upravit' : null;
+  // Vedle dvou tlačítek by se věta lámala do tří řádků, takže jdou pod ni.
+  const podSebou = !!ukon && s.telefony;
   return (
     <View
       style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
+        flexDirection: podSebou ? 'column' : 'row',
+        flexWrap: podSebou ? 'nowrap' : 'wrap',
+        alignItems: podSebou ? 'stretch' : 'center',
         gap: 8,
         marginTop: 8,
         paddingTop: 8,
         borderTopWidth: 1,
         borderTopColor: t.linka,
       }}>
-      <Text style={{ color: barva, fontSize: 14, fontWeight: '600', flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
+      <Text
+        style={[
+          { color: barva, fontSize: 14, fontWeight: '600' },
+          podSebou ? null : { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+        ]}>
         {s.lod} · {s.veta}
         {s.odeslanoV && s.ton === 'ceka' ? (
           <Text style={{ color: t.tlumeny, fontWeight: '400' }}> · odesláno {denMesic(s.odeslanoV)}</Text>
         ) : null}
       </Text>
-      {ukon ? (
-        <Pressable
-          onPress={onPrihlaska}
-          accessibilityRole="button"
-          accessibilityLabel={`${ukon}: ${s.lod}, ${regata}`}
-          style={({ pressed }) => [
-            {
-              minHeight: 44,
-              paddingHorizontal: 14,
-              borderRadius: 9,
-              borderWidth: 1.5,
-              borderColor: t.voda,
-              backgroundColor: s.opravit ? t.voda : 'transparent',
-              alignItems: 'center',
-              justifyContent: 'center',
-            },
-            pressed && { opacity: 0.6 },
-          ]}>
-          <Text style={{ color: s.opravit ? pismoNaVyplni(t, t.voda) : t.voda, fontWeight: '700', fontSize: 15 }}>
-            {ukon}
-          </Text>
-        </Pressable>
+      {ukon || s.telefony ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
+          {ukon ? (
+            <UkonRadku text={ukon} popis={`${ukon}: ${s.lod}, ${regata}`} plne={s.opravit} onPress={onPrihlaska} />
+          ) : null}
+          {s.telefony ? (
+            <UkonRadku text={TELEFONY_NA_LOD} popis={`${TELEFONY_NA_LOD}: ${s.lod}, ${regata}`} onPress={onTelefony} />
+          ) : null}
+        </View>
       ) : null}
     </View>
+  );
+}
+
+function UkonRadku({
+  text,
+  popis,
+  plne,
+  onPress,
+}: {
+  text: string;
+  popis: string;
+  plne?: boolean;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={popis}
+      style={({ pressed }) => [
+        {
+          minHeight: 44,
+          paddingHorizontal: 14,
+          borderRadius: 9,
+          borderWidth: 1.5,
+          borderColor: t.voda,
+          backgroundColor: plne ? t.voda : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pressed && { opacity: 0.6 },
+      ]}>
+      <Text style={{ color: plne ? pismoNaVyplni(t, t.voda) : t.voda, fontWeight: '700', fontSize: 15 }}>{text}</Text>
+    </Pressable>
   );
 }
 
