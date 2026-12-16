@@ -994,6 +994,21 @@ export const nactiCilZTrasovani = (serie: string, zavod: string, cislo: number) 
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/cil-z-trasovani`,
   );
 
+/** Praporek pomocníka a odpověď velitele (CI5). Vrací nový stav návrhu. */
+export async function navrhniUkonceni(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: S['UkonNavrhuUkonceni'],
+): Promise<S['UkonceniDto']> {
+  const v = await posliZaSebe<S['UkonceniDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/navrh-ukonceni`,
+    { ukon },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
 /**
  * <b>Ukončí rozjížďku</b> — zastaví časomíru.
  *

@@ -2600,6 +2600,15 @@ namespace OrlickyPohar.Api.Migrations
                     b.Property<int>("StavVysledku")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("UkonceniNavrhlId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UkonceniNavrzenoV")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UkonceniZatimNeId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("ZavodId")
                         .HasColumnType("integer");
 

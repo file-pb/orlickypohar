@@ -26,11 +26,14 @@ import type { Barvy } from '@/constants/theme';
 import { Akce, Chyba, Nacitani, Nadpis, Prazdno } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
 import { useTheme } from '@/hooks/use-theme';
+import { useVeleni } from '@/hooks/use-veleni';
 import {
   nactiCilZTrasovani,
+  nactiJa,
   nactiPoradi,
   nactiZapis,
   nactiZavod,
+  navrhniUkonceni,
   ukonciRozjizdku,
   ulozVysledky,
   OdmitnutoServerem,
@@ -61,12 +64,17 @@ import {
   vratPosledni,
   zbyva,
   zeZapisu,
+  praporek,
+  pruhNavrhu,
+  smiUkoncit,
+  type Ukonceni as StavUkonceni,
   type LodVCili,
   type Misto,
   type PrujezdZTrasovani,
 } from '@/lib/cil';
 import { krokPredrazeni, poradiPoharu, sPredrazenim, seradPodlePoharu } from '@/lib/cil-poradi';
 import { pismoNaVyplni } from '@/lib/kontrast';
+import { jePouzePomocnik } from '@/lib/role';
 import { odStartu, stavStartu, trvani, PROCEDURA_S } from '@/lib/start';
 import { useZamekRestartu } from '@/lib/restart';
 
@@ -128,6 +136,8 @@ const LET_MS = 300;
 
 /** Výška řádky seznamu dojetých, kam let míří (podlaha 44 pt a okraje). */
 const RADEK_SEZNAMU = 54;
+
+const NIC = async () => {};
 
 type Ramecek = { x: number; y: number; w: number; h: number };
 
@@ -271,6 +281,41 @@ function Zapisovani({
   const [vybrane, setVybrane] = useState<Misto | null>(null);
   const [ukoncuje, setUkoncuje] = useState(false);
 
+  // <b>Ukončuje, kdo velí; pomocník navrhuje</b> (CI5). Živé velení přijde
+  // ze serveru s návrhem; než dorazí, platí poslední známé pořadí. Hook je
+  // vypnutý schválně: znamení „jedu" posílá obrazovka regaty, která pod
+  // cílem běží dál, a odsud by chodilo podruhé.
+  const { data: ja } = useData(nactiJa);
+  const nicNebezi = useRef(null);
+  const veleni = useVeleni(serie, zavod, false, {
+    prevzetiCeka: null,
+    bezi: nicNebezi,
+    naNavrat: NIC,
+  });
+  const [ukonceni, setUkonceni] = useState<StavUkonceni | null>(null);
+  const ukoncujeTady =
+    ukonceni?.smiUkoncit ?? smiUkoncit(jePouzePomocnik(ja ?? null, serie, zavod), veleni.velim);
+  const [chybaNavrhu, setChybaNavrhu] = useState<string | null>(null);
+  // Úkon nad návrhem je novější než dotaz, který zrovna letí.
+  const ukonuNavrhu = useRef(0);
+  const mujNavrh = useRef(false);
+  const obnovPo = useRef(obnov);
+  obnovPo.current = obnov;
+  const navrhni = async (ukon: Parameters<typeof navrhniUkonceni>[3]) => {
+    ukonuNavrhu.current += 1;
+    setChybaNavrhu(null);
+    try {
+      const po = await navrhniUkonceni(serie, zavod, zapis.cislo, ukon);
+      ukonuNavrhu.current += 1;
+      mujNavrh.current = po.navrh?.muj === true;
+      setUkonceni(po);
+    } catch (e) {
+      setChybaNavrhu(
+        e instanceof OdmitnutoServerem && e.duvod ? e.duvod : 'Nepovedlo se odeslat. Zkus to znovu.',
+      );
+    }
+  };
+
   // Co je prokazatelně na serveru. Porovnáním s tímhle se pozná, jestli
   // je co ukládat — jinak by se ukládalo pořád dokola.
   const ulozeno = useRef(JSON.stringify(radky(zeZapisu(lode), lode)));
@@ -301,9 +346,16 @@ function Zapisovani({
   useEffect(() => {
     let zivy = true;
     const nacti = async () => {
+      const ukonu = ukonuNavrhu.current;
       try {
         const v = await nactiCilZTrasovani(serie, zavod, zapis.cislo);
         if (zivy && v) {
+          if (ukonu === ukonuNavrhu.current) {
+            setUkonceni(v.ukonceni ?? null);
+            // Můj návrh zmizel a nevzal jsem ho zpátky: rozjížďka skončila.
+            if (mujNavrh.current && !v.ukonceni?.navrh) obnovPo.current();
+            mujNavrh.current = v.ukonceni?.navrh?.muj === true;
+          }
           setNavrhy((v.prujezdy ?? []) as PrujezdZTrasovani[]);
           setProcNe(v.procNe ?? null);
           setBlizi((v.blizi ?? []).map((b) => b.prihlaskaId));
@@ -487,6 +539,8 @@ function Zapisovani({
     zmen(klepni(mista, prihlaskaId, Date.now()));
   };
   const rady = skupiny(mista);
+  const pruh = pruhNavrhu(ukonceni);
+  const mujPraporek = praporek(ukonceni);
   const kNabidnuti = navrhyKZobrazeni(navrhy, mista, tedProNavrhy).filter(
     (n) => !odmitnute.includes(klicNavrhu(n)),
   );
@@ -563,7 +617,13 @@ function Zapisovani({
       </View>
 
       {vMrizce.length === 0 ? (
-        <Prazdno text="Všechny lodě mají dojezd. Rozjížďku ukonči, až budeš chtít." />
+        <Prazdno
+          text={
+            ukoncujeTady
+              ? 'Všechny lodě mají dojezd. Rozjížďku ukonči, až budeš chtít.'
+              : 'Všechny lodě mají dojezd. Navrhni ukončení.'
+          }
+        />
       ) : (
         /* <b>Kategorie barevným okrajem, ne řádkou textu</b> (Filip,
            8. 11. 2026). Jméno třídy zabíralo na každé dlaždici celou
@@ -652,6 +712,29 @@ function Zapisovani({
       {lety.map((x) => (
         <Let key={x.klic} z={x.z} k={x.k} jmeno={jmeno(lode, x.id)} t={t} />
       ))}
+
+      {/* <b>Praporek od pomocníka</b> (CI5). Pod mřížkou, ne nad ní: přijde
+          sám, bez klepnutí, a dlaždice pod palcem se nesmí pohnout. */}
+      {ukoncujeTady && pruh ? (
+        <View style={[s.pruhNavrhu, { borderColor: t.vystraha, backgroundColor: t.papir }]}>
+          <Text style={[s.navrhLod, { color: t.text }]}>⚑ {pruh}</Text>
+          <View style={s.pruhTlacitka}>
+            <Pressable
+              onPress={() => setUkoncuje(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.beru, { backgroundColor: t.vystraha, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[s.beruText, { color: pismoNaVyplni(t, t.vystraha) }]}>Ukončit rozjížďku…</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void navrhni('JesteNe')}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.odmitnout, { borderColor: t.linka, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[s.beruText, { color: t.tlumeny }]}>Ještě ne</Text>
+            </Pressable>
+          </View>
+          {chybaNavrhu ? <Text style={[s.dialogVeta, { color: t.stavZruseny }]}>{chybaNavrhu}</Text> : null}
+        </View>
+      ) : null}
 
       {/* Kde začíná seznam — sem míří let dojeté dlaždice, i když
           seznam ještě nestojí. */}
@@ -803,14 +886,35 @@ function Zapisovani({
         <Prazdno text={procNe} />
       ) : null}
 
-      <Pressable
-        onPress={() => setUkoncuje(true)}
-        style={({ pressed }) => [
-          s.ukoncit,
-          { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
-        ]}>
-        <Text style={[s.ukoncitText, { color: t.text }]}>Ukončit rozjížďku</Text>
-      </Pressable>
+      {ukoncujeTady ? (
+        <Pressable
+          onPress={() => setUkoncuje(true)}
+          style={({ pressed }) => [
+            s.ukoncit,
+            { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+          ]}>
+          <Text style={[s.ukoncitText, { color: t.text }]}>Ukončit rozjížďku</Text>
+        </Pressable>
+      ) : (
+        <>
+          {mujPraporek.ukon ? (
+            <Pressable
+              onPress={() => void navrhni(mujPraporek.ukon!)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.ukoncit,
+                { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+              ]}>
+              <Text style={[s.ukoncitText, { color: t.text }]}>
+                {mujPraporek.ukon === 'Navrhnout' ? '⚑ Navrhnout ukončení' : 'Vzít návrh zpět'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Text style={[s.praporekVeta, { color: chybaNavrhu ? t.stavZruseny : t.tlumeny }]}>
+            {chybaNavrhu ?? mujPraporek.veta}
+          </Text>
+        </>
+      )}
 
       <OpravaMista
         misto={vybrane}
@@ -1323,6 +1427,9 @@ const s = StyleSheet.create({
 
   ukoncit: { marginTop: 22, borderWidth: 1, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   ukoncitText: { fontSize: 16, fontWeight: '700' },
+  praporekVeta: { fontSize: 15, lineHeight: 21, marginTop: 10, textAlign: 'center' },
+  pruhNavrhu: { marginTop: 14, borderWidth: 2, borderRadius: 12, padding: 12, gap: 10 },
+  pruhTlacitka: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 
   stin: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   dialog: { borderRadius: 14, padding: 20, gap: 12 },
