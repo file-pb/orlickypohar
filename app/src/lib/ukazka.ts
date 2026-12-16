@@ -929,7 +929,10 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
       const prvky = (stav[`${c.replace(/\/rozjizdky\/.*$/, '')}/trat/prvky`] ?? []) as S['PrvekDto'][];
       const prvek = prvky.find((p) => p.id === telo.prvek);
       const vlajka = druh === 'ZmenaUseku' ? 'C' : druh === 'ChybejiciZnacka' ? 'M' : telo.vlajkaY ? 'Y' : '';
-      const poznamka = (telo.poznamka as string | null | undefined) ?? null;
+      // Samotná Y dostane větu jako na serveru (`TextPokynu`).
+      const poznamka =
+        (telo.poznamka as string | null | undefined) ??
+        (druh === 'Pokyn' && telo.vlajkaY ? 'Vlajka Y: záchranné vesty na sebe.' : null);
       const ukon = {
         id: dalsiUkonId++,
         druh,

@@ -578,6 +578,10 @@ testyAsync.push(['vyhlášený pokyn vidí rozhodčí i posádka a odvolat jde',
 
   await odpoved(`${ukony}/${u.id}`, { method: 'DELETE' });
   assert.equal(((await odpoved(ukony)).telo as any[]).length, 0);
+  await odpoved(ukony, { method: 'POST', body: JSON.stringify({ druh: 'Pokyn', prvek: null, vlajkaY: true }) });
+  const [y] = (await odpoved(ukony)).telo as any[];
+  assert.match(y.poznamka, /vesty/, 'samotná vlajka Y je bez věty');
+  await odpoved(`${ukony}/${y.id}`, { method: 'DELETE' });
   assert.equal((await odpoved('/lod/dnes')).telo.pokyny.length, pred);
   vypniUkazku();
 }]);
