@@ -29,7 +29,7 @@ import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Den regaty — správa" };
+export const metadata = { title: "Regata — správa" };
 
 /**
  * <b>Regata ve správě má konečně vlastní stránku</b> (Filip, 29. 10. 2026).

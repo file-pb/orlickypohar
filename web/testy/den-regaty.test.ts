@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { zeZ, denRegaty, kamKroku, protestuKRozhodnuti, type VstupDne } from '../lib/den-regaty.ts';
+import { zeZ, denRegaty, kamKroku, protestuKRozhodnuti, stavMista, type Den, type StavKroku, type VstupDne } from '../lib/den-regaty.ts';
 import { kamTrackeru } from '../lib/kam-trackeru.ts';
 
 let prosly = 0;
@@ -281,6 +281,30 @@ zkus('DR15: po uložení Kdo uvidí polohy se tracker vrátí ke svému oddílu'
   const zDne = new FormData();
   zDne.set('zpet', 'den');
   assert.equal(kamTrackeru('2026', 'izolepa', { stav: 'otevreno' }, zDne, '#kdo-uvidi'), '/sprava/2026/zavod/izolepa?stav=otevreno');
+});
+
+zkus('praporek části dne: barva a slova podle kroků', () => {
+  const d = denRegaty(rano());
+  // Vypsání a směrnice hotové, přihlášky podle dat; ráno je krok na řadě.
+  assert.equal(stavMista(d, 'rano').trida, 's-doplnit');
+  assert.match(stavMista(d, 'rano').text, /^k doplnění · \d\/4$/);
+  assert.deepEqual(stavMista(d, 'voda'), { trida: 's-nezacato', text: 'řídí appka' });
+  assert.deepEqual(stavMista(d, 'navrat'), { trida: 's-nezacato', text: 'nezačato' });
+  const jen = (stavy: StavKroku[], navic: Partial<Den> = {}): Den => ({
+    kroky: stavy.map((stav, i) => ({ id: (['vypsani', 'prihlasky', 'smernice'] as const)[i], cislo: i + 1, misto: 'pred', nazev: '', stav, veta: '' })),
+    naRade: null, hotovo: false, ted: '', denZ: null, ...navic,
+  });
+  assert.deepEqual(stavMista(jen(['hotovo', 'pozor', 'pozdeji']), 'pred'), { trida: 's-doplnit', text: 'k doplnění · 1/3' });
+  assert.equal(stavMista(jen(['pozor', 'pozdeji', 'pozdeji']), 'pred').text, 'k doplnění · 0/3');
+  assert.equal(stavMista(jen(['ceka', 'pozdeji', 'pozdeji'], { naRade: 'vypsani' }), 'pred').text, 'k doplnění · 0/3');
+  assert.equal(stavMista(jen(['ceka', 'nezname', 'pozdeji']), 'pred').text, 'nezačato');
+  assert.equal(stavMista(jen(['hotovo', 'hotovo', 'hotovo']), 'pred').text, 'hotovo');
+});
+
+zkus('praporek: hotový den je zelený celý, i s vykřičníkem u kroku', () => {
+  const d: Den = { ...denRegaty(rano({ smerniceVisi: 0 })), hotovo: true };
+  assert.ok(d.kroky.some((k) => k.stav !== 'hotovo'));
+  for (const m of ['pred', 'rano', 'voda', 'navrat'] as const) assert.deepEqual(stavMista(d, m), { trida: 's-hotovo', text: 'hotovo' });
 });
 
 console.log(`\n${prosly} prošlo`);
