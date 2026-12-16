@@ -150,8 +150,11 @@ export default function Prihlaska() {
       contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
+      {/* Bez účtu stojí vpravo nahoře i <i>Přihlásit</i> a jméno regaty
+          by zajelo pod něj (simulátor 16. 12. 2026). */}
       <Nadpis
         naZpet={zpet}
+        odsazeniVpravo={data && !data.ja ? 150 : undefined}
         tlumene={
           data
             ? `${rozsah(data.z.datum, data.z.datumKonce)}${data.z.poradatel ? ` · ${data.z.poradatel}` : ''} · přihláškou jede loď i pohár ${data.s.rok}`
