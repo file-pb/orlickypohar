@@ -95,11 +95,13 @@ export const platnaZadost = (zadost: string | undefined): zadost is string =>
   Boolean(zadost && /^V2_[0-9]+$/.test(zadost));
 
 class Odmitnuto extends Error {
-  constructor(
-    readonly status: number,
-    readonly telo: string,
-  ) {
+  readonly status: number;
+  readonly telo: string;
+
+  constructor(status: number, telo: string) {
     super(`Poskytovatel odpověděl ${status}`);
+    this.status = status;
+    this.telo = telo;
   }
 }
 
@@ -161,11 +163,17 @@ const SPATNE = "Jméno nebo heslo nesedí.";
  * Pořadí kroků je schválně takové, aby heslo odešlo až ve chvíli, kdy je
  * jisté, že tady přihlášení i skončí: nejdřív se najde účet a zjistí, jestli
  * nepotřebuje druhý faktor, teprve potom se ověří heslo.
+ *
+ * `znovu` založí novou žádost, když ta z formuláře už neplatí: formulář se
+ * odeslal dvakrát (Filip, 16. 12. 2026: dvě odeslání 0,8 s po sobě, první
+ * prošlo, prohlížeč ale čekal na druhé), nebo ležel otevřený moc dlouho.
+ * Heslo je v tu chvíli ověřené, takže není důvod ho chtít podruhé.
  */
 export async function prihlasHeslem(
   zadost: string,
   jmeno: string,
   heslo: string,
+  znovu?: () => Promise<string | null>,
 ): Promise<Vysledek> {
   const t = await token();
   if (!t) return { jinde: prihlaseniJinde(zadost, jmeno) };
@@ -230,21 +238,28 @@ export async function prihlasHeslem(
     }
 
     // 4. Přihlášení patří tomuhle sezení — poskytovatel vrátí adresu návratu.
-    try {
-      const { callbackUrl } = await volej<{ callbackUrl: string }>(
-        t,
-        `/v2/oidc/auth_requests/${zadost}`,
-        "POST",
-        { session: { sessionId: sezeni.sessionId, sessionToken: overene.sessionToken } },
-      );
-      return { kam: callbackUrl };
-    } catch (e) {
-      if (e instanceof Odmitnuto && e.status < 500)
-        return {
-          chyba: "Přihlášení mezitím vypršelo nebo už je dokončené. Začni prosím znovu.",
-        };
-      throw e;
-    }
+    const dokonci = async (z: string): Promise<string | null> => {
+      try {
+        const { callbackUrl } = await volej<{ callbackUrl: string }>(
+          t,
+          `/v2/oidc/auth_requests/${z}`,
+          "POST",
+          { session: { sessionId: sezeni.sessionId, sessionToken: overene.sessionToken } },
+        );
+        return callbackUrl;
+      } catch (e) {
+        if (!(e instanceof Odmitnuto) || e.status >= 500) throw e;
+        console.warn(`Přihlášení heslem: žádost odmítnutá, ${e.status} ${e.telo}`);
+        return null;
+      }
+    };
+
+    const kam = await dokonci(zadost);
+    if (kam) return { kam };
+    const nova = await znovu?.();
+    const napodruhe = nova ? await dokonci(nova) : null;
+    if (napodruhe) return { kam: napodruhe };
+    return { chyba: "Heslo sedí, ale přihlášení se nepodařilo dokončit. Zkus to prosím znovu." };
   } catch (e) {
     // Do logu jen stav a tělo odpovědi poskytovatele, nikdy heslo.
     console.error(
