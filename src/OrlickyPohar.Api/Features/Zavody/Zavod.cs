@@ -1081,6 +1081,18 @@ public class Rozjizdka : Fotky.IMaFotku
     /// </summary>
     public DateTimeOffset? KonecV { get; set; }
 
+    /// <summary>
+    /// Který pomocník navrhl rozjížďku ukončit (CI5, <see cref="NavrhUkonceni"/>).
+    /// Jen návrh: rozhoduje, kdo velí.
+    /// </summary>
+    public Guid? UkonceniNavrhlId { get; set; }
+
+    /// <summary>Kdy pomocník ukončení navrhl.</summary>
+    public DateTimeOffset? UkonceniNavrzenoV { get; set; }
+
+    /// <summary>Kdo na návrh odpověděl „Ještě ne". <c>null</c>, dokud návrh čeká.</summary>
+    public Guid? UkonceniZatimNeId { get; set; }
+
     public StavRozjizdky Stav { get; set; } = StavRozjizdky.Planovana;
 
     /// <summary>

@@ -21,6 +21,10 @@ import {
   kodyPoUkonceni,
   napisUkonceni,
   type VolbyUkonceni,
+  praporek,
+  pruhNavrhu,
+  type Ukonceni,
+  type UkonNavrhu,
 } from "@/lib/ukonceni";
 import { krokPredrazeni, sPredrazenim, seradPodlePoharu } from "@/lib/cil-poradi";
 import { DruheKlepnuti } from "../../../../../druhe-klepnuti";
@@ -33,7 +37,7 @@ import {
   zapamatuj,
   type Koncept,
 } from "../koncept";
-import { bliziAkce, konecAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
+import { ctiCilAkce, konecAkce, navrhAkce, pridejLodAkce, ulozCilAkce, znakAkce } from "./akce";
 
 /**
  * Klepací část cílové obrazovky.
@@ -103,6 +107,7 @@ export function Cil({
   popisyKodu,
   otisk,
   nacteno,
+  ukonceniNacteno,
   poradi,
 }: {
   serie: string;
@@ -114,6 +119,8 @@ export function Cil({
   otisk: string;
   /** Kdy server zápis vydal (ISO). Stáří stavu startu a velení. */
   nacteno: string;
+  /** Kdo smí ukončit a jestli leží návrh; `null`, když se nenačetlo. */
+  ukonceniNacteno: Ukonceni | null;
   /** Celkové pořadí poháru: jméno lodi → místo (srovnání cíle, bod 5). */
   poradi: Record<string, number>;
 }) {
@@ -333,6 +340,25 @@ export function Cil({
     if (klid.current) clearTimeout(klid.current);
   }, []);
 
+  // <b>Pomocník konec navrhuje, kdo velí, rozhoduje</b> (CI5). Bez odpovědi
+  // serveru se chová jako dřív; pomocníka pak odmítne server větou.
+  const [ukonceni, setUkonceni] = useState(ukonceniNacteno);
+  const ukonuNavrhu = useRef(0);
+  const ukoncujeTady = ukonceni?.smiUkoncit ?? true;
+  const pruh = pruhNavrhu(ukonceni);
+  const mujPraporek = !ukoncujeTady && ukonceni ? praporek(ukonceni) : null;
+  const navrhni = async (ukon: UkonNavrhu) => {
+    ukonuNavrhu.current += 1;
+    try {
+      const vysledek = await navrhAkce(serie, zavod, zapis.cislo, ukon);
+      ukonuNavrhu.current += 1;
+      if ("chyba" in vysledek) return setChyba(vysledek.chyba);
+      setUkonceni(vysledek.ukonceni);
+    } catch {
+      setChyba("Návrh se nepodařilo odeslat. Zkus to znovu.");
+    }
+  };
+
   // <b>Tracker předřadí loď, která se řítí do cíle</b> (srovnání cíle,
   // bod 6), stejně jako appka: po jedné lodi, vlnou, ne do vteřiny po
   // klepnutí a vůbec ne, dokud na mřížce stojí obrysy.
@@ -341,10 +367,17 @@ export function Cil({
   const klepnuto = useRef(0);
   useEffect(() => {
     let zivy = true;
-    const zjisti = () =>
-      bliziAkce(serie, zavod, zapis.cislo)
-        .then((b) => zivy && setBlizi(b))
+    const zjisti = () => {
+      const ukonu = ukonuNavrhu.current;
+      return ctiCilAkce(serie, zavod, zapis.cislo)
+        .then((v) => {
+          if (!zivy || !v) return;
+          setBlizi(v.blizi);
+          // Úkon nad návrhem je novější než dotaz, který mezitím letěl.
+          if (ukonu === ukonuNavrhu.current && v.ukonceni) setUkonceni(v.ukonceni);
+        })
         .catch(() => {});
+    };
     zjisti();
     const casovac = window.setInterval(zjisti, BLIZI_MS);
     return () => {
@@ -623,7 +656,18 @@ export function Cil({
                   zastav"*). Patří k cíli, ne ke startu, takže zůstává
                   i po Z1. Puštění zpátky je pod druhým klepnutím
                   s větou (CI4-2): vrací rozjížďku mezi jedoucí. */}
-              {konec ? (
+              {mujPraporek ? (
+                !konec && (
+                  <span className="cil-praporek">
+                    {mujPraporek.veta && <span>{mujPraporek.veta}</span>}
+                    {mujPraporek.ukon && (
+                      <button type="button" className="maly zastavit-cas" onClick={() => void navrhni(mujPraporek.ukon!)}>
+                        {mujPraporek.ukon === "Navrhnout" ? "⚑ Navrhnout zastavení" : "Vzít návrh zpět"}
+                      </button>
+                    )}
+                  </span>
+                )
+              ) : konec ? (
                 <DruheKlepnuti
                   shrnuti="Pustit časomíru znovu…"
                   veta="Rozjížďka se vrátí mezi jedoucí a čas poběží dál od startu. Dojezdy zůstanou."
@@ -805,6 +849,30 @@ export function Cil({
         )}
       </section>
 
+      {/* <b>Praporek od pomocníka</b> (CI5). Pod mřížkou jako v appce:
+          přijde sám a dlaždice pod palcem se nesmí pohnout. */}
+      {pruh && ukoncujeTady && !konec && (
+        <div className="hlaska cil-navrh" role="status">
+          <b>⚑ {pruh}</b>
+          <span className="cil-volby">
+            <button
+              type="button"
+              onClick={() => {
+                const dialog = document.querySelector<HTMLDetailsElement>(".cil-ukoncit");
+                if (!dialog) return;
+                dialog.open = true;
+                dialog.scrollIntoView({ block: "center" });
+              }}
+            >
+              Ukončit rozjížďku…
+            </button>
+            <button type="button" onClick={() => void navrhni("JesteNe")}>
+              Ještě ne
+            </button>
+          </span>
+        </div>
+      )}
+
       {dalsi.length > 0 && (
         <details className="cil-dalsi">
           <summary>Další lodě ročníku ({dalsi.length})</summary>
@@ -933,7 +1001,13 @@ export function Cil({
 
       {/* Pod seznamem dojetých jako v appce, ne v liště: ta je přilepená
           nahoře a rozbalený seznam lodí by zakryl celou obrazovku. */}
-      {start && !konec && !planovany && !zapis.opakovacOd && (
+      {mujPraporek && start && !konec && (
+        <p className="poznamka">
+          Rozjížďku ukončuje, kdo velí{ukonceni?.rozhoduje ? `: ${ukonceni.rozhoduje}` : ""}. Když už nikdo
+          další nedojede, navrhni zastavení nahoře; tvůj zápis se ukládá zvlášť.
+        </p>
+      )}
+      {ukoncujeTady && start && !konec && !planovany && !zapis.opakovacOd && (
         <DruheKlepnuti
           trida="cil-ukoncit"
           shrnuti="Ukončit rozjížďku…"

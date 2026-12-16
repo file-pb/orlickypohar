@@ -994,6 +994,21 @@ export const nactiCilZTrasovani = (serie: string, zavod: string, cislo: number) 
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/cil-z-trasovani`,
   );
 
+/** Praporek pomocníka a odpověď velitele (CI5). Vrací nový stav návrhu. */
+export async function navrhniUkonceni(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: S['UkonNavrhuUkonceni'],
+): Promise<S['UkonceniDto']> {
+  const v = await posliZaSebe<S['UkonceniDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/navrh-ukonceni`,
+    { ukon },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
 /**
  * <b>Ukončí rozjížďku</b> — zastaví časomíru.
  *
@@ -1209,18 +1224,6 @@ export const nactiPosadkuLodi = (lod: number, serie: string, zavod: string) =>
     `/ja/lode/${lod}/posadka?serie=${encodeURIComponent(serie)}&zavod=${encodeURIComponent(zavod)}`,
   );
 
-/**
- * QR pro nového člena z přihlášky (ZA2-6). U lodi půjčené na regatu platí
- * jen na ni, jinak je klíč stálý; rozhodne server. <b>Kód se vrací jednou.</b>
- * Důvod odmítnutí (409) nese `OdmitnutoServerem.duvod`.
- */
-export const pozviDoPosadky = (lod: number, serie: string, zavod: string) =>
-  posliZaSebe<S['PozvankaLodiDto']>(`/ja/lode/${lod}/pozvanka`, { serie, zavod });
-
-/** Odpojí od lodi účet. Telefon s klíčem zůstane, ten odebere `odeberKlic`. */
-export const odeberPripojeni = (lod: number, vazba: number) =>
-  posliBezOdpovedi(`/ja/lode/${lod}/pripojeni/${vazba}`, 'DELETE');
-
 export type LodNaRegatu = S['LodKapitanaNaRegatuDto'];
 export type ShodaLodi = S['ShodaLodiDto'];
 export type ClenLodi = S['ClenLodiDto'];
@@ -1255,6 +1258,18 @@ export async function odesliPrihlasku(
     throw e;
   }
 }
+
+/**
+ * QR pro nového člena z přihlášky (ZA2-6). U lodi půjčené na regatu platí
+ * jen na ni, jinak je klíč stálý; rozhodne server. <b>Kód se vrací jednou.</b>
+ * Důvod odmítnutí (409) nese `OdmitnutoServerem.duvod`.
+ */
+export const pozviDoPosadky = (lod: number, serie: string, zavod: string) =>
+  posliZaSebe<S['PozvankaLodiDto']>(`/ja/lode/${lod}/pozvanka`, { serie, zavod });
+
+/** Odpojí od lodi účet. Telefon s klíčem zůstane, ten odebere `odeberKlic`. */
+export const odeberPripojeni = (lod: number, vazba: number) =>
+  posliBezOdpovedi(`/ja/lode/${lod}/pripojeni/${vazba}`, 'DELETE');
 
 /**
  * Nejbližší regata lodi, ke které má telefon klíč (API-5, ZA7-14): i bez

@@ -4905,7 +4905,7 @@
                     "Spr\u00e1va"
                 ],
                 "summary": "Zastav\u00ed \u010dasom\u00edru rozj\u00ed\u017e\u010fky, nebo ji pust\u00ed znovu",
-                "description": "C\u00edlov\u00e1 obrazovka. Zastaven\u00edm je rozj\u00ed\u017e\u010fka dojet\u00e1, i kdy\u017e lod\u011b je\u0161t\u011b nemaj\u00ed dojezd ani k\u00f3d \u2014 ty se dopisuj\u00ed d\u00e1l, z\u00e1pis z\u016fst\u00e1v\u00e1 otev\u0159en\u00fd. Bez \u010dasu v t\u011ble se vezme okam\u017eik po\u017eadavku; `pustit: true` zastaven\u00ed zru\u0161\u00ed a stav se dopo\u010d\u00edt\u00e1 ze z\u00e1pisu jako d\u0159\u00edv. Zastavit jde jen odstartovanou rozj\u00ed\u017e\u010fku.",
+                "description": "C\u00edlov\u00e1 obrazovka. Zastaven\u00edm je rozj\u00ed\u017e\u010fka dojet\u00e1, i kdy\u017e lod\u011b je\u0161t\u011b nemaj\u00ed dojezd ani k\u00f3d \u2014 ty se dopisuj\u00ed d\u00e1l, z\u00e1pis z\u016fst\u00e1v\u00e1 otev\u0159en\u00fd. Bez \u010dasu v t\u011ble se vezme okam\u017eik po\u017eadavku; `pustit: true` zastaven\u00ed zru\u0161\u00ed a stav se dopo\u010d\u00edt\u00e1 ze z\u00e1pisu jako d\u0159\u00edv. Zastavit jde jen odstartovanou rozj\u00ed\u017e\u010fku. Pomocn\u00edk, kter\u00fd nevel\u00ed, konec jen navrhuje (`/navrh-ukonceni`).",
                 "parameters": [
                     {
                         "name": "serie",
@@ -4957,6 +4957,65 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ZapisRozjizdkyDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/navrh-ukonceni": {
+            "post": {
+                "tags": [
+                    "Spr\u00e1va"
+                ],
+                "summary": "N\u00e1vrh ukon\u010den\u00ed rozj\u00ed\u017e\u010fky: navrhnout, vz\u00edt zp\u011bt, je\u0161t\u011b ne",
+                "description": "Kdo sm\u00ed u vody. Pomocn\u00edk konec rozj\u00ed\u017e\u010fky navrhuje (`Navrhnout`, `VzitZpet`); kdo ji ukon\u010dit sm\u00ed, odpov\u00edd\u00e1 `/konec`, nebo `JesteNe`. Dokud jeden n\u00e1vrh \u010dek\u00e1, druh\u00fd nic nem\u011bn\u00ed. Stav n\u00e1vrhu vyd\u00e1v\u00e1 i `cil-z-trasovani`.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cislo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "pattern": "^-?(?:0|[1-9]\\d*)$",
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NavrhUkonceniVstup"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UkonceniDto"
                                 }
                             }
                         }
@@ -12015,6 +12074,16 @@
                         "items": {
                             "$ref": "#/components/schemas/BliziKCiliDto"
                         }
+                    },
+                    "ukonceni": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/UkonceniDto"
+                            }
+                        ]
                     }
                 }
             },
@@ -15273,6 +15342,44 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "NavrhUkonceniDto": {
+                "required": [
+                    "kdo",
+                    "navrzenoV",
+                    "muj",
+                    "zatimNe"
+                ],
+                "type": "object",
+                "properties": {
+                    "kdo": {
+                        "type": "string"
+                    },
+                    "navrzenoV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "muj": {
+                        "type": "boolean"
+                    },
+                    "zatimNe": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "NavrhUkonceniVstup": {
+                "required": [
+                    "ukon"
+                ],
+                "type": "object",
+                "properties": {
+                    "ukon": {
+                        "$ref": "#/components/schemas/UkonNavrhuUkonceni"
                     }
                 }
             },
@@ -21461,6 +21568,39 @@
                     }
                 }
             },
+            "UkonceniDto": {
+                "required": [
+                    "smiUkoncit",
+                    "rozhoduje",
+                    "rozhodujesTy",
+                    "navrh"
+                ],
+                "type": "object",
+                "properties": {
+                    "smiUkoncit": {
+                        "type": "boolean"
+                    },
+                    "rozhoduje": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "rozhodujesTy": {
+                        "type": "boolean"
+                    },
+                    "navrh": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NavrhUkonceniDto"
+                            }
+                        ]
+                    }
+                }
+            },
             "UkonDto": {
                 "required": [
                     "id",
@@ -21537,6 +21677,13 @@
                         "$ref": "#/components/schemas/RozsahPokynu"
                     }
                 }
+            },
+            "UkonNavrhuUkonceni": {
+                "enum": [
+                    "Navrhnout",
+                    "VzitZpet",
+                    "JesteNe"
+                ]
             },
             "UkonPredcasnehoStartuDto": {
                 "required": [

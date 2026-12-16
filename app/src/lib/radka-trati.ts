@@ -209,6 +209,25 @@ export function znackyZTrati(prvky: PrvekProRadku[]): ZnackaNaOse[] {
 }
 
 /**
+ * Otevřená značka v čerstvém seznamu.
+ *
+ * Přesun založí novou bóji, takže podle id bóje se značka po něm nenajde
+ * a detail by ukazoval starou polohu bez mapky. Průjezdu id zůstává:
+ * hledá se tedy bóje na témž konci téhož průjezdu.
+ */
+export function najdiOtevrenou(prvky: PrvekProRadku[], otevrena: ZnackaNaOse): ZnackaNaOse | null {
+  const znacky = znackyZTrati(prvky);
+  const tataz = znacky.find((z) => z.boje.id === otevrena.boje.id);
+  if (tataz) return tataz;
+  for (const stary of otevrena.prvky) {
+    const novy = stary.id === undefined ? undefined : prvky.find((p) => p.id === stary.id);
+    const konec = stary.a.id === otevrena.boje.id ? novy?.a : novy?.b;
+    if (konec) return znacky.find((z) => z.boje.id === konec.id) ?? null;
+  }
+  return null;
+}
+
+/**
  * Druhá řádka: <b>celá cesta kolem té značky, v pořadí, jak se jede</b>.
  *
  * <para>

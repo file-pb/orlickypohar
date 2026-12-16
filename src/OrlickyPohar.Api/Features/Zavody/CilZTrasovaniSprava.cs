@@ -13,7 +13,14 @@ public record PrujezdCilemDto(int PrihlaskaId, string Lod, DateTimeOffset Kdy);
 /// ve kterém se navrhovat nedá.
 /// </summary>
 public record CilZTrasovaniDto(
-    string? ProcNe, IReadOnlyList<PrujezdCilemDto> Prujezdy, IReadOnlyList<BliziKCiliDto> Blizi);
+    string? ProcNe, IReadOnlyList<PrujezdCilemDto> Prujezdy, IReadOnlyList<BliziKCiliDto> Blizi)
+{
+    /// <summary>
+    /// Návrh ukončení od pomocníka a kdo o něm rozhoduje (CI5). Jede
+    /// s trasováním, protože cíl se na něj ptá každých deset vteřin.
+    /// </summary>
+    public UkonceniDto? Ukonceni { get; init; }
+}
 
 /// <summary>
 /// Loď, kterou trasování vidí blízko cílové čáry na straně příjezdu —

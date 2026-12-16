@@ -399,6 +399,48 @@ export function napisUkonceni(zbyle: readonly LodVCili[], volby: VolbyUkonceni):
   return casti.length > 0 ? `Ukončit · ${casti.join(', ')}` : 'Ukončit';
 }
 
+/* ---------- pomocník konec navrhuje, velitel rozhoduje (CI5) ---------- */
+
+/** Konec rozjížďky, jak ho vydává server: kdo rozhoduje a jestli leží návrh. */
+export type Ukonceni = components['schemas']['UkonceniDto'];
+
+/**
+ * <b>Smí tenhle telefon rozjížďku ukončit?</b> Pomocník jen tehdy, když
+ * převzal velení; ostatní u vody vždycky. Totéž hlídá server
+ * (`NavrhUkonceni.SmiUkoncit`), tady se podle toho kreslí tlačítko.
+ */
+export const smiUkoncit = (jenPomocnik: boolean, velim: boolean): boolean => !jenPomocnik || velim;
+
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
+const prvniJmeno = (jmeno: string) => jmeno.split(' ')[0];
+
+/** Co ukazuje pomocník místo *Ukončit rozjížďku*: věta a tlačítko. */
+export function praporek(u: Ukonceni | null): { veta: string; ukon: 'Navrhnout' | 'VzitZpet' | null } {
+  const kdo = u?.rozhoduje ? prvniJmeno(u.rozhoduje) : null;
+  const n = u?.navrh;
+  if (n?.zatimNe) return { veta: `${prvniJmeno(n.zatimNe)} zatím neukončuje.`, ukon: 'Navrhnout' };
+  if (n) {
+    const rozhoduje = `rozhoduje ${kdo ?? 'rozhodčí'}`;
+    return n.muj
+      ? { veta: `Navrženo ${hhmm(n.navrzenoV)} · ${rozhoduje}`, ukon: 'VzitZpet' }
+      : { veta: `${prvniJmeno(n.kdo)} navrhuje ukončit · ${hhmm(n.navrzenoV)} · ${rozhoduje}`, ukon: null };
+  }
+  return {
+    veta: kdo
+      ? `Rozjížďku ukončuje, kdo velí: ${kdo}. Návrh uvidí na cíli; tvůj zápis se ukládá zvlášť.`
+      : 'Rozjížďku ukončuje, kdo velí. Návrh uvidí na cíli; tvůj zápis se ukládá zvlášť.',
+    ukon: 'Navrhnout',
+  };
+}
+
+/** Pruh pro toho, kdo rozhoduje, nebo `null`: „Jana navrhuje ukončit · 11:46". */
+export function pruhNavrhu(u: Ukonceni | null): string | null {
+  const n = u?.navrh;
+  if (!u?.rozhodujesTy || !n || n.muj || n.zatimNe) return null;
+  return `${prvniJmeno(n.kdo)} navrhuje ukončit · ${hhmm(n.navrzenoV)}`;
+}
+
 /** Jak dlouho loď plula, ve vteřinách. `null`, když chybí start nebo dojezd. */
 export function plula(startV: string | null, dojezdV: string | null): number | null {
   if (!startV || !dojezdV) return null;

@@ -5321,7 +5321,7 @@ export interface paths {
         put?: never;
         /**
          * Zastaví časomíru rozjížďky, nebo ji pustí znovu
-         * @description Cílová obrazovka. Zastavením je rozjížďka dojetá, i když lodě ještě nemají dojezd ani kód — ty se dopisují dál, zápis zůstává otevřený. Bez času v těle se vezme okamžik požadavku; `pustit: true` zastavení zruší a stav se dopočítá ze zápisu jako dřív. Zastavit jde jen odstartovanou rozjížďku.
+         * @description Cílová obrazovka. Zastavením je rozjížďka dojetá, i když lodě ještě nemají dojezd ani kód — ty se dopisují dál, zápis zůstává otevřený. Bez času v těle se vezme okamžik požadavku; `pustit: true` zastavení zruší a stav se dopočítá ze zápisu jako dřív. Zastavit jde jen odstartovanou rozjížďku. Pomocník, který nevelí, konec jen navrhuje (`/navrh-ukonceni`).
          */
         post: {
             parameters: {
@@ -5347,6 +5347,53 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ZapisRozjizdkyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprava/serie/{serie}/vysledky/{zavod}/rozjizdky/{cislo}/navrh-ukonceni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Návrh ukončení rozjížďky: navrhnout, vzít zpět, ještě ne
+         * @description Kdo smí u vody. Pomocník konec rozjížďky navrhuje (`Navrhnout`, `VzitZpet`); kdo ji ukončit smí, odpovídá `/konec`, nebo `JesteNe`. Dokud jeden návrh čeká, druhý nic nemění. Stav návrhu vydává i `cil-z-trasovani`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serie: string;
+                    zavod: string;
+                    cislo: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NavrhUkonceniVstup"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UkonceniDto"];
                     };
                 };
             };
@@ -11271,6 +11318,7 @@ export interface components {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
             blizi: components["schemas"]["BliziKCiliDto"][];
+            ukonceni?: null | components["schemas"]["UkonceniDto"];
         };
         ClanekDto: {
             slug: string;
@@ -12094,6 +12142,16 @@ export interface components {
             kdyV?: null | string;
             prvek?: null | string;
         };
+        NavrhUkonceniDto: {
+            kdo: string;
+            /** Format: date-time */
+            navrzenoV: string;
+            muj: boolean;
+            zatimNe: null | string;
+        };
+        NavrhUkonceniVstup: {
+            ukon: components["schemas"]["UkonNavrhuUkonceni"];
+        };
         NavrhyDto: {
             zavod: string;
             zavodNazev: string;
@@ -12802,6 +12860,7 @@ export interface components {
             telefon?: null | string;
             predani?: null | components["schemas"]["PredaniDto"];
             drive?: null | string[];
+            znak?: null | string;
         };
         PrihlaskaVstup: {
             lod: string;
@@ -13661,6 +13720,12 @@ export interface components {
             /** Format: int32 */
             pocet: number;
         };
+        UkonceniDto: {
+            smiUkoncit: boolean;
+            rozhoduje: null | string;
+            rozhodujesTy: boolean;
+            navrh: null | components["schemas"]["NavrhUkonceniDto"];
+        };
         UkonDto: {
             /** Format: int32 */
             id: number;
@@ -13683,6 +13748,8 @@ export interface components {
             vyhlasenoV: string;
             rozsah?: components["schemas"]["RozsahPokynu"];
         };
+        /** @enum {unknown} */
+        UkonNavrhuUkonceni: "Navrhnout" | "VzitZpet" | "JesteNe";
         UkonPredcasnehoStartuDto: {
             /** Format: int32 */
             id: number;

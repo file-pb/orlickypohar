@@ -12,6 +12,10 @@
 import assert from 'node:assert/strict';
 
 import {
+  praporek,
+  pruhNavrhu,
+  smiUkoncit,
+  type Ukonceni,
   klepni,
   prepniShodu,
   navrhyKZobrazeni,
@@ -466,6 +470,41 @@ zkus('konflikt: bez revize nebo po opakovaných konfliktech stop', () => {
   assert.equal(revizePoKonfliktu({ stav: 'Probiha' }, 1), null);
   assert.equal(revizePoKonfliktu(null, 1), null);
   assert.equal(revizePoKonfliktu({ revize: 7, stav: 'Probiha' }, KONFLIKTU_NEJVIC), null);
+});
+
+const stavUkonceni = (navrh: Ukonceni['navrh'], rozhodujesTy = false, rozhoduje: string | null = 'Miloš Novák'): Ukonceni =>
+  ({ smiUkoncit: rozhodujesTy, rozhoduje, rozhodujesTy, navrh });
+// 11:46 v Praze; telefon v jiném pásmu musí psát totéž.
+const navrhJany = { kdo: 'Jana Nováková', navrzenoV: '2026-12-15T10:46:00Z', muj: false, zatimNe: null };
+
+zkus('konec: ukončit nesmí jen pomocník, který nevelí (CI5)', () => {
+  assert.equal(smiUkoncit(true, false), false);
+  assert.equal(smiUkoncit(true, true), true);
+  assert.equal(smiUkoncit(false, false), true);
+});
+
+zkus('konec: praporek pomocníka (CI5-2)', () => {
+  assert.equal(praporek(null).ukon, 'Navrhnout');
+  assert.match(praporek(stavUkonceni(null)).veta, /kdo velí: Miloš\./);
+  assert.deepEqual(praporek(stavUkonceni({ ...navrhJany, muj: true })), {
+    veta: 'Navrženo 11:46 · rozhoduje Miloš', ukon: 'VzitZpet',
+  });
+  assert.equal(praporek(stavUkonceni({ ...navrhJany, muj: true }, false, null)).veta, 'Navrženo 11:46 · rozhoduje rozhodčí');
+  // Cizí praporek už visí: druhý se nezvedá.
+  assert.deepEqual(praporek(stavUkonceni(navrhJany)), {
+    veta: 'Jana navrhuje ukončit · 11:46 · rozhoduje Miloš', ukon: null,
+  });
+  assert.deepEqual(praporek(stavUkonceni({ ...navrhJany, muj: true, zatimNe: 'Miloš Novák' })), {
+    veta: 'Miloš zatím neukončuje.', ukon: 'Navrhnout',
+  });
+});
+
+zkus('konec: pruh vidí jen ten, kdo rozhoduje, a jen dokud návrh čeká (CI5-3)', () => {
+  assert.equal(pruhNavrhu(stavUkonceni(navrhJany, true)), 'Jana navrhuje ukončit · 11:46');
+  assert.equal(pruhNavrhu(stavUkonceni(navrhJany, false)), null);
+  assert.equal(pruhNavrhu(stavUkonceni({ ...navrhJany, zatimNe: 'Miloš' }, true)), null);
+  assert.equal(pruhNavrhu(stavUkonceni(null, true)), null);
+  assert.equal(pruhNavrhu(null), null);
 });
 
 console.log(`  ${prosly} prošlo`);

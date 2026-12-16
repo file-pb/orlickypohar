@@ -562,6 +562,33 @@ def veleni_dto(slug, ja=None):
                           "prevzal": v["prevzal"]} for v in rada]}
 
 
+# Zaškrtnutí pomocníci (K8): komu se u které regaty otevře cíl. Jen pro
+# návrh ukončení (CI5) — zaškrtávání samo mock nemodeluje.
+POMOCNICI = {"jana@priklad.cz": {"zkusebni-regata"}}
+
+
+def jen_pomocnik(slug):
+    """Je ten, kdo se ptá, u téhle regaty jen pomocník?"""
+    ja = KDO_JSEM[0]
+    return bool(ja and slug in POMOCNICI.get(ja["email"], ())
+                and not smi_ted("Organizator", slug) and not smi_ted("Rozhodci"))
+
+
+JEN_NAVRH = "Rozjížďku ukončuje ten, kdo velí. Jako pomocník můžeš ukončení navrhnout."
+
+
+def ukonceni_dto(z, r):
+    """Kdo smí ukončit a jestli leží návrh — opsané z `NavrhUkonceniSprava`."""
+    ja, v, n = KDO_JSEM[0], velitel_ted(z["slug"]), r.get("navrhUkonceni")
+    velim = bool(v and ja and v["id"] == ja["id"])
+    smi = not jen_pomocnik(z["slug"]) or velim
+    return {"smiUkoncit": smi, "rozhoduje": v and v["jmeno"],
+            "rozhodujesTy": smi and (v is None or velim),
+            "navrh": {"kdo": n["kdo"], "navrzenoV": n["navrzenoV"], "zatimNe": n["zatimNe"],
+                      "muj": bool(ja and n["id"] == ja["id"])}
+            if n and not r.get("konecV") else None}
+
+
 def velitel_ted(slug):
     """Kdo velí teď, nebo `None`. Opsané z `VeleniSprava.NajdiAsync`."""
     return next((v for v in reversed(VELITELE.get(slug, [])) if v["doV"] is None), None)
@@ -3467,7 +3494,9 @@ for _i, (_stav, _duvod) in zip(sorted(LOD_PODLE_ID)[-3:], [
 # Čekající loď v mocku jela jako všechny ostatní; v API by přihláška
 # z webu výsledky neměla. Bez tohohle by se „Vyndat z poháru" nikde
 # neukázalo a kontrola dotyku by ho nezměřila.
-BEZ_VYSLEDKU = {sorted(LOD_PODLE_ID)[-3]}
+# Ročník před sezónou lodě nemá (`data/2027-kalendar.json`), proto řezy:
+# prázdný seznam dá prázdnou množinu, ne pád při startu.
+BEZ_VYSLEDKU = set(sorted(LOD_PODLE_ID)[-3:-2])
 
 
 def ma_vysledky_v_rocniku(klic):
@@ -3496,16 +3525,16 @@ def prihlaska_rocniku_dto(lod_id):
 
 # Čekající žádost o převzetí lodi (`PrevzetiLodi.cs`) u první lodi
 # ročníku, ať je ve správě vidět, jak ji rozhodčí vyřídí.
-PREVZETI = {sorted(LOD_PODLE_ID)[0]: {
+PREVZETI = {lod_id: {
     "narok": 1, "kdo": "Petra Malá", "email": "petra.mala@example.test", "emailOvereno": True,
     "poznamka": "Loď jsme koupili loni na podzim.", "podanV": "2026-12-04T19:30:00+01:00",
-}}
+} for lod_id in sorted(LOD_PODLE_ID)[:1]}
 
 
 # Loď, kterou rozhodčí nedávno předal — ve správě je u ní *Vrátit předání*.
-PREDANI = {sorted(LOD_PODLE_ID)[1]: {
+PREDANI = {lod_id: {
     "komu": "Tomáš Kupec", "od": "Karel Prodal", "kdy": "2026-12-05T10:15:00+01:00",
-}}
+} for lod_id in sorted(LOD_PODLE_ID)[1:2]}
 
 
 def ucet_majitele(lod_id, stav):
@@ -3718,8 +3747,10 @@ def zapis_dto(z, r):
             # (`SmiZapsatVysledkyAsync`); rozhodčí navíc opraví podepsanou
             # rozjížďku do uznání. Scénář D4 („rozhodčí do čísel nesahá")
             # Filip 6. 12. 2026 změnil.
-            "smiZapisovat": chyba is None and (smi_ted("Organizator", z["slug"]) or rozhodci),
-            "procNelze": chyba or (None if smi_ted("Organizator", z["slug"]) or rozhodci else
+            "smiZapisovat": chyba is None and (smi_ted("Organizator", z["slug"]) or rozhodci
+                                                   or jen_pomocnik(z["slug"])),
+            "procNelze": chyba or (None if smi_ted("Organizator", z["slug"]) or rozhodci
+                                   or jen_pomocnik(z["slug"]) else
                                    "Výsledky zapisuje pořadatel regaty a rozhodčí ročníku."),
             "lode": [{"prihlaskaId": PRIHLASKA_ID[p["lod"]], "lod": nazvy(p["lod"]),
                       "cisloPlachty": LODE[p["lod"]].get("cisloPlachty"),
@@ -5447,6 +5478,9 @@ class H(BaseHTTPRequestHandler):
             kde = None
         if smi_role(prava, role, kde):
             return False
+        if (m := re.search(r'/vysledky/([a-z0-9-]+)/(?:rozjizdky/\d+(?:/|$)|velitel$)',
+                           urlparse(self.path).path)) and jen_pomocnik(m.group(1)):
+            return False
 
         self.chyba(403, "Na tohle nemáš v ročníku roli.")
         return True
@@ -6890,6 +6924,9 @@ class H(BaseHTTPRequestHandler):
                           r'/rozjizdky/(\d+)/konec$', cesta)):
             return self.konec_rozjizdky(m.group(1), int(m.group(2)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
+                          r'/rozjizdky/(\d+)/navrh-ukonceni$', cesta)):
+            return self.navrh_ukonceni(m.group(1), int(m.group(2)))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                           r'/rozjizdky/(\d+)/navrhy/papir$', cesta)):
             return self.snimek_z_papiru(m.group(1), int(m.group(2)))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
@@ -7321,7 +7358,7 @@ class H(BaseHTTPRequestHandler):
         if uznana(z):
             return self.chyba(400, RECIT_UZNANI)
         rozhodci = smi_ted("Rozhodci")
-        if not (rozhodci or smi_ted("Organizator", z["slug"])):
+        if not (rozhodci or smi_ted("Organizator", z["slug"]) or jen_pomocnik(z["slug"])):
             return self.chyba(403, "Na tohle nemáš v ročníku roli.")
         if (chyba := proc_nejde_prepsat(z, r, rozhodci)):
             return self.chyba(400, chyba)
@@ -7777,11 +7814,37 @@ class H(BaseHTTPRequestHandler):
                 v["casSekundy"] = cas_od_startu(r["startV"], v["dojezdV"])
         return self.odpoved(zapis_dto(z, r))
 
+    def navrh_ukonceni(self, zavod, cislo):
+        """Praporek pomocníka — opsané z `NavrhUkonceniSprava.ProvedAsync`."""
+        z, r = self.rozjizdka(zavod, cislo)
+        if not r:
+            return None
+        ukon, ja, n = (self.telo_zadosti() or {}).get("ukon"), KDO_JSEM[0], r.get("navrhUkonceni")
+        ceka = n and not n["zatimNe"]
+        if ukon == "Navrhnout":
+            if r.get("konecV"):
+                return self.chyba(400, "Rozjížďka už je ukončená.")
+            if not r.get("startV"):
+                return self.chyba(400, "Rozjížďka není odstartovaná, takže není co ukončit.")
+            if not ceka:
+                r["navrhUkonceni"] = {"id": ja["id"], "kdo": ja["zobrazovane"],
+                                      "navrzenoV": _iso(_ted()), "zatimNe": None}
+        elif ukon == "VzitZpet":
+            if n and n["id"] == ja["id"]:
+                r["navrhUkonceni"] = None
+        elif not ukonceni_dto(z, r)["smiUkoncit"]:
+            return self.chyba(400, JEN_NAVRH)
+        elif ceka:
+            n["zatimNe"] = ja["zobrazovane"]
+        return self.odpoved(ukonceni_dto(z, r))
+
     def konec_rozjizdky(self, zavod, cislo):
         """Zastaví časomíru, nebo ji pustí znovu — opsané z `ZapisSprava.KonecAsync`."""
         z, r = self.rozjizdka(zavod, cislo)
         if not r:
             return None
+        if not ukonceni_dto(z, r)["smiUkoncit"]:
+            return self.chyba(400, JEN_NAVRH)
         if (chyba := proc_nejde_prepsat(z, r)):
             return self.chyba(400, chyba)
 
@@ -7800,6 +7863,7 @@ class H(BaseHTTPRequestHandler):
                 return self.chyba(400, "Konec vychází před startem. "
                                        "Oprav čas startu, nebo konce.")
             r["konecV"] = konec
+            r["navrhUkonceni"] = None
 
         r["stav"] = stav_po_zapisu(z, r)
         return self.odpoved(zapis_dto(z, r))
@@ -8614,10 +8678,9 @@ class H(BaseHTTPRequestHandler):
                 "web": [o["role"] for o in OPRAVNENI_WEBU
                         if o["email"] == kdo["email"]],
                 # Zastávky, kde je přihlášený zaškrtnutý jako pomocník
-                # (17. 11. 2026). Mock pomocníky nemodeluje vůbec — pole
-                # je tu proto, aby klient dostal tvar, který API slibuje,
-                # ne aby se tím dal ten příznak vyzkoušet.
-                "kdePomaha": [],
+                # (17. 11. 2026), viz POMOCNICI.
+                "kdePomaha": [{"serie": D["slug"], "zavod": s}
+                              for s in sorted(POMOCNICI.get(kdo["email"], ()))],
             }
         elif cesta == f'/sprava/serie/{D["slug"]}/opravneni':
             if not self.headers.get("authorization"):
@@ -8877,7 +8940,8 @@ class H(BaseHTTPRequestHandler):
             faze = int(time.time() // 20) % 3
             blizi = [{"prihlaskaId": l["prihlaskaId"], "lod": l["lod"], "vzdalenostM": 120 + 90 * i}
                      for i, l in enumerate(lode[-2:][::-1][:faze])]
-            telo = {"procNe": None, "prujezdy": [], "blizi": blizi}
+            telo = {"procNe": None, "prujezdy": [], "blizi": blizi,
+                    "ukonceni": ukonceni_dto(z, r)}
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/vysledky/([a-z0-9-]+)'
                             r'/rozjizdky/(\d+)$', cesta)):
             z, r = self.rozjizdka(m.group(1), int(m.group(2)))
@@ -9036,7 +9100,6 @@ class H(BaseHTTPRequestHandler):
             # rozjížďku, ať je vidět obojí.
             if not any(z["slug"] == m.group(1) for z in D["zavody"]):
                 return self.send_error(404)
-            import time
             ted = time.time()
             return self.odpoved([
                 {"id": 2, "rozjizdka": 2, "text": "Vlajka Y: záchranné vesty na sebe.",
