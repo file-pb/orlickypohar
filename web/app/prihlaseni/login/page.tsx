@@ -10,6 +10,7 @@ import { nactiSerie, nactiSerii } from "@/lib/api";
 import { vyzvaKPrihlasce } from "@/lib/vyzva";
 import { dnesVPraze } from "@/lib/terminy";
 import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
+import { OdeslatJednou } from "./odeslat-jednou";
 
 /**
  * <b>Proč tu jsi</b> (konzilium vstup návštěvníka, 7. 12. 2026, ZAVER
@@ -141,7 +142,7 @@ export default async function Prihlaseni({
             autoFocus={Boolean(predvyplneno)}
           />
         </label>
-        <button type="submit">Přihlásit se</button>
+        <OdeslatJednou popis="Přihlásit se" behem="Přihlašuju…" />
       </form>
       {/* Pošta z poskytovatele identity chodí od 7. 12. 2026 (SMTP přes
           schránku poháru u Zoneru), takže obnova hesla e-mailem funguje. */}

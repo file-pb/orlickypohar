@@ -173,6 +173,7 @@ node --experimental-strip-types ./nahled-trati.test.ts
 echo
 echo "== Kam po přihlášení =="
 node --experimental-strip-types ./kam-po-prihlaseni.test.ts
+node --experimental-strip-types ./prihlaseni-heslem.test.ts
 node --experimental-strip-types ./pristani-spravy.test.ts
 
 echo
