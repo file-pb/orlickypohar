@@ -146,6 +146,9 @@ public class PoradiTests(PostgresFixture fixture)
         await Nahraj(Rocnik("poradi-zastavky"));
         var poradi = await NactiPoradi("poradi-zastavky");
 
+        // „Po 2 z 3": plánovaná se do celku počítá, nepublikovaná ne (VY9).
+        Assert.Equal(3, poradi.RegatCelkem);
+
         // Plánovaná zastávka výsledky mít nemá a nepublikovaná se nesmí
         // ukázat ani nepřímo, jako body v tabulce.
         Assert.Equal(["prvni", "druhy"], poradi.Zastavky.Select(z => z.Slug));

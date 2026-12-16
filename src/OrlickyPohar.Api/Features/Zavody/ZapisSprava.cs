@@ -1127,10 +1127,17 @@ public class ZapisSprava(
         /// Orientační čas startu, který se rozjížďce řekne předem (web,
         /// *Připravit*). Jen informace; start řídí appka.
         /// </summary>
-        DateTimeOffset? orientacniStartV = null)
+        DateTimeOffset? orientacniStartV = null,
+        /// <summary>
+        /// Jen když regata žádnou rozjížďku nemá; jinak se nic nestane.
+        /// Ptá se pod zámkem, aby dvojí uložení vypsání nezaložilo dvě.
+        /// </summary>
+        bool jenPrvni = false)
     {
         await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
         await ZamekRegaty.ZamkniAsync(db, zavodId, ct);
+
+        if (jenPrvni && await db.Rozjizdky.AnyAsync(r => r.ZavodId == zavodId, ct)) return (null, null);
 
         var zavod = await db.Zavody
             .Where(z => z.Id == zavodId)
@@ -1162,5 +1169,27 @@ public class ZapisSprava(
         await db.SaveChangesAsync(ct);
         if (transakce is not null) await transakce.CommitAsync(ct);
         return (rozjizdka, null);
+    }
+
+    /// <summary>
+    /// <b>První rozjížďka z vypsání</b> (VR6, Filip 14. 12. 2026), aby k ní
+    /// šla předem naplánovat trať. Další přidává rozhodčí, až jsou potřeba;
+    /// víc by jich po zrušeném dni zbylo viset.
+    /// <para>
+    /// Jen u vypsané regaty, která ještě neskončila: dřív rozjížďka
+    /// vzniknout nesmí (<see cref="Zapis.ProcNejdeNaZavod"/>) a do odjeté
+    /// by oprava vypsání přidala rozjížďku, která nikdy nebyla.
+    /// </para>
+    /// </summary>
+    public async Task ZalozPrvniAsync(Zavod zavod, CancellationToken ct)
+    {
+        if (zavod.Stav != StavZavodu.Vypsany || zavod.Druh != DruhZastavky.Pohar
+            || (zavod.DatumKonce ?? zavod.Datum) < Spolecne.Praha.Den(cas.GetUtcNow()))
+            return;
+
+        await PridejRozjizdkuAsync(
+            zavod.Id, ct,
+            orientacniStartV: Vypsani.OrientacniStart(zavod.PrvniVyzyvaciZnameni, zavod.DelkaProceduryMin),
+            jenPrvni: true);
     }
 }

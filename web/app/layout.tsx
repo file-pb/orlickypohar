@@ -8,6 +8,7 @@ import { maSezeni, nactiJa } from "@/lib/ja";
 import { mojeLodeVNabidce, mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { prava } from "@/lib/co-smim";
+import { minuleRocnikySpravy } from "@/lib/pristani-spravy";
 import { OdkazJinam } from "@/app/odkaz-jinam";
 import { Menu } from "@/app/menu";
 import { Logo, ZnakPozadi } from "@/app/logo";
@@ -72,6 +73,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   // Výpadek API hlavičku shodit nesmí, odkazy se jen vynechají.
   const serie = await nactiSerie().catch(() => undefined);
   const rocnik = serie?.[0];
+  const minule = minuleRocnikySpravy(prava(ja), serie ?? []);
   // Přijímá nejnovější rok přihlášky lodí? Jen pro první položku menu;
   // detail má minutovou cache, výpadek položku jen schová.
   const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
@@ -131,7 +133,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                 </>
               )}
               <PrepinacRezimu />
-              <Menu rocnik={rocnik} prihlasky={prihlasky} vPoharu={vPoharu} rucniRezim={Boolean(rezim)} />
+              <Menu rocnik={rocnik} prihlasky={prihlasky} vPoharu={vPoharu} rucniRezim={Boolean(rezim)} minule={minule} />
               {/* Přihlášení se nabízí, jen když je nastavené. Odkaz na
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&

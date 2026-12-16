@@ -47,7 +47,19 @@ public record PoradiLodiDto(
     bool Pujcovni = false,
     // Kormidelník po zastávkách, souběžně se `Zastavky` — jen u půjčovní
     // lodi, která jede každou regatu s jinou posádkou. U ostatních prázdné.
-    IReadOnlyList<string?>? Kormidelnici = null);
+    IReadOnlyList<string?>? Kormidelnici = null,
+    // Proč stojí před další lodí se stejnými body po škrtu (VY9, 15. 12.
+    // 2026), aditivně. Prázdné, když s ní shodu nemá.
+    ShodaPoradiDto? Shoda = null);
+
+/// <summary>Rozhodnutí shody bodů; větu z něj skládá obrazovka.</summary>
+/// <param name="Pred">Loď hned za ní, se kterou má shodu.</param>
+/// <param name="Misto">Umístění, kterého má víc, nebo její místo v rozhodující regatě.</param>
+/// <param name="Pocet">Kolikrát umístění má.</param>
+/// <param name="Proti">Kolikrát ho má druhá loď, nebo její místo v rozhodující regatě.</param>
+/// <param name="Zastavka">Slug rozhodující regaty.</param>
+public record ShodaPoradiDto(
+    string Pred, DuvodShody Duvod, int? Misto, int? Pocet, int? Proti, string? Zastavka);
 
 public record PoradiKategorieDto(string Kategorie, IReadOnlyList<PoradiLodiDto> Lode);
 
@@ -61,7 +73,9 @@ public record PoradiSerieDto(
     int VerzePravidel = 1,
     // Zastávka, proti které se měří `PoradiPred` — poslední ve `Zastavky`.
     // Prázdné, dokud není s čím srovnávat.
-    string? PredZastavkou = null);
+    string? PredZastavkou = null,
+    // Kolik regat poháru ročník má, bez zrušených — „po 7 z 8“ (VY9).
+    int? RegatCelkem = null);
 
 /// <summary>
 /// Průběžné pořadí seriálu, po kategoriích. Do poháru se boduje vždy uvnitř
@@ -278,6 +292,10 @@ public static class PoradiEndpoints
                             pujcovni.Contains(p.Lod)
                                 ? [.. zastavky.Select(z => kormidelnici
                                     .FirstOrDefault(k => k.ZavodId == z.Zavod.Id && k.Lod == p.Lod)?.Kormidelnik)]
+                                : null,
+                            p.Shoda is { } s
+                                ? new ShodaPoradiDto(s.Pred, s.Duvod, s.Misto, s.Pocet, s.Proti,
+                                    s.Zastavka is { } kde ? zastavky[obsazene[kde]].Zavod.Slug : null)
                                 : null);
                     }),
                 ]);
@@ -290,10 +308,15 @@ public static class PoradiEndpoints
                 await ZavodEndpoints.UznaniAsync(
                     db, z.Id, z.VysledkyUznanoV, z.Uznal, z.SnimekUznaniV, z.SnimekUznani, ct)));
 
+        var regatCelkem = await db.Zavody.CountAsync(
+            z => z.SerieId == serie.Id && z.Publikovano && z.Druh == DruhZastavky.Pohar
+                 && z.Stav != StavZavodu.Zruseny, ct);
+
         return TypedResults.Ok(new PoradiSerieDto(
             serie.Slug, serie.Nazev, serie.Rok,
             hlavicky,
             poradi, serie.VerzePravidel,
-            zastavky.Count >= 2 ? zastavky[^1].Zavod.Slug : null));
+            zastavky.Count >= 2 ? zastavky[^1].Zavod.Slug : null,
+            regatCelkem));
     }
 }

@@ -107,8 +107,10 @@ for (const sirka of SIRKY) {
       // Schová se jen písmo, ne blok: závoj pod textem je jeho pozadím
       // a s `visibility: hidden` by zmizel taky — kontrola by měřila
       // fotku bez závoje, tedy vstup, ne výsledek.
+      // Obrys tlačítka (bílý `box-shadow`) taky není podklad písma: bez toho
+      // by se bílé písmo měřilo proti vlastnímu bílému rámečku, 1:1.
       const bezTextu = await stranka.addStyleTag({
-        content: `.hero-text, .hero-text *{color:transparent!important;text-decoration-color:transparent!important;outline:none!important}
+        content: `.hero-text, .hero-text *{color:transparent!important;text-decoration-color:transparent!important;outline:none!important;box-shadow:none!important}
                   .hero-text *::before{visibility:hidden!important}`,
       });
       for (const r of radky) {

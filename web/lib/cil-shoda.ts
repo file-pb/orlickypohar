@@ -12,10 +12,9 @@
  * tak ji taky nese appka (`app/src/lib/cil.ts`): kdyby se v klepacím listu
  * držela jako číslo, rozpadla by se prvním dalším klepnutím.
  *
- * <b>Co drží čas a co drží místo.</b> Čas i příznak shody patří k místu,
- * ne k lodi — šipky přehazují lodě a čas zůstává tam, kde byl zapsaný
- * (tak se web chová od 14. 11. 2026). Prohození dvou shodných lodí je
- * proto úkon bez následku, ne chyba; totéž dělá `prohodVRade` ve formuláři.
+ * <b>Co drží čas a co drží loď.</b> Čas patří k místu, ne k lodi: šipky
+ * přehazují lodě a čas zůstává tam, kde byl zapsaný. Shoda jde od 15. 12.
+ * 2026 s loděmi, protože se posouvá celá řádka — stejně jako v appce.
  */
 
 /** Jedno místo v klepacím cílovém listu. */
@@ -77,16 +76,58 @@ export function odeberMisto(mista: readonly MistoVCili[], kde: number): MistoVCi
     );
 }
 
+/** Jedna řádka pořadí: loď sama, nebo lodě, které dojely shodně. */
+export type RadkaPoradi = {
+  /** Index prvního místa řádky v klepacím listu. */
+  od: number;
+  /** Místa v řádce, v pořadí zápisu. Nikdy prázdné. */
+  mista: MistoVCili[];
+};
+
 /**
- * Prohodí lodě na dvou místech. <b>Čas a shoda zůstávají u místa</b>, mění
- * se jen to, která loď na něm stojí.
+ * Posbírá místa do řádek pořadí — protějšek `skupiny` v appce
+ * (`app/src/lib/cil.ts`). Příznak na prvním místě se ignoruje, stejně
+ * jako v {@link cislaMist}.
  */
-export function prohodMista(mista: readonly MistoVCili[], z: number, na: number): MistoVCili[] {
-  if (z < 0 || na < 0 || z >= mista.length || na >= mista.length) return [...mista];
-  const id = mista.map((m) => m.id);
-  const [vyjmute] = id.splice(z, 1);
-  id.splice(na, 0, vyjmute);
-  return id.map((x, i) => ({ ...mista[i], id: x }));
+export function radkyPoradi(mista: readonly MistoVCili[]): RadkaPoradi[] {
+  const ven: RadkaPoradi[] = [];
+  mista.forEach((m, i) => {
+    const posledni = ven[ven.length - 1];
+    if (m.shodneSPredchozim && posledni) posledni.mista.push(m);
+    else ven.push({ od: i, mista: [m] });
+  });
+  return ven;
+}
+
+/**
+ * Posune <b>celou řádku</b> o jednu dřív (−1) nebo dál (1), jako `posun`
+ * v appce (CI4-3, 15. 12. 2026). Dřív šipka vzala ze shody jednu loď
+ * a druhá na místě zůstala — shoda pak tvrdila něco o jiné dvojici.
+ *
+ * <b>Čas zůstává u místa</b>, shoda jde s loděmi: řada okamžiků, jak cílem
+ * něco projelo, se nehne, mění se jen to, komu který patří.
+ */
+export function posunRadku(
+  mista: readonly MistoVCili[],
+  radka: number,
+  smer: -1 | 1,
+): MistoVCili[] {
+  const radky = radkyPoradi(mista);
+  const kam = radka + smer;
+  if (!radky[radka] || !radky[kam]) return [...mista];
+  [radky[radka], radky[kam]] = [radky[kam], radky[radka]];
+  return radky
+    .flatMap((r) => r.mista.map((m, i) => ({ id: m.id, shodneSPredchozim: i > 0 })))
+    .map((m, i) => ({ ...m, v: mista[i].v }));
+}
+
+/** Rozpojí celou řádku na jednotlivé lodě — i trojici jedním klepnutím. */
+export function rozdelRadku(mista: readonly MistoVCili[], radka: number): MistoVCili[] {
+  const r = radkyPoradi(mista)[radka];
+  if (!r) return [...mista];
+  return mista.map((m, i) =>
+    i > r.od && i < r.od + r.mista.length ? { ...m, shodneSPredchozim: false } : m,
+  );
 }
 
 /**
