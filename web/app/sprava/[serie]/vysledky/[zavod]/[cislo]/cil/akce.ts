@@ -1,10 +1,12 @@
 "use server";
 
+import type { Ukonceni, UkonNavrhu } from "@/lib/ukonceni";
 import { prihlas } from "@/lib/prihlasky";
 import {
   konecRozjizdky,
   nactiCilZTrasovani,
   nastavZnak,
+  navrhUkonceni,
   ulozCil,
   type ZapisLod,
   type ZapisRadek,
@@ -22,14 +24,30 @@ import {
 const platne = (cislo: number) => Number.isInteger(cislo) && cislo > 0;
 
 /**
- * Lodě, které trasování vidí blízko cílové čáry, od nejbližší (srovnání
- * cíle, bod 6). Pomůcka k řazení mřížky: když se dotaz nepovede, vrátí
- * prázdno a mřížka zůstane podle poháru.
+ * Na co se obrazovka ptá každých deset vteřin: lodě, které trasování vidí
+ * blízko cílové čáry, od nejbližší (srovnání cíle, bod 6), a návrh ukončení
+ * od pomocníka (CI5). Když se dotaz nepovede, vrátí `null` a platí, co
+ * obrazovka ví.
  */
-export async function bliziAkce(serie: string, zavod: string, cislo: number): Promise<number[]> {
-  if (!platne(cislo)) return [];
+export async function ctiCilAkce(
+  serie: string,
+  zavod: string,
+  cislo: number,
+): Promise<{ blizi: number[]; ukonceni: Ukonceni | null } | null> {
+  if (!platne(cislo)) return null;
   const { data } = await nactiCilZTrasovani(serie, zavod, cislo);
-  return (data?.blizi ?? []).map((b) => b.prihlaskaId);
+  return data ? { blizi: data.blizi.map((b) => b.prihlaskaId), ukonceni: data.ukonceni ?? null } : null;
+}
+
+/** Praporek pomocníka a odpověď toho, kdo velí (CI5). */
+export async function navrhAkce(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: UkonNavrhu,
+): Promise<{ chyba: string } | { ukonceni: Ukonceni }> {
+  if (!platne(cislo)) return { chyba: "Neplatné číslo rozjížďky." };
+  return navrhUkonceni(serie, zavod, cislo, ukon);
 }
 
 /**

@@ -193,7 +193,16 @@ public static class VysledkyEndpoints
                 "Cílová obrazovka. Zastavením je rozjížďka dojetá, i když lodě ještě nemají "
                 + "dojezd ani kód — ty se dopisují dál, zápis zůstává otevřený. Bez času "
                 + "v těle se vezme okamžik požadavku; `pustit: true` zastavení zruší a stav "
-                + "se dopočítá ze zápisu jako dřív. Zastavit jde jen odstartovanou rozjížďku.");
+                + "se dopočítá ze zápisu jako dřív. Zastavit jde jen odstartovanou rozjížďku. "
+                + "Pomocník, který nevelí, konec jen navrhuje (`/navrh-ukonceni`).");
+
+        g.MapPost("/{zavod}/rozjizdky/{cislo:int}/navrh-ukonceni", NavrhUkonceniAsync)
+            .Produces<UkonceniDto>()
+            .WithSummary("Návrh ukončení rozjížďky: navrhnout, vzít zpět, ještě ne")
+            .WithDescription(
+                "Kdo smí u vody. Pomocník konec rozjížďky navrhuje (`Navrhnout`, `VzitZpet`); kdo ji "
+                + "ukončit smí, odpovídá `/konec`, nebo `JesteNe`. Dokud jeden návrh čeká, druhý nic "
+                + "nemění. Stav návrhu vydává i `cil-z-trasovani`.");
 
         // Token jde v hlavičce, ne v cookie — proti podvrženému formuláři
         // tu není co chránit (stejně jako u obrázku článku).
@@ -585,7 +594,7 @@ public static class VysledkyEndpoints
     private static async Task<IResult> CilZTrasovaniAsync(
         string serie, string zavod, int cislo, ClaimsPrincipal kdo,
         Rozsahy rozsahy, VysledkySprava sprava, CilZTrasovaniSprava trasovani,
-        PomocniciSprava pomocnici, CancellationToken ct)
+        PomocniciSprava pomocnici, NavrhUkonceniSprava navrh, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
             return Results.NotFound();
@@ -595,7 +604,12 @@ public static class VysledkyEndpoints
         // ten, kdo smí zapisovat výsledky.
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
 
-        return Results.Ok(await trasovani.ProRozjizdkuAsync(rozjizdka, ct));
+        return Results.Ok(await trasovani.ProRozjizdkuAsync(rozjizdka, ct) with
+        {
+            Ukonceni = await navrh.StavAsync(
+                rozjizdka, await rozsahy.UzivatelIdAsync(kdo, ct),
+                await JenPomocnikAsync(kdo, rozsahy, rozsah, ct), ct),
+        });
     }
 
     private static async Task<IResult> StartAsync(
@@ -627,13 +641,17 @@ public static class VysledkyEndpoints
     private static async Task<IResult> KonecAsync(
         string serie, string zavod, int cislo, [FromBody] KonecVstup? vstup, ClaimsPrincipal kdo,
         Rozsahy rozsahy, VysledkySprava sprava, ZapisSprava zapis, TimeProvider cas,
-        Spolecne.OkolnostiSprava okolnosti, AppDbContext db, PomocniciSprava pomocnici, CancellationToken ct)
+        Spolecne.OkolnostiSprava okolnosti, AppDbContext db, PomocniciSprava pomocnici, NavrhUkonceniSprava navrh, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
             return Results.NotFound();
 
         var (rozsah, rozjizdka) = nalezena;
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
+        if (!await navrh.SmiUkoncitAsync(
+                rozjizdka.ZavodId, await rozsahy.UzivatelIdAsync(kdo, ct),
+                await JenPomocnikAsync(kdo, rozsahy, rozsah, ct), ct))
+            return Results.BadRequest(new { error = NavrhUkonceni.JenNavrh });
 
         var kdy = vstup?.Pustit == true ? (DateTimeOffset?)null : vstup?.KonecV ?? cas.GetUtcNow();
         if (await zapis.KonecAsync(rozjizdka, kdy, ct) is { } chyba)
@@ -653,6 +671,34 @@ public static class VysledkyEndpoints
 
         return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct));
     }
+
+    private static async Task<IResult> NavrhUkonceniAsync(
+        string serie, string zavod, int cislo, NavrhUkonceniVstup vstup, ClaimsPrincipal kdo,
+        Rozsahy rozsahy, VysledkySprava sprava, PomocniciSprava pomocnici, NavrhUkonceniSprava navrh,
+        CancellationToken ct)
+    {
+        if (await NajdiAsync(serie, zavod, cislo, rozsahy, sprava, ct) is not { } nalezena)
+            return Results.NotFound();
+
+        var (rozsah, rozjizdka) = nalezena;
+        if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
+
+        var jenPomocnik = await JenPomocnikAsync(kdo, rozsahy, rozsah, ct);
+        return await navrh.ProvedAsync(rozjizdka, vstup.Ukon, ja, jenPomocnik, ct) is { } chyba
+            ? Results.BadRequest(new { error = chyba })
+            : Results.Ok(await navrh.StavAsync(rozjizdka, ja, jenPomocnik, ct));
+    }
+
+    /// <summary>
+    /// Stojí u vody jen jako zaškrtnutý pomocník? Ptá se až za
+    /// <see cref="SmiUVodyAsync"/>, takže kdo není pořadatel ani rozhodčí,
+    /// prošel jako pomocník.
+    /// </summary>
+    private static async Task<bool> JenPomocnikAsync(
+        ClaimsPrincipal kdo, Rozsahy rozsahy, Rozsahy.Rozsah rozsah, CancellationToken ct) =>
+        !await SmiZapisovatAsync(kdo, rozsahy, rozsah, ct)
+        && !await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Rozhodci, rozsah.SerieId), ct);
 
     private static async Task<IResult> PapirAsync(
         string serie, string zavod, int cislo, IFormFile? soubor, ClaimsPrincipal kdo,

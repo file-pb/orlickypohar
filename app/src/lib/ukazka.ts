@@ -305,6 +305,29 @@ let navrhyStartu: { cislo: number; navrh: S['NavrhStartuDto']; nevzato: boolean 
  * tresty a rozhodnutí o návrzích vrací 403, jako server pomocníkovi.
  */
 let jakoPomocnik = false;
+
+/** Praporek v ukázce: Honza ho zvedne, jakmile na vodě zbývají tři lodě. */
+let praporekUkazky: { cislo: number; navrzenoV: string; zatimNe: boolean } | null = null;
+
+function ukonceniUkazky(cesta: string, cislo: number): S['UkonceniDto'] {
+  const r = regata(cesta)?.rozjizdky.find((x) => x.cislo === cislo);
+  const hotovo = r?.vysledky?.length ?? 0;
+  if (praporekUkazky?.cislo !== cislo) praporekUkazky = null;
+  if (!praporekUkazky && hotovo > 0 && listina(regata(cesta)!).length - hotovo <= 3)
+    praporekUkazky = { cislo, navrzenoV: new Date().toISOString(), zatimNe: false };
+  return {
+    smiUkoncit: true,
+    rozhoduje: 'Ty',
+    rozhodujesTy: true,
+    navrh: praporekUkazky && {
+      kdo: 'Honza Linhart',
+      navrzenoV: praporekUkazky.navrzenoV,
+      muj: false,
+      zatimNe: praporekUkazky.zatimNe ? 'Ty' : null,
+    },
+  };
+}
+
 export function ukazkaJakoPomocnik(zap: boolean): void {
   jakoPomocnik = zap;
 }
@@ -319,6 +342,7 @@ function nachystejTresty(data: Record<string, unknown>): void {
   predcasne = [];
   dalsiOcsId = 1;
   navrhyStartu = [];
+  praporekUkazky = null;
   jakoPomocnik = false;
 
   const ja = data['/ja'] as S['JaDto'] | undefined;
@@ -682,10 +706,17 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   // poslal server (`CilZTrasovaniDto.procNe`) — prázdný stav cílové
   // obrazovky tím řekne, proč nic nenavrhuje, místo aby mlčel. Dokud se
   // tahle cesta odbývala čtyřistačtyřkou, nešlo to v ukázce vidět vůbec.
-  if (/\/rozjizdky\/\d+\/cil-z-trasovani$/.test(c))
+  const mc = /\/rozjizdky\/(\d+)\/(cil-z-trasovani|navrh-ukonceni)$/.exec(c);
+  if (mc) {
+    const cislo = Number(mc[1]);
+    if (telo.ukon === 'JesteNe' && praporekUkazky) praporekUkazky.zatimNe = true;
+    const ukonceni = ukonceniUkazky(c, cislo);
     return Promise.resolve(
-      odpoved(200, { procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [] }),
+      odpoved(200, mc[2] === 'navrh-ukonceni' ? ukonceni : {
+        procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [], ukonceni,
+      }),
     );
+  }
 
   // <b>Návrhy pomocníka ze startu</b> (ST10). Převzetí jde touž cestou jako
   // velitelovo klepnutí, tady opakovaným voláním ukázky.

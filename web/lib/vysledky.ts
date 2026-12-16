@@ -372,6 +372,22 @@ export async function ulozCil(
  * ani kód (Filip, 20. 10. 2026: *„lodě bez cíle dopíšeme, ale čas už
  * zastav"*). Zápis zůstává otevřený a dopisuje se dál.
  */
+export async function navrhUkonceni(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: S["UkonNavrhuUkonceni"],
+): Promise<{ chyba: string } | { ukonceni: S["UkonceniDto"] }> {
+  const odpoved = await posli(
+    kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/navrh-ukonceni`),
+    { ukon },
+    "POST",
+  );
+  if (typeof odpoved === "string") return { chyba: odpoved };
+  if (!odpoved.ok) return { chyba: await hlaska(odpoved) };
+  return { ukonceni: (await odpoved.json()) as S["UkonceniDto"] };
+}
+
 export async function konecRozjizdky(
   serie: string,
   zavod: string,
