@@ -27,6 +27,7 @@ import {
   mozniKapitani,
   predvyplnenyPocet,
   tlacitkoOdeslani,
+  vetaBezPosadky,
   vyberLod,
   type Druh,
   type Pole,
@@ -85,7 +86,7 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
           { text: "Přihláška" },
         ]}
       />
-      <h1>Přihláška na {zavod.nazev}</h1>
+      <h1>Přihláška: {zavod.nazev}</h1>
       <p className="podtitulek">
         {datum(zavod.datum)}
         {zavod.poradatel && ` · ${zavod.poradatel}`} · přihláškou jede loď i pohár {serie.rok}
@@ -506,11 +507,7 @@ async function Formular({
         </div>
       ) : (
         <>
-          <p className="poznamka">
-            {nova
-              ? "Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě."
-              : "Posádku na lodi, kterou nevedeš, zapisuje její kapitán. Stačí počet osob na palubě."}
-          </p>
+          <p className="poznamka">{vetaBezPosadky(nova, !!lod && jePrihlasena(podana?.stav))}</p>
           {/* NA8-4 (Filip 15. 12. 2026: „Ano, i půjčená“): telefony posádky
               půjčené lodi dostanou QR jen na tuhle regatu, po schválení. */}
           {lod && jePrihlasena(podana?.stav) && (
