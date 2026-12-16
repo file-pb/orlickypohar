@@ -8342,7 +8342,7 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-dl-platny .rz-dl-st { background: transparent; color: var(--tlumeny); border-bottom: 1px solid var(--linka); }
 .rz-karta.kr-karta { grid-template-areas: "dl jm" "osa osa" "tah tah" "dal dal"; align-items: center; }
 .kr-karta .rz-dl-cas { font-weight: 700; }
-.kr-karta .kr-rozsah .rz-dl-cis { font-size: calc(var(--pismo-nadpis) * 0.85); letter-spacing: -0.03em; white-space: nowrap; align-self: center; }
+.kr-karta .kr-rozsah .rz-dl-cis { font-size: var(--pismo); letter-spacing: -0.03em; white-space: nowrap; align-self: center; }
 .kr-karta .rz-dl-jede.kr-rozsah .rz-dl-cis::after { margin-left: 1px; width: 5px; height: 5px; }
 .kr-jm { grid-area: jm; min-width: 0; }
 .kr-jm h3 { margin: 0; font-size: var(--pismo-nadpis); line-height: 1.25; }
