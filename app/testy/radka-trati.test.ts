@@ -16,6 +16,7 @@ import {
   predpisPrvku,
   predpisRadky,
   stavRadky,
+  najdiOtevrenou,
   znackyZTrati,
   type KonecProRadku,
   type VstupRadky,
@@ -101,6 +102,25 @@ zkus('oba konce brány jsou dvě značky, každá jednou', () => {
   const z = znackyZTrati([{ poradi: 1, typ: 'Brana', a: B, b: C }]);
   assert.equal(z.length, 2);
   assert.ok(z.every((x) => x.prujezdu === 1));
+});
+
+zkus('otevřená značka se najde i po přesunu, kdy má bóje nové id', () => {
+  const trat = (a: typeof A, b: typeof B) => [
+    { id: 11, poradi: 1, typ: 'OtocnaBoje', strana: 'PoLeve', a },
+    { id: 12, poradi: 2, typ: 'Brana', a: C, b },
+    { id: 13, poradi: 3, typ: 'OtocnaBoje', strana: 'PoPrave', a },
+  ];
+  const pred = znackyZTrati(trat(A, B));
+  const po = trat({ ...boje(9, 'Otočná 1'), sirka: 49.6 }, boje(8, 'Brána levá'));
+  const nova = najdiOtevrenou(po, pred.find((z) => z.boje.id === 1)!);
+  assert.equal(nova?.boje.id, 9);
+  assert.equal(nova?.boje.sirka, 49.6);
+  assert.equal(nova?.prujezdu, 2);
+  // Druhý konec brány nesmí spadnout na ten první.
+  assert.equal(najdiOtevrenou(po, pred.find((z) => z.boje.id === 2)!)?.boje.id, 8);
+  // Nepřesunutá zůstává, zmizelá značka není žádná jiná.
+  assert.equal(najdiOtevrenou(po, pred.find((z) => z.boje.id === 3)!)?.boje.id, 3);
+  assert.equal(najdiOtevrenou([], pred[0]), null);
 });
 
 zkus('chybějící druhý konec se pozná jen u dvoukoncového typu', () => {

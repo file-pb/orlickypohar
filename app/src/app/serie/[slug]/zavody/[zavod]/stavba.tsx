@@ -48,6 +48,7 @@ import {
   predpisRadky,
   dvoukonec,
   jeZMapy,
+  najdiOtevrenou,
   radkyPrvku,
   stavRadky,
   znackyZTrati,
@@ -256,9 +257,7 @@ export default function StavbaTrati() {
     };
   }, [slug, zavod, fotekCelkem]);
   const naMape = useMemo(() => naMapuZeSpravy(prvky ?? []), [prvky]);
-  const vybrana = otevrena
-    ? (znackyZTrati(prvky ?? []).find((z) => z.boje.id === otevrena.boje.id) ?? otevrena)
-    : null;
+  const vybrana = otevrena ? (najdiOtevrenou(prvky ?? [], otevrena) ?? otevrena) : null;
   const [fronta, setFronta] = useState<CekajiciPrvek[]>([]);
   const [hlaska, setHlaska] = useState<string | null>(null);
   const [posila, setPosila] = useState(false);
