@@ -597,8 +597,11 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
     color-mix(in srgb, var(--pozadi) 85%, transparent) 0,
     transparent 3.5rem,
     transparent calc(var(--hero) * 0.45),
-    rgba(10, 20, 26, 0.86) calc(var(--hero) + 2rem),
-    color-mix(in srgb, var(--pozadi) 86%, transparent) calc(var(--hero) + 2rem + 8rem),
+    /* Nejtmavší je u spodní hrany pruhu a do barvy stránky se slije dřív,
+       než začnou nadpisy oddílů (2,5 rem pod ním): ve světlém vzhledu na
+       tmavém přechodu zmizely (16. 12. 2026, měří `kontrast-fotky.mjs`). */
+    rgba(10, 20, 26, 0.86) var(--hero),
+    color-mix(in srgb, var(--pozadi) 92%, transparent) calc(var(--hero) + 2.25rem),
     color-mix(in srgb, var(--pozadi) 92%, transparent) 70%,
     var(--pozadi) 100%
   );
