@@ -8381,9 +8381,35 @@ a.kr-tuzka svg.rz-i { width: 18px; height: 18px; }
     grid-template-areas: "dl jm osa tah" "dal dal dal dal";
   }
   .rz-karta.kr-karta:has(> .kr-tuzka) { padding-right: 58px; }
+  .op-lide { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .kr-karta:has(> .kr-tuzka) .kr-jm { padding-right: 0; }
   .rz-dalsi.kr-tuzka > summary, a.kr-tuzka { top: 28px; right: 8px; }
 }
+
+/* ---------- karta místa v Oprávnění (NA15) ----------
+   Táž karta jako regata v Kalendáři, jen místo osy lidé v rolích. */
+.op-lide, .op-veta { grid-area: osa; min-width: 0; }
+.op-veta { margin: 0; color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.op-lide { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.op-lide > li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; align-items: start; }
+.op-lide > li > svg.rz-i { width: 18px; height: 18px; margin-top: 2px; color: var(--tlumeny); }
+.op-lide b, .op-lide summary { font-size: var(--pismo-drobne); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.op-lide b, .op-lide small { display: block; }
+.op-lide small { color: var(--tlumeny); font-size: var(--pismo-popisek); }
+.op-lide .chybi > svg.rz-i, .op-lide .chybi b { color: var(--voda); }
+/* Otevřené jméno potřebuje šířku na větu následku. */
+.op-lide > li:has(details[open]) { grid-column: 1 / -1; }
+details.druhe-klepnuti.op-clovek > summary { color: var(--text); list-style: none; }
+details.druhe-klepnuti.op-clovek > summary::-webkit-details-marker { display: none; }
+details.druhe-klepnuti.op-clovek > summary:hover { color: var(--voda); text-decoration: underline; }
+@media (pointer: coarse) {
+  details.druhe-klepnuti.op-clovek > summary { display: flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .op-lide > li > svg.rz-i { margin-top: 13px; }
+  .op-lide b { min-height: 44px; display: flex; align-items: center; }
+}
+.op-formular { grid-area: dal; min-width: 0; }
+.op-formular .udeleni { border: 0; padding: 0; margin: 0 0 6px; background: none; }
+.op-formular .poznamka { margin: 0; }
 
 /* ---------- osa se zastávkami ---------- */
 .rz-osa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; }
