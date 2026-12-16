@@ -165,6 +165,9 @@ export function ClenSPrepinacem({
         trackColor={{ false: t.linka, true: t.voda }}
         thumbColor={t.papir}
         ios_backgroundColor={t.linka}
+        // React Native dává přepínači na iOS `flex-start`, takže by visel
+        // nad středem řádku.
+        style={{ alignSelf: 'center' }}
       />
     </Pressable>
   );
