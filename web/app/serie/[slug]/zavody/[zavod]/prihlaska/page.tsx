@@ -21,7 +21,7 @@ import {
   DRUHY,
   druhZAdresy,
   druhZApi,
-  pocetKPredvyplneni,
+  predvyplnenyPocet,
   tlacitkoOdeslani,
   type Druh,
   type Pole,
@@ -302,8 +302,11 @@ async function Formular({
   const jedouZRozepsane = new Set([r.jedou ?? []].flat());
   const jede = (klic: string, vychozi: boolean) => (zRozepsane ? jedouZRozepsane.has(klic) : vychozi);
   const zapnuti = posadka ? posadka.lide.filter((c) => c.ja || jede(c.klic, c.jede)).length : 1;
-  const pocetZeZapnutych = !s("pocetOsob") && podana?.pocetOsob == null;
-  const pocet = s("pocetOsob") ?? String(pocetKPredvyplneni(zapnuti, podana?.pocetOsob ?? lod?.pocetOsobZMinula));
+  const { pocet, puvod } = predvyplnenyPocet(zapnuti, {
+    rozepsany: s("pocetOsob"),
+    podany: podana?.pocetOsob,
+    zMinula: lod?.pocetOsobZMinula,
+  });
 
   const nova = !lod;
   const nazevLodi = lod?.lod ?? s("nazev") ?? "";
@@ -542,10 +545,16 @@ async function Formular({
         Počet osob na palubě
         <input name="pocetOsob" type="number" inputMode="numeric" min={1} max={30} required defaultValue={pocet} />
         {posadka && (
-          <span className="poznamka">Spočítané z přepínačů. Přepiš, když jede i někdo bez appky.</span>
+          <span className="poznamka">
+            {puvod === "prepinace"
+              ? "Spočítané z přepínačů. Přepiš, když jede i někdo bez appky."
+              : puvod === "zMinula"
+                ? "Tolik vás jelo minule. Přepiš, když je to dnes jinak."
+                : "Počítej i toho, kdo jede bez appky."}
+          </span>
         )}
       </label>
-      {posadka && pocetZeZapnutych && <input type="hidden" name="pocetPuvodni" value={pocet} />}
+      {posadka && puvod === "prepinace" && <input type="hidden" name="pocetPuvodni" value={pocet} />}
 
       <label>
         Poznámka pro pořadatele <span className="poznamka">(nepovinná)</span>
