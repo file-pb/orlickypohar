@@ -119,7 +119,7 @@ export default async function TrackerRegaty({ params, searchParams }: Parametry)
           {okno.proc === "uznano" ? (
             <Link href={`/sprava/${serie}/vysledky/${zavod}`}>Výsledky regaty</Link>
           ) : (
-            <Link href={`/sprava/${serie}/zavod/${zavod}`}>Den regaty</Link>
+            <Link href={`/sprava/${serie}/zavod/${zavod}`}>Regata</Link>
           )}
         </p>
       </div>
@@ -315,7 +315,7 @@ function CoJeVidet({
       ) : (
         <p className="poznamka">
           Nastav to <b>před otevřením dne</b> — pak se zamkne. Výchozí: posádky jen sebe, ven nic. Volby
-          jsou i v Dni regaty u otevření dne.
+          jsou i v Regatě u otevření dne.
         </p>
       )}
 

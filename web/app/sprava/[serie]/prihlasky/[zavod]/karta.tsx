@@ -214,7 +214,7 @@ export function Schema({
                 {tel && tel.lodi > 0 && (
                     <div
                         className="rp-radar"
-                        title="Přihlášené a potvrzené lodě se spárovaným telefonem zapnutým ke sledování. Stejné číslo má Den regaty."
+                        title="Přihlášené a potvrzené lodě se spárovaným telefonem zapnutým ke sledování. Stejné číslo má Regata."
                     >
                         <I n="signal" />
                         <span>

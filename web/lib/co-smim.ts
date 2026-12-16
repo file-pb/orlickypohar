@@ -326,18 +326,16 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
     // jde dál. Ostatní dlaždice jsou místa, kam ten jízdní řád posílá.
     [
       {
-        nazev: "Den regaty",
-        uzky: "Den",
-        kratky: "den",
+        nazev: "Regata",
+        kratky: "regata",
         popis: "Co je dnes na řadě, krok za krokem.",
         kam: `/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(zavod)}`,
         role: "Organizator",
         pozadavek: { role: "Organizator", serie, zavod },
       },
       {
-        nazev: "Den regaty",
-        uzky: "Den",
-        kratky: "den",
+        nazev: "Regata",
+        kratky: "regata",
         popis: "Co je dnes na řadě, krok za krokem.",
         kam: `/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(zavod)}`,
         role: "Rozhodci",

@@ -128,6 +128,26 @@ export type Den = {
   denZ: string | null;
 };
 
+/** Stav části dne na praporku: barva (`trida`) a slova vedle něj. */
+export type StavMista = { trida: "s-hotovo" | "s-doplnit" | "s-nezacato"; text: string };
+
+/**
+ * <b>Praporek části dne</b> (Filip, 16. 12. 2026;
+ * `docs/srovnani/regata-praporky/SROVNANI.md`). Platí první shoda. Hotový
+ * den je zelený celý, i když u kroku zůstal vykřičník: oranžová by
+ * odporovala větě „Nic na tebe nečeká".
+ */
+export function stavMista(den: Den, misto: Misto): StavMista {
+  const kroky = den.kroky.filter((k) => k.misto === misto);
+  const hotove = kroky.filter((k) => k.stav === "hotovo").length;
+  if (den.hotovo || hotove === kroky.length) return { trida: "s-hotovo", text: "hotovo" };
+  if (misto === "voda") return { trida: "s-nezacato", text: "řídí appka" };
+  if (hotove > 0 || kroky.some((k) => k.stav === "pozor" || k.id === den.naRade)) {
+    return { trida: "s-doplnit", text: `k doplnění · ${hotove}/${kroky.length}` };
+  }
+  return { trida: "s-nezacato", text: "nezačato" };
+}
+
 /** „ze 2", „z 5": předložka podle toho, jak se číslo čte (ze dvou, ze tří, ze sedmi). */
 export function zeZ(n: number): "ze" | "z" {
   return [2, 3, 4, 7].includes(n) ? "ze" : "z";

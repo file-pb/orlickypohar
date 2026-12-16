@@ -9137,7 +9137,7 @@ span.rp-stitek { cursor: default; }
    sobě jde, tak jako u rozjížděk"). Jedna svislá čára přes všechna místa
    i karty pod kroky, uzly v kolečkách jako zastávky karty rozjížďky
    (`.rz-kr`): 4px čára v barvě linky, za hotovým krokem zelená, krok na
-   řadě větší s prstencem. Místa jsou mezititulky s ikonou v uzlu. Čáru
+   řadě větší s prstencem. Místa jsou praporky od kraje osy. Čáru
    kreslí položky samy (`::before`), proto nemají vnější okraje — mezera
    by ji přerušila; `flow-root` drží okraje karet uvnitř. */
 .den-rad { --den-osa: 32px; --den-odsaz: 42px; }
@@ -9149,11 +9149,17 @@ span.rp-stitek { cursor: default; }
 .den-kroky > li:has(> .den-krok.ok)::before, .den-sbal::before { background: var(--stav-vypsany); }
 .den-misto:first-child > .den-misto-nadpis::before { top: 50%; }
 .den-misto:last-child > .den-kroky > li:last-child::before { bottom: auto; height: 27px; }
-.den-misto-nadpis { display: grid; grid-template-columns: var(--den-osa) minmax(0, 1fr); gap: 10px; align-items: center; margin: 0; padding: 0.75rem 0 0.25rem; font-size: var(--pismo-popisek); font-weight: 700; color: var(--tlumeny); text-transform: uppercase; letter-spacing: 0.02em; }
-.den-misto-nadpis small { font-weight: 400; text-transform: none; }
-.den-misto-ik { position: relative; z-index: 1; justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--zvyrazneni); border: 2px solid var(--linka); color: var(--tlumeny); }
-.den-misto-ik svg.rz-i { width: 14px; height: 14px; }
-.den-misto.hotove .den-misto-ik { border-color: var(--stav-vypsany); color: var(--stav-vypsany); }
+/* Praporky částí dne (Filip, 16. 12. 2026; `docs/srovnani/regata-praporky`).
+   Barvu stavu nese `--misto`; modrá patří jen kroku na řadě. */
+.den-misto { --misto: var(--tlumeny); }
+.den-misto.s-hotovo { --misto: var(--stav-vypsany); }
+.den-misto.s-doplnit { --misto: var(--pozor-pismo); }
+.den-misto-nadpis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 18px 0 8px; color: var(--text); }
+.den-misto:first-child > .den-misto-nadpis { padding-top: 4px; }
+.praporek { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 30px 0 8px; font-size: var(--pismo-nadpis); font-weight: 800; line-height: 1.2; background: var(--misto); color: var(--papir); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%); }
+.praporek svg.rz-i { width: 18px; height: 18px; }
+.s-nezacato .praporek { background: var(--linka); color: var(--text); }
+.misto-stav { white-space: nowrap; font-size: var(--pismo-drobne); font-weight: 700; color: var(--misto); }
 .den-sbal { margin: 0; padding: 2px 0 2px var(--den-odsaz); min-height: 32px; display: flex; align-items: center; font-size: var(--pismo-drobne); color: var(--tlumeny); }
 .den-krok { position: relative; display: grid; grid-template-columns: var(--den-osa) minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 3px 0; }
 .den-t { position: relative; z-index: 1; justify-self: center; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--papir); border: 2px solid var(--tlumeny); color: var(--tlumeny); font-size: var(--pismo-popisek); font-weight: 800; }
@@ -9417,7 +9423,7 @@ details.pz-zbytek > .rp-detail { margin: 0 -12px 0 -56px; }
    pohledem. Na úzkém telefonu je osa užší, ať brána nepřijde o šířku. */
 @media (max-width: 479.98px) {
   .den-rad { --den-osa: 30px; --den-odsaz: 36px; }
-  .den-krok, .den-misto-nadpis { gap: 6px; }
+  .den-krok { gap: 6px; }
 }
 
 /* ==========================================================================
