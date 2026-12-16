@@ -47,9 +47,10 @@ const text = (p: Pole, klic: string) => {
  *
  * - `odpoved` je tlačítko mezikroku: `ona` (Ano, je to ona) pošle nalezenou
  *   loď, `jina` (Ne, jiná loď) novou loď s `jinaLod`.
- * - Počet osob se předvyplňuje počtem zapnutých přepínačů (PL1-6). Bez
- *   skriptu se nepřepočítá, když kapitán přepínač přepne, a proto se pošle,
- *   jen když ho kapitán sám přepsal; jinak ho spočítá server z `jedou`.
+ * - Počet osob, který vznikl ze zapnutých přepínačů (PL1-6), se bez skriptu
+ *   nepřepočítá, když kapitán přepínač přepne. Nepřepsaný ho proto spočítá
+ *   server z `jedou`. Pozná se podle `pocetPuvodni`, které formulář pošle
+ *   jen u takového čísla (`predvyplnenyPocet`); každé jiné platí, jak stojí.
  * - `jedou` se posílá, jen když formulář přepínače měl (`posadkaPoslana`):
  *   bez nich by prázdný seznam z posádky všechny vyřadil.
  */
@@ -90,9 +91,21 @@ export function vstupZFormulare(p: Pole): Vstup {
   };
 }
 
-/** Počet osob k předvyplnění: zapnutí lidé, nebo podaná přihláška (PL1-6). */
-export function pocetKPredvyplneni(zapnuti: number, podany: number | null | undefined): number {
-  return podany ?? Math.max(1, zapnuti);
+/**
+ * Počet osob k předvyplnění a odkud je (PL1-6): rozepsaný, z podané
+ * přihlášky, z minulé regaty lodi, a teprve když nic z toho není, zapnutí
+ * lidé. Jen ten poslední smí server přepočítat z přepínačů. Číslo z minula
+ * se dřív vydávalo za spočítané, a tak kapitán viděl 3 a uložila se 1
+ * (hlášeno z provozu 16. 12. 2026).
+ */
+export function predvyplnenyPocet(
+  zapnuti: number,
+  odkud: { rozepsany?: string; podany?: number | null; zMinula?: number | null },
+): { pocet: string; puvod: "rozepsany" | "podany" | "zMinula" | "prepinace" } {
+  if (odkud.rozepsany) return { pocet: odkud.rozepsany, puvod: "rozepsany" };
+  if (odkud.podany != null) return { pocet: String(odkud.podany), puvod: "podany" };
+  if (odkud.zMinula != null) return { pocet: String(odkud.zMinula), puvod: "zMinula" };
+  return { pocet: String(Math.max(1, zapnuti)), puvod: "prepinace" };
 }
 
 /** Tlačítko nese jméno lodi (PL1-9). */
