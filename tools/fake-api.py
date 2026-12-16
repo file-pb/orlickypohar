@@ -3491,7 +3491,9 @@ for _i, (_stav, _duvod) in zip(sorted(LOD_PODLE_ID)[-3:], [
 # Čekající loď v mocku jela jako všechny ostatní; v API by přihláška
 # z webu výsledky neměla. Bez tohohle by se „Vyndat z poháru" nikde
 # neukázalo a kontrola dotyku by ho nezměřila.
-BEZ_VYSLEDKU = {sorted(LOD_PODLE_ID)[-3]}
+# Ročník před sezónou lodě nemá (`data/2027-kalendar.json`), proto řezy:
+# prázdný seznam dá prázdnou množinu, ne pád při startu.
+BEZ_VYSLEDKU = set(sorted(LOD_PODLE_ID)[-3:-2])
 
 
 def ma_vysledky_v_rocniku(klic):
@@ -3520,16 +3522,16 @@ def prihlaska_rocniku_dto(lod_id):
 
 # Čekající žádost o převzetí lodi (`PrevzetiLodi.cs`) u první lodi
 # ročníku, ať je ve správě vidět, jak ji rozhodčí vyřídí.
-PREVZETI = {sorted(LOD_PODLE_ID)[0]: {
+PREVZETI = {lod_id: {
     "narok": 1, "kdo": "Petra Malá", "email": "petra.mala@example.test", "emailOvereno": True,
     "poznamka": "Loď jsme koupili loni na podzim.", "podanV": "2026-12-04T19:30:00+01:00",
-}}
+} for lod_id in sorted(LOD_PODLE_ID)[:1]}
 
 
 # Loď, kterou rozhodčí nedávno předal — ve správě je u ní *Vrátit předání*.
-PREDANI = {sorted(LOD_PODLE_ID)[1]: {
+PREDANI = {lod_id: {
     "komu": "Tomáš Kupec", "od": "Karel Prodal", "kdy": "2026-12-05T10:15:00+01:00",
-}}
+} for lod_id in sorted(LOD_PODLE_ID)[1:2]}
 
 
 def ucet_majitele(lod_id, stav):

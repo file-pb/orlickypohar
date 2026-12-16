@@ -69,7 +69,15 @@ export default async function Sprava() {
           {minule.length > 0
             ? "V letošním ročníku žádnou roli nemáš. Správu minulých ročníků najdeš v nabídce ⋮ nahoře."
             : "Žádnou roli ve správě nemáš."}{" "}
-          Svoje lodě najdeš v <Link href="/moje-lode">Mých lodích</Link>.
+          {/* Stav přihlášek stojí v kalendáři pod regatou (NA8-3); bez
+              seznamu ročníků vede odkaz na Moje lodě, ty fungují pro každého. */}
+          Přihlášky svých lodí najdeš{" "}
+          {verejne[0] ? (
+            <Link href={`/serie/${verejne[0].slug}#kalendar`}>v kalendáři</Link>
+          ) : (
+            <Link href="/moje-lode">u svých lodí</Link>
+          )}
+          .
         </p>
       </>
     );

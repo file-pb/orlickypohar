@@ -138,7 +138,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&
                 (sezeni ? (
-                  <Profil ja={ja} duvod={duvod} mojeLode={mojeLode} />
+                  <Profil ja={ja} duvod={duvod} mojeLode={mojeLode} minule={minule.map((r) => r.slug)} />
                 ) : (
                   <OdkazUcet />
                 ))}
