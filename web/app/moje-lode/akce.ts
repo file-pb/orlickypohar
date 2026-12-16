@@ -15,10 +15,10 @@ export async function vystavKodAkce(formular: FormData) {
 
   if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   if (stav !== "ok" || !data)
-    redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent("Kód se nepovedlo vystavit.")}`);
+    redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent("Kód se nepovedlo vystavit.")}#lod-${lod}`);
 
   await zapamatujVystaveny("moje", { kod: data.kod, lod, doKdy: data.platiDo });
-  redirect(`/moje-lode?lod=${lod}`);
+  redirect(`/moje-lode?lod=${lod}#lod-${lod}`);
 }
 
 /** Odebere člověka z lodi. Posledního kapitána API odebrat nenechá. */
@@ -29,8 +29,8 @@ export async function odeberAkce(formular: FormData) {
   const chyba = await odeberPripojeni(lod, vazba);
   redirect(
     chyba
-      ? `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(chyba)}`
-      : `/moje-lode?lod=${lod}&stav=odebrano`,
+      ? `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(chyba)}#lod-${lod}`
+      : `/moje-lode?lod=${lod}&stav=odebrano#lod-${lod}`,
   );
 }
 
@@ -46,8 +46,8 @@ export async function rozhodniNarokAkce(formular: FormData) {
   const chyba = await rozhodniNarok(lod, narok, prijmout);
   redirect(
     chyba
-      ? `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(chyba)}`
-      : `/moje-lode?lod=${lod}&stav=${prijmout ? "prijato" : "zamitnuto"}`,
+      ? `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(chyba)}#lod-${lod}`
+      : `/moje-lode?lod=${lod}&stav=${prijmout ? "prijato" : "zamitnuto"}#lod-${lod}`,
   );
 }
 
@@ -68,10 +68,10 @@ export async function pozviKlicemAkce(formular: FormData) {
 
   if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   if (stav !== "ok" || !data)
-    redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`);
+    redirect(`/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}#lod-${lod}`);
 
   await zapamatujVystaveny("klic", { kod: data.kod, lod, doKdy: data.platiDo });
-  redirect(`/moje-lode?lod=${lod}`);
+  redirect(`/moje-lode?lod=${lod}#lod-${lod}`);
 }
 
 /** Zapne nebo vypne vysílání polohy u jednoho telefonu. Vratné. */
@@ -84,8 +84,8 @@ export async function prepniSledovaniAkce(formular: FormData) {
   if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   redirect(
     stav === "ok"
-      ? `/moje-lode?lod=${lod}&stav=${sleduje ? "sledujeme" : "nesledujeme"}`
-      : `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`,
+      ? `/moje-lode?lod=${lod}&stav=${sleduje ? "sledujeme" : "nesledujeme"}#lod-${lod}`
+      : `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}#lod-${lod}`,
   );
 }
 
@@ -98,8 +98,8 @@ export async function odeberKlicAkce(formular: FormData) {
   if (stav === "neprihlasen" || stav === "odmitnut") redirect(prihlaseniZpet(`/moje-lode?lod=${lod}`));
   redirect(
     stav === "ok"
-      ? `/moje-lode?lod=${lod}&stav=klic-odebran`
-      : `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}`,
+      ? `/moje-lode?lod=${lod}&stav=klic-odebran#lod-${lod}`
+      : `/moje-lode?lod=${lod}&chyba=${encodeURIComponent(procNejde(stav))}#lod-${lod}`,
   );
 }
 
@@ -125,6 +125,6 @@ export async function opravPrihlaskuAkce(formular: FormData) {
   redirect(
     chyba
       ? `/moje-lode/oprava?lod=${lod}&chyba=${encodeURIComponent(chyba)}`
-      : `/moje-lode?lod=${lod}&stav=opraveno`,
+      : `/moje-lode?lod=${lod}&stav=opraveno#lod-${lod}`,
   );
 }

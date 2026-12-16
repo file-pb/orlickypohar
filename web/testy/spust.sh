@@ -234,6 +234,11 @@ echo
 echo "== Potvrzení po přepnutí stavu rozjížďky =="
 node --experimental-strip-types ./potvrzeni-stavu.test.ts
 
+# NA8 (14. 12. 2026): Moje lodě — skupiny, mřížka a kdo má položku v nabídce.
+echo
+echo "== Moje lodě: skupiny, osa a mřížka =="
+node --experimental-strip-types ./moje-lode.test.ts
+
 echo
 echo "== Popisek tabulky pořadí a shoda bodů =="
 node --experimental-strip-types ./hlavicka-poradi.test.ts

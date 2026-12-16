@@ -127,7 +127,7 @@ function jednaLod(l: VstupLodi, v: VstupPole): LodPole {
     // řekne, kde byla naposled.
     const telefon = stavTelefonu(klice);
     if (telefon === "nema")
-      return s("mimo", "mimo", "bez telefonu", "bez telefonu", true, stari === null ? "spáruje kapitán v Mých lodích" : kde());
+      return s("mimo", "mimo", "bez telefonu", "bez telefonu", true, stari === null ? "spáruje kapitán v kalendáři u regaty" : kde());
     if (telefon === "odepnuty") return s("mimo", "mimo", "telefon odepnutý");
   }
 
