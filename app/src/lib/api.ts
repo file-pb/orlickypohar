@@ -1271,41 +1271,6 @@ export const pozviDoPosadky = (lod: number, serie: string, zavod: string) =>
 export const odeberPripojeni = (lod: number, vazba: number) =>
   posliBezOdpovedi(`/ja/lode/${lod}/pripojeni/${vazba}`, 'DELETE');
 
-export type LodNaRegatu = S['LodKapitanaNaRegatuDto'];
-export type ShodaLodi = S['ShodaLodiDto'];
-export type ClenLodi = S['ClenLodiDto'];
-
-const cestaPrihlaskyApi = (serie: string, zavod: string) =>
-  `/ja/serie/${encodeURIComponent(serie)}/zavody/${encodeURIComponent(zavod)}/prihlaska`;
-
-/** Moje lodě vůči regatě i s podanou přihláškou (PL1, API-2). `null` je nepřihlášený. */
-export const nactiLodeNaRegatu = (serie: string, zavod: string) =>
-  nactiZaSebe<LodNaRegatu[]>(cestaPrihlaskyApi(serie, zavod));
-
-/** Volné lodě z půjčovny. Přihlásí je kdokoli s účtem. */
-export const nactiLodeZPujcovny = (serie: string, zavod: string) =>
-  nactiZaSebe<LodNaRegatu[]>(`${cestaPrihlaskyApi(serie, zavod)}/pujcovni`);
-
-/**
- * Odešle přihlášku, nebo upraví podanou (PL4-2). Shoda jména a loď, kterou
- * vede jiný, přijdou jako mezikrok (409 s nalezenou lodí). `null` znamená,
- * že přihlášení vypršelo.
- */
-export async function odesliPrihlasku(
-  serie: string,
-  zavod: string,
-  vstup: S['PrihlaskaKapitanaVstup'],
-  uprava: boolean,
-): Promise<{ lod?: string; shoda?: ShodaLodi } | null> {
-  try {
-    return await posliZaSebe<{ lod?: string }>(cestaPrihlaskyApi(serie, zavod), vstup, uprava ? 'PUT' : 'POST');
-  } catch (e) {
-    const shoda = e instanceof OdmitnutoServerem && e.stav === 409 ? (e.telo as ShodaLodi | null) : null;
-    if (shoda?.lod) return { shoda };
-    throw e;
-  }
-}
-
 /**
  * Nejbližší regata lodi, ke které má telefon klíč (API-5, ZA7-14): i bez
  * účtu. `null` bez klíče, s neplatným klíčem, nebo když loď nic nečeká.
