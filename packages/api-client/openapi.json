@@ -18163,6 +18163,12 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "znak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },

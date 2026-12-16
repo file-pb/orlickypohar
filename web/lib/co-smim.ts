@@ -192,80 +192,36 @@ function prvniPlatna(udelena: Udelena[], varianty: Varianta[]): Polozka | null {
 
 /**
  * Co se dá dělat s celým ročníkem. Pořadí je podle toho, jak často se to
- * dělá: regaty a lodě vedou, oprávnění se nastaví raz za rok.
+ * dělá: kalendář vede, oprávnění se nastaví raz za rok.
  */
 export function polozkyRocniku(udelena: Udelena[], serie: string): Polozka[] {
   const kam = (cesta: string) => `/sprava/${encodeURIComponent(serie)}${cesta}`;
 
   const vse: Varianta[][] = [
-    // <b>Co teď už tab není</b> (DR9 a NA10, Filip 14. 12. 2026). Co na
-    // člověka čeká, ukáže badge na tabu, počet v řádku regaty a štítek
-    // v Dni regaty (`lib/na-tahu.ts`); adresa ročníku přesměruje na Regaty.
+    // <b>Tři taby</b> (NA3, Filip 15. 12. 2026): Kalendář · Novinky ·
+    // Oprávnění. *Co teď* nahradily badge (DR9, NA10), *Lodě* detail lodi
+    // na `/lode/{id}` (NA9), kalendář a zápis výsledků zanikly 10. 12.
+    // (konzilium nad navigací ročníku). Staré adresy přesměrují.
     //
-    // <b>Regaty chtějí přehled zastávek</b>, a ten API pouští jen pořadateli
+    // <b>Kalendář chce přehled zastávek</b>, a ten API pouští jen pořadateli
     // a rozhodčímu (403 → `nesmi`). Čistý editor by dostal tab, který mu
-    // nenaplní nikdy nic.
+    // nenaplní nikdy nic. Pořadatel jedné zastávky ho dostane přes
+    // `poradatelemVRocniku` a vypsání závodu má v okně své regaty.
     [
       {
-        nazev: "Regaty",
+        nazev: "Kalendář",
         popis: "Kdy se která jede, co u ní visí a vypsání tvé regaty.",
-        kam: kam("/regaty"),
+        kam: kam(""),
         role: "Organizator",
         pozadavek: { role: "Organizator", serie },
         kdyz: (u) => poradatelemVRocniku(u, serie),
       },
       {
-        nazev: "Regaty",
+        nazev: "Kalendář",
         popis: "Stav regat ročníku, založení regaty a potvrzení termínů.",
-        kam: kam("/regaty"),
+        kam: kam(""),
         role: "Rozhodci",
         pozadavek: { role: "Rozhodci", serie },
-      },
-    ],
-    // <b>Kalendář už tab není</b> (konzilium nad navigací ročníku,
-    // 10. 12. 2026, bod 3; postaveno 11. 12. 2026). Založení, termíny,
-    // potvrzení termínu, komunitní akce a zveřejnění ročníku jsou v tabu
-    // *Regaty*, krok zpět a zrušení v patě okna regaty, vypsání v dlaždici
-    // *Vypsání závodu*. Pořadatel jedné zastávky má cestu dál: tab *Regaty*
-    // dostane přes `poradatelemVRocniku` a vypsání vlastního závodu je v okně
-    // jeho regaty (audit obsazení, 26. 10. 2026: funkce bez cesty). Stará
-    // adresa `/kalendar` přesměruje na *Regaty*.
-    // <b>Zápis výsledků už tab není</b> (konzilium nad navigací ročníku,
-    // 10. 12. 2026, `docs/konzilium/navigace-rocniku/ZAVER.md`). Ze seznamu
-    // regat se nevybírá — běžně se pracuje s jednou, aktuální regatou
-    // a frontu „k revizi, k uznání, zapsat dojezdy" nese *Co teď*. Rozjížďky
-    // jedné regaty jsou dlaždice *Rozjížďky* v okně regaty; stará adresa
-    // `/vysledky` přesměruje na *Regaty*.
-    // <b>Lodě</b>: kdo jede v poháru, kdo na to čeká a kdo k lodi patří
-    // (`VSTUP-LODI.md`). Server pouští rozhodčího a pořadatele celého
-    // ročníku (`PrihlaskyRocnikuEndpoints`); pověření k jedné regatě ne,
-    // proto tu není `kdyz: poradatelemVRocniku` — slib, který API odmítne.
-    //
-    // <b>Tab Kapitáni zmizel</b> (konzilium nad navigací ročníku, etapa 3,
-    // 10. 12. 2026). Kapitány a posádku vidí správce v detailu lodi; API
-    // kapitánů je pořád jen jeho, ostatním ten oddíl schová 403. Varianta
-    // správce stojí první, ať jeho popis řekne, co tu navíc má.
-    [
-      {
-        nazev: "Lodě",
-        popis: "Schválit lodě do poháru, určit kapitána, přeřadit kategorii.",
-        kam: kam("/prihlasky"),
-        role: "Spravce",
-        pozadavek: { role: "Spravce", serie },
-      },
-      {
-        nazev: "Lodě",
-        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
-        kam: kam("/prihlasky"),
-        role: "Rozhodci",
-        pozadavek: { role: "Rozhodci", serie },
-      },
-      {
-        nazev: "Lodě",
-        popis: "Schválit lodě do poháru, vrátit, deaktivovat.",
-        kam: kam("/prihlasky"),
-        role: "Organizator",
-        pozadavek: { role: "Organizator", serie },
       },
     ],
     [{

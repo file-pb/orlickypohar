@@ -8,6 +8,8 @@ import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { body } from "@/app/body";
 import { lodeSeShodou, poKolika, vetyShody, vydano } from "@/lib/hlavicka-poradi";
 import { radekOpravy, VETA_PORADI } from "@/lib/uznani-pruh";
+import { nactiDetailyLodi } from "@/lib/detail-lodi-nacti";
+import { OdkazDetailLodi } from "@/app/odkaz-detail-lodi";
 import { kormidelnikRegaty, pujcovna } from "@/lib/slovnik-kapitana";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -42,6 +44,8 @@ export default async function Poradi({ params, searchParams }: Parametry) {
     throw e;
   }
   if (!poradi) notFound();
+  // Detail lodi jen rozhodčímu a správci ročníku (NA9-2).
+  const detaily = await nactiDetailyLodi(slug);
 
   const nic = poradi.kategorie.every((k) => k.lode.length === 0);
   // Taby jen pro třídy, které v pořadí něco mají — prázdný tab je slepá ulička.
@@ -98,6 +102,7 @@ export default async function Poradi({ params, searchParams }: Parametry) {
             slug={slug}
             nazev={poradi.nazev}
             regatCelkem={poradi.regatCelkem}
+            detail={detaily?.odkaz}
           />
           {predZastavkou && (
             <p className="poznamka">
@@ -126,12 +131,14 @@ function Tabulka({
   slug,
   nazev,
   regatCelkem,
+  detail,
 }: {
   kategorie: PoradiKategorie;
   zastavky: Zastavka[];
   slug: string;
   nazev: string;
   regatCelkem?: number | null;
+  detail?: (kategorie: string, lod: string) => string | undefined;
 }) {
   if (kategorie.lode.length === 0) return null;
   const seShodou = lodeSeShodou(kategorie.lode);
@@ -195,6 +202,7 @@ function Tabulka({
                   ) : (
                     l.majitel && <div className="majitel">{l.majitel}</div>
                   )}
+                  <OdkazDetailLodi kam={detail?.(kategorie.kategorie, l.lod)} lod={l.lod} />
                 </td>
                 <td className="body">{body(l.bodyPoSkrtu)}</td>
                 <td className="cislo">{body(l.body)}</td>

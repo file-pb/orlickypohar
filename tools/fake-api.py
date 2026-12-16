@@ -3440,7 +3440,7 @@ OTEVRENY = ("Navrzeno", "KRevizi")
 # --- Přihlášky ročníku ------------------------------------------------------
 # Opsané z `Features/Serial/PrihlaskyRocniku.cs`. Mock je jinak celý
 # schválený; tři lodi od konce dostanou ostatní stavy, aby obrazovka
-# `/sprava/{ročník}/prihlasky` ukázala frontu i úkony za druhým klepnutím.
+# `/sprava/{ročník}/lode/{id}` ukázala všechny úkony za druhým klepnutím.
 MOZNE_Z = {
     "Ceka": ["Schvalena", "KDoplneni", "Odmitnuta"],
     "KDoplneni": ["Schvalena", "Odmitnuta"],
@@ -3480,6 +3480,7 @@ def prihlaska_rocniku_dto(lod_id):
         "predani": PREDANI.get(lod_id),
         # SENDY jela loni jako SANDY — rozhodčí ji přejmenoval (bod 11).
         "drive": ["SANDY"] if LODE[klic]["nazev"] == "SENDY" else [],
+        "znak": LODE[klic].get("znak"),
     }
 
 
@@ -5739,9 +5740,6 @@ class H(BaseHTTPRequestHandler):
             return self.send_error(404)
         vstup = self.telo_zadosti() or {}
         na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip()
-        # Uznaná regata je zmrazená; projde jen archivní Potvrzeno.
-        if uznana(z) and na not in ("Potvrzeno", r["stavVysledku"]):
-            return self.chyba(400, RECIT_UZNANI) or None
         if na != st["stav"] and na not in MOZNE_Z[st["stav"]]:
             return self.chyba(400, "Z tohohle stavu loď takhle přepnout nejde.")
         if na in ("KDoplneni", "Odmitnuta") and not duvod:
@@ -8457,7 +8455,10 @@ class H(BaseHTTPRequestHandler):
                                "kategorie": p["kategorie"],
                                "pujcovni": p["lod"] in PUJCOVNI,
                                "jeli": jeli_dto(p["lod"]) if p["lod"] in PUJCOVNI else None}
-                              for p in D["prihlasky"]],
+                              for p in D["prihlasky"]
+                              # Jen lodě v poháru, jako `PrihlaskyRocniku.Pocitane`.
+                              if p["lod"] not in PRIHLASKA_ID
+                              or STAV_PRIHLASEK.get(PRIHLASKA_ID[p["lod"]], {}).get("stav") == "Schvalena"],
                 # Podle čeho se ročník boduje — ZPJ 25.1 to chce venku dřív,
                 # než se loď přihlásí. Čísla jsou opsaná z `PravidlaBodovani.V1`
                 # a ze `Serie.PocetSkrtu`, stejně jako zbytek bodování v mocku:
