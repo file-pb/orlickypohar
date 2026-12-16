@@ -291,7 +291,9 @@ const s = StyleSheet.create({
   plocha: { width: '100%', overflow: 'hidden', borderRadius: 10, borderWidth: 1, backgroundColor: '#aad3df' },
   zdroj: { fontSize: 11, marginTop: 4 },
   ram: { position: 'relative' },
-  tlacitka: { position: 'absolute', top: 8, right: 8, gap: 8 },
+  // Vlevo: vpravo nahoře stojí plovoucí nabídka ⋮ a při rolování
+  // tlačítko zakryla (proklik 15. 12. 2026).
+  tlacitka: { position: 'absolute', top: 8, left: 8, gap: 8 },
   tlacitko: {
     width: 44,
     height: 44,
