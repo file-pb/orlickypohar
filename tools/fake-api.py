@@ -3238,7 +3238,8 @@ def vypsani_dto(z):
     body = [
         ("J1.1(1)", "Název, místo, datum a pořadatel",
          f"{z['nazev']}, {D['nazev']}\nTermín: {den_cesky(z['datum'])}\n"
-         f"Pořadatel: {z.get('poradatel') or 'neuvedený'}\nMísto konání: neuvedené"),
+         f"Pořadatel: {z.get('poradatel') or 'neuvedený'}\nMísto konání: {z.get('mistoKonani') or 'neuvedené'}"
+         + (f"\nPlánovaný počet rozjížděk: {z['pocetRozjizdek']}" if z.get("pocetRozjizdek") else "")),
         ("J1.1(2)", "Podle kterých pravidel se jede",
          "Závod bude řízen podle pravidel, jak jsou definována v Závodních "
          "pravidlech jachtingu (ZPJ) 2025–2028."),
@@ -3262,7 +3263,7 @@ def vypsani_dto(z):
          f"Vyzývací znamení první rozjížďky: {cas_cesky(z['prvniVyzyvaciZnameni'])}, "
          f"{den_cesky(z['prvniVyzyvaciZnameni'])}.\n"
          "Časy dalších rozjížděk oznámí závodní komise na rozpravě."),
-        ("J1.3(4)", "Dráha", None),
+        ("J1.3(4)", "Dráha", z.get("draha")),
         ("J1.3(5)", "Bodování",
          "Boduje se podle Dodatku A Závodních pravidel jachtingu (nízkobodový "
          "systém), s těmito odchylkami a doplňky poháru:\n"
@@ -3825,6 +3826,31 @@ def protesty_zapnute(z):
     return not z.get("protestyVypnute")
 
 
+# Kolonky vypsání, jak je vydává řádek kalendáře a přijímá `PUT …/vypsani`.
+KOLONKY_VYPSANI = ("mistoKonani", "draha", "posledniStartV", "uzaverkaPrihlasek",
+                   "startovne", "prvniVyzyvaciZnameni", "pocetRozjizdek")
+
+
+def orientacni_start(z):
+    """Start podle vypsání: znamení plus procedura (`Vypsani.OrientacniStart`)."""
+    if not (znameni := z.get("prvniVyzyvaciZnameni")):
+        return None
+    return (_Dt.fromisoformat(znameni.replace("Z", "+00:00"))
+            + _Td(minutes=z.get("delkaProceduryMin", 5))).isoformat()
+
+
+def zaloz_prvni_rozjizdku(z):
+    """První rozjížďka z vypsání (VR6) jako `ZapisSprava.ZalozPrvniAsync`."""
+    from datetime import date
+    if (z["stav"] != "Vypsany" or z.get("druh", "Pohar") != "Pohar" or z["rozjizdky"]
+            or (z.get("datumKonce") or z["datum"]) < date.today().isoformat()):
+        return
+    z["rozjizdky"].append({
+        "cislo": 1, "startV": None, "konecV": None, "stav": "Planovana", "doSerie": True,
+        "orientacniStartV": orientacni_start(z),
+        "stavVysledku": "Navrzeno", "publikovano": False, "vysledky": []})
+
+
 def zastavka_radek(z):
     # Kalendář je práce rozhodčího: vypsat regatu, posunout termín, zrušit.
     rozhodci = smi_ted("Rozhodci")
@@ -3860,6 +3886,8 @@ def zastavka_radek(z):
             # Přepíná pořadatel té regaty, rozhodčí i správce.
             "protestyZapnute": protesty_zapnute(z),
             "smiProtesty": rozhodci or organizator,
+            **{k: z.get(k) for k in KOLONKY_VYPSANI},
+            "delkaProceduryMin": z.get("delkaProceduryMin", 5),
             # Vypsat a odjet patří pořadateli, zbytek řady rozhodčímu
             # (`Kalendar.KdoSmi`); zrušit smí i pořadatel té regaty
             # (`Kalendar.SmiIPoradatel`, Filip 10. 12. 2026).
@@ -5538,6 +5566,8 @@ class H(BaseHTTPRequestHandler):
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/protesty$', cesta)):
             return self.prepni_protesty(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/vypsani$', cesta)):
+            return self.uloz_vypsani(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/poradatelsky-tym$', cesta)):
             return self.nastav_tym(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)$', cesta)):
@@ -7978,6 +8008,27 @@ class H(BaseHTTPRequestHandler):
         prerad_kalendar()
         return self.odpoved(zastavka_radek(z))
 
+    def uloz_vypsani(self, slug):
+        """Kolonky vypsání; prázdné maže (`KalendarSprava.VypsaniAsync`)."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or smi_ted("Organizator", slug)):
+            return self.send_error(403)
+        telo = self.telo_zadosti()
+        pocet = telo.get("pocetRozjizdek")
+        if pocet is not None and not 1 <= pocet <= 30:
+            return self.chyba(400, "Počet rozjížděk je od 1 do 30, nebo nech pole prázdné.")
+        stary = orientacni_start(z)
+        z.update({k: telo.get(k) for k in KOLONKY_VYPSANI})
+        z["delkaProceduryMin"] = telo.get("delkaProceduryMin") or 5
+        for r in z["rozjizdky"]:
+            if (r["cislo"] == 1 and r["stav"] == "Planovana" and not r.get("startV")
+                    and r.get("orientacniStartV") == stary):
+                r["orientacniStartV"] = orientacni_start(z)
+        zaloz_prvni_rozjizdku(z)
+        return self.odpoved(zastavka_radek(z))
+
     def prepni_protesty(self, slug):
         """Zapne, nebo vypne protesty (`KalendarEndpoints.ProtestyAsync`)."""
         z = self.zastavka(slug)
@@ -8023,6 +8074,7 @@ class H(BaseHTTPRequestHandler):
             return self.send_error(403)
 
         z["stav"] = na
+        zaloz_prvni_rozjizdku(z)
         return self.odpoved(zastavka_radek(z))
 
     def publikuj_zastavku(self, slug):

@@ -163,7 +163,7 @@ public static class KalendarEndpoints
 
     private static async Task<IResult> VypsaniAsync(
         string serie, string zavod, VypsaniKolonkyVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, KalendarSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, KalendarSprava sprava, ZapisSprava zapis, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, rozsahy, sprava, ct) is not { } zastavka)
             return Results.NotFound();
@@ -178,6 +178,7 @@ public static class KalendarEndpoints
 
         if (await sprava.VypsaniAsync(zastavka, vstup, ct) is { } chyba)
             return Results.BadRequest(new { error = chyba });
+        await zapis.ZalozPrvniAsync(zastavka, ct);
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
@@ -226,7 +227,7 @@ public static class KalendarEndpoints
 
     private static async Task<IResult> StavAsync(
         string serie, string zavod, StavZastavkyVstup vstup, ClaimsPrincipal kdo,
-        Rozsahy rozsahy, KalendarSprava sprava, CancellationToken ct)
+        Rozsahy rozsahy, KalendarSprava sprava, ZapisSprava zapis, CancellationToken ct)
     {
         if (await NajdiAsync(serie, zavod, rozsahy, sprava, ct) is not { } zastavka)
             return Results.NotFound();
@@ -244,6 +245,9 @@ public static class KalendarEndpoints
 
         if (await sprava.PrepniStavAsync(zastavka, vstup.Stav, ct, await rozsahy.UzivatelIdAsync(kdo, ct)) is { } chyba)
             return Results.BadRequest(new { error = chyba });
+        // Vypsání vyplněné dřív, než se regata vypsala, rozjížďku založit
+        // nemohlo; založí se teď.
+        await zapis.ZalozPrvniAsync(zastavka, ct);
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, zastavka, ct));
     }
@@ -321,7 +325,8 @@ public static class KalendarEndpoints
                 ProtestyZapnute: !z.ProtestyVypnute,
                 // Stejná brána jako `ProtestyAsync`: pořadatel téhle regaty,
                 // rozhodčí, správce (ten je obojí přes `Prava.Pokryva`).
-                SmiProtesty: SmiKalendar || organizator);
+                SmiProtesty: SmiKalendar || organizator,
+                PocetRozjizdek: z.PocetRozjizdek);
         }
     }
 

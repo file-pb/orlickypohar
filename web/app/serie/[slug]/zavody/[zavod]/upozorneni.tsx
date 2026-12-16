@@ -73,6 +73,13 @@ function dnuOd(kdy: string) {
 /** Datum v pražském pásmu jako YYYY-MM-DD — regaty se jedou na Orlíku. */
 const denVPraze = (kdy: Date) => kdy.toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
 
+const denSlovy = (iso: string) =>
+  new Date(iso).toLocaleDateString("cs-CZ", {
+    day: "numeric",
+    month: "numeric",
+    timeZone: "Europe/Prague",
+  });
+
 /** Jede se dnes? U vícedenní regaty platí celé rozpětí. */
 export function jedeSeDnes(zavod: ZavodDetail, ted = new Date()): boolean {
   if (zavod.stav === "Zruseny") return false;
@@ -177,7 +184,12 @@ export function upozorneniZastavky(
       klic: "orientacni",
       text: (
         <>
-          {orientacni.cislo}. rozjížďka začne zhruba v {cas(orientacni.orientacniStartV)}.
+          {orientacni.cislo}. rozjížďka začne{" "}
+          {/* Z vypsání je známá i týdny předem (VR6), a hodina sama by
+              zněla jako dnes. */}
+          {denVPraze(new Date(orientacni.orientacniStartV)) !== denVPraze(new Date()) &&
+            `${denSlovy(orientacni.orientacniStartV)} `}
+          zhruba v {cas(orientacni.orientacniStartV)}.
         </>
       ),
     });

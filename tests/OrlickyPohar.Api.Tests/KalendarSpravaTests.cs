@@ -229,7 +229,8 @@ public class KalendarSpravaTests(PostgresFixture fixture)
                 Draha: "start u mola, točná levobokem",
                 PosledniStartV: new TimeOnly(16, 0),
                 Startovne: "450 Kč",
-                DelkaProceduryMin: 5), default);
+                DelkaProceduryMin: 5,
+                PocetRozjizdek: 3), default);
         });
 
         Assert.Null(chyba);
@@ -242,6 +243,7 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         Assert.Equal("Marina Orlík", ulozena.MistoKonani);
         Assert.Equal("start u mola, točná levobokem", ulozena.Draha);
         Assert.Equal(new TimeOnly(16, 0), ulozena.PosledniStartV);
+        Assert.Equal(3, ulozena.PocetRozjizdek);
 
         // A teď to podstatné: prázdný formulář vymaže, nenechá staré.
         Assert.Null(await VeSluzbeAsync(async sp =>
@@ -257,6 +259,7 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         Assert.Null(prazdna.MistoKonani);
         Assert.Null(prazdna.Draha);
         Assert.Null(prazdna.PosledniStartV);
+        Assert.Null(prazdna.PocetRozjizdek);
         Assert.Null(prazdna.Startovne);
         // Délka procedury prázdná být nemůže — bez ní by se nedal spustit
         // odpočet. Vrací se na výchozích pět minut podle ZPJ 26.
@@ -281,6 +284,78 @@ public class KalendarSpravaTests(PostgresFixture fixture)
         });
 
         Assert.NotNull(chyba);
+    }
+
+    // --- První rozjížďka z vypsání (VR6, 14. 12. 2026) ---------------------
+
+    /// <summary>Uloží vypsání a pak založí první rozjížďku, jako to dělá endpoint.</summary>
+    private Task<List<Rozjizdka>> VypisAsync(int serieId, string slug, VypsaniKolonkyVstup vstup) =>
+        VeSluzbeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var sprava = sp.GetRequiredService<KalendarSprava>();
+            var zastavka = await sprava.NajdiAsync(serieId, slug, default);
+            Assert.Null(await sprava.VypsaniAsync(zastavka!, vstup, default));
+            await sp.GetRequiredService<ZapisSprava>().ZalozPrvniAsync(zastavka!, default);
+            return await db.Rozjizdky.AsNoTracking().Where(r => r.ZavodId == zastavka!.Id).ToListAsync();
+        });
+
+    private async Task<(int SerieId, string Slug)> RegataVeStavuAsync(string rocnik, StavZavodu stav, int posunDni)
+    {
+        var serieId = await RocnikAsync(rocnik);
+        var (zalozena, _) = await SpravaAsync(s => s.ZalozAsync(serieId, Vstup("Jarní vítr", 5, 15), default));
+        await VeSluzbeAsync(async sp =>
+        {
+            var den = Api.Features.Spolecne.Praha.Den(DateTimeOffset.UtcNow).AddDays(posunDni);
+            return await sp.GetRequiredService<AppDbContext>().Zavody.Where(z => z.Id == zalozena!.Id)
+                .ExecuteUpdateAsync(z => z.SetProperty(x => x.Stav, stav)
+                    .SetProperty(x => x.Datum, den).SetProperty(x => x.DatumKonce, (DateOnly?)null));
+        });
+        return (serieId, zalozena!.Slug);
+    }
+
+    private static readonly DateTimeOffset Znameni = new(2027, 5, 15, 8, 55, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Vypsani_zalozi_prave_jednu_rozjizdku_a_cas_jde_s_nim()
+    {
+        var (serieId, slug) = await RegataVeStavuAsync("vr6-prvni", StavZavodu.Vypsany, 10);
+
+        var prvni = Assert.Single(await VypisAsync(serieId, slug,
+            new(PrvniVyzyvaciZnameni: Znameni, DelkaProceduryMin: 5, PocetRozjizdek: 3)));
+        Assert.Equal(1, prvni.Cislo);
+        Assert.False(prvni.Publikovano);
+        Assert.Equal(Znameni.AddMinutes(5), prvni.OrientacniStartV);
+
+        // Druhé uložení nepřidá další a posunutý čas si vezme s sebou.
+        var posunuta = Assert.Single(await VypisAsync(serieId, slug,
+            new(PrvniVyzyvaciZnameni: Znameni.AddHours(1), DelkaProceduryMin: 5, PocetRozjizdek: 3)));
+        Assert.Equal(Znameni.AddHours(1).AddMinutes(5), posunuta.OrientacniStartV);
+    }
+
+    [Fact]
+    public async Task Cas_ktery_rekl_rozhodci_vypsani_neprepise()
+    {
+        var (serieId, slug) = await RegataVeStavuAsync("vr6-cas", StavZavodu.Vypsany, 10);
+        var prvni = Assert.Single(await VypisAsync(serieId, slug, new(PrvniVyzyvaciZnameni: Znameni)));
+        var jinak = Znameni.AddHours(3);
+        await VeSluzbeAsync(sp => sp.GetRequiredService<AppDbContext>().Rozjizdky
+            .Where(r => r.Id == prvni.Id)
+            .ExecuteUpdateAsync(r => r.SetProperty(x => x.OrientacniStartV, jinak)));
+
+        var po = Assert.Single(await VypisAsync(serieId, slug, new(PrvniVyzyvaciZnameni: Znameni.AddHours(1))));
+        Assert.Equal(jinak, po.OrientacniStartV);
+    }
+
+    /// <summary>Před vypsáním rozjížďka vzniknout nesmí a do minulé regaty ji oprava textu nepřidá.</summary>
+    [Theory]
+    [InlineData("vr6-potvrzena", StavZavodu.Potvrzeny, 10)]
+    [InlineData("vr6-odjeta", StavZavodu.Odjety, -10)]
+    [InlineData("vr6-minula", StavZavodu.Vypsany, -10)]
+    public async Task Jinde_vypsani_rozjizdku_nezaklada(string rocnik, StavZavodu stav, int posunDni)
+    {
+        var (serieId, slug) = await RegataVeStavuAsync(rocnik, stav, posunDni);
+        Assert.Empty(await VypisAsync(serieId, slug, new(PocetRozjizdek: 2)));
     }
 
     // --- Odjetá regata a pohár (konzilium 27. 11. 2026, bod 3) -------------

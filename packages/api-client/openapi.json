@@ -22416,6 +22416,13 @@
                             "integer"
                         ],
                         "format": "int32"
+                    },
+                    "pocetRozjizdek": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },
@@ -23374,6 +23381,13 @@
                     "smiProtesty": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "pocetRozjizdek": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
                     }
                 }
             },

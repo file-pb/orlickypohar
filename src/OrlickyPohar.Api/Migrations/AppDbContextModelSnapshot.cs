@@ -2993,6 +2993,9 @@ namespace OrlickyPohar.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<int?>("PocetRozjizdek")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PocetSkrtu")
                         .HasColumnType("integer");
 
