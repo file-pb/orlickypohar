@@ -3846,13 +3846,6 @@ details.druhe-klepnuti button {
 }
 details.druhe-klepnuti.nebezpecne button { color: var(--stav-zruseny); border-color: currentColor; }
 
-/* Stav článku jako štítek. Publikovaný nese barvu, protože jediný je
-   venku; koncept a skryté jsou tlumené, smazané červené. */
-.stitek.clanek-publikovano { color: var(--text); border-color: currentColor; }
-.stitek.clanek-draft { color: var(--tlumeny); border-style: dashed; }
-.stitek.clanek-skryty { color: var(--tlumeny); }
-.stitek.clanek-smazano { color: var(--stav-zruseny); border-color: currentColor; }
-
 /* Náhled v kartě novinky.
 
    Mřížka místo obalu navíc: fotka je v prvním sloupci přes všechny řádky,
@@ -8367,6 +8360,14 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 }
 .rz-dalsi.kr-tuzka > summary:hover, .rz-dalsi.kr-tuzka[open] > summary { color: var(--voda); background: var(--zvyrazneni); }
 .rz-dalsi.kr-tuzka > summary svg.rz-i { width: 18px; height: 18px; }
+/* Tužka jako odkaz (karta článku, NA14). */
+a.kr-tuzka {
+  position: absolute; top: 16px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: var(--r); color: var(--tlumeny);
+}
+a.kr-tuzka:hover { color: var(--voda); background: var(--zvyrazneni); }
+a.kr-tuzka svg.rz-i { width: 18px; height: 18px; }
+.kr-karta .rz-dl-cis svg.rz-i { width: 28px; height: 28px; margin: 4px auto; display: block; }
 .kr-karta:has(> .kr-tuzka) .kr-jm { padding-right: 36px; }
 .kr-hlavicka { position: relative; margin-top: 1.5rem; }
 .kr-hlavicka > h2 { margin: 0; min-height: 44px; display: flex; align-items: center; }
@@ -8381,7 +8382,7 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
   }
   .rz-karta.kr-karta:has(> .kr-tuzka) { padding-right: 58px; }
   .kr-karta:has(> .kr-tuzka) .kr-jm { padding-right: 0; }
-  .rz-dalsi.kr-tuzka > summary { top: 28px; right: 8px; }
+  .rz-dalsi.kr-tuzka > summary, a.kr-tuzka { top: 28px; right: 8px; }
 }
 
 /* ---------- osa se zastávkami ---------- */

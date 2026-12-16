@@ -261,3 +261,8 @@ node --experimental-strip-types ./novinky-regaty.test.ts
 echo
 echo "== Karta regaty v Kalendáři =="
 node --experimental-strip-types ./karta-regaty.test.ts
+
+# NA14 (16. 12. 2026): karta článku — stavy, oddíly, přechody a datum vydání.
+echo
+echo "== Karta článku =="
+node --experimental-strip-types ./karta-clanku.test.ts

@@ -178,8 +178,9 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts
   app/sprava/[serie]/novinky/[zavod]/  Novinky regaty (NA12): články zúžené na
-                              ni, dlaždici vidí jen kdo o ní smí psát. Seznam,
-                              formulář i akce sdílí s tabem Novinky ročníku
+                              ni, dlaždici vidí jen kdo o ní smí psát. Karty
+                              (NA14, obraz skládá lib/karta-clanku.ts), formulář
+                              i akce sdílí s tabem Novinky ročníku
                               (`clanky/psani.tsx`, `clanky/akce.ts`); návrat
                               k regatě nese `?regata=` (lib/novinky-regaty.ts)
   …/boje/[zavod]/              tratě regaty jako řádky, vybraná rozbalená v kartu

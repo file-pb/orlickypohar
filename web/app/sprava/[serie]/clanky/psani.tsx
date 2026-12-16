@@ -1,15 +1,16 @@
-import Link from "@/app/sprava/odkaz";
-import { datumClanku } from "@/app/datum";
-import { STAVY, jeWeb, nazevStavu, type ClanekRadek, type PrehledClanku, type StavClanku } from "@/lib/clanky";
-import { cestaClanku } from "@/lib/novinky-regaty";
-import { stavAkce, zalozAkce } from "./akce";
+import { I, SpriteIkon } from "@/app/sprava/ikony";
+import { jeWeb, nazevStavu, type ClanekRadek, type PrehledClanku, type StavClanku } from "@/lib/clanky";
+import { oddilyClanku } from "@/lib/karta-clanku";
+import { mnozne } from "@/lib/karta-rozjizdky";
+import { zalozAkce } from "./akce";
+import { KartaClanku } from "./karta-clanku";
 
 /**
  * Seznam článků a formulář nového: <b>jediné místo</b> pro Novinky ročníku,
  * obecné články i Novinky regaty (NA12). `regata` znamená, že se píše z okna
  * té regaty — předvybere ji a akce se vracejí tam.
  */
-export type ZpravyClanku = { chyba?: string; stav?: string; nastav?: StavClanku };
+export type ZpravyClanku = { chyba?: string; stav?: string; nastav?: StavClanku; kde?: string };
 
 export function HlaskyClanku({ zpravy }: { zpravy: ZpravyClanku }) {
   return (
@@ -39,7 +40,7 @@ export function HlaskyClanku({ zpravy }: { zpravy: ZpravyClanku }) {
   );
 }
 
-export function NovyClanek({
+function NovyClanek({
   serie,
   prehled,
   regata,
@@ -107,97 +108,131 @@ export function NovyClanek({
   );
 }
 
-export function SeznamClanku({
+/**
+ * <b>Novinky v kartách</b> (NA14): pás, tlačítko Napsat článek a oddíly
+ * Rozepsané, Venku, Stažené a Smazané. Prázdný oddíl se neukazuje.
+ */
+export function Novinky({
   serie,
+  prehled,
   clanky,
   regata,
+  zpravy,
 }: {
   serie: string;
+  prehled: PrehledClanku;
   clanky: ClanekRadek[];
   regata?: string;
+  zpravy: ZpravyClanku;
 }) {
-  // Starší API smazané nevydávalo vůbec; novější je vydá se stavem a tady
-  // se oddělí do koše pod výpisem.
-  const zive = clanky.filter((c) => c.stav !== "Smazano");
-  const smazane = clanky.filter((c) => c.stav === "Smazano");
+  const { rozepsane, venku, starsi, stazene, smazane } = oddilyClanku(clanky);
+  const celkemVenku = venku.length + starsi.length;
+  const karty = (seznam: ClanekRadek[], plne = false) => (
+    <ul className="rz-seznam">
+      {seznam.map((c, i) => (
+        <li key={c.slug}>
+          <KartaClanku serie={serie} clanek={c} regata={regata} hlavni={plne && i === 0} />
+        </li>
+      ))}
+    </ul>
+  );
+  const oddily = [
+    { nazev: "Rozepsané", obsah: rozepsane.length > 0 && karty(rozepsane, true) },
+    {
+      nazev: "Venku",
+      obsah: celkemVenku > 0 && (
+        <>
+          {karty(venku)}
+          {starsi.length > 0 && (
+            <details className="oddil-regat">
+              <summary>Starší ({starsi.length})</summary>
+              {karty(starsi)}
+            </details>
+          )}
+        </>
+      ),
+    },
+    { nazev: "Stažené", obsah: stazene.length > 0 && karty(stazene) },
+  ].filter((o) => o.obsah);
+  const [prvni, ...dalsi] = oddily;
 
   return (
     <>
-      {zive.length === 0 ? (
-        <p className="prazdno">{regata ? "Regata zatím žádný článek nemá." : "Zatím tu nic není."}</p>
+      <SpriteIkon />
+      <PasClanku venku={celkemVenku} koncepty={rozepsane.length} stazene={stazene.length} />
+
+      {/* Tlačítko stojí v řádku prvního nadpisu, ať je první kterýkoliv
+          oddíl. Po odmítnutém založení zůstane formulář otevřený. */}
+      <div className="kr-hlavicka">
+        {prvni && <h2>{prvni.nazev}</h2>}
+        <details id="novy-clanek" open={zpravy.kde === "novy"}>
+          <summary className="rz-btn">
+            <I n="pridat" /> Napsat článek
+          </summary>
+          <NovyClanek serie={serie} prehled={prehled} regata={regata} />
+        </details>
+      </div>
+      {prvni ? (
+        prvni.obsah
       ) : (
-        <ul className="seznam novinky">
-          {zive.map((c) => (
-            <li key={c.slug}>
-              <Radek serie={serie} clanek={c} regata={regata} />
-            </li>
-          ))}
-        </ul>
+        <p className="prazdno">{regata ? "Regata zatím žádný článek nemá." : "Zatím tu nic není."}</p>
       )}
+      {dalsi.map((o) => (
+        <section key={o.nazev}>
+          <h2>{o.nazev}</h2>
+          {o.obsah}
+        </section>
+      ))}
 
       {/* Koš. Smazaný článek dřív z výpisu zmizel a vrátit se dal jen
           podle ručně psané adresy — měkké mazání bez cesty zpět je pro
-          uživatele mazání tvrdé (revize webu, 9-rizika nález 8). Sbalené,
-          aby se jím nemuselo probírat při každém psaní. */}
+          uživatele mazání tvrdé (revize webu, 9-rizika nález 8). */}
       {smazane.length > 0 && (
-        <details className="uprava-samostatna">
+        <details className="oddil-regat">
           <summary>Smazané ({smazane.length})</summary>
-          <ul className="seznam">
-            {smazane.map((c) => (
-              <li key={c.slug} className="karta">
-                <div className="nazev">
-                  <Link href={cestaClanku(serie, { slug: c.slug, regata })}>{c.titulek}</Link>
-                </div>
-                <form action={stavAkce}>
-                  <input type="hidden" name="serie" value={serie} />
-                  {regata && <input type="hidden" name="regata" value={regata} />}
-                  <input type="hidden" name="slug" value={c.slug} />
-                  <input type="hidden" name="stav" value="Draft" />
-                  <button type="submit">Vrátit jako koncept</button>
-                </form>
-              </li>
-            ))}
-          </ul>
+          {karty(smazane)}
         </details>
       )}
     </>
   );
 }
 
-function Radek({ serie, clanek, regata }: { serie: string; clanek: ClanekRadek; regata?: string }) {
+/** Pás „Články · venku N z M", bez smazaných. Bez článků se neukazuje. */
+function PasClanku({ venku, koncepty, stazene }: { venku: number; koncepty: number; stazene: number }) {
+  const celkem = venku + koncepty + stazene;
+  if (celkem === 0) return null;
+  const sirka = (n: number) => ({ width: `${(100 * n) / celkem}%` });
   return (
-    <div className="karta">
-      <div className="nazev">
-        <Link href={cestaClanku(serie, { slug: clanek.slug, regata })}>{clanek.titulek}</Link>
-        <span className={`stitek clanek-${clanek.stav.toLowerCase()}`}>
-          {nazevStavu(clanek.stav)}
-        </span>
-        {!regata && clanek.zavodNazev && <span className="stitek">{clanek.zavodNazev}</span>}
-        {/* Který článek regatu uvádí. Bez štítku by se to muselo zjišťovat
-            otevíráním jednoho po druhém. */}
-        {clanek.uvodnik && <span className="stitek uvodnik-stitek">úvodník</span>}
+    <section className="pz-pas" aria-label="Články">
+      <p className="pz-pas-h">
+        <b>
+          Články · venku {venku} z {celkem}
+        </b>
+      </p>
+      <div className="pz-mira" aria-hidden="true">
+        <i className="pz-m-ok" style={sirka(venku)} />
+        <i className="pz-m-ty" style={sirka(koncepty)} />
+        <i className="pz-m-chybi" style={sirka(stazene)} />
       </div>
-      <div className="detail">
-        {datumClanku(clanek.publikovanoV)}
-        {clanek.autor && ` · ${clanek.autor}`}
-      </div>
-
-      {/* Přepnutí stavu rovnou ze seznamu: nejčastější úkon je „vydat to",
-          a ten nemá stát otevření článku. */}
-      <div className="stavy">
-        {STAVY.filter((s) => s.stav !== clanek.stav).map((s) => (
-          <form key={s.stav} action={stavAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            {regata && <input type="hidden" name="regata" value={regata} />}
-            <input type="hidden" name="slug" value={clanek.slug} />
-            <input type="hidden" name="stav" value={s.stav} />
-            {/* Viditelný text napřed — viz obrazovka přihlášek. */}
-            <button type="submit" title={s.popis} aria-label={`${s.nazev} — ${s.popis}`}>
-              {s.nazev}
-            </button>
-          </form>
-        ))}
-      </div>
-    </div>
+      <p className="pz-leg">
+        <span className="pz-leg-ok">{venku} venku</span>
+        {koncepty > 0 && (
+          <span className="pz-leg-ty">
+            {mnozne(koncepty, "koncept", "koncepty", "konceptů")}
+          </span>
+        )}
+        {stazene > 0 && (
+          <span className="pz-leg-chybi">
+            {mnozne(stazene, "stažený", "stažené", "stažených")}
+          </span>
+        )}
+      </p>
+    </section>
   );
 }
+
+/** Konec lana: kolik článků tu je, bez smazaných. */
+export const pocetClanku = (clanky: readonly ClanekRadek[]) => {
+  const n = clanky.filter((c) => c.stav !== "Smazano").length;
+  return n > 0 ? mnozne(n, "článek", "články", "článků") : undefined;
+};
