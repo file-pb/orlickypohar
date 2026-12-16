@@ -37,6 +37,8 @@ const CESTY = {
   "telefon-ne": <><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /><path d="M3 3l18 18" /></>,
   baterie: <><rect x="2" y="7" width="18" height="10" rx="2" /><path d="M22 10.5v3" /><rect x="4.5" y="9.5" width="3" height="5" fill="currentColor" stroke="none" /></>,
   obalka: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  // Osa regaty v Kalendáři (NA13): zastávka Termín.
+  kalendar: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M8.5 3v4M15.5 3v4" /></>,
   pridat: <path d="M12 5v14M5 12h14" />,
 } as const;
 

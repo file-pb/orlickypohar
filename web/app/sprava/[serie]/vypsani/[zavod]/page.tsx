@@ -107,7 +107,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
 
       <p className="poznamka">
         Z těchto údajů se skládá <b>vypsání závodu</b>; co zůstane prázdné, dokument přizná.
-        Termín, název a počty do poháru se mění na řádku regaty v tabu{" "}
+        Termín, název a počty do poháru se mění na kartě regaty v tabu{" "}
         <Link href={`/sprava/${serie}#${zavod}`}>Kalendář</Link>.
       </p>
 

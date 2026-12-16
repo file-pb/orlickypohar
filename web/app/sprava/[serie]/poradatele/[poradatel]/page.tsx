@@ -158,7 +158,7 @@ export default async function SpravaPoradatele({ params, searchParams }: Paramet
             <input name="nazev" required maxLength={120} defaultValue={p.nazev} />
             <span className="poznamka">
               Přejmenování přepíše jméno na všech regatách klubu. Jiného pořadatele regatě
-              přiřadíš v úpravě termínu a údajů na řádku regaty v tabu Kalendář.
+              přiřadíš v úpravě termínu a údajů na kartě regaty v tabu Kalendář.
             </span>
           </label>
 

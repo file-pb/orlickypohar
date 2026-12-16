@@ -48,7 +48,16 @@ export type Ukol = {
   veci: { text: string; kam: string }[];
   /** Kolik věcí úkon nese (přihlášek, rozjížděk) — do vět, ne do badge. */
   pocet: number;
+  /** Termíny k potvrzení: nese je pás a karty regat, ne karta ročníku (NA13). */
+  terminy?: true;
 };
+
+/**
+ * Pustí server potvrzení termínu tomu, kdo se dívá? Jedno pravidlo pro
+ * červené číslo, pás termínů i tlačítko na kartě regaty.
+ */
+export const smiPotvrditTermin = (z: { stav: S["StavZavodu"]; mozneStavy: readonly S["StavZavodu"][] }) =>
+  z.stav === "Planovany" && z.mozneStavy.includes("Potvrzeny");
 
 /** Co výpočet potřebuje; načte to `na-tahu-nacti.ts`. */
 export type VstupNaTahu = {
@@ -182,9 +191,10 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
     ukoly.push({
       sloveso: n === 1 ? "potvrdit termín" : `potvrdit ${n} ${tvar(n, "termín", "termíny", "termínů")}`,
       nazev: n === 1 ? "Potvrdit termín" : "Potvrdit termíny",
-      popis: "Termín potvrdíš na řádku regaty.",
+      popis: "Termín potvrdíš na kartě regaty.",
       kam: `${koren}#${encodeURIComponent(v.kPotvrzeni[0].slug)}`,
       role: rozhodci ? "Rozhodci" : "Organizator",
+      terminy: true,
       veci: v.kPotvrzeni.map((r) => ({ text: r.text, kam: `${koren}#${encodeURIComponent(r.slug)}` })),
       pocet: n,
     });
@@ -212,8 +222,12 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
   return ukoly;
 }
 
-/** Úkoly ročníku mimo regaty, pro kartu „Ročník · na tahu jsi ty" (NA3-3). */
-export const ukolyRocniku = (ukoly: readonly Ukol[]) => ukoly.filter((u) => !u.zavod);
+/**
+ * Úkoly ročníku mimo regaty, pro kartu „Ročník · na tahu jsi ty" (NA3-3).
+ * Termíny v ní nejsou: ukazuje je pás a karty regat (NA13), v červeném čísle
+ * zůstávají.
+ */
+export const ukolyRocniku = (ukoly: readonly Ukol[]) => ukoly.filter((u) => !u.zavod && !u.terminy);
 
 /** Úkony jedné regaty, pro její řádek a pro Den regaty. */
 export const ukolyRegaty = (ukoly: readonly Ukol[], zavod: string) => ukoly.filter((u) => u.zavod === zavod);

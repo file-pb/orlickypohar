@@ -48,11 +48,25 @@ export function UpravaTerminu({
   okno?: string;
   trida?: string;
 }) {
-  const akce = zastavka.druh === "Akce";
-  const veta = vetaPresunu(zastavka.stav, akce);
   return (
     <details className={trida} id={`termin-${zastavka.slug}`} open={!!chyba}>
       <summary>Upravit termín a údaje</summary>
+      <FormularTerminu serie={serie} zastavka={zastavka} chyba={chyba} okno={okno} />
+    </details>
+  );
+}
+
+/** Formulář bez rozbalovače; rozbalovač si nese i karta regaty v Kalendáři. */
+export function FormularTerminu({
+  serie,
+  zastavka,
+  chyba,
+  okno,
+}: Omit<Parameters<typeof UpravaTerminu>[0], "trida">) {
+  const akce = zastavka.druh === "Akce";
+  const veta = vetaPresunu(zastavka.stav, akce);
+  return (
+    <>
       {chyba?.text && (
         <p className="hlaska chyba" role="alert">
           {chyba.text}
@@ -86,7 +100,7 @@ export function UpravaTerminu({
         <button type="submit">Uložit</button>
         {veta && <p className="poznamka">{veta}</p>}
       </form>
-    </details>
+    </>
   );
 }
 

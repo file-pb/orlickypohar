@@ -18,6 +18,7 @@ import {
   stavTratiURozjizdkyAkce,
 } from "../akce";
 import { I, type Ikona } from "@/app/sprava/ikony";
+import { OsaZastavek } from "@/app/sprava/osa";
 import { VyberTrati, type DlazdiceTrati } from "./vyber-trati";
 import { NahledTrati } from "@/app/nahled-trati";
 import type { PrvekNaMape } from "@/app/mapka-trati";
@@ -189,26 +190,24 @@ function Dlazdice({ r, vicDnu, ted }: { r: RozjizdkaRadek; vicDnu: boolean; ted:
 
 export function Osa({ obraz, protest, mini }: { obraz: ObrazKarty; protest?: boolean; mini?: boolean }) {
   return (
-    <ol className={`rz-osa${obraz.zrusena ? " zrus" : ""}${mini ? " mini" : ""}`}>
-      {ZASTAVKY.map((z, i) => {
-        const ted = z === obraz.ted;
-        const trida = ted ? ` ted ${obraz.barva}` : i < obraz.hotovo ? " ok" : "";
-        return (
-          <li key={z} className={`rz-z${trida}`}>
-            <span className="rz-kr">
-              <I n={z} />
-              {z === "vysledky" && protest && (
-                <em className="rz-odz" title="Rozhodnutí protestu">
-                  <I n="kladivko" />
-                </em>
-              )}
-            </span>
-            {!mini && <b>{NAZVY_ZASTAVEK[z]}</b>}
-            {!mini && ted && obraz.slovo && <small>{obraz.slovo}</small>}
-          </li>
-        );
-      })}
-    </ol>
+    <OsaZastavek
+      zastavky={ZASTAVKY.map((z) => ({
+        klic: z,
+        ikona: z,
+        nazev: NAZVY_ZASTAVEK[z],
+        odznak: z === "vysledky" && protest && (
+          <em className="rz-odz" title="Rozhodnutí protestu">
+            <I n="kladivko" />
+          </em>
+        ),
+      }))}
+      ted={obraz.ted}
+      hotovo={obraz.hotovo}
+      barva={obraz.barva}
+      slovo={obraz.slovo}
+      zrusena={obraz.zrusena}
+      mini={mini}
+    />
   );
 }
 

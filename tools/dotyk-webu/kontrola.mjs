@@ -173,7 +173,7 @@ for (const cesta of STRANKY) {
   // víc regat (nesouhlas 1 ke shodě 2).
   if (cesta === `${R}/regaty`) {
     const prvni = await stranka.evaluate(() => {
-      const r = document.querySelector(".regaty-aktualni .seznam-regat > li:first-child .radek-regaty");
+      const r = document.querySelector(".regaty-aktualni .rz-seznam > li:first-child .kr-jm");
       return r ? { spodek: Math.round(r.getBoundingClientRect().bottom), vyska: innerHeight } : null;
     });
     if (!prvni) {

@@ -153,7 +153,10 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               lib/karta-rozjizdky.ts, bránu uznání a zápis
                               protestu po lodích brana.tsx
   app/sprava/[serie]/page.tsx  tab Kalendář: karta „Ročník · na tahu jsi ty"
-                              (úkoly mimo regaty), seznam regat, akce; taby
+                              (úkoly mimo regaty), pás termínů, regaty jako
+                              karty s osou Termín → Uznání (karta-regaty.tsx,
+                              obraz skládá lib/karta-regaty.ts, osu kreslí
+                              společná app/sprava/osa.tsx), akce; taby
                               jsou tři (NA3). `/regaty` a `/kalendar` sem
                               přesměrují, akce formulářů jsou v `regaty/`
   app/sprava/[serie]/lode/[lod]/  detail lodi: přihláška do poháru, kapitáni
