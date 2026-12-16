@@ -253,6 +253,11 @@ export function useDirigent(
   ted: number,
   delkaS: number = PROCEDURA_S,
   veli: boolean = false,
+  /**
+   * Troubí tenhle telefon? Jen ten, který podle pořadí velí (ST3-3); ostatní
+   * u vody ukazují odpočet potichu. Displej a Nerušit drží `veli` dál.
+   */
+  ozyvaSe: boolean = veli,
 ): Dirigent {
   const volba = useZvuk();
   const [bezCestiny, setBezCestiny] = useState(false);
@@ -284,11 +289,11 @@ export function useDirigent(
   // mačká houkačku; hlas je pro toho, kdo má telefon v kapse. Dá se
   // chtít jen jedno z nich (Filip, 8. 11. 2026). `veli` je u obojího
   // podmínka, ne volba: obrazovku regaty čte i závodník a divák.
-  const mluvi = veli && volba.hlas;
-  const troubi = veli && volba.klakson;
+  const mluvi = veli && ozyvaSe && volba.hlas;
+  const troubi = veli && ozyvaSe && volba.klakson;
   // Vibrace je třetí, nezávislá volba (12. 12. 2026). Zvukovou relaci
   // nepotřebuje, takže sama o sobě hudbu v telefonu nezastaví.
-  const vibruje = veli && volba.vibrace;
+  const vibruje = veli && ozyvaSe && volba.vibrace;
   /** Zní z telefonu vůbec něco? Pro to, co platí pro obojí stejně. */
   const zni = mluvi || troubi;
   /** Dá telefon v okamžiku partitury vůbec něco najevo — zvukem či vibrací? */
