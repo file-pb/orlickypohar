@@ -30,7 +30,7 @@ export const ROLE: { role: Role; nazev: string; popis: string; jenRocnik?: boole
   { role: "Editor", nazev: "Editor", popis: "Píše na blog svého rozsahu. Nic dalšího." },
   {
     role: "Organizator",
-    nazev: "Organizátor",
+    nazev: "Pořadatel",
     popis: "Vypisuje závod, spravuje lodě, rozjížďky a výsledky. Píše i na blog.",
   },
   {
@@ -109,7 +109,7 @@ export async function nactiPrehled(
 }
 
 /**
- * Vrací chybu k zobrazení, nebo `null`, když se povedlo.
+ * Vrací chybu k zobrazení, nebo id uděleného řádku.
  *
  * `ucetNeni` říká, že se na ten e-mail ještě nikdo nepřihlásil — stránka
  * pak k hlášce přidá odkaz na seznam účtů. Pozná se podle 404: ročník
@@ -119,7 +119,7 @@ export async function nactiPrehled(
 export async function udel(
   serie: string,
   vstup: { email: string; role: Role; zavod?: string },
-): Promise<{ chyba: string; ucetNeni: boolean } | null> {
+): Promise<{ chyba: string; ucetNeni: boolean } | { chyba?: undefined; id: number }> {
   const t = await token();
   if (!t) return { chyba: "Přihlášení vypršelo. Přihlas se prosím znovu.", ucetNeni: false };
 
@@ -139,7 +139,7 @@ export async function udel(
     );
 
     return odpoved.ok
-      ? null
+      ? { id: ((await odpoved.json()) as Radek).id }
       : { chyba: await hlaska(odpoved), ucetNeni: odpoved.status === 404 };
   } catch {
     return { chyba: "Server teď neodpovídá. Zkus to znovu.", ucetNeni: false };

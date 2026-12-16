@@ -266,3 +266,8 @@ node --experimental-strip-types ./karta-regaty.test.ts
 echo
 echo "== Karta článku =="
 node --experimental-strip-types ./karta-clanku.test.ts
+
+# NA15 (16. 12. 2026): Oprávnění v kartách — místa, role a pás pořadatelů.
+echo
+echo "== Karty oprávnění =="
+node --experimental-strip-types ./karty-opravneni.test.ts

@@ -183,6 +183,11 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               i akce sdílí s tabem Novinky ročníku
                               (`clanky/psani.tsx`, `clanky/akce.ts`); návrat
                               k regatě nese `?regata=` (lib/novinky-regaty.ts)
+  app/sprava/[serie]/opravneni/  Oprávnění v kartách (NA15): celý ročník, regaty
+                              a kdo čeká na roli; obraz skládá
+                              lib/karty-opravneni.ts. Formulář se otevírá
+                              adresou (`?pridat=`, `?komu=` s id účtu),
+                              e-mail do ní nepatří — nese ho cookie (pamet.ts)
   …/boje/[zavod]/              tratě regaty jako řádky, vybraná rozbalená v kartu
                               (osa stavba–hotovo–přijato, lib/karta-trati.ts),
                               pod ní detail se stavbou, prvky a mapkou; pás

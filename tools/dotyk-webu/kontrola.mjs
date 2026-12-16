@@ -68,6 +68,7 @@ const STRANKY = [
   "/serie/2026-nanecisto/zavody/zkusebni-regata/prihlaska?druh=pujcovna",
   `${R}/clanky`,
   `${R}/opravneni`,
+  `${R}/opravneni?pridat=jarni-vitr`, // NA15: otevřený formulář na kartě
   `${R}/zavod/radavska-regata`,
   `${R}/zavod/zkusebni-regata`, // DEN_REGATY: Den regaty na vodě, karta rozjížděk
   `${R}/zavod/izolepa`, // Den regaty po návratu: výsledky čekají na zamčení
