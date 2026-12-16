@@ -11,12 +11,14 @@ export function rocnikSkoncil(zavody: { stav: string }[]): boolean {
 /**
  * <b>Jak zvát do poháru</b> (konzilium vstup návštěvníka, 7. 12. 2026,
  * ZAVER bod 3). Podle stavu roku, ne podle data v kalendáři:
+ * - `pred-vypsanim` — nic se nejelo a žádná regata není vypsaná. Přihlásit
+ *   loď není kam, web proto nabízí kalendář (Filip, 16. 12. 2026);
  * - `vyrazna` — přihlášky běží a nic se ještě nejelo;
  * - `druhotna` — první regata je za námi, přihlásit loď pořád jde;
  * - `den-regaty` — úvod patří živé větě a mapě, výzva ustoupí;
  * - `skoncil` — všechno odjeté nebo zrušené, přihláška nejde.
  */
-export type Vyzva = "vyrazna" | "druhotna" | "den-regaty" | "skoncil";
+export type Vyzva = "pred-vypsanim" | "vyrazna" | "druhotna" | "den-regaty" | "skoncil";
 
 export function vyzvaKPrihlasce(
   zavody: { stav: string; datum: string; datumKonce?: string | null }[],
@@ -26,5 +28,6 @@ export function vyzvaKPrihlasce(
   const platne = zavody.filter((z) => z.stav !== "Zruseny");
   if (platne.some((z) => z.datum <= dnes && dnes <= (z.datumKonce ?? z.datum))) return "den-regaty";
   const zacal = platne.some((z) => z.stav === "Odjety" || z.datum < dnes);
-  return zacal ? "druhotna" : "vyrazna";
+  if (zacal) return "druhotna";
+  return platne.some((z) => z.stav === "Vypsany") ? "vyrazna" : "pred-vypsanim";
 }

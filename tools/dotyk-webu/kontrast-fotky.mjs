@@ -127,10 +127,12 @@ for (const sirka of SIRKY) {
       // fotku bez závoje, tedy vstup, ne výsledek.
       // Obrys tlačítka (bílý `box-shadow`) taky není podklad písma: bez toho
       // by se bílé písmo měřilo proti vlastnímu bílému rámečku, 1:1.
+      // Nadpisy vlastní pozadí nemají, schovají se celé: po zprůhlednění
+      // zůstával občas na snímku háček nad „ř“ a měřilo se písmo samo.
       const bezTextu = await stranka.addStyleTag({
         content: `.hero-text, .hero-text *{color:transparent!important;text-decoration-color:transparent!important;outline:none!important;box-shadow:none!important}
                   .hero-text *::before{visibility:hidden!important}
-                  .uvod h2, .uvod h2 *{color:transparent!important}`,
+                  .uvod h2, .uvod h2 *{visibility:hidden!important}`,
       });
       // Pruh počasí a partnerů drží u spodní hrany a nadpis by překryl.
       await stranka.evaluate(() => {
@@ -149,6 +151,8 @@ for (const sirka of SIRKY) {
                 const b = el.getBoundingClientRect();
                 return { x: b.x, y: b.y, width: b.width, height: b.height };
               }, r.nadpis);
+        // Dvě překreslení, ať je schované písmo opravdu překreslené.
+        await stranka.evaluate(() => new Promise((h) => requestAnimationFrame(() => requestAnimationFrame(h))));
         const png = PNG.sync.read(await stranka.screenshot({ clip, scale: "css" }));
         let k = Infinity;
         for (let p = 0; p < png.data.length; p += 4) {

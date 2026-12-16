@@ -80,7 +80,7 @@ export default async function Prihlaseni({
   // Do skončeného roku přihláška nejde — pak jen věta, kdy se otevře další.
   const rocnik = rozcestnik ? (await nactiSerie().catch(() => null))?.[0] : undefined;
   const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
-  const skoncil = detail ? vyzvaKPrihlasce(detail.zavody, dnesVPraze()) === "skoncil" : false;
+  const vyzva = detail ? vyzvaKPrihlasce(detail.zavody, dnesVPraze()) : null;
 
   return (
     <>
@@ -97,8 +97,13 @@ export default async function Prihlaseni({
       {rozcestnik && (
         <p className="rozcestnik-uctu">
           <b>Fandíš?</b> Účet nepotřebuješ. <b>Chceš s lodí jet pohár?</b>{" "}
-          {rocnik && skoncil ? (
+          {rocnik && vyzva === "skoncil" ? (
             <>Přihlášky {rocnik.rok + 1} se teprve otevřou.</>
+          ) : rocnik && vyzva === "pred-vypsanim" ? (
+            <>
+              Přihlášky se otevřou s vypsáním první regaty.{" "}
+              <Link href={`/serie/${rocnik.slug}#kalendar`}>Kalendář {rocnik.rok}</Link>
+            </>
           ) : (
             <Link href="/prihlaska">
               {rocnik ? prihlasitLodDoPoharu(rocnik.rok) : "Přihlásit loď do poháru"}

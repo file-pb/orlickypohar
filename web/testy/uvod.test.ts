@@ -28,12 +28,21 @@ zkus('před sezónou: první regata a přihlášky podle vypsání', () => {
   const otevrene = uvod([z('b', '2027-06-01', 'Planovany'), z('a', '2027-04-18')], '2027-01-15');
   assert.equal(otevrene.text, 'Ročník 2027: první regata 18. 4., přihlášky otevřené');
   assert.deepEqual(otevrene.tlacitko, { text: 'Přihlásit loď', kam: '/serie/2027#kalendar' });
-  assert.match(uvod([z('a', '2027-04-18', 'Planovany')], '2027-01-15').text, /přihlášky se otevřou s vypsáním$/);
-  assert.equal(uvod([], '2027-01-15').text, 'Ročník 2027 se chystá, přihlášky se otevřou s vypsáním');
+});
+zkus('před vypsáním první regaty: kalendář místo přihlášení', () => {
+  const kalendar = { text: 'Kalendář 2027', kam: '/serie/2027#kalendar' };
+  const nevypsano = uvod([z('a', '2027-04-18', 'Planovany'), z('b', '2027-06-01', 'Potvrzeny')], '2027-01-15');
+  assert.equal(nevypsano.text, 'Ročník 2027: první regata 18. 4., přihlášky se otevřou s vypsáním');
+  assert.deepEqual(nevypsano.tlacitko, kalendar);
+  const prazdny = uvod([], '2027-01-15');
+  assert.equal(prazdny.text, 'Ročník 2027 se chystá, přihlášky se otevřou s vypsáním');
+  assert.deepEqual(prazdny.tlacitko, kalendar);
+  // Zrušená vypsaná regata přihlášky neotevírá.
+  assert.deepEqual(uvod([z('a', '2027-04-18', 'Zruseny'), z('b', '2027-06-01', 'Planovany')], '2027-01-15').tlacitko, kalendar);
 });
 zkus('potvrzené termíny nejsou konec ročníku', () => {
   const u = uvod([z('a', '2027-04-18', 'Potvrzeny'), z('b', '2027-06-01', 'Potvrzeny')], '2027-01-15');
-  assert.equal(u.tlacitko.text, 'Přihlásit loď');
+  assert.equal(u.tlacitko.text, 'Kalendář 2027');
 });
 zkus('zrušená první regata se jako první nehlásí', () => {
   assert.match(uvod([z('a', '2027-04-18', 'Zruseny'), z('b', '2027-06-01')], '2027-01-15').text, /první regata 1\. 6\./);
