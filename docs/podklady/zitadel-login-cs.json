@@ -1,0 +1,461 @@
+{
+  "common": {
+    "back": "Zpět",
+    "title": "Přihlášení přes Zitadel"
+  },
+  "accounts": {
+    "title": "Účty",
+    "description": "Vyberte účet, který chcete použít.",
+    "addAnother": "Přidat další účet",
+    "noResults": "Nebyly nalezeny žádné účty",
+    "verified": "ověřeno",
+    "expired": "vypršelo"
+  },
+  "logout": {
+    "title": "Odhlášení",
+    "description": "Klepnutím na účet ukončíte relaci",
+    "noResults": "Nebyly nalezeny žádné účty",
+    "clear": "Ukončit relaci",
+    "verifiedAt": "Naposledy aktivní: {time}",
+    "success": {
+      "title": "Odhlášení proběhlo úspěšně",
+      "description": "Byli jste úspěšně odhlášeni."
+    }
+  },
+  "loginname": {
+    "title": "Vítejte zpět!",
+    "description": "Zadejte své přihlašovací údaje.",
+    "register": "Zaregistrovat nového uživatele",
+    "submit": "Pokračovat",
+    "labels": {
+      "loginname": "Přihlašovací jméno",
+      "username": "Uživatelské jméno",
+      "usernameOrPhoneNumber": "Uživatelské jméno nebo telefonní číslo",
+      "usernameOrEmail": "Uživatelské jméno nebo e-mail"
+    },
+    "required": {
+      "loginName": "Toto pole je povinné"
+    },
+    "errors": {
+      "internalError": "Došlo k vnitřní chybě",
+      "couldNotGetLoginSettings": "Nepodařilo se načíst nastavení přihlášení",
+      "couldNotSearchUsers": "Nepodařilo se vyhledat uživatele",
+      "couldNotGetDomain": "Nepodařilo se zjistit doménu",
+      "couldNotGetHost": "Nepodařilo se zjistit hostitele",
+      "couldNotStartIDPFlow": "Nepodařilo se zahájit přihlášení přes poskytovatele identity",
+      "moreThanOneUserFound": "Nalezeno více uživatelů. Zadejte jedinečný identifikátor.",
+      "userNotFound": "Uživatel nebyl v systému nalezen",
+      "couldNotCreateSession": "Nepodařilo se vytvořit relaci pro uživatele",
+      "initialUserNotSupported": "Počáteční uživatel není podporován",
+      "localAuthenticationNotAllowed": "Místní ověření není povoleno! Další informace vám poskytne správce.",
+      "passkeysNotAllowed": "Přístupové klíče nejsou povoleny! Další informace vám poskytne správce.",
+      "couldNotFindIdentityProvider": "Poskytovatele identity se nepodařilo najít.",
+      "userNotActive": "Uživatel není aktivní. Další informace vám poskytne správce."
+    }
+  },
+  "zitadel": {
+    "errors": {
+      "errorOccured": "Došlo k chybě",
+      "multipleUsersFound": "Nalezeno více uživatelů",
+      "userNotFound": "Uživatel nebyl v systému nalezen"
+    }
+  },
+  "password": {
+    "verify": {
+      "title": "Heslo",
+      "description": "Zadejte své heslo.",
+      "resetPassword": "Obnovit heslo",
+      "submit": "Pokračovat",
+      "labels": {
+        "password": "Heslo"
+      },
+      "required": {
+        "password": "Toto pole je povinné"
+      },
+      "errors": {
+        "couldNotVerifyPassword": "Heslo se nepodařilo ověřit",
+        "couldNotResetPassword": "Heslo se nepodařilo obnovit"
+      },
+      "info": {
+        "passwordResetSent": "Heslo bylo obnoveno. Zkontrolujte svůj e-mail"
+      }
+    },
+    "set": {
+      "title": "Nastavení hesla",
+      "description": "Nastavte heslo ke svému účtu",
+      "codeSent": "Na vaši e-mailovou adresu byl odeslán nový kód.",
+      "noCodeReceived": "Kód vám nedorazil?",
+      "resend": "Odeslat kód znovu",
+      "submit": "Pokračovat",
+      "labels": {
+        "code": "Kód",
+        "newPassword": "Nové heslo",
+        "confirmPassword": "Potvrzení hesla"
+      },
+      "required": {
+        "code": "Toto pole je povinné",
+        "newPassword": "Musíte zadat heslo!",
+        "confirmPassword": "Toto pole je povinné"
+      },
+      "errors": {
+        "couldNotSetPassword": "Heslo se nepodařilo nastavit",
+        "couldNotResetPassword": "Heslo se nepodařilo obnovit",
+        "couldNotVerifyPassword": "Heslo se nepodařilo ověřit"
+      }
+    },
+    "change": {
+      "title": "Změna hesla",
+      "description": "Nastavte heslo ke svému účtu",
+      "submit": "Pokračovat",
+      "labels": {
+        "currentPassword": "Současné heslo",
+        "newPassword": "Nové heslo",
+        "confirmPassword": "Potvrzení hesla"
+      },
+      "required": {
+        "currentPassword": "Musíte zadat své současné heslo!",
+        "newPassword": "Musíte zadat nové heslo!",
+        "confirmPassword": "Toto pole je povinné"
+      },
+      "errors": {
+        "currentPasswordInvalid": "Současné heslo není správné.",
+        "couldNotChangePassword": "Heslo se nepodařilo změnit",
+        "couldNotVerifyPassword": "Heslo se nepodařilo ověřit",
+        "unknownError": "Neznámá chyba"
+      }
+    },
+    "complexity": {
+      "length": "Musí mít alespoň {minLength} znaků.",
+      "hasSymbol": "Musí obsahovat speciální znak.",
+      "hasNumber": "Musí obsahovat číslici.",
+      "hasUppercase": "Musí obsahovat velké písmeno.",
+      "hasLowercase": "Musí obsahovat malé písmeno.",
+      "equals": "Potvrzení hesla se shoduje.",
+      "matches": "Shoduje se",
+      "doesNotMatch": "Neshoduje se"
+    },
+    "errors": {
+      "noHostFound": "Nebyl nalezen hostitel",
+      "couldNotSendResetLink": "Odkaz pro obnovení hesla se nepodařilo odeslat",
+      "couldNotCreateSessionForUser": "Nepodařilo se vytvořit relaci pro uživatele",
+      "couldNotVerifyPassword": "Heslo se nepodařilo ověřit",
+      "failedToAuthenticate": "Ověření se nezdařilo. Použili jste {failedAttempts} z {maxPasswordAttempts} pokusů o zadání hesla.{lockoutMessage}",
+      "failedToAuthenticateNoLimit": "Ověření se nezdařilo.",
+      "accountLockedContactAdmin": " Pro odemknutí účtu se obraťte na správce",
+      "userNotFound": "Uživatel nebyl v systému nalezen",
+      "initialUserNotSupported": "Počáteční uživatel není podporován",
+      "userInitialStateNotSupported": "Počáteční stav uživatele není podporován",
+      "codeOrVerificationRequired": "Musíte zadat kód nebo mít platné ověření uživatele",
+      "verificationRequired": "Je nutné provést ověření uživatele",
+      "couldNotLoadSession": "Relaci se nepodařilo načíst",
+      "couldNotLoadAuthMethods": "Způsoby ověření se nepodařilo načíst",
+      "failedPrecondition": "Nesplněna podmínka",
+      "sessionNotValid": "Relace není platná",
+      "passwordVerificationMissing": "Chybí ověření hesla.",
+      "passwordVerificationTooOld": "Ověření hesla je příliš staré. Ověřte své heslo znovu."
+    }
+  },
+  "idp": {
+    "title": "Přihlášení přes SSO",
+    "description": "Vyberte jednoho z následujících poskytovatelů a přihlaste se",
+    "orSignInWith": "nebo se přihlaste přes",
+    "signInWithApple": "Přihlásit se přes Apple",
+    "signInWithGoogle": "Přihlásit se přes Google",
+    "signInWithAzureAD": "Přihlásit se přes AzureAD",
+    "signInWithGithub": "Přihlásit se přes GitHub",
+    "signInWithGitlab": "Přihlásit se přes GitLab",
+    "loginError": {
+      "title": "Přihlášení se nezdařilo",
+      "description": "Při přihlašování došlo k chybě."
+    },
+    "linkingError": {
+      "title": "Propojení účtu se nezdařilo",
+      "description": "Při propojování účtu došlo k chybě."
+    },
+    "completeRegister": {
+      "title": "Doplňte své údaje",
+      "description": "Registraci dokončíte zadáním své e-mailové adresy a jména."
+    },
+    "accountNotFound": {
+      "title": "Účet nenalezen",
+      "description": "Nepodařilo se najít účet spojený s vašimi údaji od poskytovatele identity.",
+      "info": "Nebyl nalezen žádný existující účet. Přihlaste se existujícím účtem nebo se obraťte na správce.",
+      "backToLogin": "Zpět na přihlášení"
+    },
+    "registrationFailed": {
+      "title": "Registrace není k dispozici",
+      "description": "Registraci se nepodařilo dokončit.",
+      "info": "Nelze určit organizaci pro registraci. Obraťte se na správce.",
+      "backToLogin": "Zpět na přihlášení"
+    },
+    "processing": {
+      "message": "Probíhá ověřování...",
+      "noRedirect": "Server nevrátil přesměrování ani chybu",
+      "unexpectedError": "Došlo k neočekávané chybě"
+    },
+    "errors": {
+      "missingParameters": "Chybí povinné parametry",
+      "missingIdpInfo": "Chybí informace o poskytovateli identity",
+      "idpNotFound": "Poskytovatel identity nebyl nalezen",
+      "linkingNotAllowed": "Propojení u tohoto poskytovatele identity není povoleno",
+      "linkingFailed": "Poskytovatele identity se nepodařilo propojit s účtem",
+      "autoLinkingFailed": "Účet se nepodařilo propojit automaticky",
+      "userCreationFailed": "Uživatelský účet se nepodařilo vytvořit",
+      "orgResolutionFailed": "Nepodařilo se určit organizaci pro registraci",
+      "sessionCreationFailed": "Nepodařilo se vytvořit relaci ani určit přesměrování",
+      "unknownError": "Došlo k neznámé chybě"
+    }
+  },
+  "ldap": {
+    "title": "Přihlášení přes LDAP",
+    "description": "Zadejte své přihlašovací údaje LDAP.",
+    "submit": "Pokračovat",
+    "labels": {
+      "username": "Uživatelské jméno",
+      "password": "Heslo"
+    },
+    "required": {
+      "username": "Toto pole je povinné",
+      "password": "Toto pole je povinné"
+    }
+  },
+  "mfa": {
+    "verify": {
+      "title": "Ověřte svou totožnost",
+      "description": "Vyberte jeden z následujících faktorů.",
+      "noResults": "Není k dispozici žádný druhý faktor k nastavení."
+    },
+    "set": {
+      "title": "Nastavení dvoufázového ověření",
+      "description": "Vyberte jeden z následujících druhých faktorů.",
+      "skip": "Přeskočit"
+    }
+  },
+  "otp": {
+    "verify": {
+      "title": "Dvoufázové ověření",
+      "totpDescription": "Zadejte kód z ověřovací aplikace.",
+      "smsDescription": "Zadejte kód, který vám přišel v SMS.",
+      "emailDescription": "Zadejte kód, který vám přišel e-mailem.",
+      "noCodeReceived": "Kód vám nedorazil?",
+      "resendCode": "Odeslat kód znovu",
+      "submit": "Pokračovat",
+      "labels": {
+        "code": "Kód"
+      },
+      "required": {
+        "code": "Toto pole je povinné"
+      }
+    },
+    "set": {
+      "title": "Nastavení dvoufázového ověření",
+      "totpDescription": "Naskenujte QR kód ověřovací aplikací.",
+      "smsDescription": "Zadejte své telefonní číslo, na které vám pošleme kód v SMS.",
+      "emailDescription": "Zadejte svou e-mailovou adresu, na kterou vám pošleme kód.",
+      "totpRegisterDescription": "Naskenujte QR kód nebo ručně přejděte na adresu URL.",
+      "submit": "Pokračovat",
+      "labels": {
+        "code": "Kód"
+      },
+      "required": {
+        "code": "Toto pole je povinné"
+      }
+    }
+  },
+  "passkey": {
+    "verify": {
+      "title": "Ověření přístupovým klíčem",
+      "description": "Zařízení vás požádá o otisk prstu, obličej nebo zámek obrazovky",
+      "usePassword": "Použít heslo",
+      "submit": "Pokračovat",
+      "errors": {
+        "couldNotRequestChallenge": "Nepodařilo se vyžádat výzvu pro přístupový klíč",
+        "couldNotVerifyPasskey": "Přístupový klíč se nepodařilo ověřit",
+        "noResponseReceived": "Ověření přístupovým klíčem se nezdařilo – nebyla přijata žádná odpověď",
+        "noRedirectProvided": "Ověření přístupovým klíčem proběhlo, ale nebylo poskytnuto žádné přesměrování",
+        "couldNotRetrievePasskey": "Při načítání přístupového klíče došlo k chybě",
+        "verificationCancelled": "Ověření přístupovým klíčem bylo zrušeno",
+        "verificationFailed": "Při ověřování přístupovým klíčem došlo k chybě",
+        "couldNotFindSession": "Relaci se nepodařilo najít",
+        "couldNotUpdateSession": "Relaci se nepodařilo aktualizovat",
+        "userNotFound": "Uživatel nebyl v systému nalezen",
+        "couldNotDetermineRedirect": "Po ověření přístupovým klíčem se nepodařilo určit adresu přesměrování"
+      }
+    },
+    "set": {
+      "title": "Nastavení přístupového klíče",
+      "description": "Zařízení vás požádá o otisk prstu, obličej nebo zámek obrazovky",
+      "info": {
+        "description": "Přístupový klíč je způsob ověření na zařízení, například otiskem prstu, Apple Face ID či podobně. ",
+        "link": "Ověřování přístupovým klíčem"
+      },
+      "skip": "Přeskočit",
+      "submit": "Pokračovat"
+    }
+  },
+  "u2f": {
+    "verify": {
+      "title": "Dvoufázové ověření",
+      "description": "Ověřte svůj účet pomocí zařízení."
+    },
+    "set": {
+      "title": "Nastavení dvoufázového ověření",
+      "description": "Nastavte zařízení jako druhý faktor.",
+      "submit": "Pokračovat"
+    }
+  },
+  "register": {
+    "methods": {
+      "passkey": "Přístupový klíč",
+      "password": "Heslo"
+    },
+    "disabled": {
+      "title": "Registrace je zakázána",
+      "description": "Registrace je zakázána. Obraťte se na správce."
+    },
+    "missingdata": {
+      "title": "Chybějící údaje",
+      "description": "K registraci zadejte e-mail, jméno a příjmení."
+    },
+    "title": "Registrace",
+    "description": "Vytvořte si účet Zitadel.",
+    "noMethodAvailableWarning": "Není k dispozici žádný způsob ověření. Obraťte se na správce.",
+    "selectMethod": "Vyberte způsob, jakým se chcete ověřovat",
+    "agreeTo": "K registraci musíte souhlasit s obchodními podmínkami",
+    "termsOfService": "Podmínky služby",
+    "privacyPolicy": "Zásady ochrany osobních údajů",
+    "submit": "Pokračovat",
+    "password": {
+      "title": "Nastavení hesla",
+      "description": "Nastavte heslo ke svému účtu",
+      "submit": "Pokračovat",
+      "labels": {
+        "password": "Heslo",
+        "confirmPassword": "Potvrzení hesla"
+      },
+      "required": {
+        "password": "Musíte zadat heslo!",
+        "confirmPassword": "Toto pole je povinné"
+      }
+    },
+    "labels": {
+      "firstname": "Jméno",
+      "lastname": "Příjmení",
+      "email": "E-mail"
+    },
+    "required": {
+      "firstname": "Toto pole je povinné",
+      "lastname": "Toto pole je povinné",
+      "email": "Toto pole je povinné"
+    },
+    "errors": {
+      "couldNotCreateUser": "Uživatele se nepodařilo vytvořit",
+      "couldNotCreateSession": "Relaci se nepodařilo vytvořit",
+      "userNotFound": "Uživatel nebyl v systému nalezen",
+      "couldNotLinkIDP": "Poskytovatele identity se nepodařilo propojit s uživatelem",
+      "couldNotRegisterUser": "Uživatele se nepodařilo zaregistrovat"
+    }
+  },
+  "invite": {
+    "title": "Pozvání uživatele",
+    "description": "Zadejte e-mailovou adresu a jméno uživatele, kterého chcete pozvat.",
+    "info": "Uživatel obdrží e-mail s dalšími pokyny.",
+    "notAllowed": "Vaše nastavení vám nedovoluje zvát uživatele.",
+    "submit": "Pokračovat",
+    "success": {
+      "title": "Uživatel byl pozván",
+      "description": "E-mail byl úspěšně odeslán.",
+      "verified": "Uživatel byl pozván a svůj e-mail už ověřil.",
+      "notVerifiedYet": "Uživatel byl pozván. Obdrží e-mail s dalšími pokyny.",
+      "submit": "Pozvat dalšího uživatele"
+    }
+  },
+  "signedin": {
+    "title": "Vítejte, {user}!",
+    "description": "Jste přihlášeni.",
+    "continue": "Pokračovat",
+    "error": {
+      "title": "Chyba",
+      "description": "Při přihlašování došlo k chybě."
+    }
+  },
+  "verify": {
+    "userIdMissing": "Nebylo zadáno userId!",
+    "successTitle": "Uživatel byl ověřen",
+    "successDescription": "Uživatel byl úspěšně ověřen.",
+    "successContinue": "Pokračovat",
+    "setupAuthenticator": "Nastavit ověřovací metodu",
+    "verify": {
+      "title": "Ověření uživatele",
+      "description": "Zadejte kód z ověřovacího e-mailu.",
+      "noCodeReceived": "Kód vám nedorazil?",
+      "resendCode": "Odeslat kód znovu",
+      "codeSent": "Na vaši e-mailovou adresu byl právě odeslán nový kód.",
+      "submit": "Pokračovat",
+      "labels": {
+        "code": "Kód"
+      },
+      "required": {
+        "code": "Toto pole je povinné"
+      }
+    },
+    "errors": {
+      "couldNotResendEmail": "E-mail se nepodařilo odeslat znovu",
+      "couldNotVerifyUser": "Uživatele se nepodařilo ověřit",
+      "couldNotVerifyInvite": "Pozvánku se nepodařilo ověřit",
+      "couldNotVerifyEmail": "E-mail se nepodařilo ověřit",
+      "couldNotVerify": "Ověření se nezdařilo",
+      "couldNotLoadUser": "Uživatele se nepodařilo načíst",
+      "couldNotLoadAuthenticators": "Dostupné ověřovací metody se nepodařilo načíst",
+      "couldNotCreateSession": "Relaci se nepodařilo vytvořit",
+      "noHostFound": "Nebyl nalezen hostitel",
+      "userAlreadyVerified": "Uživatel je již ověřen!",
+      "couldNotResendInvite": "Pozvánku se nepodařilo odeslat znovu",
+      "inviteSendFailed": "Pozvánku se nepodařilo odeslat e-mailem",
+      "emailSendFailed": "Ověřovací e-mail se nepodařilo odeslat",
+      "contextMissing": "Došlo k chybě. Zkuste to prosím znovu."
+    }
+  },
+  "authenticator": {
+    "title": "Výběr způsobu ověření",
+    "description": "Vyberte způsob, jakým se chcete ověřovat",
+    "noMethodsAvailable": "Nejsou k dispozici žádné způsoby ověření",
+    "allSetup": "Ověřovací metodu už máte nastavenou!",
+    "linkWithIDP": "nebo propojte s poskytovatelem identity"
+  },
+  "device": {
+    "usercode": {
+      "title": "Kód zařízení",
+      "description": "Zadejte kód zobrazený v aplikaci nebo na zařízení.",
+      "submit": "Pokračovat",
+      "labels": {
+        "code": "Kód"
+      },
+      "required": {
+        "code": "Toto pole je povinné"
+      }
+    },
+    "request": {
+      "title": "Aplikace {appName} se chce připojit",
+      "description": "Aplikace {appName} získá přístup k:",
+      "disclaimer": "Kliknutím na Povolit umožníte aplikaci {appName} a službě Zitadel používat vaše údaje v souladu s jejich podmínkami služby a zásadami ochrany osobních údajů. Přístup můžete kdykoli odvolat.",
+      "submit": "Povolit",
+      "deny": "Zamítnout"
+    },
+    "scope": {
+      "openid": "Ověření vaší totožnosti.",
+      "email": "Zobrazení vaší e-mailové adresy.",
+      "profile": "Zobrazení všech údajů vašeho profilu.",
+      "offline_access": "Povolení offline přístupu k vašemu účtu."
+    }
+  },
+  "error": {
+    "noUserCode": "Nebyl zadán kód uživatele!",
+    "noDeviceRequest": "Nebyl nalezen požadavek zařízení.",
+    "unknownContext": "Nepodařilo se zjistit kontext uživatele. Nejprve zadejte uživatelské jméno nebo předejte loginName jako parametr adresy.",
+    "sessionExpired": "Platnost vaší relace vypršela. Přihlaste se prosím znovu.",
+    "failedLoading": "Data se nepodařilo načíst. Zkuste to prosím znovu.",
+    "tryagain": "Zkusit znovu",
+    "couldNotContinueSession": "V relaci nelze pokračovat – chybí údaje o uživateli"
+  }
+}

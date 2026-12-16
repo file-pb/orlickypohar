@@ -11,6 +11,9 @@ Body ze schůzky jsou **hypotézy z nočního přepisu**. Platí, až je Filip p
 až ji Filip upřesní. Kroky průchodu se doplní potom. Dokud nová fronta
 nevznikne, platí [FRONTA.md](FRONTA.md).
 
+> **16. 12.: rozhodnuté use casy jsou postavené a nasazené.** Co z nich
+> zbylo, je v oddílu [Zbytky po stavbě](#zbytky-po-stavbě-audit-16-12).
+
 **Stav se ověřoval proti kódu 14. 12.** na `origin/main` `777ceb87`, a to
 cíleným grepem a podle commitů. Kde doklad chybí, je u stavu otazník: stav
 z textu závěru, v kódu neověřený.
@@ -97,16 +100,16 @@ Data jsou z gitu: první a poslední commit závěru. Konzilia neběží od
 |---|---|---|---|---|---|
 | PL1 | kapitán | Loď, která v poháru není, přihlásí na regatu **jednou přihláškou** a tím i do poháru | S/P4 × kap B6, UC1 | **nasazeno 16. 12., PR #656** (uloží se počet osob, který kapitán viděl); věty v přihlášce #661 v main · **nasazeno 15. 12. (`89a4d2b0`)** · `rozhodnuto`, **zadání zrevidované 14. 12.** pod tabulkou | PL14, PL15 |
 | PL2 | kapitán | Přihlásí na regatu loď, která v poháru už je | S/W2, kap UC4, B10 | **sloučeno do PL1** 14. 12. (řádek *Vlastní, v poháru*) | PL1 |
-| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | **Zrušeno 14. 12.** Do poháru se bez regaty nehlásí, bylo to matoucí. Tlačítko *Přihlásit loď do poháru {rok}* nad kalendářem a samostatná cesta `/prihlaska` zmizí, do poháru se vstupuje přihláškou na první regatu (PL1). Mezikrok při shodě jména lodi se přenese do PL1 | PL1 |
+| PL3 | kapitán | Novou loď přihlásí do poháru: lednová výzva, `/prihlaska`, mezikrok při shodě jména | kap UC1, B2, B7; návš 3 | **nasazeno 15. 12., PR #634** (staré adresy přesměrují do kalendáře); **nedodělané texty, viz Z1** · **Zrušeno 14. 12.** Do poháru se bez regaty nehlásí, bylo to matoucí. Tlačítko *Přihlásit loď do poháru {rok}* nad kalendářem a samostatná cesta `/prihlaska` zmizí, do poháru se vstupuje přihláškou na první regatu (PL1). Mezikrok při shodě jména lodi se přenese do PL1 | PL1 |
 | PL4 | kapitán | Vidí stav přihlášky na regatu (čeká / vráceno / schváleno), opraví vrácenou a o rozhodnutí dostane push i mail | kap UC3, B1, B3; FRONTA C2; S 14. 12. | **nasazeno 16. 12., PR #640** (i appka) · **Zrevidováno 14. 12.** Dnes je to stav přihlášky do poháru v *Moje lodě* (`web/app/moje-lode/page.tsx:80`). Nově: **stav se ukáže pod regatou na jejím řádku v kalendáři** (web i appka) místo tlačítka *Přihlásit*, takže nepotřebuje vlastní panel. Vrácenou přihlášku kapitán opraví odtamtud v tomtéž formuláři jako v PL1, předvyplněném tím, co poslal. Push a mail o rozhodnutí vedou na ten řádek. *Moje lodě* se ukážou jen kapitánovi se dvěma a víc loďmi (NA8) | PL1, PL14, ZA7 |
 
-| PL5 | kupec lodi | Kdo uprostřed sezóny koupí loď, přihlásí ji na další regatu a ve formuláři jen změní kontakty kapitána. Loď jede dál a v poháru má pořád své body. **Body jdou vždycky za lodí**, ať na ní jede kdokoliv, stejně jako u lodi z půjčovny | kap UC2a, UC2b, B4, B5; S 14. 12. | Dnes `postaveno` přes přihlášku do poháru: mezikrok při shodě jména a *Předat a schválit* (`sprava/[serie]/prihlasky`), stará posádka a klíče se zruší. **Zrevidováno 14. 12.**: vstup se přesune do formuláře přihlášky na regatu (PL1). Zvláštní úkon předání se nestaví. Když se u lodi mění kapitán, formulář se zeptá proč (koupil / půjčil si). Rozhodčí u přihlášky uvidí upozornění „změna kapitána: koupě“ a schválením přihlášky potvrdí i předání. Co se starou posádkou a telefony, se rozhodne s návrhem formulářů (dnes se zruší) | PL1 |
+| PL5 | kupec lodi | Kdo uprostřed sezóny koupí loď, přihlásí ji na další regatu a ve formuláři jen změní kontakty kapitána. Loď jede dál a v poháru má pořád své body. **Body jdou vždycky za lodí**, ať na ní jede kdokoliv, stejně jako u lodi z půjčovny | kap UC2a, UC2b, B4, B5; S 14. 12. | **nasazeno 15. 12., PR #634** (koupil/půjčil, předání schválením) · Dnes `postaveno` přes přihlášku do poháru: mezikrok při shodě jména a *Předat a schválit* (`sprava/[serie]/prihlasky`), stará posádka a klíče se zruší. **Zrevidováno 14. 12.**: vstup se přesune do formuláře přihlášky na regatu (PL1). Zvláštní úkon předání se nestaví. Když se u lodi mění kapitán, formulář se zeptá proč (koupil / půjčil si). Rozhodčí u přihlášky uvidí upozornění „změna kapitána: koupě“ a schválením přihlášky potvrdí i předání. Co se starou posádkou a telefony, se rozhodne s návrhem formulářů (dnes se zruší) | PL1 |
 | PL6 | rozhodčí, správce | Schválí přihlášky na regatu a opraví údaje lodi. **Zadání zrevidované 14. 12.** pod tabulkou | S/W3, kap B9, B11; S 14. 12. | **nasazeno 15. 12. (`89a4d2b0`)** · `rozhodnuto`. Dnes se schvaluje přihláška do poháru v tabu Lodě (`/sprava/<ročník>/prihlasky`) | PL1, NA9 |
 | PL7 | rozhodčí | Seznam přihlášek na regatu je seřazený podle stavu, „čeká na tebe“ nahoře | roz1 2, 3; S 14. 12. | **nasazeno 16. 12., PR #641** (řazení) · `rozhodnuto` 14. 12. **Hledání ani hromadné schválení se zatím nestaví**: startuje kolem 30 lodí a ty se dají odklepat jedna po druhé | PL6 |
 | PL8 | pořadatel | U stolu zapíše loď, která přijela bez přihlášky | roz1 5, ZR1 × kód (`PrihlaskySprava.cs:274`, Filip 2. 12.) | **opraveno v main, PR #603** · `rozhodnuto` 14. 12. (O2): loď je v poháru. **Jestli pořadatel zápisem u stolu loď rovnou schválí, je přepínač u regaty** (Filip 14. 12.). Zapíná a vypíná ho rozhodčí podle toho, jaký tým regatu pořádá: někde zvládne pořadatelský tým přihlášky, start i cíl sám, jinde musí štábní kulturu držet rozhodčí. Vypnuto: loď zapsaná u stolu čeká na rozhodčího (P3). Regata už má dva přepínače stejného tvaru: `PoradatelZapisujeVysledky` a `PoradatelUznava` (`Zavod.cs:470`, `:636`). Formulář je stejný jako v PL1, vyplňuje ho pořadatel. Před stavbou návrh | PL1, UR9 |
 | PL9 | kdokoli s účtem | Přihlásí loď z půjčovny | půjč B6; S 14. 12. | **Sloučeno do PL1** 14. 12. Žádný zvláštní seznam lodí z půjčovny: je to loď, která přijela, a ve formuláři se jen zaškrtne *z půjčovny*. Stejnou loď pozná mezikrok při shodě jména. Pole kormidelník zmizí. Zůstává: po regatě se posádka a klíče zruší, další regatu si loď půjčí někdo jiný a evidence proběhne znovu; v pořadí je jako každá jiná loď a body jdou za ní. Slovo pro toho, kdo ji přihlašuje, je ve slovníku `kormidelník` (`web/lib/slovnik-kapitana.ts:149`); holé „kapitán“ u půjčovní lodi nepadá | PL1 |
 | PL10 | kapitán | Přihláška na regatu bez neergonomických míst | S/P6, pos F 9. 12. | **Sloučeno do PL1** 14. 12. Předvyplnění, posádka s přepínači, bez pole kormidelník a bez druhé přihlášky to řeší. Zbytek (počet osob, prohlášení, souhlas verze 3) vyřeší návrh formulářů PL1 | PL1 |
-| PL11 | kapitán | Loď z minulého ročníku: přihláška na první regatu nového ročníku se předvyplní z údajů, které loď v poháru měla, pokud to jde (Filip 14. 12.). Samostatná obnova do poháru není (PL3) | kap UC6, S 14. 12. | `rozhodnuto` | PL1 |
+| PL11 | kapitán | Loď z minulého ročníku: přihláška na první regatu nového ročníku se předvyplní z údajů, které loď v poháru měla, pokud to jde (Filip 14. 12.). Samostatná obnova do poháru není (PL3) | kap UC6, S 14. 12. | **nasazeno 15. 12., PR #634** · `rozhodnuto` | PL1 |
 | PL12 | kapitán | Obnoví zapomenuté heslo | kap UC5, B13 | **potvrzeno 14. 12.** · `postaveno` e-mailem; cesta přes rozhodčího `?` | — |
 | PL14 | kapitán | Kalendář ročníku je **jeden sloupec řádků** a na každém řádku vpravo je tlačítko *Přihlásit* na tu regatu. Dnes jsou to dva sloupce karet bez tlačítka | S (komentář 14. 12.) | **nasazeno 15. 12. (`89a4d2b0`)** · `rozhodnuto` | PL1 |
 | PL15 | kapitán | Přihláška nese **poznávací znak lodi** (velký červený trup, modrý pruh na plachtě). Číslo plachty má nanejvýš asi pětina lodí. Dnes znak píše jen rozhodčí do účasti v zápisu (`Zavod.cs:841`, `ZapisSprava.cs`) | S (komentář 14. 12.) | **opraveno v main, PR #603 (krok 1)** · `rozhodnuto` | PL1 |
@@ -234,7 +237,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 
 | ID | Kdo | Cíl | Odkud | Stav | Závisí na |
 |---|---|---|---|---|---|
-| PO1 | kapitán | Sestaví posádku lodi: pozve člena QR kódem nebo krátkým kódem a při přihlášce na regatu přepne, kdo jede | S/W4, erg B1–B7, kap B12; S 14. 12. | **Zrevidováno 14. 12.: posádka se spravuje jen ve formuláři přihlášky na regatu** (PL1). Tam ji kapitán vidí s přepínači *jede / nejede*, přidá člena přes QR a může ho odebrat. Stálá posádka a lidé z minulých regat jsou jeden seznam u lodi. Dnes je posádka v appce i na webu v *Moje lodě* (tři skupiny *Stálá posádka · Na regatu · Telefony*), a ty budou jen pro kapitána s víc loďmi (NA8). Odebrat člověka smí jen kapitán a majitel. Před stavbou návrh | PL1, NA8 |
+| PO1 | kapitán | Sestaví posádku lodi: pozve člena QR kódem nebo krátkým kódem a při přihlášce na regatu přepne, kdo jede | S/W4, erg B1–B7, kap B12; S 14. 12. | **nasazeno 15. a 16. 12., PR #634 (web) a #646 (appka)**; odebrání člena ve formuláři má jen appka, viz Z3 · **Zrevidováno 14. 12.: posádka se spravuje jen ve formuláři přihlášky na regatu** (PL1). Tam ji kapitán vidí s přepínači *jede / nejede*, přidá člena přes QR a může ho odebrat. Stálá posádka a lidé z minulých regat jsou jeden seznam u lodi. Dnes je posádka v appce i na webu v *Moje lodě* (tři skupiny *Stálá posádka · Na regatu · Telefony*), a ty budou jen pro kapitána s víc loďmi (NA8). Odebrat člověka smí jen kapitán a majitel. Před stavbou návrh | PL1, NA8 |
 | PO2 | člen posádky | Připojí telefon k lodi: jedna čtečka QR, *Posílat polohu za loď X*, dialog, když přepisuje klíč | erg B1–B3, rozc B2 | **potvrzeno 14. 12.** · `postaveno` | — |
 | PO3 | kapitán | Sestaví posádku **na regatu** jménem: počet osob, kormidelník, hosté | pos B5, kap B10 | **Sloučeno do PL1 a PO1** 14. 12. Posádka na regatu jsou připojení lidé s přepínači ve formuláři přihlášky. Pole kormidelník a volné textové pole zmizí | PL1, PO1 |
 | PO4 | host | Jede regatu na cizí lodi: klíč na regatu, potom *Skončit na lodi B* | pos B2, erg B7, B10 | **potvrzeno 14. 12.** · `postaveno`, na telefonu neověřeno | — |
@@ -243,7 +246,7 @@ to má práva. Tab **Lodě** ve správě ročníku zmizí (NA9).
 | PO7 | pořadatel | Dva telefony jedné lodi ukazují dvě místa: vidí to a jeden odepne | pos B6, 2b | **potvrzeno 14. 12.** · `postaveno`. Pravdu má kormidelník, jak je v kódu (O8). Opravit závěr `posadka-na-regatu` | — |
 | PO9 | kapitán, posádka | Posádku jde zapsat už během čekání na schválení. Telefony se připojí až po schválení rozhodčím | S (komentář 14. 12., P7) = kap B12 (`407e1758`) | `k průchodu`, Filip potvrdil, že to tak má zůstat | — |
 | PO10 | člen posádky bez appky | Načte QR od kapitána a z téhož QR se dostane k instalaci appky. Po instalaci se spáruje bez dalšího kódu. Kapitán nemusí ukazovat zvlášť *Appka do telefonu* a zvlášť kód do posádky | S (komentář 14. 12.) | **nasazeno 16. 12., PR #638** · `postaveno` zčásti. QR míří na web `/klic` a ten telefonu bez appky napíše *nainstaluj ze stránky Appka a tenhle QR načti znovu* (`web/app/klic/klic-z-kotvy.tsx:52`). QR platí 48 h a do použití nepropadne. Chybí přímé stažení na té stránce. **Rozhodnuto 14. 12. (O18): varianta (a)**, tlačítko *Stáhnout appku* rovnou na stránce QR, po instalaci se týž QR načte znovu. Přijde s licencí Applu (leden): Universal Links (QR otevře appku rovnou) a převzetí kódu přes schránku na iPhonu, přes Play na Androidu. Prodiskutuje se dodatečně | — |
-| PO8 | kapitán | Loď půjčená od soukromého majitele: přihlásí ji ten, kdo si ji půjčuje (dočasný kapitán) | pos F 9. 12., půjč; S 14. 12. | **Zrevidováno 14. 12.: potvrdí rozhodčí, jako u koupě (PL5).** Kdo si loď půjčuje, najde ji ve formuláři přihlášky a zaškrtne *půjčená od soukromého majitele*. Rozhodčí u přihlášky uvidí upozornění „loď přihlašuje někdo jiný než majitel“ a schválením ho na tu regatu udělá dočasným kapitánem. Majitel dostane oznámení, že jeho loď někdo přihlásil, a může se ozvat. Po regatě se posádka a klíče zruší. Dnešní schovaný úkon majitele (`ce037694`, `af7ab873`) přestane být jedinou cestou | PL1, PL5 |
+| PO8 | kapitán | Loď půjčená od soukromého majitele: přihlásí ji ten, kdo si ji půjčuje (dočasný kapitán) | pos F 9. 12., půjč; S 14. 12. | **nasazeno 15. 12., PR #634, kromě oznámení majiteli**, viz Z2 · **Zrevidováno 14. 12.: potvrdí rozhodčí, jako u koupě (PL5).** Kdo si loď půjčuje, najde ji ve formuláři přihlášky a zaškrtne *půjčená od soukromého majitele*. Rozhodčí u přihlášky uvidí upozornění „loď přihlašuje někdo jiný než majitel“ a schválením ho na tu regatu udělá dočasným kapitánem. Majitel dostane oznámení, že jeho loď někdo přihlásil, a může se ozvat. Po regatě se posádka a klíče zruší. Dnešní schovaný úkon majitele (`ce037694`, `af7ab873`) přestane být jedinou cestou | PL1, PL5 |
 
 ## 3. Vypsání regaty
 
@@ -418,11 +421,75 @@ nevstupují. Zůstávají ve svých dokumentech.
 - **Implementace:** všechno rozhodnuté je předané session *Implementace
   zrevidovaných use casů*. Co mění obrazovku, přijde nejdřív jako návrh.
 
+## Zbytky po stavbě (audit 16. 12.)
+
+Z auditu session *Implementace zrevidovaných use casů* a *Navrhnout
+stavitele trati v appce*: přepisy, poznámky podsessions, popisy PR #596
+až #662 a kód na `f4ca9680`. API i web tenhle commit vydávají, CI prošla.
+
+### Chybí proti rozhodnutí
+
+- **Z1 · Nápověda učí zrušený postup (PL3).** `web/app/napoveda/page.tsx:92`
+  říká, že se loď nejdřív jednou za rok přihlásí do poháru a pak na regatu.
+  Platí jedna přihláška na regatu (PL1). Na produkci to tak je. Stejné znění
+  má nabídka (`web/app/menu.tsx:56`) a *Moje lodě* bez přihlášení
+  (`web/app/moje-lode/page.tsx:71`). Opravit před lednovou výzvou.
+  Návody v PDF jsou z 26. 10., před stavbou; obsah nekontrolován.
+- **Z2 · Majitel se nedozví, že jeho loď někdo přihlásil (PO8).** Vědomě
+  vynechané v PR #634, v žádném souhrnu to nezaznělo. Rozhodčí upozornění má.
+- **Z3 · Odebrání člena posádky ve formuláři na webu (PO1).** Umí ho appka
+  (#646); na webu jen *Moje lodě*. Taky vynechané v #634.
+- **Z4 · Úprava podané přihlášky u lodi z půjčovny** se na webu podle #634
+  nepředvyplní. Na dnešním kódu neověřeno.
+- **Z5 · Oprava data odjeté regaty smaže konec dne (VR4).**
+  `KalendarSprava.cs:535`. U náhradního termínu je to záměr.
+
+### Na rozhodnutí Filipa
+
+- **Z6 · Trať před startem: prvky ztlumené, nebo schované (DR10).** Filip
+  14. 12. odpověděl na [srovnání](srovnani/pokyn-pred-startem/SROVNANI.md)
+  „Všechny tři", tedy i krok 2, kde jsou schované. Postavené jsou ztlumené
+  (#612) a 15. 12. se znovu rozhodlo jen o místě tlačítka.
+- **Z7 · Upozornění na body jen z mapy při přijetí trati** má appka, web ne
+  (otázka z #625).
+- **Z8 · Pomocník na startu nemůže vzít svůj návrh zpět** (#633). V cíli
+  to jde (#657).
+- **Drobnosti bez rozhodnutí:** „+" na mapce trati ve správě přibližuje do
+  středu výřezu, na Izolepě na pevninu (Filip 9. 12.: doladit jindy);
+  hlavička webu se nepřihlášenému na 375 px láme do dvou řádků.
+
+### Úkon, ne kód
+
+- **Přepínač *Pořadatelský tým to zvládne sám* (UR9)** je u regat ve výchozím
+  stavu vypnutý. Bez něj čekají přihlášky i zápis u stolu na rozhodčího.
+  Zapnout před vypsáním první regaty. Stav na produkci nekontrolován.
+- **Přihlášky podané na webu před #656** můžou mít nižší počet osob, než
+  kapitán viděl. Kolik jich je, se nezjišťovalo.
+
+### Neověřené na skutečném zařízení
+
+Testy a simulátor prošly, skutečný telefon, Android a voda ne: velení (ST3),
+přes čáru a pomocník (ST9, ST10), praporek v cíli (CI5), stavba trati za
+pohybu (TR), focení značky (TR6), kalendář v telefonu (ZA7), přihláška
+a posádka z appky (ZA2), instalace z QR (PO10). [Zkouška
+stavitele](ZKOUSKA-STAVITELE.md) je z 11. 12.; před použitím ji srovnat
+s přestavbou detailu (#622, #654).
+
+Nejbližší regata je **15. 5. 2027** (Jarní vítr). Datum 27. prosince, které
+uvádějí zprávy implementační session, v kalendáři není.
+
+### Čeká nebo je odložené
+
+- **UR7** čeká na zitadel/zitadel#12286. Hotový překlad (295 textů) je
+  v [podklady/zitadel-login-cs.json](podklady/zitadel-login-cs.json).
+- **DR7** na iPhonu čte podvrženou polohu jen s nativním kódem, nepostaveno.
+- **Odložil Filip:** PO6, UR6, VY4, VY5.
+
 ## Otázky pro Filipa — rozpory
 
 Ptát se budu po oblastech. Odpovědi se zapisují k řádkům výš.
 
-**O17 · Půjčená loď opakovaně v appce (ZA8).** Jak se z appky přihlásí na
+**O17 · Půjčená loď opakovaně v appce (ZA8).** *Vyřešeno 14. 12., viz ZA8.* Jak se z appky přihlásí na
 další regatu ten, kdo jezdí na půjčené lodi a klíč dostává vždy jen na
 jednu regatu? Filip to chce ještě probádat.
 

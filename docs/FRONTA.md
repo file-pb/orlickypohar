@@ -1,5 +1,17 @@
 # Fronta: co se má vzít (11. 12. 2026)
 
+> **Srovnání 16. 12. 2026.** Novější seznam je
+> [USE-CASES.md](USE-CASES.md), oddíl *Zbytky po stavbě*; kde se liší, platí
+> on. Z položek níž už neplatí:
+> - **B, přípravná vlajka (R39):** zamítnuto, startuje se jen pod P (ST7).
+> - **C2, pokyn komise před startem:** nasazeno (DR10, PR #612 a #653).
+> - **C2, push o zkrácení dráhy:** nasazeno (ST6, ZA1, PR #616 a #621).
+> - **D, zkouška stavitele:** platí, ale detail značky se přestavěl
+>   (PR #622, #654) a balíček z Play musí být z 15. 12. nebo novější.
+>
+> Dál platí: jméno poháru, doména a prezence (Miloš), tři otázky v
+> [OTAZKY.md](OTAZKY.md), ověření ve skupině D a odložené věci ve skupině E.
+
 Jeden řádek na každou věc, která doopravdy zbývá — ze **všech** řezů, ne jen
 z jednoho. U každé je to jediné, co o ní potřebuješ vědět dřív, než ji vezmeš:
 **kdo nebo co ji drží**, a kde se dnes dá vidět, že hotová není.
