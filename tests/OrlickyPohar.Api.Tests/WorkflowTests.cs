@@ -72,6 +72,14 @@ public class WorkflowTests
         Assert.Null(Workflow.ProcNejde(ze, StavVysledku.KRevizi, Kdokoliv));
     }
 
+    /// <summary>Jinak by revize byla obchvat kolem důvodu vrácení (VY6).</summary>
+    [Fact]
+    public void Zrusena_se_k_revizi_nevraci()
+    {
+        Assert.NotNull(Workflow.ProcNejde(StavVysledku.Eliminovano, StavVysledku.KRevizi, Spravce));
+        Assert.DoesNotContain(StavVysledku.KRevizi, Workflow.MozneZ(StavVysledku.Eliminovano, Spravce));
+    }
+
     [Fact]
     public void Navrh_se_nema_k_cemu_vracet()
     {
@@ -275,6 +283,20 @@ public class WorkflowTests
         Assert.Contains("32.1", hlaska);
         Assert.Contains("mizí tím z poháru", hlaska, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// <b>Zrušená se vrací jen ze dvou důvodů</b> (VY6): omyl v zápisu,
+    /// nebo rozhodnutí komise s větou. Ostatních přechodů se to netýká.
+    /// </summary>
+    [Theory]
+    [InlineData(StavVysledku.Eliminovano, null, "protože", false)]
+    [InlineData(StavVysledku.Eliminovano, VraceniZrusene.OmylVZapisu, null, true)]
+    [InlineData(StavVysledku.Eliminovano, VraceniZrusene.RozhodlaKomise, "  ", false)]
+    [InlineData(StavVysledku.Eliminovano, VraceniZrusene.RozhodlaKomise, "č. 3", true)]
+    [InlineData(StavVysledku.KRevizi, null, null, true)]
+    public void Zrusena_se_vraci_jen_ze_dvou_duvodu(
+        StavVysledku ze, VraceniZrusene? vraceni, string? duvod, bool jde) =>
+        Assert.Equal(jde, Workflow.ProcNejdeVratitZrusenou(ze, StavVysledku.Navrzeno, vraceni, duvod) is null);
 
     /// <summary>
     /// Ostatní stupně důvod nechtějí — byl by to formulářový krok navíc

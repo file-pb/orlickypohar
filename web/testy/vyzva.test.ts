@@ -30,6 +30,9 @@ zkus('zrušená regata den regaty nedělá', () => {
 zkus('po první regatě druhotně', () => {
   assert.equal(vyzvaKPrihlasce([z('2027-05-01', 'Odjety'), z('2027-06-01')], '2027-05-10'), 'druhotna');
 });
+zkus('potvrzený termín je regata před námi, ne za námi', () => {
+  assert.equal(vyzvaKPrihlasce([z('2027-05-01', 'Potvrzeny'), z('2027-06-01', 'Potvrzeny')], '2027-01-15'), 'vyrazna');
+});
 zkus('všechno odjeté nebo zrušené — skončil', () => {
   assert.equal(vyzvaKPrihlasce([z('2027-05-01', 'Odjety'), z('2027-06-01', 'Zruseny')], '2027-12-07'), 'skoncil');
 });

@@ -9,11 +9,21 @@ import {
   cislaVKategoriich,
   odeberMisto,
   prepniShodu,
-  prohodMista,
+  posunRadku,
+  radkyPoradi,
+  rozdelRadku,
   type MistoVCili,
   zeZapisu,
 } from "@/lib/cil-shoda";
+import {
+  KODY_UKONCENI,
+  kodPriUkonceni,
+  kodyPoUkonceni,
+  napisUkonceni,
+  type VolbyUkonceni,
+} from "@/lib/ukonceni";
 import { krokPredrazeni, sPredrazenim, seradPodlePoharu } from "@/lib/cil-poradi";
+import { DruheKlepnuti } from "../../../../../druhe-klepnuti";
 import type { KodVysledku, ZapisLod, ZapisRadek, ZapisRozjizdky } from "@/lib/vysledky";
 import {
   klicKonceptu,
@@ -164,18 +174,15 @@ export function Cil({
   // Nejnovější stav pro ukládání. Stav Reactu by ve smyčce níž byl ten
   // z doby, kdy ukládání začalo.
   const posledni = useRef({ dojeti, kody });
-  const bezi = useRef(false);
+  // Běžící ukládání; kdo přijde během něj, čeká na totéž (a na sadu, kterou
+  // mezitím změnil). Vrací, jestli se nejnovější stav uložil.
+  const bezi = useRef<Promise<boolean> | null>(null);
   const znovu = useRef(false);
   // Podoba sady, ze které obrazovka vychází. Po každém uložení ji server
   // posune; dokud sedí, ví se, že mezitím nikdo jiný neuložil.
   const revize = useRef(zapis.revize);
 
-  const uloz = useCallback(async () => {
-    if (bezi.current) {
-      znovu.current = true;
-      return;
-    }
-    bezi.current = true;
+  const odesli = useCallback(async (): Promise<boolean> => {
     setUkladani("ukladam");
 
     let hlaska: string | null = null;
@@ -198,7 +205,7 @@ export function Cil({
       // tutéž starou revizi a skončilo by zase konfliktem.
     } while (znovu.current && !kolize && !odhlasen);
 
-    bezi.current = false;
+    bezi.current = null;
     setChyba(hlaska);
     setKonflikt(kolize);
     setVyprselo(odhlasen);
@@ -206,7 +213,14 @@ export function Cil({
     // Uložené je na serveru; záloha v telefonu už nemá co chránit. Při
     // konfliktu zůstává — je to jediná kopie těch klepnutí.
     if (!hlaska) zahod(klic);
+    return hlaska === null;
   }, [serie, zavod, zapis.cislo, klic]);
+
+  const uloz = useCallback((): Promise<boolean> => {
+    if (bezi.current) znovu.current = true;
+    else bezi.current = odesli();
+    return bezi.current;
+  }, [odesli]);
 
   const zmen = (noveDojeti: Dojezd[], noveKody: Record<number, KodVysledku>) => {
     posledni.current = { dojeti: noveDojeti, kody: noveKody };
@@ -305,6 +319,7 @@ export function Cil({
   const dojela = new Set(dojeti.map((d) => d.id));
   const zbyvaji = vsechny.filter((l) => !dojela.has(l.prihlaskaId) && !kody[l.prihlaskaId]);
   const dalsi = zbyvaji.filter((l) => !naVode(l));
+  const zbyleVCili = zbyvaji.filter(naVode);
 
   // <b>Mřížka stojí, dokud lodě dojíždějí</b> (Filip, 10. 12. 2026), stejně
   // jako v appce (`app/…/cil.tsx`). Rozhodčí kouká na čáru a dlaždice hledá
@@ -459,14 +474,10 @@ export function Cil({
   };
   const naposledy = dojeti.length > 0 ? dojeti[dojeti.length - 1] : null;
 
-  const presun = (z: number, na: number) => {
-    if (na < 0 || na >= dojeti.length) return;
-    zmen(prohodMista(dojeti, z, na), kody);
-  };
-
   // Čísla míst a čísla v kategorii. Obojí počítá modul pravidel, protože
   // shoda mění obě řady naráz a rozejít se nesmí (K7).
   const cisla = cislaMist(dojeti);
+  const radkyDojetych = radkyPoradi(dojeti);
   const cislaKategorii = cislaVKategoriich(dojeti, (id) => lode.get(id)!.kategorie);
 
   /**
@@ -477,10 +488,6 @@ export function Cil({
    * otevřený a lodě se dopisují dál.
    */
   const prepniKonec = async (zastavit: boolean) => {
-    if (!zastavit
-        && !window.confirm("Pustit časomíru znovu? Rozjížďka se tím vrátí mezi jedoucí."))
-      return;
-
     const puvodni = konec;
     setKonec(zastavit ? new Date().toISOString() : null);
     try {
@@ -493,6 +500,22 @@ export function Cil({
       setKonec(puvodni);
       setChyba("Časomíru se nepodařilo přepnout. Zkus to znovu.");
     }
+  };
+
+  // Co rozhodčí vybral lodím bez dojezdu; kdo tu není, dostane DNF.
+  const [volby, setVolby] = useState<VolbyUkonceni>({});
+
+  /**
+   * <b>Ukončí rozjížďku i s kódy</b> (CI2, Filip 15. 12. 2026). Nejdřív se
+   * uloží sada, teprve pak se zastaví časomíra, stejně jako v appce: když
+   * uložení selže, rozjížďka jede dál a nic není napůl.
+   */
+  const ukonci = async (zbyle: number[]) => {
+    const nove = kodyPoUkonceni(kody, zbyle, volby);
+    posledni.current = { dojeti, kody: nove };
+    setKody(nove);
+    zapamatuj(klic, { otisk, kdy: Date.now(), dojeti, kody: nove });
+    if (await uloz()) await prepniKonec(true);
   };
 
   const ulozZnak = async (id: number, text: string) => {
@@ -598,12 +621,16 @@ export function Cil({
                   2026: *„hodilo by se mít možnost zastavit časomíru a říci,
                   že rozjížďka je odjetá… lodě bez cíle dopíšeme, ale čas už
                   zastav"*). Patří k cíli, ne ke startu, takže zůstává
-                  i po Z1. Puštění zpátky je pod potvrzením: vrací
-                  rozjížďku mezi jedoucí a to se omylem klepnout nemá. */}
+                  i po Z1. Puštění zpátky je pod druhým klepnutím
+                  s větou (CI4-2): vrací rozjížďku mezi jedoucí. */}
               {konec ? (
-                <button type="button" className="maly" onClick={() => void prepniKonec(false)}>
-                  Pustit znovu
-                </button>
+                <DruheKlepnuti
+                  shrnuti="Pustit časomíru znovu…"
+                  veta="Rozjížďka se vrátí mezi jedoucí a čas poběží dál od startu. Dojezdy zůstanou."
+                  tlacitko={`Pustit časomíru ${zapis.cislo}. rozjížďky znovu`}
+                  nebezpecne={false}
+                  akce={() => prepniKonec(false)}
+                />
               ) : (
                 <button
                   type="button"
@@ -805,71 +832,95 @@ export function Cil({
           // kam doletí její dlaždice. Šipky míří, kam se řádka pohne:
           // nahoru je pozdější místo, dolů dřívější.
           <ol className="cil-poradi" ref={seznam}>
-            {dojeti.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
-              const l = lode.get(d.id)!;
+            {radkyDojetych.map((radka, r) => ({ radka, r })).reverse().map(({ radka, r }) => {
+              const shoda = radka.mista.length > 1;
+              const jmena = radka.mista.map((d) => lode.get(d.id)!.lod).join(" a ");
+              const prvni = radka.mista[0];
+              const vybrana = radka.mista.findIndex((d) => d.id === rozbaleny);
               return (
-                <li key={d.id}>
-                  {/* Shodné místo se pozná rovnítkem místo čísla — totéž
-                      dělá appka, aby se dvě obrazovky nečetly jinak (K7). */}
-                  <span className="cil-misto">
-                    {cisla[i] === cisla[i - 1] ? "=" : `${cisla[i]}.`}
+                // <b>Shoda je jedna řádka se dvěma jmény</b> a jedním číslem,
+                // stejně jako v appce (CI4-3, Filip 15. 12. 2026).
+                <li key={prvni.id}>
+                  <span className="cil-misto">{cisla[radka.od]}.</span>
+                  <span className="cil-jmena">
+                    {radka.mista.map((d, i) => {
+                      const l = lode.get(d.id)!;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          className="cil-jmeno"
+                          aria-expanded={rozbaleny === d.id}
+                          onClick={() => setRozbaleny(rozbaleny === d.id ? null : d.id)}
+                        >
+                          {l.lod}
+                          <small>
+                            {l.kategorie} {cislaKategorii[radka.od + i]}.
+                          </small>
+                        </button>
+                      );
+                    })}
+                    {shoda && (
+                      <span className="cil-shoda">
+                        dojely spolu, body se dělí (A7){" "}
+                        <button
+                          type="button"
+                          aria-label={`Rozdělit shodu ${jmena}`}
+                          onClick={() => zmen(rozdelRadku(dojeti, r), kody)}
+                        >
+                          rozdělit
+                        </button>
+                      </span>
+                    )}
                   </span>
-                  <button
-                    type="button"
-                    className="cil-jmeno"
-                    aria-expanded={rozbaleny === d.id}
-                    onClick={() => setRozbaleny(rozbaleny === d.id ? null : d.id)}
-                  >
-                    {l.lod}
-                    <small>
-                      {l.kategorie} {cislaKategorii[i]}.
-                    </small>
-                  </button>
-                  <span className="cil-cas">{d.v && start ? trvani(start, Date.parse(d.v)) : ""}</span>
+                  <span className="cil-cas">
+                    {prvni.v && start ? trvani(start, Date.parse(prvni.v)) : ""}
+                  </span>
                   <span className="cil-opravy">
                     <button
                       type="button"
-                      aria-label={`${l.lod} o místo dál`}
-                      disabled={i === dojeti.length - 1}
-                      onClick={() => presun(i, i + 1)}
+                      aria-label={`${jmena} o místo dál`}
+                      disabled={r === radkyDojetych.length - 1}
+                      onClick={() => zmen(posunRadku(dojeti, r, 1), kody)}
                     >
                       ↑
                     </button>
                     <button
                       type="button"
-                      aria-label={`${l.lod} o místo dřív`}
-                      disabled={i === 0}
-                      onClick={() => presun(i, i - 1)}
+                      aria-label={`${jmena} o místo dřív`}
+                      disabled={r === 0}
+                      onClick={() => zmen(posunRadku(dojeti, r, -1), kody)}
                     >
                       ↓
                     </button>
-                    {/* <b>Shoda v cíli</b> (K7, ZPJ A7) je oprava, ne
-                        základní gesto: klepnutí na loď musí zůstat jedno
-                        klepnutí, a shoda je vzácná. */}
-                    <button
-                      type="button"
-                      aria-label={
-                        d.shodneSPredchozim
-                          ? `${l.lod}: zrušit shodu s předchozí`
-                          : `${l.lod} dojela shodně s předchozí`
-                      }
-                      aria-pressed={d.shodneSPredchozim === true}
-                      disabled={i === 0}
-                      onClick={() => zmen(prepniShodu(dojeti, i), kody)}
-                    >
-                      =
-                    </button>
                   </span>
-                  {rozbaleny === d.id && (
+                  {/* <b>Opravy, které se na řádku nevejdou</b> (CI4-4): shoda
+                      je vzácná a „=" sedělo vedle šipek, kam palec míří
+                      nejčastěji. Teď je za klepnutím na jméno, jako v appce. */}
+                  {vybrana >= 0 && (
                     <span className="cil-zpet">
+                      {radka.od + vybrana > 0 && (
+                        <button
+                          type="button"
+                          className="cil-shodne"
+                          onClick={() => {
+                            setRozbaleny(null);
+                            zmen(prepniShodu(dojeti, radka.od + vybrana), kody);
+                          }}
+                        >
+                          {vybrana > 0
+                            ? "Zrušit shodu s předchozí"
+                            : `Dojela shodně s předchozí (${lode.get(dojeti[radka.od - 1].id)!.lod})`}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
                           setRozbaleny(null);
-                          zmen(odeberMisto(dojeti, i), kody);
+                          zmen(odeberMisto(dojeti, radka.od + vybrana), kody);
                         }}
                       >
-                        ✕ {l.lod} zpátky na vodu
+                        ✕ {lode.get(radka.mista[vybrana].id)!.lod} zpátky na vodu
                       </button>
                     </span>
                   )}
@@ -879,6 +930,49 @@ export function Cil({
           </ol>
         )}
       </section>
+
+      {/* Pod seznamem dojetých jako v appce, ne v liště: ta je přilepená
+          nahoře a rozbalený seznam lodí by zakryl celou obrazovku. */}
+      {start && !konec && !planovany && !zapis.opakovacOd && (
+        <DruheKlepnuti
+          trida="cil-ukoncit"
+          shrnuti="Ukončit rozjížďku…"
+          veta={
+            zbyleVCili.length > 0
+              ? "Když už nikdo další nedojede: časomíra se zastaví a lodím bez dojezdu se zapíše vybraný kód. Opravit ho jde i potom. Máš dojezdy ještě na papíře? Použij Zastavit čas, ten kódy nezapíše."
+              : "Všechny lodě mají dojezd nebo kód. Časomíra se zastaví."
+          }
+          tlacitko={napisUkonceni(zapis.cislo, zbyleVCili.map((l) => l.prihlaskaId), volby)}
+          nebezpecne={false}
+          akce={() => ukonci(zbyleVCili.map((l) => l.prihlaskaId))}
+        >
+          {zbyleVCili.length > 0 && (
+            <ul className="cil-zbyle">
+              {zbyleVCili.map((l) => (
+                <li key={l.prihlaskaId}>
+                  <span className="cil-jmeno">
+                    {l.lod}
+                    <small>{[l.cisloPlachty, l.kategorie].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  <span className="cil-volby">
+                    {KODY_UKONCENI.map((k) => (
+                      <button
+                        type="button"
+                        key={k}
+                        aria-label={`${l.lod}: ${k.toUpperCase()}, ${popisyKodu[k]}`}
+                        aria-pressed={kodPriUkonceni(l.prihlaskaId, volby) === k}
+                        onClick={() => setVolby((v) => ({ ...v, [l.prihlaskaId]: k }))}
+                      >
+                        {k.toUpperCase()}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DruheKlepnuti>
+      )}
 
       <details className="cil-znaky">
         <summary>Poznávací znaky</summary>

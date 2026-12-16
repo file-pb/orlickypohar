@@ -57,7 +57,9 @@ public record RozjizdkaSpravaRadek(
     DateTimeOffset? OrientacniStartV = null,
     // Protesty podané posádkami z telefonu (11. 12. 2026), i stažené.
     // Formulář rozhodnutí podle nich ukáže lodě v protestu nahoře.
-    IReadOnlyList<PodaniProtestuDto>? Podani = null);
+    IReadOnlyList<PodaniProtestuDto>? Podani = null,
+    // Proč se zrušená rozjížďka vrátila do hry (VY6, 15. 12. 2026).
+    string? DuvodVraceni = null);
 
 /// <summary>
 /// Jedno rozhodnutí protestu u lodi: co platí teď a podle čeho. Kód, který
@@ -132,7 +134,10 @@ public record ZastavkaVysledkyDto(
     IReadOnlyList<int> KPodpisu,
     IReadOnlyList<int> KPublikaci);
 
-public record StavVysledkuVstup(StavVysledku Stav, string? Duvod = null);
+/// <param name="Vraceni">
+/// Jen u vrácení zrušené rozjížďky do hry, a tam povinné (VY6).
+/// </param>
+public record StavVysledkuVstup(StavVysledku Stav, string? Duvod = null, VraceniZrusene? Vraceni = null);
 
 /// <summary>
 /// Zkrácení protestní lhůty. <c>Do</c> prázdné znamená „končí teď" — to je
@@ -237,9 +242,14 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
     /// „Jedeme do přístavu" zamyká dojeté rozjížďky bez čekání na lhůtu —
     /// lhůta patří regatě a hlídá ji uznání.
     /// </param>
+    /// <param name="vraceni">Proč se vrací zrušená rozjížďka; u ní povinné.</param>
+    /// <param name="odvolaniKonceDne">
+    /// <c>true</c> jen u konce dne vzatého zpět: rozjížďku tehdy nezrušil
+    /// rozhodčí vlajkou, ale konec dne, a s ním se taky vrací.
+    /// </param>
     public async Task<string?> PrepniStavAsync(
         Rozjizdka rozjizdka, StavVysledku na, string? duvod, bool spravce, CancellationToken ct,
-        bool lhutaDrzi = true, Guid? kdo = null)
+        bool lhutaDrzi = true, Guid? kdo = null, VraceniZrusene? vraceni = null, bool odvolaniKonceDne = false)
     {
         // <b>Zámek regaty, potom rozjížďky</b> (ZamekRegaty). Dřív tu
         // nezamykalo nic, takže vrácení k revizi mohlo projít mezi tím, co
@@ -258,6 +268,9 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
 
         if (Workflow.ProcNejde(rozjizdka.StavVysledku, na, spravce) is { } chyba) return chyba;
         if (Workflow.ProcNejdeBezDuvodu(na, duvod) is { } bezDuvodu) return bezDuvodu;
+        if (!odvolaniKonceDne
+            && Workflow.ProcNejdeVratitZrusenou(rozjizdka.StavVysledku, na, vraceni, duvod) is { } bezVraceni)
+            return bezVraceni;
         if (Workflow.ProcNejdeNedojeta(rozjizdka.Stav, na) is { } nedojeta) return nedojeta;
 
         // <b>Podpis počká na protestní lhůtu</b> (ZPJ 60.3(b), nález K2;
@@ -282,7 +295,12 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         }
         // Důvod zrušení se ukládá zvlášť od důvodu revize — obojí může
         // u rozjížďky platit najednou (nález R13, 28. 10. 2026).
-        if (na == StavVysledku.Eliminovano) rozjizdka.DuvodZruseni = duvod!.Trim();
+        if (na == StavVysledku.Eliminovano)
+        {
+            rozjizdka.DuvodZruseni = duvod!.Trim();
+            // Nové zrušení: důvod předchozího návratu už neplatí.
+            rozjizdka.DuvodVraceni = null;
+        }
 
         // <b>Zrušená rozjížďka se musí poznat i na vodě, ne jen v zápisu.</b>
         // Eliminace a zrušení jsou dvě strany téhož: rozjížďka, která
@@ -302,6 +320,8 @@ public class VysledkySprava(AppDbContext db, TimeProvider cas)
         }
         else if (rozjizdka.StavVysledku == StavVysledku.Eliminovano)
         {
+            duvod = odvolaniKonceDne ? "konec dne vzatý zpět" : Workflow.VetaVraceni(vraceni!.Value, duvod);
+            rozjizdka.DuvodVraceni = duvod;
             rozjizdka.Stav = await StavPodleZapisuAsync(rozjizdka, ct);
             Uznani.Vyves(rozjizdka, cas.GetUtcNow());
         }

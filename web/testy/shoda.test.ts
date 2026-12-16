@@ -14,7 +14,9 @@ import {
   cislaVKategoriich,
   odeberMisto,
   prepniShodu,
-  prohodMista,
+  posunRadku,
+  radkyPoradi,
+  rozdelRadku,
   shodyZCisel,
   zeZapisu,
   type MistoVCili,
@@ -67,7 +69,8 @@ zkus('vstup se nemění — vrací se nová sada', () => {
   const vstup = [m(1), m(2)];
   prepniShodu(vstup, 1);
   odeberMisto(vstup, 0);
-  prohodMista(vstup, 0, 1);
+  posunRadku(vstup, 0, 1);
+  rozdelRadku(vstup, 0);
   assert.deepEqual(cislaMist(vstup), [1, 2]);
 });
 
@@ -91,23 +94,36 @@ zkus('odebrání mimo řadu nic nerozbije', () => {
   assert.deepEqual(odeberMisto([m(1)], 5).map((x) => x.id), [1]);
 });
 
-zkus('šipky hýbou loděmi, shoda a čas zůstávají u místa', () => {
-  // Čas se v klepacím listu drží místa od 14. 11. 2026; shoda se chová
-  // stejně, jinak by se při přehození tvrdilo něco o jiné dvojici.
+zkus('shodná dvojice se posune celá a čas zůstane u místa', () => {
+  // Dřív šipka vzala ze shody jednu loď a druhá zůstala (CI4-3).
   const vstup: MistoVCili[] = [
     { id: 1, v: 'a' },
     { id: 2, v: 'b' },
     { id: 3, v: 'c', shodneSPredchozim: true },
   ];
-  const po = prohodMista(vstup, 2, 1);
-  assert.deepEqual(po.map((x) => x.id), [1, 3, 2]);
+  const po = posunRadku(vstup, 1, -1);
+  assert.deepEqual(po.map((x) => x.id), [2, 3, 1]);
   assert.deepEqual(po.map((x) => x.v), ['a', 'b', 'c']);
-  assert.deepEqual(cislaMist(po), [1, 2, 2]);
+  assert.deepEqual(cislaMist(po), [1, 1, 3]);
+  // A zpátky: dvě šipky proti sobě nic nezmění.
+  assert.deepEqual(cislaMist(posunRadku(po, 0, 1)), [1, 2, 2]);
+  assert.deepEqual(posunRadku(po, 0, 1).map((x) => x.id), [1, 2, 3]);
 });
 
-zkus('prohození dvou shodných lodí je úkon bez následku', () => {
-  const po = prohodMista([m(1), m(2), m(3, true)], 2, 1);
-  assert.deepEqual(cislaMist(po), [1, 2, 2]);
+zkus('za kraj řady se řádka neposune', () => {
+  const vstup = [m(1), m(2), m(3, true)];
+  assert.deepEqual(posunRadku(vstup, 1, 1), vstup);
+  assert.deepEqual(posunRadku(vstup, 0, -1), vstup);
+});
+
+zkus('řádky pořadí: shoda je jedna řádka, příznak na prvním místě nic neznamená', () => {
+  const radky = radkyPoradi([m(1, true), m(2), m(3, true), m(4, true), m(5)]);
+  assert.deepEqual(radky.map((r) => [r.od, r.mista.map((x) => x.id)]), [[0, [1]], [1, [2, 3, 4]], [4, [5]]]);
+});
+
+zkus('rozdělit rozpojí celou trojici a sousedů se nedotkne', () => {
+  const po = rozdelRadku([m(1), m(2, true), m(3), m(4, true), m(5, true)], 1);
+  assert.deepEqual(cislaMist(po), [1, 1, 3, 4, 5]);
 });
 
 zkus('shoda se pozná z čísel ze serveru', () => {

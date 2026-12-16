@@ -308,3 +308,8 @@ echo "== Přílohy k protestu =="
 echo
 echo "== Dlaždice lodi =="
 "${NODE[@]}" ./dlazdice-lodi.test.ts
+
+# Komponenta vyrobená uvnitř jiné ztrácí klepnutí (15. 12. 2026).
+echo
+echo "== Komponenty mimo vykreslení =="
+"${NODE[@]}" ./komponenty.test.ts

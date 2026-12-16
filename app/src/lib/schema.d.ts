@@ -11211,22 +11211,6 @@ export interface components {
             znaceni?: null | components["schemas"]["DruhZnaceni"];
             popis?: null | string;
         };
-        ChybaNastaveni: {
-            error: string;
-        };
-        ChybaOkna: {
-            error: string;
-        };
-        ChybaOpravyDto: {
-            error: string;
-        };
-        ChybaRegistraceDto: {
-            error: string;
-        };
-        ChybaTrasy: {
-            error: string;
-            duvod: string;
-        };
         CilZTrasovaniDto: {
             procNe: null | string;
             prujezdy: components["schemas"]["PrujezdCilemDto"][];
@@ -11387,6 +11371,8 @@ export interface components {
         /** @enum {unknown} */
         DuvodKonceDne: "ProgramOdjety" | "NedostatekVetru" | "Pocasi" | "Bezpecnost" | "PosledniStart" | null;
         /** @enum {unknown} */
+        DuvodShody: "PocetMist" | "PosledniRegata" | "Abeceda";
+        /** @enum {unknown} */
         DuvodZmenyKapitana: "Koupe" | "Pujceni" | null;
         FlotilaDto: {
             souhrn: components["schemas"]["FlotilaSouhrnDto"][];
@@ -11458,6 +11444,22 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
+        };
+        ChybaNastaveni: {
+            error: string;
+        };
+        ChybaOkna: {
+            error: string;
+        };
+        ChybaOpravyDto: {
+            error: string;
+        };
+        ChybaRegistraceDto: {
+            error: string;
+        };
+        ChybaTrasy: {
+            error: string;
+            duvod: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -12405,6 +12407,7 @@ export interface components {
             /** @default false */
             pujcovni: boolean;
             kormidelnici?: null | string[];
+            shoda?: null | components["schemas"]["ShodaPoradiDto"];
         };
         PoradiSerieDto: {
             slug: string;
@@ -12419,6 +12422,8 @@ export interface components {
              */
             verzePravidel: number;
             predZastavkou?: null | string;
+            /** Format: int32 */
+            regatCelkem?: null | number;
         };
         PosadkaLodiDto: {
             /** Format: int32 */
@@ -12495,15 +12500,15 @@ export interface components {
             /** Format: date-time */
             vydavatDo: string;
         };
-        PozvankaLodiChybaDto: {
-            error: string;
-        };
         PozvankaLodiDto: {
             kod: string;
             kratkyKod: string;
             adresa: string;
             /** Format: date-time */
             platiDo: string;
+        };
+        PozvankaLodiChybaDto: {
+            error: string;
         };
         PozvankaLodiVstup: {
             jmeno?: null | string;
@@ -13052,6 +13057,7 @@ export interface components {
             /** Format: date-time */
             orientacniStartV?: null | string;
             podani?: null | components["schemas"]["PodaniProtestuDto"][];
+            duvodVraceni?: null | string;
         };
         RozjizdkaVSouhrnuDto: {
             /** Format: int32 */
@@ -13196,6 +13202,17 @@ export interface components {
             kategorie: null | string;
             kapitan: null | string;
             vedeJiny: boolean;
+        };
+        ShodaPoradiDto: {
+            pred: string;
+            duvod: components["schemas"]["DuvodShody"];
+            /** Format: int32 */
+            misto: null | number;
+            /** Format: int32 */
+            pocet: null | number;
+            /** Format: int32 */
+            proti: null | number;
+            zastavka: null | string;
         };
         SledovaniDto: {
             sleduje: boolean;
@@ -13351,6 +13368,7 @@ export interface components {
         StavVysledkuVstup: {
             stav: components["schemas"]["StavVysledku"];
             duvod?: null | string;
+            vraceni?: null | components["schemas"]["VraceniZrusene"];
         };
         StavZastavkyVstup: {
             stav: components["schemas"]["StavZavodu"];
@@ -13802,6 +13820,8 @@ export interface components {
         VraceniTratiVstup: {
             duvod: null | string;
         };
+        /** @enum {unknown} */
+        VraceniZrusene: "OmylVZapisu" | "RozhodlaKomise" | null;
         VydaniAppkyDto: {
             /** Format: int32 */
             cisloBalicku: number;
