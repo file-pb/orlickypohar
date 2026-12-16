@@ -3,11 +3,12 @@
  *
  * Měří se tři rozhodnutí konzilia naráz: že chybějící akce **chybí**
  * a nezešedivuje se, že pomocník smí přesouvat, ale ne sebrat, a že
- * u značky se dvěma průjezdy se mazání nenabízí vůbec.
+ * u značky se dvěma průjezdy má odstranění každý průjezd svoje
+ * (Filip, 15. 12. 2026; konzilium ho tam původně nechtělo).
  */
 import assert from 'node:assert/strict';
 
-import { akceDetailu, bojeKSebrani, type StavDetailu } from '../src/lib/detail-prvku.ts';
+import { akceDetailu, bojeKSebrani, popisOdstraneni, type StavDetailu } from '../src/lib/detail-prvku.ts';
 import { odstranPrvek } from '../src/lib/stavba/ukony.ts';
 
 let prosly = 0;
@@ -76,9 +77,11 @@ zkus('detail pořadí nemění — výš a níž jsou v seznamu trati', () => {
   assert.ok(!a.includes('vys') && !a.includes('niz'));
 });
 
-zkus('u značky se dvěma průjezdy se nenabízí odstranění (TR3-f)', () => {
+zkus('u značky se dvěma průjezdy jde odstranit, ale ne vyměnit', () => {
   const dvakrat = akceDetailu({ ...zaklad, opakuje: true });
-  assert.ok(!dvakrat.includes('odstranit'));
+  assert.ok(dvakrat.includes('odstranit'));
+  assert.ok(!dvakrat.includes('vymenit'));
+  assert.ok(!akceDetailu({ ...zaklad, opakuje: true, jePomocnik: true }).includes('odstranit'));
   // Přesun zůstává: míří na bóji, a ta je jedna.
   assert.ok(dvakrat.includes('presunout'));
   // A jinak je odstranění poslední.
@@ -90,7 +93,26 @@ zkus('start a cíl na vlastních bójích jdou odstranit (TR3d)', () => {
   assert.ok(akceDetailu({ ...zaklad, opakuje: false }).includes('odstranit'));
 });
 
+zkus('tlačítko odstranění říká, který průjezd to je', () => {
+  const boje = { typ: 'OtocnaBoje', poradi: 2, jmeno: 'bóje 1' };
+  assert.equal(popisOdstraneni(boje, 1), 'Odstranit z trati');
+  assert.equal(popisOdstraneni(boje, 2), 'Odstranit 2. bóje 1');
+  assert.equal(popisOdstraneni({ ...boje, poradi: 4 }, 2), 'Odstranit 4. bóje 1');
+  // Start a cíl na společné čáře.
+  assert.equal(popisOdstraneni({ typ: 'Start', poradi: 1, jmeno: 'start' }, 2), 'Odstranit start');
+  assert.equal(popisOdstraneni({ typ: 'Cil', poradi: 5, jmeno: 'cíl' }, 2), 'Odstranit cíl');
+});
+
 const k = (id: number) => ({ id });
+zkus('odstraněný průjezd nechá bóji stát, dokud po ní vede jiný', () => {
+  const prvky = [
+    { id: 2, a: k(12), b: null },
+    { id: 4, a: k(12), b: null },
+  ];
+  assert.deepEqual(bojeKSebrani(prvky, 2), []);
+  // Druhý průjezd je poslední, když první už odchází.
+  assert.deepEqual(bojeKSebrani(prvky.filter((p) => p.id !== 2), 4), [12]);
+});
 zkus('odstranění sebere jen bóje, které nezůstaly v jiném prvku', () => {
   const prvky = [
     { id: 1, a: k(10), b: k(11) }, // start

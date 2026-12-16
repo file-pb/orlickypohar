@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   fazePrijeti,
   podminkyPrijeti,
+  prvkuZaCilem,
+  vetaZaCilem,
   vetaZMapy,
   zamekJizdy,
   znacekZMapy,
@@ -67,6 +69,24 @@ zkus('přijetí upozorní na značky jen z mapy, ale nezakáže (TR1-5)', () => 
 zkus('napípaná trať upozornění nemá', () => {
   const p = podminkyPrijeti([{ typ: 'Start', smer: 'S', a: k(1), b: k(2) }], 0);
   assert.ok(!p.some((x) => x.upozorneni));
+});
+
+zkus('prvek za cílem upozorní, ale přijetí nezakáže', () => {
+  const trat = [
+    { typ: 'Start', poradi: 1, smer: 'S', a: k(1), b: k(2) },
+    { typ: 'OtocnaBoje', poradi: 2, a: k(3) },
+    { typ: 'Cil', poradi: 4, a: k(1), b: k(2) },
+  ];
+  assert.equal(prvkuZaCilem(trat), 0);
+  const navic = [...trat, { typ: 'Brana', poradi: 5, a: k(4), b: k(5) }];
+  const u = podminkyPrijeti(navic, 0).filter((x) => !x.ok);
+  assert.equal(u.length, 1);
+  assert.equal(u[0].upozorneni, true);
+  assert.equal(u[0].veta, 'Jeden prvek je v pořadí až za cílem.');
+  // Rozestavěná trať bez cíle se neozve.
+  assert.equal(prvkuZaCilem(navic.filter((p) => p.typ !== 'Cil')), 0);
+  assert.equal(vetaZaCilem(3), 'Tři prvky jsou v pořadí až za cílem.');
+  assert.equal(vetaZaCilem(5), '5 prvků je v pořadí až za cílem.');
 });
 
 zkus('věta se skloňuje podle počtu', () => {

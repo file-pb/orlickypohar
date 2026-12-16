@@ -77,19 +77,38 @@ export function akceDetailu(s: StavDetailu): AkceDetailu[] {
   // šipky ležely hned nad mazáním, kam se Filip jednou proklepl až
   // k potvrzení.
 
-  // <b>Mazání u značky s opakováním se nenabízí vůbec</b> (podmínka,
-  // na které se shodli všichni tři). Dotaz „který průjezd" na
-  // nejnevratnějším terči obrazovky je horší než ta akce chybějící,
-  // a dialog tam zakázalo rozhodnutí 6 prvního běhu doslova.
   // <b>Výměna druhu nad mazáním</b> (Filip, 11. 12. 2026): je to
-  // rozhodnutí o trati jako mazání, takže platí táž pravidla — ne
-  // pomocníkovi, ne u značky s opakováním (který průjezd by se měnil?).
+  // rozhodnutí o trati jako mazání, takže ne pomocníkovi. U značky
+  // s opakováním chybí dál — který průjezd by se měnil, neřekne.
   // Vratná je, proto výš a bez druhého klepnutí na tlačítku úkonu.
+  if (!s.jePomocnik && !s.opakuje) akce.push('vymenit');
+
+  // <b>Odstranění má každý průjezd svoje</b> (Filip, 15. 12. 2026, mění
+  // závěr konzilia z 21. 11.). Dřív se u značky s opakováním nenabízelo,
+  // protože dotaz „který průjezd" je na nevratném terči horší než chybějící
+  // akce. Jenže průjezd navíc ani start s cílem na společné čáře pak v appce
+  // nešly odebrat nikde. Dotaz nevzniká ani teď: tlačítek je tolik, kolik
+  // je průjezdů, a každé říká svůj (`popisOdstraneni`).
   // <b>Odstranit z trati</b> (TR3c-2) je totéž co na webu: smaže prvek
   // a bóje, které nezůstaly v jiném prvku, sebere.
-  if (!s.jePomocnik && !s.opakuje) akce.push('vymenit', 'odstranit');
+  if (!s.jePomocnik) akce.push('odstranit');
 
   return akce;
+}
+
+/**
+ * Co stojí na tlačítku odstranění. Jediný průjezd se jmenovat nemusí,
+ * u víc průjezdů říká tlačítko číslo a jméno jako řádka trati; start a cíl
+ * jsou na trati jen jednou, takže jim číslo nic nepřidá.
+ */
+export function popisOdstraneni(
+  p: { typ: string; poradi: number; jmeno: string },
+  prujezdu: number,
+): string {
+  if (prujezdu <= 1) return 'Odstranit z trati';
+  if (p.typ === 'Start') return 'Odstranit start';
+  if (p.typ === 'Cil') return 'Odstranit cíl';
+  return `Odstranit ${p.poradi}. ${p.jmeno}`;
 }
 
 /**

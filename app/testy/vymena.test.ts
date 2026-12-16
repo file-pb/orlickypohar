@@ -12,6 +12,7 @@ import {
   precislovani,
   precisluj,
   smeryVymeny,
+  srovnaniPoOdstraneni,
   vetaVymeny,
   vstupVymeny,
 } from '../src/lib/stavba/vymena.ts';
@@ -145,6 +146,22 @@ zkus('po „Hotovo, pořadí sedí" dostanou prohozené prvky číslo nového m�
     r.map((x) => [x.prvek.id, x.vstup.poradi, x.vstup.nazevA]),
     [[31, 2, 'otočná 2'], [32, 1, 'otočná 1']],
   );
+});
+
+zkus('po odstranění se čísla srovnají i ve jménech a nic navíc se neposílá', () => {
+  const p = (id: number, poradi: number, nazev: string) =>
+    ({ ...otocna, id, poradi, a: konec(id + 100, nazev, 49.5, 14.1) }) as any;
+  const trat = [p(1, 1, 'start'), p(2, 2, 'otočná 2'), p(3, 3, 'brána'), p(4, 4, 'otočná 4'), p(5, 5, 'cíl')];
+  const u = srovnaniPoOdstraneni(trat, new Set([3]));
+  assert.deepEqual(
+    u.map((x) => [x.prvek, x.vstup.poradi, x.vstup.nazevA]),
+    [[4, 3, 'otočná 3'], [5, 4, null]],
+  );
+  // Bóje a strana se s číslem neztratí, server sadu přepisuje celou.
+  assert.equal(u[0].vstup.bojeAId, 104);
+  assert.equal(u[0].vstup.strana, 'PoLeve');
+  // Odebraný poslední prvek žádnou mezeru nenechá.
+  assert.deepEqual(srovnaniPoOdstraneni(trat, new Set([5])), []);
 });
 
 console.log(`  ${prosly} prošlo`);
