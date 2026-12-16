@@ -12,6 +12,11 @@ set -euo pipefail
 ADRESAR="$(cd "$(dirname "$0")" && pwd)"
 SIT=op-cache-test
 PORT=18080
+# Falešný web běží z našeho zrcadla v GHCR jako základní obrazy, ne přímo
+# z Docker Hubu: 16. 12. 2026 Hub runneru stažení třikrát odmítl a stálo
+# kvůli tomu nasazení. Značka je tatáž jako v `deploy/cache/Dockerfile`.
+ZNACKA="$(sed -n 's/^ARG ZRCADLO_ZNACKA=//p' "$ADRESAR/../Dockerfile")"
+PYTHON="ghcr.io/file-pb/orlickypohar/zrcadlo/python:3.13-slim-$ZNACKA"
 URL="http://127.0.0.1:$PORT"
 chyb=0
 
@@ -28,10 +33,10 @@ docker network create "$SIT" >/dev/null
 # protože přihlášený jde na vlastní (S11, `$web_replika` v default.conf),
 # a každá se v odpovědi hlásí jménem, aby se rozdělení ověřilo výsledkem.
 docker run -d --name op-cache-test-web --network "$SIT" --network-alias orlickypohar-web \
-  -e REPLIKA=anonym -v "$ADRESAR:/t:ro" python:3.13-alpine python /t/falesny_web.py >/dev/null
+  -e REPLIKA=anonym -v "$ADRESAR:/t:ro" "$PYTHON" python /t/falesny_web.py >/dev/null
 docker run -d --name op-cache-test-web-sezeni --network "$SIT" \
   --network-alias orlickypohar-web-sezeni \
-  -e REPLIKA=sezeni -v "$ADRESAR:/t:ro" python:3.13-alpine python /t/falesny_web.py >/dev/null
+  -e REPLIKA=sezeni -v "$ADRESAR:/t:ro" "$PYTHON" python /t/falesny_web.py >/dev/null
 # Port JEN na localhost. Bez `127.0.0.1:` ho Docker vystaví na všechny
 # adresy a projde přes DNAT i okolo ufw — 10. 10. 2026 se takhle našel
 # zapomenutý kontejner z tohohle testu, který odpovídal 200 z internetu
@@ -416,7 +421,7 @@ echo "Výměna replik: nedovolaná adresa pod sdíleným jménem"
 # Kontejner přežije svůj web: `sleep` po `wait` ho drží naživu, i když se
 # proces webu zabije. Potřebuje to oddíl „odmítnuté spojení" níž.
 docker run -d --name op-cache-test-web2 --network "$SIT" --network-alias orlickypohar-web \
-  -e REPLIKA=anonym2 -v "$ADRESAR:/t:ro" python:3.13-alpine \
+  -e REPLIKA=anonym2 -v "$ADRESAR:/t:ro" "$PYTHON" \
   sh -c 'python /t/falesny_web.py & echo $! > /tmp/web.pid; wait; sleep 3600' >/dev/null
 
 # Čeká se na to, až nginx uvidí obě adresy — tedy až mu vyprší záznam
