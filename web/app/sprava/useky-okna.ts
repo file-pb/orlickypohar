@@ -8,7 +8,7 @@
  * i uložení termínu z paty okna (`regaty/akce.ts`) a soubor `"use server"`
  * smí vyvážet jen asynchronní funkce.
  */
-export const USEKY_OKNA = ["vysledky", "prihlasky", "smernice", "vypsani", "boje", "tracker", "zavod"];
+export const USEKY_OKNA = ["vysledky", "prihlasky", "smernice", "vypsani", "boje", "tracker", "novinky", "zavod"];
 
 /** Adresa obrazovky okna; neznámý úsek vede na rozcestník regaty. */
 export function adresaOkna(serie: string, zavod: string, usek: string): string {

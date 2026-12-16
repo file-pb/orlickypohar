@@ -249,3 +249,9 @@ node --experimental-strip-types ./hlavicka-poradi.test.ts
 echo
 echo "== Přepnutí ročníku: výchozí, práva a pruh =="
 node --experimental-strip-types ./prepnuti-rocniku.test.ts
+
+# NA12 (16. 12. 2026): dlaždice Novinky v pruhu regaty — kdo ji vidí, zúžení
+# na regatu a návrat k ní po zápisu.
+echo
+echo "== Novinky regaty: role, zúžení a návrat =="
+node --experimental-strip-types ./novinky-regaty.test.ts

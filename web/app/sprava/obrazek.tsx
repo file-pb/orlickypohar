@@ -18,6 +18,7 @@ export function SpravaObrazku({
   klic,
   obrazek,
   bezObrazku,
+  regata,
 }: {
   serie: string;
   druh: DruhObrazku;
@@ -25,12 +26,15 @@ export function SpravaObrazku({
   obrazek?: Obrazek | null;
   /** Co web ukazuje, když vlastní obrázek není. */
   bezObrazku: string;
+  /** Článek otevřený z Novinek regaty: po nahrání se vrací s ní. */
+  regata?: string;
 }) {
   const skryte = (
     <>
       <input type="hidden" name="serie" value={serie} />
       <input type="hidden" name="druh" value={druh} />
       <input type="hidden" name="klic" value={klic} />
+      {regata && <input type="hidden" name="regata" value={regata} />}
     </>
   );
 

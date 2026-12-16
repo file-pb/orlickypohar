@@ -4203,7 +4203,10 @@ def role_pro_cestu(metoda, cesta):
         return ("Spravce", None) if zbytek in ("/oponentura", "/oponentura/") \
             else ("Rozhodci", None)
     if zbytek.startswith("/clanky"):
-        return ("Editor", None)
+        # Pověření k jedné regatě stačí (`KdeSmiAsync` v API); přehled se
+        # pak zúží na ni. Rozsah u zápisu jednoho článku mock nehlídá.
+        psane = next((u["zavod"] for u in KDO_SE_PTA[0] if u["role"] in POKRYVA["Editor"]), None)
+        return ("Editor", psane)
     if zbytek.startswith("/lode"):
         # Kód k cizí lodi si pořadatelskou výjimku hlídá sám (`poradatel_kod`).
         return None if zbytek.endswith("/kod") else ("Spravce", None)
@@ -8975,12 +8978,12 @@ class H(BaseHTTPRequestHandler):
                 return self.send_error(401)
             telo = {
                 "serie": D["slug"], "serieNazev": D["nazev"],
-                # Falešné API nerozlišuje rozsahy: kdo je přihlášený, smí
-                # všechno. Rozsahy se zkoušejí v testech, tady jde o obrazovku.
-                "smiNaRocnik": True,
-                "zastavky": [{"slug": z["slug"], "nazev": z["nazev"]} for z in D["zavody"]],
+                "smiNaRocnik": smi_ted("Editor"),
+                "zastavky": [{"slug": z["slug"], "nazev": z["nazev"]} for z in D["zavody"]
+                             if smi_ted("Editor", z["slug"])],
                 # Smazané taky, se stavem — jako v API; web je dá do koše.
-                "clanky": [clanek_radek(c) for c in SPRAVA_CLANKY],
+                "clanky": [clanek_radek(c) for c in SPRAVA_CLANKY
+                           if smi_ted("Editor", c.get("zavod"))],
             }
         elif (m := re.match(rf'^/sprava/serie/{D["slug"]}/clanky/([a-z0-9-]+)$', cesta)):
             if not self.headers.get("authorization"):

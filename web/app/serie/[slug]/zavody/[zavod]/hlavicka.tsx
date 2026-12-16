@@ -71,7 +71,8 @@ export function DoSpravy({
   // proto, že se jinudy do správy regaty nedalo dostat. Od chvíle, kdy mají
   // obě strany webu tytéž dlaždice a stránka regaty ve správě je nese taky,
   // stačí jediná cesta tam a zbytek si pořadatel najde na ní.
-  const kam = prace.length > 0 ? `/sprava/${serie}/zavod/${zavod}` : `/sprava/${serie}`;
+  // První položka je okno regaty; čistý editor ho nemá a jde do Novinek (NA12).
+  const kam = prace[0]?.kam ?? `/sprava/${serie}`;
 
   return (
     <p className="do-spravy">
