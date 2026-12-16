@@ -309,6 +309,11 @@ echo
 echo "== Dlaždice lodi =="
 "${NODE[@]}" ./dlazdice-lodi.test.ts
 
+# Nativní formulář přihlášky (ZA2-3, ZA2-5): posílá totéž co web.
+echo
+echo "== Formulář přihlášky =="
+"${NODE[@]}" ./prihlaska-pole.test.ts
+
 # Komponenta vyrobená uvnitř jiné ztrácí klepnutí (15. 12. 2026).
 echo
 echo "== Komponenty mimo vykreslení =="

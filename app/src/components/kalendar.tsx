@@ -30,9 +30,8 @@ import { radekKalendare, type MojePrihlaska, type StavRadku } from '@/lib/radek-
  * nebo *Opravit přihlášku* (PL4-2). Pravidlo i věty jsou tytéž jako na webu
  * (`radek-kalendare.ts`, sdílená kopie).
  *
- * <b>Mezistav ZA2-4</b> (rozhodnuto 15. 12. 2026 podle doporučení ZA2-a):
- * dokud appka nemá vlastní formulář, tlačítka otevřou přihlášku té regaty
- * na webu. Ten ji ukáže i nepřihlášenému, přes přihlášení (ZA2-2).
+ * Tlačítka otevřou přihlášku v appce (ZA2-3, `app/prihlaska`); nepřihlášeného
+ * pošle k přihlášení (ZA2-2).
  *
  * Pravidlo „sdílet až po třetí kopii" (`AGENTS.md`) tu neplatí doslova:
  * tohle není abstrakce postavená ze dvou vzorků, je to tentýž kus

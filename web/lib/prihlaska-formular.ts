@@ -1,14 +1,22 @@
+// NEEDITUJ TENHLE SOUBOR. Je to kopie z `packages/stavba/prihlaska-formular.ts`,
+// kterou vyrábí `packages/stavba/rozkopiruj.sh`. Změna patří do zdroje;
+// tahle kopie se při příštím běhu přepíše a CI rozdíl ohlásí.
 /**
  * <b>Jednotná přihláška: pravidla formuláře bez prohlížeče</b> (PL1,
  * Filip 15. 12. 2026). Formulář je serverový a bez javascriptu, takže co
  * by jinde dělal skript — přepočet počtu osob, odpověď na mezikrok —,
  * dělá tahle čistá funkce nad odeslanými poli. Testy:
- * `testy/prihlaska-formular.test.ts`.
+ * `web/testy/prihlaska-formular.test.ts`.
+ *
+ * <b>Sdílí ho web a appka</b> (ZA2-3): appka má nativní formulář, ale táž
+ * pravidla, takže tělo požadavku skládá z týchž polí touž funkcí.
  */
 import type { components } from "./schema";
 
 type Vstup = components["schemas"]["PrihlaskaKapitanaVstup"];
 type DruhApi = NonNullable<Vstup["druh"]>;
+type LodKapitana = components["schemas"]["LodKapitanaNaRegatuDto"];
+type ClenLodi = components["schemas"]["ClenLodiDto"];
 
 /** Druh lodi v adrese (`?druh=`) a na přepínači (PL1-2). */
 export type Druh = "vlastni" | "pujcovna" | "majitel";
@@ -114,3 +122,52 @@ export function tlacitkoOdeslani(lod: string | null | undefined, uprava: boolean
   if (uprava) return jmeno ? `Uložit přihlášku ${jmeno}` : "Uložit přihlášku";
   return jmeno ? `Odeslat přihlášku ${jmeno}` : "Odeslat přihlášku";
 }
+
+/**
+ * Lodě pod zvoleným druhem: přihláška půjčené lodi patří pod „Půjčená od
+ * majitele“, volné lodě z půjčovny až za už podané.
+ */
+export function lodeDruhu(moje: readonly LodKapitana[], zPujcovny: readonly LodKapitana[], druh: Druh): LodKapitana[] {
+  const podDruhem = moje.filter((l) =>
+    l.podana ? druhZApi(l.podana.druh) === druh : druh === "vlastni" && !l.vedeJiny,
+  );
+  if (druh !== "pujcovna") return podDruhem;
+  return [...podDruhem, ...zPujcovny.filter((l) => !podDruhem.some((p) => p.lodId === l.lodId))];
+}
+
+/** Kterou loď formulář ukáže: vybranou, jedinou, novou, nebo výběr. */
+export function vyberLod(
+  lode: readonly LodKapitana[],
+  zvolena: string | undefined,
+  druh: Druh,
+): LodKapitana | "nova" | "vyber" | null {
+  if (zvolena === "nova") return druh === "pujcovna" ? "vyber" : "nova";
+  const podleId = lode.find((l) => String(l.lodId) === zvolena);
+  if (podleId) return podleId;
+  // Půjčená od majitele se hledá jménem: formulář s polem pro název.
+  if (druh === "majitel") return "nova";
+  if (lode.length === 1) return lode[0];
+  if (lode.length === 0) return druh === "pujcovna" ? null : "nova";
+  return "vyber";
+}
+
+/** Kdo z lodi může být kapitánem místo mě: jen lidé s účtem. */
+export const mozniKapitani = (lide: readonly ClenLodi[]) => lide.filter((c) => !c.ja && c.klic.startsWith("u:"));
+
+/**
+ * Kapitán k předvyplnění: rozepsaný, podaný, nebo z minulé regaty lodi
+ * (PL11-1) — ten jen když je mezi lidmi lodi, jinak by výběr ukázal něco,
+ * co nejde poslat. Prázdný řetězec jsem já.
+ */
+export function kapitanKPredvyplneni(
+  kapitani: readonly ClenLodi[],
+  lod: LodKapitana | null,
+  rozepsany: string | undefined,
+): string {
+  const podana = lod?.podana ?? null;
+  const navrh = rozepsany ?? podana?.kapitan ?? (podana ? null : lod?.kapitanZMinula) ?? "";
+  return kapitani.some((c) => c.klic === navrh) ? navrh : "";
+}
+
+/** Je přihláška schválená? Pak telefony na loď a věta o návratu k rozhodčímu. */
+export const jePrihlasena = (stav: string | null | undefined) => stav === "Prihlasena" || stav === "Potvrzena";

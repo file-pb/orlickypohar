@@ -21,8 +21,13 @@ import {
   DRUHY,
   druhZAdresy,
   druhZApi,
+  jePrihlasena,
+  kapitanKPredvyplneni,
+  lodeDruhu,
+  mozniKapitani,
   predvyplnenyPocet,
   tlacitkoOdeslani,
+  vyberLod,
   type Druh,
   type Pole,
 } from "@/lib/prihlaska-formular";
@@ -156,16 +161,7 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
   const shoda = q.mezikrok ? (rozepsana?.shoda ?? null) : null;
   const kategorie = serie.kategorie.map((k) => k.nazev);
 
-  // Lodě podle druhu: přihláška půjčené lodi patří pod „Půjčená od majitele“.
-  const podleDruhu = (d: Druh) =>
-    mojeLode.filter((l) =>
-      l.podana ? druhZApi(l.podana.druh) === d : d === "vlastni" && !l.vedeJiny,
-    );
-  const podanePujcovni = podleDruhu("pujcovna");
-  const lode =
-    druh === "pujcovna"
-      ? [...podanePujcovni, ...zPujcovny.filter((l) => !podanePujcovni.some((p) => p.lodId === l.lodId))]
-      : podleDruhu(druh);
+  const lode = lodeDruhu(mojeLode, zPujcovny, druh);
   const vybrana = vyberLod(lode, q.lod, druh);
 
   return (
@@ -214,18 +210,6 @@ export default async function Prihlaska({ params, searchParams }: Parametry) {
       </div>
     </>
   );
-}
-
-/** Kterou loď formulář ukáže: vybranou z adresy, jedinou, novou, nebo výběr. */
-function vyberLod(lode: LodKapitana[], param: string | undefined, druh: Druh): LodKapitana | "nova" | "vyber" | null {
-  if (param === "nova") return druh === "pujcovna" ? "vyber" : "nova";
-  const podleId = lode.find((l) => String(l.lodId) === param);
-  if (podleId) return podleId;
-  // Půjčená od majitele se hledá jménem: formulář s polem pro název.
-  if (druh === "majitel") return "nova";
-  if (lode.length === 1) return lode[0];
-  if (lode.length === 0) return druh === "pujcovna" ? null : "nova";
-  return "vyber";
 }
 
 /** „Se kterou lodí se hlásíš?“ — jen kdo má dvě a víc lodí. */
@@ -317,11 +301,8 @@ async function Formular({
           margin: 1,
         })
       : null;
-  const kapitani = posadka?.lide.filter((c) => !c.ja && c.klic.startsWith("u:")) ?? [];
-  // Kapitán: rozepsaný, podaný, nebo z minulé regaty lodi (PL11-1) — ten
-  // jen když je mezi lidmi lodi, jinak by výběr ukázal něco, co nejde poslat.
-  const kapitanNavrh = s("kapitan") ?? podana?.kapitan ?? (podana ? null : lod?.kapitanZMinula) ?? "";
-  const kapitanVychozi = kapitani.some((c) => c.klic === kapitanNavrh) ? kapitanNavrh : "";
+  const kapitani = mozniKapitani(posadka?.lide ?? []);
+  const kapitanVychozi = kapitanKPredvyplneni(kapitani, lod, s("kapitan"));
 
   const qrBlok = (
     <>
@@ -401,7 +382,7 @@ async function Formular({
                 <p className="poznamka">Kategorii lodi v poháru mění rozhodčí. Napiš mu to do poznámky.</p>
               )}
               <ZnakLodi vychozi={s("znak") ?? podana?.poznavaciZnak ?? lod.poznavaciZnak ?? ""} povinny={false} />
-              {podana?.stav && Prihlasena(podana.stav) && (
+              {jePrihlasena(podana?.stav) && (
                 <p className="poznamka">Změna plachty nebo kategorie vrátí schválenou přihlášku rozhodčímu.</p>
               )}
             </details>
@@ -532,7 +513,7 @@ async function Formular({
           </p>
           {/* NA8-4 (Filip 15. 12. 2026: „Ano, i půjčená“): telefony posádky
               půjčené lodi dostanou QR jen na tuhle regatu, po schválení. */}
-          {lod && podana?.stav && Prihlasena(podana.stav) && (
+          {lod && jePrihlasena(podana?.stav) && (
             <button type="submit" formAction={pozvatClenaAkce} formNoValidate className="druhotne qr-tlacitko">
               {TELEFONY_NA_LOD}: ukaž QR
             </button>
@@ -569,8 +550,6 @@ async function Formular({
     </form>
   );
 }
-
-const Prihlasena = (stav: string) => stav === "Prihlasena" || stav === "Potvrzena";
 
 function VyberKategorie({ kategorie, vychozi }: { kategorie: string[]; vychozi: string | null | undefined }) {
   return (
