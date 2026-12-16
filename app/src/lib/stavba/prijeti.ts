@@ -13,7 +13,7 @@
 import type { TratSpravy } from '../api';
 
 type Konec = { id: number; zdroj?: string | null };
-type Prvek = { typ: string; smer?: string | null; a?: Konec; b?: Konec | null };
+type Prvek = { typ: string; poradi?: number; smer?: string | null; a?: Konec; b?: Konec | null };
 
 /** Fáze z pohledu obrazovky. Vrácená trať je rozestavěná s důvodem. */
 export type FazePrijeti = 'stavi' | 'vraceno' | 'ceka' | 'prijato';
@@ -44,6 +44,7 @@ export type Podminka = {
 };
 
 const SLOVY = ['', 'Jedna', 'Dvě', 'Tři', 'Čtyři'];
+const SLOVA_PRVKU = ['', 'Jeden', 'Dva', 'Tři', 'Čtyři'];
 
 /**
  * Kolik značek stojí jen na bodu z mapy (TR1-5, 14. 12. 2026). Počítá se
@@ -62,6 +63,25 @@ export function vetaZMapy(n: number): string {
   if (n === 1) return `${kolik} značka je jen z mapy, nikdo ji u vody nenapípal.`;
   if (n < 5) return `${kolik} značky jsou jen z mapy, nikdo je u vody nenapípal.`;
   return `${kolik} značek je jen z mapy, nikdo je u vody nenapípal.`;
+}
+
+/**
+ * Kolik prvků stojí v pořadí až za cílem (Filip, 15. 12. 2026). Loď po
+ * cíli nikam nejede, takže je to skoro vždycky prvek přidaný později,
+ * který zapomněl někdo posunout před cíl.
+ */
+export function prvkuZaCilem(prvky: readonly Prvek[]): number {
+  const cile = prvky.filter((p) => p.typ === 'Cil').map((p) => p.poradi ?? 0);
+  if (cile.length === 0) return 0;
+  const cil = Math.max(...cile);
+  return prvky.filter((p) => p.typ !== 'Cil' && (p.poradi ?? 0) > cil).length;
+}
+
+export function vetaZaCilem(n: number): string {
+  const kolik = n < SLOVA_PRVKU.length ? SLOVA_PRVKU[n] : String(n);
+  if (n === 1) return `${kolik} prvek je v pořadí až za cílem.`;
+  if (n < 5) return `${kolik} prvky jsou v pořadí až za cílem.`;
+  return `${kolik} prvků je v pořadí až za cílem.`;
 }
 
 /**
@@ -96,6 +116,17 @@ export function podminkyPrijeti(prvky: readonly Prvek[], cekaNaSignal: number): 
       ok: false,
       upozorneni: true,
       veta: vetaZMapy(zMapy),
+    });
+  const zaCilem = prvkuZaCilem(prvky);
+  if (zaCilem > 0)
+    ven.push({
+      ok: false,
+      upozorneni: true,
+      veta: vetaZaCilem(zaCilem),
+      pozn:
+        zaCilem === 1
+          ? 'Posuň ho ve „Změnit pořadí“, nebo ho odstraň.'
+          : 'Posuň je ve „Změnit pořadí“, nebo je odstraň.',
     });
   if (cekaNaSignal > 0)
     ven.push({

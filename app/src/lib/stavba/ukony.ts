@@ -9,7 +9,7 @@ import {
   type PrvekVstup,
   type ZnaceniBoje,
 } from '../api';
-import { vyprazdni, zarad, type Odesilatele } from '../outbox';
+import { cekajici, vyprazdni, zarad, type Odesilatele } from '../outbox';
 import { nahrajFotkuBoje } from './fotka';
 
 /**
@@ -91,6 +91,11 @@ export function zaradSmazani(kam: Kam, prvek: number, popis: string): void {
  */
 export function zaradOdstraneni(kam: Kam, prvek: number, popis: string, boje: number[]): void {
   zarad(ODSTRANENI, `${ODSTRANENI}:${prvek}`, `Odstranit ${popis}`, { ...kam, prvek, boje });
+}
+
+/** Prvky, jejichž odstranění ještě leží ve frontě — seznam je dál ukazuje. */
+export function odstranovanePrvky(): Set<number> {
+  return new Set(cekajici(ODSTRANENI).map((u) => Number((u.telo as { prvek?: number }).prvek)));
 }
 
 export async function odstranPrvek(

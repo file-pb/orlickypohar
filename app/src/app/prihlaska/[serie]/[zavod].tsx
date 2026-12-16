@@ -40,6 +40,7 @@ import {
   jedeClen,
   jeSvoje,
   kategorieVPoli,
+  pocetAPuvod,
   pocetOsob,
   poleFormulare,
   prepniClena,
@@ -255,6 +256,15 @@ function VyberAFormular({
     </>
   );
 }
+
+/** Odkud je číslo v poli, táž slova jako web. */
+const PREPSANY_POCET = 'Počítej i toho, kdo jede bez appky.';
+const POCET_ODKUD = {
+  prepinace: 'Spočítané z přepínačů. Přepiš, když jede i někdo bez appky.',
+  zMinula: 'Tolik vás jelo minule. Přepiš, když je to dnes jinak.',
+  podany: PREPSANY_POCET,
+  rozepsany: PREPSANY_POCET,
+} as const;
 
 function FormularLodi({
   serie,
@@ -515,7 +525,7 @@ function FormularLodi({
 
       <TextovePole
         popisek="Počet osob na palubě"
-        poznamka={posadka ? 'Spočítané z přepínačů. Přepiš, když jede i někdo bez appky.' : undefined}
+        poznamka={posadka ? POCET_ODKUD[pocetAPuvod(f).puvod] : undefined}
         keyboardType="number-pad"
         maxLength={2}
         value={pocetOsob(f)}
