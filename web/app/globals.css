@@ -2352,6 +2352,11 @@ th.vlevo, td.vlevo { text-align: left; }
 /* Ukončení s kódy (CI2): předvybraný kód drží výplň jako pilulka v appce. */
 .cil .cil-ukoncit form { justify-items: stretch; }
 .cil .cil-ukoncit form > button { justify-self: start; min-height: 2.75rem; }
+/* Praporek pomocníka a pruh pro toho, kdo velí (CI5). */
+.cil-praporek { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.cil-navrh { border-left-color: var(--stav-zruseny); margin-top: 1rem; }
+.cil-navrh .cil-volby { margin-top: 0.5rem; gap: 0.6rem; }
+.cil-navrh .cil-volby button { min-height: 2.75rem; padding: 0 0.9rem; }
 .cil-zbyle { list-style: none; margin: 0; padding: 0; }
 .cil-zbyle li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--linka); }
 .cil-zbyle .cil-volby button { text-align: center; }

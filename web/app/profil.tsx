@@ -19,11 +19,14 @@ export function Profil({
   ja,
   duvod,
   mojeLode,
+  minule,
 }: {
   ja: Ja | null;
   duvod: string | null;
   /** Kolik mých lodí čeká na mě; `null` = položka Moje lodě v nabídce není. */
   mojeLode: number | null;
+  /** Slugy minulých ročníků, které smí spravovat; jejich správa je v nabídce ⋮. */
+  minule: readonly string[];
 }) {
   // `null` znamená, že cookie existuje, ale API token odmítlo. Nabídka
   // v tu chvíli musí nabídnout odhlášení — jinak se z toho stavu nedá odejít.
@@ -43,6 +46,10 @@ export function Profil({
       (ja?.opravneni ?? []).filter((o) => o.role !== "Ctenar").map((o) => o.serie),
     ),
   ];
+
+  // Minulé ročníky tu nestojí (NA4-5). Trénink a rozepsaný příští ročník
+  // minulé nejsou a zůstávají.
+  const vypsane = mojeRocniky.filter((serie) => !minule.includes(serie));
 
   const web = polozkyWebu(udelena);
   // Má vůbec co spravovat? Stačí jedna role kdekoliv, i na celý web.
@@ -100,8 +107,8 @@ export function Profil({
         )}
         {/* Zkratka pro toho, kdo má roli ve víc ročnících: jinak by musel
             na rozcestník jen proto, aby si vybral ten svůj. */}
-        {mojeRocniky.length > 1 &&
-          mojeRocniky.map((serie) => (
+        {vypsane.length > 1 &&
+          vypsane.map((serie) => (
             <OdkazJinam obycejny key={serie} href={`/sprava/${serie}`}>
               Ročník {serie}
             </OdkazJinam>

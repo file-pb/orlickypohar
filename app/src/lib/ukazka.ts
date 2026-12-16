@@ -305,20 +305,51 @@ let navrhyStartu: { cislo: number; navrh: S['NavrhStartuDto']; nevzato: boolean 
  * tresty a rozhodnutí o návrzích vrací 403, jako server pomocníkovi.
  */
 let jakoPomocnik = false;
+
+/** Praporek v ukázce: Honza ho zvedne, jakmile na vodě zbývají tři lodě. */
+let praporekUkazky: { cislo: number; navrzenoV: string; zatimNe: boolean } | null = null;
+
+function ukonceniUkazky(cesta: string, cislo: number): S['UkonceniDto'] {
+  const r = regata(cesta)?.rozjizdky.find((x) => x.cislo === cislo);
+  const hotovo = r?.vysledky?.length ?? 0;
+  if (praporekUkazky?.cislo !== cislo) praporekUkazky = null;
+  if (!praporekUkazky && hotovo > 0 && listina(regata(cesta)!).length - hotovo <= 3)
+    praporekUkazky = { cislo, navrzenoV: new Date().toISOString(), zatimNe: false };
+  return {
+    smiUkoncit: true,
+    rozhoduje: 'Ty',
+    rozhodujesTy: true,
+    navrh: praporekUkazky && {
+      kdo: 'Honza Linhart',
+      navrzenoV: praporekUkazky.navrzenoV,
+      muj: false,
+      zatimNe: praporekUkazky.zatimNe ? 'Ty' : null,
+    },
+  };
+}
+
 export function ukazkaJakoPomocnik(zap: boolean): void {
   jakoPomocnik = zap;
 }
+
+/** Co komise vyhlásila: pokyn lodím, změna úseku, chybějící značka. */
+let vyhlaseno: { cislo: number; ukon: S['UkonDto'] }[] = [];
+let dalsiUkonId = 1;
 
 /** Postavené prvky podle klíče z fronty — druhé odeslání vrátí týž. */
 const postavene = new Map<string, Record<string, unknown>>();
 
 function nachystejTresty(data: Record<string, unknown>): void {
   postavene.clear();
+  presunute.clear();
+  vyhlaseno = [];
+  dalsiUkonId = 1;
   tresty = [];
   dalsiTrestId = 1;
   predcasne = [];
   dalsiOcsId = 1;
   navrhyStartu = [];
+  praporekUkazky = null;
   jakoPomocnik = false;
 
   const ja = data['/ja'] as S['JaDto'] | undefined;
@@ -575,6 +606,8 @@ let klonyUkazky: { tratId: number; rozjizdka: number | null; stav: string }[] = 
   { tratId: 9004, rozjizdka: 4, stav: 'Hotovo' },
   { tratId: 9005, rozjizdka: 5, stav: 'Hotovo' },
 ];
+/** Přesunutá bóje → nová, jako řetěz nahrazení na serveru. */
+const presunute = new Map<number, number>();
 
 /**
  * Protesty v ukázce: první rozjížďka je dojetá před čtvrthodinou, takže
@@ -682,10 +715,17 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   // poslal server (`CilZTrasovaniDto.procNe`) — prázdný stav cílové
   // obrazovky tím řekne, proč nic nenavrhuje, místo aby mlčel. Dokud se
   // tahle cesta odbývala čtyřistačtyřkou, nešlo to v ukázce vidět vůbec.
-  if (/\/rozjizdky\/\d+\/cil-z-trasovani$/.test(c))
+  const mc = /\/rozjizdky\/(\d+)\/(cil-z-trasovani|navrh-ukonceni)$/.exec(c);
+  if (mc) {
+    const cislo = Number(mc[1]);
+    if (telo.ukon === 'JesteNe' && praporekUkazky) praporekUkazky.zatimNe = true;
+    const ukonceni = ukonceniUkazky(c, cislo);
     return Promise.resolve(
-      odpoved(200, { procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [] }),
+      odpoved(200, mc[2] === 'navrh-ukonceni' ? ukonceni : {
+        procNe: 'Z lodí téhle regaty teď nikdo nevysílá polohu.', prujezdy: [], blizi: [], ukonceni,
+      }),
     );
+  }
 
   // <b>Návrhy pomocníka ze startu</b> (ST10). Převzetí jde touž cestou jako
   // velitelovo klepnutí, tady opakovaným voláním ukázky.
@@ -906,6 +946,94 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
     );
   }
 
+  // <b>Pokyn lodím a další úkony komise</b> (16. 12. 2026). Bez téhle
+  // větve vrátila ukázka 200 {} a vyhlášený pokyn beze stopy zmizel.
+  // Posádka v ukázce jede tutéž regatu, takže ho dostane i ona.
+  const uk = /\/rozjizdky\/(\d+)\/ukony(?:\/(\d+))?$/.exec(c);
+  if (uk) {
+    const cislo = Number(uk[1]);
+    const dnes = stav['/lod/dnes'] as { pokyny?: (S['PokynDto'] & { ukon?: number })[] } | undefined;
+    if (metoda === 'GET')
+      return Promise.resolve(odpoved(200, vyhlaseno.filter((u) => u.cislo === cislo).map((u) => u.ukon)));
+    if (metoda === 'DELETE') {
+      const id = Number(uk[2]);
+      vyhlaseno = vyhlaseno.filter((u) => u.ukon.id !== id);
+      if (dnes?.pokyny) dnes.pokyny = dnes.pokyny.filter((p) => p.ukon !== id);
+      return Promise.resolve(odpoved(204));
+    }
+    if (metoda === 'POST') {
+      const druh = telo.druh as S['UkonDto']['druh'];
+      const prvky = (stav[`${c.replace(/\/rozjizdky\/.*$/, '')}/trat/prvky`] ?? []) as S['PrvekDto'][];
+      const prvek = prvky.find((p) => p.id === telo.prvek);
+      const vlajka = druh === 'ZmenaUseku' ? 'C' : druh === 'ChybejiciZnacka' ? 'M' : telo.vlajkaY ? 'Y' : '';
+      // Samotná Y dostane větu jako na serveru (`TextPokynu`).
+      const poznamka =
+        (telo.poznamka as string | null | undefined) ??
+        (druh === 'Pokyn' && telo.vlajkaY ? 'Vlajka Y: záchranné vesty na sebe.' : null);
+      const ukon = {
+        id: dalsiUkonId++,
+        druh,
+        vlajka,
+        prvekId: prvek?.id ?? 0,
+        prvekPoradi: prvek?.poradi ?? 0,
+        prvekTyp: prvek?.typ ?? 'OtocnaBoje',
+        kurz: (telo.kurz as number | null | undefined) ?? null,
+        delka: (telo.delka as S['UkonDto']['delka'] | undefined) ?? 'Beze',
+        nahradniSirka: null,
+        nahradniDelka: null,
+        poznamka,
+        vyhlasenoV: (telo.vyhlasenoV as string | undefined) ?? new Date().toISOString(),
+        rozsah: (telo.rozsah as S['UkonDto']['rozsah']) ?? 'Rozjizdka',
+      } satisfies S['UkonDto'];
+      vyhlaseno.push({ cislo, ukon });
+      // Věty jako `ZavodnikSprava.VetaPokynu`.
+      dnes?.pokyny?.push({
+        druh,
+        veta:
+          druh === 'ZmenaUseku'
+            ? 'Změna následujícího úseku dráhy'
+            : druh === 'ChybejiciZnacka'
+              ? 'Chybějící nebo posunutá značka'
+              : (poznamka ?? 'Pokyn komise'),
+        vyhlasenoV: ukon.vyhlasenoV,
+        vlajka: vlajka || null,
+        naCelyDen: ukon.rozsah === 'Den',
+        ukon: ukon.id,
+      });
+      return Promise.resolve(odpoved(200, {}));
+    }
+  }
+
+  // <b>Přesun bóje</b> (16. 12. 2026). Bez téhle větve ukázka přesun
+  // zahodila a detail přitom řekl „je přesunutá v téhle trati". Jako na
+  // serveru vznikne nová bóje, prvky trati se na ni přepojí a přijatá
+  // trať přesun odmítne.
+  if (metoda === 'POST' && /\/boje$/.test(c) && typeof telo.nahrazujeId === 'number') {
+    const trat = c.replace(/\/boje$/, '/trat');
+    const prvky = (stav[`${trat}/prvky`] ?? []) as S['PrvekDto'][];
+    if ((stav[trat] as { stav?: string } | undefined)?.stav === 'Prijato')
+      return Promise.resolve(
+        odpoved(400, { error: 'Trať je přijatá rozhodčím a zamčená. Na úpravu ji nejdřív odemkni přestavbou.' }),
+      );
+    const stara = telo.nahrazujeId;
+    const konce = prvky.flatMap((p) => (p.b ? [p.a, p.b] : [p.a]));
+    if (!konce.some((k) => k.id === stara))
+      return Promise.resolve(odpoved(400, { error: 'Taková bóje u téhle regaty není.' }));
+    const nova = Math.max(...konce.map((k) => k.id)) + 1;
+    const posun = {
+      id: nova,
+      sirka: telo.sirka as number,
+      delka: telo.delka as number,
+      zdroj: telo.zdroj as S['PrvekDto']['a']['zdroj'],
+    };
+    for (const p of prvky) {
+      if (p.a.id === stara) p.a = { ...p.a, ...posun };
+      if (p.b?.id === stara) p.b = { ...p.b, ...posun };
+    }
+    presunute.set(stara, nova);
+    return Promise.resolve(odpoved(200, { ...posun, nazev: telo.nazev }));
+  }
+
   // <b>Klony na staré bóji</b> (11. 12. 2026). Ukázka má jedinou trať,
   // takže nabídku „přesunout i tam" předvádí na dvou vymyšlených klonech
   // pro 4. a 5. rozjížďku — dokud je stavitel jednou nevyřídí.
@@ -913,7 +1041,7 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   if (kb) {
     if (kb[2] === 'klony')
       return Promise.resolve(
-        odpoved(200, { novaId: Number(kb[1]) + 1, nazev: 'bóje', trate: klonyUkazky }),
+        odpoved(200, { novaId: presunute.get(Number(kb[1])) ?? null, nazev: 'bóje', trate: klonyUkazky }),
       );
     const vybrane = new Set((telo.trate as number[] | undefined) ?? []);
     const pred = klonyUkazky.length;

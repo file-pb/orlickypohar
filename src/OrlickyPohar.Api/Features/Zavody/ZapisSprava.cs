@@ -1154,6 +1154,7 @@ public class ZapisSprava(
                 return "Konec vychází před startem. Oprav čas startu, nebo konce.";
 
             rozjizdka.KonecV = konec.ToUniversalTime();
+            NavrhUkonceniSprava.Zahod(rozjizdka);
         }
         else
         {

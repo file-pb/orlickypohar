@@ -2,7 +2,7 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobekRegaty } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
-import { KODY, nactiZapis, nazevStavu, type ZapisRozjizdky } from "@/lib/vysledky";
+import { KODY, nactiCilZTrasovani, nactiZapis, nazevStavu, type ZapisRozjizdky } from "@/lib/vysledky";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { Cil } from "./cil";
 import { nactiPoradi } from "@/lib/api";
@@ -32,9 +32,12 @@ export default async function CilovaObrazovka({ params }: Parametry) {
   // Pořadí poháru jde se zápisem (srovnání cíle, bod 5): mřížka stojí
   // v konečném pořadí od prvního vykreslení. Když se nepovede, zůstane
   // pořadí ze serveru.
-  const [{ stav, data: zapis }, poradi] = await Promise.all([
+  const [{ stav, data: zapis }, poradi, trasovani] = await Promise.all([
     nactiZapis(serie, zavod, cisloRozjizdky),
     nactiPoradi(serie).catch(() => null),
+    // Kdo smí ukončit (CI5), už pro první vykreslení: pomocníkovi nesmí
+    // *Zastavit čas* probliknout.
+    nactiCilZTrasovani(serie, zavod, cisloRozjizdky).catch(() => null),
   ]);
   // Kdy server zápis vydal. Stav startu a velení je na webu jen
   // informativní (Z1), takže se u něj píše, jak je starý.
@@ -126,6 +129,7 @@ export default async function CilovaObrazovka({ params }: Parametry) {
           popisyKodu={KODY}
           otisk={otisk(zapis)}
           nacteno={nacteno}
+          ukonceniNacteno={trasovani?.data?.ukonceni ?? null}
           poradi={Object.fromEntries(poradiPoharu(poradi))}
         />
       )}

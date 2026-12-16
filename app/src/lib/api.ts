@@ -994,6 +994,21 @@ export const nactiCilZTrasovani = (serie: string, zavod: string, cislo: number) 
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/cil-z-trasovani`,
   );
 
+/** Praporek pomocníka a odpověď velitele (CI5). Vrací nový stav návrhu. */
+export async function navrhniUkonceni(
+  serie: string,
+  zavod: string,
+  cislo: number,
+  ukon: S['UkonNavrhuUkonceni'],
+): Promise<S['UkonceniDto']> {
+  const v = await posliZaSebe<S['UkonceniDto']>(
+    `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/navrh-ukonceni`,
+    { ukon },
+  );
+  if (v === null) throw new Error('neprihlasen');
+  return v;
+}
+
 /**
  * <b>Ukončí rozjížďku</b> — zastaví časomíru.
  *
@@ -1208,6 +1223,41 @@ export const nactiPosadkuLodi = (lod: number, serie: string, zavod: string) =>
   nactiZaSebe<PosadkaLodi>(
     `/ja/lode/${lod}/posadka?serie=${encodeURIComponent(serie)}&zavod=${encodeURIComponent(zavod)}`,
   );
+
+export type LodNaRegatu = S['LodKapitanaNaRegatuDto'];
+export type ShodaLodi = S['ShodaLodiDto'];
+export type ClenLodi = S['ClenLodiDto'];
+
+const cestaPrihlaskyApi = (serie: string, zavod: string) =>
+  `/ja/serie/${encodeURIComponent(serie)}/zavody/${encodeURIComponent(zavod)}/prihlaska`;
+
+/** Moje lodě vůči regatě i s podanou přihláškou (PL1, API-2). `null` je nepřihlášený. */
+export const nactiLodeNaRegatu = (serie: string, zavod: string) =>
+  nactiZaSebe<LodNaRegatu[]>(cestaPrihlaskyApi(serie, zavod));
+
+/** Volné lodě z půjčovny. Přihlásí je kdokoli s účtem. */
+export const nactiLodeZPujcovny = (serie: string, zavod: string) =>
+  nactiZaSebe<LodNaRegatu[]>(`${cestaPrihlaskyApi(serie, zavod)}/pujcovni`);
+
+/**
+ * Odešle přihlášku, nebo upraví podanou (PL4-2). Shoda jména a loď, kterou
+ * vede jiný, přijdou jako mezikrok (409 s nalezenou lodí). `null` znamená,
+ * že přihlášení vypršelo.
+ */
+export async function odesliPrihlasku(
+  serie: string,
+  zavod: string,
+  vstup: S['PrihlaskaKapitanaVstup'],
+  uprava: boolean,
+): Promise<{ lod?: string; shoda?: ShodaLodi } | null> {
+  try {
+    return await posliZaSebe<{ lod?: string }>(cestaPrihlaskyApi(serie, zavod), vstup, uprava ? 'PUT' : 'POST');
+  } catch (e) {
+    const shoda = e instanceof OdmitnutoServerem && e.stav === 409 ? (e.telo as ShodaLodi | null) : null;
+    if (shoda?.lod) return { shoda };
+    throw e;
+  }
+}
 
 /**
  * QR pro nového člena z přihlášky (ZA2-6). U lodi půjčené na regatu platí
