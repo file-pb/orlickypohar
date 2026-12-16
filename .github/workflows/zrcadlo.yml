@@ -55,12 +55,16 @@ jobs:
     # dvě různé otázky a dnes na ně odpovídají dva kroky z jednoho zdroje.
     env:
       # `odkud|pod jakým jménem u nás`
+      #
+      # BuildKit jde z `mirror.gcr.io`, veřejné mezipaměti Docker Hubu
+      # u Googlu, bez přihlášení: Hub ho 16. 12. 2026 odmítal vydat
+      # i téhle úloze (429). Otisk byl ten den na obou místech shodný.
       OBRAZY: |
         docker.io/nginxinc/nginx-unprivileged:1.30-alpine|nginx-unprivileged:1.30-alpine
         docker.io/library/postgres:17-alpine|postgres:17-alpine
         docker.io/library/node:22-alpine|node:22-alpine
         docker.io/library/python:3.13-slim|python:3.13-slim
-        docker.io/moby/buildkit:buildx-stable-1|buildkit:buildx-stable-1
+        mirror.gcr.io/moby/buildkit:buildx-stable-1|buildkit:buildx-stable-1
       # <b>Zrcadlené obrazy bez ohlášeného konce podpory.</b> BuildKit na
       # endoflife.date není a řádek v `RADY` by si musel konec vymyslet.
       # `buildx-stable-1` navíc není řada, ale pohyblivá značka poslední
@@ -141,6 +145,7 @@ jobs:
             # v tu chvíli byla hotová, takže to shazovalo zdravý výsledek.
             po=$(docker buildx imagetools inspect "$zrcadlo/${jmeno}-${datum}" \
                    --format '{{.Manifest.Digest}}')
+            echo "otisk $jmeno-$datum: $po"
 
             if [ "$pred" != "$po" ]; then
               zmeny=$((zmeny + 1))
