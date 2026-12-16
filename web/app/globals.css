@@ -1131,6 +1131,35 @@ td.cislo { font-variant-numeric: tabular-nums; }
 }
 .ukazka b { color: var(--text); font-weight: 600; }
 
+/* Pruh nad historií a tréninkem (NA11): modrá historie, žlutý trénink.
+   Plná barva drží jen u hrany, text zůstává v barvě stránky kvůli
+   kontrastu v obou vzhledech. */
+.pruh-vyjimky {
+  --barva: var(--voda);
+  display: flex; align-items: center; justify-content: center;
+  gap: 1rem; padding: 0.3rem 1.25rem;
+  font-size: var(--pismo-drobne); line-height: 1.4; color: var(--text);
+  background: color-mix(in srgb, var(--barva) 22%, var(--papir));
+  border-bottom: 2px solid var(--barva);
+}
+.pruh-vyjimky[data-druh="trenink"] { --barva: var(--pozor); }
+.pruh-vyjimky form { margin: 0; }
+/* Historie nad ukázkovým ročníkem má pruhy dva. Na telefonu se proto text
+   s tlačítkem drží na jednom řádku a ukázková data řeknou jen to hlavní. */
+@media (max-width: 40rem) {
+  .pruh-vyjimky { justify-content: space-between; }
+  .ukazka:has(+ .pruh-vyjimky) .podrobne { display: none; }
+}
+.pruh-vyjimky .tlacitko {
+  display: inline-flex; align-items: center;
+  flex: none; padding: 0.2rem 0.8rem; font-size: var(--pismo-drobne);
+  color: var(--text); white-space: nowrap; box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Ročník v Archivu, na který se přepíná formulářem: vypadá jako karta
+   s odkazem vedle něj. */
+button.karta { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
 /* Stažení appky: QR vedle tlačítka, na telefonu pod sebou. */
 .stahni { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
 /* QR má vždycky bílou podložku, i v tmavém režimu. Tmavé kódy na tmavém
@@ -7894,35 +7923,22 @@ details.oddil-regat > summary:hover { color: var(--voda); }
 /* =====================================================================
    OKNO SPRÁVY WEBU (konzilium, 12. 11. 2026)
 
-   Patro nad ročníkem, týž tvar. „Oprávnění na celý web" a „Co web stojí"
-   mají šeď, protože to nejsou agendy mezi agendami — a protože jejich
+   Patro nad ročníkem, týž tvar; od NA11 dvě okna, Web a Ladění.
+   „Oprávnění na celý web" a „Co web stojí" mají šeď, protože to nejsou agendy mezi agendami — a protože jejich
    původní barvy v návrhu byly týž hex jako Směrnice a Trať.
    --------------------------------------------------------------------- */
 
-.dlazdice-sekci > li[data-polozka="rocniky"] { --ukon: var(--ukon-regaty); }
+.dlazdice-sekci > li[data-polozka="ladeni"] { --ukon: var(--ukon-uvod); }
+.dlazdice-sekci > li[data-polozka="posta"] { --ukon: var(--ukon-uvod); }
 .dlazdice-sekci > li[data-polozka="opravneni-webu"] { --ukon: var(--ukon-uvod); }
 .dlazdice-sekci > li[data-polozka="naklady"] { --ukon: var(--ukon-uvod); }
 .dlazdice-sekci > li[data-polozka="flotila"] { --ukon: var(--ukon-uvod); }
 
-body:has(.vybrany-ukon[data-ukon="rocniky"]) { --ukon-strany: var(--ukon-regaty); }
+body:has(.vybrany-ukon[data-ukon="ladeni"]) { --ukon-strany: var(--ukon-uvod); }
+body:has(.vybrany-ukon[data-ukon="posta"]) { --ukon-strany: var(--ukon-uvod); }
 body:has(.vybrany-ukon[data-ukon="opravneni-webu"]) { --ukon-strany: var(--ukon-uvod); }
 body:has(.vybrany-ukon[data-ukon="naklady"]) { --ukon-strany: var(--ukon-uvod); }
 body:has(.vybrany-ukon[data-ukon="flotila"]) { --ukon-strany: var(--ukon-uvod); }
-
-/* Ročník jako řádek, ne karta: karta nesla pod jménem výčet obrazovek,
-   které jsou o patro níž stejně v pruhu. */
-.seznam-rocniku { list-style: none; margin: 0; padding: 0;
-  background: var(--papir); border: 1px solid var(--linka);
-  border-radius: var(--r); overflow: hidden; }
-.seznam-rocniku > li + li { border-top: 1px solid var(--linka); }
-.radek-rocniku {
-  display: grid; grid-template-columns: 1fr auto auto; align-items: center;
-  gap: 0.9rem; padding: 0.8rem 1rem; color: inherit; text-decoration: none;
-}
-.radek-rocniku:hover { background: var(--zvyrazneni); text-decoration: none; }
-.radek-rocniku .nazev { font-weight: 700; font-size: var(--pismo); }
-.radek-rocniku .role { display: flex; gap: 0.3rem; flex-wrap: wrap; }
-.radek-rocniku .sipka { color: var(--tlumeny); font-size: var(--pismo); }
 
 /* Části veřejného ročníku (konzilium, 12. 11. 2026). Pořadí dědí barvu
    výsledků, protože je to tatáž agenda o patro výš; Správa ročníku má šeď,

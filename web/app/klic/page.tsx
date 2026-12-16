@@ -36,7 +36,7 @@ export default async function Klic({ searchParams }: Parametry) {
   const { kod } = await searchParams;
 
   return (
-    <Boky>
+    <Boky jenAktualni>
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: TELEFON_NA_LOD }]} />
       <h1>{TELEFON_NA_LOD}</h1>
       <KlicZKotvy zDotazu={(kod ?? "").trim()} play={PLAY} apk={APK} />

@@ -1,60 +1,72 @@
 import Link from "next/link";
-import { ApiNedostupne, nactiSerie } from "@/lib/api";
+import { ApiNedostupne, nactiSerie, type SerieShrnuti } from "@/lib/api";
 import { Boky } from "@/app/boky";
+import { prava } from "@/lib/co-smim";
+import { nactiJa } from "@/lib/ja";
+import { maRoli, minuleRocniky } from "@/lib/prepnuti-rocniku";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Historie série" };
+export const metadata = { title: "Archiv" };
 
 /**
- * Všechny ročníky, včetně letošního. Na úvodní stránce překážely —
- * tam patří to, co se právě jede, ne archiv.
+ * Archiv: minulé ročníky (NA11; do 16. 12. 2026 Historie série). Aktuální je
+ * všude jinde a testovací pohár patří do Ladění.
+ *
+ * <b>Kdo ročník spravuje, do něj přepne web i správu</b>; všem ostatním nese
+ * ročník adresa obyčejným odkazem. Nepřihlášenému přepnutí dát nejde, viz
+ * `COOKIE_ROCNIK`.
  */
-export default async function Historie() {
-  let rocniky;
+export default async function Archiv() {
+  let minule: SerieShrnuti[];
   try {
-    rocniky = await nactiSerie();
+    minule = minuleRocniky((await nactiSerie()) ?? []);
   } catch (e) {
     if (!(e instanceof ApiNedostupne)) throw e;
     return (
       <>
-        <h1>Historie série</h1>
+        <h1>Archiv</h1>
         <p className="prazdno">Ročníky se teď nedaří načíst. Zkus to za chvíli znovu.</p>
       </>
     );
   }
+  const udelena = prava((await nactiJa()).ja);
 
   return (
-    <Boky serie={rocniky?.[0]?.slug}>
-      <h1>Historie série</h1>
-      <p className="podtitulek">
-        Každý ročník má svůj kalendář, výsledky regat a průběžné pořadí.
-      </p>
+    <Boky>
+      <h1>Archiv</h1>
+      <p className="podtitulek">Minulé ročníky: kalendář, výsledky regat a konečné pořadí.</p>
 
-      {!rocniky?.length ? (
-        <p className="prazdno">Zatím není zveřejněný žádný ročník.</p>
+      {minule.length === 0 ? (
+        <p className="prazdno">Zatím tu žádný minulý ročník není.</p>
       ) : (
         <ul className="seznam">
-          {rocniky.map((r, i) => (
-            <li key={r.slug}>
-              <Link className="karta" href={`/serie/${r.slug}`}>
-                <div className="nazev">
-                  {r.nazev}
-                  {i === 0 && <span className="stitek stav stav-odjety">letošní</span>}
-                </div>
+          {minule.map((r) => {
+            const obsah = (
+              <>
+                <div className="nazev">{r.nazev}</div>
                 <div className="detail">
                   {r.rok} · {r.pocetZavodu} {zavodu(r.pocetZavodu)}
                 </div>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={r.slug}>
+                {maRoli(udelena, r.slug) ? (
+                  <form method="post" action="/rocnik">
+                    <input type="hidden" name="na" value={r.slug} />
+                    <button className="karta" type="submit">
+                      {obsah}
+                    </button>
+                  </form>
+                ) : (
+                  <Link className="karta" href={`/serie/${r.slug}`}>
+                    {obsah}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
-      )}
-
-      {rocniky?.length === 1 && (
-        <p className="poznamka">
-          Starší ročníky přibudou, jak se podaří dohledat výsledky od rozhodčího —
-          nahrávají se tímtéž souborem jako ten letošní.
-        </p>
       )}
     </Boky>
   );

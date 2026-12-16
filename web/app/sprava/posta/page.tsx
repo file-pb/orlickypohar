@@ -1,5 +1,5 @@
 import Link from "@/app/sprava/odkaz";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckyWebu } from "@/app/drobecky";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { nactiPostu, vetaPosty } from "@/lib/posta";
@@ -20,7 +20,7 @@ export default async function Posta() {
 
   const hlava = (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Ladění", [{ text: "Pošta" }])} />
       <h1>Pošta</h1>
     </>
   );
@@ -45,7 +45,7 @@ export default async function Posta() {
 
   return (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Ladění", [{ text: "Pošta" }])} />
       <PruhWebu aktivni="posta" />
       <NadpisWebu
         tab="posta"

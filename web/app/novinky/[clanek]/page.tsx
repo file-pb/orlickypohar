@@ -29,9 +29,9 @@ export async function generateMetadata({ params }: Parametry) {
 export default async function ObecnyClanek({ params }: Parametry) {
   const { clanek } = await params;
 
-  let c, serie;
+  let c;
   try {
-    [c, serie] = await Promise.all([nactiObecnyClanek(clanek), nactiSerie()]);
+    c = await nactiObecnyClanek(clanek);
   } catch (e) {
     if (e instanceof ApiNedostupne) return <Vypadek />;
     throw e;
@@ -57,6 +57,5 @@ export default async function ObecnyClanek({ params }: Parametry) {
     </>
   );
 
-  const aktualni = serie?.[0]?.slug;
-  return aktualni ? <Boky serie={aktualni}>{obsah}</Boky> : obsah;
+  return <Boky>{obsah}</Boky>;
 }

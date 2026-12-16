@@ -517,16 +517,28 @@ export function polozkyWebu(udelena: Udelena[]): Polozka[] {
       pozadavek: { role: "Spravce", serie: null },
     },
     {
-      nazev: "Co web stojí",
-      popis: "Stroj, předplatné, přirážka.",
-      kam: "/sprava/naklady",
-      role: "Spravce",
-      pozadavek: { role: "Spravce", serie: null },
-    },
-    {
       nazev: "Flotila",
       popis: "Na čem jede který telefon a jestli se aktualizuje.",
       kam: "/sprava/flotila",
+      role: "Spravce",
+      pozadavek: { role: "Spravce", serie: null },
+    },
+  ];
+
+  return vse.filter((p) => smi(udelena, p.pozadavek)).map(({ pozadavek: _, ...p }) => p);
+}
+
+/**
+ * Co je o chodu webu, ne o poháru — tabu <b>Ladění</b> (NA11). Přepnutí na
+ * testovací pohár tu není: má vlastní právo, viz `smiTrenink`
+ * v `prepnuti-rocniku.ts`.
+ */
+export function polozkyLadeni(udelena: Udelena[]): Polozka[] {
+  const vse: (Polozka & { pozadavek: Pozadavek })[] = [
+    {
+      nazev: "Co web stojí",
+      popis: "Stroj, předplatné, přirážka.",
+      kam: "/sprava/naklady",
       role: "Spravce",
       pozadavek: { role: "Spravce", serie: null },
     },

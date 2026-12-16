@@ -243,3 +243,9 @@ node --experimental-strip-types ./moje-lode.test.ts
 echo
 echo "== Popisek tabulky pořadí a shoda bodů =="
 node --experimental-strip-types ./hlavicka-poradi.test.ts
+
+# NA11 (16. 12. 2026): který ročník se ukazuje, kdo ho smí přepnout a kdy
+# nad ním stojí pruh. Podvržená cookie nepřihlášenému nesmí dát nic.
+echo
+echo "== Přepnutí ročníku: výchozí, práva a pruh =="
+node --experimental-strip-types ./prepnuti-rocniku.test.ts

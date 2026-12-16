@@ -1,6 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckySpravy, drobeckyWebu } from "@/app/drobecky";
 import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
@@ -60,7 +60,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
       <Drobecky
         cesta={
           web
-            ? drobeckySpravy(null, [{ text: "Obecné články" }])
+            ? drobeckyWebu("Web", [{ text: "Obecné články" }])
             : drobeckySpravy(serie)
         }
       />
@@ -112,7 +112,7 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
           nestojí — patří o patro výš, ke Správě webu. */}
       {web ? (
         <>
-          <Drobecky cesta={drobeckySpravy(null)} />
+          <Drobecky cesta={drobeckyWebu("Web", [{ text: "Obecné články" }])} />
           <PruhWebu aktivni="clanky" />
           <NadpisWebu tab="clanky" />
         </>

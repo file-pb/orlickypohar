@@ -75,6 +75,24 @@
       "port": 8099
     },
     {
+      "name": "fake-api-rocniky",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=8099 python3 tools/fake-api-rocniky.py"
+      ],
+      "port": 8099
+    },
+    {
+      "name": "web-rocniky",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd web && UKAZKOVE_SERIE=2026-nanecisto API_URL=http://localhost:8099 IDENTITA_AUTHORITY=http://localhost:9999 IDENTITA_CLIENT_ID=zkouska WEB_URL=http://localhost:3099 npx next dev -p 3099"
+      ],
+      "port": 3099
+    },
+    {
       "name": "web-prihlaseny",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

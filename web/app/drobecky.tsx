@@ -44,22 +44,25 @@ export function Drobecky({ cesta }: { cesta: Drobek[] }) {
  * ačkoliv se na ně chodí z rozcestníku ročníku (Filip, 9. 10. 2026:
  * „nahoře se mi cesta nějak přehodí a to neodpovídá realitě").
  *
- * Tvar je tedy vždycky <b>Domů » Správa » Ročník » …</b>, protože tak jdou
- * za sebou i adresy: `/sprava`, `/sprava/{ročník}`, a pod ním ostatní.
+ * Tvar je <b>Domů » Ročník » …</b>. *Správa* mezi nimi stála do NA11
+ * (16. 12. 2026), dokud byl `/sprava` rozcestník; teď vede rovnou do ročníku,
+ * takže by to byly dva drobečky na totéž místo.
  *
  * „Ročník" se jmenuje „Ročník" a ne svým názvem schválně: název má
  * „Orlický pohár 2026 (nanečisto)" dvacet osm znaků a na telefonu by
  * z drobečků udělal odstavec. Jméno ročníku stojí v podtitulku stránky.
- *
- * `serie` je `null` u věcí mimo ročník (náklady, oprávnění na celý web).
  */
-export function drobeckySpravy(serie: string | null, dal: Drobek[] = []): Drobek[] {
+export function drobeckySpravy(serie: string, dal: Drobek[] = []): Drobek[] {
   return [
     { text: "Domů", kam: "/" },
-    { text: "Správa", kam: "/sprava" },
-    ...(serie ? [{ text: "Ročník", kam: `/sprava/${encodeURIComponent(serie)}` }] : []),
+    { text: "Ročník", kam: `/sprava/${encodeURIComponent(serie)}` },
     ...dal,
   ];
+}
+
+/** Cesta mimo ročník: Domů » Web » …, Domů » Ladění » … Patro samo stránku nemá. */
+export function drobeckyWebu(patro: "Web" | "Ladění", dal: Drobek[] = []): Drobek[] {
+  return [{ text: "Domů", kam: "/" }, { text: patro }, ...dal];
 }
 
 /**

@@ -171,7 +171,9 @@ z telefonu javascript potřebují (`"use client"` v
 | `/sprava/{serie}/smernice/{zavod}` | rozhodčí, organizátor | vyvěšuje a stahuje plachetní směrnice |
 | `/sprava/{serie}/boje/{zavod}` | rozhodčí, organizátor | pípne polohu bóje z telefonu, přenastaví, sebere |
 | `/sprava/{serie}/poradatele/{poradatel}` | rozhodčí, organizátor | medailonek klubu, společný všem ročníkům |
-| `/sprava` a `/sprava/{serie}` | kdokoliv s rolí | rozcestníky — vedou úkolem a jmenují roli |
+| `/sprava` | kdokoliv s rolí | vede rovnou do ročníku, který se ukazuje |
+| `/sprava/{serie}` | kdokoliv s rolí | rozcestník ročníku — vede úkolem |
+| `/sprava/ladeni` | role v testovacím poháru nebo na celý web | přepne web i správu na testovací pohár |
 | `/sprava/opravneni-webu` | správce webu | role platné ve všech ročnících |
 | `/sprava/naklady` | správce webu | co web stojí |
 

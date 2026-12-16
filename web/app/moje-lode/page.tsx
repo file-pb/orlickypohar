@@ -58,7 +58,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   if (nacteno === "neprihlasen" || nacteno === "odmitnut")
     return (
-      <Boky>
+      <Boky jenAktualni>
         <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Moje lodě" }]} />
         <h1>Moje lodě</h1>
         {/* Tři cesty místo „musíš se přihlásit“ (konzilium vstup
@@ -85,7 +85,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
 
   if (nacteno !== "ok" || !pohar)
     return (
-      <Boky>
+      <Boky jenAktualni>
         <Vypadek />
       </Boky>
     );
@@ -179,7 +179,7 @@ export default async function MojeLode({ searchParams }: Parametry) {
   const nejede = skupina("nejede");
 
   return (
-    <Boky>
+    <Boky jenAktualni>
       <SpriteIkon />
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Moje lodě" }]} />
       <h1>Moje lodě</h1>

@@ -54,7 +54,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
   if (kRozhodnuti) return <JakJedes />;
 
   return (
-    <Boky>
+    <Boky jenAktualni>
       <span className="formular-bez-list" hidden />
       <Drobecky
         cesta={[
@@ -176,7 +176,7 @@ function UcetZKodu({
   chyba?: string;
 }) {
   return (
-    <Boky>
+    <Boky jenAktualni>
       <span className="formular-bez-list" hidden />
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
       <h1>Přidat se do posádky lodi {z.lod}</h1>
@@ -241,7 +241,7 @@ function JenNaRegatu({ z }: { z: "regata" | "pujcovna" }) {
   const pujcovna = z === "pujcovna";
   const nadpis = pujcovna ? "Jedu na lodi z půjčovny" : "Jedu jednu regatu na cizí lodi";
   return (
-    <Boky>
+    <Boky jenAktualni>
       <Drobecky
         cesta={[
           { text: "Domů", kam: "/" },
@@ -275,7 +275,7 @@ function JakJedes() {
     { jedu: "pujcovna", nazev: "Jedu na lodi z půjčovny", detail: "Stačí QR na regatu." },
   ];
   return (
-    <Boky>
+    <Boky jenAktualni>
       <KotvaNaFormular />
       <Drobecky cesta={[{ text: "Domů", kam: "/" }, { text: "Přidat se do posádky" }]} />
       <p className="poznamka">Krok 1 ze 2</p>
