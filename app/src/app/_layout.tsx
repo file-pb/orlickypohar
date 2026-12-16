@@ -9,6 +9,7 @@ import { Kebab } from '@/components/kebab';
 import { ProuzekSpojeni, useProuzek } from '@/components/prouzek-spojeni';
 import { SdeleniOPoloze } from '@/components/sdeleni-o-poloze';
 import { PruhNoveVerze } from '@/components/verze-appky';
+import { ZUpozorneni } from '@/components/z-upozorneni';
 import { Colors } from '@/constants/theme';
 import { jas, pismoNaVyplni } from '@/lib/kontrast';
 // Jen kvůli vedlejšímu efektu: `TaskManager.defineTask` musí být
@@ -99,6 +100,8 @@ function Obsah() {
           systémovému dotazu, a ten se dá vyvolat z víc obrazovek než
           jedné. Dokud se nikdo nezeptá, nevykreslí se nic. */}
       <SdeleniOPoloze />
+      {/* Klepnutí na upozornění o přihlášce vede na řádek regaty. */}
+      <ZUpozorneni />
       </View>
     </>
   );

@@ -5199,6 +5199,26 @@ class H(BaseHTTPRequestHandler):
                 vypsanych += 1
         return self.odpoved(radky)
 
+    def nejblizsi_regata_lodi(self):
+        # Nejbližší regata lodi, ke které má telefon klíč (API-5, ZA7-14).
+        # Loď je v mocku na regatě, když na ni má účast.
+        if not klic_z_hlavicky(self):
+            return self.send_error(401)
+        k = KLICE[(self.headers.get("x-klic-lodi") or "").strip()]
+        dnes = _iso(_ted())[:10]
+        z = next((z for z in sorted(D["zavody"], key=lambda z: z["datum"])
+                  if (z.get("datumKonce") or z["datum"]) >= dnes and z.get("stav") != "Zruseny"), None)
+        if not z:
+            self.send_response(204)
+            self.end_headers()
+            return None
+        klic_lodi, lod = lod_podle_id(k["lodId"])
+        jede = any(klic_lodi == u.get("lod") for u in z.get("ucasti") or [])
+        return self.odpoved({
+            "serie": D["slug"], "zavod": z["slug"], "nazev": z["nazev"], "datum": z["datum"],
+            "datumKonce": z.get("datumKonce"), "stavRegaty": z.get("stav"),
+            "lod": (lod or {}).get("nazev", ""), "stavLodi": "Jede" if jede else "Neprihlasena"})
+
     def lode_z_pujcovny(self):
         # Lodě se značkou pro výběr (`PrihlaskySprava.LodeZPujcovnyAsync`):
         # přihlásí je kdokoli s účtem.
@@ -5351,6 +5371,12 @@ class H(BaseHTTPRequestHandler):
         nepřihlášenému a na chráněné odpovídají endpointy čtyřistajedničkou
         samy.
         """
+        # Telefon napojený na účet (`X-Klic-Uctu`) je na osobních cestách
+        # totéž co přihlášení. Mock napojuje vždycky Miloše, viz
+        # `/klice/napojit`; klíč z minulého běhu mocku platí dál.
+        if (not self.headers.get("authorization")
+                and (self.headers.get("x-klic-uctu") or "").startswith("mock-klic-")):
+            self.headers["authorization"] = "Bearer milos"
         hlavicka = self.headers.get("authorization")
         if not hlavicka:
             return False
@@ -8488,6 +8514,8 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get("authorization"):
                 return self.send_error(401)
             return self.lode_z_pujcovny()
+        elif cesta == "/lod/nejblizsi":
+            return self.nejblizsi_regata_lodi()
         elif cesta == "/ja/naroky":
             if not self.headers.get("authorization"):
                 return self.send_error(401)

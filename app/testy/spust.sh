@@ -303,6 +303,12 @@ echo
 echo "== Přílohy k protestu =="
 "${NODE[@]}" ./prilohy.test.ts
 
+# Dlaždice lodi na úvodu (ZA7-12 až 14): která regata, co se od kapitána
+# čeká a že nezdrží závodníka v den regaty.
+echo
+echo "== Dlaždice lodi =="
+"${NODE[@]}" ./dlazdice-lodi.test.ts
+
 # Komponenta vyrobená uvnitř jiné ztrácí klepnutí (15. 12. 2026).
 echo
 echo "== Komponenty mimo vykreslení =="

@@ -5,6 +5,7 @@ import { Kalendar } from '@/components/kalendar';
 import { OdberUpozorneni } from '@/components/odber-upozorneni';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
+import { useMojePrihlasky } from '@/hooks/use-moje-prihlasky';
 import { useTheme } from '@/hooks/use-theme';
 import { nactiSerii } from '@/lib/api';
 import { mojeOpravneni } from '@/lib/opravneni';
@@ -16,6 +17,7 @@ export default function Rocnik() {
   const router = useRouter();
   const { data, chyba, nacita, obnov } = useData(() => nactiSerii(slug), [slug]);
   const { data: ja } = useData(mojeOpravneni);
+  const moje = useMojePrihlasky(slug);
 
   const odjete = data?.zavody.filter((z) => z.stav === 'Odjety').length ?? 0;
 
@@ -52,7 +54,7 @@ export default function Rocnik() {
           <OdberUpozorneni slug={slug} />
 
           <Sekce>Kalendář</Sekce>
-          <Kalendar slug={slug} zavody={data.zavody} />
+          <Kalendar slug={slug} zavody={data.zavody} moje={moje} />
         </>
       ) : null}
     </ScrollView>

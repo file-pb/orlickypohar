@@ -14,7 +14,6 @@ import {
   kterySledovat,
   nejblizsiRegaty,
   novejsiRocnik,
-  radekPrihlasky,
   vetaNaRade,
 } from '../src/lib/sledovani.ts';
 
@@ -172,17 +171,6 @@ zkus('úvod ukáže nejbližší tři, které se ještě pojedou, bez zrušenýc
 zkus('po sezóně je jediným řádkem poslední odjetá', () => {
   const z = [zavod('a', '2026-05-10', 'Odjety'), zavod('b', '2026-09-20', 'Odjety')];
   assert.deepEqual(nejblizsiRegaty(z, new Date(2026, 11, 14)).map((x) => x.slug), ['b']);
-});
-
-zkus('Přihlásit jen u vypsané budoucí, věta u plánované (ZA2-1, VR1-1)', () => {
-  const ted = new Date(2027, 4, 1);
-  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Vypsany'), ted), 'prihlasit');
-  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Planovany'), ted), 'az-vypise');
-  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Potvrzeny'), ted), 'az-vypise');
-  assert.equal(radekPrihlasky(zavod('a', '2027-05-15', 'Zruseny'), ted), null);
-  // Dnes se přihláška podává u stolu, ne z kalendáře.
-  assert.equal(radekPrihlasky(zavod('a', '2027-05-01', 'Vypsany'), ted), null);
-  assert.equal(radekPrihlasky(zavod('a', '2027-04-01', 'Odjety'), ted), null);
 });
 
 console.log(`  ${prosly} prošlo`);

@@ -1,8 +1,14 @@
+// NEEDITUJ TENHLE SOUBOR. Je to kopie z `packages/stavba/radek-kalendare.ts`,
+// kterou vyrábí `packages/stavba/rozkopiruj.sh`. Změna patří do zdroje;
+// tahle kopie se při příštím běhu přepíše a CI rozdíl ohlásí.
 /**
  * <b>Řádek regaty v kalendáři ročníku</b> (PL14, VR1, PL4; Filip 14. 12. 2026).
  * Jeden sloupec řádků; vpravo tlačítko *Přihlásit*, nebo věta, proč ještě ne;
  * pod regatou za každou mou loď řádek stavu přihlášky. Čistá funkce, ať jde
- * pravidlo vyzkoušet bez prohlížeče (`testy/radek-kalendare.test.ts`).
+ * pravidlo vyzkoušet bez prohlížeče (`web/testy/radek-kalendare.test.ts`).
+ *
+ * <b>Jedno pravidlo pro web i appku</b> (ZA2, 15. 12. 2026): kopii vyrábí
+ * `packages/stavba/rozkopiruj.sh`, aby řádek v telefonu netvrdil nic jiného.
  */
 export type StavMojePrihlasky = "Ceka" | "Vraceno" | "Schvaleno" | "Neprijato";
 

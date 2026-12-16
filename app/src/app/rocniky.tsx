@@ -6,6 +6,7 @@ import { Kalendar } from '@/components/kalendar';
 import { OdberUpozorneni } from '@/components/odber-upozorneni';
 import { Chyba, Karta, Nacitani, Nadpis, Prazdno, Sekce, Stav } from '@/components/ui';
 import { useData } from '@/hooks/use-data';
+import { useMojePrihlasky } from '@/hooks/use-moje-prihlasky';
 import { useTheme } from '@/hooks/use-theme';
 import { useZmenaUctu } from '@/hooks/use-zmena-uctu';
 import { nactiSerie, nactiSerii } from '@/lib/api';
@@ -58,6 +59,8 @@ export default function Sledovani() {
     () => (vybrany ? nactiSerii(vybrany.slug) : Promise.resolve(null)),
     [vybrany?.slug, signal],
   );
+
+  const moje = useMojePrihlasky(vybrany?.slug);
 
   const ostatni = (serie ?? []).filter((s) => s.slug !== vybrany?.slug);
   const naRade = rocnik ? kteraRegata(rocnik.zavody, new Date()) : null;
@@ -139,7 +142,7 @@ export default function Sledovani() {
           <OdberUpozorneni slug={rocnik.slug} />
 
           <Sekce>Kalendář</Sekce>
-          <Kalendar slug={rocnik.slug} zavody={rocnik.zavody} />
+          <Kalendar slug={rocnik.slug} zavody={rocnik.zavody} moje={moje} />
         </>
       ) : null}
 
