@@ -174,6 +174,11 @@ web/                          veřejné stránky (Next.js, renderuje server)
   app/sprava/stav-regaty.tsx  oddíl „Stav regaty" v patě okna regaty: kroky
                               zpět, zrušení a skrytí na webu s větou následku;
                               pravidla kroků v lib/kroky-regaty.ts
+  app/sprava/[serie]/novinky/[zavod]/  Novinky regaty (NA12): články zúžené na
+                              ni, dlaždici vidí jen kdo o ní smí psát. Seznam,
+                              formulář i akce sdílí s tabem Novinky ročníku
+                              (`clanky/psani.tsx`, `clanky/akce.ts`); návrat
+                              k regatě nese `?regata=` (lib/novinky-regaty.ts)
   …/boje/[zavod]/              tratě regaty jako řádky, vybraná rozbalená v kartu
                               (osa stavba–hotovo–přijato, lib/karta-trati.ts),
                               pod ní detail se stavbou, prvky a mapkou; pás

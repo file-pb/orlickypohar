@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { NEJVIC_MB, nahrajObrazekDoTela } from "@/lib/fotky";
 import { prepniStav, uloz, zaloz, type StavClanku } from "@/lib/clanky";
+import { cestaClanku, regataZPole } from "@/lib/novinky-regaty";
 
 /**
  * Zápisy z obrazovky blogu. Serverové akce, ne javascript v prohlížeči:
@@ -12,13 +13,6 @@ import { prepniStav, uloz, zaloz, type StavClanku } from "@/lib/clanky";
  * obnovení stránky poslalo tentýž formulář znovu a článek by se založil
  * podruhé.
  */
-
-const kam = (serie: string, cesta: string, zprava: Record<string, string | undefined>) => {
-  const dotaz = new URLSearchParams();
-  for (const [klic, hodnota] of Object.entries(zprava)) if (hodnota) dotaz.set(klic, hodnota);
-  const konec = dotaz.size ? `?${dotaz}` : "";
-  return `/sprava/${encodeURIComponent(serie)}/clanky${cesta}${konec}`;
-};
 
 /** Pole formuláře na vstup pro API. Prázdné je „nevyplněno", ne hodnota. */
 function vstupZFormulare(formular: FormData) {
@@ -44,37 +38,47 @@ function vstupZFormulare(formular: FormData) {
 
 export async function zalozAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
+  const regata = regataZPole(formular.get("regata"));
   const vstup = vstupZFormulare(formular);
 
-  if (!vstup.titulek) redirect(kam(serie, "", { chyba: "Vyplň titulek." }));
-  if (!vstup.telo) redirect(kam(serie, "", { chyba: "Vyplň text článku." }));
+  if (!vstup.titulek) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň titulek." }));
+  if (!vstup.telo) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň text článku." }));
 
   const { chyba, slug } = await zaloz(serie, vstup);
-  if (chyba) redirect(kam(serie, "", { chyba }));
+  if (chyba) redirect(cestaClanku(serie, { regata }, { chyba }));
 
   // Rovnou do úprav: po založení chce člověk psát dál, ne koukat na seznam.
-  redirect(kam(serie, `/${slug}`, { stav: "zalozeno" }));
+  // Z okna regaty zpátky k ní (NA12), publikovat jde i odtamtud.
+  redirect(cestaClanku(serie, regata ? { regata } : { slug }, { stav: "zalozeno" }));
 }
 
 export async function ulozAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const slug = String(formular.get("slug") ?? "");
 
+  const regata = regataZPole(formular.get("regata"));
+
   const chyba = await uloz(serie, slug, vstupZFormulare(formular));
-  redirect(kam(serie, `/${slug}`, chyba ? { chyba } : { stav: "ulozeno" }));
+  redirect(
+    chyba
+      ? cestaClanku(serie, { slug, regata }, { chyba })
+      : cestaClanku(serie, regata ? { regata } : { slug }, { stav: "ulozeno" }),
+  );
 }
 
 export async function stavAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const slug = String(formular.get("slug") ?? "");
   const stav = String(formular.get("stav") ?? "") as StavClanku;
-  // Odkud se klikalo: ze seznamu zpátky na seznam, z článku na článek.
-  const zpet = String(formular.get("zpet") ?? "") === "clanek";
+  const regata = regataZPole(formular.get("regata"));
+  // Odkud se klikalo: ze seznamu zpátky na seznam, z článku na článek —
+  // z článku otevřeného u regaty do jejích Novinek.
+  const naClanek = String(formular.get("zpet") ?? "") === "clanek" && !regata;
 
   const chyba = await prepniStav(serie, slug, stav);
 
   redirect(
-    kam(serie, zpet ? `/${slug}` : "", chyba ? { chyba } : { stav: "prepnuto", nastav: stav }),
+    cestaClanku(serie, naClanek ? { slug } : { regata }, chyba ? { chyba } : { stav: "prepnuto", nastav: stav }),
   );
 }
 
@@ -88,7 +92,8 @@ export async function stavAkce(formular: FormData) {
 export async function nahrajDoTelaAkce(formular: FormData) {
   const serie = String(formular.get("serie") ?? "");
   const slug = String(formular.get("slug") ?? "");
-  const kamZpet = (zprava: Record<string, string>) => kam(serie, `/${slug}`, zprava);
+  const regata = regataZPole(formular.get("regata"));
+  const kamZpet = (zprava: Record<string, string>) => cestaClanku(serie, { slug, regata }, zprava);
 
   const soubor = formular.get("soubor");
   const autor = String(formular.get("autor") ?? "").trim();

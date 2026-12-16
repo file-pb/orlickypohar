@@ -485,6 +485,20 @@ export function polozkyZastavky(udelena: Udelena[], serie: string, zavod: string
         pozadavek: { role: "Rozhodci", serie },
       },
     ],
+    // <b>Novinky poslední</b> (NA12, Filip 16. 12. 2026): psaní není krok
+    // dne. Na článek regaty se API ptá na editora v rozsahu regaty
+    // (`ClankySpravaEndpoints`), takže projde pořadatel té regaty, editor
+    // a správce; rozhodčí ne.
+    [
+      {
+        nazev: "Novinky",
+        kratky: "novinky",
+        popis: "Články téhle regaty: napsat, upravit, publikovat.",
+        kam: kam("/novinky"),
+        role: "Editor",
+        pozadavek: { role: "Editor", serie, zavod },
+      },
+    ],
   ];
 
   return vse

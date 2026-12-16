@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { NEJVIC_MB, nahrajObrazek, odeberObrazek, type DruhObrazku } from "@/lib/fotky";
+import { cestaClanku, regataZPole } from "@/lib/novinky-regaty";
 
 /**
  * Nahrání a odebrání obrázku. Jedna dvojice akcí pro článek i pořadatele,
@@ -19,8 +20,11 @@ function cil(formular: FormData) {
   const druh = String(formular.get("druh") ?? "") as DruhObrazku;
   if (!DRUHY.includes(druh)) throw new Error(`Neznámý druh obrázku: ${druh}`);
 
+  const regata = regataZPole(formular.get("regata"));
   const kam = (zprava: Record<string, string>) =>
-    `/sprava/${encodeURIComponent(serie)}/${druh}/${encodeURIComponent(klic)}?${new URLSearchParams(zprava)}`;
+    druh === "clanky"
+      ? cestaClanku(serie, { slug: klic, regata }, zprava)
+      : `/sprava/${encodeURIComponent(serie)}/${druh}/${encodeURIComponent(klic)}?${new URLSearchParams(zprava)}`;
 
   return { serie, klic, druh, kam };
 }

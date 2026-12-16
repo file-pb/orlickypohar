@@ -7,6 +7,8 @@ import { SpravaObrazku } from "@/app/sprava/obrazek";
 import { ulozAkce, stavAkce, nahrajDoTelaAkce } from "../akce";
 import { NEJVIC_MB, obrazkyVTele } from "@/lib/fotky";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
+import { cestaClanku, regataZPole } from "@/lib/novinky-regaty";
+import { drobeckyNovinekRegaty } from "../../novinky/drobecky";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,7 @@ export const metadata = { title: "Úprava článku" };
 
 type Parametry = {
   params: Promise<{ serie: string; clanek: string }>;
-  searchParams: Promise<{ chyba?: string; stav?: string; nastav?: StavClanku }>;
+  searchParams: Promise<{ chyba?: string; stav?: string; nastav?: StavClanku; regata?: string }>;
 };
 
 /**
@@ -53,6 +55,9 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
 
   // Obecný článek mimo ročník: bez ročníku v cestě a bez volby regaty.
   const web = jeWeb(serie);
+  // Otevřené z Novinek regaty (NA12): drobeček i akce se vracejí tam.
+  const odkud = regataZPole(zpravy.regata);
+  const regata = prehled.prehled?.zastavky.find((z) => z.slug === odkud);
   // Server vrací u uloženého vloženého článku formát `Html` — je to tentýž
   // obsah jako uložené bloky, jen tvar, ve kterém se dá psát.
   const vlozeny = clanek?.format === "Html";
@@ -68,10 +73,12 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
               { text: "Obecné články", kam: `/sprava/${serie}/clanky` },
               { text: clanek?.titulek ?? "Článek" },
             ])
-          : drobeckySpravy(serie, [
-              { text: "Novinky", kam: `/sprava/${serie}/clanky` },
-              { text: clanek?.titulek ?? "Článek" },
-            ])
+          : regata
+            ? await drobeckyNovinekRegaty(serie, regata.slug, regata.nazev, clanek?.titulek ?? "Článek")
+            : drobeckySpravy(serie, [
+                { text: "Novinky", kam: `/sprava/${serie}/clanky` },
+                { text: clanek?.titulek ?? "Článek" },
+              ])
       }
     />
   );
@@ -82,7 +89,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         {hlava}
         <h1>Úprava článku</h1>
         <p className="prazdno">
-          Na úpravu se musíš <Link href={prihlaseniZpet(`/sprava/${serie}/clanky/${slug}`)}>přihlásit</Link>.
+          Na úpravu se musíš <Link href={prihlaseniZpet(cestaClanku(serie, { slug, regata: odkud }))}>přihlásit</Link>.
         </p>
       </>
     );
@@ -137,6 +144,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
 
       <form action={ulozAkce} className="formular">
         <input type="hidden" name="serie" value={serie} />
+        {regata && <input type="hidden" name="regata" value={regata.slug} />}
         <input type="hidden" name="slug" value={clanek.slug} />
 
         <label>
@@ -230,6 +238,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
               a ruční by přepsal. */}
           <form action={nahrajDoTelaAkce} className="formular">
             <input type="hidden" name="serie" value={serie} />
+            {regata && <input type="hidden" name="regata" value={regata.slug} />}
             <input type="hidden" name="slug" value={slug} />
             <label>
               Soubor
@@ -286,6 +295,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         serie={serie}
         druh="clanky"
         klic={clanek.slug}
+        regata={regata?.slug}
         obrazek={clanek.obrazek}
         bezObrazku="Na webu je u článku ilustrační fotka z Orlíku."
       />
@@ -295,6 +305,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         {STAVY.filter((s) => s.stav !== stavClanku).map((s) => (
           <form key={s.stav} action={stavAkce}>
             <input type="hidden" name="serie" value={serie} />
+            {regata && <input type="hidden" name="regata" value={regata.slug} />}
             <input type="hidden" name="slug" value={clanek.slug} />
             <input type="hidden" name="stav" value={s.stav} />
             <input type="hidden" name="zpet" value="clanek" />
