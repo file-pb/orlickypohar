@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { I, SpriteIkon, type Ikona } from "@/app/sprava/ikony";
-import { NAZVY_MIST, branaVidet, kamKroku, type CilKroku, type Den, type Krok, type Misto, type StavKroku } from "@/lib/den-regaty";
+import { NAZVY_MIST, branaVidet, kamKroku, stavMista, type CilKroku, type Den, type Krok, type Misto, type StavKroku } from "@/lib/den-regaty";
 import { NAZVY_VIDENI, type CoVidiPosadky, type Nastaveni } from "@/lib/tracker";
 import type { RozjizdkaRadek } from "@/lib/vysledky";
 import type { LodNaZastavce } from "@/lib/prihlasky";
@@ -54,7 +54,7 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
   const cil: CilKroku = { serie: k.serie, zavod: k.zavod, maBranu: !!k.brana, dojeto: dojeto(k), lnvVidet: k.lnvVidet };
 
   return (
-    <section className="den-regaty" aria-label="Den regaty krok za krokem">
+    <section className="den-regaty" aria-label="Regata krok za krokem">
       <SpriteIkon />
       {den.denZ && <p className="den-cislo">{den.denZ}</p>}
       {den.hotovo ? (
@@ -77,18 +77,16 @@ export function DenRegaty({ den, k }: { den: Den; k: Kontext }) {
           // Návrat s branou uznání se nesbaluje: v ní je „Vzít uznání zpět"
           // a jinde není (DR12).
           const sbalit = vse && !maNaRade && !den.hotovo && !(m === "navrat" && k.brana);
+          const stav = stavMista(den, m);
           return (
-            <li key={m} className={`den-misto${vse ? " hotove" : ""}`}>
-              {/* Místo je mezititulek na ose: ikona v uzlu, za ní název. */}
+            <li key={m} className={`den-misto ${stav.trida}`}>
+              {/* Praporek od kraje osy a vedle něj stav slovy. */}
               <h2 className="den-misto-nadpis">
-                <span className="den-misto-ik" aria-hidden="true">
+                <span className="praporek">
                   <I n={IKONY_MIST[m]} />
-                </span>
-                <span>
                   {NAZVY_MIST[m]}
-                  {vse && <small> · hotovo</small>}
-                  {m === "voda" && !vse && <small> · řídí appka</small>}
-                </span>
+                </span>{" "}
+                <span className="misto-stav">{stav.text}</span>
               </h2>
               {sbalit ? (
                 <p className="den-sbal">

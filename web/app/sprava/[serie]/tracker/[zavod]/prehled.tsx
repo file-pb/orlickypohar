@@ -701,7 +701,7 @@ function TahDne({ prehled, oknoBezi, vetaUzavreni }: { prehled: Prehled; oknoBez
         <Link className="lnv-tah" href={`/sprava/${serie}/zavod/${zavod}#rozprava`}>
           Otevřít den
         </Link>
-        <p className="lnv-pozn">obvykle při rozpravě · v Dni regaty</p>
+        <p className="lnv-pozn">obvykle při rozpravě · v Regatě</p>
       </>
     );
   if (!smiUzavrit)

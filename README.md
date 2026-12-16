@@ -478,8 +478,17 @@ měsíční přesyn tiše změnil základ pod nohama: tentýž commit by se pře
 a po něm postavil z jiného obrazu. `FROM ${ZRCADLO}/...` složený z `ARG`
 navíc **přestal být čitelný pro Dependabota**, takže o posunu základního
 obrazu neupozorní ani ten — proto přesyn hlásí `::notice::`, které datum se
-má přepsat. Jsou to tři místa: `web/Dockerfile`, `jobs/landsat/Dockerfile`,
-`deploy/cache/Dockerfile` a proměnná `POSTGRES_IMAGE` v `build-deploy.yml`.
+má přepsat. Jsou to čtyři místa: `web/Dockerfile`, `jobs/landsat/Dockerfile`,
+`deploy/cache/Dockerfile` a v `build-deploy.yml` proměnná `ZRCADLO_ZNACKA`,
+ze které se skládá PostgreSQL pro testy i BuildKit, kterým se obrazy staví.
+
+**Nový obraz se do zrcadla naplní sám**, ne přesynem celého seznamu: ten by ve
+stejném měsíci přepsal datované značky i ostatním. Ruční běh na to má volby
+`jen` a `znacka`:
+
+```bash
+gh workflow run zrcadlo.yml -f jen=buildkit:buildx-stable-1 -f znacka=2026-11
+```
 
 ## Proměnné prostředí
 

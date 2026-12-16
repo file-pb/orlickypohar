@@ -9,7 +9,7 @@
 # Co s tím tahle úloha dělá: jednou za měsíc (a na požádání) zkopíruje
 # základní obrazy do našeho GHCR a Dockerfily pak sahají tam. Běžné buildy
 # se tím Docker Hubu přestanou dotýkat úplně; limit vyčerpá leda tahle
-# úloha sama, a ta tahá čtyři obrazy měsíčně.
+# úloha sama, a ta tahá pět obrazů měsíčně.
 #
 # **Dvě značky na obraz, a to schválně.** Datovaná (`node:22-alpine-2026-10`)
 # je nehybná: tentýž commit se z ní postaví dnes i za rok stejně. Pohyblivá
@@ -31,6 +31,16 @@ on:
     # První v měsíci po půlnoci UTC. Čas je schválně mimo závodní dny.
     - cron: '17 1 1 * *'
   workflow_dispatch:
+    inputs:
+      # Nový obraz se naplní sám. Přesyn celého seznamu by ve stejném
+      # měsíci přepsal datované značky i ostatním a pohnul by základem
+      # toho, co je nasazené.
+      jen:
+        description: 'Jen tenhle obraz (jméno u nás, např. buildkit:buildx-stable-1); prázdné = všechny'
+        default: ''
+      znacka:
+        description: 'Datum značky (RRRR-MM), jen spolu s „jen"; prázdné = tenhle měsíc'
+        default: ''
 
 permissions:
   contents: read
@@ -45,11 +55,23 @@ jobs:
     # dvě různé otázky a dnes na ně odpovídají dva kroky z jednoho zdroje.
     env:
       # `odkud|pod jakým jménem u nás`
+      #
+      # BuildKit jde z `mirror.gcr.io`, veřejné mezipaměti Docker Hubu
+      # u Googlu, bez přihlášení: Hub ho 16. 12. 2026 odmítal vydat
+      # i téhle úloze (429). Otisk byl ten den na obou místech shodný.
       OBRAZY: |
         docker.io/nginxinc/nginx-unprivileged:1.30-alpine|nginx-unprivileged:1.30-alpine
         docker.io/library/postgres:17-alpine|postgres:17-alpine
         docker.io/library/node:22-alpine|node:22-alpine
         docker.io/library/python:3.13-slim|python:3.13-slim
+        mirror.gcr.io/moby/buildkit:buildx-stable-1|buildkit:buildx-stable-1
+      # <b>Zrcadlené obrazy bez ohlášeného konce podpory.</b> BuildKit na
+      # endoflife.date není a řádek v `RADY` by si musel konec vymyslet.
+      # `buildx-stable-1` navíc není řada, ale pohyblivá značka poslední
+      # stabilní verze. Nestaví se z něj nic, co běží v provozu: staví
+      # obrazy v CI (`setup-buildx-action` v `build-deploy.yml`).
+      BEZ_RADY: |
+        buildkit:buildx-stable-1
       # `jméno|produkt na endoflife.date|cyklus`. Cyklus se schválně
       # nevyvozuje ze značky: u .NET je značka `10.0-alpine`, ale cyklus
       # `10`, takže odvozovací pravidlo by u jednoho z pěti lhalo.
@@ -80,10 +102,19 @@ jobs:
       # obrazu udělal jednoarchitekturní.
       - name: Přetáhnout základní obrazy
         id: kopie
+        env:
+          JEN: ${{ inputs.jen }}
+          ZNACKA: ${{ inputs.znacka }}
         run: |
           set -euo pipefail
           zrcadlo="ghcr.io/${GITHUB_REPOSITORY}/zrcadlo"
-          datum=$(date -u +%Y-%m)
+          if [ -n "$ZNACKA" ] && [ -z "$JEN" ]; then
+            echo "::error::Značka se zadává jen spolu s jedním obrazem, jinak by přepsala základ všem."
+            exit 1
+          fi
+          datum="${ZNACKA:-$(date -u +%Y-%m)}"
+          [[ "$datum" =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "::error::Značka má být RRRR-MM, přišlo: $datum"; exit 1; }
+          zkopirovano=0
           zmeny=0
 
           # Dělení na slova je tu schválně: v seznamu `OBRAZY` mezera
@@ -93,11 +124,13 @@ jobs:
           do
             zdroj="${par%%|*}"
             jmeno="${par##*|}"
+            if [ -n "$JEN" ] && [ "$JEN" != "$jmeno" ]; then continue; fi
+            zkopirovano=$((zkopirovano + 1))
             echo "::group::$zdroj → $jmeno"
 
             # Otisk, který pod datovanou značkou leží teď — kvůli hlášení,
             # co se změnilo. Při prvním běhu po zavedení datovaných značek
-            # tam neleží nic, takže se posun ohlásí u všech čtyř; to je
+            # tam neleží nic, takže se posun ohlásí u všech; to je
             # správně, Dockerfily se tím datem právě zavádějí.
             pred=$(docker buildx imagetools inspect "$zrcadlo/${jmeno}-${datum}" \
                      --format '{{.Manifest.Digest}}' 2>/dev/null || echo "nic")
@@ -112,6 +145,7 @@ jobs:
             # v tu chvíli byla hotová, takže to shazovalo zdravý výsledek.
             po=$(docker buildx imagetools inspect "$zrcadlo/${jmeno}-${datum}" \
                    --format '{{.Manifest.Digest}}')
+            echo "otisk $jmeno-$datum: $po"
 
             if [ "$pred" != "$po" ]; then
               zmeny=$((zmeny + 1))
@@ -126,6 +160,9 @@ jobs:
             echo "::endgroup::"
           done
 
+          # Překlep v `jen` nesmí vypadat jako přesyn, který nic nenašel.
+          [ "$zkopirovano" -gt 0 ] || { echo "::error::Obraz ${JEN} v seznamu OBRAZY není, nezkopírovalo se nic."; exit 1; }
+
           echo "zmeny=$zmeny" >> "$GITHUB_OUTPUT"
           echo "datum=$datum" >> "$GITHUB_OUTPUT"
           echo "Datovaná značka tohohle přesynu: -$datum"
@@ -135,7 +172,9 @@ jobs:
       # má přepsat datum v Dockerfilu. Dependabot to za nás neudělá —
       # `FROM` složený z `ARG` nečte.
       - name: Co je potřeba přepsat v repozitáři
-        if: ${{ steps.kopie.outputs.zmeny != '0' }}
+        # Naplnění jednoho obrazu pod zadanou značkou nic nepřepisuje:
+        # ta značka už v repozitáři stojí.
+        if: ${{ steps.kopie.outputs.zmeny != '0' && inputs.znacka == '' }}
         run: |
           datum='${{ steps.kopie.outputs.datum }}'
           echo "::notice::Základní obrazy se posunuly. Přepiš ZRCADLO_ZNACKA na $datum ve třech Dockerfilech (web/, jobs/landsat/, deploy/cache/) a v .github/workflows/build-deploy.yml, ať se build staví z nového základu."
@@ -148,7 +187,7 @@ jobs:
             echo "- \`web/Dockerfile\` — \`ARG ZRCADLO_ZNACKA\`"
             echo "- \`jobs/landsat/Dockerfile\` — \`ARG ZRCADLO_ZNACKA\`"
             echo "- \`deploy/cache/Dockerfile\` — \`ARG ZRCADLO_ZNACKA\`"
-            echo "- \`.github/workflows/build-deploy.yml\` — \`env.ZRCADLO_ZNACKA\` (PostgreSQL pro integrační testy)"
+            echo "- \`.github/workflows/build-deploy.yml\` — \`env.ZRCADLO_ZNACKA\` (PostgreSQL pro integrační testy a BuildKit)"
             echo
             echo "Je to jeden malý pull request, který CI postaví a ověří — tedy viditelná a recenzovatelná aktualizace základu."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -181,13 +220,20 @@ jobs:
           obrazy = [o.strip() for o in os.environ["OBRAZY"].splitlines() if o.strip()]
 
           znam = {r.split("|")[0] for r in rady}
-          chybi = [o.split("|")[1] for o in obrazy if o.split("|")[1] not in znam]
+          bez_rady = {b.strip() for b in os.environ["BEZ_RADY"].splitlines() if b.strip()}
+          zrcadlene = {o.split("|")[1] for o in obrazy}
+          if navic := sorted((bez_rady - zrcadlene) | (bez_rady & znam)):
+              print(f"::error::Výjimka v BEZ_RADY neplatí (obraz se nezrcadlí, nebo řadu má): {', '.join(navic)}")
+              sys.exit(1)
+          chybi = sorted(zrcadlene - znam - bez_rady)
           if chybi:
               print(f"::error::Zrcadlí se obraz, který nemá řádek v RADY: {', '.join(chybi)}")
               sys.exit(1)
 
           dnes = date.today()
           radky, mrtve, nezjisteno = [], [], []
+          for b in sorted(bez_rady):
+              radky.append(f"| `{b}` | bez řady | nesleduje se (výjimka BEZ_RADY) | |")
 
           for r in rady:
               jmeno, produkt, cyklus = r.split("|")

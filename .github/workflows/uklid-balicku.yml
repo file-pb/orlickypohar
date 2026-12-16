@@ -64,7 +64,7 @@ jobs:
       STARI: '30'
       NECHAT: '10'
       # Jména balíčků k úklidu, oddělená mezerou — ty čtyři, které staví
-      # `build-deploy.yml`. Zrcadlo (`orlickypohar/zrcadlo/node` a další tři)
+      # `build-deploy.yml`. Zrcadlo (`orlickypohar/zrcadlo/node` a další čtyři)
       # se sem **nepíše**: tam je každá verze jediná kopie základního obrazu
       # a datované značky jsou to, čím je build reprodukovatelný.
       BALICKY: 'orlickypohar orlickypohar-web orlickypohar-landsat orlickypohar-cache'

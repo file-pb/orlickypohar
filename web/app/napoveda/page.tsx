@@ -266,7 +266,7 @@ export default function Napoveda() {
 
       <h2 id="tracking">Sledování lodí na vodě</h2>
       <p>
-        Ve správě regaty jde den krok za krokem v <i>Dni regaty</i>, pro{" "}
+        Ve správě regaty jde den krok za krokem v <i>Regatě</i>, pro{" "}
         <b>pořadatele nebo rozhodčího</b>. Postup:
       </p>
       <ol className="seznam">

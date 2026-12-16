@@ -258,7 +258,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
             {zapnute ? (
               <>
                 <b>Zapnuté.</b> Posádky podávají protest z telefonu v protestní lhůtě, lhůta drží
-                zamčení rozjížděk i uznání a v Dni regaty je krok Protestní lhůta.
+                zamčení rozjížděk i uznání a v Regatě je krok Protestní lhůta.
               </>
             ) : (
               <>
