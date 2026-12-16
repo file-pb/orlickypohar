@@ -9,7 +9,13 @@ using OrlickyPohar.Api.Features.Sprava;
 namespace OrlickyPohar.Api.Features.Zavody;
 
 /// <summary>Start rozjížďky. Bez času platí okamžik požadavku.</summary>
-public record StartVstup(DateTimeOffset? StartV = null);
+public record StartVstup(
+    DateTimeOffset? StartV = null,
+    /// <summary>
+    /// Kdy to telefon zapsal (ST3). Posílá ho jen appka: podle něj se pozná
+    /// start z výpadku signálu, který přebíjí, co mezitím zapsal zástupce.
+    /// </summary>
+    DateTimeOffset? ZapsanoV = null);
 
 /// <summary>
 /// Který úkon startovní procedury se provádí a <b>kdy ho startér zmáčkl</b>.
@@ -127,10 +133,21 @@ public static class VysledkyEndpoints
             .WithTags("Výsledky")
             .WithSummary("Převezme velení startu")
             .WithDescription(
-                "Slave o velení aktivně požádá; nikdy si ho nevezme sám. Jde to "
-                + "kdykoliv, i uprostřed odpočtu — hlavní spadlý do vody tři minuty "
-                + "před startem je ten případ, kvůli kterému to vzniklo. Zapíše se "
-                + "kdo a kdy a zůstane z toho doklad.");
+                "Velí nejvýš postavený telefon a nikdo to nenastavuje. Zástupce velení "
+                + "převezme klepnutím, až se nikdo nad ním minutu neozval, i uprostřed "
+                + "odpočtu. Jakmile se velitel ozve, velí znovu sám. Zapíše se kdo a kdy "
+                + "a zůstane z toho doklad.");
+
+        g.MapPost("/{zavod}/veleni/znameni", ZnameniAsync)
+            .Produces<VeleniDto>()
+            .WithTags("Výsledky")
+            .WithSummary("Telefon u regaty hlásí, že jede")
+            .WithDescription(
+                "Po patnácti vteřinách z obrazovky regaty. Vrací pořadí velení "
+                + "(rozhodčí, pořadatel, pomocník; při stejné roli kdo byl přidán dřív) "
+                + "a kdy se který telefon ozval. Veliteli po návratu i to, co mezitím "
+                + "dělal zástupce. Běží-li na jeho telefonu procedura, kterou zástupce "
+                + "posunul, platí jeho čas.");
 
         // <b>Startovní procedura</b> (nálezy R5 a R12, 28. 10. 2026):
         // spuštění odpočtu, odložení podle ZPJ 27.3 a všeobecné odvolání
@@ -510,7 +527,7 @@ public static class VysledkyEndpoints
     }
 
     private static async Task<IResult> PrevezmiVeleniAsync(
-        string serie, string zavod, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        string serie, string zavod, [FromBody] PrevzetiVeleniVstup? vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
         VeleniSprava veleni, PomocniciSprava pomocnici, CancellationToken ct)
     {
         if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: not null } rozsah)
@@ -518,10 +535,27 @@ public static class VysledkyEndpoints
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
         if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
 
-        if (await veleni.PrevezmiAsync(rozsah.ZavodId.Value, ja, ct) is { } chyba)
+        await veleni.OzviSeAsync(rozsah.ZavodId.Value, ja, ct);
+        if (await veleni.PrevezmiAsync(
+                rozsah.ZavodId.Value, ja, ct, TimeSpan.FromSeconds(vstup?.PredS ?? 0)) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await veleni.PohledAsync(rozsah.ZavodId.Value, ja, ct));
+    }
+
+    private static async Task<IResult> ZnameniAsync(
+        string serie, string zavod, [FromBody] ZnameniVstup? vstup, ClaimsPrincipal kdo, Rozsahy rozsahy,
+        VeleniSprava veleni, PomocniciSprava pomocnici, CancellationToken ct)
+    {
+        if (await rozsahy.NajdiAsync(serie, zavod, ct) is not { ZavodId: { } zavodId } rozsah)
+            return Results.NotFound();
+        if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
+        if (await rozsahy.UzivatelIdAsync(kdo, ct) is not { } ja) return Results.Forbid();
+
+        await veleni.OzviSeAsync(zavodId, ja, ct);
+        if (vstup?.Bezi is { } bezi) await veleni.VratBeziciAsync(zavodId, ja, bezi, ct);
+        if (vstup?.Precteno == true) await veleni.PrectenoAsync(zavodId, ja, ct);
+        return Results.Ok(await veleni.PohledAsync(zavodId, ja, ct));
     }
 
     private static async Task<IResult> ProceduraAsync(
@@ -535,9 +569,11 @@ public static class VysledkyEndpoints
         var (rozsah, rozjizdka) = nalezena;
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
 
-        // Velitelský čas: odložit a odvolat jen ten, kdo velí (8c).
+        // Velitelský čas: odložit a odvolat jen ten, kdo velí (8c). Úkon je
+        // zároveň znamení, že telefon jede (ST3-2) — proto před otázkou, kdo velí.
         var ja = await rozsahy.UzivatelIdAsync(kdo, ct);
-        var velitel = await veleni.KdoVeliAsync(rozsah.ZavodId!.Value, ct);
+        if (ja is { } jede) await veleni.OzviSeAsync(rozsah.ZavodId!.Value, jede, ct);
+        var velitel = await veleni.KdoVeliProAsync(rozsah.ZavodId!.Value, ja, ct);
 
         if (await zapis.ProceduraAsync(
                 rozjizdka, vstup.Druh, vstup.ZapsanoV, ct, ja, velitel, vstup.NovyStartV) is { } chyba)
@@ -573,12 +609,16 @@ public static class VysledkyEndpoints
         var (rozsah, rozjizdka) = nalezena;
         if (!await SmiUVodyAsync(kdo, rozsahy, pomocnici, rozsah, ct)) return Results.Forbid();
 
-        // Velitelský čas: kdo zapisuje a kdo velí (nález R19).
+        // Velitelský čas: kdo zapisuje a kdo velí (nález R19). Znamení dává
+        // jen appka: rozhodčí, který dopisuje papír na webu, u vody není a nesmí
+        // velení vzít tomu, kdo tam je.
         var ja = await rozsahy.UzivatelIdAsync(kdo, ct);
-        var velitel = await veleni.KdoVeliAsync(rozsah.ZavodId!.Value, ct);
+        if (ja is { } jede && vstup?.ZapsanoV is not null)
+            await veleni.OzviSeAsync(rozsah.ZavodId!.Value, jede, ct);
+        var velitel = await veleni.KdoVeliProAsync(rozsah.ZavodId!.Value, ja, ct);
 
         if (await zapis.StartAsync(
-                rozjizdka, vstup?.StartV ?? cas.GetUtcNow(), ct, ja, velitel) is { } chyba)
+                rozjizdka, vstup?.StartV ?? cas.GetUtcNow(), ct, ja, velitel, vstup?.ZapsanoV) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await zapis.NactiAsync(rozjizdka, poradatel: true, ct, ja));

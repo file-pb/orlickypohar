@@ -19,14 +19,14 @@ import {
   Stav,
   procNejsouVysledky,
 } from '@/components/ui';
+import { MezitimVelel, NabidkaVeleni, PoradiVeleniOkno, textPilulky } from '@/components/veleni';
 import { useData } from '@/hooks/use-data';
+import { useVeleni, type VeleniTelefonu } from '@/hooks/use-veleni';
 import { useTheme } from '@/hooks/use-theme';
 import { barvaTridy } from '@/lib/tridy';
 import {
   nactiJa,
   nactiPolohy,
-  nactiVeleni,
-  prevezmiVeleni,
   nactiZavod,
   nactiZapis,
   nactiPredcasneStarty,
@@ -39,7 +39,6 @@ import {
   vratKonecDne,
   OdmitnutoServerem,
   type UcastLodi,
-  type Veleni,
   type VysledekZavodu,
   type ZavodDetail,
 } from '@/lib/api';
@@ -183,7 +182,36 @@ export default function Zastavka() {
   // Rozjížďky, jak je vidí odpočet: s dosazeným čekajícím úkonem. Tím
   // odpočet běží z hodin telefonu, ne z toho, co stihl potvrdit server
   // — první pravidlo pyramidy autority.
-  const rozjizdky = sCekajicimi(data?.rozjizdky ?? [], ceka, delkaS);
+  //
+  // <b>Kdo velí, říká pořadí telefonů</b> (ST3, `lib/veleni.ts`). Právo řídit
+  // (`ridim`) je popsané níž u panelu; tady se bere dřív, protože na velení
+  // záleží, které časy platí.
+  const ridim =
+    rizeni === '1' &&
+    veliTady(ja ?? null, slug, zavod) &&
+    (data ? jeDenRegaty(data.datum, data.datumKonce, Date.now()) : true);
+  const bezi = useRef<{ cislo: number; startV: string } | null>(null);
+  const veleni = useVeleni(slug, zavod, ridim, {
+    prevzetiCeka: ceka.find((u) => u.druh === 'Prevzeti')?.kdy ?? null,
+    bezi,
+    naNavrat: obnovTise,
+  });
+  const { ozviSe } = veleni;
+
+  // <b>Velitel po výpadku signálu drží svoje časy</b> (ST3-6), dokud server
+  // neví, co na jeho telefonu běží: první obnova by jinak přinesla, co mezitím
+  // zapsal zástupce, a vložila by to do běžící procedury.
+  const prijateCasy = useRef(data?.rozjizdky);
+  if (!veleni.drziCasy) prijateCasy.current = data?.rozjizdky;
+  const rozjizdky = sCekajicimi(prijateCasy.current ?? [], ceka, delkaS);
+
+  // Co běží na tomhle telefonu — jde se znamením „jedu" (ST3-2).
+  const beziTed = stavStartu(rozjizdky, Date.now(), delkaS);
+  const beziStartV =
+    beziTed?.druh === 'procedura' || beziTed?.druh === 'odstartovano' || beziTed?.druh === 'jede'
+      ? rozjizdky.find((r) => r.cislo === beziTed.cislo)?.startV
+      : null;
+  bezi.current = beziTed && beziStartV ? { cislo: beziTed.cislo, startV: beziStartV } : null;
 
   // <b>Tresty se čtou k té rozjížďce, kterou drí panel</b> — tedy
   // k té, co se jede, nebo k nejbližší plánované. Jiné číslo by
@@ -227,17 +255,18 @@ export default function Zastavka() {
   //
   // Dokud detail nedorazil, platí vstup a právo: okno se ověří hned, jak
   // přijde datum, a do té doby obrazovka jen načítá.
-  const ridim =
-    rizeni === '1' &&
-    veliTady(ja ?? null, slug, zavod) &&
-    (data ? jeDenRegaty(data.datum, data.datumKonce, Date.now()) : true);
   const uVody = ridim;
+  // Dokud pořadí velení nedorazilo, platí dřívější chování: velí každý, kdo smí řídit
+  // a není jen pomocník.
+  const pouzePomocnik = jePouzePomocnik(ja ?? null, slug, zavod);
+  const velimPodlePoradi = ridim && (veleni.zname ? veleni.velim : !pouzePomocnik);
+
   // <b>Pomocník na startu jen navrhuje</b> (ST10-1, Filip 14. 12. 2026):
   // panel velitele nevidí, dostane dvě dlaždice a jeho klepnutí jde
-  // veliteli jako návrh. Dnes rozhoduje příznak pomocníka (jen pomocník,
-  // bez role); až bude velení podle pořadí (ST3), rozhodne
-  // `veliTentoTelefon`. `velim` je zbytek: kdo smí řídit a není jen pomocník.
-  const jenPomocnik = ridim && jePouzePomocnik(ja ?? null, slug, zavod);
+  // veliteli jako návrh — dokud sám nepřevezme velení (ST3-5). `velim` je
+  // zbytek: kdo smí řídit a není jen pomocník. Rozhodčímu ani pořadateli,
+  // který zrovna nevelí, se panel nemění; jen netroubí a nehlásí start.
+  const jenPomocnik = ridim && pouzePomocnik && !velimPodlePoradi;
   const velim = ridim && !jenPomocnik;
 
   // <b>Kolik lodí vysílá polohu</b> — řádek v panelu startu z návrhu.
@@ -344,7 +373,11 @@ export default function Zastavka() {
         // <b>Server odpověděl a odmítl.</b> Opakování by nepomohlo; úkon
         // z fronty zmizel a důvod jde na obrazovku.
         if (v.odmitnuto.length > 0) setChybaStartu(v.odmitnuto.at(-1)!);
-        if (v.odeslano > 0 || v.odmitnuto.length > 0) obnov();
+        if (v.odeslano > 0 || v.odmitnuto.length > 0) {
+          obnov();
+          // Převzetí nebo úkon z výpadku mění, kdo velí a co je přebité.
+          void ozviSe();
+        }
       } finally {
         posilaFrontu.current = false;
       }
@@ -356,7 +389,7 @@ export default function Zastavka() {
       zivy = false;
       clearInterval(id);
     };
-  }, [cekaNeco, slug, zavod, obnov]);
+  }, [cekaNeco, slug, zavod, obnov, ozviSe]);
 
   // <b>Odesílání konce dne.</b> Až po podrženém úkonu procedury: konec dne
   // doručený před odkladem by na serveru narazil na proceduru, která
@@ -803,10 +836,10 @@ export default function Zastavka() {
               na houkačce a do stavového řádku se nekouká. */}
           {ridim ? (
             <HlavickaVelitele
-              serie={slug}
-              zavod={zavod}
               nazev={uVody ? data.nazev : null}
               stav={data.stav}
+              veleni={veleni}
+              prevezmi={() => zarad({ cislo: 0, druh: 'Prevzeti' })}
             />
           ) : null}
 
@@ -823,7 +856,8 @@ export default function Zastavka() {
             rozjizdky={rozjizdky}
             delkaProceduryMin={data.delkaProceduryMin}
             naSpusteni={velim ? spustit : undefined}
-            naStartu={velim ? ohlas : undefined}
+            naStartu={velimPodlePoradi ? ohlas : undefined}
+            velim={velimPodlePoradi}
             naUkon={velim ? ukon : undefined}
             naOhlaseni={velim ? ohlasit : undefined}
             naCasStartu={velim ? zapisCasStartu : undefined}
@@ -1502,40 +1536,23 @@ function PrihlaseneLode({ lode }: { lode: UcastLodi[] }) {
  * minus jedničku a prázdný obrys by vypadal jako vybitý telefon.
  */
 function HlavickaVelitele({
-  serie,
-  zavod,
   nazev,
   stav,
+  veleni,
+  prevezmi,
 }: {
-  serie: string;
-  zavod: string;
   /** Jméno regaty, když velkou hlavičku nahrazuje tahle řádka; jinak `null`. */
   nazev: string | null;
   stav: ZavodDetail['stav'];
+  veleni: VeleniTelefonu;
+  /** Zástupcovo „Velím já" (ST3-5) — jde frontou, platí hned. */
+  prevezmi: () => void;
 }) {
   const t = useTheme();
   const [ted, setTed] = useState(() => Date.now());
   const [baterie, setBaterie] = useState<number | null>(null);
 
-  // <b>Kdo drží start.</b> Ptá se při otevření obrazovky, ne jednou při
-  // startu appky: velení mohl mezitím někdo převzít a telefon, který to
-  // neví, by odesílal úkony, které server zahodí (nález R19).
-  const [veleni, setVeleni] = useState<Veleni | null>(null);
-  const [ptaSe, setPtaSe] = useState(false);
-  const [bere, setBere] = useState(false);
-  const [chyba, setChyba] = useState<string | null>(null);
-
-  const zjisti = useCallback(async () => {
-    try {
-      setVeleni(await nactiVeleni(serie, zavod));
-    } catch {
-      // Kdo velí, je doplněk k panelu, ne podmínka startu.
-    }
-  }, [serie, zavod]);
-
-  useEffect(() => {
-    void zjisti();
-  }, [zjisti]);
+  const [poradiOtevrene, setPoradiOtevrene] = useState(false);
 
   useEffect(() => {
     const precti = () => {
@@ -1558,7 +1575,10 @@ function HlavickaVelitele({
     };
   }, []);
 
+  const pilulka = textPilulky(veleni, ted);
+
   return (
+    <>
     <View
       style={{
         flexDirection: 'row',
@@ -1585,22 +1605,14 @@ function HlavickaVelitele({
       ) : null}
 
       {/* <b>Pilulka s velením a baterií</b>, jak ji kreslí každý artboard
-          rozhodčího. V návrhu nese popisek *„předat velení"*; server to
-          ale podle nálezu R19 umí obráceně — velení si <b>vyžádá</b> ten,
-          kdo ho chce, a dát ho někomu jinému nejde. Tlačítko tedy říká,
-          co se doopravdy stane: kdo velí, to jen vidí; kdo nevelí, může
-          si velení vzít. */}
+          rozhodčího. Od ST3 říká i pořadí a klepnutí ho ukáže celé: velení
+          se nebere rukou, velí nejvýš postavený telefon. */}
       <Pressable
-        onPress={() => {
-          setChyba(null);
-          setPtaSe(true);
-        }}
+        onPress={() => setPoradiOtevrene(true)}
         accessibilityRole="button"
-        accessibilityLabel={
-          veleni?.jsemTo
-            ? `Velíš ty${baterie !== null ? `, baterie ${baterie} procent` : ''}`
-            : `Velí ${veleni?.jmeno ?? 'zatím nikdo'} — převzít velení`
-        }
+        accessibilityLabel={`${pilulka.split('\n').join(', ') || 'Velení'}${
+          baterie !== null ? `, baterie ${baterie} procent` : ''
+        } — ukázat pořadí velení`}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -1608,7 +1620,7 @@ function HlavickaVelitele({
           minHeight: 44,
           paddingHorizontal: 10,
           borderWidth: 1,
-          borderColor: veleni?.jsemTo ? t.linka : t.vystraha,
+          borderColor: veleni.velim ? t.linka : t.vystraha,
           borderRadius: 999,
           opacity: pressed ? 0.6 : 1,
         })}>
@@ -1627,14 +1639,14 @@ function HlavickaVelitele({
             Jen barva; okraj, rozměr ani pořadí se nemění (pravidlo 7). */}
         <Text
           style={{
-            color: veleni?.jsemTo ? t.text : t.vystraha,
+            color: veleni.velim ? t.text : t.vystraha,
             fontSize: 12,
             fontWeight: '700',
           }}
-          numberOfLines={1}>
+          numberOfLines={2}>
           {/* Dokud se server neozval, nepíše se nic: „velení…" by na
               obrazovce zůstalo viset tam, kde se zeptat nedá. */}
-          {veleni === null ? '' : veleni.jsemTo ? 'velíš ty' : `velí ${veleni.jmeno ?? 'někdo jiný'}`}
+          {pilulka}
         </Text>
       </Pressable>
 
@@ -1653,88 +1665,15 @@ function HlavickaVelitele({
         })}
       </Text>
 
-      <Modal
-        visible={ptaSe}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPtaSe(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}>
-          <View style={{ backgroundColor: t.papir, borderRadius: 14, padding: 20, gap: 12 }}>
-            <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
-              {veleni?.jsemTo ? 'Velíš ty' : 'Převzít velení?'}
-            </Text>
-            <Text style={{ color: t.tlumeny, fontSize: 15, lineHeight: 21 }}>
-              {veleni?.jsemTo
-                ? 'Hlas, klakson a odpočet drží tenhle telefon. Jiný telefon si '
-                  + 'velení může vzít — tenhle se to dozví, až se zeptá serveru.'
-                : `Startovní proceduru pak drží tenhle telefon a ${veleni?.jmeno ?? 'ten druhý'} `
-                  + 'o velení přijde. Hlavní je vždycky jeden; server to hlídá.'}
-            </Text>
-            {chyba ? (
-              <Text style={{ color: t.stavZruseny, fontSize: 15 }}>{chyba}</Text>
-            ) : null}
-
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-              <Pressable
-                onPress={() => setPtaSe(false)}
-                disabled={bere}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  minHeight: 48,
-                  borderWidth: 1,
-                  borderColor: t.linka,
-                  borderRadius: 10,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: pressed ? 0.6 : 1,
-                })}>
-                <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>
-                  {veleni?.jsemTo ? 'Zavřít' : 'Zpátky'}
-                </Text>
-              </Pressable>
-
-              {veleni?.jsemTo ? null : (
-                <Pressable
-                  onPress={async () => {
-                    if (bere) return;
-                    setBere(true);
-                    setChyba(null);
-                    try {
-                      setVeleni(await prevezmiVeleni(serie, zavod));
-                      setPtaSe(false);
-                    } catch (e) {
-                      setChyba(
-                        e instanceof OdmitnutoServerem && e.duvod
-                          ? e.duvod
-                          : 'Nepovedlo se převzít velení. Zkus to prosím znovu.',
-                      );
-                    } finally {
-                      setBere(false);
-                    }
-                  }}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    minHeight: 48,
-                    backgroundColor: t.voda,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: pressed || bere ? 0.6 : 1,
-                  })}>
-                  <Text
-                    style={{
-                      color: pismoNaVyplni(t, t.voda),
-                      fontWeight: '700',
-                      fontSize: 15,
-                    }}>
-                    {bere ? 'Beru…' : 'Převzít'}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <PoradiVeleniOkno
+        v={veleni}
+        ted={ted}
+        visible={poradiOtevrene}
+        zavri={() => setPoradiOtevrene(false)}
+      />
     </View>
+    <NabidkaVeleni v={veleni} ted={ted} prevezmi={prevezmi} />
+    <MezitimVelel v={veleni} />
+    </>
   );
 }

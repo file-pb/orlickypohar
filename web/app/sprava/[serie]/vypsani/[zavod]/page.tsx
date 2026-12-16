@@ -108,7 +108,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
       <p className="poznamka">
         Z těchto údajů se skládá <b>vypsání závodu</b>; co zůstane prázdné, dokument přizná.
         Termín, název a počty do poháru se mění na řádku regaty v tabu{" "}
-        <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
+        <Link href={`/sprava/${serie}#${zavod}`}>Kalendář</Link>.
       </p>
 
       <form action={vypsaniAkce} className="formular dvojice">
@@ -329,7 +329,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
         z.stav === "Planovany" && (
           <p className="poznamka" id="vypsat">
             Vypsat závod půjde, až rozhodčí potvrdí termín v tabu{" "}
-            <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
+            <Link href={`/sprava/${serie}#${zavod}`}>Kalendář</Link>.
           </p>
         )
       )}

@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { odznakyTabu, ukolyNaTahu, ukolyRegaty, vetaNaTahu, type VstupNaTahu } from '../lib/na-tahu.ts';
+import { ukolyNaTahu, ukolyRegaty, ukolyRocniku, vetaNaTahu, type VstupNaTahu } from '../lib/na-tahu.ts';
 import type { Udelena } from '../lib/co-smim.ts';
 
 let prosly = 0;
@@ -22,18 +22,20 @@ const z = (zavod: string, extra: Partial<VstupNaTahu['zastavky'][number]> = {}) 
 }) as unknown as VstupNaTahu['zastavky'][number];
 
 const vstup = (udelena: Udelena[], extra: Partial<VstupNaTahu> = {}): VstupNaTahu => ({
-  udelena, serie: S, zastavky: [], cekaji: new Map(), uznane: new Set(), lodeDoPoharu: null, dnes: DNES, ...extra,
+  udelena, serie: S, zastavky: [], cekaji: new Map(), uznane: new Set(), zverejnitRocnik: false, kPotvrzeni: [],
+  lodeDoPoharu: [], lodeKPrevzeti: [], dnes: DNES, ...extra,
 });
 const rozhodci: Udelena[] = [{ role: 'Rozhodci', serie: S, zavod: null }];
 const poradatelA: Udelena[] = [{ role: 'Organizator', serie: S, zavod: 'a' }];
 
-zkus('rozhodčí: přihlášky, uznání a lodě do poháru; badge Regaty = úkony, ne věci', () => {
+zkus('rozhodčí: přihlášky, uznání a lodě do poháru; badge = úkony, ne věci', () => {
   const u = ukolyNaTahu(vstup(rozhodci, {
     zastavky: [z('a', { kPodpisu: [1, 2], pocetRozjizdek: 3 }), z('b', { datum: '2026-12-20' })],
     cekaji: new Map([['a', 3], ['b', 1]]),
-    lodeDoPoharu: 2,
+    lodeDoPoharu: [{ lodId: 7, lod: 'SOCKA' }, { lodId: 8, lod: 'FAR STAR III' }],
   }));
-  assert.deepEqual(odznakyTabu(u), { regaty: 3, lode: 1 });
+  assert.equal(u.length, 4);
+  assert.deepEqual(ukolyRocniku(u).map((x) => x.veci.map((v) => v.kam)), [['/sprava/rocnik/lode/7', '/sprava/rocnik/lode/8']]);
   assert.equal(vetaNaTahu(ukolyRegaty(u, 'a')), 'na tahu jsi ty: vyřídit 3 přihlášky · uznat výsledky');
   assert.deepEqual(ukolyRegaty(u, 'a').map((x) => x.krok), ['prihlasky', 'uznani']);
 });
@@ -68,8 +70,22 @@ zkus('regata, která se chystá, ani čekání na rozhodčího badge nedělá', 
   assert.deepEqual(odjeta, []);
 });
 
+zkus('NA3-3: ročník, termíny a převzetí jsou úkoly ročníku, ne regaty', () => {
+  const u = ukolyNaTahu(vstup(rozhodci, {
+    zverejnitRocnik: true,
+    kPotvrzeni: [{ slug: 'vanocni', text: 'Vánoční regata' }, { slug: 'b', text: 'B' }],
+    lodeKPrevzeti: [{ lodId: 3, lod: 'SENDY' }],
+  }));
+  // Termíny jsou jeden úkon, ne jeden na regatu.
+  assert.deepEqual(u.map((x) => x.nazev), ['Zveřejnit ročník', 'Potvrdit termíny', 'Rozhodnout o převzetí lodi']);
+  assert.equal(ukolyRocniku(u).length, 3);
+  assert.equal(u[1].veci[0].kam, '/sprava/rocnik#vanocni');
+  assert.equal(ukolyRegaty(u, 'vanocni').length, 0);
+});
+
 zkus('bez úkonů je prázdno: žádný badge, žádná věta', () => {
-  assert.deepEqual(odznakyTabu([]), { regaty: 0, lode: 0 });
+  assert.deepEqual(ukolyNaTahu(vstup(rozhodci)), []);
+  assert.deepEqual(ukolyRocniku([]), []);
   assert.equal(vetaNaTahu([]), null);
 });
 

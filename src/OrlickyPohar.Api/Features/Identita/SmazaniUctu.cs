@@ -182,6 +182,9 @@ public class SmazaniUctu(AppDbContext db, TimeProvider cas)
             .Where(v => v.UzivatelId == uzivatelId)
             .ExecuteDeleteAsync(ct);
 
+        // Znamení „jedu" je okamžitý stav telefonu, ne doklad.
+        await db.ZnameniTelefonu.Where(z => z.UzivatelId == uzivatelId).ExecuteDeleteAsync(ct);
+
         // Klíč telefonu je přihlášení stejně jako vazba (vydavatel, subjekt)
         // a napojení kódem je přihlášení rozpracované. Klíče k lodím, které
         // člověk vydal (`KlicLodi.VydalId`), zůstávají: to je autorství.

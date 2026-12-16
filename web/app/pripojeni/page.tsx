@@ -107,7 +107,7 @@ export default async function Pripojeni({ searchParams }: Parametry) {
 
       <p className="poznamka">
         Kód do posádky platí čtvrt hodiny. Když vyprší, nech si vystavit nový — kapitán ho
-        najde v <Link href="/moje-lode">mých lodích</Link>.
+        ukáže <Link href="/moje-lode">u své lodi</Link>.
       </p>
       {/* Dřív tu stálo, že první připojený je kapitán a že kapitán mění
           role. Obojí je proti kódu: `Kody.RoleProNoveho` je natvrdo

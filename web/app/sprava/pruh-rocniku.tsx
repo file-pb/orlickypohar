@@ -5,17 +5,16 @@ import { nactiSerie } from "@/lib/api";
 import { polozkaOponentury, polozkyRocniku, polozkyWebu, prava, smi } from "@/lib/co-smim";
 import { DlazdiceSekci } from "@/app/prepinac-sekci";
 import { nactiNaTahu } from "@/lib/na-tahu-nacti";
-import { odznakyTabu } from "@/lib/na-tahu";
 import { nactiSady } from "@/lib/oponentura";
 
 /**
  * Klíč tabu ročníku z jeho adresy: `/sprava/{ročník}/{úsek}`.
  *
- * <b>Prázdný úsek je „Co teď"</b> — ten tab bydlí na adrese ročníku samotné,
- * protože je to landing, na který se po přihlášení přichází. Klíč potřebuje
+ * <b>Prázdný úsek je Kalendář</b> (NA3-2) — bydlí na adrese ročníku samotné,
+ * protože se na něj po přihlášení přichází. Klíč potřebuje
  * jméno, aby si podle něj CSS našlo barvu (`data-polozka` v `globals.css`).
  */
-export const tabZAdresy = (kam: string) => kam.split("/")[3] || "coted";
+export const tabZAdresy = (kam: string) => kam.split("/")[3] || "kalendar";
 
 /**
  * <b>Pruh tabů ročníku</b> — totéž ovládání jako u regaty, o patro výš
@@ -38,7 +37,7 @@ export async function PruhRocniku({
   aktivni,
 }: {
   serie: string;
-  /** Klíč otevřeného tabu: `coted`, `regaty`, `prihlasky`, `clanky`, … */
+  /** Klíč otevřeného tabu: `kalendar`, `clanky`, `opravneni` */
   aktivni?: string;
 }) {
   // `nactiJa` je cache na požadavek, takže tohle nestojí další volání API.
@@ -49,10 +48,9 @@ export async function PruhRocniku({
   if (taby.length < 2) return null;
 
   // DR9-2: badge s počtem úkonů, které na člověka čekají. Počítá je týž
-  // výpočet jako řádky regat a Den regaty (`lib/na-tahu.ts`).
-  const odznaky = odznakyTabu(await nactiNaTahu(serie));
-  const odznak = (klic: string) =>
-    klic === "regaty" ? odznaky.regaty : klic === "prihlasky" ? odznaky.lode : undefined;
+  // výpočet jako řádky regat, kartu ročníku a Den regaty
+  // (`lib/na-tahu.ts`); všechny úkony bydlí v Kalendáři (NA3-4).
+  const naTahu = (await nactiNaTahu(serie)).length;
 
   return (
     <DlazdiceSekci
@@ -63,7 +61,7 @@ export async function PruhRocniku({
         klic: tabZAdresy(t.kam),
         nazev: t.nazev,
         nazevKratky: t.uzky,
-        odznak: odznak(tabZAdresy(t.kam)),
+        odznak: tabZAdresy(t.kam) === "kalendar" ? naTahu : undefined,
         kam: t.kam,
         popis: t.popis,
       }))}

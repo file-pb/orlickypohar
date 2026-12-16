@@ -15,7 +15,7 @@ import { adresaOkna } from "@/app/sprava/useky-okna";
 import { ROZEPSANY } from "./rozepsany";
 
 /**
- * Zápisy z tabu Regaty: založení, termín, krok vpřed na řádku a zveřejnění
+ * Zápisy z tabu Kalendář: založení, termín, krok vpřed na řádku a zveřejnění
  * ročníku. Serverové akce, ne javascript v prohlížeči: formulář odešle
  * prohlížeč sám a token přitom nikam neputuje.
  *
@@ -44,7 +44,7 @@ const kam = (serie: string, zprava: Zprava, kotva?: string) => {
   const dotaz = new URLSearchParams();
   for (const [klic, hodnota] of Object.entries(zprava)) if (hodnota) dotaz.set(klic, hodnota);
   const konec = dotaz.size ? `?${dotaz}` : "";
-  return `/sprava/${encodeURIComponent(serie)}/regaty${konec}${kotva ? `#${kotva}` : ""}`;
+  return `/sprava/${encodeURIComponent(serie)}${konec}${kotva ? `#${kotva}` : ""}`;
 };
 
 /** Oddíl, který se po zápisu otevře: `akce`, nebo nic (pohár). */

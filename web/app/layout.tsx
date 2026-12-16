@@ -5,7 +5,7 @@ import { nactiSerie, nactiSerii } from "@/lib/api";
 import { vyzvaKPrihlasce } from "@/lib/registrace-lodi";
 import { dnesVPraze } from "@/lib/terminy";
 import { maSezeni, nactiJa } from "@/lib/ja";
-import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
+import { mojeLodeVNabidce, mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { prava } from "@/lib/co-smim";
 import { minuleRocnikySpravy } from "@/lib/pristani-spravy";
@@ -80,6 +80,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const prihlasky = Boolean(detail && vyzvaKPrihlasce(detail.zavody, dnesVPraze()) !== "skoncil");
   // Kapitán se všemi loděmi v ročníku výzvy k přihlášce nevidí (lib/uz-v-poharu.ts).
   const vPoharu = Boolean(rocnik && ja && uzVPoharu(await mujPoharProVyzvu(), rocnik.rok));
+  // Moje lodě v nabídce účtu jen tomu, kdo vede dvě a víc lodí (NA8-1).
+  const mojeLode = ja ? await mojeLodeVNabidce(detail, dnesVPraze()) : null;
   // Ručně zvolený vzhled. Bez cookie `undefined` a web se řídí systémem.
   const ulozeny = (await cookies()).get(COOKIE_REZIM)?.value;
   const rezim = jeRezim(ulozeny) ? ulozeny : undefined;
@@ -136,7 +138,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&
                 (sezeni ? (
-                  <Profil ja={ja} duvod={duvod} />
+                  <Profil ja={ja} duvod={duvod} mojeLode={mojeLode} />
                 ) : (
                   <OdkazUcet />
                 ))}

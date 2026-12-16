@@ -1553,20 +1553,27 @@ def stav_lodi_v_poharu(lod_id, poradi):
 
 
 def muj_pohar_dto(uzivatel_id):
-    # Přihlášený vývojář dostane dvě vlastní lodi, ať Moje lodě nejsou
-    # prázdné: jednu vrácenou, jednu v poháru.
+    # Přihlášený vývojář dostane tři vlastní lodi, ať Moje lodě ukážou
+    # každou skupinu (NA8): vrácenou, jedoucí a nepřihlášenou.
     if not any(v["uzivatelId"] == uzivatel_id for v in VAZBY):
-        for i, lod_id in enumerate(list(PRIHLASKA_ID.values())[3:5]):
+        for i, lod_id in enumerate(list(PRIHLASKA_ID.values())[3:6]):
             VAZBY.append({"id": max([v["id"] for v in VAZBY], default=0) + 1, "lodId": lod_id,
                           "uzivatelId": uzivatel_id, "role": "Majitel" if i == 0 else "Kapitan",
                           "puvod": "Registrace", "vzniklaV": "2026-12-05T18:00:00+01:00",
                           "roleUrcilId": None, "roleUrcenaV": None})
     lode = []
+    # Nejbližší regata s prezencí, jako `MujPohar.cs`: první zveřejněná,
+    # která ještě neskončila. Druhá loď je v den regaty na místě.
+    dnes = _ted().date().isoformat()
+    r = next((z for z in sorted(D["zavody"], key=lambda z: z["datum"])
+              if (z.get("datumKonce") or z["datum"]) >= dnes), None)
     for i, l in enumerate(moje_lode_dto(uzivatel_id)):
         st = stav_lodi_v_poharu(l["lodId"], i)
         lode.append({**l, "stav": st["stav"], "odKdy": "2026-12-05T18:00:00+01:00",
                      "duvod": st["duvod"] if st["stav"] == "KDoplneni" else None,
-                     "kategorie": st["kategorie"], "loniRok": None, "regata": None,
+                     "kategorie": st["kategorie"], "loniRok": None,
+                     "regata": {"slug": r["slug"], "nazev": r["nazev"], "datum": r["datum"],
+                                "ucast": "Potvrzena" if i == 1 and r["datum"] <= dnes else None} if r else None,
                      "telefonyAzPoSchvaleni": st["stav"] != "Schvalena"})
     return {"rocnik": {"slug": D["slug"], "nazev": D["nazev"], "rok": D["rok"]},
             "rozhodci": ["Miloš Rozhodčí"], "lode": lode, "prevzeti": [],
@@ -3440,7 +3447,7 @@ OTEVRENY = ("Navrzeno", "KRevizi")
 # --- Přihlášky ročníku ------------------------------------------------------
 # Opsané z `Features/Serial/PrihlaskyRocniku.cs`. Mock je jinak celý
 # schválený; tři lodi od konce dostanou ostatní stavy, aby obrazovka
-# `/sprava/{ročník}/prihlasky` ukázala frontu i úkony za druhým klepnutím.
+# `/sprava/{ročník}/lode/{id}` ukázala všechny úkony za druhým klepnutím.
 MOZNE_Z = {
     "Ceka": ["Schvalena", "KDoplneni", "Odmitnuta"],
     "KDoplneni": ["Schvalena", "Odmitnuta"],
@@ -3480,6 +3487,7 @@ def prihlaska_rocniku_dto(lod_id):
         "predani": PREDANI.get(lod_id),
         # SENDY jela loni jako SANDY — rozhodčí ji přejmenoval (bod 11).
         "drive": ["SANDY"] if LODE[klic]["nazev"] == "SENDY" else [],
+        "znak": LODE[klic].get("znak"),
     }
 
 
@@ -5188,6 +5196,12 @@ class H(BaseHTTPRequestHandler):
                     stav, duvod = podoby[vypsanych % len(podoby)]
                 elif i == 0 and stav_regaty == "Odjety":
                     stav = "Schvaleno"
+                # Druhá loď jede nejbližší regatu a na další čeká, třetí nic
+                # (skupiny a mřížka Mých lodí, NA8).
+                elif i == 1 and stav_regaty == "Vypsany" and vypsanych < 2:
+                    stav = ("Schvaleno", "Ceka")[vypsanych]
+                elif i == 1 and stav_regaty == "Odjety":
+                    stav = "Schvaleno"
                 radky.append({
                     "zavod": z["slug"], "lodId": l["lodId"], "lod": l["nazev"], "stav": stav, "duvod": duvod,
                     "odeslanoV": "2026-12-12T18:40:00Z" if stav else None,
@@ -5739,9 +5753,6 @@ class H(BaseHTTPRequestHandler):
             return self.send_error(404)
         vstup = self.telo_zadosti() or {}
         na, duvod = vstup.get("stav"), (vstup.get("duvod") or "").strip()
-        # Uznaná regata je zmrazená; projde jen archivní Potvrzeno.
-        if uznana(z) and na not in ("Potvrzeno", r["stavVysledku"]):
-            return self.chyba(400, RECIT_UZNANI) or None
         if na != st["stav"] and na not in MOZNE_Z[st["stav"]]:
             return self.chyba(400, "Z tohohle stavu loď takhle přepnout nejde.")
         if na in ("KDoplneni", "Odmitnuta") and not duvod:
@@ -8457,7 +8468,10 @@ class H(BaseHTTPRequestHandler):
                                "kategorie": p["kategorie"],
                                "pujcovni": p["lod"] in PUJCOVNI,
                                "jeli": jeli_dto(p["lod"]) if p["lod"] in PUJCOVNI else None}
-                              for p in D["prihlasky"]],
+                              for p in D["prihlasky"]
+                              # Jen lodě v poháru, jako `PrihlaskyRocniku.Pocitane`.
+                              if p["lod"] not in PRIHLASKA_ID
+                              or STAV_PRIHLASEK.get(PRIHLASKA_ID[p["lod"]], {}).get("stav") == "Schvalena"],
                 # Podle čeho se ročník boduje — ZPJ 25.1 to chce venku dřív,
                 # než se loď přihlásí. Čísla jsou opsaná z `PravidlaBodovani.V1`
                 # a ze `Serie.PocetSkrtu`, stejně jako zbytek bodování v mocku:

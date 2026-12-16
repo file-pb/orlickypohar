@@ -171,6 +171,8 @@ export async function posliZaSebe<T>(
    * metody zahazují a volající by si myslel, že něco předal.
    */
   metoda: 'POST' | 'PUT' | 'DELETE' = 'POST',
+  /** Jak dlouho čekat na odpověď. Bez něj jako dřív: zápis limit nemá. */
+  limitMs?: number,
 ): Promise<T | null> {
   const doklad = await hlavickySebe();
   if (!doklad) return null;
@@ -186,7 +188,7 @@ export async function posliZaSebe<T>(
             ...doklad,
           },
     body: metoda === 'DELETE' ? undefined : JSON.stringify(telo),
-  });
+  }, limitMs);
 
   if (odpoved.status === 401) return null;
   if (!odpoved.ok) {
@@ -282,10 +284,12 @@ export async function ohlasStart(
   zavod: string,
   cislo: number,
   startV?: string,
+  /** Kdy to telefon zapsal (ISO): start z výpadku signálu přebíjí zástupce (ST3-6). */
+  zapsanoV?: string,
 ) {
   const v = await posliZaSebe<unknown>(
     `/sprava/serie/${serie}/vysledky/${zavod}/rozjizdky/${cislo}/start`,
-    { startV },
+    { startV, zapsanoV },
   );
   // Totéž jako u procedury: nepřihlášenému se start neohlásí a `useEffect`
   // v panelu si to musí vrátit do fronty, ne to zahodit jako hotové.
@@ -424,22 +428,24 @@ export type TrestZaJizdy = S['TrestDto'];
  */
 export type Veleni = S["VeleniDto"];
 
-export const nactiVeleni = (serie: string, zavod: string) =>
-  nactiZaSebe<Veleni>(`/sprava/serie/${serie}/vysledky/${zavod}/velitel`);
+/**
+ * <b>„Jedu"</b> (ST3-2): po patnácti vteřinách z obrazovky regaty. Vrací
+ * pořadí velení a veliteli po návratu i to, co mezitím dělal zástupce.
+ * `bezi` je procedura, která na telefonu běžela celou dobu: posunul-li ji
+ * zástupce, platí velitelova.
+ *
+ * S limitem: jde další dřív, než by se zaseknuté dočkalo odpovědi.
+ */
+export const posliZnameni = (serie: string, zavod: string, telo: S['ZnameniVstup']) =>
+  posliZaSebe<Veleni>(`/sprava/serie/${serie}/vysledky/${zavod}/veleni/znameni`, telo, 'POST', 12_000);
 
 /**
- * <b>Vyžádá si velení.</b>
- *
- * Pozor na směr: velení se <b>bere</b>, nedává (nález R19) — *„slave
- * o velení aktivně požádá, server ho udělí"*. Předat ho někomu jinému
- * nejde, a je to tak schválně: dva hlavní startéři by jinak vznikli
- * přesně tam, kde je to rozhodnutí chtělo vyloučit.
+ * <b>Zástupce převezme velení</b> (ST3-5), když se nikdo nad ním minutu
+ * neozval. Jde frontou úkonů startu; `predS` je, před kolika vteřinami to
+ * klepl — vteřiny, ne čas, aby nezáleželo na hodinách telefonu.
  */
-export async function prevezmiVeleni(serie: string, zavod: string): Promise<Veleni> {
-  const v = await posliZaSebe<Veleni>(
-    `/sprava/serie/${serie}/vysledky/${zavod}/velitel`,
-    {},
-  );
+export async function prevezmiVeleni(serie: string, zavod: string, predS = 0): Promise<Veleni> {
+  const v = await posliZaSebe<Veleni>(`/sprava/serie/${serie}/vysledky/${zavod}/velitel`, { predS });
   if (v === null) throw new Error('neprihlasen');
   return v;
 }

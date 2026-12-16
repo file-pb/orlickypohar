@@ -4629,7 +4629,7 @@
                     "V\u00fdsledky"
                 ],
                 "summary": "P\u0159evezme velen\u00ed startu",
-                "description": "Slave o velen\u00ed aktivn\u011b po\u017e\u00e1d\u00e1; nikdy si ho nevezme s\u00e1m. Jde to kdykoliv, i uprost\u0159ed odpo\u010dtu \u2014 hlavn\u00ed spadl\u00fd do vody t\u0159i minuty p\u0159ed startem je ten p\u0159\u00edpad, kv\u016fli kter\u00e9mu to vzniklo. Zap\u00ed\u0161e se kdo a kdy a z\u016fstane z toho doklad.",
+                "description": "Vel\u00ed nejv\u00fd\u0161 postaven\u00fd telefon a nikdo to nenastavuje. Z\u00e1stupce velen\u00ed p\u0159evezme klepnut\u00edm, a\u017e se nikdo nad n\u00edm minutu neozval, i uprost\u0159ed odpo\u010dtu. Jakmile se velitel ozve, vel\u00ed znovu s\u00e1m. Zap\u00ed\u0161e se kdo a kdy a z\u016fstane z toho doklad.",
                 "parameters": [
                     {
                         "name": "serie",
@@ -4648,6 +4648,77 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/PrevzetiVeleniVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VeleniDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sprava/serie/{serie}/vysledky/{zavod}/veleni/znameni": {
+            "post": {
+                "tags": [
+                    "V\u00fdsledky"
+                ],
+                "summary": "Telefon u regaty hl\u00e1s\u00ed, \u017ee jede",
+                "description": "Po patn\u00e1cti vte\u0159in\u00e1ch z obrazovky regaty. Vrac\u00ed po\u0159ad\u00ed velen\u00ed (rozhod\u010d\u00ed, po\u0159adatel, pomocn\u00edk; p\u0159i stejn\u00e9 roli kdo byl p\u0159id\u00e1n d\u0159\u00edv) a kdy se kter\u00fd telefon ozval. Veliteli po n\u00e1vratu i to, co mezit\u00edm d\u011blal z\u00e1stupce. B\u011b\u017e\u00ed-li na jeho telefonu procedura, kterou z\u00e1stupce posunul, plat\u00ed jeho \u010das.",
+                "parameters": [
+                    {
+                        "name": "serie",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zavod",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/ZnameniVstup"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -11607,6 +11678,23 @@
                     null
                 ]
             },
+            "BeziNaTelefonuVstup": {
+                "required": [
+                    "cislo",
+                    "startV"
+                ],
+                "type": "object",
+                "properties": {
+                    "cislo": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "startV": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "BliziKCiliDto": {
                 "required": [
                     "prihlaskaId",
@@ -12274,6 +12362,48 @@
                             "integer"
                         ],
                         "format": "int32"
+                    }
+                }
+            },
+            "ClenPoradiDto": {
+                "required": [
+                    "uzivatelId",
+                    "jmeno",
+                    "vrstva",
+                    "odV",
+                    "posledniZnameniV",
+                    "prevzetiV",
+                    "jsemTo"
+                ],
+                "type": "object",
+                "properties": {
+                    "uzivatelId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "jmeno": {
+                        "type": "string"
+                    },
+                    "vrstva": {
+                        "$ref": "#/components/schemas/VrstvaVeleni"
+                    },
+                    "odV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "posledniZnameniV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "prevzetiV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "jsemTo": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -14231,6 +14361,51 @@
                         "items": {
                             "$ref": "#/components/schemas/BodZaznamu"
                         }
+                    }
+                }
+            },
+            "MezitimDto": {
+                "required": [
+                    "kdo",
+                    "ukony",
+                    "moje"
+                ],
+                "type": "object",
+                "properties": {
+                    "kdo": {
+                        "type": "string"
+                    },
+                    "ukony": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MezitimUkonDto"
+                        }
+                    },
+                    "moje": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MezitimUkonDto"
+                        }
+                    }
+                }
+            },
+            "MezitimUkonDto": {
+                "required": [
+                    "kdyV",
+                    "veta",
+                    "prebito"
+                ],
+                "type": "object",
+                "properties": {
+                    "kdyV": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "veta": {
+                        "type": "string"
+                    },
+                    "prebito": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -17671,6 +17846,16 @@
                     }
                 }
             },
+            "PrevzetiVeleniVstup": {
+                "type": "object",
+                "properties": {
+                    "predS": {
+                        "type": "integer",
+                        "format": "int32",
+                        "default": 0
+                    }
+                }
+            },
             "PrihlaseniVstup": {
                 "type": "object",
                 "properties": {
@@ -17978,6 +18163,12 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "znak": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     }
                 }
             },
@@ -20282,6 +20473,13 @@
                             "string"
                         ],
                         "format": "date-time"
+                    },
+                    "zapsanoV": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
                     }
                 }
             },
@@ -21862,6 +22060,26 @@
                         "items": {
                             "$ref": "#/components/schemas/PrevzetiDto"
                         }
+                    },
+                    "ted": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "poradi": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClenPoradiDto"
+                        }
+                    },
+                    "mezitim": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/MezitimDto"
+                            }
+                        ]
                     }
                 }
             },
@@ -22297,6 +22515,13 @@
                     "OmylVZapisu",
                     "RozhodlaKomise",
                     null
+                ]
+            },
+            "VrstvaVeleni": {
+                "enum": [
+                    "Rozhodci",
+                    "Poradatel",
+                    "Pomocnik"
                 ]
             },
             "VydaniAppkyDto": {
@@ -24567,6 +24792,25 @@
                             "null",
                             "string"
                         ]
+                    }
+                }
+            },
+            "ZnameniVstup": {
+                "type": "object",
+                "properties": {
+                    "bezi": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BeziNaTelefonuVstup"
+                            }
+                        ]
+                    },
+                    "precteno": {
+                        "type": "boolean",
+                        "default": false
                     }
                 }
             },

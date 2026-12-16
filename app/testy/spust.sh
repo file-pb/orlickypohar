@@ -318,3 +318,9 @@ echo "== Formulář přihlášky =="
 echo
 echo "== Komponenty mimo vykreslení =="
 "${NODE[@]}" ./komponenty.test.ts
+
+# Velení podle pořadí telefonů (ST3): kdo velí bez signálu a kdy smí
+# zástupce převzít. Stejná pravidla má server (`PoradiVeleniTests`).
+echo
+echo "== Velení =="
+"${NODE[@]}" ./veleni.test.ts

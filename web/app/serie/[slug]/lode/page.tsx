@@ -6,6 +6,11 @@ import { Vypadek } from "@/app/vypadek";
 import { Boky } from "@/app/boky";
 import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
+import { nactiDetailyLodi } from "@/lib/detail-lodi-nacti";
+import { klicLodi, adresaDetailuLodi } from "@/lib/detail-lodi";
+import { NAZEV_STAVU } from "@/lib/prihlasky-rocniku";
+import { OdkazDetailLodi } from "@/app/odkaz-detail-lodi";
+import { StitekKapitana } from "@/app/sprava/stitek-kapitana";
 import { STITEK_PUJCOVNI, jeli, lodZPujcovny } from "@/lib/slovnik-kapitana";
 
 // Stránka stojí na databázi, ne na obsahu známém v době buildu.
@@ -38,6 +43,11 @@ export async function generateMetadata({ params }: Parametry) {
  * ročníku a přihláška na zastávku jsou dvě různé věci a kdo se hlásí do
  * seriálu, by si myslel, že je tím přihlášený i na regatu — omyl, který
  * stojí body za neúčast.
+ *
+ * <b>Rozhodčí a správce ročníku</b> tu mají u každé lodi *Detail lodi*
+ * (NA9-2) a šedě i lodě, které v poháru nejsou (NA9-5): deaktivované,
+ * čekající, vrácené a odmítnuté. Jinam na ně po zrušení tabu Lodě cesta
+ * nevede. Ostatní vidí stránku jako dřív.
  */
 export default async function LodeRocniku({ params, searchParams }: Parametry) {
   const { slug } = await params;
@@ -52,12 +62,15 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
   }
   if (!serie) notFound();
 
+  const detaily = await nactiDetailyLodi(slug);
+
   const tridy = serie.kategorie
     .map((k) => ({
       nazev: k.nazev,
       lode: serie.prihlasky.filter((p: Prihlaska) => p.kategorie === k.nazev),
+      mimo: (detaily?.mimoPohar ?? []).filter((p) => p.kategorie === k.nazev),
     }))
-    .filter((k) => k.lode.length > 0);
+    .filter((k) => k.lode.length + k.mimo.length > 0);
 
   const aktivniTrida = vyberTridu(tridy.map((k) => k.nazev), trida);
   const odkaz = (t: string) => `/serie/${serie.slug}/lode?trida=${encodeURIComponent(t)}`;
@@ -113,6 +126,12 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
                           {/* Značka jen slovem, bez barvy (konzilium
                               půjčovní lodi, „Co se nemění“). */}
                           {p.pujcovni && <span className="stitek">{STITEK_PUJCOVNI}</span>}
+                          {/* Co u lodi chybí, vidí jen správce: kapitánské
+                              API jinému nic nevydá. */}
+                          {detaily?.kapitani.has(klicLodi(k.nazev, p.lod)) && (
+                            <StitekKapitana lod={detaily.kapitani.get(klicLodi(k.nazev, p.lod))!} />
+                          )}
+                          <OdkazDetailLodi kam={detaily?.odkaz(k.nazev, p.lod)} lod={p.lod} />
                         </td>
                         <td style={{ textAlign: "left" }}>{p.typLodi ?? "—"}</td>
                         <td style={{ textAlign: "left" }}>{p.cisloPlachty ?? "—"}</td>
@@ -126,6 +145,17 @@ export default async function LodeRocniku({ params, searchParams }: Parametry) {
                             </div>
                           )}
                         </td>
+                      </tr>
+                    ))}
+                    {k.mimo.map((p) => (
+                      <tr key={`mimo-${p.id}`} className="mimo-pohar">
+                        <td className="lod">
+                          {p.lod} <span className="stitek">{NAZEV_STAVU[p.stav]}</span>
+                          <OdkazDetailLodi kam={adresaDetailuLodi(slug, p.lodId)} lod={p.lod} />
+                        </td>
+                        <td style={{ textAlign: "left" }}>{p.typ ?? "—"}</td>
+                        <td style={{ textAlign: "left" }}>{p.cisloPlachty ?? "—"}</td>
+                        <td style={{ textAlign: "left" }}>{p.majitel}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -190,6 +190,7 @@ node --experimental-strip-types ./prava-tabu.test.ts
 echo
 echo "== Na tahu jsi ty =="
 node --experimental-strip-types ./na-tahu.test.ts
+node --experimental-strip-types ./detail-lodi.test.ts
 
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="
@@ -232,6 +233,11 @@ node --experimental-strip-types ./prihlaska-formular.test.ts
 echo
 echo "== Potvrzení po přepnutí stavu rozjížďky =="
 node --experimental-strip-types ./potvrzeni-stavu.test.ts
+
+# NA8 (14. 12. 2026): Moje lodě — skupiny, mřížka a kdo má položku v nabídce.
+echo
+echo "== Moje lodě: skupiny, osa a mřížka =="
+node --experimental-strip-types ./moje-lode.test.ts
 
 echo
 echo "== Popisek tabulky pořadí a shoda bodů =="
