@@ -911,7 +911,7 @@ public static class VysledkyEndpoints
         var spravce = await rozsahy.SmiAsync(kdo, new Pozadavek(Role.Spravce, rozsah.SerieId), ct);
 
         if (await sprava.PrepniStavAsync(rozjizdka, vstup.Stav, vstup.Duvod, spravce, ct,
-                kdo: await rozsahy.UzivatelIdAsync(kdo, ct)) is { } chyba)
+                kdo: await rozsahy.UzivatelIdAsync(kdo, ct), vraceni: vstup.Vraceni) is { } chyba)
             return Results.BadRequest(new { error = chyba });
 
         return Results.Ok(await RadekAsync(kdo, rozsahy, sprava, rozsah, rozjizdka, pomocnici, cas, ct));
@@ -1145,7 +1145,8 @@ public static class VysledkyEndpoints
                 SmiZkratitLhutu: Rozhodci
                                  && Protesty.Limit(posledniDojezd, r.ProtestniLhutaDo) is not null
                                  && !Protesty.Uplynul(posledniDojezd, ted, r.ProtestniLhutaDo),
-                OrientacniStartV: r.OrientacniStartV);
+                OrientacniStartV: r.OrientacniStartV,
+                DuvodVraceni: r.DuvodVraceni);
         }
     }
 

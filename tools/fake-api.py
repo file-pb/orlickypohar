@@ -803,6 +803,24 @@ def poradi_serie():
                 return -1 if x[1] < y[1] else 1
         return 0
 
+    def shoda(a, b, sa, sb, pred):
+        """Proč je `a` před `b` se stejnými body — `SerieBodovani.Rozhodni`."""
+        dto = {"pred": nazvy(pred), "duvod": "Abeceda", "misto": None,
+               "pocet": None, "proti": None, "zastavka": None}
+        mista = [sorted(x[1] for i, x in enumerate(r) if x and x[1] is not None and i not in s)
+                 for r, s in ((a, sa), (b, sb))]
+        if mista[0] != mista[1]:
+            m = next((x for i, x in enumerate(mista[0]) if i >= len(mista[1]) or x != mista[1][i]))
+            return {**dto, "duvod": "PocetMist", "misto": m,
+                    "pocet": mista[0].count(m), "proti": mista[1].count(m)}
+        for i in range(len(a) - 1, -1, -1):
+            if i in sa or i in sb or not a[i] or not b[i] or a[i][1] is None or b[i][1] is None:
+                continue
+            if a[i][1] != b[i][1]:
+                return {**dto, "duvod": "PosledniRegata", "misto": a[i][1],
+                        "proti": b[i][1], "zastavka": zastavky[i]["slug"]}
+        return dto
+
     def spocti(lode):
         skrty = {lod: skrtnute(b) for lod, b in lode.items()}
         soucty = {lod: sum(x[0] for x in b if x) for lod, b in lode.items()}
@@ -829,6 +847,10 @@ def poradi_serie():
         pred = (spocti({lod: b[:-1] for lod, b in lode.items() if any(b[:-1])})[4]
                 if len(zastavky) >= 2 else {})
 
+        razene = sorted(lode, key=lambda x: podle_skrtu[x])
+        shody = {x: shoda(lode[x], lode[y], skrty[x], skrty[y], y)
+                 for x, y in zip(razene, razene[1:]) if po_skrtu[x] == po_skrtu[y]}
+
         kategorie.append({"kategorie": k["nazev"], "lode": [
             {"lod": nazvy(lod),
              "majitel": jmeno(LODE[lod]["majitel"]),
@@ -839,6 +861,7 @@ def poradi_serie():
              "kody": [x[2] if x else None for x in b],
              "skrtnute": sorted(skrty[lod]),
              "poradiPred": pred.get(lod),
+             "shoda": shody.get(lod),
              # Půjčovní loď: kormidelník po zastávkách (`PoradiEndpoints.cs`).
              "pujcovni": lod in PUJCOVNI,
              "kormidelnici": [kormidelnik_na(z, lod) for z in zastavky] if lod in PUJCOVNI else None}
@@ -852,7 +875,8 @@ def poradi_serie():
                           "uznani": uznani_verejne(next(x for x in D["zavody"] if x["slug"] == z["slug"]))}
                          for z in zastavky],
             "kategorie": kategorie,
-            "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None}
+            "predZastavkou": zastavky[-1]["slug"] if len(zastavky) >= 2 else None,
+            "regatCelkem": sum(z["druh"] == "Pohar" and z.get("stav") != "Zruseny" for z in D["zavody"])}
 
 
 def kormidelnik_na(z, lod):
@@ -3111,8 +3135,9 @@ def proc_nejde_vysledek(ze, na, spravce):
     if ze == na or na == "Eliminovano":
         return None
     if na == "KRevizi":
-        return ("Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval."
-                if ze == "Navrzeno" else None)
+        return {"Navrzeno": "Návrh se nemá k čemu vracet — nikdo ho ještě nekontroloval.",
+                "Eliminovano": "Zrušená rozjížďka se nejdřív vrací do hry, opravuje se až potom.",
+                }.get(ze)
     if ze in ("KRevizi", "Eliminovano"):
         return None if na == "Navrzeno" else (
             f'Odsud se vrací jako návrh, ne rovnou na \u201e{NAZVY_VYSLEDKU[na]}\u201c. '
@@ -3216,7 +3241,8 @@ def vypsani_dto(z):
     body = [
         ("J1.1(1)", "Název, místo, datum a pořadatel",
          f"{z['nazev']}, {D['nazev']}\nTermín: {den_cesky(z['datum'])}\n"
-         f"Pořadatel: {z.get('poradatel') or 'neuvedený'}\nMísto konání: neuvedené"),
+         f"Pořadatel: {z.get('poradatel') or 'neuvedený'}\nMísto konání: {z.get('mistoKonani') or 'neuvedené'}"
+         + (f"\nPlánovaný počet rozjížděk: {z['pocetRozjizdek']}" if z.get("pocetRozjizdek") else "")),
         ("J1.1(2)", "Podle kterých pravidel se jede",
          "Závod bude řízen podle pravidel, jak jsou definována v Závodních "
          "pravidlech jachtingu (ZPJ) 2025–2028."),
@@ -3240,7 +3266,7 @@ def vypsani_dto(z):
          f"Vyzývací znamení první rozjížďky: {cas_cesky(z['prvniVyzyvaciZnameni'])}, "
          f"{den_cesky(z['prvniVyzyvaciZnameni'])}.\n"
          "Časy dalších rozjížděk oznámí závodní komise na rozpravě."),
-        ("J1.3(4)", "Dráha", None),
+        ("J1.3(4)", "Dráha", z.get("draha")),
         ("J1.3(5)", "Bodování",
          "Boduje se podle Dodatku A Závodních pravidel jachtingu (nízkobodový "
          "systém), s těmito odchylkami a doplňky poháru:\n"
@@ -3292,6 +3318,7 @@ def rozjizdka_radek(r, zavod=None):
             "doSerie": r["doSerie"], "stavVysledku": r["stavVysledku"],
             "publikovano": r["publikovano"], "duvodRevize": r.get("duvodRevize"),
             "duvodZruseni": r.get("duvodZruseni"),
+            "duvodVraceni": r.get("duvodVraceni"),
             "pocetVysledku": len(r.get("vysledky", [])),
             # Ruční publikace skončila (Z2) — pole zůstává kvůli starším
             # klientům a je vždycky false, jako v API.
@@ -3525,13 +3552,7 @@ def proc_nejde_ulozit(radky):
         if poradi is not None and kod and kod != "Zfp":
             return f"{nazvy(lod)} má pořadí i kód. Buď dojela, nebo platí kód."
 
-    shody = {}
-    for lod, kategorie, poradi, _ in radky:
-        if poradi is not None:
-            shody.setdefault((kategorie, poradi), []).append(nazvy(lod))
-    for (kategorie, poradi), lode in shody.items():
-        if len(lode) > 1:
-            return f"V kategorii {kategorie} má pořadí {poradi} víc lodí: {', '.join(lode)}."
+    # Dvě lodě na témž místě jsou shoda v cíli (K7, ZPJ A7), ne chyba.
     return None
 
 
@@ -3808,6 +3829,31 @@ def protesty_zapnute(z):
     return not z.get("protestyVypnute")
 
 
+# Kolonky vypsání, jak je vydává řádek kalendáře a přijímá `PUT …/vypsani`.
+KOLONKY_VYPSANI = ("mistoKonani", "draha", "posledniStartV", "uzaverkaPrihlasek",
+                   "startovne", "prvniVyzyvaciZnameni", "pocetRozjizdek")
+
+
+def orientacni_start(z):
+    """Start podle vypsání: znamení plus procedura (`Vypsani.OrientacniStart`)."""
+    if not (znameni := z.get("prvniVyzyvaciZnameni")):
+        return None
+    return (_Dt.fromisoformat(znameni.replace("Z", "+00:00"))
+            + _Td(minutes=z.get("delkaProceduryMin", 5))).isoformat()
+
+
+def zaloz_prvni_rozjizdku(z):
+    """První rozjížďka z vypsání (VR6) jako `ZapisSprava.ZalozPrvniAsync`."""
+    from datetime import date
+    if (z["stav"] != "Vypsany" or z.get("druh", "Pohar") != "Pohar" or z["rozjizdky"]
+            or (z.get("datumKonce") or z["datum"]) < date.today().isoformat()):
+        return
+    z["rozjizdky"].append({
+        "cislo": 1, "startV": None, "konecV": None, "stav": "Planovana", "doSerie": True,
+        "orientacniStartV": orientacni_start(z),
+        "stavVysledku": "Navrzeno", "publikovano": False, "vysledky": []})
+
+
 def zastavka_radek(z):
     # Kalendář je práce rozhodčího: vypsat regatu, posunout termín, zrušit.
     rozhodci = smi_ted("Rozhodci")
@@ -3843,6 +3889,8 @@ def zastavka_radek(z):
             # Přepíná pořadatel té regaty, rozhodčí i správce.
             "protestyZapnute": protesty_zapnute(z),
             "smiProtesty": rozhodci or organizator,
+            **{k: z.get(k) for k in KOLONKY_VYPSANI},
+            "delkaProceduryMin": z.get("delkaProceduryMin", 5),
             # Vypsat a odjet patří pořadateli, zbytek řady rozhodčímu
             # (`Kalendar.KdoSmi`); zrušit smí i pořadatel té regaty
             # (`Kalendar.SmiIPoradatel`, Filip 10. 12. 2026).
@@ -4541,6 +4589,7 @@ def vrat_konec_dne_regaty(z, ted=None):
         r["stav"] = "Planovana"
         r["stav"] = stav_po_zapisu(z, r)
         r["stavVysledku"] = "Navrzeno"
+        r["duvodVraceni"] = "konec dne vzatý zpět"
         vracene.append(cislo)
 
     # Okno, které mezitím uzavřel web, se znovu neotevírá: to udělal člověk,
@@ -5560,6 +5609,8 @@ class H(BaseHTTPRequestHandler):
 
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/protesty$', cesta)):
             return self.prepni_protesty(m.group(1))
+        if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/vypsani$', cesta)):
+            return self.uloz_vypsani(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)/poradatelsky-tym$', cesta)):
             return self.nastav_tym(m.group(1))
         if (m := re.match(rf'^/sprava/serie/{D["slug"]}/zastavky/([a-z0-9-]+)$', cesta)):
@@ -7172,11 +7223,23 @@ class H(BaseHTTPRequestHandler):
                                    "v proceduře, počasí, posunutou značku a jiný důvod, "
                                    "který ovlivnil regulérnost.")
 
+        # Zrušená se vrací jen ze dvou důvodů (VY6, `Workflow.ProcNejdeVratitZrusenou`).
+        vraceni = vstup.get("vraceni")
+        if r["stavVysledku"] == "Eliminovano" and na == "Navrzeno":
+            if vraceni not in ("OmylVZapisu", "RozhodlaKomise"):
+                return self.chyba(400, "Zrušenou rozjížďku jde vrátit, jen když N nevisela, "
+                                       "nebo o tom rozhodla komise. Vyber, co z toho platí.")
+            if vraceni == "RozhodlaKomise" and not duvod:
+                return self.chyba(400, "Napiš, co komise rozhodla. Stačí číslo rozhodnutí nebo věta.")
+            r["duvodVraceni"] = (f"rozhodla komise: {duvod}" if vraceni == "RozhodlaKomise"
+                                 else "N nevisela")
+
         if na == "KRevizi":
             r["duvodRevize"] = duvod
             r["revizePriVraceni"] = r.get("revize", 0)
         if na == "Eliminovano":
             r["duvodZruseni"] = duvod
+            r["duvodVraceni"] = None
 
         # Zrušená rozjížďka se nejede — `stav` jde s eliminací, jinak by
         # `Zrusena` nenastalo nikdy a semafor na tabuli by o zrušení
@@ -7720,7 +7783,9 @@ class H(BaseHTTPRequestHandler):
                 return self.chyba(400, "Rozjížďka není odstartovaná, takže není co zastavit.")
             konec = v.get("konecV") or \
                 datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-            if konec < r["startV"]:
+            # Časy, ne texty: start v mocku nese +01:00, konec Z.
+            if datetime.fromisoformat(konec.replace("Z", "+00:00")) < \
+                    datetime.fromisoformat(r["startV"].replace("Z", "+00:00")):
                 return self.chyba(400, "Konec vychází před startem. "
                                        "Oprav čas startu, nebo konce.")
             r["konecV"] = konec
@@ -7986,6 +8051,27 @@ class H(BaseHTTPRequestHandler):
         prerad_kalendar()
         return self.odpoved(zastavka_radek(z))
 
+    def uloz_vypsani(self, slug):
+        """Kolonky vypsání; prázdné maže (`KalendarSprava.VypsaniAsync`)."""
+        z = self.zastavka(slug)
+        if not z:
+            return None
+        if not (smi_ted("Rozhodci") or smi_ted("Organizator", slug)):
+            return self.send_error(403)
+        telo = self.telo_zadosti()
+        pocet = telo.get("pocetRozjizdek")
+        if pocet is not None and not 1 <= pocet <= 30:
+            return self.chyba(400, "Počet rozjížděk je od 1 do 30, nebo nech pole prázdné.")
+        stary = orientacni_start(z)
+        z.update({k: telo.get(k) for k in KOLONKY_VYPSANI})
+        z["delkaProceduryMin"] = telo.get("delkaProceduryMin") or 5
+        for r in z["rozjizdky"]:
+            if (r["cislo"] == 1 and r["stav"] == "Planovana" and not r.get("startV")
+                    and r.get("orientacniStartV") == stary):
+                r["orientacniStartV"] = orientacni_start(z)
+        zaloz_prvni_rozjizdku(z)
+        return self.odpoved(zastavka_radek(z))
+
     def prepni_protesty(self, slug):
         """Zapne, nebo vypne protesty (`KalendarEndpoints.ProtestyAsync`)."""
         z = self.zastavka(slug)
@@ -8031,6 +8117,7 @@ class H(BaseHTTPRequestHandler):
             return self.send_error(403)
 
         z["stav"] = na
+        zaloz_prvni_rozjizdku(z)
         return self.odpoved(zastavka_radek(z))
 
     def publikuj_zastavku(self, slug):

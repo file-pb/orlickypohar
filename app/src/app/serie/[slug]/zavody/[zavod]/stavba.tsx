@@ -602,9 +602,10 @@ export default function StavbaTrati() {
           pomocnik={jePouzePomocnik(ja ?? null, slug, zavod)}
           posun={posunStavu}
           prestavba={odemkni}
-          keStartu={() =>
-            router.canGoBack() ? router.back() : router.replace(`/serie/${slug}/zavody/${zavod}`)
-          }
+          // Ne `back()`: stavba se otevírá i dlaždicí na úvodu a zpět by
+          // vedlo tam, ne ke startu. `dismissTo` se vrátí na regatu, když
+          // pod stavbou je, jinak ji stavbou nahradí.
+          keStartu={() => router.dismissTo(`/serie/${slug}/zavody/${zavod}`)}
         />
       ) : null}
 

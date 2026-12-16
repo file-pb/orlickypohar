@@ -22,6 +22,8 @@ import {
   posun,
   prehod,
   radky,
+  lodeBezKodu,
+  napisUkonceni,
   radkyPriUkonceni,
   revizePoKonfliktu,
   KONFLIKTU_NEJVIC,
@@ -297,6 +299,21 @@ zkus('ukončení dá DNF tomu, kdo nedojel, a cizí kód nepřepíše', () => {
   assert.equal(r[1].kod, 'Dnf');
   // OCS řekl rozhodčí, DNF je jen „nedojela do uzávěrky".
   assert.equal(r[2].kod, 'Ocs');
+});
+
+zkus('ukončení zapíše kód, který rozhodčí u lodi vybral', () => {
+  const lode = [lod(1, 'LUNA'), lod(2, 'RELAX'), lod(3, 'AVENIR', 'NAD7M', 'Ocs'), lod(4, 'JOY')];
+  const mista = klepni([], 1, T);
+  // Loď s dojezdem ani s vlastním kódem volbu neposlechne.
+  const volby = { 1: 'Ret', 3: 'Dns', 4: 'Ret' } as const;
+  const r = radkyPriUkonceni(mista, lode, volby);
+  assert.deepEqual(r.map((x) => x.kod), [null, 'Dnf', 'Ocs', 'Ret']);
+
+  // Dialog ukáže přesně ty lodě, kterým se kód zapíše.
+  const zbyle = lodeBezKodu(mista, lode);
+  assert.deepEqual(zbyle.map((l) => l.prihlaskaId), [2, 4]);
+  assert.equal(napisUkonceni(zbyle, volby), 'Ukončit · 1×\u00a0DNF, 1×\u00a0RET');
+  assert.equal(napisUkonceni([], volby), 'Ukončit');
 });
 
 zkus('naměřený čas se počítá od startu rozjížďky', () => {
