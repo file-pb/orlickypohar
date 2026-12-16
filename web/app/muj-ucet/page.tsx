@@ -65,6 +65,12 @@ export default async function MujUcet({ searchParams }: Parametry) {
       )}
       {stav === "odebrano" && <p className="hlaska">Telefon odebrán.</p>}
 
+      {/* Kdo vede jednu loď, Moje lodě v nabídce nemá (NA8-1). Posádku
+          a odebrání telefonu ale jinde na webu nenajde, proto cesta odsud. */}
+      <p>
+        <Link className="ml-odkaz" href="/moje-lode">Posádka a telefony mých lodí →</Link>
+      </p>
+
       <h2>Moje identifikace</h2>
       <p className="podtitulek">
         Appka se nepřihlašuje heslem. Napojí se na tenhle účet kódem odsud a pak

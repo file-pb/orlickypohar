@@ -51,6 +51,26 @@ const ukon = (
 /** Odmítnutí v tom tvaru, jaký vyhazuje klient API. */
 const odmitnuti = (stav: number, duvod: string) => new OdmitnutoServerem(stav, duvod, '/x');
 
+/* ---------- převzetí velení (ST3) ---------- */
+
+zkus('převzetí jde před úkony, které po něm zástupce klepl, a odpočtem nehne', async () => {
+  const rozjizdky = [{ cislo: 2, stav: 'Planovana', startV: null }] as RozjizdkaProOdpocet[];
+  const prevzeti = ukon('Prevzeti', STISK, { cislo: 0 });
+  assert.deepEqual(sCekajicimi(rozjizdky, [prevzeti], DELKA_S), rozjizdky);
+
+  zaradUkon(prevzeti);
+  zaradUkon(ukon('Odlozit', STISK + 5000));
+  const odeslane: string[] = [];
+  // Velitel se mezitím ozval: odmítnuté převzetí úkon rozjížďky nezahodí,
+  // o tom rozhodne server sám.
+  const v = await vyprazdniFrontu(SERIE, ZAVOD, async (u) => {
+    odeslane.push(u.druh);
+    if (u.druh === 'Prevzeti') throw odmitnuti(400, 'Velí Miloš: jeho telefon se ozývá.');
+  }, STISK + 10_000);
+  assert.deepEqual(odeslane, ['Prevzeti', 'Odlozit']);
+  assert.deepEqual(v.odmitnuto, ['Velí Miloš: jeho telefon se ozývá.']);
+});
+
 /* ---------- pravidla času ---------- */
 
 zkus('spuštění dá start o celou proceduru dál', () => {

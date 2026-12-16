@@ -36,7 +36,14 @@
  * Pravidla jsou zvlášť od odesílání: ověřují se na Node
  * (`app/testy/fronta-startu.test.ts`).
  */
-import { OdmitnutoServerem, ohlasStart, provedProceduru, zkratDrahu, zrusZkraceni } from './api';
+import {
+  OdmitnutoServerem,
+  ohlasStart,
+  prevezmiVeleni,
+  provedProceduru,
+  zkratDrahu,
+  zrusZkraceni,
+} from './api';
 import { cekajici, hotovo, zahod, zapisPotiz, zarad } from './outbox';
 import { NEJDELSI_JIZDA_S, type RozjizdkaProOdpocet, type UkonPanelu } from './start';
 
@@ -45,9 +52,11 @@ export type UkonProcedury = 'Spustit' | UkonPanelu;
 
 /**
  * Co se ve frontě drží. Procedura nese okamžik stisku, ohlášení a čas
- * z rozpravy nesou samotný čas startu (`startV`).
+ * z rozpravy nesou samotný čas startu (`startV`). `Prevzeti` je zástupcovo
+ * „Velím já" (ST3-5) a nepatří žádné rozjížďce (`cislo` 0): jde frontou,
+ * aby na server dorazilo před úkony, které po něm zástupce klepl.
  */
-export type DruhUkonuStartu = UkonProcedury | 'Ohlaseni' | 'Cas' | UkonZkraceni;
+export type DruhUkonuStartu = UkonProcedury | 'Ohlaseni' | 'Cas' | 'Prevzeti' | UkonZkraceni;
 
 /** Zkrácení dráhy a jeho zrušení (ST6). Nesou trať, zkrácení i prvek. */
 export type UkonZkraceni = 'Zkratit' | 'ZrusitZkraceni';
@@ -119,7 +128,7 @@ export function jePlatny(u: UkonStartuVeFronte, ted: number): boolean {
 }
 
 const jeProcedura = (d: DruhUkonuStartu): d is UkonProcedury =>
-  d !== 'Ohlaseni' && d !== 'Cas' && d !== 'Zkratit' && d !== 'ZrusitZkraceni';
+  d !== 'Ohlaseni' && d !== 'Cas' && d !== 'Prevzeti' && d !== 'Zkratit' && d !== 'ZrusitZkraceni';
 
 /**
  * Zkrácení dráhy, jak ho má vidět rozhodčí: <b>s čekajícími úkony</b>,
@@ -231,13 +240,15 @@ const POPIS: Record<DruhUkonuStartu, string> = {
   OpakovacDolu: 'Opakovač dolů',
   Ohlaseni: 'Start rozjížďky',
   Cas: 'Čas startu',
+  Prevzeti: 'Převzetí velení',
   Zkratit: 'Zkrácení dráhy',
   ZrusitZkraceni: 'Zrušení zkrácení',
 };
 
 /** Zařadí úkon na konec fronty. Nikdy nečeká na síť. */
 export function zaradUkon(u: UkonStartuVeFronte): void {
-  zarad(DRUH_UKONU_STARTU, klic(u), `${POPIS[u.druh]} · rozjížďka ${u.cislo}`, u);
+  const popis = u.druh === 'Prevzeti' ? POPIS[u.druh] : `${POPIS[u.druh]} · rozjížďka ${u.cislo}`;
+  zarad(DRUH_UKONU_STARTU, klic(u), popis, u);
 }
 
 /**
@@ -285,12 +296,21 @@ export type VysledekFronty = {
 export type PosliUkon = (u: UkonStartuVeFronte) => Promise<unknown>;
 
 export const posliNaServer: PosliUkon = (u) => {
+  if (u.druh === 'Prevzeti') {
+    return prevezmiVeleni(u.serie, u.zavod, Math.max(0, Math.round((Date.now() - u.kdy) / 1000)));
+  }
   if (u.druh === 'Zkratit') {
     return zkratDrahu(u.serie, u.zavod, u.trat!, u.prvek!, new Date(u.kdy).toISOString());
   }
   if (u.druh === 'ZrusitZkraceni') return zrusZkraceni(u.serie, u.zavod, u.trat!);
   if (u.druh === 'Ohlaseni' || u.druh === 'Cas') {
-    return ohlasStart(u.serie, u.zavod, u.cislo, u.startV ?? undefined);
+    return ohlasStart(
+      u.serie,
+      u.zavod,
+      u.cislo,
+      u.startV ?? undefined,
+      new Date(u.kdy).toISOString(),
+    );
   }
   return provedProceduru(
     u.serie,

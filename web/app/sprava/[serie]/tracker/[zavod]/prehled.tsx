@@ -89,14 +89,14 @@ type Akce = { text: string; ikona: string; href?: string; udelej?: () => void };
 /**
  * Kam vede který úkon (tabulka „Kam co vede" v návrhu). <b>Karta Přihlášek
  * regaty se adresuje id přihlášky</b>; když přihlášky nejsou načtené, vede
- * se do tabu Lodě ročníku, který bere id lodi — ne do karty s cizím číslem.
+ * na detail lodi (NA9), který bere id lodi — ne do karty s cizím číslem.
  */
 function cesty(serie: string, zavod: string, lodId: number, p: LodPrihlasky | undefined) {
   const s = encodeURIComponent(serie);
   const z = encodeURIComponent(zavod);
   const lod = p
     ? `/sprava/${s}/prihlasky/${z}?lod=${p.prihlaskaId}#lod-${p.prihlaskaId}`
-    : `/sprava/${s}/prihlasky?lod=${lodId}#lod-${lodId}`;
+    : `/sprava/${s}/lode/${lodId}`;
   return {
     lod,
     sparovat: p ? `/sprava/${s}/prihlasky/${z}?lod=${p.prihlaskaId}&znovu=telefony#lod-${p.prihlaskaId}` : lod,

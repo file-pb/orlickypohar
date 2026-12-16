@@ -15,13 +15,11 @@ import {
  * chce — správce u ní obvykle řeší víc věcí za sebou a vyhozením na seznam
  * by o rozdělanou loď přišel.
  *
- * <b>Vrací se do tabu Lodě</b>, na detail lodi (etapa 3 konzilia nad
- * navigací ročníku, 10. 12. 2026). Vlastní obrazovka kapitánů zmizela;
- * soubor tu zůstal, protože stará adresa `/lode` jen přesměruje.
+ * <b>Vrací se na detail lodi</b> `/lode/{id}` (NA9-3, 15. 12. 2026).
  */
 
 const kam = (serie: string, lod: number, dotaz: string) =>
-  `/sprava/${encodeURIComponent(serie)}/prihlasky?lod=${lod}&${dotaz}#lod-${lod}`;
+  `/sprava/${encodeURIComponent(serie)}/lode/${lod}?${dotaz}`;
 
 const zpet = (serie: string, lod: number, chyba: string | null, stav: string) =>
   redirect(

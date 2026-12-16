@@ -44,14 +44,14 @@ export type HlaseniRegaty = "prepnuto" | "venku" | "skryto" | "ulozeno" | "termi
  *
  * <b>Potvrdit termín a Vypsat závod pata nenabízí</b> (konzilium nad
  * navigací ročníku, 10. 12. 2026, H2 a H3; postaveno 11. 12. 2026).
- * Potvrzení je obrysové tlačítko na řádku v tabu Regaty, vypsání dlaždice
+ * Potvrzení je obrysové tlačítko na řádku v tabu Kalendář, vypsání dlaždice
  * *Vypsání závodu*. Každý úkon má jedno místo — kdyby zůstal i tady,
  * zdvojení by se jen přestěhovalo. Místo tlačítka stojí věta, kde ten krok
  * je, ať zmizelé tlačítko nevypadá jako ztracené právo.
  *
  * <b>Termín odjeté a zrušené regaty bydlí tady</b> (H1, 5 : 3), s větou,
  * že přesun pošle upozornění — vzít zpátky nejde. Termín neodjeté regaty
- * je na jejím řádku v tabu Regaty.
+ * je na jejím řádku v tabu Kalendář.
  */
 export function StavRegaty({
   serie,
@@ -165,7 +165,7 @@ export function StavRegaty({
           {jinde.includes("Potvrzeny") && (
             <>
               Termín se potvrzuje na řádku regaty v tabu{" "}
-              <Link href={`/sprava/${encodeURIComponent(serie)}/regaty#${encodeURIComponent(zastavka.slug)}`}>Regaty</Link>.{" "}
+              <Link href={`/sprava/${encodeURIComponent(serie)}#${encodeURIComponent(zastavka.slug)}`}>Kalendář</Link>.{" "}
             </>
           )}
           {jinde.includes("Vypsany") && (

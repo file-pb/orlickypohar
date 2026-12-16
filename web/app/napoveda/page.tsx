@@ -97,7 +97,8 @@ export default function Napoveda() {
         i u kalendáře) a rozhodčí přihlášku posoudí. Loď, která už v poháru jela, se nezakládá
         znovu — v přihlášce se napíše její jméno, požádá se o převzetí a rozhodčí ji předá na
         tvůj účet. Platí to i pro loď koupenou od kapitána, který účet má: předává ji jen rozhodčí
-        a dosavadní majitel i jeho kapitáni k ní ztratí přístup. Kde přihláška je, ukazují <Link href="/moje-lode">Moje lodě</Link>.
+        a dosavadní majitel i jeho kapitáni k ní ztratí přístup. Jak na tom
+        přihláška je, stojí v kalendáři ročníku pod každou regatou.
       </p>
       <p>
         Na každou regatu pak stačí na její stránce klepnout <b>Přihlásit loď</b>, vybrat
@@ -119,8 +120,8 @@ export default function Napoveda() {
         </li>
         <li>
           <b>Kód do posádky.</b> Šest znaků s platností čtvrt hodiny, také jako
-          QR. Ukáže ho kapitán nebo majitel lodi z{" "}
-          <Link href="/moje-lode">Mých lodí</Link>. Zadává se v{" "}
+          QR. Ukáže ho kapitán nebo majitel{" "}
+          <Link href="/moje-lode">u své lodi</Link>. Zadává se v{" "}
           <Link href="/pripojeni">Přidat se do posádky</Link>. Je jen pro stálou
           posádku: kdo jede jednu regatu na cizí lodi, kód nezadává a řekne si
           kapitánovi té lodi o <a href="#klice">QR pro telefon</a>.
@@ -139,8 +140,8 @@ export default function Napoveda() {
 
       <h2 id="posadka">Jak přidat posádku</h2>
       <p>
-        Kapitán nebo majitel lodi klepne v <Link href="/moje-lode">Mých lodích</Link>{" "}
-        na <i>Ukázat kód do posádky</i> a ukáže ho posádce — na displeji nebo jako QR.
+        Kapitán nebo majitel klepne <Link href="/moje-lode">u své lodi</Link>{" "}
+        na <i>Přidat do posádky (QR)</i> a ukáže ho posádce — na displeji nebo jako QR.
         Kód do posádky platí čtvrt hodiny a <b>může ho použít víc lidí</b>, takže se
         jím přidá celá stálá posádka naráz.
       </p>
@@ -156,7 +157,7 @@ export default function Napoveda() {
       <h2 id="kde-to-je">Kde se co ve správě najde</h2>
       <p>
         Ikonka účtu vpravo nahoře → <i>Správa</i>. Ročník se otevře v tabu{" "}
-        <i>Regaty</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
+        <i>Kalendář</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
         v okně regaty pak štítek <i>na tahu jsi ty</i> u kroku dne. Do správy regaty
         vede odkaz i z její veřejné stránky.
       </p>
@@ -199,7 +200,7 @@ export default function Napoveda() {
         </div>
       </dl>
       <p className="poznamka">
-        Termín se potvrzuje na řádku regaty v tabu <i>Regaty</i>, závod se vypisuje
+        Termín se potvrzuje na řádku regaty v tabu <i>Kalendář</i>, závod se vypisuje
         v dlaždici <i>Vypsání závodu</i>. Krok zpět, zrušení a skrytí najdeš v regatě
         dole v oddílu <i>Stav regaty</i>. Zrušit smí pořadatel regaty, rozhodčí
         i správce; odjetou regatu zrušit nejde.
@@ -284,8 +285,8 @@ export default function Napoveda() {
         Aby telefon vysílal polohu za loď, musí od ní mít <b>klíč</b>. Je to
         oprávnění, ne přihlášení: kdo klíč má, smí za tu loď vysílat polohu.
         Telefon ho dostane z <b>QR pro telefon</b>, který mu ukáže kdokoli z lodi
-        (tlačítko <i>Ukázat QR pro telefon</i> v <Link href="/moje-lode">Mých lodích</Link>{" "}
-        nebo v appce). QR platí 48 hodin a jen pro jeden telefon. Za to, kdo ten
+        (tlačítko <i>Telefony na loď</i> v kalendáři u schválené přihlášky,{" "}
+        <Link href="/moje-lode">u své lodi</Link> nebo v appce). QR platí 48 hodin a jen pro jeden telefon. Za to, kdo ten
         člověk je, ručí ten, kdo mu QR ukázal — stejně jako když někdo půjčí klíč
         od loděnice. <b>O posádce se nic nevede</b>, nanejvýš jméno, aby se
         vědělo, kdo je kdo.

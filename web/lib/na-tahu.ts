@@ -4,8 +4,8 @@
  * (`[serie]/page.tsx`, `coTeď()`); tab zmizel a tentýž výpočet čtou tři
  * stupně kaskády:
  *
- * 1. badge na tabu ročníku (`PruhRocniku`) — součet;
- * 2. řádek regaty v tabu Regaty — počet a „na tahu jsi ty: …";
+ * 1. badge na tabu Kalendář (`PruhRocniku`) — součet všech úkonů;
+ * 2. řádek regaty a karta „Ročník" v Kalendáři — „na tahu jsi ty: …";
  * 3. Den regaty — štítek u kroku, kde úkon čeká (`krok`).
  *
  * <b>Jeden výpočet, tři místa</b> (DR9-6): když se stupně počítají zvlášť,
@@ -23,14 +23,14 @@
  */
 import type { components } from "./schema";
 import { smi, type Udelena } from "./co-smim.ts";
+import { adresaDetailuLodi } from "./detail-lodi.ts";
 import { regatyKZapisu } from "./regaty-k-zapisu.ts";
 
 type S = components["schemas"];
 type Zastavka = S["ZastavkaVysledkyDto"];
 type Role = S["Role"];
 
-/** Kam v ročníku úkon patří: tab, a u regaty krok Dne regaty. */
-export type TabUkolu = "regaty" | "lode";
+/** Kam v Dni regaty úkon patří. Úkon ročníku krok nemá. */
 export type KrokUkolu = "prihlasky" | "rozjizdky" | "vysledky" | "uznani";
 
 export type Ukol = {
@@ -41,10 +41,11 @@ export type Ukol = {
   popis: string;
   kam: string;
   role: Role;
-  tab: TabUkolu;
   /** Regata, ke které úkon patří; u ročníku nic. */
   zavod?: string;
   krok?: KrokUkolu;
+  /** Jednotlivé věci úkolu ročníku s cestou k nim; u regaty prázdné. */
+  veci: { text: string; kam: string }[];
   /** Kolik věcí úkon nese (přihlášek, rozjížděk) — do vět, ne do badge. */
   pocet: number;
 };
@@ -58,8 +59,14 @@ export type VstupNaTahu = {
   cekaji: ReadonlyMap<string, number>;
   /** Slugy uznaných regat; `null`, když se kalendář nepřečetl. */
   uznane: ReadonlySet<string> | null;
-  /** Lodě čekající na schválení do poháru; `null` = nesmí nebo nečteno. */
-  lodeDoPoharu: number | null;
+  /** Smí ročník zveřejnit a ročník je skrytý. */
+  zverejnitRocnik: boolean;
+  /** Regaty, u kterých server pustí potvrzení termínu; `text` je jméno s datem. */
+  kPotvrzeni: readonly { slug: string; text: string }[];
+  /** Lodě čekající do poháru, o kterých v okně regaty rozhodnout nejde. */
+  lodeDoPoharu: readonly { lodId: number; lod: string }[];
+  /** Lodě v ročníku, o které někdo žádá a rozhodnutí je na tom, kdo se dívá. */
+  lodeKPrevzeti: readonly { lodId: number; lod: string }[];
   /** Dnešek `YYYY-MM-DD`. */
   dnes: string;
 };
@@ -91,9 +98,9 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
           : `${n} rozjížďky k revizi. Rozhodčí napsal, co je špatně.`,
       kam: kRozjizdkam(z.zavod, z.kRevizi),
       role: "Organizator",
-      tab: "regaty",
       zavod: z.zavod,
       krok: "vysledky",
+      veci: [],
       pocet: n,
     });
   }
@@ -111,9 +118,9 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
           : `${n} ${tvar(n, "přihláška čeká", "přihlášky čekají", "přihlášek čeká")} na vyřízení.`,
       kam: kam(z.zavod, "/prihlasky"),
       role: poradatel(z.zavod) ? "Organizator" : "Rozhodci",
-      tab: "regaty",
       zavod: z.zavod,
       krok: "prihlasky",
+      veci: [],
       pocet: n,
     });
   }
@@ -128,9 +135,9 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
       popis: z.datum === dnes ? "Dnes. Start a klepání v cíli." : "Regata ještě není odjetá.",
       kam: kam(z.zavod),
       role: "Organizator",
-      tab: "regaty",
       zavod: z.zavod,
       krok: "rozjizdky",
+      veci: [],
       pocet: 1,
     });
   }
@@ -148,23 +155,56 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
             : `${n} z ${z.pocetRozjizdek} rozjížděk mají otevřený zápis. Zamkne ho uznání regaty.`,
         kam: kRozjizdkam(z.zavod, z.kPodpisu),
         role: "Rozhodci",
-        tab: "regaty",
-        zavod: z.zavod,
+          zavod: z.zavod,
         krok: "uznani",
+        veci: [],
         pocet: n,
       });
     }
 
-  // 5. Lodě do poháru — úkon ročníku, ne regaty.
-  if (v.lodeDoPoharu && v.lodeDoPoharu > 0) {
-    const n = v.lodeDoPoharu;
+  // 5. Zveřejnit ročník — dokud je skrytý, web neukáže ani zveřejněné regaty.
+  const koren = `/sprava/${encodeURIComponent(serie)}`;
+  if (v.zverejnitRocnik)
     ukoly.push({
-      sloveso: `schválit ${n} ${tvar(n, "loď", "lodě", "lodí")} do poháru`,
-      nazev: "Schválit lodě do poháru",
-      popis: `${n === 1 ? "Jedna loď čeká" : `${n} ${tvar(n, "loď čeká", "lodě čekají", "lodí čeká")}`} na schválení.`,
-      kam: `/sprava/${encodeURIComponent(serie)}/prihlasky`,
+      sloveso: "zveřejnit ročník",
+      nazev: "Zveřejnit ročník",
+      popis: "Veřejné stránky ho zatím neukazují vůbec.",
+      kam: `${koren}#rocnik`,
+      role: "Spravce",
+      veci: [{ text: "Ročník je skrytý", kam: `${koren}#rocnik` }],
+      pocet: 1,
+    });
+
+  // 6. Nepotvrzené termíny. Jeden úkon pro celý ročník, ne jeden na regatu:
+  //    v lednu by jich badge ukázal osm a nic jiného by v něm nebylo vidět.
+  if (v.kPotvrzeni.length > 0) {
+    const n = v.kPotvrzeni.length;
+    ukoly.push({
+      sloveso: n === 1 ? "potvrdit termín" : `potvrdit ${n} ${tvar(n, "termín", "termíny", "termínů")}`,
+      nazev: n === 1 ? "Potvrdit termín" : "Potvrdit termíny",
+      popis: "Termín potvrdíš na řádku regaty.",
+      kam: `${koren}#${encodeURIComponent(v.kPotvrzeni[0].slug)}`,
       role: rozhodci ? "Rozhodci" : "Organizator",
-      tab: "lode",
+      veci: v.kPotvrzeni.map((r) => ({ text: r.text, kam: `${koren}#${encodeURIComponent(r.slug)}` })),
+      pocet: n,
+    });
+  }
+
+  // 7. Lodě, o kterých v okně regaty rozhodnout nejde: čekají do poháru bez
+  //    čekající přihlášky na regatu, nebo o ně někdo žádá (NA9, PL6-7).
+  for (const [lode, nazev, sloveso] of [
+    [v.lodeDoPoharu, "Rozhodnout o lodi do poháru", "do poháru"],
+    [v.lodeKPrevzeti, "Rozhodnout o převzetí lodi", "k převzetí"],
+  ] as const) {
+    if (lode.length === 0) continue;
+    const n = lode.length;
+    ukoly.push({
+      sloveso: `rozhodnout o ${n} ${n === 1 ? "lodi" : "lodích"} ${sloveso}`,
+      nazev,
+      popis: `${n === 1 ? "Jedna loď čeká" : `${n} ${tvar(n, "loď čeká", "lodě čekají", "lodí čeká")}`} na rozhodnutí.`,
+      kam: adresaDetailuLodi(serie, lode[0].lodId),
+      role: rozhodci ? "Rozhodci" : "Organizator",
+      veci: lode.map((l) => ({ text: l.lod, kam: adresaDetailuLodi(serie, l.lodId) })),
       pocet: n,
     });
   }
@@ -172,13 +212,8 @@ export function ukolyNaTahu(v: VstupNaTahu): Ukol[] {
   return ukoly;
 }
 
-/** Badge tabu: kolik úkonů čeká (ne kolik věcí v nich). */
-export function odznakyTabu(ukoly: readonly Ukol[]): Record<TabUkolu, number> {
-  return {
-    regaty: ukoly.filter((u) => u.tab === "regaty").length,
-    lode: ukoly.filter((u) => u.tab === "lode").length,
-  };
-}
+/** Úkoly ročníku mimo regaty, pro kartu „Ročník · na tahu jsi ty" (NA3-3). */
+export const ukolyRocniku = (ukoly: readonly Ukol[]) => ukoly.filter((u) => !u.zavod);
 
 /** Úkony jedné regaty, pro její řádek a pro Den regaty. */
 export const ukolyRegaty = (ukoly: readonly Ukol[], zavod: string) => ukoly.filter((u) => u.zavod === zavod);

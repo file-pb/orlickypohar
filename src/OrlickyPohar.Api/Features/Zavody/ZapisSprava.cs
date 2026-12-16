@@ -186,7 +186,7 @@ public record VysledekUlozeni(string? Chyba, bool Konflikt = false)
 /// </summary>
 public class ZapisSprava(
     AppDbContext db, Fotky.IUloziste uloziste, TimeProvider cas,
-    Upozorneni.UpozorneniSprava upozorneni, Upozorneni.Pobidka pobidka)
+    Upozorneni.UpozorneniSprava upozorneni, Upozorneni.Pobidka pobidka, VeleniSprava veleni)
 {
     private const string NeniPoradatel =
         "Výsledky zapisuje pořadatel regaty a rozhodčí ročníku.";
@@ -766,11 +766,53 @@ public class ZapisSprava(
         /// Kdo start zapisuje, a kdo velí. <c>null</c> znamená „neřeší se" —
         /// tak se chová regata bez velitele i starší klient.
         /// </summary>
-        Guid? kdo = null, Guid? velitel = null)
+        Guid? kdo = null, Guid? velitel = null,
+        /// <summary>Kdy to telefon zapsal (ST3); bez něj okamžik doručení.</summary>
+        DateTimeOffset? stiskV = null)
     {
         await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
         await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
         await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        var chyba = await StartZamcenyAsync(rozjizdka, kdy, ct, kdo, velitel, stiskV);
+        if (chyba is not null)
+        {
+            // Přebití zástupce platí jen s úkonem, který ho způsobil.
+            await ZahodAsync(rozjizdka, ct);
+            return chyba;
+        }
+        if (transakce is not null) await transakce.CommitAsync(ct);
+        return null;
+    }
+
+    /// <summary>
+    /// Odmítnutý úkon po sobě nesmí nechat rozjížďku vrácenou před zástupce:
+    /// přebití by se jinak uložilo s příštím zápisem v témže požadavku.
+    /// </summary>
+    private async Task ZahodAsync(Rozjizdka rozjizdka, CancellationToken ct)
+    {
+        foreach (var r in db.ChangeTracker.Entries<RazitkoStartu>().ToList()) r.State = EntityState.Detached;
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+    }
+
+    /// <summary>Razítko úkonu s autorem (ST3-6). Úkon bez autora ho nemá.</summary>
+    private void Orazitkuj(
+        RazitkoStartu pred, Rozjizdka po, Guid? kdo, DruhRazitka druh, DateTimeOffset kdy)
+    {
+        if (kdo is not { } autor) return;
+        pred.UzivatelId = autor;
+        pred.Druh = druh;
+        pred.KdyV = kdy.ToUniversalTime();
+        pred.ZapsanoV = cas.GetUtcNow();
+        pred.StartV = po.StartV;
+        db.RazitkaStartu.Add(pred);
+    }
+
+    private async Task<string?> StartZamcenyAsync(
+        Rozjizdka rozjizdka, DateTimeOffset kdy, CancellationToken ct,
+        Guid? kdo, Guid? velitel, DateTimeOffset? stiskV)
+    {
+        var (stisk, _) = Spolecne.CasKlienta.Kdy(stiskV, cas.GetUtcNow());
 
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
         await db.Entry(zavod).ReloadAsync(ct);
@@ -785,6 +827,11 @@ public class ZapisSprava(
         if (kdo is { } zapisuje
             && Veleni.ProcNesmiPrepsatStart(velitel, zapisuje, rozjizdka.StartOdVelitele) is { } cizi)
             return cizi;
+
+        // <b>Start z velitelova výpadku přebíjí zástupce</b> (ST3-6): rozjížďka
+        // se vrátí před jeho úkony a start se zapíše na ni.
+        if (kdo is { } veli && stiskV is not null) await veleni.PrebijAsync(rozjizdka, veli, stisk, null, ct);
+        var pred = RazitkoStartu.Pred(rozjizdka);
 
         // Plánovaný start: čas, kdy se jet **má**. Rozjížďka zůstane
         // plánovaná, dokud ten okamžik nepřijde — viz dokumentace metody.
@@ -842,8 +889,8 @@ public class ZapisSprava(
         var vysledky = await db.Vysledky.Where(v => v.RozjizdkaId == rozjizdka.Id && v.DojezdV != null).ToListAsync(ct);
         foreach (var v in vysledky) v.NamerenyCas = Zapis.NamerenyCas(rozjizdka.StartV, v.DojezdV!.Value);
 
+        Orazitkuj(pred, rozjizdka, kdo, planovany ? DruhRazitka.Cas : DruhRazitka.Start, stisk);
         await db.SaveChangesAsync(ct);
-        if (transakce is not null) await transakce.CommitAsync(ct);
         return null;
     }
 
@@ -898,6 +945,35 @@ public class ZapisSprava(
         /// </summary>
         DateTimeOffset? novyStart = null)
     {
+        // Pod zámkem jako start (ST3): po návratu signálu posílají frontu dva
+        // telefony naráz a o tom, čí úkon platí, rozhoduje stav rozjížďky.
+        await using var transakce = await ZamekRegaty.ZacniAsync(db, ct);
+        await ZamekRegaty.ZamkniAsync(db, rozjizdka.ZavodId, ct);
+        await db.Entry(rozjizdka).ReloadAsync(ct);
+
+        var chyba = await ProceduraZamcenaAsync(rozjizdka, druh, zapsanoV, ct, kdo, velitel, novyStart);
+        if (chyba is not null)
+        {
+            await ZahodAsync(rozjizdka, ct);
+            return chyba;
+        }
+        if (transakce is not null) await transakce.CommitAsync(ct);
+
+        // <b>Až po potvrzení.</b> Zařazení zprávy je součást transakce a ta
+        // může spadnout — probuzení nad nepotvrzenou frontou by úlohu poslalo
+        // pro něco, co neexistuje.
+        if (JeSpesna(druh)) pobidka.Vzbud();
+        return null;
+    }
+
+    /// <summary>Odklad, odvolání a svěšení opakovače: zprávy, které minutu nesnesou (R18).</summary>
+    private static bool JeSpesna(DruhProcedury druh) =>
+        druh is DruhProcedury.Odlozit or DruhProcedury.Odvolat or DruhProcedury.OpakovacDolu;
+
+    private async Task<string?> ProceduraZamcenaAsync(
+        Rozjizdka rozjizdka, DruhProcedury druh, DateTimeOffset? zapsanoV, CancellationToken ct,
+        Guid? kdo, Guid? velitel, DateTimeOffset? novyStart)
+    {
         var zavod = await db.Zavody.FirstAsync(z => z.Id == rozjizdka.ZavodId, ct);
         if (Uznani.ProcNejdeUkon(UkonNadRegatou.StartRozjizdky, zavod.VysledkyUznanoV is not null) is { } uznana)
             return uznana;
@@ -909,6 +985,11 @@ public class ZapisSprava(
         // posádky slyšely. Pravidlo se tím neobchází — z téhle chvíle se
         // čas pořád počítá podle ZPJ 26, resp. 29.2.
         var (ted, _) = Spolecne.CasKlienta.Kdy(zapsanoV, cas.GetUtcNow());
+
+        // <b>Úkon z velitelova výpadku přebíjí zástupce</b> (ST3-6), a to dřív,
+        // než se posoudí pravidla: nad zástupcovým stavem by ho odmítla.
+        if (kdo is { } autor && zapsanoV is not null) await veleni.PrebijAsync(rozjizdka, autor, ted, null, ct);
+        var pred = RazitkoStartu.Pred(rozjizdka);
 
         // Druhé *Spustit* nad běžícím odpočtem se pozná podle téže chvíle
         // stisku: z fronty po výpadku dorazí pozdě, ale stisknuté bylo
@@ -1005,9 +1086,7 @@ public class ZapisSprava(
         // <b>A push nenahrazuje signál.</b> Odložení se podle ZPJ 27.3
         // signalizuje vlajkou, ne telefonem; tohle je navíc — dosah tam,
         // kam megafon nedoletí, a doklad, co bylo oznámeno a kdy (R18).
-        var spesna = druh is DruhProcedury.Odlozit or DruhProcedury.Odvolat
-            or DruhProcedury.OpakovacDolu;
-        if (spesna)
+        if (JeSpesna(druh))
         {
             await upozorneni.ZaradRegateAsync(zavod.Id, druh switch
             {
@@ -1037,13 +1116,8 @@ public class ZapisSprava(
             .ToListAsync(ct);
         foreach (var v in vysledky) v.NamerenyCas = Zapis.NamerenyCas(rozjizdka.StartV, v.DojezdV!.Value);
 
+        Orazitkuj(pred, rozjizdka, kdo, (DruhRazitka)(int)druh, ted);
         await db.SaveChangesAsync(ct);
-
-        // <b>Až po uložení.</b> Zařazení je součást transakce a ta může
-        // spadnout — probuzení nad nepotvrzenou frontou by úlohu poslalo
-        // pro něco, co neexistuje.
-        if (spesna) pobidka.Vzbud();
-
         return null;
     }
 

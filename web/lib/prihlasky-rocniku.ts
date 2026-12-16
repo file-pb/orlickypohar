@@ -23,8 +23,8 @@ export type StavPrihlasky = S["StavPrihlasky"];
 const KOREN = (serie: string) => `${API}/sprava/serie/${encodeURIComponent(serie)}/prihlasky`;
 
 /**
- * Jméno stavu do štítku. Stejná slova jako nadpis oddílu v tabu Lodě
- * a jeho počítadlo (konzilium nad navigací ročníku, bod 4, 10. 12. 2026).
+ * Jméno stavu do štítku. Stejná slova v detailu lodi i v Lodích
+ * ročníku (konzilium nad navigací ročníku, bod 4, 10. 12. 2026).
  */
 export const NAZEV_STAVU: Record<StavPrihlasky, string> = {
   Ceka: "čeká na posouzení",

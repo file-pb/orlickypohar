@@ -15,7 +15,16 @@ import { OdkazJinam } from "@/app/odkaz-jinam";
  * u poskytovatele nemusí být žádná a tahat ji odtud znamená prozradit mu,
  * kterou stránku si člověk zrovna otevřel.
  */
-export function Profil({ ja, duvod }: { ja: Ja | null; duvod: string | null }) {
+export function Profil({
+  ja,
+  duvod,
+  mojeLode,
+}: {
+  ja: Ja | null;
+  duvod: string | null;
+  /** Kolik mých lodí čeká na mě; `null` = položka Moje lodě v nabídce není. */
+  mojeLode: number | null;
+}) {
   // `null` znamená, že cookie existuje, ale API token odmítlo. Nabídka
   // v tu chvíli musí nabídnout odhlášení — jinak se z toho stavu nedá odejít.
   const jmeno = ja?.zobrazovane;
@@ -79,9 +88,6 @@ export function Profil({ ja, duvod }: { ja: Ja | null; duvod: string | null }) {
             se stránka nenačte znovu. Hlavička se při něm navíc nepřekresluje
             vůbec, takže vedle sebe skončí jméno z jednoho vykreslení
             a obsah z jiného. Sem se chodí zřídka a celé načtení nic nestojí. */}
-        {/* Moje lodě má každý přihlášený, i bez jediného oprávnění: vazba
-            k lodi vzniká e-mailem nebo kódem, ne rolí ve správě
-            (Filip, 4. 10. 2026). */}
         {/* Správa je první a jediná cesta dovnitř. Dřív tu stál seznam deseti
             odkazů pojmenovaných slugem ročníku („Kalendář 2026-nanecisto") a kdo
             přišel zapsat dojezdy, musel vědět, že se na to jde přes Výsledky.
@@ -100,9 +106,21 @@ export function Profil({ ja, duvod }: { ja: Ja | null; duvod: string | null }) {
               Ročník {serie}
             </OdkazJinam>
           ))}
-        <OdkazJinam obycejny href="/moje-lode">
-          Moje lodě
-        </OdkazJinam>
+        {/* <b>Moje lodě jen tomu, kdo vede dvě a víc lodí</b> (NA8-1, Filip
+            14. 12. 2026; dřív je měl každý přihlášený). S jednou lodí stačí
+            kalendář: stav přihlášky, oprava i telefony jsou u regaty. Stránka
+            dál funguje pro každého a vede na ni i Můj účet. */}
+        {mojeLode !== null && (
+          <OdkazJinam obycejny href="/moje-lode">
+            Moje lodě
+            {mojeLode > 0 && (
+              <span className="odznak" title="Přihláška čeká na tebe">
+                {mojeLode}
+                <span className="jen-pro-ctecku"> na tahu jsi ty</span>
+              </span>
+            )}
+          </OdkazJinam>
+        )}
         {/* <b>Můj účet je tu kvůli jediné věci: QR pro appku</b> (Filip,
             26. 11. 2026). Appka se od té doby nepřihlašuje u poskytovatele,
             napojí se kódem odsud — takže tahle položka je jediná cesta,

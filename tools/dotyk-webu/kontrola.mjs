@@ -51,16 +51,13 @@ const R = "/sprava/2026-nanecisto";
 const STRANKY = [
   "/sprava",
   R,
-  // Kalendář se 11. 12. 2026 rozpustil v Regatách (konzilium nad navigací
-  // ročníku). Druhý řádek otevře oddíl komunitních akcí, třetí zakládání
-  // po odmítnutí — oba za rozbalením, které se níž stejně otevře.
-  `${R}/regaty`,
-  `${R}/regaty?druh=akce`,
-  // Tab Lodě: řádky, Schválit na řádku; detail lodi s kapitány a oddílem
-  // „Co se nedá vrátit" (etapa 3 navigace ročníku, 10. 12. 2026). Stará
-  // adresa `/lode` jen přesměruje, měřit ji zvlášť nemá smysl.
-  `${R}/prihlasky`,
-  `${R}/prihlasky?lod=2`, // SENDY: v mocku má vazbu, kterou jde odebrat
+  // Kalendář bydlí na adrese ročníku výš (NA3). Tohle otevře oddíl
+  // komunitních akcí.
+  `${R}?druh=akce`,
+  // Detail lodi (NA9) a tlačítko na něj v Lodích ročníku; pořadí nese totéž.
+  `${R}/lode/2`, // SENDY: v mocku má vazbu, kterou jde odebrat
+  `${R}/lode/1`, // žádost o převzetí
+  "/serie/2026-nanecisto/lode",
   "/prihlaseni/login?authRequest=V2_1", // vlastní přihlašovací stránka
   // Jednotná přihláška na regatu i do poháru (PL1, 15. 12. 2026). Samostatná
   // přihláška do poháru `/serie/…/prihlaska` už jen přesměruje do kalendáře.
@@ -94,6 +91,8 @@ const STRANKY = [
   "/sprava/flotila",
   "/sprava/posta",
   "/moje-lode",
+  // Otevřená loď (NA8-8): dlaždice, úkony a posádka v rozbalení.
+  "/moje-lode?lod=1",
   "/klic?kod=K7Q2-M4PX", // cíl QR pro telefon: otevřít v appce, stáhnout z Play
   "/muj-ucet",
 ];

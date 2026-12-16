@@ -24,7 +24,7 @@ export function vetaPresunu(stav: StavZavodu, akce = false): string | null {
 
 /**
  * <b>Úprava termínu a údajů jedné regaty</b> — sbalený rozbalovač s celým
- * formulářem. Tentýž na řádku neodjeté regaty v tabu Regaty, na kartě
+ * formulářem. Tentýž na řádku neodjeté regaty v tabu Kalendář, na kartě
  * komunitní akce i v patě okna odjeté nebo zrušené regaty (tabulka v bodě 3
  * závěru konzilia nad navigací ročníku; postaveno 11. 12. 2026). Tři místa
  * s jedním formulářem, protože jsou to tytéž údaje a tatáž pravidla
