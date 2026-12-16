@@ -33,6 +33,7 @@ import {
   druhZAdresy,
   druhZApi,
   jePrihlasena,
+  vetaBezPosadky,
   kapitanKPredvyplneni,
   lodeDruhu,
   mozniKapitani,
@@ -160,7 +161,7 @@ export default function Prihlaska() {
             ? `${rozsah(data.z.datum, data.z.datumKonce)}${data.z.poradatel ? ` · ${data.z.poradatel}` : ''} · přihláškou jede loď i pohár ${data.s.rok}`
             : undefined
         }>
-        {data ? `Přihláška na ${data.z.nazev}` : 'Přihláška'}
+        {data ? `Přihláška: ${data.z.nazev}` : 'Přihláška'}
       </Nadpis>
       {obsah}
     </ScrollView>
@@ -630,9 +631,7 @@ function FormularLodi({
         <Text style={poznamka}>
           {chybaPosadky
             ? 'Posádku se teď nepodařilo načíst. Stačí počet osob na palubě.'
-            : lod
-              ? 'Posádku na lodi, kterou nevedeš, zapisuje její kapitán. Stačí počet osob na palubě.'
-              : 'Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě.'}
+            : vetaBezPosadky(!lod, qrNaRegatu)}
         </Text>
       )}
       {qrNaRegatu && !qr ? (

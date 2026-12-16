@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 
-import { druhZAdresy, druhZApi, predvyplnenyPocet, tlacitkoOdeslani, vstupZFormulare } from '../lib/prihlaska-formular.ts';
+import { druhZAdresy, druhZApi, predvyplnenyPocet, tlacitkoOdeslani, vetaBezPosadky, vstupZFormulare } from '../lib/prihlaska-formular.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -96,6 +96,12 @@ zkus('tlačítko nese jméno lodi (PL1-9)', () => {
   assert.equal(tlacitkoOdeslani('JOY', false), 'Odeslat přihlášku JOY');
   assert.equal(tlacitkoOdeslani('JOY', true), 'Uložit přihlášku JOY');
   assert.equal(tlacitkoOdeslani('', false), 'Odeslat přihlášku');
+});
+
+zkus('věta místo posádky: na schválení nečeká, kdo už schválený je', () => {
+  assert.match(vetaBezPosadky(false, false), /až rozhodčí přihlášku schválí/);
+  assert.match(vetaBezPosadky(true, false), /až rozhodčí loď do poháru schválí/);
+  assert.doesNotMatch(vetaBezPosadky(false, true), /až rozhodčí/);
 });
 
 console.log(`\n${prosly} zkoušek prošlo`);

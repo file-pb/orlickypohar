@@ -171,3 +171,15 @@ export function kapitanKPredvyplneni(
 
 /** Je přihláška schválená? Pak telefony na loď a věta o návratu k rozhodčímu. */
 export const jePrihlasena = (stav: string | null | undefined) => stav === "Prihlasena" || stav === "Potvrzena";
+
+/**
+ * Věta místo seznamu posádky: u lodi, která v poháru ještě není, a u půjčené.
+ * Kapitánem na regatu je ten, kdo přihlašuje, takže posádku připojí sám.
+ * Po schválení už pod větou stojí tlačítko s QR.
+ */
+export function vetaBezPosadky(novaLod: boolean, schvalena: boolean): string {
+  if (schvalena) return "Posádku připojíš přes QR. Tady stačí počet osob na palubě.";
+  return novaLod
+    ? "Posádku přidáš přes QR, až rozhodčí loď do poháru schválí. Teď stačí počet osob na palubě."
+    : "Posádku připojíš přes QR, až rozhodčí přihlášku schválí. Teď stačí počet osob na palubě.";
+}
