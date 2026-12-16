@@ -11,18 +11,23 @@
  *
  * Pro každou fotku, oba vzhledy a dvě šířky (telefon, monitor): zastaví
  * prolínání na té jedné fotce, změří rámečky textu, text schová, vyfotí
- * jen ty rámečky a vezme <b>nejsvětlejší pixel</b> pod každým řádkem.
- * Proti němu spočítá kontrast barvy textu (i s její průhledností) podle
- * WCAG. Nejhorší pixel, ne průměr: písmeno nad světlou plachtou se čte
- * hůř, i když zbytek řádku leží na vodě.
+ * jen ty rámečky a vezme <b>nejhorší pixel</b> pod každým řádkem: pod bílým
+ * textem nejsvětlejší, pod tmavým nejtmavší. Proti němu spočítá kontrast
+ * barvy textu (i s její průhledností) podle WCAG. Nejhorší pixel, ne průměr:
+ * písmeno nad světlou plachtou se čte hůř, i když zbytek řádku leží na vodě.
+ *
+ * <b>Měří i nadpisy oddílů, které leží na fotce</b> (Kalendář, Novinky…,
+ * 16. 12. 2026). Fotka pokračuje za obsahem a nadpis stojí rovnou na ní;
+ * ve světlém vzhledu byl šedý na tmavém přechodu a kontrola o něm nevěděla.
  *
  * Mez je 4,5:1 (WCAG 1.4.3, běžný text). Návratový kód 0 = projde,
  * 1 = aspoň jeden řádek pod mezí, 2 = není co měřit (web neběží, na
- * úvodu chybí fotky nebo text).
+ * úvodu chybí fotky, text nebo nadpis na fotce).
  *
- * <b>Mez téhle kontroly.</b> Měří nejsvětlejší pixel v rámečku řádku, tedy
+ * <b>Mez téhle kontroly.</b> Měří nejhorší pixel v rámečku řádku, tedy
  * přísněji, než čte oko — tenká mezera mezi písmeny nad bílou plachtou
- * shodí celý řádek. A měří jen tři fotky, které úvod dnes má; nová fotka
+ * shodí celý řádek. Z obsahu pod pruhem měří jen nadpisy, ne odkazy
+ * a texty mezi kartami. A měří jen tři fotky, které úvod dnes má; nová fotka
  * se změří, až bude v `app/page.tsx`.
  */
 import { chromium } from "playwright";
@@ -86,21 +91,34 @@ for (const sirka of SIRKY) {
         ]),
       );
       // Řádky textu na fotce a jejich barva, dokud jsou vidět.
-      const radky = await stranka.evaluate(() =>
-        [...document.querySelectorAll(".hero-text :is(p, span, a)")]
-          .filter((el) => el.children.length === 0 || el.matches("p"))
+      const radky = await stranka.evaluate(() => {
+        const dno = document.querySelector(".hero-fotky").getBoundingClientRect().bottom;
+        const naFotce = [...document.querySelectorAll(".hero-text :is(p, span, a)")].filter(
+          (el) => el.children.length === 0 || el.matches("p"),
+        );
+        const nadpisy = [...document.querySelectorAll(".uvod h2")].filter(
+          // Sbalený panel počasí v patě má nadpisy taky, na fotce ale neleží.
+          (el) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().top < dno,
+        );
+        nadpisy.forEach((el, i) => el.setAttribute("data-mereny-nadpis", i));
+        return [...naFotce, ...nadpisy]
           .map((el) => {
             const r = el.getBoundingClientRect();
             const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
             return {
+              nadpis: el.getAttribute("data-mereny-nadpis"),
               text: el.textContent.trim().slice(0, 40),
               box: { x: r.x, y: r.y + scrollY, width: r.width, height: r.height },
               barva: [m[0], m[1], m[2], m[3] ?? 1],
             };
           })
-          .filter((r) => r.box.width > 0 && r.box.height > 0 && r.text),
-      );
-      if (radky.length === 0) {
+          .filter((r) => r.box.width > 0 && r.box.height > 0 && r.text);
+      });
+      if (!radky.some((r) => r.nadpis !== null)) {
+        console.error("Na fotce nestojí žádný nadpis oddílu (.uvod h2) — měřit není co.");
+        process.exit(2);
+      }
+      if (radky.every((r) => r.nadpis !== null)) {
         console.error("Na fotce není žádný text (.hero-text) — měřit není co.");
         process.exit(2);
       }
@@ -111,22 +129,37 @@ for (const sirka of SIRKY) {
       // by se bílé písmo měřilo proti vlastnímu bílému rámečku, 1:1.
       const bezTextu = await stranka.addStyleTag({
         content: `.hero-text, .hero-text *{color:transparent!important;text-decoration-color:transparent!important;outline:none!important;box-shadow:none!important}
-                  .hero-text *::before{visibility:hidden!important}`,
+                  .hero-text *::before{visibility:hidden!important}
+                  .uvod h2, .uvod h2 *{color:transparent!important}`,
+      });
+      // Pruh počasí a partnerů drží u spodní hrany a nadpis by překryl.
+      await stranka.evaluate(() => {
+        for (const el of document.querySelectorAll("body *"))
+          if (getComputedStyle(el).position === "fixed") el.style.setProperty("visibility", "hidden", "important");
       });
       for (const r of radky) {
-        const png = PNG.sync.read(await stranka.screenshot({ clip: r.box, scale: "css" }));
-        let nej = [0, 0, 0];
-        let nejJas = -1;
+        // Nadpis může stát pod výřezem okna, proto se k němu odroluje.
+        // Snímek celé stránky ne: posune rozvržení a výřez pak míří jinam.
+        const clip =
+          r.nadpis === null
+            ? r.box
+            : await stranka.evaluate((i) => {
+                const el = document.querySelector(`[data-mereny-nadpis="${i}"]`);
+                el.scrollIntoView({ block: "center", behavior: "instant" });
+                const b = el.getBoundingClientRect();
+                return { x: b.x, y: b.y, width: b.width, height: b.height };
+              }, r.nadpis);
+        const png = PNG.sync.read(await stranka.screenshot({ clip, scale: "css" }));
+        let k = Infinity;
         for (let p = 0; p < png.data.length; p += 4) {
           const px = [png.data[p], png.data[p + 1], png.data[p + 2]];
-          const j = jas(px);
-          if (j > nejJas) [nej, nejJas] = [px, j];
+          k = Math.min(k, kontrast(pres(r.barva, px), px));
         }
-        const k = kontrast(pres(r.barva, nej), nej);
         vysledky.push({ sirka: sirka.jmeno, vzhled, fotka: i, text: r.text, k });
         mereno += 1;
       }
       for (const s of [jedna, bezTextu]) await s.evaluate((e) => e.remove());
+      await stranka.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     }
     await kontext.close();
   }
