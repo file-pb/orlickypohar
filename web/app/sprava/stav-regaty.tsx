@@ -164,7 +164,7 @@ export function StavRegaty({
         <p className="poznamka">
           {jinde.includes("Potvrzeny") && (
             <>
-              Termín se potvrzuje na řádku regaty v tabu{" "}
+              Termín se potvrzuje na kartě regaty v tabu{" "}
               <Link href={`/sprava/${encodeURIComponent(serie)}#${encodeURIComponent(zastavka.slug)}`}>Kalendář</Link>.{" "}
             </>
           )}

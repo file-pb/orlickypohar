@@ -70,7 +70,7 @@ zkus('regata, která se chystá, ani čekání na rozhodčího badge nedělá', 
   assert.deepEqual(odjeta, []);
 });
 
-zkus('NA3-3: ročník, termíny a převzetí jsou úkoly ročníku, ne regaty', () => {
+zkus('NA3-3: ročník a převzetí jsou v kartě ročníku, termíny jen v čísle, ne regaty', () => {
   const u = ukolyNaTahu(vstup(rozhodci, {
     zverejnitRocnik: true,
     kPotvrzeni: [{ slug: 'vanocni', text: 'Vánoční regata' }, { slug: 'b', text: 'B' }],
@@ -78,7 +78,8 @@ zkus('NA3-3: ročník, termíny a převzetí jsou úkoly ročníku, ne regaty', 
   }));
   // Termíny jsou jeden úkon, ne jeden na regatu.
   assert.deepEqual(u.map((x) => x.nazev), ['Zveřejnit ročník', 'Potvrdit termíny', 'Rozhodnout o převzetí lodi']);
-  assert.equal(ukolyRocniku(u).length, 3);
+  // V kartě ročníku termíny nejsou (NA13): ukazuje je pás a karty regat.
+  assert.equal(ukolyRocniku(u).length, 2);
   assert.equal(u[1].veci[0].kam, '/sprava/rocnik#vanocni');
   assert.equal(ukolyRegaty(u, 'vanocni').length, 0);
 });

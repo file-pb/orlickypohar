@@ -1,19 +1,22 @@
 import Link from "@/app/sprava/odkaz";
 import { nactiNaTahu } from "@/lib/na-tahu-nacti";
-import { ukolyRegaty, ukolyRocniku, vetaNaTahu, type Ukol } from "@/lib/na-tahu";
+import { ukolyRegaty, ukolyRocniku, type Ukol } from "@/lib/na-tahu";
+import { obrazRegaty, pasTerminu } from "@/lib/karta-regaty";
+import { I, SpriteIkon } from "@/app/sprava/ikony";
 import { vseUznane } from "@/lib/vse-uznane";
 import { notFound, redirect } from "next/navigation";
 import { Drobecky, drobeckySpravy } from "@/app/drobecky";
-import { Stav, StavVRamu, tridaRamu } from "@/app/stav";
+import { StavVRamu, tridaRamu } from "@/app/stav";
 import { Vypadek } from "@/app/vypadek";
 import { datum } from "@/app/datum";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { NadpisRocniku, PataOkna, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { StavRegaty } from "@/app/sprava/stav-regaty";
 import { PoleRegaty, UpravaTerminu } from "@/app/sprava/pole-regaty";
+import { KartaRegaty } from "./karta-regaty";
 import { nactiJa } from "@/lib/ja";
 import { nactiRocnik } from "@/lib/rocnik";
-import { nactiZastavky, type ZastavkaVysledky } from "@/lib/vysledky";
+import { nactiZastavky } from "@/lib/vysledky";
 import {
   jeKrokVpred,
   nactiKalendar,
@@ -23,7 +26,7 @@ import {
   type StavZavodu,
   type ZastavkaRadek,
 } from "@/lib/kalendar";
-import { jenSveZastavky, polozkyRocniku, polozkyZastavky, prava, roleVRocniku, smi, type Udelena } from "@/lib/co-smim";
+import { jenSveZastavky, polozkyRocniku, polozkyZastavky, prava, roleVRocniku, smi } from "@/lib/co-smim";
 import { oddilyRegat } from "@/lib/regaty-k-zapisu";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 import { publikaceAkce, publikaceRocnikuAkce, stavAkce, zalozAkce } from "./regaty/akce";
@@ -66,12 +69,16 @@ type Parametry = {
  * termínů a pod zavřeným oddílem odjeté a zrušené. Oprava uzavřené regaty
  * je nestandardní zásah, proto není na ráně (Filip, 10. 12. 2026).
  *
- * <b>Každý úkon má jedno místo</b> (tabulka v bodě 3): založení sbaleně
- * nad dalšími regatami, termín neodjeté regaty sbaleně na řádku,
- * „Potvrdit termín" obrysově na řádku, zveřejnění ročníku v patce s druhým
+ * <b>Regata je karta</b> (NA13, `karta-regaty.tsx`) v témž jazyce jako
+ * rozjížďka: datum, osa Termín → Uznání, na koho se čeká a jedno tlačítko.
+ * Plné ho má jen nejbližší regata.
+ *
+ * <b>Každý úkon má jedno místo</b> (tabulka v bodě 3): založení v řádku
+ * nadpisu dalších regat, termín neodjeté regaty a „Potvrdit termín" na
+ * kartě, zveřejnění ročníku v patce s druhým
  * klepnutím. Termín odjeté a zrušené regaty, zrušení, kroky zpět
  * a zveřejnění jedné regaty jsou v patě okna regaty; vypsání v dlaždici
- * *Vypsání závodu*. <b>V seznamu není žádné plné tlačítko.</b>
+ * *Vypsání závodu*.
  *
  * <b>Dvě API, protože každé ví něco jiného:</b> kalendář nese stavy,
  * termíny a co kdo smí (`mozneStavy`), výsledky to, na koho se u regaty
@@ -187,25 +194,43 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
   const znamaMista = new Set([...viditelne.map((z) => z.slug), "zalozeni", "rocnik"]);
   const nahore = !zpravy.kde || !znamaMista.has(zpravy.kde);
 
-  const radek = (z: ZastavkaRadek, upravy: boolean) => (
-    <li key={z.slug} id={z.slug}>
-      <RadekRegaty
-        serie={serie}
-        z={z}
-        v={prubehy.get(z.slug)}
-        udelena={udelena}
-        upravy={upravy}
-        chyba={chybaU(z.slug)}
-        hlaska={hlaskaU(z.slug)}
-        naTahu={ukolyRegaty(naTahu, z.slug)}
-      />
-    </li>
-  );
+  const karta = (z: ZastavkaRadek, upravy: boolean, hlavni = false) => {
+    const maOkno = polozkyZastavky(udelena, serie, z.slug).length > 0;
+    const v = prubehy.get(z.slug);
+    return (
+      <li key={z.slug} id={z.slug}>
+        <KartaRegaty
+          serie={serie}
+          z={z}
+          obraz={obrazRegaty({
+            ...z,
+            pocetRozjizdek: v?.pocetRozjizdek,
+            kRevizi: v?.kRevizi.length,
+            ukoly: ukolyRegaty(naTahu, z.slug),
+            maOkno,
+            jsemRozhodci,
+            dnes,
+          })}
+          hlavni={hlavni}
+          maOkno={maOkno}
+          upravy={upravy}
+          chyba={chybaU(z.slug)}
+          hlaska={hlaskaU(z.slug)}
+        />
+      </li>
+    );
+  };
+  const pas = pasTerminu(regaty);
+  // Odjetá, u které se ještě na někoho čeká, potřebuje osu a tlačítko;
+  // uzavřená zůstává řádkem ke čtení.
+  const minuleKartou =
+    !!minule && !minule.vysledkyUznanoV && ((prubehy.get(minule.slug)?.pocetRozjizdek ?? 0) > 0 || ukolyRegaty(naTahu, minule.slug).length > 0);
 
   const naAkcich = zpravy.druh === "akce" || akce.some((a) => a.slug === zpravy.kde);
 
   return (
     <>
+      <SpriteIkon />
       <Drobecky cesta={drobeckySpravy(serie)} />
       <PruhRocniku serie={serie} aktivni="kalendar" />
       <NadpisRocniku
@@ -253,6 +278,7 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
       {nahore && <Hlaska zpravy={zpravy} />}
 
       <KartaRocniku ukoly={ukolyRocniku(naTahu)} />
+      {pas && <PasTerminu {...pas} />}
 
       {/* <b>Aktuální regata</b> (Filip, 10. 12. 2026: *„my asi nikdy
           neřešíme standardně různé regaty, jenom tu aktuální"*). Prázdný
@@ -267,7 +293,7 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
               : "Nejbližší regata"}
         </h2>
         {aktualni.length > 0 ? (
-          <ul className="seznam seznam-regat">{aktualni.map((z) => radek(z, true))}</ul>
+          <ul className="rz-seznam">{aktualni.map((z) => karta(z, true, true))}</ul>
         ) : (
           <p className="prazdno">
             {jenSve
@@ -286,7 +312,13 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
             v týdnu, jak se o víkendu jelo, ale pole už se soustředí na regatu
             následující"*). Jen čtecí odkaz do okna; oprava jde dál přes
             uznání a v seznamu nic nemění. */}
-        {minule && (
+        {minule && minuleKartou && (
+          <>
+            <h2>Minule</h2>
+            <ul className="rz-seznam">{karta(minule, false)}</ul>
+          </>
+        )}
+        {minule && !minuleKartou && (
           <p className="regaty-minule">
             <Link href={`/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(minule.slug)}`}>
               <span className="stitek-minule">Minule</span>{" "}
@@ -299,61 +331,44 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
                   {tvarRozjizdek(prubehy.get(minule.slug)!.publikovanych)} venku
                 </span>
               )}
-              {/* DR9-3: i odjetá regata může čekat na úkon (vrácené
-                  výsledky, uznání) — badge tabu musí mít kam vést. */}
-              {ukolyRegaty(naTahu, minule.slug).length > 0 && (
-                <>
-                  {" "}
-                  <span className="odznak" aria-label={`, čeká ${ukolyRegaty(naTahu, minule.slug).length}`}>
-                    {ukolyRegaty(naTahu, minule.slug).length}
-                  </span>{" "}
-                  <span className="na-tahu">{vetaNaTahu(ukolyRegaty(naTahu, minule.slug))}</span>
-                </>
-              )}
             </Link>
           </p>
         )}
       </section>
 
-      {/* <b>Zakládání se sbaluje</b> (konzilium nad revizí webu, bod 14;
-          tabulka v bodě 3 závěru nad navigací ročníku). Rozbalené zůstává,
-          dokud ročník nemá jedinou regatu — tehdy je zakládání to jediné,
-          proč sem člověk přišel. Stojí nad dalšími regatami, ne nad
-          aktuální: ta musí být na telefonu vidět bez posunu (ergonomie,
-          *Co se při stavbě zapomene první*). Po chybě se otevírá zpátky
-          podle `kde=zalozeni`. */}
-      {prehled.smiZalozit && (
-        <details
-          className="uprava-samostatna"
-          id="nova-regata"
-          open={regaty.length === 0 || (zpravy.kde === "zalozeni" && zpravy.druh !== "akce")}
-        >
-          <summary>Nová regata</summary>
-          {zpravy.druh !== "akce" && hlaskaU("zalozeni")}
-          <FormularZalozeni serie={serie} akce={false} rozepsane={rozepsany?.zavod === "" && zpravy.druh !== "akce" ? rozepsany.pole : undefined} />
-        </details>
-      )}
-
       {/* <b>Další regaty rozbalené</b>: v lednu se na nich potvrzují termíny
-          (H2, 8 klepnutí místo 32) a zavřený oddíl by z každého udělal dvě. */}
-      {dalsi.length > 0 && (
-        <>
-          <h2>Další regaty</h2>
-          <ul className="seznam seznam-regat">{dalsi.map((z) => radek(z, true))}</ul>
-        </>
-      )}
+          (H2, 8 klepnutí místo 32) a zavřený oddíl by z každého udělal dvě.
+          <b>Nová regata</b> je tlačítko v řádku nadpisu (NA13), formulář se
+          otevře pod ním. Rozbalené zůstává, dokud ročník nemá jedinou regatu,
+          a po chybě (`kde=zalozeni`). */}
+      <div className="kr-hlavicka">
+        {dalsi.length > 0 && <h2>Další regaty</h2>}
+        {prehled.smiZalozit && (
+          <details
+            id="nova-regata"
+            open={regaty.length === 0 || (zpravy.kde === "zalozeni" && zpravy.druh !== "akce")}
+          >
+            <summary className="rz-btn sek">
+              <I n="pridat" /> Nová regata
+            </summary>
+            {zpravy.druh !== "akce" && hlaskaU("zalozeni")}
+            <FormularZalozeni serie={serie} akce={false} rozepsane={rozepsany?.zavod === "" && zpravy.druh !== "akce" ? rozepsany.pole : undefined} />
+          </details>
+        )}
+      </div>
+      {dalsi.length > 0 && <ul className="rz-seznam">{dalsi.map((z) => karta(z, true))}</ul>}
 
       {/* <b>Odjeté a zrušené pod zavřeným oddílem s počtem</b> (Filip,
           10. 12. 2026, bod 4). Úprava výsledků minulé uzavřené regaty je
-          nestandardní zásah a nemá být na ráně. Řádky jsou jen odkazy do
-          okna: termín odjeté a zrušené regaty bydlí v jeho patě (H1). */}
+          nestandardní zásah a nemá být na ráně. Karty
+          vedou do okna: termín odjeté a zrušené regaty bydlí v jeho patě (H1). */}
       {odjeteAZrusene.length > 0 && (
         <details
           className="oddil-regat"
           open={odjeteAZrusene.some((z) => z.slug === zpravy.kde || ukolyRegaty(naTahu, z.slug).length > 0)}
         >
           <summary>Odjeté a zrušené regaty ({odjeteAZrusene.length})</summary>
-          <ul className="seznam seznam-regat">{odjeteAZrusene.map((z) => radek(z, false))}</ul>
+          <ul className="rz-seznam">{odjeteAZrusene.map((z) => karta(z, false))}</ul>
         </details>
       )}
 
@@ -441,7 +456,7 @@ export default async function KalendarRocniku({ params, searchParams }: Parametr
 
 /**
  * <b>„Ročník · na tahu jsi ty"</b> (NA3-3): úkoly, které nepatří žádné
- * regatě — zveřejnit ročník, potvrdit termíny a lodě, o kterých v okně
+ * regatě — zveřejnit ročník a lodě, o kterých v okně
  * regaty rozhodnout nejde. Každá věc je odkaz tam, kde se úkon dělá;
  * tlačítka se tu neopakují, aby měl úkon jedno místo.
  */
@@ -472,164 +487,28 @@ function KartaRocniku({ ukoly }: { ukoly: Ukol[] }) {
 const tvarRegat = (n: number) => (n === 1 ? "regata" : n > 1 && n < 5 ? "regaty" : "regat");
 const tvarRozjizdek = (n: number) => (n === 1 ? "rozjížďka" : n > 1 && n < 5 ? "rozjížďky" : "rozjížděk");
 
-/**
- * Jeden řádek regaty: odkaz do okna a pod ním úkony, které na řádek patří
- * — „Potvrdit termín" a sbalená úprava termínu neodjeté regaty. Odjeté
- * a zrušené (`upravy=false`) jsou jen odkaz.
- */
-function RadekRegaty({
-  serie,
-  z,
-  v,
-  udelena,
-  upravy,
-  chyba,
-  hlaska,
-  naTahu = [],
-}: {
-  serie: string;
-  /** Úkony této regaty, které čekají na toho, kdo se dívá (DR9-3). */
-  naTahu?: Ukol[];
-  z: ZastavkaRadek;
-  v?: ZastavkaVysledky;
-  udelena: Udelena[];
-  upravy: boolean;
-  chyba?: { text?: string; pole: Rozepsany["pole"] };
-  hlaska: React.ReactNode;
-}) {
-  const zrusena = z.stav === "Zruseny";
-  // Odkaz dostane jen ten, kdo v okně regaty něco najde.
-  const maOkno = polozkyZastavky(udelena, serie, z.slug).length > 0;
-  // <b>Potvrdit termín na řádku</b> (H2, 8 : 0). Nabídku určuje API —
-  // `mozneStavy` ho nese jen tomu, kdo termín potvrzovat smí.
-  const potvrdit = upravy && z.stav === "Planovany" && z.mozneStavy.includes("Potvrzeny");
-  const termin = upravy && z.smiUpravit;
-
-  const obsah = (
-    <>
-      <span className={`nazev${zrusena ? " skrtnute" : ""}`}>{z.nazev}</span>
-      <Stav stav={z.stav} />
-      {/* DR9-3: druhý stupeň kaskády. Počet a slovesa úkonů, které na
-          člověka u téhle regaty čekají; počítá je `lib/na-tahu.ts`. */}
-      {naTahu.length > 0 && (
-        <>
-          <span className="odznak" aria-label={`, čeká ${naTahu.length}`}>
-            {naTahu.length}
-          </span>
-          <span className="na-tahu">{vetaNaTahu(naTahu)}</span>
-        </>
-      )}
-      {/* Nezveřejněná regata není chyba, ale musí být vidět: v kalendáři na
-          webu prostě není. */}
-      {!z.publikovano && <span className="stitek neverejne">nezveřejněno</span>}
-      {/* Zavřel to automat, ne člověk (Filip, 21. 11. 2026). */}
-      {z.uzavrenoAutomatemV && (
-        <span className="stitek" title="Na konec dne se zapomnělo, server regatu zavřel po dvou dnech.">
-          uzavřeno samo
-        </span>
-      )}
-      <span className="prubeh">{prubeh(z, v, udelena, serie, upravy)}</span>
-      <span className="termin">
-        {datum(z.datum, z.datumKonce)}
-        {z.puvodniDatum && <span className="presun"> · přesunuto z {datum(z.puvodniDatum)}</span>}
-      </span>
-    </>
-  );
-
+/** <b>Pás termínů</b> (NA13): kolik jich platí. Zmizí, až není co potvrdit. */
+function PasTerminu({ potvrzeno, celkem, ceka }: { potvrzeno: number; celkem: number; ceka: number }) {
   return (
-    <>
-      {maOkno ? (
-        <Link className={`radek-regaty${naTahu.length ? " ma-tah" : ""}`} href={`/sprava/${encodeURIComponent(serie)}/zavod/${encodeURIComponent(z.slug)}`}>
-          {obsah}
-        </Link>
-      ) : (
-        <div className={`radek-regaty${naTahu.length ? " ma-tah" : ""}`}>{obsah}</div>
-      )}
-      {hlaska}
-      {(potvrdit || termin || (z.poradatel && upravy)) && (
-        <div className="radek-ukony">
-          {/* Medailonek je u klubu, ne u regaty, ale tady je jediné místo,
-              odkud se k pořadateli dá dojít — zůstal, když se Kalendář
-              rozpustil v Regatách. */}
-          {z.poradatel && upravy && (
-            <span className="poradatel">
-              {z.poradatel}
-              {z.poradatelSlug && z.smiMedailonek && (
-                <>
-                  {" · "}
-                  <Link href={`/sprava/${serie}/poradatele/${z.poradatelSlug}`}>medailonek →</Link>
-                </>
-              )}
-            </span>
-          )}
-          {potvrdit && (
-            <form action={stavAkce}>
-              <input type="hidden" name="serie" value={serie} />
-              <input type="hidden" name="zavod" value={z.slug} />
-              <input type="hidden" name="nazev" value={z.nazev} />
-              <input type="hidden" name="stav" value="Potvrzeny" />
-              {/* Viditelný text napřed — viz obrazovka přihlášek. */}
-              <button
-                type="submit"
-                className="obrys"
-                aria-label={`Potvrdit termín regaty ${z.nazev} — ${prechod("Potvrzeny").popis}`}
-              >
-                Potvrdit termín
-              </button>
-            </form>
-          )}
-          {termin && <UpravaTerminu serie={serie} zastavka={z} chyba={chyba} />}
-        </div>
-      )}
-    </>
+    <section className="pz-pas" aria-label="Termíny regat">
+      <p className="pz-pas-h">
+        <b>
+          Termíny · potvrzeno {potvrzeno} z {celkem}
+        </b>
+      </p>
+      <div className="pz-mira" aria-hidden="true">
+        <i className="pz-m-ok" style={{ width: `${(100 * potvrzeno) / celkem}%` }} />
+      </div>
+      <p className="pz-leg">
+        <span className="pz-leg-ok">
+          {potvrzeno} {potvrzeno === 1 ? "potvrzený" : potvrzeno >= 2 && potvrzeno <= 4 ? "potvrzené" : "potvrzených"}
+        </span>
+        <span className="pz-leg-ty">
+          {ceka} {ceka >= 2 && ceka <= 4 ? "čekají" : "čeká"} na tebe
+        </span>
+      </p>
+    </section>
   );
-}
-
-/**
- * Jedna věta o tom, jak daleko regata je — a <b>vždycky s adresátem</b>,
- * když se čeká.
- *
- * <b>Jmenovatel tu nikdy nestojí.</b> „2 ze 4 rozjížděk" by tvrdilo plán,
- * který neexistuje: počet rozjížděk se rozhoduje na vodě podle větru.
- */
-function prubeh(
-  z: ZastavkaRadek,
-  v: ZastavkaVysledky | undefined,
-  udelena: Udelena[],
-  serie: string,
-  neodjeta: boolean,
-): React.ReactNode {
-  if (z.stav === "Zruseny") return <span className="klid">nekonala se</span>;
-  const jsemPoradatel = smi(udelena, { role: "Organizator", serie, zavod: z.slug });
-  const jsemRozhodci = smi(udelena, { role: "Rozhodci", serie });
-
-  if (v && v.kRevizi.length > 0)
-    return (
-      <span className="ceka">
-        {v.kRevizi.length} {tvarRozjizdek(v.kRevizi.length)} k revizi ·{" "}
-        {jsemPoradatel ? "čeká na tebe" : "čeká na pořadatele"}
-      </span>
-    );
-
-  if (v && v.kPodpisu.length > 0)
-    return (
-      <span className="ceka">
-        {v.kPodpisu.length} {tvarRozjizdek(v.kPodpisu.length)}{" "}
-        {jsemRozhodci ? "s otevřeným zápisem · zamkne ho tvé uznání" : "s otevřeným zápisem · zamkne ho uznání rozhodčího"}
-      </span>
-    );
-
-  if (v && v.publikovanych > 0)
-    return (
-      <span className="klid">
-        {v.publikovanych} {tvarRozjizdek(v.publikovanych)} venku
-      </span>
-    );
-
-  if (z.stav === "Planovany") return <span className="klid">termín zatím nepotvrzený</span>;
-  if (z.stav === "Potvrzeny") return <span className="klid">čeká na vypsání závodu</span>;
-  if (!neodjeta || z.stav === "Odjety") return <span className="klid">bez zveřejněných výsledků</span>;
-  return <span className="klid">zatím bez zapsaných výsledků</span>;
 }
 
 /** Formulář nové regaty nebo akce. Tvar polí sdílí s úpravou termínu. */

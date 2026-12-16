@@ -7,7 +7,7 @@ import { nactiPrihlaskyRocniku } from "@/lib/prihlasky-rocniku";
 import { nactiKalendar, type PrehledZastavek } from "@/lib/kalendar";
 import { nactiRocnik } from "@/lib/rocnik";
 import { datum } from "@/app/datum";
-import { ukolyNaTahu, type Ukol } from "@/lib/na-tahu";
+import { smiPotvrditTermin, ukolyNaTahu, type Ukol } from "@/lib/na-tahu";
 
 /**
  * Úkony „na tahu jsi ty" pro přihlášeného v ročníku (DR9). Výpočet je
@@ -49,7 +49,7 @@ export const nactiNaTahu = cache(async (serie: string): Promise<Ukol[]> => {
     uznane: kalendar && new Set(kalendar.zastavky.filter((z) => z.vysledkyUznanoV != null).map((z) => z.slug)),
     zverejnitRocnik: rocnik.rocnik ? rocnik.rocnik.smiPublikovat && !rocnik.rocnik.publikovano : false,
     kPotvrzeni: (kalendar?.zastavky ?? [])
-      .filter((z) => (z.druh ?? "Pohar") === "Pohar" && z.stav === "Planovany" && z.mozneStavy.includes("Potvrzeny"))
+      .filter((z) => (z.druh ?? "Pohar") === "Pohar" && smiPotvrditTermin(z))
       .map((z) => ({ slug: z.slug, text: `${z.nazev} (${datum(z.datum, z.datumKonce)})` })),
     // Loď s čekající přihláškou na regatu schválí její přihláška (PL6);
     // tady by byla podruhé.

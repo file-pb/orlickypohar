@@ -831,28 +831,6 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 .karta.zrusena .detail { color: var(--tlumeny); }
 
 /* ---------------------------------------------------------------------
-   Regaty ročníku jako řádky (Filip, 29. 10. 2026: „tady asi můžeme udělat
-   jen seznam, kterým se proklikneme do sjednoceného okna regaty").
-
-   Celý řádek je odkaz na stránku regaty, kde jsou úkony jako dlaždice.
-   Dvousloupcová mřížka `.seznam` na něj nesahá — ptá se na `> li > .karta`
-   a řádek karta není; jeden sloupec je tu správně, protože se čte shora
-   dolů podle termínu.
-   --------------------------------------------------------------------- */
-.seznam-regat { gap: 0; }
-.seznam-regat > li { border-bottom: 1px solid var(--linka); }
-.seznam-regat > li:last-child { border-bottom: 0; }
-.radek-regaty {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem;
-  padding: 0.5rem 0.4rem; color: inherit;
-}
-.radek-regaty:hover { background: var(--zvyrazneni); text-decoration: none; }
-.radek-regaty .nazev { font-weight: 600; color: var(--voda); }
-/* Termín doprava, ale `margin-left: auto` jen dokud se vejde na řádek —
-   po zalomení by odsazoval sám sebe od levého okraje. */
-.radek-regaty .termin { margin-left: auto; color: var(--tlumeny); font-size: var(--pismo-drobne); }
-
-/* ---------------------------------------------------------------------
    Stav v rámečku karty (Filip, 27. 10. 2026).
 
    <b>Barva jde do okraje a popis se posadí do jeho horní hrany.</b> Štítek
@@ -7832,16 +7810,9 @@ body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod)
   flex-wrap: wrap;
 }
 
-/* Řádek regaty nese větu o tom, na kom to je. Čeká-li se, je to barva
-   stavu, ne další štítek — štítků už řádek nese dost. */
-.seznam-regat .prubeh { font-size: var(--pismo-drobne); color: var(--tlumeny); }
-.seznam-regat .prubeh .ceka { color: var(--pozor-pismo, var(--text)); font-weight: 600; }
-.seznam-regat .prubeh .klid { color: var(--tlumeny); }
-
 /* Tab Regaty i s Kalendářem (konzilium nad navigací ročníku, bod 3 a
    *Rozhodl Filip*; postaveno 11. 12. 2026). Celý řádek je odkaz do okna,
    cíl aspoň 44 px; pod ním úkony řádku. */
-.radek-regaty { min-height: 2.75rem; }
 .regaty-aktualni > h2 { margin-top: 0.5rem; }
 .regaty-minule { margin: 0.25rem 0 0; border-top: 1px dashed var(--linka); }
 .regaty-minule > a {
@@ -7853,21 +7824,8 @@ body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod)
 .regaty-minule .nazev { font-weight: 600; color: var(--voda); }
 .regaty-minule .termin,
 .regaty-minule .prubeh { font-size: var(--pismo-drobne); color: var(--tlumeny); }
-.seznam-regat .radek-ukony {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem;
-  padding: 0 0.4rem 0.6rem; font-size: var(--pismo-drobne);
-}
-.seznam-regat .radek-ukony .poradatel { color: var(--tlumeny); }
-.seznam-regat .radek-ukony form { margin: 0; }
-.seznam-regat > li > .hlaska { margin: 0 0.4rem 0.6rem; }
-/* Úprava termínu na řádku: rozbalená bere celou šířku, sbalená je jeden
-   tlumený řádek jako v kartě. */
-.radek-ukony > details.uprava { flex-basis: 100%; }
-.radek-ukony > details.uprava > summary,
 details.termin-v-pate > summary { cursor: pointer; color: var(--tlumeny); width: fit-content; }
-.radek-ukony > details.uprava > summary:hover,
 details.termin-v-pate > summary:hover { color: var(--voda); }
-.radek-ukony > details.uprava .formular,
 details.termin-v-pate .formular { margin-top: 0.75rem; }
 details.termin-v-pate { margin: 0.25rem 0 1.25rem; font-size: var(--pismo-drobne); }
 /* <b>Obrysové tlačítko „Potvrdit termín"</b> (H2) a „Vypsat závod" v dlaždici
@@ -8377,6 +8335,54 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-dl-zrus .rz-dl-cis { text-decoration: line-through; text-decoration-thickness: 3px; }
 .rz-dl-nova { --c: var(--voda); border-style: dashed; background: transparent; }
 .rz-dl-nova .rz-dl-st { background: transparent; color: var(--voda); }
+
+
+/* ---------- karta regaty v Kalendáři (NA13) ----------
+   Rozšiřuje `.rz-karta` o jméno a tužku; karta rozjížďky se tím nemění. */
+.rz-dl-platny .rz-dl-st { background: transparent; color: var(--tlumeny); border-bottom: 1px solid var(--linka); }
+.rz-karta.kr-karta { grid-template-areas: "dl jm" "osa osa" "tah tah" "dal dal"; align-items: center; }
+.kr-karta .rz-dl-cas { font-weight: 700; }
+.kr-karta .kr-rozsah .rz-dl-cis { font-size: calc(var(--pismo-nadpis) * 0.85); letter-spacing: -0.03em; white-space: nowrap; align-self: center; }
+.kr-karta .rz-dl-jede.kr-rozsah .rz-dl-cis::after { margin-left: 1px; width: 5px; height: 5px; }
+.kr-jm { grid-area: jm; min-width: 0; }
+.kr-jm h3 { margin: 0; font-size: var(--pismo-nadpis); line-height: 1.25; }
+.kr-jm h3 a { display: inline-block; color: inherit; padding-block: 10px; margin-block: -10px; }
+.kr-jm h3 a:hover { color: var(--voda); }
+.kr-jm small { display: block; color: var(--tlumeny); font-size: var(--pismo-drobne); line-height: 1.35; }
+.kr-jm .stitek { margin: 4px 6px 0 0; }
+/* Pod 900 px nese karta v seznamu vlastní `--c`, kterou by zastávka zdědila. */
+.kr-karta .rz-z.ted.voda { --c: var(--voda); }
+.kr-karta .rz-z small { white-space: nowrap; }
+.kr-karta form { margin: 0; }
+.kr-karta .rz-tah-sl > .rz-btn:first-child, .kr-karta .rz-tah-sl > form:first-child > .rz-btn { margin-top: 0; }
+.kr-dalsi { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--pismo-drobne); }
+.kr-dalsi a, .kr-medailonek { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.kr-medailonek svg.rz-i { width: 15px; height: 15px; }
+.kr-jen-medailonek { grid-area: dal; font-size: var(--pismo-drobne); }
+.kr-upravy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-bottom: 6px; }
+.kr-upravy .formular { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.rz-dalsi.kr-tuzka { border-top: 0; padding: 0; }
+.rz-dalsi.kr-tuzka > summary {
+  position: absolute; top: 16px; right: 6px; width: 44px; height: 44px; justify-content: center; border-radius: var(--r);
+}
+.rz-dalsi.kr-tuzka > summary:hover, .rz-dalsi.kr-tuzka[open] > summary { color: var(--voda); background: var(--zvyrazneni); }
+.rz-dalsi.kr-tuzka > summary svg.rz-i { width: 18px; height: 18px; }
+.kr-karta:has(> .kr-tuzka) .kr-jm { padding-right: 36px; }
+.kr-hlavicka { position: relative; margin-top: 1.5rem; }
+.kr-hlavicka > h2 { margin: 0; min-height: 44px; display: flex; align-items: center; }
+.kr-hlavicka > details > summary { list-style: none; width: fit-content; margin: 0; }
+.kr-hlavicka > details > summary::-webkit-details-marker { display: none; }
+.kr-hlavicka > h2 + details > summary { position: absolute; top: 0; right: 0; }
+.kr-hlavicka > details[open] > .formular { margin-top: 12px; }
+@media (min-width: 900px) {
+  .rz-karta.kr-karta {
+    grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1.5fr) 240px;
+    grid-template-areas: "dl jm osa tah" "dal dal dal dal";
+  }
+  .rz-karta.kr-karta:has(> .kr-tuzka) { padding-right: 58px; }
+  .kr-karta:has(> .kr-tuzka) .kr-jm { padding-right: 0; }
+  .rz-dalsi.kr-tuzka > summary { top: 28px; right: 8px; }
+}
 
 /* ---------- osa se zastávkami ---------- */
 .rz-osa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; }
@@ -9877,9 +9883,6 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
   border-radius: var(--r-stitek); background: var(--stav-zruseny); color: var(--pozadi);
   font-size: var(--pismo-popisek); font-weight: 700; line-height: 1; vertical-align: 0.1em;
 }
-.radek-regaty.ma-tah { box-shadow: inset 4px 0 0 var(--stav-zruseny); }
-.regaty-minule .na-tahu { font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
-.radek-regaty .na-tahu { flex-basis: 100%; font-size: var(--pismo-drobne); font-weight: 600; color: var(--stav-zruseny); }
 .na-tahu-stitek { margin-left: 0.5em; color: var(--stav-zruseny); border-color: currentColor; font-weight: 700; }
 /* Prezence (DR2, 14. 12. 2026): souhlas zaškrtnutím, počet lodí bez telefonu. */
 .pz-souhlas-f { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }

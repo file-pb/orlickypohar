@@ -255,3 +255,9 @@ node --experimental-strip-types ./prepnuti-rocniku.test.ts
 echo
 echo "== Novinky regaty: role, zúžení a návrat =="
 node --experimental-strip-types ./novinky-regaty.test.ts
+
+# NA13 (16. 12. 2026): karta regaty v Kalendáři — stavy, osa, tlačítko a pás
+# termínů.
+echo
+echo "== Karta regaty v Kalendáři =="
+node --experimental-strip-types ./karta-regaty.test.ts
