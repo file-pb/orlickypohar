@@ -8,7 +8,7 @@ import { nactiPrehled } from "@/lib/clanky";
 import { nazevZastavky } from "@/lib/kalendar";
 import { clankyRegaty, cestaClanku } from "@/lib/novinky-regaty";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
-import { HlaskyClanku, NovyClanek, SeznamClanku, type ZpravyClanku } from "../../clanky/psani";
+import { HlaskyClanku, Novinky, type ZpravyClanku } from "../../clanky/psani";
 import { drobeckyNovinekRegaty } from "../drobecky";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -58,14 +58,13 @@ export default async function NovinkyRegaty({ params, searchParams }: Parametry)
           <Link href="/napoveda#role">Co která role smí</Link>
         </p>
       ) : (
-        <>
-          <SeznamClanku serie={serie} clanky={clankyRegaty(prehled.clanky, zavod)} regata={zavod} />
-          {/* Po odmítnutém zápisu otevřené, ať je vidět, kde opravit. */}
-          <details className="uprava-samostatna" open={Boolean(zpravy.chyba)}>
-            <summary>Napsat článek</summary>
-            <NovyClanek serie={serie} prehled={prehled} regata={zavod} />
-          </details>
-        </>
+        <Novinky
+          serie={serie}
+          prehled={prehled}
+          clanky={clankyRegaty(prehled.clanky, zavod)}
+          regata={zavod}
+          zpravy={zpravy}
+        />
       )}
 
       <PataRegaty serie={serie} zavod={zavod} usek="novinky" hlaseni={zpravy.regata} />

@@ -2,7 +2,9 @@ import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
 import { Drobecky, drobeckySpravy, drobeckyWebu } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
-import { STAVY, jeWeb, nactiClanek, nactiPrehled, nazevStavu, type StavClanku } from "@/lib/clanky";
+import { jeWeb, nactiClanek, nactiPrehled, nazevStavu, type StavClanku } from "@/lib/clanky";
+import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
+import { ukonyClanku } from "@/lib/karta-clanku";
 import { SpravaObrazku } from "@/app/sprava/obrazek";
 import { ulozAkce, stavAkce, nahrajDoTelaAkce } from "../akce";
 import { NEJVIC_MB, obrazkyVTele } from "@/lib/fotky";
@@ -300,24 +302,46 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
         bezObrazku="Na webu je u článku ilustrační fotka z Orlíku."
       />
 
-      <h2>Stav</h2>
-      <div className="stavy">
-        {STAVY.filter((s) => s.stav !== stavClanku).map((s) => (
-          <form key={s.stav} action={stavAkce}>
-            <input type="hidden" name="serie" value={serie} />
-            {regata && <input type="hidden" name="regata" value={regata.slug} />}
-            <input type="hidden" name="slug" value={clanek.slug} />
-            <input type="hidden" name="stav" value={s.stav} />
-            <input type="hidden" name="zpet" value="clanek" />
-            <button type="submit" title={s.popis}>
-              {s.nazev}
-            </button>
-          </form>
-        ))}
-      </div>
-      <p className="poznamka">
-        Smazaný článek jde vrátit jako koncept.
-      </p>
+      <h2 id="stav">Stav</h2>
+      {stavClanku && (
+        <>
+          <div className="stavy">
+            {ukonyClanku(stavClanku)
+              .filter((u) => !u.veta)
+              .map((u) => (
+                <form key={u.na} action={stavAkce}>
+                  <PoleStavu serie={serie} regata={regata?.slug} slug={clanek.slug} na={u.na} />
+                  <button type="submit">{u.text}</button>
+                </form>
+              ))}
+          </div>
+          {ukonyClanku(stavClanku)
+            .filter((u) => u.veta)
+            .map((u) => (
+              <DruheKlepnuti
+                key={u.na}
+                shrnuti={`${u.text}…`}
+                veta={u.veta}
+                tlacitko={`Opravdu ${u.text.toLowerCase()} článek „${clanek.titulek}"`}
+                akce={stavAkce}
+              >
+                <PoleStavu serie={serie} regata={regata?.slug} slug={clanek.slug} na={u.na} />
+              </DruheKlepnuti>
+            ))}
+        </>
+      )}
+    </>
+  );
+}
+
+function PoleStavu({ serie, regata, slug, na }: { serie: string; regata?: string; slug: string; na: StavClanku }) {
+  return (
+    <>
+      <input type="hidden" name="serie" value={serie} />
+      {regata && <input type="hidden" name="regata" value={regata} />}
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="stav" value={na} />
+      <input type="hidden" name="zpet" value="clanek" />
     </>
   );
 }

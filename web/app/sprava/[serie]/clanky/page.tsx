@@ -5,7 +5,7 @@ import { NadpisRocniku, PruhRocniku } from "@/app/sprava/pruh-rocniku";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { jeWeb, nactiPrehled } from "@/lib/clanky";
-import { HlaskyClanku, NovyClanek, SeznamClanku, type ZpravyClanku } from "./psani";
+import { HlaskyClanku, Novinky, pocetClanku, type ZpravyClanku } from "./psani";
 import { prihlaseniZpet } from "@/lib/prihlaseni-zpet";
 
 // Odpověď závisí na tom, kdo se ptá. Statická být nesmí ani omylem.
@@ -108,23 +108,24 @@ export default async function SpravaClanku({ params, searchParams }: Parametry) 
         <>
           <Drobecky cesta={drobeckyWebu("Web", [{ text: "Obecné články" }])} />
           <PruhWebu aktivni="clanky" />
-          <NadpisWebu tab="clanky" />
+          <NadpisWebu tab="clanky" podtitulek={pocetClanku(prehled.clanky)} />
         </>
       ) : (
         <>
           <Drobecky cesta={drobeckySpravy(serie)} />
           <PruhRocniku serie={serie} aktivni="clanky" />
-          <NadpisRocniku serie={serie} nazevRocniku={prehled.serieNazev} tab="clanky" />
+          <NadpisRocniku
+            serie={serie}
+            nazevRocniku={prehled.serieNazev}
+            tab="clanky"
+            podtitulek={pocetClanku(prehled.clanky)}
+          />
         </>
       )}
 
       <HlaskyClanku zpravy={zpravy} />
 
-      <h2>Nový článek</h2>
-      <NovyClanek serie={serie} prehled={prehled} />
-
-      <h2>Články</h2>
-      <SeznamClanku serie={serie} clanky={prehled.clanky} />
+      <Novinky serie={serie} prehled={prehled} clanky={prehled.clanky} zpravy={zpravy} />
     </>
   );
 }

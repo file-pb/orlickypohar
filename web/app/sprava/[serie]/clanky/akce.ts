@@ -41,11 +41,11 @@ export async function zalozAkce(formular: FormData) {
   const regata = regataZPole(formular.get("regata"));
   const vstup = vstupZFormulare(formular);
 
-  if (!vstup.titulek) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň titulek." }));
-  if (!vstup.telo) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň text článku." }));
+  if (!vstup.titulek) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň titulek.", kde: "novy" }));
+  if (!vstup.telo) redirect(cestaClanku(serie, { regata }, { chyba: "Vyplň text článku.", kde: "novy" }));
 
   const { chyba, slug } = await zaloz(serie, vstup);
-  if (chyba) redirect(cestaClanku(serie, { regata }, { chyba }));
+  if (chyba) redirect(cestaClanku(serie, { regata }, { chyba, kde: "novy" }));
 
   // Rovnou do úprav: po založení chce člověk psát dál, ne koukat na seznam.
   // Z okna regaty zpátky k ní (NA12), publikovat jde i odtamtud.
