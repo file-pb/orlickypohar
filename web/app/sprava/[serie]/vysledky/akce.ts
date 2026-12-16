@@ -65,7 +65,11 @@ export async function stavAkce(formular: FormData) {
   if (stav === "KRevizi" && !duvod)
     redirect(naKartu(serie, zavod, cislo, { chyba: "Napiš, co je špatně.", revize: String(cislo) }));
 
-  const chyba = await prepniStav(serie, zavod, cislo, stav, duvod);
+  // Zrušená se vrací jen ze dvou důvodů (VY6); prázdnou volbu odmítne API.
+  const volba = formular.get("vraceni");
+  const vraceni = volba === "OmylVZapisu" || volba === "RozhodlaKomise" ? volba : undefined;
+
+  const chyba = await prepniStav(serie, zavod, cislo, stav, duvod, vraceni);
 
   redirect(
     naKartu(serie, zavod, cislo, chyba ? { chyba } : { stav: "prepnuto", nastav: stav, ze: String(formular.get("ze") ?? "") }),

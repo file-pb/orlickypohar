@@ -574,7 +574,10 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
 }
 .hero {
   position: relative; margin: -2rem calc(50% - 50vw) 2.5rem;
-  height: var(--hero);
+  /* Výška je podlaha, ne strop: text stojí u spodní hrany, a když má o řádek
+     víc (po sezóně věta pod tlačítkem, NA7), pás naroste. S pevnou výškou
+     zajel horní řádek na telefonu pod hlavičku. */
+  min-height: var(--hero); display: flex; align-items: flex-end;
 }
 /* Fotky se prolínají v CSS: leží přes sebe a každá má posunutý začátek
    animace. Ořez je posunutý doprava, ať na úzkém displeji zůstane v záběru
@@ -637,7 +640,8 @@ h2 { font-size: var(--pismo-nadpis); margin: 2.5rem 0 0.75rem; letter-spacing: -
   .hero-fotky picture:first-child { opacity: 1; }
 }
 .hero-text {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1.25rem 1.25rem;
+  /* Nahoře víc: přečnívá sem logo z hlavičky a vpravo stojí „Foto …". */
+  flex: 1; min-width: 0; padding: 2rem 1.25rem 1.25rem;
   /* <b>Závoj jen pod textem</b> (revize webu, krok 7 a bod 9). Přechod
      ve vrstvě fotky (`.hero-fotky::after`) byl u horního řádku tmavý
      jen asi z třetiny a nad světlou plachtou vyšel nadtitulek 1,41:1.
@@ -2310,11 +2314,19 @@ th.vlevo, td.vlevo { text-align: left; }
   min-height: 2.75rem; padding: 0; text-align: left; color: inherit;
   background: none; border: 0; cursor: pointer;
 }
-.cil-zpet { flex-basis: 100%; display: flex; justify-content: flex-end; }
+/* Shodné lodě v jedné řádce: jména pod sebou, pod nimi *rozdělit*. */
+.cil-jmena { flex: 1; min-width: 0; display: grid; }
+.cil-shoda { font-size: var(--pismo-popisek); color: var(--tlumeny); }
+.cil-shoda button {
+  min-height: 2.75rem; padding: 0 0.6rem 0 0; background: none; border: 0; cursor: pointer;
+  font-size: var(--pismo-drobne); color: var(--text); text-decoration: underline;
+}
+.cil-zpet { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .cil-zpet button {
   min-height: 2.75rem; padding: 0 0.9rem; border-radius: var(--r);
   border: 1px solid var(--stav-zruseny); color: var(--stav-zruseny); background: var(--pozadi);
 }
+.cil-zpet button.cil-shodne { border-color: var(--linka); color: var(--text); }
 .cil-jmeno small { display: block; font-weight: 400; color: var(--tlumeny); font-size: var(--pismo-popisek); }
 .cil-poradi .cil-cas { color: var(--tlumeny); font-size: var(--pismo-drobne); }
 .cil-opravy { display: flex; gap: 0.5rem; }
@@ -2323,15 +2335,11 @@ th.vlevo, td.vlevo { text-align: left; }
   border: 1px solid var(--linka); background: var(--pozadi);
 }
 .cil-opravy button:disabled { opacity: 0.35; cursor: default; }
-/* Zapnutá shoda v cíli (K7): tlačítko drží stav, protože rovnítko v řádku
-   je malé a u čtyřiceti lodí se lehko přehlédne. */
-.cil-opravy button[aria-pressed="true"] {
-  background: var(--voda); color: var(--papir); border-color: var(--voda);
-}
 /* Rozbalovací části: další lodě, znaky, nová loď, kódy. Zavřené, ať
    tlačítka lodí zůstanou nahoře a na očích. */
 .cil details { margin-top: 1.2rem; border-top: 1px solid var(--linka); padding-top: 0.4rem; }
 .cil details > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
+.cil .cil-lista details { margin: 0; border: 0; padding: 0; }
 .cil details .cil-lode { margin-top: 0.6rem; }
 .cil-znaky li input {
   flex: 1; min-width: 0; font: inherit; padding: 0.45rem 0.6rem; border-radius: var(--r);
@@ -2341,6 +2349,13 @@ th.vlevo, td.vlevo { text-align: left; }
 .cil-nova .formular { margin: 0.6rem 0 0; }
 .cil-nova .formular > button { background: var(--voda); color: var(--papir); }
 .cil-kody li { flex-wrap: wrap; }
+/* Ukončení s kódy (CI2): předvybraný kód drží výplň jako pilulka v appce. */
+.cil .cil-ukoncit form { justify-items: stretch; }
+.cil .cil-ukoncit form > button { justify-self: start; min-height: 2.75rem; }
+.cil-zbyle { list-style: none; margin: 0; padding: 0; }
+.cil-zbyle li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--linka); }
+.cil-zbyle .cil-volby button { text-align: center; }
+.cil-zbyle .cil-volby button[aria-pressed="true"] { background: var(--voda); color: var(--papir); border-color: var(--voda); }
 .cil-volby { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .cil-volby button { font-size: var(--pismo-popisek); padding: 0 0.5rem; }
 .cil-kody li.ma-kod b { color: var(--stav-zruseny); margin-right: 0.3rem; }
@@ -7565,27 +7580,16 @@ body:has(.nacrt-stranka-tv) main.obal { max-width: none; padding: 0; }
   --ukon-novinky: #9679a4;
 }
 
-/* Klíče tabů ročníku. „Co teď" a „Oprávnění" mají šeď, kterou má z téhož
-   důvodu Úvod u regaty: není to agenda mezi agendami. U Oprávnění je to
+/* Klíče tabů ročníku. „Oprávnění" má šeď, kterou má z téhož důvodu Úvod
+   u regaty: není to agenda mezi agendami. Je to
    navíc nutnost — původní okrová byla týž hex jako Směrnice (ΔE 0,0). */
-.dlazdice-sekci > li[data-polozka="coted"] { --ukon: var(--ukon-uvod); }
-.dlazdice-sekci > li[data-polozka="regaty"] { --ukon: var(--ukon-regaty); }
-/* <b>Tab Lodě má vlastní zelenou</b> (konzilium nad navigací ročníku, bod 4;
-   postaveno 11. 12. 2026). Uvolnil ji Kalendář, který se rozpustil
-   v Regatách; hex zůstal, jen se token přejmenoval. Do té doby nesl tab Lodě
-   barvu přihlášek regaty (ΔE 0) a dvojí význam by přežil v barvě, i když
-   slovo zmizelo. Platí jen pro pruh ročníku (`data-patro="rocnik"`):
-   dlaždice Přihlášky v okně regaty a veřejná sekce Lodě zůstávají v barvě
-   přihlášek, protože to přihlášky jsou. Klíč `lode` drží zelenou pro
-   starou adresu tabu Kapitáni, který etapa 3 sloučila do Lodí. */
-.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="prihlasky"],
-.dlazdice-sekci[data-patro="rocnik"] > li[data-polozka="lode"] { --ukon: var(--ukon-lode); }
+.dlazdice-sekci > li[data-polozka="kalendar"] { --ukon: var(--ukon-regaty); }
 .dlazdice-sekci > li[data-polozka="clanky"] { --ukon: var(--ukon-novinky); }
 .dlazdice-sekci > li[data-polozka="opravneni"] { --ukon: var(--ukon-uvod); }
 
-body:has(.vybrany-ukon[data-ukon="coted"]) { --ukon-strany: var(--ukon-uvod); }
-body:has(.vybrany-ukon[data-ukon="regaty"]) { --ukon-strany: var(--ukon-regaty); }
-body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="prihlasky"]),
+body:has(.vybrany-ukon[data-ukon="kalendar"]) { --ukon-strany: var(--ukon-regaty); }
+/* Detail lodi ve správě (NA9) drží zelenou zrušeného tabu Lodě. Veřejná
+   sekce Lodě regaty má týž klíč a barvu přihlášek, proto ten atribut patra. */
 body:has(.vybrany-ukon[data-patro="rocnik"][data-ukon="lode"]) { --ukon-strany: var(--ukon-lode); }
 body:has(.vybrany-ukon[data-ukon="clanky"]) { --ukon-strany: var(--ukon-novinky); }
 body:has(.vybrany-ukon[data-ukon="opravneni"]) { --ukon-strany: var(--ukon-uvod); }
@@ -7839,6 +7843,10 @@ button.obrys {
   border: 1px solid var(--hranice-pole); background: var(--pozadi); color: var(--text);
 }
 button.obrys:hover { border-color: var(--voda); color: var(--voda); }
+/* Rozjížďky předem ve formuláři vypsání (VR6): řádek a odkaz na stavbu. */
+.rozjizdky-predem { display: grid; gap: 0.4rem; }
+.rozjizdky-predem p { margin: 0; }
+.rozjizdka-predem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
 .vypsat-zavod { margin-top: 2rem; }
 .vypsat-zavod form { display: grid; gap: 0.6rem; justify-items: start; }
 .vypsat-zavod .poznamka { margin: 0; max-width: 44rem; }
@@ -7923,34 +7931,42 @@ body:has(.vybrany-ukon[data-ukon="novinky"]) { --ukon-strany: var(--ukon-novinky
 .dlazdice-sekci > li[data-polozka="pravidla"] { --ukon: var(--ukon-smernice); }
 body:has(.vybrany-ukon[data-ukon="pravidla"]) { --ukon-strany: var(--ukon-smernice); }
 
-/* Přihlášky ročníku (`app/sprava/[serie]/prihlasky`): důvod vrácení
-   a odmítnutí se píše do pole za druhým klepnutím. */
-.prihlasky-rocniku textarea { width: min(40rem, 100%); }
-
-/* <b>Lodě ročníku jako řádky</b> (konzilium nad navigací ročníku, bod 4,
-   etapa 3, 10. 12. 2026). Celý řádek je odkaz na detail lodi s cílem aspoň
-   44 px (dřív 18 px); „Schválit" čekající lodi stojí vpravo vedle něj.
-   Vybraná loď nese detail přímo pod svým řádkem. */
-.seznam-lodi { gap: 0; }
-.seznam-lodi > li { border-bottom: 1px solid var(--linka); }
-.seznam-lodi > li:last-child { border-bottom: 0; }
-.radek-lodi-pas { display: flex; align-items: center; gap: 0.5rem; }
-.radek-lodi {
-  flex: 1 1 auto; min-width: 0; min-height: 44px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem;
-  padding: 0.35rem 0.4rem; color: inherit;
+/* <b>Detail lodi</b> (`app/sprava/[serie]/lode/[lod]`, NA9-3): dlaždice
+   vedle sebe, na telefonu pod sebou. */
+.detail-lodi-dlazdice {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.8rem; align-items: start; margin-top: 0.8rem;
 }
-.radek-lodi:hover { background: var(--zvyrazneni); text-decoration: none; }
-.radek-lodi .nazev { font-weight: 600; color: var(--voda); }
-.radek-lodi .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
-.radek-lodi .stitek { margin-left: 0; }
-.radek-lodi-ukon { margin: 0; flex: 0 0 auto; }
-.radek-lodi-ukon button { min-height: 44px; }
-.seznam-lodi > li.vybrana > .radek-lodi-pas { background: var(--zvyrazneni); }
-/* Skok na kotvu nechá nad detailem vidět lepící hlavičku i řádek lodi:
-   detail jméno lodi neopakuje a hláška nesmí skončit pod hlavičkou. */
-.lod-detail { padding: 0.25rem 0.4rem 1rem; scroll-margin-top: 9rem; }
-.lod-detail h3 { font-size: var(--pismo); margin: 1.25rem 0 0.4rem; }
+.dlazdice-lodi {
+  background: var(--papir); border: 1px solid var(--linka); border-radius: var(--r);
+  padding: 0.8rem; min-width: 0;
+}
+.dlazdice-lodi.nevratne { border-color: var(--stav-zruseny); }
+.dlazdice-lodi h2 { font-size: var(--pismo-nadpis); margin: 0 0 0.5rem; }
+.dlazdice-lodi h3 { font-size: var(--pismo); margin: 1.1rem 0 0.4rem; }
+.dlazdice-lodi p { margin: 0 0 0.4rem; }
+.dlazdice-lodi .detail { color: var(--tlumeny); font-size: var(--pismo-drobne); }
+.dlazdice-lodi textarea { width: 100%; }
+
+/* Karta „Ročník · na tahu jsi ty" nad seznamem regat (NA3-3): táž červená
+   hrana jako řádek regaty, u které něco čeká. */
+.karta-rocniku {
+  background: var(--papir); border: 1px solid var(--linka);
+  border-left: 4px solid var(--stav-zruseny); border-radius: var(--r);
+  padding: 0.6rem 0.8rem; margin: 0.6rem 0 1rem;
+}
+.karta-rocniku h2 { font-size: var(--pismo); margin: 0; }
+.karta-rocniku h2 .detail { color: var(--tlumeny); font-weight: 400; }
+.karta-rocniku ul { list-style: none; margin: 0; padding: 0; }
+.karta-rocniku li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; }
+.karta-rocniku a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Detail lodi v řádku veřejných tabulek, jen pro rozhodčího a správce. */
+.detail-lodi-odkaz {
+  display: flex; width: fit-content; align-items: center; min-height: 44px;
+  padding: 0 0.7rem; margin-top: 0.3rem; font-size: var(--pismo-drobne); white-space: nowrap;
+}
+tr.mimo-pohar td { color: var(--tlumeny); }
 
 /* <b>Uznání výsledků za celou regatu</b> (konzilium 4. 12. 2026,
    `docs/konzilium/uznani-vysledku/ZAVER.md`, maketa `navrh/Uznani.html`).
@@ -8320,6 +8336,7 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 .rz-fc.pr b { white-space: normal; }
 .rz-fc.siroky { grid-column: 1 / -1; }
 .rz-fc.siroky b { color: var(--stav-zruseny); }
+.rz-fc.siroky.vracena b { color: inherit; }
 
 /* ---------- na koho se čeká ---------- */
 .rz-tah {
@@ -8430,6 +8447,11 @@ a.rz-btn:hover { text-decoration: none; color: var(--papir); }
 /* Zaškrtnutí v řádku, celé klepatelné (44 px): náprava u zrušení rozjížďky. */
 .rz-formular label.rz-zaskrt { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
 .rz-formular label.rz-zaskrt input { width: 22px; height: 22px; margin: 0; }
+/* Volba důvodu vrácení (VY6): pole pro větu jen u rozhodnutí komise. */
+.rz-vraceni label.rz-zaskrt input { flex: none; min-height: 22px; }
+.rz-vraceni label.rz-zaskrt small { display: block; color: var(--tlumeny); }
+.rz-vraceni:has(input[value="OmylVZapisu"]:checked) .rz-komise,
+.rz-vraceni:not(:has(input[name="vraceni"]:checked)) .rz-komise { display: none; }
 .rz-formular textarea, .rz-formular input:not([type="hidden"]) { font: inherit; width: 100%; min-height: 44px; }
 
 /* ---------- nová rozjížďka ---------- */
@@ -9802,3 +9824,8 @@ button.lnvt-m, a.lnvt-m { cursor: pointer; }
 }
 .mezikrok p { margin: 0 0 0.4rem; }
 .mezikrok .volba { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+
+/* Popisek tabulky pořadí (VY9): při posunu tabulky do strany drží vlevo. */
+.popisek-poradi { text-align: left; padding: 0.5rem 0.6rem; font-size: var(--pismo-drobne); }
+.popisek-poradi > span { position: sticky; left: 0.6rem; display: inline-block; max-width: min(100%, calc(100vw - 4rem)); }
+.shoda-bodu { color: var(--voda); font-weight: 700; }

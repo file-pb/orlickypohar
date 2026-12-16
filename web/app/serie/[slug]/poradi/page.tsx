@@ -6,7 +6,10 @@ import { Boky } from "@/app/boky";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
 import { NadpisTridy, TabyTrid, vyberTridu } from "@/app/tridy";
 import { body } from "@/app/body";
+import { lodeSeShodou, poKolika, vetyShody, vydano } from "@/lib/hlavicka-poradi";
 import { radekOpravy, VETA_PORADI } from "@/lib/uznani-pruh";
+import { nactiDetailyLodi } from "@/lib/detail-lodi-nacti";
+import { OdkazDetailLodi } from "@/app/odkaz-detail-lodi";
 import { kormidelnikRegaty, pujcovna } from "@/lib/slovnik-kapitana";
 
 // Stránky stojí na databázi, ne na obsahu známém v době buildu. Bez tohohle
@@ -41,6 +44,8 @@ export default async function Poradi({ params, searchParams }: Parametry) {
     throw e;
   }
   if (!poradi) notFound();
+  // Detail lodi jen rozhodčímu a správci ročníku (NA9-2).
+  const detaily = await nactiDetailyLodi(slug);
 
   const nic = poradi.kategorie.every((k) => k.lode.length === 0);
   // Taby jen pro třídy, které v pořadí něco mají — prázdný tab je slepá ulička.
@@ -95,6 +100,9 @@ export default async function Poradi({ params, searchParams }: Parametry) {
             kategorie={tridy.find((k) => k.kategorie === aktivni)!}
             zastavky={poradi.zastavky}
             slug={slug}
+            nazev={poradi.nazev}
+            regatCelkem={poradi.regatCelkem}
+            detail={detaily?.odkaz}
           />
           {predZastavkou && (
             <p className="poznamka">
@@ -108,7 +116,8 @@ export default async function Poradi({ params, searchParams }: Parametry) {
       <p className="poznamka">
         Vítěz regaty má 0 bodů, druhý 1 — vyhrává nejnižší součet. V závorce jsou
         škrty; řadí se podle sloupce <b>po škrtu</b>. <code>DNC</code> — loď na regatě
-        nebyla, <code>DSQ</code> — diskvalifikace (20 bodů). Ostatní v{" "}
+        nebyla a dostala tolik bodů, kolik lodí její kategorie bylo na regatu
+        přihlášených, <code>DSQ</code> — diskvalifikace (20 bodů). Ostatní v{" "}
         <Link href={`/serie/${slug}/pravidla#kody`}>tabulce kódů</Link>.{" "}
         <Link href="/pravidla">Jak se body počítají →</Link>
       </p>
@@ -120,18 +129,38 @@ function Tabulka({
   kategorie,
   zastavky,
   slug,
+  nazev,
+  regatCelkem,
+  detail,
 }: {
   kategorie: PoradiKategorie;
   zastavky: Zastavka[];
   slug: string;
+  nazev: string;
+  regatCelkem?: number | null;
+  detail?: (kategorie: string, lod: string) => string | undefined;
 }) {
   if (kategorie.lode.length === 0) return null;
+  const seShodou = lodeSeShodou(kategorie.lode);
+  const vydani = vydano(zastavky);
 
   return (
     // Třídu nese tab nad tabulkou, nebo `NadpisTridy`, když je jediná.
     <div style={{ marginBottom: "1.5rem" }}>
       <div className="tabulka-obal">
         <table>
+          {/* <b>Co to je, po které regatě a kdo to vydal</b> (VY9). V
+              `caption`, aby se to při tisku neodpojilo od tabulky. */}
+          <caption className="popisek-poradi">
+            <span>
+              <b>
+                {nazev} · {kategorie.kategorie} · průběžné pořadí
+              </b>
+              <br />
+              {poKolika(zastavky.length, regatCelkem)}
+              {vydani && ` ${vydani}.`}
+            </span>
+          </caption>
           <thead>
             <tr>
               <th className="lod">Loď</th>
@@ -155,6 +184,11 @@ function Tabulka({
               <tr key={l.lod}>
                 <td className="lod">
                   <span className="poradi-cislo">{l.poradiPoSkrtu}.</span> {l.lod}
+                  {seShodou.has(l.lod) && (
+                    <span className="shoda-bodu" title="Shoda bodů, vysvětlení je pod tabulkou" aria-label=", shoda bodů">
+                      *
+                    </span>
+                  )}
                   <Posun ted={l.poradiPoSkrtu} pred={l.poradiPred} />
                   {/* <b>Půjčovní loď</b> (konzilium půjčovní lodi, bod 7):
                       „půjčovna {název}“ textem, bez štítku a bez
@@ -168,6 +202,7 @@ function Tabulka({
                   ) : (
                     l.majitel && <div className="majitel">{l.majitel}</div>
                   )}
+                  <OdkazDetailLodi kam={detail?.(kategorie.kategorie, l.lod)} lod={l.lod} />
                 </td>
                 <td className="body">{body(l.bodyPoSkrtu)}</td>
                 <td className="cislo">{body(l.body)}</td>
@@ -204,6 +239,11 @@ function Tabulka({
           </tbody>
         </table>
       </div>
+      {vetyShody(kategorie.lode, zastavky).map((v) => (
+        <p key={v} className="poznamka">
+          * {v}
+        </p>
+      ))}
     </div>
   );
 }

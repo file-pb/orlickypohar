@@ -65,7 +65,7 @@ public class Velitel
 public static class Veleni
 {
     public const string NeniVelitel =
-        "Velitelský čas drží hlavní startér. Chceš-li startovat, převezmi velení.";
+        "Velitelský čas drží ten, kdo velí. Když se jeho telefon minutu neozývá, převezmi velení.";
 
     /// <summary>
     /// Proč start od tohohle člověka nesmí přepsat ten, který už je
@@ -100,7 +100,7 @@ public static class Veleni
         "Regata se dnes nejede, takže není čemu velet. Velení jde převzít jen ve dnech regaty.";
 
     public const string NeniVelitelPreruseni =
-        "Odložit a odvolat start smí jen ten, kdo velí. Chceš-li to udělat ty, převezmi velení.";
+        "Odložit a odvolat start smí jen ten, kdo velí. Když se jeho telefon minutu neozývá, převezmi velení.";
 
     /// <summary>
     /// Proč tenhle člověk nesmí start odložit, odvolat ani svěsit

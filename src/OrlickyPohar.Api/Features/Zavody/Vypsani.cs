@@ -55,7 +55,8 @@ public record VypsaniVstup(
     // Dva body, které vydává pořadatel sám (nález R21). Aditivně, na konci.
     string? Draha = null,
     TimeOnly? PosledniStartV = null,
-    string? MistoKonani = null);
+    string? MistoKonani = null,
+    int? PocetRozjizdek = null);
 
 /// <summary>
 /// <b>Vypsání závodu jako dokument.</b> Čisté funkce, bez databáze.
@@ -174,6 +175,22 @@ public static class Vypsani
     private const string NeodepiraOdvolani =
         "Pohár právo na odvolání neodepírá.";
 
+    /// <summary>Nejvyšší počet rozjížděk ve vypsání; nad ním je to překlep.</summary>
+    public const int NejvicRozjizdek = 30;
+
+    /// <summary>Proč počet rozjížděk ve vypsání neplatí, nebo <c>null</c>.</summary>
+    public static string? ProcNejdePocetRozjizdek(int? pocet) =>
+        pocet is null or (>= 1 and <= NejvicRozjizdek)
+            ? null
+            : $"Počet rozjížděk je od 1 do {NejvicRozjizdek}, nebo nech pole prázdné.";
+
+    /// <summary>
+    /// Orientační start první rozjížďky podle vypsání: vyzývací znamení
+    /// plus délka procedury (ZPJ 26), tedy okamžik startu, ne vlajky.
+    /// </summary>
+    public static DateTimeOffset? OrientacniStart(DateTimeOffset? znameni, int delkaProceduryMin) =>
+        znameni?.ToUniversalTime().AddMinutes(delkaProceduryMin);
+
     /// <summary>Sestaví vypsání podle osnovy Dodatku J1.</summary>
     public static VypsaniDto Sestav(VypsaniVstup v)
     {
@@ -228,6 +245,9 @@ public static class Vypsani
         radky.Add(string.IsNullOrWhiteSpace(v.MistoKonani)
             ? "Místo konání: neuvedené"
             : $"Místo konání: {v.MistoKonani.Trim()}");
+        // Prázdný počet se nepřizná jako „neuvedený": povinný bod J1 to
+        // není a regata, která ho neříká, nic nedluží.
+        if (v.PocetRozjizdek is { } pocet) radky.Add($"Plánovaný počet rozjížděk: {pocet}");
 
         return string.Join("\n", radky);
     }

@@ -31,6 +31,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// </summary>
     public DbSet<Velitel> Velitele => Set<Velitel>();
     public DbSet<Pomocnik> Pomocnici => Set<Pomocnik>();
+    /// <summary>Kdy se který telefon u regaty naposledy ozval (ST3).</summary>
+    public DbSet<ZnameniTelefonu> ZnameniTelefonu => Set<ZnameniTelefonu>();
+    /// <summary>Úkony startu s autorem a stavem předtím; velitel jimi přebije zástupce (ST3-6).</summary>
+    public DbSet<RazitkoStartu> RazitkaStartu => Set<RazitkoStartu>();
     public DbSet<Rozjizdka> Rozjizdky => Set<Rozjizdka>();
     public DbSet<ZaznamUznani> HistorieUznani => Set<ZaznamUznani>();
     public DbSet<Features.Sprava.ZaznamUkonu> ZaznamyUkonu => Set<Features.Sprava.ZaznamUkonu>();
@@ -527,6 +531,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         rozjizdka.HasOne(x => x.Zavod).WithMany(x => x.Rozjizdky).HasForeignKey(x => x.ZavodId)
             .OnDelete(DeleteBehavior.Cascade);
         rozjizdka.Property(x => x.DuvodRevize).HasMaxLength(400);
+        // O předponu „rozhodla komise: " delší než text z formuláře.
+        rozjizdka.Property(x => x.DuvodVraceni).HasMaxLength(500);
         rozjizdka.HasIndex(x => new { x.ZavodId, x.Cislo }).IsUnique();
 
         var podani = b.Entity<PodaniProtestu>();
@@ -756,6 +762,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // bez konce. Řada ostatních je doklad, do kterého se nekouká
         // jinak než celým výpisem.
         velitel.HasIndex(x => new { x.ZavodId, x.DoV });
+
+        var znameni = b.Entity<Features.Zavody.ZnameniTelefonu>();
+        znameni.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)
+            .OnDelete(DeleteBehavior.Cascade);
+        // Jeden telefon, jeden řádek — vkládá se s ON CONFLICT.
+        znameni.HasIndex(x => new { x.ZavodId, x.UzivatelId }).IsUnique();
+
+        var razitko = b.Entity<Features.Zavody.RazitkoStartu>();
+        razitko.HasOne(x => x.Rozjizdka).WithMany().HasForeignKey(x => x.RozjizdkaId)
+            .OnDelete(DeleteBehavior.Cascade);
+        razitko.HasIndex(x => new { x.RozjizdkaId, x.ZapsanoV });
 
         var pomocnik = b.Entity<Features.Zavody.Pomocnik>();
         pomocnik.HasOne(x => x.Zavod).WithMany().HasForeignKey(x => x.ZavodId)

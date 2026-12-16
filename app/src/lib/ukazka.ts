@@ -318,6 +318,7 @@ const postavene = new Map<string, Record<string, unknown>>();
 
 function nachystejTresty(data: Record<string, unknown>): void {
   postavene.clear();
+  presunute.clear();
   vyhlaseno = [];
   dalsiUkonId = 1;
   tresty = [];
@@ -577,12 +578,10 @@ function zapis(z: S['ZavodDetailDto'], cislo: number): unknown {
  * ročník se chová, jako by nebyl) a prázdná obrazovka je čitelnější než
  * vymyšlená odpověď, která by v ukázce tvrdila něco, co v ní není.
  */
-/** Drží si ukázka velení? Přepne se, až si o ně rozhodčí řekne. */
 let klonyUkazky: { tratId: number; rozjizdka: number | null; stav: string }[] = [
   { tratId: 9004, rozjizdka: 4, stav: 'Hotovo' },
   { tratId: 9005, rozjizdka: 5, stav: 'Hotovo' },
 ];
-let veliUkazka = false;
 /** Přesunutá bóje → nová, jako řetěz nahrazení na serveru. */
 const presunute = new Map<number, number>();
 
@@ -894,17 +893,24 @@ export function ukazkaOdpovez(cesta: string, init?: { method?: string; body?: st
   }
 
   // <b>Kdo velí.</b> Ve snímku to není a být nemůže — velení je stav
-  // chvíle, ne zápis regaty. Ukázka tedy odpovídá sama: velí někdo
-  // jiný, dokud si o velení rozhodčí neřekne. Bez toho by pilulka
-  // v hlavičce zůstala navždy viset na „velení…".
-  if (/\/vysledky\/[^/]+\/velitel$/.test(c)) {
-    if (metoda === 'POST') veliUkazka = true;
+  // chvíle, ne zápis regaty. V ukázce velí ten, kdo drží telefon (troubí
+  // jen velící, ST3), a pod ním stojí pořadatelka a pomocník.
+  if (/\/vysledky\/[^/]+\/(velitel|veleni\/znameni)$/.test(c)) {
+    const ted = new Date().toISOString();
+    const rano = new Date(Date.now() - 4 * 3_600_000).toISOString();
+    const clen = (uzivatelId: string, jmeno: string, vrstva: S['VrstvaVeleni'], posledni: string) => ({
+      uzivatelId, jmeno, vrstva, odV: rano, posledniZnameniV: posledni, prevzetiV: null,
+      jsemTo: uzivatelId === 'ukazka',
+    });
     return Promise.resolve(
       odpoved(200, {
-        uzivatelId: veliUkazka ? 'ukazka' : 'milos',
-        jmeno: veliUkazka ? 'ty' : 'Miloš',
-        odV: new Date().toISOString(),
-        jsemTo: veliUkazka,
+        uzivatelId: 'ukazka', jmeno: 'ty', odV: rano, jsemTo: true, historie: [], ted,
+        poradi: [
+          clen('ukazka', 'Ty', 'Rozhodci', ted),
+          clen('jana', 'Jana Nováková', 'Poradatel', ted),
+          clen('honza', 'Honza Linhart', 'Pomocnik', new Date(Date.now() - 6 * 60_000).toISOString()),
+        ],
+        mezitim: null,
       }),
     );
   }

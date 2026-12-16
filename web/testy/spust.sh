@@ -24,6 +24,10 @@ echo "== Výzva kapitánům na úvodu =="
 node --experimental-strip-types ./vyzva.test.ts
 
 echo
+echo "== Úvod webu: věta a tlačítko podle fáze =="
+node --experimental-strip-types ./uvod.test.ts
+
+echo
 echo "== Nabídka klonů po přenastavení bóje =="
 node --experimental-strip-types ./klony-boje.test.ts
 
@@ -90,6 +94,10 @@ node --experimental-strip-types ./presun.test.ts
 echo
 echo "== Shoda v cíli =="
 node --experimental-strip-types ./shoda.test.ts
+
+echo
+echo "== Ukončení rozjížďky s kódy =="
+node --experimental-strip-types ./ukonceni.test.ts
 
 # Místní čas Orlíku proti okamžiku. Dvě pasti: server jede v UTC a posun
 # se musí počítat k tomu dni, ne k dnešku.
@@ -165,6 +173,11 @@ node --experimental-strip-types ./nahled-trati.test.ts
 echo
 echo "== Kam po přihlášení =="
 node --experimental-strip-types ./kam-po-prihlaseni.test.ts
+node --experimental-strip-types ./pristani-spravy.test.ts
+
+echo
+echo "== Rozjížďky předem ve vypsání =="
+node --experimental-strip-types ./rozjizdky-predem.test.ts
 
 # NA5 (14. 12. 2026): tab správy jen tomu, koho server pustí; pravda
 # v data/prava-tabu.json, druhou stranu hlídá PravaTabuTests na API.
@@ -177,6 +190,7 @@ node --experimental-strip-types ./prava-tabu.test.ts
 echo
 echo "== Na tahu jsi ty =="
 node --experimental-strip-types ./na-tahu.test.ts
+node --experimental-strip-types ./detail-lodi.test.ts
 
 echo
 echo "== Výzva jen tomu, kdo v poháru není =="
@@ -219,3 +233,7 @@ node --experimental-strip-types ./prihlaska-formular.test.ts
 echo
 echo "== Potvrzení po přepnutí stavu rozjížďky =="
 node --experimental-strip-types ./potvrzeni-stavu.test.ts
+
+echo
+echo "== Popisek tabulky pořadí a shoda bodů =="
+node --experimental-strip-types ./hlavicka-poradi.test.ts

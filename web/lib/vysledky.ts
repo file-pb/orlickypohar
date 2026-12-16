@@ -186,10 +186,13 @@ export async function prepniStav(
   cislo: number,
   stav: StavVysledku,
   duvod?: string,
+  /** Jen u vrácení zrušené do hry, tam povinné (VY6). */
+  vraceni?: components["schemas"]["VraceniZrusene"],
 ): Promise<string | null> {
   return zapis(kam(serie, `/${encodeURIComponent(zavod)}/rozjizdky/${cislo}/stav`), {
     stav,
     duvod,
+    vraceni,
   });
 }
 

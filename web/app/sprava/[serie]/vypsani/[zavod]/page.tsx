@@ -7,6 +7,8 @@ import { mistniZOkamziku } from "@/lib/cas-praha";
 import { jeKrokVpred, prechod, zastavka } from "@/lib/kalendar";
 import { stavRegatyAkce } from "@/app/sprava/stav-regaty-akce";
 import { nactiRozjizdky } from "@/lib/vysledky";
+import { nactiTrate } from "@/lib/trat";
+import { rozjizdkyPredem } from "@/lib/rozjizdky-predem";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { protestyAkce, vypsaniAkce } from "./akce";
 
@@ -57,9 +59,15 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
   // Kolik podaných protestů by vypnutí schovalo — jen u zapnutých a jen
   // tomu, kdo přepínač smí. Nenačtené = neznámo, a pak se ptá vždycky.
   const zapnute = z.protestyZapnute !== false;
+  const [prehled, trate] = await Promise.all([
+    nactiRozjizdky(serie, zavod).catch(() => ({ data: undefined })),
+    nactiTrate(serie, zavod).catch(() => null),
+  ]);
+  const rozjizdky = prehled.data?.rozjizdky;
+  const predem = rozjizdkyPredem(rozjizdky, trate, z.stav);
   const podanych =
     z.smiProtesty && zapnute
-      ? (await nactiRozjizdky(serie, zavod).catch(() => ({ data: undefined }))).data?.rozjizdky.reduce(
+      ? rozjizdky?.reduce(
           (n, r) => n + (r.podani ?? []).filter((p) => !p.stazenoV).length,
           0,
         )
@@ -100,7 +108,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
       <p className="poznamka">
         Z těchto údajů se skládá <b>vypsání závodu</b>; co zůstane prázdné, dokument přizná.
         Termín, název a počty do poháru se mění na řádku regaty v tabu{" "}
-        <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
+        <Link href={`/sprava/${serie}#${zavod}`}>Kalendář</Link>.
       </p>
 
       <form action={vypsaniAkce} className="formular dvojice">
@@ -138,6 +146,45 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
             tenhle text je popis, ne předpis trati.
           </span>
         </label>
+
+        {/* <b>Počet a první rozjížďka předem</b> (VR6, 14. 12. 2026). Počet
+            je údaj do dokumentu, bodování ho nečte. Uložením vznikne jen
+            první rozjížďka, aby k ní šla naplánovat trať; stavba sama
+            zůstává na své obrazovce, tady je na ni jen odkaz. */}
+        <label className="siroke">
+          Kolik rozjížděk se pojede
+          <input
+            type="number"
+            name="pocetRozjizdek"
+            min={1}
+            max={30}
+            inputMode="numeric"
+            defaultValue={z.pocetRozjizdek ?? ""}
+          />
+          <span className="poznamka">
+            Stojí ve vypsání. Na vodě rozhodčí rozjížďky dál přidává a ubírá.
+          </span>
+        </label>
+        {predem && (
+          <div className="siroke rozjizdky-predem" id="rozjizdky-predem">
+            <b>Rozjížďky předem</b>
+            {predem.radky.map((r) => (
+              <p key={r.cislo} className="rozjizdka-predem">
+                <span>
+                  <b>{r.cislo}. rozjížďka</b> <span className="poznamka">{r.popis}</span>
+                </span>
+                <Link
+                  className="tlacitko druhotne"
+                  href={`/sprava/${serie}/boje/${zavod}${r.trat ? `?trat=${r.trat}` : ""}`}
+                >
+                  {r.trat ? "Otevřít trať" : "Naplánovat trať"}
+                  <span className="skryte"> {r.cislo}. rozjížďky</span>
+                </Link>
+              </p>
+            ))}
+            {predem.veta && <p className="poznamka">{predem.veta}</p>}
+          </div>
+        )}
 
         <label>
           Po kolikáté se poslední den nestartuje
@@ -282,7 +329,7 @@ export default async function VypsaniZastavky({ params, searchParams }: Parametr
         z.stav === "Planovany" && (
           <p className="poznamka" id="vypsat">
             Vypsat závod půjde, až rozhodčí potvrdí termín v tabu{" "}
-            <Link href={`/sprava/${serie}/regaty#${zavod}`}>Regaty</Link>.
+            <Link href={`/sprava/${serie}#${zavod}`}>Kalendář</Link>.
           </p>
         )
       )}

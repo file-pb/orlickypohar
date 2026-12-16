@@ -27,7 +27,8 @@ public class VypsaniTests
         IReadOnlyList<string>? kategorie = null,
         string? draha = null,
         TimeOnly? posledniStart = null,
-        string? misto = null) =>
+        string? misto = null,
+        int? rozjizdek = null) =>
         new(
             "Orlický pohár 2027", 2027,
             "Jarní vítr", new DateOnly(2027, 5, 15), null,
@@ -39,10 +40,39 @@ public class VypsaniTests
             skrtySerie,
             PravidlaBodovani.V1,
             maSmernice,
-            draha, posledniStart, misto);
+            draha, posledniStart, misto, rozjizdek);
 
     private static string? Text(VypsaniDto d, string bod) =>
         d.Body.Single(b => b.Bod == bod).Text;
+
+    /// <summary>Počet rozjížděk stojí v záhlaví, a když ho regata neříká, dokument o něm mlčí (VR6).</summary>
+    [Fact]
+    public void Pocet_rozjizdek_stoji_v_zahlavi_a_prazdny_se_nepripomina()
+    {
+        Assert.Contains("Plánovaný počet rozjížděk: 3", Text(Vypsani.Sestav(Vstup(rozjizdek: 3)), "J1.1(1)"));
+
+        var bez = Vypsani.Sestav(Vstup());
+        Assert.DoesNotContain("rozjížděk", Text(bez, "J1.1(1)"));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1, true)]
+    [InlineData(Vypsani.NejvicRozjizdek, true)]
+    [InlineData(0, false)]
+    [InlineData(-2, false)]
+    [InlineData(Vypsani.NejvicRozjizdek + 1, false)]
+    public void Pocet_rozjizdek_ma_meze(int? pocet, bool plati) =>
+        Assert.Equal(plati, Vypsani.ProcNejdePocetRozjizdek(pocet) is null);
+
+    /// <summary>Ve vypsání je čas vlajky, orientační je start: o délku procedury později.</summary>
+    [Fact]
+    public void Orientacni_start_je_po_procedure()
+    {
+        var znameni = new DateTimeOffset(2027, 5, 15, 10, 55, 0, TimeSpan.FromHours(2));
+        Assert.Equal(new DateTimeOffset(2027, 5, 15, 9, 0, 0, TimeSpan.Zero), Vypsani.OrientacniStart(znameni, 5));
+        Assert.Null(Vypsani.OrientacniStart(null, 5));
+    }
 
     /// <summary>
     /// <b>Ta věta, kvůli které pravidla vůbec platí.</b> Pohár není

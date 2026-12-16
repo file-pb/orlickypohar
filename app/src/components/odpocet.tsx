@@ -89,6 +89,7 @@ export function Odpocet({
   naTrat,
   naOhlaseni,
   naPredcasnyStart,
+  velim = true,
   naPresCaru,
   naPotvrzeniOcs,
   naTrest,
@@ -196,6 +197,11 @@ export function Odpocet({
    */
   naPredcasnyStart?: (cislo: number) => void;
   /**
+   * Velí tenhle telefon podle pořadí (ST3, `veliTentoTelefon`)? Troubí jen
+   * on; panel ani dlaždice se tím nemění.
+   */
+  velim?: boolean;
+  /**
    * <b>Přes čáru během procedury</b> (ST9, Filip 14. 12. 2026): táž
    * dlaždice jako OCS, do startu pod tímhle jménem a klepnutelná.
    */
@@ -209,8 +215,8 @@ export function Odpocet({
    * <b>Tenhle telefon drží pomocník</b> (ST10-1, Filip 14. 12. 2026): na
    * startu dostane jen „Přes čáru" a „Dotek značky" a obojí jde veliteli
    * jako návrh. Zbytek panelu velitele nevidí — <i>„pomocník nikdy
-   * nerozhoduje sám"</i>. Rozlišuje se příznakem pomocníka; až bude
-   * velení podle pořadí (ST3), napojí se sem `veliTentoTelefon`.
+   * nerozhoduje sám"</i>. Převezme-li velení podle pořadí (ST3), prop
+   * zmizí a dostane panel velitele.
    */
   pomocnik?: { naNavrh: (cislo: number, co: 'PresCaru' | 'Dotek') => void };
   /**
@@ -272,7 +278,7 @@ export function Odpocet({
   // troubit bez vyzvání. Co a kdy se ozve, je partitura (`lib/hlaseni.ts`);
   // tady se jen pozná, kdo je u toho.
   const veli = Boolean(naSpusteni || naUkon);
-  const dirigent = useDirigent(stav, ted, delkaS, veli);
+  const dirigent = useDirigent(stav, ted, delkaS, veli, velim);
   // Restart v okně procedury by umlčel klakson i hlas a vypnul Nerušit —
   // samoaktualizace proto počká (`restart.ts`).
   useZamekRestartu('start', veli && startDrzi(stav, ted, delkaS));
@@ -546,12 +552,10 @@ export function Odpocet({
 
       {/* Třetí karta pod jménem regaty, vedle startu a cíle: značka chybí
           tady a teď, a dosud se to dalo vyhlásit jedině z webu.
-          <b>Od DR10 už před startem</b> (Filip, 14. 12. 2026): pokyn lodím
-          jde vyhlásit, kdykoliv je rozjížďka na řadě, takže karta stojí
-          na svém místě od začátku a po startu neposkočí — Cíl se nad ni
-          jen přidá. Změnu úseku a značku obrazovka trati do startu
-          ztlumí, tutéž mez drží server. */}
-      {naTrat ? (
+          <b>Jen za jízdy</b> (Filip, 15. 12. 2026): před startem by stála
+          nad úkony startu a Odložit i Zrušit by odsunula. Pokyn lodím má
+          do té doby vlastní tlačítko dole pod tresty. */}
+      {naTrat && stav.druh === 'jede' ? (
         <Pressable
           onPress={naTrat}
           style={({ pressed }) => [
@@ -620,6 +624,25 @@ export function Odpocet({
         </>
       ) : null}
 
+      {/* <b>Pokyn lodím před startem stojí dole</b> (DR10, Filip 15. 12. 2026:
+          „Dole pod 360°/720°"). Vesty pod Y a zákaz spinakrů se hlásí před
+          startem, a přitom se nad tlačítkem nic neposune: odpočet, Odložit
+          i Zrušit zůstávají, kde je rozhodčí má v ruce. Vede na tutéž
+          obrazovku jako karta Trať, která ho za jízdy vystřídá. */}
+      {naTrat && stav.druh !== 'jede' ? (
+        <Pressable
+          onPress={naTrat}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.cil,
+            stav.druh !== 'bezCasu' && s.podDlazdicemi,
+            { borderColor: t.linka, backgroundColor: t.papir, opacity: pressed ? 0.6 : 1 },
+          ]}>
+          <Text style={[s.cilText, { color: t.text }]}>
+            Pokyn lodím — vlajka Y, příkaz nebo zákaz
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* <b>Pruh trestů na trati</b> (`Jede.dc.html`). Bez něj šel trest
           zapsat, ale už ne odkliknout — appka tedy věděla o uložení
@@ -2353,8 +2376,12 @@ const s = StyleSheet.create({
   // Volby sedí hned pod panelem — proto se záporným okrajem vracejí
   // zpátky k němu a odstup drží až pod sebou.
   volby: { flexDirection: 'row', gap: 8, marginTop: -8, marginBottom: 16 },
-  cil: { borderWidth: 2, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: -8, marginBottom: 16 },
-  cilText: { fontSize: 16, fontWeight: '700' },
+  cil: { borderWidth: 2, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 14, alignItems: 'center', marginTop: -8, marginBottom: 16 },
+  // `cil` je odsazený pod panel startu; pod dlaždicemi by je překryl.
+  podDlazdicemi: { marginTop: 10, marginBottom: 0 },
+  // Na střed i na dvou řádcích: „Trať — pokyn lodím, změna úseku, značka
+  // chybí" se na jeden nevejde a lepila se na levý okraj.
+  cilText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
   radekPodPanelem: { fontSize: 13, fontWeight: '600', marginTop: -8, marginBottom: 12, lineHeight: 18 },
 
   // Přepínač hlasu je řádek, ne tlačítko: mačká se jednou za den, kdežto
