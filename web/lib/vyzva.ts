@@ -1,13 +1,11 @@
 /**
  * Ročník, do kterého už nemá smysl loď registrovat: má regaty a žádná
- * z nich není před sebou (všechny odjeté, potvrzené nebo zrušené). Ročník
- * bez regat se teprve chystá, takže registrace jde.
+ * z nich není před sebou (všechny odjeté nebo zrušené). Ročník bez regat
+ * se teprve chystá, takže registrace jde. `Potvrzeny` je potvrzený
+ * <b>termín</b> regaty, která teprve bude, ne potvrzené výsledky.
  */
 export function rocnikSkoncil(zavody: { stav: string }[]): boolean {
-  return (
-    zavody.length > 0 &&
-    zavody.every((z) => z.stav === "Odjety" || z.stav === "Potvrzeny" || z.stav === "Zruseny")
-  );
+  return zavody.length > 0 && zavody.every((z) => z.stav === "Odjety" || z.stav === "Zruseny");
 }
 
 /**
@@ -27,6 +25,6 @@ export function vyzvaKPrihlasce(
   if (rocnikSkoncil(zavody)) return "skoncil";
   const platne = zavody.filter((z) => z.stav !== "Zruseny");
   if (platne.some((z) => z.datum <= dnes && dnes <= (z.datumKonce ?? z.datum))) return "den-regaty";
-  const zacal = platne.some((z) => z.stav === "Odjety" || z.stav === "Potvrzeny" || z.datum < dnes);
+  const zacal = platne.some((z) => z.stav === "Odjety" || z.datum < dnes);
   return zacal ? "druhotna" : "vyrazna";
 }

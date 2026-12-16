@@ -51,43 +51,13 @@ export function PrijetiTrati({
   const okraj = faze === 'vraceno' ? t.vystraha : faze === 'prijato' ? t.stavVypsany : t.linka;
   // TR7: dlaždice „Zamčeno, jede se N. rozjížďka" nad tlačítky.
   const zamek = zamekJizdy(trat.zamcenoJizdou);
-  const Zamek = () =>
-    zamek ? (
-      <View
-        accessibilityRole="text"
-        style={[s.zamek, { borderColor: t.vystraha, backgroundColor: t.zvyrazneni }]}>
-        <Text style={[s.zamekText, { color: t.text }]}>🔒 {zamek}</Text>
-      </View>
-    ) : null;
-
-  const Tlacitko = ({
-    text,
-    onPress,
-    barva = t.voda,
-    obrys = false,
-    label,
-  }: {
-    text: string;
-    onPress: () => void;
-    barva?: string;
-    obrys?: boolean;
-    label?: string;
-  }) => (
-    <Pressable
-      disabled={posila}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label ?? text}
-      style={({ pressed }) => [
-        s.tlacitko,
-        obrys
-          ? { borderWidth: 1.5, borderColor: barva, backgroundColor: 'transparent' }
-          : { backgroundColor: barva },
-        { opacity: posila ? 0.5 : pressed ? 0.7 : 1 },
-      ]}>
-      <Text style={[s.tlacitkoText, { color: obrys ? barva : '#fff' }]}>{text}</Text>
-    </Pressable>
-  );
+  const pruhZamku = zamek ? (
+    <View
+      accessibilityRole="text"
+      style={[s.zamek, { borderColor: t.vystraha, backgroundColor: t.zvyrazneni }]}>
+      <Text style={[s.zamekText, { color: t.text }]}>🔒 {zamek}</Text>
+    </View>
+  ) : null;
 
   return (
     <View style={[s.blok, { backgroundColor: t.papir, borderColor: okraj, borderWidth: faze === 'stavi' || faze === 'ceka' ? 1 : 2 }]}>
@@ -102,8 +72,9 @@ export function PrijetiTrati({
             {trat.prijal ? `Přijal ${trat.prijal}. ` : ''}Trať je zamčená a závodníci ji vidí v appce
             i na webu.
           </Text>
-          <Zamek />
+          {pruhZamku}
           <Tlacitko
+            posila={posila}
             text={trat.cisloRozjizdky ? `Ke startu ${trat.cisloRozjizdky}. rozjížďky ›` : 'Ke startu rozjížďky ›'}
             barva={t.stavVypsany}
             onPress={keStartu}
@@ -117,16 +88,16 @@ export function PrijetiTrati({
                 </Text>
                 <View style={s.dvojice}>
                   <View style={{ flex: 1 }}>
-                    <Tlacitko text="Nechat zamčené" obrys barva={t.text} onPress={() => setPrestavuje(false)} />
+                    <Tlacitko posila={posila} text="Nechat zamčené" obrys barva={t.text} onPress={() => setPrestavuje(false)} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Tlacitko text="Ano, odemkni" obrys barva={t.vystraha} onPress={prestavba} />
+                    <Tlacitko posila={posila} text="Ano, odemkni" obrys barva={t.vystraha} onPress={prestavba} />
                   </View>
                 </View>
               </View>
             ) : (
               <View style={{ marginTop: 10 }}>
-                <Tlacitko text="Odemknout na přestavbu…" obrys barva={t.tlumeny} onPress={() => setPrestavuje(true)} />
+                <Tlacitko posila={posila} text="Odemknout na přestavbu…" obrys barva={t.tlumeny} onPress={() => setPrestavuje(true)} />
               </View>
             )
           ) : null}
@@ -167,10 +138,11 @@ export function PrijetiTrati({
           </Text>
           <View style={s.dvojice}>
             <View style={{ flex: 1 }}>
-              <Tlacitko text="Zpět" obrys barva={t.text} onPress={() => setVraci(false)} />
+              <Tlacitko posila={posila} text="Zpět" obrys barva={t.text} onPress={() => setVraci(false)} />
             </View>
             <View style={{ flex: 1 }}>
               <Tlacitko
+                posila={posila}
                 text="Vrátit staviteli"
                 obrys
                 barva={t.stavZruseny}
@@ -211,7 +183,7 @@ export function PrijetiTrati({
             ))}
           </View>
 
-          <Zamek />
+          {pruhZamku}
           {faze === 'ceka' && trat.smiPrijmout && !pomocnik && trat.procNejdePrijmout ? (
             <Text style={[s.veta, { color: t.text, fontWeight: '600' }]} accessibilityRole="alert">
               {trat.procNejdePrijmout}
@@ -221,13 +193,13 @@ export function PrijetiTrati({
             trat.smiPrijmout && !pomocnik ? (
               <View style={s.dvojice}>
                 <View style={{ flex: 1 }}>
-                  <Tlacitko text="Vrátit…" obrys barva={t.text} onPress={() => setVraci(true)} label="Vrátit staviteli s důvodem" />
+                  <Tlacitko posila={posila} text="Vrátit…" obrys barva={t.text} onPress={() => setVraci(true)} label="Vrátit staviteli s důvodem" />
                 </View>
                 {/* TR7: po vyzývacím znamení věta místo Přijmout trať;
                     server by přijetí odmítl touž větou. */}
                 {!trat.procNejdePrijmout ? (
                   <View style={{ flex: 1 }}>
-                    <Tlacitko text="Přijmout trať" barva={t.stavVypsany} onPress={() => posun('prijeti')} />
+                    <Tlacitko posila={posila} text="Přijmout trať" barva={t.stavVypsany} onPress={() => posun('prijeti')} />
                   </View>
                 ) : null}
               </View>
@@ -238,6 +210,7 @@ export function PrijetiTrati({
             )
           ) : trat.smiHlasitHotovo ? (
             <Tlacitko
+              posila={posila}
               text={faze === 'vraceno' ? 'Opraveno, hlásit hotovo' : 'Hlásit hotovo'}
               onPress={() => posun('hotovo')}
             />
@@ -245,6 +218,47 @@ export function PrijetiTrati({
         </>
       )}
     </View>
+  );
+}
+
+/**
+ * <b>Mimo `PrijetiTrati` schválně.</b> Komponenta vyrobená při vykreslení
+ * je pokaždé jiný typ, takže ji React odpojí a připojí znovu — a tady
+ * vykresluje každá nová poloha. Stisk, do kterého se trefila, se ztratil
+ * beze slova (proklik 15. 12. 2026). Hlídá to `testy/komponenty.test.ts`.
+ */
+function Tlacitko({
+  posila,
+  text,
+  onPress,
+  barva,
+  obrys = false,
+  label,
+}: {
+  posila: boolean;
+  text: string;
+  onPress: () => void;
+  barva?: string;
+  obrys?: boolean;
+  label?: string;
+}) {
+  const t = useTheme();
+  const vypln = barva ?? t.voda;
+  return (
+    <Pressable
+      disabled={posila}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? text}
+      style={({ pressed }) => [
+        s.tlacitko,
+        obrys
+          ? { borderWidth: 1.5, borderColor: vypln, backgroundColor: 'transparent' }
+          : { backgroundColor: vypln },
+        { opacity: posila ? 0.5 : pressed ? 0.7 : 1 },
+      ]}>
+      <Text style={[s.tlacitkoText, { color: obrys ? vypln : '#fff' }]}>{text}</Text>
+    </Pressable>
   );
 }
 

@@ -313,3 +313,8 @@ echo "== Dlaždice lodi =="
 echo
 echo "== Formulář přihlášky =="
 "${NODE[@]}" ./prihlaska-pole.test.ts
+
+# Komponenta vyrobená uvnitř jiné ztrácí klepnutí (15. 12. 2026).
+echo
+echo "== Komponenty mimo vykreslení =="
+"${NODE[@]}" ./komponenty.test.ts

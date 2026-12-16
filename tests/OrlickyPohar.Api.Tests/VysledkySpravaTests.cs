@@ -9,6 +9,7 @@ using OrlickyPohar.Api.Features.Boje;
 using OrlickyPohar.Api.Features.Bodovani;
 using OrlickyPohar.Api.Features.Identita;
 using OrlickyPohar.Api.Features.Import;
+using OrlickyPohar.Api.Features.Sprava;
 using OrlickyPohar.Api.Features.Zavody;
 
 namespace OrlickyPohar.Api.Tests;
@@ -277,10 +278,25 @@ public class VysledkySpravaTests(PostgresFixture fixture)
 
         // Zpátky se z eliminace chodí jako návrh a rozjížďka se vrací tam,
         // kam patří podle zápisu — ne natvrdo na „plánovaná".
+        // Bez jednoho ze dvou důvodů ji server nevrátí ani správci (VY6).
+        Assert.Contains("N nevisela", await sprava.PrepniStavAsync(
+            rozjizdka, StavVysledku.Navrzeno, "jen tak", spravce: true, default));
+        Assert.Equal(StavRozjizdky.Zrusena, rozjizdka.Stav);
+
         Assert.Null(await sprava.PrepniStavAsync(
-            rozjizdka, StavVysledku.Navrzeno, null, spravce: true, default));
+            rozjizdka, StavVysledku.Navrzeno, "rozhodnutí č. 3", spravce: true, default,
+            vraceni: VraceniZrusene.RozhodlaKomise));
         Assert.NotEqual(StavRozjizdky.Zrusena, rozjizdka.Stav);
         Assert.Equal(puvodni, rozjizdka.Stav);
+        Assert.Equal("rozhodla komise: rozhodnutí č. 3", rozjizdka.DuvodVraceni);
+        Assert.Equal("rozhodla komise: rozhodnutí č. 3", await db.ZaznamyUkonu.AsNoTracking()
+            .Where(z => z.Predmet == PredmetZaznamu.Rozjizdka && z.PredmetId == rozjizdka.Id && z.Na == "Navrzeno")
+            .Select(z => z.Poznamka).SingleAsync());
+
+        // Druhé zrušení důvod návratu smaže.
+        Assert.Null(await sprava.PrepniStavAsync(
+            rozjizdka, StavVysledku.Eliminovano, "Bouřka.", spravce: true, default));
+        Assert.Null(rozjizdka.DuvodVraceni);
     }
 
     [Fact]

@@ -302,7 +302,7 @@ public static class ZavodEndpoints
                 SerieNazev = z.Serie!.Nazev, z.Serie.Rok,
                 SkrtySerie = z.Serie.PocetSkrtu, z.Serie.VerzePravidel,
                 // Dva body, které vydává pořadatel sám (R21).
-                z.Draha, z.PosledniStartV, z.MistoKonani,
+                z.Draha, z.PosledniStartV, z.MistoKonani, z.PocetRozjizdek,
             })
             .FirstOrDefaultAsync(ct);
 
@@ -328,7 +328,7 @@ public static class ZavodEndpoints
             zavod.SkrtySerie,
             PravidlaBodovani.Podle(zavod.VerzePravidel),
             maSmernice,
-            zavod.Draha, zavod.PosledniStartV, zavod.MistoKonani)));
+            zavod.Draha, zavod.PosledniStartV, zavod.MistoKonani, zavod.PocetRozjizdek)));
     }
 
     private static async Task<Results<Ok<ZavodDetailDto>, NotFound>> DetailAsync(

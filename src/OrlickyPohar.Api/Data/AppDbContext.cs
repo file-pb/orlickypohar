@@ -527,6 +527,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         rozjizdka.HasOne(x => x.Zavod).WithMany(x => x.Rozjizdky).HasForeignKey(x => x.ZavodId)
             .OnDelete(DeleteBehavior.Cascade);
         rozjizdka.Property(x => x.DuvodRevize).HasMaxLength(400);
+        // O předponu „rozhodla komise: " delší než text z formuláře.
+        rozjizdka.Property(x => x.DuvodVraceni).HasMaxLength(500);
         rozjizdka.HasIndex(x => new { x.ZavodId, x.Cislo }).IsUnique();
 
         var podani = b.Entity<PodaniProtestu>();
