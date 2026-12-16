@@ -16,20 +16,21 @@ import { prihlasitLodDoPoharu } from "@/lib/slovnik-kapitana";
  */
 export function Menu({
   rocnik,
+  zobrazeny,
   prihlasky,
   vPoharu,
   rucniRezim,
-  minule = [],
 }: {
+  /** Aktuální ročník — do něj se hlásí lodě. */
   rocnik?: { slug: string; rok: number };
+  /** Ročník, který web ukazuje; liší se, když je přepnuto (NA11). */
+  zobrazeny: { slug: string; jmeno: string } | null;
   /** Nejnovější rok přijímá přihlášky lodí — první položka *Závodím*. */
   prihlasky?: boolean;
   /** Přihlášený má v ročníku všechny lodě — k přihlášce lodi se neláká. */
   vPoharu?: boolean;
   /** Vzhled je přepnutý ručně — nabídne se návrat k systému. */
   rucniRezim?: boolean;
-  /** Minulé ročníky, které přihlášený smí spravovat (`lib/pristani-spravy.ts`). */
-  minule?: { slug: string; nazev: string; rok: number }[];
 }) {
   return (
     <details className="menu">
@@ -82,7 +83,7 @@ export function Menu({
             průběžné pořadí"*). Je to tab ročníku, takže je o jedno
             klepnutí za odkazem nad ním — a na úvodní stránce má vlastní
             blok. */}
-        {rocnik && <OdkazJinam href={`/serie/${rocnik.slug}`}>Ročník {rocnik.rok}</OdkazJinam>}
+        {zobrazeny && <OdkazJinam href={`/serie/${zobrazeny.slug}`}>{zobrazeny.jmeno}</OdkazJinam>}
         {/* <b>Tabule tu nestojí</b> (Filip, 13. 11. 2026: *„tady máme
             zdvojení, volání, tak to nechme jen od té regaty"*). Vedly na ni
             dvě cesty — tahle a odkaz u regaty — a tahle navíc přes
@@ -93,16 +94,9 @@ export function Menu({
             Adresa `/tabule` zůstala: na televizi v hospodě se jeden krátký
             řetězec naťuká, kdežto celá cesta se závodem ne. Není to druhá
             cesta v nabídce, je to zkratka pro toho, kdo ji zná z nápovědy. */}
-        <OdkazJinam href="/historie">Historie série</OdkazJinam>
-        {/* <b>Správa minulých ročníků je jen tady</b> (NA4-5, Filip,
-            14. 12. 2026): řeší se vždycky aktuální ročník, historické patří
-            hluboko dozadu. Vidí je jen ten, kdo v nich měl roli. Obyčejný
-            odkaz ze stejného důvodu jako v `profil.tsx`. */}
-        {minule.map((r) => (
-          <OdkazJinam key={r.slug} obycejny href={`/sprava/${encodeURIComponent(r.slug)}`}>
-            Správa ročníku {r.rok}
-          </OdkazJinam>
-        ))}
+        {/* Správa minulých ročníků tu od NA11 nestojí: do historie se
+            přepíná v Archivu a správa pak jde za ním. */}
+        <OdkazJinam href="/historie">Archiv</OdkazJinam>
 
         {/* <b>Legislativa jedním řádkem</b> (Filip, 7. 12. 2026: *„děsná
             nudle"*). Tři stránky, na které se chodí zřídka, nepotřebují

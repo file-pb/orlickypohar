@@ -28,17 +28,18 @@ import { usePathname } from "next/navigation";
  */
 export function PruhUkazky({
   ukazkove,
-  ukazkovyNekde,
+  naUvodu,
 }: {
   ukazkove: string[];
-  ukazkovyNekde: boolean;
+  /** Slug ročníku, který ukazuje úvod. */
+  naUvodu: string | undefined;
 }) {
-  if (!patriPruh(usePathname(), ukazkove, ukazkovyNekde)) return null;
+  if (!patriPruh(usePathname(), ukazkove, naUvodu)) return null;
 
   return (
     <p className="ukazka">
-      <b>Ukázková data.</b> Pořadí v seriálu je podle sešitu rozhodčího, jednotlivé rozjížďky
-      jsou vygenerované
+      <b>Ukázková data.</b> Rozjížďky jsou vygenerované
+      <span className="podrobne">, pořadí v seriálu je podle sešitu rozhodčího</span>
     </p>
   );
 }
@@ -50,17 +51,13 @@ export function PruhUkazky({
  * - `/serie/{slug}` a `/sprava/{slug}` jsou stránky jednoho ročníku, takže
  *   rozhoduje jeho slug. Správa taky: kdo píše článek do ročníku nanečisto,
  *   má to vědět.
- * - **Úvod je smíšený.** Ukazuje nejnovější ročník, ale pořadí a novinky bere
- *   z předchozího, dokud je nejnovější nemá (`poradiZ` a `novinkyZ`
- *   v `app/page.tsx`) — ukázková data se tam tedy objeví i tehdy, když
- *   nejnovější ročník ukázkový není. Proto na úvodu stačí, že je ukázkový
- *   **některý** publikovaný ročník. Je to varování navíc, ne chybějící, a mizí
- *   vyndáním slugu z `UKAZKOVE_SERIE`.
- * - **Nikde jinde pruh není.** `/historie` vypisuje ročníky jmény, která
+ * - **Úvod ukazuje jediný ročník** (NA11, 16. 12. 2026; do té doby si
+ *   pořadí a novinky půjčoval z předchozího) a rozhoduje jeho slug.
+ * - **Nikde jinde pruh není.** `/historie` (Archiv) vypisuje ročníky jmény, která
  *   „(nanečisto)" nesou sama; obecný článek ani `/moje-lode` k ročníku
  *   nepatří, takže by pruh nad dvěma ročníky nevěděl, o kterém mluví.
  */
-export function patriPruh(cesta: string, ukazkove: string[], ukazkovyNekde: boolean): boolean {
+export function patriPruh(cesta: string, ukazkove: string[], naUvodu: string | undefined): boolean {
   if (ukazkove.length === 0) return false;
 
   // Pozor na `/sprava/naklady` a `/sprava/opravneni-webu` — ty ročník nemají
@@ -68,5 +65,5 @@ export function patriPruh(cesta: string, ukazkove: string[], ukazkovyNekde: bool
   const rocnik = /^\/(?:serie|sprava)\/([^/]+)/.exec(cesta)?.[1];
   if (rocnik) return ukazkove.includes(decodeURIComponent(rocnik));
 
-  return cesta === "/" && ukazkovyNekde;
+  return cesta === "/" && naUvodu !== undefined && ukazkove.includes(naUvodu);
 }

@@ -1,11 +1,11 @@
 /**
- * Kam ze `/sprava` a co je v nabídce ⋮ (NA4, 14. 12. 2026): rozhoduje jen
- * aktuální ročník, minulé jsou schované v nabídce.
+ * Kam ze `/sprava` a co je v nabídce účtu (NA4, NA11): rozhoduje ročník,
+ * který se ukazuje — aktuální, nebo vědomě přepnutý.
  */
 import assert from 'node:assert/strict';
 
 import type { Udelena } from '../lib/co-smim.ts';
-import { minuleRocnikySpravy, pristaniSpravy } from '../lib/pristani-spravy.ts';
+import { minuleRocnikySpravy, nezverejneneRocniky, pristaniSpravy, spravaRocniku } from '../lib/pristani-spravy.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -18,7 +18,7 @@ const verejne = [2027, 2026, 2025].map((rok) => ({ slug: String(rok), nazev: `Po
 const u = (role: Udelena['role'], serie: string | null, zavod: string | null = null): Udelena => ({
   role, serie, zavod,
 });
-const kam = (...p: Udelena[]) => pristaniSpravy(p, verejne);
+const kam = (...p: Udelena[]) => pristaniSpravy(p, verejne, '2027');
 const minule = (...p: Udelena[]) => minuleRocnikySpravy(p, verejne).map((r) => r.slug);
 
 zkus('pořadatel jedné regaty přistane v jejím okně', () => {
@@ -42,30 +42,46 @@ zkus('rozhodčí jedné regaty jde do ročníku, ne do okna', () => {
 zkus('čtenář se k právům nepočítá', () => {
   assert.equal(kam(u('Ctenar', '2027'), u('Organizator', '2027', 'a')), '/sprava/2027/zavod/a');
   assert.equal(kam(u('Ctenar', '2027')), null);
+  assert.equal(kam(u('Ctenar', null)), null);
 });
 zkus('role ve víc ročnících vede do aktuálního', () => {
   assert.equal(kam(u('Spravce', '2025'), u('Spravce', '2026'), u('Spravce', '2027')), '/sprava/2027');
   assert.equal(kam(u('Spravce', 'trenink'), u('Spravce', '2027')), '/sprava/2027');
 });
-zkus('role na celý web zůstává na přehledu', () => {
-  assert.equal(kam(u('Spravce', null), u('Organizator', '2027', 'a')), null);
+zkus('role na celý web jde rovnou do aktuálního ročníku (NA11)', () => {
+  assert.equal(kam(u('Spravce', null), u('Organizator', '2027', 'a')), '/sprava/2027');
+  assert.equal(kam(u('Editor', null)), '/sprava/2027');
+});
+zkus('přepnutý ročník má správa taky, i s oknem jediné regaty', () => {
+  assert.equal(pristaniSpravy([u('Spravce', null)], verejne, '2026'), '/sprava/2026');
+  assert.equal(pristaniSpravy([u('Spravce', null)], verejne, 'trenink'), '/sprava/trenink');
+  assert.equal(
+    pristaniSpravy([u('Organizator', '2026', 'a'), u('Spravce', '2027')], verejne, '2026'),
+    '/sprava/2026/zavod/a',
+  );
 });
 zkus('jen minulý ročník nikam nepřesměruje', () => {
   assert.equal(kam(u('Organizator', '2026', 'a')), null);
+  assert.equal(kam(u('Spravce', '2026'), u('Spravce', 'trenink')), null);
 });
-zkus('ročník mimo veřejný seznam minulý není', () => {
+zkus('role jen v testovacím poháru vede do Ladění a Ročník nenabídne', () => {
+  assert.equal(kam(u('Rozhodci', 'trenink')), '/sprava/ladeni');
+  assert.equal(spravaRocniku([u('Rozhodci', 'trenink')], verejne, '2027'), null);
+});
+zkus('rozepsaný příští ročník zůstane dostupný', () => {
   assert.equal(kam(u('Spravce', '2028')), '/sprava/2028');
-  assert.equal(kam(u('Spravce', '2026'), u('Spravce', 'trenink')), '/sprava/trenink');
-  assert.deepEqual(minule(u('Spravce', '2028'), u('Spravce', 'trenink')), []);
+  assert.equal(kam(u('Spravce', '2028'), u('Spravce', '2027')), '/sprava/2027');
+  assert.deepEqual(nezverejneneRocniky([u('Spravce', '2028'), u('Spravce', '2027'), u('Spravce', 'trenink')], verejne), ['2028']);
 });
 zkus('bez seznamu ročníků rozhodne jediný', () => {
-  assert.equal(pristaniSpravy([u('Spravce', '2027')], []), '/sprava/2027');
-  assert.equal(pristaniSpravy([u('Spravce', '2027'), u('Spravce', '2026')], []), null);
+  assert.equal(pristaniSpravy([u('Spravce', '2027')], [], undefined), '/sprava/2027');
+  assert.equal(pristaniSpravy([u('Spravce', '2027'), u('Spravce', '2026')], [], undefined), null);
 });
-zkus('nabídka ⋮ nese jen minulé ročníky s rolí', () => {
+zkus('Archiv v nabídce účtu má jen ten, kdo v minulém ročníku něco spravuje', () => {
   assert.deepEqual(minule(u('Organizator', '2026', 'a'), u('Spravce', '2027')), ['2026']);
   assert.deepEqual(minule(u('Ctenar', '2026')), []);
   assert.deepEqual(minule(u('Editor', null)), ['2026', '2025']);
+  assert.deepEqual(minule(u('Spravce', '2028'), u('Spravce', 'trenink')), []);
   assert.deepEqual(minule(), []);
 });
 

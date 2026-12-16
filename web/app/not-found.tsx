@@ -18,10 +18,10 @@ export default function Nenalezeno() {
       </p>
       {/* Sem končí i článek ve správě, ke kterému člověk nesmí — „nenašlo se"
           a „nesmíš" splývají schválně. Proto věta, která platí pro obojí,
-          a ročníky v historii: na úvodu žádný seznam ročníků není. */}
+          a ročníky v archivu: na úvodu žádný seznam ročníků není. */}
       <p className="prazdno">
-        Ročníky najdeš v <Link href="/historie">historii série</Link>. Ve
-        správě ti <Link href="/sprava">rozcestník</Link> ukáže, co smíš.
+        Minulé ročníky najdeš v <Link href="/historie">archivu</Link>, svoji
+        práci ve <Link href="/sprava">správě</Link>.
       </p>
     </>
   );

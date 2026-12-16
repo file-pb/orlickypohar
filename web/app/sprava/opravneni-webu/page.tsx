@@ -1,6 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { ZaznamyUkonu } from "@/app/sprava/zaznamy-ukonu";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckyWebu } from "@/app/drobecky";
 import { DruheKlepnuti } from "@/app/sprava/druhe-klepnuti";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
@@ -46,7 +46,7 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
 
   const hlava = (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Web", [{ text: "Oprávnění" }])} />
       <h1>Oprávnění na celý web</h1>
     </>
   );
@@ -71,7 +71,7 @@ export default async function OpravneniWebu({ searchParams }: Parametry) {
 
   return (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Web", [{ text: "Oprávnění" }])} />
       <PruhWebu aktivni="opravneni-webu" />
       <NadpisWebu tab="opravneni-webu" />
       <p className="poznamka">

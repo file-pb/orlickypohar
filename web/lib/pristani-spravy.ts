@@ -1,18 +1,12 @@
-import type { Udelena } from "@/lib/co-smim";
+import type { Udelena } from "./co-smim.ts";
+import { minuleRocniky, smiTrenink, TRENINK, type Rocnik } from "./prepnuti-rocniku.ts";
 
 /**
- * <b>Kam ze `/sprava`</b> (NA4, Filip 14. 12. 2026): počítá se jen aktuální
- * ročník. Pořadatel jediné regaty jde rovnou do jejího okna, i když je
- * odjetá a uznaná; kdo má v ročníku víc, jde do jeho Kalendáře. Role na
- * celý web zůstává na přehledu. Minulé ročníky přistání neovlivní, jejich
- * správa je v nabídce ⋮ (`app/menu.tsx`).
- *
- * Aktuální je první z veřejného seznamu, stejně jako v hlavičce. Ročník,
- * který v seznamu není (trénink, rozepsaný příští rok), minulý není
- * a cestu k němu drží přehled.
+ * <b>Kam ze `/sprava` a z položky Ročník</b> (NA4, NA11): do ročníku, který se
+ * ukazuje — aktuálního, nebo přepnutého v Archivu či v Ladění. Pořadatel
+ * jediné regaty jde rovnou do jejího okna, i když je odjetá a uznaná; kdo má
+ * v ročníku víc nebo roli na celý web, jde do jeho Kalendáře.
  */
-type Rocnik = { slug: string; nazev: string; rok: number };
-
 /** Ročníky, kde má člověk vlastní roli. Role na celý web sem nepatří. */
 function svoje(udelena: readonly Udelena[]): string[] {
   const s = udelena.filter((u) => u.serie !== null && u.role !== "Ctenar").map((u) => u.serie!);
@@ -22,16 +16,19 @@ function svoje(udelena: readonly Udelena[]): string[] {
 const naCelyWeb = (udelena: readonly Udelena[]) =>
   udelena.some((u) => u.serie === null && u.role !== "Ctenar");
 
-/** Minulé ročníky, které přihlášený smí spravovat — položky nabídky ⋮. */
-export function minuleRocnikySpravy(
-  udelena: readonly Udelena[],
-  verejne: readonly Rocnik[],
-): Rocnik[] {
-  const aktualni = verejne[0];
-  if (!aktualni) return [];
+/** Minulé ročníky, které přihlášený smí spravovat — s nimi má v účtu Archiv. */
+export function minuleRocnikySpravy<R extends Rocnik>(udelena: readonly Udelena[], verejne: readonly R[]): R[] {
   const web = naCelyWeb(udelena);
   const mam = svoje(udelena);
-  return verejne.filter((r) => r.rok < aktualni.rok && (web || mam.includes(r.slug)));
+  return minuleRocniky(verejne).filter((r) => web || mam.includes(r.slug));
+}
+
+/**
+ * Vlastní ročníky, které nejsou na webu a nejsou trénink: rozepsaný příští
+ * rok. Nikam jinam v navigaci se nedostanou.
+ */
+export function nezverejneneRocniky(udelena: readonly Udelena[], verejne: readonly Rocnik[]): string[] {
+  return svoje(udelena).filter((s) => s !== TRENINK && !verejne.some((r) => r.slug === s));
 }
 
 /** Regata, pokud je pořadatel právě jedné a v ročníku nemá nic jiného. */
@@ -42,23 +39,37 @@ function jedinaRegata(udelena: readonly Udelena[], serie: string): string | null
 }
 
 /**
- * Cesta, kam přihlášeného poslat, nebo `null` — zůstane na přehledu.
- * Bez seznamu ročníků (výpadek API) rozhodne jen to, jestli má jediný.
+ * Cesta do správy ročníku, nebo `null`, když v něm člověk nic nemá.
+ * `zobrazeny` je slug z `nactiZobrazeny`; bez něj (výpadek API) rozhodne jen
+ * to, jestli má vlastní ročník právě jeden.
  */
+export function spravaRocniku(
+  udelena: readonly Udelena[],
+  verejne: readonly Rocnik[],
+  zobrazeny: string | undefined,
+): string | null {
+  const mam = svoje(udelena);
+  const jine = nezverejneneRocniky(udelena, verejne);
+  const serie =
+    zobrazeny && (naCelyWeb(udelena) || mam.includes(zobrazeny))
+      ? zobrazeny
+      : jine.length === 1
+        ? jine[0]
+        : undefined;
+  if (!serie) return null;
+
+  const regata = naCelyWeb(udelena) ? null : jedinaRegata(udelena, serie);
+  const rocnik = `/sprava/${encodeURIComponent(serie)}`;
+  return regata ? `${rocnik}/zavod/${encodeURIComponent(regata)}` : rocnik;
+}
+
+/** Kam ze `/sprava`. Kdo má roli jen v testovacím poháru, jde do Ladění. */
 export function pristaniSpravy(
   udelena: readonly Udelena[],
   verejne: readonly Rocnik[],
+  zobrazeny: string | undefined,
 ): string | null {
-  if (naCelyWeb(udelena)) return null;
-
-  const minule = new Set(minuleRocnikySpravy(udelena, verejne).map((r) => r.slug));
-  const mam = svoje(udelena).filter((s) => !minule.has(s));
-  const aktualni = verejne[0]?.slug;
-  const serie =
-    aktualni && mam.includes(aktualni) ? aktualni : mam.length === 1 ? mam[0] : undefined;
-  if (!serie) return null;
-
-  const regata = jedinaRegata(udelena, serie);
-  const rocnik = `/sprava/${encodeURIComponent(serie)}`;
-  return regata ? `${rocnik}/zavod/${encodeURIComponent(regata)}` : rocnik;
+  const rocnik = spravaRocniku(udelena, verejne, zobrazeny);
+  if (rocnik) return rocnik;
+  return smiTrenink(udelena) && minuleRocnikySpravy(udelena, verejne).length === 0 ? "/sprava/ladeni" : null;
 }

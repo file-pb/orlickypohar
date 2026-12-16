@@ -35,7 +35,7 @@ export default async function OpravaPrihlasky({ searchParams }: Parametry) {
 
   if (stav === "neprihlasen" || stav === "odmitnut")
     return (
-      <Boky>
+      <Boky jenAktualni>
         {cesta}
         <h1>Doplnit přihlášku</h1>
         <p className="prazdno">
@@ -50,7 +50,7 @@ export default async function OpravaPrihlasky({ searchParams }: Parametry) {
 
   if (stav === "neni")
     return (
-      <Boky>
+      <Boky jenAktualni>
         {cesta}
         <h1>Doplnit přihlášku</h1>
         <p className="prazdno">
@@ -62,13 +62,13 @@ export default async function OpravaPrihlasky({ searchParams }: Parametry) {
 
   if (stav !== "ok" || !data)
     return (
-      <Boky>
+      <Boky jenAktualni>
         <Vypadek />
       </Boky>
     );
 
   return (
-    <Boky>
+    <Boky jenAktualni>
       {cesta}
       <h1>Doplnit přihlášku lodi {data.lod}</h1>
       {data.duvod && (

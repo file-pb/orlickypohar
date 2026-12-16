@@ -10,6 +10,7 @@ import {
   prihlasovaniJde,
   zahodToken,
 } from "@/lib/oidc";
+import { COOKIE_ROCNIK } from "@/lib/prepnuti-rocniku";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,8 @@ export async function POST() {
   const obnova = jar.get(COOKIE_OBNOVA)?.value;
   if (obnova) await odvolejObnovu(obnova);
   odpoved.cookies.delete({ name: COOKIE_OBNOVA, path: "/" });
+  // Přepnutý ročník platí jen pro toho, kdo se odhlašuje (NA11).
+  odpoved.cookies.delete({ name: COOKIE_ROCNIK, path: "/" });
   return odpoved;
 }
 

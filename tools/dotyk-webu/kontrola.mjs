@@ -89,6 +89,8 @@ const STRANKY = [
   `${R}/tracker/jarni-vitr`,
   "/sprava/opravneni-webu",
   "/sprava/flotila",
+  "/sprava/ladeni",
+  "/historie",
   "/sprava/posta",
   "/moje-lode",
   // Otevřená loď (NA8-8): dlaždice, úkony a posádka v rozbalení.

@@ -8,7 +8,9 @@ import { maSezeni, nactiJa } from "@/lib/ja";
 import { mojeLodeVNabidce, mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { prava } from "@/lib/co-smim";
-import { minuleRocnikySpravy } from "@/lib/pristani-spravy";
+import { jmenoRocniku, minuleRocniky } from "@/lib/prepnuti-rocniku";
+import { nactiZobrazeny } from "@/lib/zobrazeny-rocnik";
+import { PruhVyjimky } from "@/app/pruh-vyjimky";
 import { OdkazJinam } from "@/app/odkaz-jinam";
 import { Menu } from "@/app/menu";
 import { Logo, ZnakPozadi } from "@/app/logo";
@@ -69,11 +71,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const maRoliVeSprave = prava(ja).some((u) =>
     u.role === "Organizator" || u.role === "Rozhodci" || u.role === "Spravce",
   );
-  // Nejnovější ročník pro odkazy v hlavičce, celý seznam pro pruh ukázky.
+  // Aktuální ročník pro výzvy k přihlášce, zobrazený pro odkazy v hlavičce:
+  // liší se, jen když si přihlášený přepnul historii nebo trénink (NA11).
   // Výpadek API hlavičku shodit nesmí, odkazy se jen vynechají.
   const serie = await nactiSerie().catch(() => undefined);
   const rocnik = serie?.[0];
-  const minule = minuleRocnikySpravy(prava(ja), serie ?? []);
+  const zobrazeny = await nactiZobrazeny();
   // Přijímá nejnovější rok přihlášky lodí? Jen pro první položku menu;
   // detail má minutovou cache, výpadek položku jen schová.
   const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
@@ -100,10 +103,14 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {/* Jediné upozornění na vymyšlená data, nad menu (Filip, 15. 9. 2026).
             Od 9. 10. 2026 jen nad ročníkem, který ukázkový doopravdy je —
             rozhoduje `patriPruh`. */}
-        <PruhUkazky
-          ukazkove={UKAZKOVE_SERIE}
-          ukazkovyNekde={Boolean(serie?.some((s) => UKAZKOVE_SERIE.includes(s.slug)))}
-        />
+        <PruhUkazky ukazkove={UKAZKOVE_SERIE} naUvodu={zobrazeny?.rocnik.slug} />
+        {rocnik && zobrazeny && (
+          <PruhVyjimky
+            aktualni={{ slug: rocnik.slug, rok: rocnik.rok }}
+            zobrazeny={{ slug: zobrazeny.rocnik.slug, rok: zobrazeny.rocnik.rok, druh: zobrazeny.druh }}
+            minule={minuleRocniky(serie ?? []).map(({ slug, rok }) => ({ slug, rok }))}
+          />
+        )}
         <header className="hlavicka">
           <div className="obal">
             {/* Logo Orlik Yacht Series od rozhodčího (22. 9. 2026). Appka má
@@ -128,20 +135,30 @@ export default async function Layout({ children }: { children: React.ReactNode }
                   Nejčastější cesta se tím neprodlužuje: tab je vidět hned
                   po otevření ročníku. Z nabídky pořadí odešlo taky
                   (Filip, 7. 12. 2026). */}
-              {rocnik && (
-                <>
-                  <OdkazJinam className="jen-siroke" href={`/serie/${rocnik.slug}`}>
-                    Ročník {rocnik.rok}
-                  </OdkazJinam>
-                </>
+              {zobrazeny && (
+                <OdkazJinam className="jen-siroke" href={`/serie/${zobrazeny.rocnik.slug}`}>
+                  {jmenoRocniku(zobrazeny)}
+                </OdkazJinam>
               )}
               <PrepinacRezimu />
-              <Menu rocnik={rocnik} prihlasky={prihlasky} vPoharu={vPoharu} rucniRezim={Boolean(rezim)} minule={minule} />
+              <Menu
+                rocnik={rocnik}
+                zobrazeny={zobrazeny && { slug: zobrazeny.rocnik.slug, jmeno: jmenoRocniku(zobrazeny) }}
+                prihlasky={prihlasky}
+                vPoharu={vPoharu}
+                rucniRezim={Boolean(rezim)}
+              />
               {/* Přihlášení se nabízí, jen když je nastavené. Odkaz na
                   neexistující tok by byl slib, který web nesplní. */}
               {prihlasovaniJde &&
                 (sezeni ? (
-                  <Profil ja={ja} duvod={duvod} mojeLode={mojeLode} minule={minule.map((r) => r.slug)} />
+                  <Profil
+                    ja={ja}
+                    duvod={duvod}
+                    mojeLode={mojeLode}
+                    verejne={serie ?? []}
+                    zobrazeny={zobrazeny?.rocnik.slug}
+                  />
                 ) : (
                   <OdkazUcet />
                 ))}

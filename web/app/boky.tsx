@@ -2,10 +2,12 @@ import Link from "next/link";
 import {
   nactiSerie,
   nactiSerii,
-  novinkySNahradou,
-  poradiSNahradou,
+  nactiNovinky,
+  nactiPoradi,
   type ZavodShrnuti,
 } from "@/lib/api";
+import { jesteSeNejelo, PORADI_ZACNE } from "@/lib/uvod";
+import { nactiZobrazeny } from "@/lib/zobrazeny-rocnik";
 import { datumClanku, denAMesic, denMesicZvlast } from "@/app/datum";
 import { fotkaClanku } from "@/app/fotky";
 import { Stav } from "@/app/stav";
@@ -70,6 +72,7 @@ const DOLE: Doplnek[] = ["vodocet", "teplota", "koupani", "vitr", "vystrahy", "p
  */
 export async function Boky({
   serie,
+  jenAktualni = false,
   vlevo = "poradi",
   vpravo = "kalendar",
   vlevoDoplnky = [],
@@ -80,6 +83,8 @@ export async function Boky({
   children,
 }: {
   serie?: string;
+  /** Stránka pracuje s ostrým ročníkem, i když je přepnutý jiný (NA11). */
+  jenAktualni?: boolean;
   vlevo?: Bok;
   vpravo?: Bok;
   vlevoDoplnky?: Doplnek[];
@@ -95,7 +100,7 @@ export async function Boky({
   kalendar?: string;
   children: React.ReactNode;
 }) {
-  const slug = serie ?? (await aktualniRocnik());
+  const slug = serie ?? (await rocnikDoBoku(jenAktualni));
   // Pod obsahem s boky: střední widgety a od 1600 px i ty z levého boku.
   // Pravé zůstávají v boku ve všech šířkách.
   const siroke = DOLE.filter((d) => [...vlevoDoplnky, ...stredDoplnky].includes(d));
@@ -140,9 +145,10 @@ export async function Boky({
   );
 }
 
-/** Stránky mimo ročník (úvod, pravidla) berou do boků ten nejnovější. */
-async function aktualniRocnik() {
+/** Stránky mimo ročník (pravidla, nápověda) berou do boků ten zobrazený. */
+async function rocnikDoBoku(jenAktualni: boolean) {
   try {
+    if (!jenAktualni) return (await nactiZobrazeny())?.rocnik.slug;
     return (await nactiSerie())?.[0]?.slug;
   } catch {
     return undefined;
@@ -226,25 +232,25 @@ async function obsah(bok: Bok, slug: string, kalendar?: string) {
  * projede dokola (Filip, 15. 9. 2026). Celé pořadí je o klik dál.
  */
 async function BokPoradi({ slug }: { slug: string }) {
-  // Dokud se v novém ročníku nejelo, ukáže se loňské konečné pořadí
-  // (Filip, 2. 10. 2026) — prázdný bok mezi sezónami vypadá rozbitě.
-  const { data: poradi, nahrada } = await poradiSNahradou(slug);
+  const [poradi, detail] = await Promise.all([nactiPoradi(slug), nactiSerii(slug)]);
   const tridy = poradi?.kategorie.filter((k) => k.lode.length > 0) ?? [];
-  if (!poradi || tridy.length === 0) return null;
-
-  // Odkazy musí vést do ročníku, ze kterého pořadí doopravdy je.
-  const rocnik = nahrada?.slug ?? slug;
+  // Loňské pořadí si nový ročník nepůjčuje (NA11, pravidlo 8).
+  if (tridy.length === 0)
+    return jesteSeNejelo(detail?.zavody ?? []) ? (
+      <section>
+        <h2 className="bok-nadpis">Průběžné pořadí</h2>
+        <p className="poznamka">{PORADI_ZACNE}</p>
+      </section>
+    ) : null;
 
   return (
     <section>
-      <h2 className="bok-nadpis">
-        {nahrada ? `Konečné pořadí ${nahrada.rok}` : "Průběžné pořadí"}
-      </h2>
+      <h2 className="bok-nadpis">Průběžné pořadí</h2>
       {tridy.map((k) => (
         <div key={k.kategorie} className="bok-trida">
           <Link
             className="bok-trida-hlava"
-            href={`/serie/${rocnik}/poradi?trida=${encodeURIComponent(k.kategorie)}`}
+            href={`/serie/${slug}/poradi?trida=${encodeURIComponent(k.kategorie)}`}
           >
             <ZnakTridy nazev={k.kategorie} />
             {k.kategorie}
@@ -253,7 +259,7 @@ async function BokPoradi({ slug }: { slug: string }) {
         </div>
       ))}
       <p className="bok-dal">
-        <Link href={`/serie/${rocnik}/poradi`}>Celé pořadí →</Link>
+        <Link href={`/serie/${slug}/poradi`}>Celé pořadí →</Link>
       </p>
     </section>
   );
@@ -361,16 +367,12 @@ export async function BokKalendar({
 async function BokNovinky({ slug }: { slug: string }) {
   // Pět posledních (Filip, 16. 9. 2026). Pod novinky přijdou widgety,
   // proto ne víc, i když má bok výšku.
-  const { data: clanky, nahrada } = await novinkySNahradou(slug, 5);
+  const clanky = await nactiNovinky(slug, 5);
   if (!clanky || clanky.length === 0) return null;
-
-  const rocnik = nahrada?.slug ?? slug;
 
   return (
     <section>
-      <h2 className="bok-nadpis">
-        {nahrada ? `Novinky ${nahrada.rok}` : "Novinky"}
-      </h2>
+      <h2 className="bok-nadpis">Novinky</h2>
       <ul className="bok-seznam">
         {clanky.map((c) => (
           <li key={c.slug}>
@@ -382,7 +384,7 @@ async function BokNovinky({ slug }: { slug: string }) {
         ))}
       </ul>
       <p className="bok-dal">
-        <Link href={`/serie/${rocnik}/novinky`}>Všechny novinky →</Link>
+        <Link href={`/serie/${slug}/novinky`}>Všechny novinky →</Link>
       </p>
     </section>
   );

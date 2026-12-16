@@ -1,5 +1,7 @@
 import type { Ja } from "@/lib/ja";
-import { polozkyWebu, prava } from "@/lib/co-smim";
+import { polozkyLadeni, polozkyWebu, prava } from "@/lib/co-smim";
+import { smiTrenink, type Rocnik } from "@/lib/prepnuti-rocniku";
+import { minuleRocnikySpravy, nezverejneneRocniky, spravaRocniku } from "@/lib/pristani-spravy";
 import { ZavriMimo } from "@/app/zavri-mimo";
 import { OdkazJinam } from "@/app/odkaz-jinam";
 
@@ -19,41 +21,34 @@ export function Profil({
   ja,
   duvod,
   mojeLode,
-  minule,
+  verejne,
+  zobrazeny,
 }: {
   ja: Ja | null;
   duvod: string | null;
   /** Kolik mých lodí čeká na mě; `null` = položka Moje lodě v nabídce není. */
   mojeLode: number | null;
-  /** Slugy minulých ročníků, které smí spravovat; jejich správa je v nabídce ⋮. */
-  minule: readonly string[];
+  /** Zveřejněné ročníky od nejnovějšího. */
+  verejne: readonly Rocnik[];
+  /** Ročník, který se ukazuje (`nactiZobrazeny`). */
+  zobrazeny: string | undefined;
 }) {
   // `null` znamená, že cookie existuje, ale API token odmítlo. Nabídka
   // v tu chvíli musí nabídnout odhlášení — jinak se z toho stavu nedá odejít.
   const jmeno = ja?.zobrazovane;
 
-  // Oprávnění vyhodnocuje `lib/co-smim`, opsané z `Prava` na serveru. Nabídka
-  // si je dřív počítala sama a **jen z rolí na ročník**: kdo měl roli na celý
-  // web a žádnou v ročníku, neviděl ročníkové položky, ačkoliv na ty obrazovky
-  // smí (audit, 6. 10. 2026).
+  // Oprávnění vyhodnocuje `lib/co-smim`, opsané z `Prava` na serveru.
+  // Položka, pod kterou by nic nebylo, se nekreslí (NA11, pravidlo 6).
   const udelena = prava(ja);
-
-  // Ročníky, kde má člověk roli přímo. Role na celý web se tu nedopočítává —
-  // seznam ročníků hlavička nezná a kvůli nabídce se pro něj nebude volat API.
-  // Právě proto je první položkou Správa: rozcestník ročníky zná.
-  const mojeRocniky = [
-    ...new Set(
-      (ja?.opravneni ?? []).filter((o) => o.role !== "Ctenar").map((o) => o.serie),
-    ),
-  ];
-
-  // Minulé ročníky tu nestojí (NA4-5). Trénink a rozepsaný příští ročník
-  // minulé nejsou a zůstávají.
-  const vypsane = mojeRocniky.filter((serie) => !minule.includes(serie));
-
+  const rocnik = spravaRocniku(udelena, verejne, zobrazeny);
   const web = polozkyWebu(udelena);
-  // Má vůbec co spravovat? Stačí jedna role kdekoliv, i na celý web.
-  const maSpravu = mojeRocniky.length > 0 || web.length > 0;
+  const ladeni = smiTrenink(udelena) || polozkyLadeni(udelena).length > 0;
+  const archiv = minuleRocnikySpravy(udelena, verejne).length > 0;
+  // Rozepsaný příští rok není na webu ani v Archivu; bez vlastního řádku by
+  // se k němu nedalo dojít. Když je jediný, vede na něj už Ročník.
+  const rozepsane = nezverejneneRocniky(udelena, verejne).filter(
+    (slug) => !rocnik?.startsWith(`/sprava/${encodeURIComponent(slug)}`),
+  );
 
   return (
     <details className="profil">
@@ -95,24 +90,34 @@ export function Profil({
             se stránka nenačte znovu. Hlavička se při něm navíc nepřekresluje
             vůbec, takže vedle sebe skončí jméno z jednoho vykreslení
             a obsah z jiného. Sem se chodí zřídka a celé načtení nic nestojí. */}
-        {/* Správa je první a jediná cesta dovnitř. Dřív tu stál seznam deseti
-            odkazů pojmenovaných slugem ročníku („Kalendář 2026-nanecisto") a kdo
-            přišel zapsat dojezdy, musel vědět, že se na to jde přes Výsledky.
-            Rozpis i navedení na rozdělanou práci patří na rozcestník, kde je na
-            to místo — nabídka má dovést k němu (Filip, 6. 10. 2026). */}
-        {maSpravu && (
-          <OdkazJinam obycejny href="/sprava">
-            <b>Správa</b>
+        {/* <b>Ročník, Web, Ladění, Archiv</b> (NA11, Filip 16. 12. 2026):
+            pracuje se s aktuálním ročníkem, *Ročník* vede rovnou do něj
+            a rozcestník nad ročníky už není. */}
+        {rocnik && (
+          <OdkazJinam obycejny href={rocnik}>
+            <b>Ročník</b>
           </OdkazJinam>
         )}
-        {/* Zkratka pro toho, kdo má roli ve víc ročnících: jinak by musel
-            na rozcestník jen proto, aby si vybral ten svůj. */}
-        {vypsane.length > 1 &&
-          vypsane.map((serie) => (
-            <OdkazJinam obycejny key={serie} href={`/sprava/${serie}`}>
-              Ročník {serie}
-            </OdkazJinam>
-          ))}
+        {rozepsane.map((slug) => (
+          <OdkazJinam obycejny key={slug} href={`/sprava/${encodeURIComponent(slug)}`}>
+            Ročník {slug}
+          </OdkazJinam>
+        ))}
+        {web.length > 0 && (
+          <OdkazJinam obycejny href={web[0].kam}>
+            Web
+          </OdkazJinam>
+        )}
+        {ladeni && (
+          <OdkazJinam obycejny href="/sprava/ladeni">
+            Ladění
+          </OdkazJinam>
+        )}
+        {archiv && (
+          <OdkazJinam obycejny href="/historie">
+            Archiv
+          </OdkazJinam>
+        )}
         {/* <b>Moje lodě jen tomu, kdo vede dvě a víc lodí</b> (NA8-1, Filip
             14. 12. 2026; dřív je měl každý přihlášený). S jednou lodí stačí
             kalendář: stav přihlášky, oprava i telefony jsou u regaty. Stránka
@@ -135,16 +140,6 @@ export function Profil({
         <OdkazJinam obycejny href="/muj-ucet">
           Můj účet
         </OdkazJinam>
-        {/* <b>Věci mimo ročníky tu už nejsou</b> (Filip, 13. 11. 2026, nad
-            snímkem s otevřenou nabídkou vedle pruhu Správy, kde stály tytéž
-            tři položky dvakrát: *„ještě tady to také zjednodušíme"*). Obecné
-            články, Oprávnění na celý web a Co web stojí jsou dlaždice na
-            `/sprava`; nabídka vede na rozcestník a ten je vypíše. Důvod je
-            týž, kvůli kterému odsud 6. 10. 2026 zmizel seznam ročníků: tahle
-            nabídka má dovést dovnitř, ne být druhým rozcestníkem.
-
-            `polozkyWebu` se dál čte kvůli `maSpravu` — kdo má roli jen na
-            celý web a v žádném ročníku, musí na Správu dojít taky. */}
         {/* <b>Heslo a e-mail jsou na stránce Můj účet</b> (Filip, 7. 12. 2026:
             „proč je to takto zdvojené?“). Dvě položky „Můj účet“ a „Účet
             a heslo“ se pod sebou četly jako totéž dvakrát; odkaz k

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "@/app/sprava/odkaz";
 import { nactiJa } from "@/lib/ja";
 import { nactiSerie } from "@/lib/api";
-import { polozkaOponentury, polozkyRocniku, polozkyWebu, prava, smi } from "@/lib/co-smim";
+import { polozkaOponentury, polozkyRocniku, prava, smi } from "@/lib/co-smim";
 import { DlazdiceSekci } from "@/app/prepinac-sekci";
 import { nactiNaTahu } from "@/lib/na-tahu-nacti";
 import { nactiSady } from "@/lib/oponentura";
@@ -135,13 +135,10 @@ export async function NadpisRocniku({
 }
 
 /**
- * <b>Pata okna: co leží mimo ročník.</b>
+ * <b>Pata okna: Otázky k aplikaci.</b> Věci celého webu odsud odešly do
+ * nabídky účtu pod Web a Ladění (NA11).
  *
- * Skládá se z `polozkyWebu`, tedy z práv — rozhodčí bez role na web si tu
- * nemá číst jména obrazovek, kam se nedostane (pravidlo „obrazovka nabízí
- * jen to, co projde"). Při prázdném seznamu se nekreslí vůbec.
- *
- * <b>Otázky k aplikaci stojí tady</b>, ne v pruhu: je to fronta, ne agenda
+ * <b>Stojí tady</b>, ne v pruhu: je to fronta, ne agenda
  * ročníku. Když něco visí, nese odkaz badge s počtem otázek (DR9).
  */
 export async function PataOkna({ serie }: { serie: string }) {
@@ -149,14 +146,13 @@ export async function PataOkna({ serie }: { serie: string }) {
   if (!ja) return null;
 
   const udelena = prava(ja);
-  const web = polozkyWebu(udelena);
   const otazky = polozkaOponentury(udelena, serie);
-  if (web.length === 0 && !otazky) return null;
+  if (!otazky) return null;
 
   // Otázky, které visí — jen rozhodčímu, který na ně odpovídá. Výpadek
   // badge jen neukáže.
   let cekaOtazek = 0;
-  if (otazky && smi(udelena, { role: "Rozhodci", serie })) {
+  if (smi(udelena, { role: "Rozhodci", serie })) {
     const { stav, data } = await nactiSady(serie).catch(() => ({ stav: "vypadek" as const, data: undefined }));
     if (stav === "ok" && data)
       cekaOtazek = data
@@ -166,21 +162,14 @@ export async function PataOkna({ serie }: { serie: string }) {
 
   return (
     <p className="pata-okna">
-      {otazky && (
-        <Link href={otazky.kam}>
-          {otazky.nazev}
-          {cekaOtazek > 0 && (
-            <span className="odznak" aria-label={`, čeká ${cekaOtazek}`}>
-              {cekaOtazek}
-            </span>
-          )}
-        </Link>
-      )}
-      {web.map((p) => (
-        <Link key={p.kam} href={p.kam}>
-          {p.nazev}
-        </Link>
-      ))}
+      <Link href={otazky.kam}>
+        {otazky.nazev}
+        {cekaOtazek > 0 && (
+          <span className="odznak" aria-label={`, čeká ${cekaOtazek}`}>
+            {cekaOtazek}
+          </span>
+        )}
+      </Link>
     </p>
   );
 }

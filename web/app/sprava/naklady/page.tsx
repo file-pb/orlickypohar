@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import Link from "@/app/sprava/odkaz";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckyWebu } from "@/app/drobecky";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { nactiNaklady, type NakladovaPolozka } from "@/lib/naklady";
@@ -37,7 +37,7 @@ export default async function Naklady() {
 
   const hlava = (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Ladění", [{ text: "Co web stojí" }])} />
       <h1>Co web stojí</h1>
     </>
   );
@@ -74,7 +74,7 @@ export default async function Naklady() {
 
   return (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Ladění", [{ text: "Co web stojí" }])} />
       <PruhWebu aktivni="naklady" />
       <NadpisWebu tab="naklady" />
       {/* Kolik procent je navíc proti přehledu platformy, se tu nepíše: je to

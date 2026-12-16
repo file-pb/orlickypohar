@@ -1,6 +1,6 @@
 import Link from "@/app/sprava/odkaz";
 import { notFound } from "next/navigation";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckySpravy, drobeckyWebu } from "@/app/drobecky";
 import { Vypadek } from "@/app/vypadek";
 import { STAVY, jeWeb, nactiClanek, nactiPrehled, nazevStavu, type StavClanku } from "@/lib/clanky";
 import { SpravaObrazku } from "@/app/sprava/obrazek";
@@ -64,7 +64,7 @@ export default async function UpravaClanku({ params, searchParams }: Parametry) 
     <Drobecky
       cesta={
         web
-          ? drobeckySpravy(null, [
+          ? drobeckyWebu("Web", [
               { text: "Obecné články", kam: `/sprava/${serie}/clanky` },
               { text: clanek?.titulek ?? "Článek" },
             ])

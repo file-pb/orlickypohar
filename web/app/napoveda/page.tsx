@@ -156,10 +156,20 @@ export default function Napoveda() {
 
       <h2 id="kde-to-je">Kde se co ve správě najde</h2>
       <p>
-        Ikonka účtu vpravo nahoře → <i>Správa</i>. Ročník se otevře v tabu{" "}
+        Ikonka účtu vpravo nahoře → <i>Ročník</i>. Otevře se letošní ročník v tabu{" "}
         <i>Kalendář</i>. Co čeká na tebe, ukáže <b>červené číslo</b> na tabu a u regaty,
         v okně regaty pak štítek <i>na tahu jsi ty</i> u kroku dne. Do správy regaty
         vede odkaz i z její veřejné stránky.
+      </p>
+      <p>
+        V téže nabídce má správce celého webu <i>Web</i> (obecné články, oprávnění,
+        flotila) a <i>Ladění</i> (testovací pohár, co web stojí, pošta).
+      </p>
+      <p>
+        Pracuje se s letošním ročníkem. Minulý se otevře v <Link href="/historie">Archivu</Link>,
+        testovací pohár v <i>Ladění</i>. Nahoře pak stojí modrý nebo žlutý pruh a web i správa
+        ukazují ten ročník, dokud v pruhu neklepneš na <i>Zpět</i> nebo nezavřeš prohlížeč.
+        Vidíš to jen ty.
       </p>
 
       <h2 id="po-sobe">V jakém pořadí to jde</h2>

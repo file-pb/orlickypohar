@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { PoradiSerie } from "@/lib/api";
 import { ZnakTridy } from "@/app/tridy";
 import { body } from "@/app/body";
+import { PORADI_ZACNE } from "@/lib/uvod";
 
 /**
  * Průběžné pořadí jako karusel (Filip, 15. 9. 2026): ne jen první tři
@@ -62,21 +63,18 @@ export function KaruselTridy({ lode }: { lode: Lod[] }) {
 export function PoradiRadky({
   slug,
   tridy,
-  zRocniku,
+  zacne,
 }: {
   slug: string;
   tridy: Trida[];
-  /**
-   * Rok, ze kterého pořadí je, když letos ještě nikdo nejel. Nadpis to pak
-   * řekne rovnou — „průběžné" o loňské sezóně by byla nepravda.
-   */
-  zRocniku?: number;
+  /** Ještě se nejelo: místo prázdna věta, kdy pořadí začne. */
+  zacne: boolean;
 }) {
-  if (tridy.length === 0) return null;
+  if (tridy.length === 0 && !zacne) return null;
 
   return (
     <section className="poradi-radky">
-      <h2>{zRocniku ? `Konečné pořadí ${zRocniku}` : "Průběžné pořadí"}</h2>
+      <h2>Průběžné pořadí</h2>
       {tridy.map((k) => (
         <div key={k.kategorie} className="poradi-radek">
           <Link
@@ -95,8 +93,7 @@ export function PoradiRadky({
         </div>
       ))}
       <p className="poznamka">
-        {zRocniku && "Letos se zatím nejelo. "}
-        <Link href={`/serie/${slug}/poradi`}>Celé pořadí →</Link>
+        {tridy.length === 0 ? PORADI_ZACNE : <Link href={`/serie/${slug}/poradi`}>Celé pořadí →</Link>}
       </p>
     </section>
   );

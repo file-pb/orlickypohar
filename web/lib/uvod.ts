@@ -30,6 +30,13 @@ export type Uvod = {
   pod?: string;
 };
 
+/** Místo prázdného pořadí před první regatou (NA11, pravidlo 8). */
+export const PORADI_ZACNE = "Pořadí začne po první regatě.";
+
+/** Ročník má regaty a žádná z nich zatím není odjetá. */
+export const jesteSeNejelo = (zavody: readonly { stav: string }[]) =>
+  zavody.length > 0 && !zavody.some((z) => z.stav === "Odjety");
+
 /** Regata poháru, která se jede dnes. Podle ní úvod ví, které rozjížďky číst. */
 export function dnesniRegata<Z extends RegataUvodu>(zavody: readonly Z[], dnes: string): Z | null {
   return (
@@ -41,7 +48,7 @@ export function uvodRocniku(v: {
   slug: string;
   rok: number;
   zavody: readonly RegataUvodu[];
-  /** Vedoucí loď každé kategorie z letošního pořadí (NA7-6). */
+  /** Vedoucí loď každé kategorie z pořadí ročníku (NA7-6). */
   vedouci: readonly string[];
   /** Rozjížďky dnešní regaty; prázdné, když se nejede nebo je API nevydalo. */
   rozjizdky: readonly RozjizdkaUvodu[];

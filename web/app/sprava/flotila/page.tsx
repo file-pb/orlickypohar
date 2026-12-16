@@ -1,5 +1,5 @@
 import Link from "@/app/sprava/odkaz";
-import { Drobecky, drobeckySpravy } from "@/app/drobecky";
+import { Drobecky, drobeckyWebu } from "@/app/drobecky";
 import { NadpisWebu, PruhWebu } from "@/app/sprava/pruh-webu";
 import { Vypadek } from "@/app/vypadek";
 import { nactiFlotilu, nactiPublikace, type DruhIdentity, type Publikace, type RadekFlotily } from "@/lib/flotila";
@@ -47,7 +47,7 @@ export default async function Flotila() {
 
   const hlava = (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Web", [{ text: "Flotila" }])} />
       <h1>Flotila</h1>
     </>
   );
@@ -80,7 +80,7 @@ export default async function Flotila() {
 
   return (
     <>
-      <Drobecky cesta={drobeckySpravy(null)} />
+      <Drobecky cesta={drobeckyWebu("Web", [{ text: "Flotila" }])} />
       <PruhWebu aktivni="flotila" />
       <NadpisWebu tab="flotila" />
 

@@ -131,6 +131,18 @@ web/                          veřejné stránky (Next.js, renderuje server)
                               jako /tabule a pustí ji s ?ukazka=1, tabule
                               pak sama prochází podoby dne po 20 s
   app/sprava/[serie]/         administrace ročníku, serverová, bez javascriptu
+  app/rocnik/route.ts         přepnutí ročníku (NA11): web i správa ukazují
+                              aktuální ročník, historie se přepíná v Archivu
+                              (`/historie`), testovací pohár v Ladění
+                              (`/sprava/ladeni`). Jen přihlášenému s právem,
+                              POST a cookie do zavření prohlížeče — mezipaměť
+                              před webem ji nezná. Rozhoduje čisté
+                              lib/prepnuti-rocniku.ts, čte lib/zobrazeny-rocnik.ts,
+                              pruh kreslí app/pruh-vyjimky.tsx; tabule a přihláška
+                              lodi přepnutí nečtou
+  app/sprava/pruh-webu.tsx    okna Web (články, oprávnění, flotila) a Ladění
+                              (testovací pohár, co web stojí, pošta); nabídka
+                              účtu je Ročník, Web, Ladění, Archiv (app/profil.tsx)
   app/sprava/naklady/         co web stojí — jen pro správce celého webu;
                               graf.tsx kreslí vývoj provozu po dnech, bez js
   …/vysledky/[zavod]/[cislo]/cil   cílová obrazovka — jediné místo správy
@@ -204,6 +216,8 @@ deploy/cache/                 nginx s mikrocache před webem (image);
 tools/fake-api.py             mock ročník jako API, pro vývoj webu bez databáze;
                               identita podle tokenu a osobní cesty /ja/*
                               (jména a pravidla v README, oddíl Web)
+tools/fake-api-rocniky.py     tři mocky za jednou adresou: aktuální 2027, minulý
+                              2026 a testovací pohár; na přepnutí ročníku
 tools/gen-mock.py             vyrábí ten mock; skutečná fakta o ročníku patří sem
 tools/dotyk-webu/             kontrola 44 px na webu: Playwright jako telefon
                               s dotykem měří vykreslené stránky správy proti

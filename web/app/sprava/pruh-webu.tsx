@@ -1,70 +1,62 @@
 import type { ReactNode } from "react";
 import { nactiJa } from "@/lib/ja";
-import { polozkyWebu, prava, rocniky, type Polozka } from "@/lib/co-smim";
+import { polozkyLadeni, polozkyWebu, prava, type Polozka, type Udelena } from "@/lib/co-smim";
+import { smiTrenink } from "@/lib/prepnuti-rocniku";
 import { DlazdiceSekci } from "@/app/prepinac-sekci";
 
-/**
- * Klíč tabu z adresy. Adresy patra webu nejdou po jednom vzorci — ročníky
- * bydlí na `/sprava`, články na `/sprava/web/clanky`, zbytek přímo pod
- * `/sprava` — takže se klíč nedá vyříznout jedním indexem jako u ročníku.
- */
-export const tabWebu = (kam: string) =>
-  kam === "/sprava" ? "rocniky" : kam.split("/").pop() || "rocniky";
+/** Klíč tabu z adresy: `/sprava/web/clanky` → `clanky`, `/sprava/posta` → `posta`. */
+export const tabWebu = (kam: string) => kam.split("/").pop()!;
 
 /**
- * Položky patra webu i s <b>Ročníky</b> na prvním místě.
- *
- * `polozkyWebu` je nemá, a je to tak správně: používá se i v patě okna
- * ročníku, kde „Ročníky" mezi odkazy mimo ročník nepatří. Tady se přidají,
- * protože v pruhu jsou tím hlavním — ročník je to, kvůli čemu se do správy
- * chodí.
+ * Taby Ladění: přepnutí na testovací pohár a k němu, co je o chodu webu.
+ * Přepínač má vlastní právo — kdo má roli jen v testovacím poháru, vidí
+ * právě jeho.
  */
-function tabyWebu(udelena: ReturnType<typeof prava>, maRocniky: boolean): Polozka[] {
-  const web = polozkyWebu(udelena);
-  if (!maRocniky) return web;
-
+function tabyLadeni(udelena: Udelena[]): Polozka[] {
   return [
-    {
-      nazev: "Ročníky",
-      popis: "Kalendář, regaty, výsledky, lodě.",
-      kam: "/sprava",
-      // Role se u téhle položky neptá na nic — ročníky vidí ten, kdo v nějakém
-      // roli má, a to už je zodpovězené seznamem. Ze čtyř rolí je `Ctenar`
-      // ta jediná, která nic neslibuje.
-      role: "Ctenar",
-    },
-    ...web,
+    ...(smiTrenink(udelena)
+      ? [
+          {
+            nazev: "Testovací pohár",
+            uzky: "Trénink",
+            popis: "Vyzkoušet si závodní den nanečisto.",
+            kam: "/sprava/ladeni",
+            role: "Ctenar" as const,
+          },
+        ]
+      : []),
+    ...polozkyLadeni(udelena),
   ];
 }
 
+const LADENI = new Set(["ladeni", "naklady", "posta"]);
+
+/** Patro, do kterého tab patří, a jeho sousedé (NA11). */
+const patro = (udelena: Udelena[], tab: string) =>
+  LADENI.has(tab)
+    ? { jmeno: "Ladění", taby: tabyLadeni(udelena) }
+    : { jmeno: "Web", taby: polozkyWebu(udelena) };
+
 /**
- * <b>Pruh tabů správy webu</b> — totéž ovládání jako o patro níž u ročníku
- * (konzilium, 12. 11. 2026: *„ušetřili bychom jeden krok"*).
- *
- * Do 12. 11. 2026 byl `/sprava` rozcestník z karet: klepnutím na kartu se
- * šlo na stránku a zpátky drobečkem. Teď je karta tabem a obsah se vykreslí
- * pod ním, takže mezikrok zmizel.
- *
- * <b>Zbude-li jediná dlaždice, pruh se nekreslí</b> — stejně jako u ročníku.
+ * <b>Pruh tabů Webu a Ladění</b> — totéž ovládání jako o patro níž u ročníku.
+ * Patro pozná podle otevřeného tabu. Zbude-li jediná dlaždice, pruh se
+ * nekreslí, stejně jako u ročníku.
  */
 export async function PruhWebu({
   aktivni,
-  maRocniky = true,
 }: {
-  /** Klíč otevřeného tabu: `rocniky`, `clanky`, `opravneni-webu`, `naklady`, `flotila`, `posta`. */
-  aktivni?: string;
-  /** Má přihlášený roli aspoň v jednom ročníku? Bez toho tab Ročníky nedává smysl. */
-  maRocniky?: boolean;
+  /** Klíč otevřeného tabu: `clanky`, `opravneni-webu`, `flotila`; `ladeni`, `naklady`, `posta`. */
+  aktivni: string;
 }) {
   const { ja } = await nactiJa();
   if (!ja) return null;
 
-  const taby = tabyWebu(prava(ja), maRocniky);
+  const { jmeno, taby } = patro(prava(ja), aktivni);
   if (taby.length < 2) return null;
 
   return (
     <DlazdiceSekci
-      popisek="Co spravuju na celém webu"
+      popisek={jmeno}
       aktivni={aktivni}
       polozky={taby.map((t) => ({
         klic: tabWebu(t.kam),
@@ -78,10 +70,8 @@ export async function PruhWebu({
 }
 
 /**
- * Nadpis okna správy webu: <b>Správa — {agenda}</b>.
- *
- * Táž apozice jako o patro níž, jen první díl není jméno ročníku, ale patro
- * samo. Váhu nese agenda, protože ta se mezi taby mění.
+ * Nadpis okna: <b>Web — {agenda}</b>, <b>Ladění — {agenda}</b>. Táž apozice
+ * jako u ročníku; váhu nese agenda, protože ta se mezi taby mění.
  */
 export async function NadpisWebu({
   tab,
@@ -93,13 +83,14 @@ export async function NadpisWebu({
   children?: ReactNode;
 }) {
   const { ja } = await nactiJa();
-  const nazev = ja ? tabyWebu(prava(ja), true).find((t) => tabWebu(t.kam) === tab)?.nazev : undefined;
+  const { jmeno, taby } = patro(prava(ja), tab);
+  const nazev = taby.find((t) => tabWebu(t.kam) === tab)?.nazev;
 
   return (
     <div className="radek-nadpisu vybrany-ukon" data-ukon={tab}>
       <h1>
         <span className="nadpis-ukonu">
-          <span className="ctvrt">Správa&nbsp;—</span>{" "}
+          <span className="ctvrt">{jmeno}&nbsp;—</span>{" "}
           {nazev && <strong className="agenda">{nazev}</strong>}
         </span>
         {children}
@@ -108,5 +99,3 @@ export async function NadpisWebu({
     </div>
   );
 }
-
-export { rocniky };
