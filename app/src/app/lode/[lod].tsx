@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -49,6 +49,7 @@ import { casAMinuty } from '@/lib/tracker/formaty';
 export default function KliceLodi() {
   const t = useTheme();
   // `qr=1` je *Telefony na loď* z kalendáře (ZA2-8): QR se ukáže hned.
+  const router = useRouter();
   const { lod, qr } = useLocalSearchParams<{ lod: string; qr?: string }>();
   const lodId = Number(lod);
 
@@ -185,7 +186,9 @@ export default function KliceLodi() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Nadpis tlumene="Posádka naskenuje QR a telefon začne vysílat polohu za tuhle loď">
+      <Nadpis
+        naZpet={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        tlumene="Posádka naskenuje QR a telefon začne vysílat polohu za tuhle loď">
         Telefony na lodi
       </Nadpis>
 
