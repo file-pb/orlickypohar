@@ -77,7 +77,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
   // Přijímá nejnovější rok přihlášky lodí? Jen pro první položku menu;
   // detail má minutovou cache, výpadek položku jen schová.
   const detail = rocnik ? await nactiSerii(rocnik.slug).catch(() => null) : null;
-  const prihlasky = Boolean(detail && vyzvaKPrihlasce(detail.zavody, dnesVPraze()) !== "skoncil");
+  // Před vypsáním první regaty se přihlásit nedá; kalendář má menu pod
+  // položkou Ročník, druhý odkaz na totéž by tu jen překážel.
+  const vyzva = detail ? vyzvaKPrihlasce(detail.zavody, dnesVPraze()) : "skoncil";
+  const prihlasky = vyzva !== "skoncil" && vyzva !== "pred-vypsanim";
   // Kapitán se všemi loděmi v ročníku výzvy k přihlášce nevidí (lib/uz-v-poharu.ts).
   const vPoharu = Boolean(rocnik && ja && uzVPoharu(await mujPoharProVyzvu(), rocnik.rok));
   // Moje lodě v nabídce účtu jen tomu, kdo vede dvě a víc lodí (NA8-1).

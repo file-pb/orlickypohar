@@ -74,10 +74,10 @@ export function uvodRocniku(v: {
     };
   }
 
-  if (faze === "vyrazna") {
-    // Přihlašuje se na vypsanou regatu (PL14). Dokud žádná není, věta
-    // neslibuje přihlášky, které kalendář ještě nemá.
-    const otevrene = zavody.some((z) => z.stav === "Vypsany");
+  if (faze === "vyrazna" || faze === "pred-vypsanim") {
+    // Přihlašuje se na vypsanou regatu (PL14). Dokud žádná není, věta ani
+    // tlačítko neslibují přihlášky, které kalendář ještě nemá.
+    const otevrene = faze === "vyrazna";
     const prihlasky = otevrene ? "přihlášky otevřené" : "přihlášky se otevřou s vypsáním";
     const prvni = zavody[0];
     return {
@@ -89,7 +89,7 @@ export function uvodRocniku(v: {
           kam: serie,
         },
       ],
-      tlacitko: { text: "Přihlásit loď", kam: `${serie}#kalendar` },
+      tlacitko: { text: otevrene ? "Přihlásit loď" : `Kalendář ${rok}`, kam: `${serie}#kalendar` },
     };
   }
 

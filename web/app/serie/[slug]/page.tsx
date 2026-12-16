@@ -7,7 +7,8 @@ import { datum } from "@/app/datum";
 import { Boky } from "@/app/boky";
 import { PrepinacKalendare } from "@/app/kalendar-volba";
 import { NadpisSerie, PruhSerie } from "@/app/serie/[slug]/pruh-serie";
-import { rocnikSkoncil } from "@/lib/registrace-lodi";
+import { vyzvaKPrihlasce } from "@/lib/vyzva";
+import { dnesVPraze } from "@/lib/terminy";
 import { mujPoharProVyzvu } from "@/lib/muj-pohar-sezeni";
 import { uzVPoharu } from "@/lib/uz-v-poharu";
 import { mojePrihlasky, type MojePrihlaskaApi } from "@/lib/moje-prihlasky";
@@ -63,6 +64,7 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
   // se na roli ptá sám. Mikrocache požadavek s cookie sezení nekešuje,
   // takže se dlaždice nemůže vydat někomu, kdo roli nemá.
   const zastavky = zastavkyKalendare(serie.zavody, akce, volba);
+  const vyzva = vyzvaKPrihlasce(serie.zavody, dnesVPraze());
 
 
   return (
@@ -83,10 +85,11 @@ export default async function Rocnik({ params, searchParams }: Parametry) {
       {/* Kdo přišel z výzvy „přihlas loď do poháru", přistane tady.
           Samostatná přihláška do poháru zmizela (PL1, 15. 12. 2026):
           loď do poháru přihlásí přihláška na regatu. */}
-      {!rocnikSkoncil(serie.zavody) && !uzVPoharu(await mujPoharProVyzvu(), serie.rok) && (
+      {vyzva !== "skoncil" && !uzVPoharu(await mujPoharProVyzvu(), serie.rok) && (
         <p className="poznamka">
-          Loď do poháru {serie.rok} přihlásíš přihláškou na první regatu, na kterou jedeš. Vyber ji
-          v kalendáři.
+          {vyzva === "pred-vypsanim"
+            ? `Přihlášky se otevřou s vypsáním první regaty. Loď do poháru ${serie.rok} pak přihlásíš přihláškou na regatu, na kterou jedeš.`
+            : `Loď do poháru ${serie.rok} přihlásíš přihláškou na první regatu, na kterou jedeš. Vyber ji v kalendáři.`}
         </p>
       )}
 
