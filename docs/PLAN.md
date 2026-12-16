@@ -5697,6 +5697,12 @@ stroj limit nevyčerpá. V CI se navíc vypíná Ryuk (uklízeč kontejnerů
 Testcontainers, taky z Hubu): na runneru, který se po běhu zahodí celý,
 není co uklízet.
 
+**Dvě místa zrcadlo minulo a 16. 12. 2026 na nich build spadl:** falešný web
+v testu cache (`deploy/cache/test/test.sh`, Python) a **BuildKit**, který si
+stahuje akce `setup-buildx-action`. Hub přitom hlásil střídavě `429`
+a `authentication required - incorrect username or password`; obojí je týž
+limit, ne špatné heslo. Oba obrazy už jdou ze zrcadla.
+
 #### Stažení z vývěsky (oponentura, 5. 10. 2026)
 
 Do 6. 10. 2026 platilo „vyvěšené zůstává" na záznam **i na obsah** — a to

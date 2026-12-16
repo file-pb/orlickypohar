@@ -178,7 +178,12 @@ jobs:
       - name: Kontrola znění souhlasu
         run: python3 tools/kontrola-souhlasu.py
 
+      # BuildKit ze zrcadla, ne z Docker Hubu: akce si jinak obraz stahuje
+      # odtamtud a limit na IP runneru 16. 12. 2026 shodil build, který se
+      # jinak Hubu nedotkl. Přihlášení do GHCR stojí výš v téhle úloze.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=ghcr.io/${{ github.repository }}/zrcadlo/buildkit:buildx-stable-1-${{ env.ZRCADLO_ZNACKA }}
 
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
