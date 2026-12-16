@@ -7,8 +7,14 @@ import { Karta, Stav } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import type { ZavodShrnuti } from '@/lib/api';
 import { rozsah } from '@/lib/datum';
-import { kalendarDostupny, nactiPamet, pridejDoKalendare } from '@/lib/kalendar-mobilu';
-import { stavIkonky, type PametKalendare, type StavIkonky } from '@/lib/kalendar-udalost';
+import { kalendarDostupny, nactiPamet, otevriKalendar, pridejDoKalendare } from '@/lib/kalendar-mobilu';
+import {
+  stavIkonky,
+  vetaUzZapsano,
+  vetaZapsano,
+  type PametKalendare,
+  type StavIkonky,
+} from '@/lib/kalendar-udalost';
 import { pismoNaVyplni } from '@/lib/kontrast';
 import { otevri, otevriPrihlasku } from '@/lib/otevri-prihlasku';
 import { cestaTelefonu } from '@/lib/prihlaska-cesta';
@@ -70,11 +76,32 @@ export function Kalendar({
   );
   const dnesIso = `${dnes.getFullYear()}-${String(dnes.getMonth() + 1).padStart(2, '0')}-${String(dnes.getDate()).padStart(2, '0')}`;
 
-  async function pridej(z: ZavodShrnuti) {
+  const otevrit = (z: ZavodShrnuti) => ({
+    text: 'Otevřít kalendář',
+    onPress: () =>
+      void otevriKalendar(z.datum).catch(() =>
+        Alert.alert('Kalendář se neotevřel', 'Otevři ho v telefonu ručně.'),
+      ),
+  });
+
+  function uzZapsano(z: ZavodShrnuti) {
+    Alert.alert(z.nazev, vetaUzZapsano(rozsah(z.datum, z.datumKonce)), [
+      otevrit(z),
+      { text: 'Přidat znovu', onPress: () => void pridej(z, false) },
+      { text: 'Zavřít', style: 'cancel' },
+    ]);
+  }
+
+  async function pridej(z: ZavodShrnuti, zmena: boolean) {
     try {
       const v = await pridejDoKalendare(slug, z);
-      if (v.ok) setPamet(v.pamet);
-      else Alert.alert('Do kalendáře se to nezapsalo', v.proc);
+      if (v.ok) {
+        setPamet(v.pamet);
+        Alert.alert(z.nazev, vetaZapsano(rozsah(z.datum, z.datumKonce), v.kam, zmena), [
+          otevrit(z),
+          { text: 'Zavřít', style: 'cancel' },
+        ]);
+      } else Alert.alert('Do kalendáře se to nezapsalo', v.proc);
     } catch (e) {
       Alert.alert('Do kalendáře se to nezapsalo', (e as Error).message);
     }
@@ -121,9 +148,7 @@ export function Kalendar({
                   stav={ikonka}
                   nazev={z.nazev}
                   onPress={() =>
-                    ikonka === 'pridano'
-                      ? Alert.alert(z.nazev, 'Regata už je v kalendáři telefonu.')
-                      : void pridej(z)
+                    ikonka === 'pridano' ? uzZapsano(z) : void pridej(z, ikonka === 'zmena')
                   }
                 />
               ) : null}
@@ -297,7 +322,7 @@ function IkonkaKalendare({
   const barva = stav === 'pridano' ? t.stavVypsany : stav === 'zmena' ? t.vystraha : t.voda;
   const popis =
     stav === 'pridano'
-      ? `${nazev} je v kalendáři telefonu`
+      ? `${nazev}: appka ji už do kalendáře telefonu zapsala`
       : stav === 'zmena'
         ? `Termín ${nazev} se změnil, přidat znovu do kalendáře`
         : `Přidat ${nazev} do kalendáře telefonu`;

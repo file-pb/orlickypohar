@@ -15,9 +15,10 @@
  */
 import { requireOptionalNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import {
+  adresaKalendare,
   klicRegaty,
   udalostRegaty,
   type PametKalendare,
@@ -52,7 +53,7 @@ function ulozPamet(p: PametKalendare) {
 }
 
 /** Proč zápis neprošel, větou pro člověka. */
-export type VysledekZapisu = { ok: true; pamet: PametKalendare } | { ok: false; proc: string };
+export type VysledekZapisu = { ok: true; pamet: PametKalendare; kam: string } | { ok: false; proc: string };
 
 /**
  * Zapíše regatu do výchozího kalendáře. První klepnutí vyvolá systémový
@@ -85,5 +86,12 @@ export async function pridejDoKalendare(serie: string, z: RegataProKalendar): Pr
   const udalost = await kalendar.createEvent(u);
   const pamet = { ...nactiPamet(), [klicRegaty(serie, z.slug)]: { id: udalost.id, datum: z.datum, datumKonce: z.datumKonce } };
   ulozPamet(pamet);
-  return { ok: true, pamet };
+  // S právem jen přidávat vydá iOS místo výchozího kalendáře zástupný a jeho
+  // jméno člověk nikde nevidí, proto obecně.
+  const kam = Platform.OS === 'ios' ? 'výchozího kalendáře' : `kalendáře „${kalendar.title}“`;
+  return { ok: true, pamet, kam };
 }
+
+/** Otevře kalendář telefonu na dni regaty. */
+export const otevriKalendar = (datum: string) =>
+  Linking.openURL(adresaKalendare(datum, Platform.OS === 'android' ? 'android' : 'ios'));
