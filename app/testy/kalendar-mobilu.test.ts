@@ -5,7 +5,14 @@
  */
 import assert from 'node:assert/strict';
 
-import { stavIkonky, udalostRegaty, type RegataProKalendar } from '../src/lib/kalendar-udalost.ts';
+import {
+  adresaKalendare,
+  stavIkonky,
+  udalostRegaty,
+  vetaUzZapsano,
+  vetaZapsano,
+  type RegataProKalendar,
+} from '../src/lib/kalendar-udalost.ts';
 
 let prosly = 0;
 function zkus(nazev: string, f: () => void) {
@@ -70,6 +77,26 @@ zkus('název, místo a odkaz na regatu', () => {
   assert.equal(u.location, 'YC Orlík');
   assert.equal(u.url, 'https://orlickypohar.klihovka.cz/serie/2027/zavody/jarni-vitr');
   assert.ok(u.notes.includes(u.url));
+});
+
+zkus('po zápisu řekne kdy a kam, u přesunuté i o staré události', () => {
+  const v = vetaZapsano('15. května 2027', 'výchozího kalendáře', false);
+  assert.equal(v, 'Zapsáno na 15. května 2027 do výchozího kalendáře.');
+  assert.match(vetaZapsano('22. května 2027', 'výchozího kalendáře', true), /původním termínem/);
+});
+
+zkus('při dalším klepnutí netvrdí, že v kalendáři je', () => {
+  const v = vetaUzZapsano('15. května 2027');
+  assert.doesNotMatch(v, /už je v kalendáři/);
+  assert.match(v, /nevidí/);
+  assert.match(v, /dvakrát/);
+});
+
+zkus('kalendář se otevře na dni regaty', () => {
+  const ios = Number(adresaKalendare('2027-05-15', 'ios').replace('calshow:', ''));
+  const android = Number(adresaKalendare('2027-05-15', 'android').split('/').pop());
+  for (const den of [new Date(Date.UTC(2001, 0, 1) + ios * 1000), new Date(android)])
+    assert.equal(`${den.getFullYear()}-${den.getMonth() + 1}-${den.getDate()}`, '2027-5-15');
 });
 
 console.log(`  ${prosly} prošlo`);

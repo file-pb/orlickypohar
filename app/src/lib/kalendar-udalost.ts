@@ -46,6 +46,36 @@ export function stavIkonky(
     : 'zmena';
 }
 
+/**
+ * <b>Co appka řekne po zápisu.</b> Kdy a kam, protože celodenní událost
+ * v příštím roce jinak člověk v kalendáři nenajde (Filip 16. 12. 2026).
+ * Starou událost appka smazat neumí, kalendář nečte.
+ */
+export const vetaZapsano = (termin: string, kam: string, zmena: boolean) =>
+  `Zapsáno na ${termin} do ${kam}.` +
+  (zmena ? ' Událost s původním termínem tam zůstala, smaž ji ručně.' : '');
+
+/**
+ * <b>Co řekne při dalším klepnutí.</b> Ne „už tam je": ví jen o vlastním
+ * zápisu. Událost mohl někdo smazat nebo je ve skrytém kalendáři.
+ */
+export const vetaUzZapsano = (termin: string) =>
+  `Appka ji už jednou zapsala na ${termin}, ale do kalendáře nevidí. ` +
+  'Když tam pořád je, po novém přidání tam bude dvakrát.';
+
+/**
+ * Adresa, která otevře kalendář telefonu na dni regaty. iOS počítá vteřiny
+ * od 1. 1. 2001 UTC, Android milisekundy od roku 1970. Poledne, ať den
+ * neposune časové pásmo.
+ */
+export function adresaKalendare(datum: string, platforma: 'ios' | 'android'): string {
+  const [r, m, d] = datum.split('-').map(Number);
+  const ms = new Date(r, m - 1, d, 12).getTime();
+  return platforma === 'ios'
+    ? `calshow:${(ms - Date.UTC(2001, 0, 1)) / 1000}`
+    : `content://com.android.calendar/time/${ms}`;
+}
+
 /** Událost, jak ji appka zapíše. */
 export type Udalost = {
   title: string;
