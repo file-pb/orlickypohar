@@ -59,8 +59,14 @@ jobs:
       # BuildKit jde z `mirror.gcr.io`, veřejné mezipaměti Docker Hubu
       # u Googlu, bez přihlášení: Hub ho 16. 12. 2026 odmítal vydat
       # i téhle úloze (429). Otisk byl ten den na obou místech shodný.
+      #
+      # nginx-unprivileged jde z GHCR výrobce, ne z Hubu: 22. 12. 2026
+      # stál `nginxinc/nginx-unprivileged:1.30-alpine` na Hubu na 1.30.6
+      # třináct dní po bezpečnostním vydání 1.30.9, zatímco
+      # `ghcr.io/nginx/nginx-unprivileged` ho měl. Stejný výrobce, stejný
+      # repozitář Dockerfilů (nginx/docker-nginx-unprivileged).
       OBRAZY: |
-        docker.io/nginxinc/nginx-unprivileged:1.30-alpine|nginx-unprivileged:1.30-alpine
+        ghcr.io/nginx/nginx-unprivileged:1.30-alpine|nginx-unprivileged:1.30-alpine
         docker.io/library/postgres:17-alpine|postgres:17-alpine
         docker.io/library/node:22-alpine|node:22-alpine
         docker.io/library/python:3.13-slim|python:3.13-slim
