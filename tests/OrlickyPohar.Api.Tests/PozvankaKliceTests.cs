@@ -272,4 +272,27 @@ public class PozvankaKliceTests(PostgresFixture fixture)
         Assert.Equal(HttpStatusCode.OK,
             (await klient.PostAsJsonAsync("/klice/uplatnit", new { kod = qr.Kod })).StatusCode);
     }
+
+    /// <summary>
+    /// Celkový strop je na skript, který <b>střídá adresy</b>. Jediná adresa,
+    /// která buší dál po vlastním stropu, ho vyčerpat nesmí — jinak by jeden
+    /// stroj zastavil krátké kódy všem posádkám (22. 12. 2026).
+    /// </summary>
+    [Fact]
+    public async Task Jedina_adresa_nevycerpa_celkovy_strop()
+    {
+        var (db, klice, _) = Sluzby();
+        var (kapitan, lod) = await LodAsync(db);
+        var platna = await klice.PozviAsync(lod.Id, kapitan, null, default);
+        using var buseni = Klient(NovaIp());
+
+        for (var i = 0; i < LimitKratkehoKodu.NejvicCelkem + 10; i++)
+            await buseni.PostAsJsonAsync("/klice/nahled", new { kod = "222224" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests,
+            (await buseni.PostAsJsonAsync("/klice/nahled", new { kod = platna.KratkyKod })).StatusCode);
+        using var jiny = Klient(NovaIp());
+        Assert.Equal(HttpStatusCode.OK,
+            (await jiny.PostAsJsonAsync("/klice/nahled", new { kod = platna.KratkyKod })).StatusCode);
+    }
 }

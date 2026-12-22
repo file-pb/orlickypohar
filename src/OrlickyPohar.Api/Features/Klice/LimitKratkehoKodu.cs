@@ -28,6 +28,14 @@ namespace OrlickyPohar.Api.Features.Klice;
 /// tajemstvím jede dál, protože uplatnění dlouhým tajemstvím se nepočítá.
 /// </para>
 /// <para>
+/// <b>Do celkového stropu se počítají jen puštěné pokusy</b> (22. 12. 2026).
+/// Dřív se počítaly i odmítnuté, takže celkový strop vyčerpala
+/// <b>jediná adresa</b> za 300 požadavků — tedy skript, který adresy vůbec
+/// nestřídá, a před kterým už chránil strop na adresu. Odmítnutý pokus se
+/// dál zapisuje jako <see cref="DruhPokusu.KodStop"/> a počítá se do stropu
+/// své adresy, takže skript zůstane zastavený, dokud nepřestane.
+/// </para>
+/// <para>
 /// <b>Počítá se každý pokus, i povedený</b>, a zapíše se <b>před</b> hledáním,
 /// pod transakčním zámkem. Kdyby se psaly jen nezdary až po hledání, sto
 /// souběžných požadavků by prošlo kontrolou dřív, než by se první zapsal.
@@ -68,14 +76,19 @@ public static class LimitKratkehoKodu
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(7120261209)", ct);
 
-        var pokusy = db.PokusyOVstup.Where(p => p.Druh == DruhPokusu.KodKlice && p.Cas > od && p.Cas <= ted);
-        var zIp = await pokusy.CountAsync(p => p.Klic == ip, ct);
-        var celkem = await pokusy.CountAsync(ct);
+        var pokusy = db.PokusyOVstup.Where(p => p.Cas > od && p.Cas <= ted);
+        var zIp = await pokusy.CountAsync(
+            p => (p.Druh == DruhPokusu.KodKlice || p.Druh == DruhPokusu.KodStop) && p.Klic == ip, ct);
+        var celkem = await pokusy.CountAsync(p => p.Druh == DruhPokusu.KodKlice, ct);
+        var pustit = Pustit(zIp, celkem);
 
-        db.PokusyOVstup.Add(new PokusOVstup { Druh = DruhPokusu.KodKlice, Klic = ip, Cas = ted });
+        db.PokusyOVstup.Add(new PokusOVstup
+        {
+            Druh = pustit ? DruhPokusu.KodKlice : DruhPokusu.KodStop, Klic = ip, Cas = ted,
+        });
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        return Pustit(zIp, celkem);
+        return pustit;
     }
 }
