@@ -31,6 +31,18 @@ ARG VERZE=neznama
 ENV VERZE=$VERZE
 
 # Ne jako root. Kontrakt platformy to nevyžaduje, ale je to zadarmo.
+# Opravy OS balíčků, které základní obraz ještě nemá. Výrobci obrazů zaostávají
+# za distribucí o dny až týdny: 22. 12. 2026 měly všechny naše alpine image
+# busybox r31 se třemi HIGH, oprava r35 už byla v Alpine (sken V2,
+# platform/docs/BEZPECNOST-DOHLED.md). `ARG VERZE` je tu kvůli cache: bez něj
+# by buildx vzal vrstvu z minulého buildu a upgrade by se nepustil.
+ARG VERZE=neznama
+# npm a yarn za běhu nepotřebujeme (`node server.js`), a přitom nesly 36 ze
+# 39 nálezů skenu — tar, cross-spawn, pacote a spol. z npm uvnitř obrazu.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN addgroup -g 1001 web && adduser -u 1001 -G web -D web
 
 COPY --from=build --chown=web:web /src/.next/standalone ./
