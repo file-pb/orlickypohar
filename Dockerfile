@@ -22,7 +22,13 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
 # Vývojový stroj i CI ICU mají, takže by se pořadí lodí se stejnými body
 # lišilo mezi testy a produkcí — a nikdo by se to nedozvěděl.
 # Cena je ~30 MB v image, což je za české řazení jmen lodí levné.
-RUN apk add --no-cache icu-libs icu-data-full tzdata
+# Opravy OS balíčků, které základní obraz ještě nemá. Výrobci obrazů zaostávají
+# za distribucí o dny až týdny: 22. 12. 2026 měly všechny naše alpine image
+# busybox r31 se třemi HIGH, oprava r35 už byla v Alpine (sken V2,
+# platform/docs/BEZPECNOST-DOHLED.md). `ARG VERZE` je tu kvůli cache: bez něj
+# by buildx vzal vrstvu z minulého buildu a upgrade by se nepustil.
+ARG VERZE=neznama
+RUN apk upgrade --no-cache && apk add --no-cache icu-libs icu-data-full tzdata
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 # Časová pásma: vodočet převádí pražské časy Povodí Vltavy na UTC.
 # Bez tzdata by `Europe/Prague` neexistovalo a sběr by spadl při startu.

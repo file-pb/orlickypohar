@@ -18,6 +18,18 @@ FROM ${ZRCADLO}/nginx-unprivileged:1.30-alpine-${ZRCADLO_ZNACKA}
 COPY default.conf /etc/nginx/conf.d/default.conf
 COPY 429.html /usr/share/nginx/html/chyby/429.html
 
+# Opravy OS balíčků, které základní obraz ještě nemá. Výrobci obrazů zaostávají
+# za distribucí o dny až týdny: 22. 12. 2026 měly všechny naše alpine image
+# busybox r31 se třemi HIGH, oprava r35 už byla v Alpine (sken V2,
+# platform/docs/BEZPECNOST-DOHLED.md). `ARG VERZE` je tu kvůli cache: bez něj
+# by buildx vzal vrstvu z minulého buildu a upgrade by se nepustil.
+ARG VERZE=neznama
+# Obraz běží bez roota; na upgrade se na chvíli vrátíme a zase odejdeme
+# pod uživatele, se kterým ho výrobce dodává (101).
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 # Chyba v konfiguraci má shodit build, ne nasazení.
 RUN nginx -t
 

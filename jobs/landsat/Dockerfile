@@ -14,12 +14,21 @@ FROM ${ZRCADLO}/python:3.13-slim-${ZRCADLO_ZNACKA}
 
 # Kola rasterio nesou GDAL, ale libexpat berou ze systému a slim image
 # ji nemá (import padal na libexpat.so.1, zachytil to build v CI).
-RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
+# Opravy OS balíčků, které základní obraz ještě nemá: 22. 12. 2026 tu sken
+# (V2, platform/docs/BEZPECNOST-DOHLED.md) našel glibc a openssl s HIGH, jejichž
+# oprava už v Debianu byla. `ARG VERZE` je tu kvůli cache: bez něj by buildx
+# vzal vrstvu z minulého buildu a upgrade by se nepustil.
+ARG VERZE=neznama
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends libexpat1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /uloha
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+ && (pip uninstall -y setuptools 2>/dev/null || true) \
+ && pip uninstall -y pip
+# pip a setuptools za běhu úloha nepotřebuje a sken v nich našel 5 HIGH
+# (pip si nese vlastní urllib3 a msgpack). Bez nich nejsou ani k zneužití.
 
 COPY uloha.py .
 # Selže už build, ne až první běh na serveru, kdyby kola nesedla na Python.
