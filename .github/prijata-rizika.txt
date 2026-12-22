@@ -1,0 +1,5 @@
+# Přijatá rizika pro .github/hlidka-zavislosti.py (V3). Jeden GHSA na řádek,
+# za # důvod. Přijetí platí, dokud ho někdo nesmaže — a hlídka řekne, když
+# upozornění z projektu zmizí.
+GHSA-rwwr-mcmf-whxp  # plist: 3.1.1 nemá binární parser, kterého se týká; Dependabot #61 odmítnut 22. 12. 2026
+GHSA-mrhx-c7xc-m3w5  # zod v @expo/cli: jen nástroj sestavení, oprava až s Expo; Dependabot #25, hlídá hlidka-zranitelnosti.yml
