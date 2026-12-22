@@ -23,6 +23,7 @@ public static class UpozorneniEndpoints
         // se musí vědět, které zařízení patří které lodi.
         app.MapPut("/zarizeni", ZapisAsync)
             .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .WithTags("Upozornění")
             .WithSummary("Zapíše zařízení k odběru upozornění")
             .WithDescription(
@@ -62,8 +63,12 @@ public static class UpozorneniEndpoints
 
     private static async Task<IResult> ZapisAsync(
         ZarizeniVstup vstup, HttpContext ctx, UpozorneniSprava sprava, Rozsahy rozsahy,
-        Klice.KliceSprava klice, CancellationToken ct)
+        Klice.KliceSprava klice, Data.AppDbContext db, TimeProvider cas, CancellationToken ct)
     {
+        if (!await LimitZarizeni.PustAsync(db, LimitZarizeni.Ip(ctx), cas.GetUtcNow(), ct))
+            return Results.Json(new { error = "Příliš mnoho registrací z jedné adresy, zkus to za hodinu." },
+                statusCode: StatusCodes.Status429TooManyRequests);
+
         // <b>Klíč lodi jako identita k regatě</b> (ZA5): telefon posádky bez
         // účtu. Neplatný klíč nic neshodí, jen se vazba nezapíše — stejně
         // jako u klíče účtu. Odepnutý projde (ProSebe): připnutím se zase

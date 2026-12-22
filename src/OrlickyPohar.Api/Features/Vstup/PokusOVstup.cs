@@ -40,4 +40,14 @@ public enum DruhPokusu
     /// je IP (<c>Klice.LimitKratkehoKodu</c>). Sdílí tabulku i dvoudenní úklid.
     /// </summary>
     KodKlice,
+
+    /// <summary>
+    /// Pokus o krátký kód, který limit odmítl. Počítá se do stropu adresy,
+    /// ne do celkového — jinak by celkový strop vyčerpala jediná adresa.
+    /// Jméno nejvýš na deset znaků, sloupec má <c>HasMaxLength(10)</c>.
+    /// </summary>
+    KodStop,
+
+    /// <summary>Registrace zařízení k upozorněním, klíčem je IP (<c>Upozorneni.LimitZarizeni</c>).</summary>
+    Zarizeni,
 }
