@@ -70,6 +70,8 @@
     "node-forge": "^1.4.4",
     "decode-uri-component": "^0.5.1",
     "glob": "^14.0.6",
-    "minimatch@^10": "^11.0.8"
+    "minimatch@^10": "^11.0.8",
+    "semver@^6": "^6.3.2",
+    "semver@^7": "^7.8.6"
   }
 }
