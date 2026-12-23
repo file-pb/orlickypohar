@@ -16,18 +16,18 @@
 # Minuty Actions jsou v hračkárně nejbližší zeď (audit kvót 10. 10. 2026),
 # proto měsíčně a bez `npm ci`.
 #
-# <b>Nález jde do issue, ne do zeleného běhu.</b> Selhání běhu si nikdo
-# nevšimne; otevřené issue vydrží. Na jedno otevřené issue se dál komentuje,
-# aby jich nenarostla řada.
+# <b>Nález jde do issue, ne do zeleného běhu</b> (`.github/nahlas.py`, společné
+# s `hlidka-zavislosti` a `sken-image`): štítek `bezpecnost`, termín 7 dní od
+# prvního výskytu, tělo ukazuje aktuální stav a čistý běh issue zavře. Hlídka,
+# která nedoběhla, je taky nález.
 #
 # <b>Úsudek hlídky se zkouší při každém běhu</b>
 # (`tools/hlidka-zranitelnosti.test.py`). Že poplach dojde, je jedna věc; že
 # hlídka pozná, co hlásit, je druhá — a tu nekontrolovalo do 6. 11. 2026 nic.
 #
-# <b>Hlášení se dá vyzkoušet nanečisto</b> (`zkouska` u ručního běhu).
-# Hlídka, která měsíce mlčí, totiž nijak neukáže, že její poplach vůbec
-# funguje — a to je přesně ta kontrola, co měří sebe a ne svět. Zkouška
-# otevře issue s poznámkou, že je to zkouška; zavře se ručně.
+# <b>Zkouška jen na skutečném nálezu:</b> na větvi změň `app/package-lock.json`
+# tak, aby důvod odmítnutí padl, a pusť
+# `gh workflow run hlidka-zranitelnosti --ref <větev>`; běh z `main` issue zavře.
 name: hlidka-zranitelnosti
 
 on:
@@ -35,11 +35,6 @@ on:
     # Třetího v měsíci, den po úklidu balíčků, aby se běhy nepotkaly.
     - cron: '29 3 3 * *'
   workflow_dispatch:
-    inputs:
-      zkouska:
-        description: 'Nanečisto: vynutit nález a vyzkoušet hlášení'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -54,71 +49,29 @@ jobs:
       - name: Zkontrolovat důvody odmítnutí
         id: kontrola
         env:
-          ZKOUSKA: ${{ (github.event_name == 'workflow_dispatch' && inputs.zkouska) && 'ano' || 'ne' }}
+          NALEZY_SOUBOR: nalezy.json
         run: |
-          set -uo pipefail
-          zmena=ne
-          : > nalez.txt
+          # Selhat smí obojí a hlášení musí proběhnout i tak. Chybějící
+          # nalezy.json ohlásí `nahlas.py` jako nedoběhlou hlídku.
+          set +e
+          python3 tools/hlidka-zranitelnosti.py
 
-          # Úsudek hlídky nejdřív. `zkouska` níž ověřuje cestu hlášení, ne
-          # úsudek — a 6. 11. 2026 vypsala hlídka „Klid“ nad otevřeným high
+          # Úsudek hlídky. 6. 11. 2026 vypsala „Klid“ nad otevřeným high
           # CVE-2026-118664, protože měla dvě tiché vady. Hlídka, která soudí
-          # špatně, nesmí dostat možnost vypsat uklidňující větu.
-          #
-          # Selhání téhle zkoušky **jde taky do issue**, ne do červeného běhu:
-          # platí tu totéž co pro nálezy — selhání běhu si nikdo nevšimne.
-          if ! python3 tools/hlidka-zranitelnosti.test.py > uzudek.txt 2>&1; then
-            zmena=ano
-            {
-              echo "**Hlídka soudí špatně — neprošla její vlastní zkouška.**"
-              echo "Dokud to platí, ber každý její „Klid“ jako neznámý stav, ne jako dobrou zprávu."
-              echo
-              echo '```'
-              cat uzudek.txt
-              echo '```'
-              echo
-            } >> nalez.txt
+          # špatně, nesmí issue zavřít, takže její selhání je nález.
+          if ! python3 tools/hlidka-zranitelnosti.test.py; then
+            jq -c '.chyby += ["hlídka soudí špatně, neprošla její vlastní zkouška; „Klid“ teď nic neznamená"]' \
+              nalezy.json > opravene.json && mv opravene.json nalezy.json
           fi
-          cat uzudek.txt
+          echo "nalezy=$(cat nalezy.json)" >> "$GITHUB_OUTPUT"
 
-          if ! python3 tools/hlidka-zranitelnosti.py > kontrola.txt 2>&1; then
-            zmena=ano
-          fi
-          cat kontrola.txt
-          cat kontrola.txt >> nalez.txt
-          if [ "$ZKOUSKA" = "ano" ]; then
-            # Vynucený nález: ověřuje cestu hlášení, ne stav zranitelností.
-            echo >> nalez.txt
-            echo "**Tohle je zkouška hlášení, ne skutečný nález.** Pustil ji někdo ručně, aby se vědělo, že poplach funguje. Zavři to." >> nalez.txt
-            zmena=ano
-          fi
-          echo "zmena=$zmena" >> "$GITHUB_OUTPUT"
-
-      - name: Nahlásit změnu
-        if: steps.kontrola.outputs.zmena == 'ano'
+      - name: Nahlásit nebo uzavřít
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NADPIS: 'Odmítnuté zranitelnosti: něco se změnilo'
-        run: |
-          set -uo pipefail
-          {
-            echo "Hlídka našla změnu u hlášení odmítnutých 23. 10. 2026"
-            echo "([#25 zod](../../security/dependabot/25), [#2 decode-uri-component](../../security/dependabot/2))."
-            echo
-            cat nalez.txt
-            echo
-            echo "Důvody odmítnutí a co se hlídá: hlavička \`tools/hlidka-zranitelnosti.py\`."
-            echo "Běh: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          } > telo.md
-
-          # Na existující issue se komentuje. Nové issue každý měsíc by
-          # znamenalo, že se po třech přestanou číst.
-          cislo=$(gh issue list --state open --search "$NADPIS in:title" \
-                    --json number,title --jq "[.[] | select(.title == \"$NADPIS\")] | first | .number // empty")
-          if [ -n "$cislo" ]; then
-            gh issue comment "$cislo" --body-file telo.md
-            echo "::notice::Přikomentováno k #$cislo."
-          else
-            url=$(gh issue create --title "$NADPIS" --body-file telo.md)
-            echo "::notice::Otevřeno $url"
-          fi
+          RADA: >-
+            Důvody odmítnutí a co se hlídá: hlavička `tools/hlidka-zranitelnosti.py`.
+            Odmítnutá hlášení jsou v Security → Dependabot → Closed.
+          NALEZY: ${{ steps.kontrola.outputs.nalezy }}
+        run: python3 .github/nahlas.py

@@ -19,9 +19,8 @@ cesty v lockfilu, tedy z hoistnuté kopie. U `zod` je hoistnutá kopie 4.6.7
 (pro devDependency), kdežto ta, na které visí #25, je 3.25.76 pod `expo` —
 hlídka tedy radila **zavřít hlášení o verzi, která je nainstalovaná**.
 
-`zkouska` v `hlidka-zranitelnosti.yml` ověřuje **cestu hlášení**, ne úsudek —
-vynutí nález a podívá se, že vznikne issue. Že hlídka pozná, *co* hlásit,
-nekontrolovalo nic. Tohle to kontroluje: sabotáž, ne přečtení kódu.
+Příznak `zkouska` v `hlidka-zranitelnosti.yml` (do 23. 12. 2026) ověřoval jen
+**cestu hlášení**, ne úsudek. Že hlídka pozná, *co* hlásit, nekontrolovalo nic. Tohle to kontroluje: sabotáž, ne přečtení kódu.
 
 **Pátá kontrola se zkouší od 10. 11. 2026** (rodiny s utlumeným patchem).
 Šest sabotáží, všechny změřené toho dne: mlčící úsudek, zrušené rozlišení

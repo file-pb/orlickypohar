@@ -597,6 +597,19 @@ def hlidej_tlumene_patche(lock, koren):
     return nalezy
 
 
+def pro_issue(nalezy):
+    """Nálezy pro `.github/nahlas.py`. Klíč je balíček, o kterém věta mluví:
+    termín se tak neposune, když se v textu změní jen verze."""
+    vysledek, pocet = [], {}
+    for text in nalezy:
+        m = re.search(r"`([^`]+)`", text)
+        jmeno = m.group(1) if m else "hlídka"
+        pocet[jmeno] = pocet.get(jmeno, 0) + 1
+        klic = jmeno if pocet[jmeno] == 1 else f"{jmeno} {pocet[jmeno]}"
+        vysledek.append({"klic": klic, "zavaznost": "neznámá", "text": text})
+    return vysledek
+
+
 def main():
     koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     cesta = os.path.join(koren, "app", "package-lock.json")
@@ -626,6 +639,10 @@ def main():
                     "Hlášení se dá zavřít jako vyřešené.")
             continue
         nalezy += hlidej_dopad(balicek, v)
+
+    if os.environ.get("NALEZY_SOUBOR"):
+        with open(os.environ["NALEZY_SOUBOR"], "w", encoding="utf-8") as f:
+            json.dump({"nalezy": pro_issue(nalezy), "chyby": []}, f, ensure_ascii=False)
 
     if not nalezy:
         print("Klid: všechny důvody odmítnutí pořád platí a nic těžšího nepřišlo.")
