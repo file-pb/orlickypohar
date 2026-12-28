@@ -84,4 +84,26 @@ public class VodocetSberTests(PostgresFixture fixture)
                 await db.MereniNadrze.AnyAsync(m => m.Cas == pred),
                 "Měření staré čtyři dny se nemá mazat, jen prořídnout."));
     }
+
+    /// <summary>Součet odtoku za včerejšek se uloží při sběru a podruhé se nepřidá.</summary>
+    [Fact]
+    public async Task Denni_odtok_se_ulozi_jednou()
+    {
+        // Vlastní rok, ať se nepotká s měřeními ostatních testů.
+        var nyni = new DateTimeOffset(2032, 3, 10, 0, 10, 0, TimeSpan.Zero);
+        var rada = Enumerable.Range(0, 26)
+            .Select(i => nyni.AddMinutes(-10).AddHours(-i))
+            .Select(cas => new MereniPvl(cas, 334.70m, null, null, 100m)).ToList();
+        var stranka = new StrankaPvl(new MereniPvl(nyni, 334.70m, 345.4m, 14.3m, 100m), rada);
+
+        await VDbAsync(db => SberVodocetu.UlozAsync(db, stranka, nyni, default));
+        await VDbAsync(db => SberVodocetu.UlozAsync(db, stranka, nyni, default));
+
+        await VDbAsync(async db =>
+        {
+            var den = Assert.Single(await db.DenniOdtoky.Where(d => d.Den >= new DateOnly(2032, 1, 1)).ToListAsync());
+            Assert.Equal(new DateOnly(2032, 3, 9), den.Den);
+            Assert.Equal(100.0 * 86_400, den.Objem, 1);
+        });
+    }
 }

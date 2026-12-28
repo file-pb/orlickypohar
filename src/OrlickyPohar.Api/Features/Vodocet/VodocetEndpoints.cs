@@ -94,7 +94,7 @@ public static class VodocetEndpoints
         var posledni = await db.MereniNadrze.OrderByDescending(m => m.Cas).FirstOrDefaultAsync(ct);
         if (posledni is null) return TypedResults.NotFound();
 
-        // Den a hodina navíc: přítok potřebuje měření těsně před začátkem okna.
+        // Den a hodina navíc: změna objemu hledá měření u začátku okna i před ním.
         var od = posledni.Cas - Bilance.Okno - Bilance.NejdelsiMezera;
         var mereni = await db.MereniNadrze.Where(m => m.Cas >= od).OrderBy(m => m.Cas).ToListAsync(ct);
 
@@ -102,15 +102,18 @@ public static class VodocetEndpoints
         // může být jen z hodinové řady, bez přítoku a objemu.
         var aktualni = mereni.LastOrDefault(m => m.Pritok is not null || m.Objem is not null) ?? posledni;
 
+        var odtok = Bilance.OdtokZaDen(mereni, aktualni.Cas);
+        var zmenaObjemu = Bilance.ZmenaObjemu(mereni, aktualni.Cas);
+
         return TypedResults.Ok(new VodocetDto(
             aktualni.Cas,
             aktualni.Hladina,
             aktualni.Objem,
             aktualni.Pritok,
             aktualni.Odtok,
-            Bilance.PritokZaDen(mereni, aktualni.Cas),
-            Bilance.OdtokZaDen(mereni, aktualni.Cas),
-            Bilance.ZmenaObjemu(mereni, aktualni.Cas),
+            Bilance.PritokZBilance(zmenaObjemu, odtok),
+            odtok,
+            zmenaObjemu,
             [.. mereni.Where(m => m.Cas > aktualni.Cas - Bilance.Okno && m.Cas <= aktualni.Cas)
                 .Select(m => new BodHladinyDto(m.Cas, m.Hladina))],
             Pvl.Adresa,
@@ -159,14 +162,21 @@ public static class VodocetEndpoints
             .Select(m => new BodHladinyDto(m.Cas, m.Hladina, m.Objem))
             .ToList();
 
+        var prvniDen = DateOnly.FromDateTime(od.UtcDateTime);
+        var dny = await db.DenniOdtoky
+            .Where(d => d.Den >= prvniDen).ToDictionaryAsync(d => d.Den, d => d.Objem, ct);
+
+        var odtok = Bilance.OdtokZa(mereni, dny, posledni.Cas, delka.Value);
+        var zmenaObjemu = Bilance.ZmenaObjemuZa(mereni, posledni.Cas, delka.Value);
+
         return TypedResults.Ok(new RadaHladinyDto(
             rozsah,
             od,
             posledni.Cas,
             RozsahyGrafu.NaStrop(body),
-            Bilance.ProtekloZa(mereni, posledni.Cas, delka.Value, m => m.Pritok),
-            Bilance.ProtekloZa(mereni, posledni.Cas, delka.Value, m => m.Odtok),
-            Bilance.ZmenaObjemuZa(mereni, posledni.Cas, delka.Value),
+            Bilance.PritokZBilance(zmenaObjemu, odtok),
+            odtok,
+            zmenaObjemu,
             Bilance.ZmenaHladinyCm(mereni, posledni.Cas, delka.Value)));
     }
 }

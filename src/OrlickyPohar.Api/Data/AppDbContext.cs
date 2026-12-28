@@ -64,6 +64,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.Boje.Trat> Trate => Set<Features.Boje.Trat>();
     public DbSet<Features.Boje.PrvekTrati> PrvkyTrati => Set<Features.Boje.PrvekTrati>();
     public DbSet<MereniNadrze> MereniNadrze => Set<MereniNadrze>();
+    public DbSet<DenniOdtok> DenniOdtoky => Set<DenniOdtok>();
     public DbSet<Features.Pocasi.HlidaniDeste> HlidaniDeste => Set<Features.Pocasi.HlidaniDeste>();
     public DbSet<PrevzatyClanek> PrevzateClanky => Set<PrevzatyClanek>();
     public DbSet<TeplotaHladiny> TeplotyHladiny => Set<TeplotaHladiny>();
@@ -376,6 +377,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         nadrz.Property(x => x.Objem).HasPrecision(9, 3);
         nadrz.Property(x => x.Pritok).HasPrecision(9, 2);
         nadrz.Property(x => x.Odtok).HasPrecision(9, 2);
+
+        // Součet za den přežije prořídnutí měření.
+        var odtok = b.Entity<DenniOdtok>();
+        odtok.ToTable("DenniOdtoky");
+        odtok.HasKey(x => x.Den);
 
         // Jeden řádek na regatu: jestli už se ohlásil déšť a od kdy je sucho.
         // Mazání regaty smaže i stav — bez ní nemá co hlídat.

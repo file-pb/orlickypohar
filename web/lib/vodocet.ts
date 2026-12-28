@@ -26,6 +26,22 @@ export async function nactiOrlik(): Promise<Vodocet | null> {
   }
 }
 
+/**
+ * Zásobní prostor Orlíku v mil. m³ (Povodí Vltavy, tabulka DVL II.1.1d):
+ * pod ním leží stálé nadržení, nad ním ochranný prostor pro povodeň.
+ */
+const STALE_NADRZENI = 280.0;
+const ZASOBNI_PROSTOR = 343.078;
+
+/**
+ * Z kolika procent je plný zásobní prostor. Totéž číslo jako v tabulce
+ * Povodí: 28. 12. 2026 při objemu 353,68 mil. m³ obojí 21,48 %.
+ */
+export function naplneni(objem: number) {
+  const podil = (objem - STALE_NADRZENI) / ZASOBNI_PROSTOR;
+  return Math.min(Math.max(podil, 0), 1) * 100;
+}
+
 const minuty = (cas: string) => Date.parse(cas) / 60_000;
 
 /**

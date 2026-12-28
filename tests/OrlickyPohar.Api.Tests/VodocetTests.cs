@@ -83,7 +83,7 @@ public class VodocetTests
         // Jediný případ, kdy „krát 86 400" platí — a výpočet ho musí potkat.
         var mereni = Pritoky(TimeSpan.FromMinutes(10), TimeSpan.FromHours(25), _ => 14.33m);
 
-        Assert.Equal(14.33 * 86_400, Bilance.PritokZaDen(mereni, Konec)!.Value, 1);
+        Assert.Equal(14.33 * 86_400, Bilance.ProtekloZa(mereni, Konec, Bilance.Okno, m => m.Pritok)!.Value, 1);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public class VodocetTests
         // Za 24 h stoupne rovnoměrně z 10 na 34 m³/s: průměr je 22.
         var mereni = Pritoky(TimeSpan.FromMinutes(10), TimeSpan.FromHours(24), i => 10m + i / 6m);
 
-        Assert.Equal(22.0 * 86_400, Bilance.PritokZaDen(mereni, Konec)!.Value, 0);
+        Assert.Equal(22.0 * 86_400, Bilance.ProtekloZa(mereni, Konec, Bilance.Okno, m => m.Pritok)!.Value, 0);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class VodocetTests
         var mereni = Pritoky(TimeSpan.FromMinutes(40), TimeSpan.FromHours(26), _ => 10m);
         foreach (var m in mereni.Where(m => m.Cas < Konec - TimeSpan.FromHours(25))) m.Pritok = 1000m;
 
-        Assert.Equal(10.0 * 86_400, Bilance.PritokZaDen(mereni, Konec)!.Value, 1);
+        Assert.Equal(10.0 * 86_400, Bilance.ProtekloZa(mereni, Konec, Bilance.Okno, m => m.Pritok)!.Value, 1);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class VodocetTests
     {
         var mereni = Pritoky(TimeSpan.FromMinutes(10), TimeSpan.FromHours(23), _ => 14m);
 
-        Assert.Null(Bilance.PritokZaDen(mereni, Konec));
+        Assert.Null(Bilance.ProtekloZa(mereni, Konec, Bilance.Okno, m => m.Pritok));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class VodocetTests
         var mereni = Pritoky(TimeSpan.FromMinutes(10), TimeSpan.FromHours(25), _ => 14m);
         mereni.RemoveAll(m => m.Cas > Konec.AddHours(-10) && m.Cas < Konec.AddHours(-8));
 
-        Assert.Null(Bilance.PritokZaDen(mereni, Konec));
+        Assert.Null(Bilance.ProtekloZa(mereni, Konec, Bilance.Okno, m => m.Pritok));
     }
 
     [Fact]
@@ -145,5 +145,87 @@ public class VodocetTests
         };
 
         Assert.Equal(-1_780_000, Bilance.ZmenaObjemu(mereni, Konec)!.Value, 0);
+    }
+
+    /// <summary>Elektrárna běží dvě hodiny denně (16–18 UTC) na 360 m³/s, jinak stojí.</summary>
+    private static List<MereniNadrze> Spickovani(int dnu, TimeSpan krok) =>
+        [.. Enumerable.Range(0, (int)(TimeSpan.FromDays(dnu) / krok) + 1)
+            .Select(i => Konec - TimeSpan.FromDays(dnu) + krok * i)
+            .Select(cas => new MereniNadrze
+            {
+                Cas = cas,
+                Hladina = 334m,
+                Odtok = cas.UtcDateTime.Hour is 16 or 17 ? 360m : 0m,
+            })];
+
+    [Fact]
+    public void Pritok_je_zmena_objemu_a_odtok()
+    {
+        // Týden do 28. 12. 2026: hladina stoupla, a přesto widget psal,
+        // že víc odteklo.
+        Assert.Equal(27_260_000d, Bilance.PritokZBilance(3_160_000, 24_100_000)!.Value);
+        Assert.Equal(0d, Bilance.PritokZBilance(-150_000, 0)!.Value);
+        Assert.Null(Bilance.PritokZBilance(null, 1));
+        Assert.Null(Bilance.PritokZBilance(1, null));
+    }
+
+    [Fact]
+    public void Odtok_mezi_dopocita_obe_hrany()
+    {
+        var mereni = Enumerable.Range(0, 5).Select(i => new MereniNadrze
+        {
+            Cas = Konec.AddHours(i), Hladina = 334m, Odtok = i * 10m,
+        }).ToList();
+
+        // Od 0,5 h do 2,5 h roste průtok z 5 na 25: průměr 15 dvě hodiny.
+        Assert.Equal(15.0 * 7200, Bilance.OdtokMezi(
+            mereni, Konec.AddMinutes(30), Konec.AddMinutes(150), TimeSpan.FromHours(1))!.Value, 1);
+        Assert.Null(Bilance.OdtokMezi(
+            mereni, Konec, Konec.AddHours(6), TimeSpan.FromHours(1)));
+    }
+
+    [Fact]
+    public void Odtok_za_tri_mesice_se_bere_z_dennich_souctu()
+    {
+        var huste = Spickovani(100, TimeSpan.FromMinutes(10));
+        var okno = TimeSpan.FromDays(90);
+        var spravne = Bilance.OdtokMezi(huste, Konec - okno, Konec, TimeSpan.FromHours(1))!.Value;
+
+        // Součty vznikají průběžně, den po dni, než se měření prořídnou.
+        var dny = new Dictionary<DateOnly, double>();
+        for (var i = 70; i >= 0; i -= 10)
+            foreach (var d in DenniOdtok.KDoplneni(
+                [.. huste.Where(m => m.Cas <= Konec.AddDays(-i))], dny.Keys.ToHashSet(), Konec.AddDays(-i)))
+                dny.Add(d.Den, d.Objem);
+
+        // Jeden vzorek denně o půlnoci: samotná měření tvrdí, že neteklo nic.
+        var ridke = huste.Where(m => m.Cas > Konec.AddDays(-1) || m.Cas.TimeOfDay == TimeSpan.Zero).ToList();
+
+        Assert.Equal(spravne, Bilance.OdtokZa(ridke, dny, Konec, okno)!.Value, spravne * 0.01);
+
+        // Bez součtů se číslo nevymýšlí.
+        Assert.Null(Bilance.OdtokZa(ridke, new Dictionary<DateOnly, double>(), Konec, okno));
+
+        // Jeden chybějící den z devadesáti se doplní, dva už ne.
+        dny.Remove(new DateOnly(2026, 8, 1));
+        Assert.Equal(spravne, Bilance.OdtokZa(ridke, dny, Konec, okno)!.Value, spravne * 0.01);
+        dny.Remove(new DateOnly(2026, 8, 5));
+        Assert.Null(Bilance.OdtokZa(ridke, dny, Konec, okno));
+    }
+
+    [Fact]
+    public void Den_s_dirou_pocka_a_hotovy_se_nepocita_znovu()
+    {
+        var mereni = Spickovani(5, TimeSpan.FromMinutes(10));
+        var vcera = DateOnly.FromDateTime(Konec.UtcDateTime).AddDays(-1);
+        var hotovy = vcera.AddDays(-1);
+        mereni.RemoveAll(m => m.Cas > DenniOdtok.Zacatek(vcera).AddHours(3)
+                              && m.Cas < DenniOdtok.Zacatek(vcera).AddHours(5));
+
+        var nove = DenniOdtok.KDoplneni(mereni, new HashSet<DateOnly> { hotovy }, Konec).Select(d => d.Den).ToList();
+
+        Assert.DoesNotContain(vcera, nove);
+        Assert.DoesNotContain(hotovy, nove);
+        Assert.Contains(hotovy.AddDays(-1), nove);
     }
 }
