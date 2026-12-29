@@ -67,7 +67,7 @@
     "expo-modules-core": {
       "react-native-worklets": "0.13.x"
     },
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.6.0",
     "css-select": {
       "domutils": "^4.1.0"
     },
