@@ -10661,6 +10661,26 @@ změřené v Node a vysloveno o appce. Mezi tím stojí jiný resolver a jiný
 překlad — a to je rozdíl, který se nedá odvodit, jen zkusit. `expo export`
 na to stačí a trvá minutu.
 
+## Override `domutils` platí jen pod `css-select` (23. 12. 2026)
+
+Šest hlášení na `domutils` do 4.0.2 (#62 až #67, dvě high), záplata je až ve
+4.1.0. Cesta: `react-native-qrcode-svg` → `react-native-svg/css` →
+`css-select ^5` → `domutils ^3`. Dependabot to sám nespraví, řada 3 záplatu
+nemá a i nejnovější `react-native-svg` (15.16.2) si žádá `css-select ^5.1.0`.
+
+Balíček **je v bundlu pro telefon**, zranitelné funkce se ale nevolají:
+`react-native-svg` dává `css-select` vlastní adaptér včetně `removeSubsets`
+a `getFeed` nevolá nikdo. Šlo tedy o úklid, ne o díru zneužitelnou v appce.
+
+**Past:** `domutils` 4 nevyváží `isTag`, takže **výchozí** adaptér
+`css-select` 5 s ním padá (`adapter.isTag is not a function`). Dnes ho nikdo
+nepoužívá. Kdyby `css-select` 5 přitáhl další balíček, je tohle první místo,
+kam se podívat. Zápis vnořený ještě pod `react-native-svg` nejde: npm 10
+v CI s ním odmítne `npm ci`.
+
+**Kdy pryč:** až si `react-native-svg` vezme `css-select` 7, který chce
+`domutils ^4` sám.
+
 ## Hlídka měla čtvrtou vadu, a tahle radila zavřít živé hlášení (9. 11. 2026)
 
 Hlídka nad dnešním `main` vypsala:

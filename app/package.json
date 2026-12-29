@@ -68,6 +68,9 @@
       "react-native-worklets": "0.13.x"
     },
     "node-forge": "^1.4.4",
+    "css-select": {
+      "domutils": "^4.1.0"
+    },
     "decode-uri-component": "^0.5.1",
     "glob": "^14.0.6",
     "minimatch@^10": "^11.0.8",
