@@ -2198,6 +2198,19 @@ namespace OrlickyPohar.Api.Migrations
                     b.ToTable("Zarizeni");
                 });
 
+            modelBuilder.Entity("OrlickyPohar.Api.Features.Vodocet.DenniOdtok", b =>
+                {
+                    b.Property<DateOnly>("Den")
+                        .HasColumnType("date");
+
+                    b.Property<double>("Objem")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Den");
+
+                    b.ToTable("DenniOdtoky", (string)null);
+                });
+
             modelBuilder.Entity("OrlickyPohar.Api.Features.Vodocet.MereniNadrze", b =>
                 {
                     b.Property<DateTimeOffset>("Cas")

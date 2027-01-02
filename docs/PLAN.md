@@ -7511,10 +7511,16 @@ měření starší 3 dnů (tabulka nepřeroste ~430 řádků). Zapíná se prom�
 
 - **Odtok** se sčítá z hodinové řady Povodí. Elektrárna pouští vodu
   nárazově, desetiminutový vzorek by špičku minul.
-- **Přítok** se integruje z vlastních měření (lichoběžníky). Dokud sběr
-  nemá celý den, nebo v něm je díra delší než hodina, API vrací `null`
-  a widget píše, že se sbírá.
-- **Změna objemu** přímo z údaje Povodí slouží jako kontrola bilance.
+- **Přítok** se dopočítává jako změna objemu nádrže + odtok (28. 12. 2026).
+  Do té doby se integroval údaj Povodí a za týden z něj vyšlo o 0,6 mil. m³
+  víc odtoku než přítoku, i když nádrž o 3,16 mil. m³ přibrala.
+- **Věta widgetu** se řídí změnou objemu.
+- **Odtok nad dva týdny** se bere z tabulky `DenniOdtoky`. Sběr do ní součet
+  za den uloží, než se měření prořídnou; ze vzorků po šesti hodinách vyšel
+  na prosincových datech průměr 17 m³/s místo 40. Zpětně jde dopočítat jen
+  posledních 30 dnů, takže 3 měsíce budou mít průtoky až koncem února 2027.
+- **Naplnění zásobního prostoru** = (objem − 280) / 343,078 mil. m³.
+- Srovnání: <https://github.com/benaa/vltavska-kaskada>.
 - Přirovnání k olympijským bazénům Filip nechce.
 
 Web už stránku Povodí nečte, bere `GET /vodocet/orlik`.
@@ -8767,6 +8773,11 @@ to padlo do nasazení #257, takže to nejspíš byl výměnný okamžik
 kontejneru, ne vada — jistota to ale není.
 
 ### Objem a hladina spolu nesedí (15. 10. 2026)
+
+**Oprava 28. 12. 2026:** sedí, jen ne v krátkém okně. Povodí počítá objem
+z hladiny, 0,15 mil. m³ na centimetr, tedy plocha kolem 15 km². Aktuální
+objem se za hladinou o pár desítek minut opožďuje, a proto níž vycházela
+pokaždé jiná plocha.
 
 Widget ukazuje vedle sebe změnu hladiny a změnu objemu nádrže. **Jejich
 poměr nevychází** a hledat v tom chybu nemá smysl — je to vlastnost zdroje.

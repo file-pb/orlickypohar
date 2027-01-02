@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { casPraha, minuty, type BodHladiny } from "@/lib/vodocet";
+import { casPraha, minuty, naplneni, type BodHladiny } from "@/lib/vodocet";
 
 /** Co o rozsahu víme: body do grafu a čísla pod něj. */
 type Rada = {
@@ -342,9 +342,10 @@ const objemem = (m3: number) =>
 /**
  * Věta „za ten čas přiteklo o tolik víc, než odteklo".
  *
- * <b>Počítá se z rozdílu průtoků, ne ze změny objemu</b> — tak to bylo od
- * 16. 9. 2026 a je to to, co widget vysvětluje. Změna objemu je vedle toho
- * kontrola: API ji vydává zvlášť a obě čísla by se měla zhruba potkat.
+ * <b>Řídí se změnou objemu nádrže, ne rozdílem průtoků.</b> Přítok od
+ * Povodí s nádrží neseděl: 28. 12. 2026 z něj za týden vyšlo, že víc
+ * odteklo, a hladina přitom stoupla o 20 cm. API proto přítok dopočítává
+ * z objemu a odtoku; rozdíl průtoků je jen záloha.
  *
  * <b>Když se průtoky za rozsah spočítat nedají</b>, řekne se aspoň změna
  * objemu nádrže. Ta vyjde skoro vždycky, protože stačí dvě měření — kdežto
@@ -361,7 +362,9 @@ function Bilance({
 }) {
   const za = ZA[rozsah] ?? rozsah;
   const rozdil =
-    rada?.pritok != null && rada.odtok != null ? rada.pritok - rada.odtok : null;
+    rada?.pritok != null && rada.odtok != null
+      ? (rada.zmenaObjemu ?? rada.pritok - rada.odtok)
+      : null;
 
   if (rozdil === null) {
     if (rada?.zmenaObjemu == null) return null;
@@ -386,11 +389,17 @@ function Bilance({
         <Trend nahoru={rozdil >= 0} />
       </b>
       , než {rozdil >= 0 ? "odteklo" : "přiteklo"}.
-      {objem != null && <> V nádrži je {f(objem, 0)} mil. m³.</>}
+      {objem != null && (
+        <>
+          {" "}
+          V nádrži je {f(objem, 0)} mil. m³, zásobní prostor je plný z{" "}
+          {f(naplneni(objem), 0)} %.
+        </>
+      )}
       <span className="vodocet-pozn">
         {" "}
         Elektrárna pouští vodu nárazově, proto se sčítá celé období, ne okamžitý
-        průtok.
+        průtok. Přítok je dopočtený z odtoku a změny objemu.
       </span>
     </p>
   );

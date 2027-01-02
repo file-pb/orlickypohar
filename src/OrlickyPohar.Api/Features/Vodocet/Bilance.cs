@@ -11,9 +11,11 @@ namespace OrlickyPohar.Api.Features.Vodocet;
 /// <item><b>Odtok</b> je nárazový — elektrárna pouští stovky m³/s pár hodin
 /// denně. Sčítá se hodinová řada Povodí, kde je každá hodina zastoupená;
 /// vzorek po deseti minutách by špičku mohl minout i zdvojit.</item>
-/// <item><b>Přítok</b> je řeka a mění se plynule. Povodí ho po hodinách
-/// nevydává, takže se integruje z vlastního sběru po deseti minutách
-/// (lichoběžníky mezi sousedními měřeními).</item>
+/// <item><b>Přítok</b> se dopočítává: změna objemu nádrže + odtok. Údaj
+/// Povodí o přítoku se s nádrží rozcházel — 28. 12. 2026 z něj za týden
+/// vyšlo o 0,6 mil. m³ víc odtoku než přítoku, a hladina přitom stoupla
+/// o 20 cm a objem o 3,16 mil. m³. Povodí ho navíc nemění průběžně:
+/// v 18:50 i v 0:30 ukazoval 75,18 m³/s.</item>
 /// </list>
 /// </summary>
 public static class Bilance
@@ -27,48 +29,13 @@ public static class Bilance
     public const int NejmeneHodin = 20;
 
     /// <summary>
-    /// Přítok za 24 h před <paramref name="konec"/>, v m³. <c>null</c>, dokud
-    /// sběr nepokrývá celé okno nebo v něm má díru delší než hodinu.
-    /// <para>
-    /// Začátek okna leží obvykle mezi dvěma měřeními; hodnota se tam dopočítá
-    /// přímkou, aby okno mělo přesně 24 h a ne „od prvního měření v něm".
-    /// </para>
+    /// Kolik vody přiteklo, v m³: o kolik nádrž přibrala, plus co z ní
+    /// odteklo. Bez jednoho z obou čísel se nepočítá. Objem má krok kolem
+    /// 0,15 mil. m³, takže v suchu může vyjít kousek pod nulou; záporný
+    /// přítok neexistuje, vrací se nula.
     /// </summary>
-    public static double? PritokZaDen(IEnumerable<MereniNadrze> mereni, DateTimeOffset konec)
-    {
-        var zacatek = konec - Okno;
-        var body = mereni
-            .Where(m => m.Pritok is not null && m.Cas <= konec)
-            .OrderBy(m => m.Cas)
-            .Select(m => (m.Cas, Q: (double)m.Pritok!.Value))
-            .ToList();
-
-        var predOknem = body.FindLastIndex(b => b.Cas <= zacatek);
-        if (predOknem < 0) return null;
-
-        body = body[predOknem..];
-        if (body[^1].Cas < konec - NejdelsiMezera) return null;
-
-        double objem = 0;
-        for (var i = 1; i < body.Count; i++)
-        {
-            var (t0, q0) = body[i - 1];
-            var (t1, q1) = body[i];
-            if (t1 - t0 > NejdelsiMezera) return null;
-
-            // Úsek, který začíná před oknem, se ořízne na jeho začátek.
-            if (t0 < zacatek)
-            {
-                var podil = (zacatek - t0) / (t1 - t0);
-                q0 += (q1 - q0) * podil;
-                t0 = zacatek;
-            }
-
-            objem += (q0 + q1) / 2 * (t1 - t0).TotalSeconds;
-        }
-
-        return objem;
-    }
+    public static double? PritokZBilance(double? zmenaObjemu, double? odtok) =>
+        zmenaObjemu is { } zmena && odtok is { } o ? Math.Max(0, zmena + o) : null;
 
     /// <summary>
     /// Odtok za 24 h před <paramref name="konec"/>, v m³, z hodinové řady.
@@ -90,9 +57,8 @@ public static class Bilance
 
     /// <summary>
     /// Jak se za 24 h změnil objem nádrže, v m³ — přímo z údaje Povodí, ne
-    /// z rozdílu přítoku a odtoku. Slouží jako kontrola: obě čísla by se
-    /// měla zhruba potkat. Hledá měření nejblíž začátku okna, nejvýš hodinu
-    /// od něj.
+    /// z průtoků. Stojí na ní přítok i věta widgetu. Hledá měření nejblíž
+    /// začátku okna, nejvýš hodinu od něj.
     /// </summary>
     public static double? ZmenaObjemu(IEnumerable<MereniNadrze> mereni, DateTimeOffset konec)
     {
@@ -179,21 +145,108 @@ public static class Bilance
         return objem;
     }
 
+    /// <summary>Okno, ve kterém jsou měření ještě aspoň po hodině (<see cref="Prorideni"/>).</summary>
+    public static readonly TimeSpan NejdelsiHuste = TimeSpan.FromDays(14);
+
+    /// <summary>
+    /// Nejdelší mezera v měřeních prořídlých na dvě hodiny: z každého kroku
+    /// zbývá jeden vzorek, takže dva sousední dělí nejvýš skoro čtyři.
+    /// Vzorky po šesti hodinách už neprojdou, a to je účel.
+    /// </summary>
+    public static readonly TimeSpan MezeraRidkych = TimeSpan.FromHours(4);
+
+    /// <summary>
+    /// Odtok mezi dvěma okamžiky, v m³, lichoběžníky s dopočtem na obou
+    /// hranách. <c>null</c>, když měření úsek nepokrývají nebo je v nich
+    /// díra delší než <paramref name="tolerance"/>.
+    /// </summary>
+    public static double? OdtokMezi(
+        IEnumerable<MereniNadrze> mereni, DateTimeOffset od, DateTimeOffset konec, TimeSpan tolerance)
+    {
+        var body = mereni
+            .Where(m => m.Odtok is not null)
+            .OrderBy(m => m.Cas)
+            .Select(m => (m.Cas, Q: (double)m.Odtok!.Value))
+            .ToList();
+
+        var prvni = body.FindLastIndex(b => b.Cas <= od);
+        if (prvni < 0) return null;
+
+        double objem = 0;
+        for (var i = prvni + 1; i < body.Count && body[i - 1].Cas < konec; i++)
+        {
+            var (t0, q0) = body[i - 1];
+            var (t1, q1) = body[i];
+            if (t1 - t0 > tolerance) return null;
+
+            double Prutok(DateTimeOffset t) => q0 + (q1 - q0) * ((t - t0) / (t1 - t0));
+            var a = t0 < od ? od : t0;
+            var b = t1 > konec ? konec : t1;
+            objem += (Prutok(a) + Prutok(b)) / 2 * (b - a).TotalSeconds;
+        }
+
+        // Poslední měření těsně před koncem: hodnota se podrží.
+        var (tk, qk) = body[^1];
+        if (tk < konec)
+        {
+            if (konec - tk > tolerance) return null;
+            objem += qk * (konec - (tk < od ? od : tk)).TotalSeconds;
+        }
+
+        return objem;
+    }
+
+    /// <summary>
+    /// Odtok za okno, v m³. Do dvou týdnů z měření, dál z uložených denních
+    /// součtů (<see cref="DenniOdtok"/>).
+    /// <para>
+    /// <b>Proč ne z měření i dál:</b> elektrárna pouští vodu pár hodin denně
+    /// a historie se prořeďuje na vzorek po šesti hodinách a pak po dni.
+    /// Na řadě ze 14.–27. 12. 2026 vyšel z šestihodinových vzorků průměr
+    /// 17 m³/s místo 40 a z denních nula.
+    /// </para>
+    /// <para>
+    /// Chybějící dny se doplní průměrem ostatních, ale nejvýš padesátina
+    /// okna, stejně jako <see cref="Tolerance"/>. Víc chybějících dnů
+    /// znamená <c>null</c>.
+    /// </para>
+    /// </summary>
+    public static double? OdtokZa(
+        IReadOnlyList<MereniNadrze> mereni, IReadOnlyDictionary<DateOnly, double> dny,
+        DateTimeOffset konec, TimeSpan okno)
+    {
+        if (okno <= NejdelsiHuste) return ProtekloZa(mereni, konec, okno, m => m.Odtok);
+
+        var zacatek = konec - okno;
+        double objem = 0;
+        var chybi = TimeSpan.Zero;
+
+        for (var den = DateOnly.FromDateTime(zacatek.UtcDateTime); DenniOdtok.Zacatek(den) < konec; den = den.AddDays(1))
+        {
+            var denOd = DenniOdtok.Zacatek(den);
+            var denDo = denOd.AddDays(1);
+            var a = denOd < zacatek ? zacatek : denOd;
+            var b = denDo > konec ? konec : denDo;
+
+            // Z krajního dne se bere poměrná část; u okna přes měsíc je to
+            // nejvýš zlomek jednoho dne ze třiceti.
+            if (dny.TryGetValue(den, out var zaDen)) objem += zaDen * ((b - a) / (denDo - denOd));
+            else if (OdtokMezi(mereni, a, b, MezeraRidkych) is { } zMereni) objem += zMereni;
+            else chybi += b - a;
+        }
+
+        if (chybi > okno / 50) return null;
+        return objem * (okno / (okno - chybi));
+    }
+
     /// <summary>
     /// Jak se za okno změnil objem nádrže, v m³. Z měřených objemů.
     /// <para>
-    /// <b>S hladinou to nesedí a sedět nebude</b> (změřeno 15. 10. 2026).
-    /// Povodí mění hladinu za den asi 57×, obvykle po centimetru, kdežto
-    /// objem jen 16×, a to skoky od 0,15 do 0,9 mil. m³. Objem tedy za
-    /// hladinou zaostává, a kdo z těch dvou čísel dopočítá plochu nádrže,
-    /// dostane pokaždé jinou — naměřeno 23,7, 16,7 i 13,1 km². Není to
-    /// chyba výpočtu ani okraje okna; je to tím, že zdroj vydává dvě
-    /// různě hrubé veličiny.
-    /// </para>
-    /// <para>
-    /// Proto se tu objem nedopočítává z hladiny a hladina z objemu: obojí
-    /// je měření a každé má svou přesnost. Widget je ukazuje vedle sebe,
-    /// ne jako kontrolu jednoho druhým.
+    /// <b>Objem je u Povodí spočítaný z hladiny</b> a roste s ní o 0,15 mil.
+    /// m³ na centimetr, tedy plocha kolem 15 km² (ověřeno 28. 12. 2026 na
+    /// 188 hodinách s hladinou 334,69–335,24 m n. m.). Aktuální hodnota se
+    /// ale za hladinou o pár desítek minut opožďuje, takže z krátkého okna
+    /// plocha vychází pokaždé jinak.
     /// </para>
     /// </summary>
     public static double? ZmenaObjemuZa(
@@ -218,13 +271,10 @@ public static class Bilance
     /// řádek, takže tohle vyjde i tam, kde se průtoky spočítat nedají.
     /// <para>
     /// <b>Měří se od hrany okna, ne od prvního měření v něm</b> — stejně
-    /// jako změna objemu. Napsané naopak to dávalo dvě čísla, která si
-    /// protiřečila: za tři dny vycházelo −8 cm a k tomu změna objemu
-    /// −1,66 mil. m³, zatímco osmi centimetrům odpovídá −1,9 (plocha
-    /// nádrže vyjde z naměřených 24 h na 23,7 km²). Rozdíl dělalo to, že
-    /// hladina začínala až u prvního bodu uvnitř okna, kdežto objem
-    /// u bodu nejbližšího jeho hraně — a v řídké historii je mezi nimi
-    /// klidně půl dne.
+    /// jako změna objemu. Napsané naopak to dávalo dvě čísla z různě
+    /// dlouhých úseků: hladina začínala až u prvního bodu uvnitř okna,
+    /// kdežto objem u bodu nejbližšího jeho hraně — a v řídké historii je
+    /// mezi nimi klidně půl dne.
     /// </para>
     /// </summary>
     public static int? ZmenaHladinyCm(

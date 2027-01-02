@@ -117,8 +117,37 @@ public class SberVodocetu(
         nyniRadek.Odtok ??= a.Odtok;
 
         await db.SaveChangesAsync(ct);
+
+        // Před prořídnutím: po něm už by se odtok za den nedal spočítat.
+        await UlozDenniOdtokAsync(db, nyni, ct);
+
+        var prvniDen = DateOnly.FromDateTime(od.UtcDateTime);
+        await db.DenniOdtoky.Where(d => d.Den < prvniDen).ExecuteDeleteAsync(ct);
         await db.MereniNadrze.Where(m => m.Cas < od).ExecuteDeleteAsync(ct);
         await ProredAsync(db, nyni, ct);
+    }
+
+    /// <summary>
+    /// Doplní denní součty odtoku za dny, které je ještě nemají. V ustáleném
+    /// stavu chybí nejvýš dnešek, takže se měření čtou jen po půlnoci;
+    /// první běh po nasazení dopočítá posledních třicet dnů.
+    /// </summary>
+    private static async Task UlozDenniOdtokAsync(AppDbContext db, DateTimeOffset nyni, CancellationToken ct)
+    {
+        var prvni = DenniOdtok.PrvniDohledatelny(nyni);
+        var dnes = DateOnly.FromDateTime(nyni.UtcDateTime);
+        var hotove = (await db.DenniOdtoky.Where(d => d.Den >= prvni).Select(d => d.Den).ToListAsync(ct)).ToHashSet();
+
+        var den = prvni;
+        while (den < dnes && hotove.Contains(den)) den = den.AddDays(1);
+        if (den >= dnes) return;
+
+        var od = DenniOdtok.Zacatek(den) - Bilance.MezeraRidkych;
+        var mereni = await db.MereniNadrze.AsNoTracking()
+            .Where(m => m.Cas >= od && m.Cas <= nyni).OrderBy(m => m.Cas).ToListAsync(ct);
+
+        db.DenniOdtoky.AddRange(DenniOdtok.KDoplneni(mereni, hotove, nyni));
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>

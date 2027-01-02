@@ -271,3 +271,7 @@ node --experimental-strip-types ./karta-clanku.test.ts
 echo
 echo "== Karty oprávnění =="
 node --experimental-strip-types ./karty-opravneni.test.ts
+
+echo
+echo "== Vodočet: naplnění zásobního prostoru =="
+node --experimental-strip-types ./vodocet.test.ts
